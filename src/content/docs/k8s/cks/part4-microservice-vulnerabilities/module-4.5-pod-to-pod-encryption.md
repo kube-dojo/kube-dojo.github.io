@@ -11,7 +11,7 @@ sidebar:
 >
 > **Prerequisites**: [Module 1.1: Network Policies](../../part1-cluster-setup/module-1.1-network-policies/), [Module 4.3: Secrets Management](../module-4.3-secrets-management/), [Module 4.4: Runtime Sandboxing](../module-4.4-runtime-sandboxing/)
 
-> Updated for Kubernetes {{exam-version cks}} (exam environment) on 2026-11-28, sources listed in the PR.
+> The CKS exam environment runs Kubernetes {{exam-version cks}}. Lesson content verified against Kubernetes 1.37 upstream sources on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: example 1.37 -->
 
 ## What You'll Be Able to Do
 
@@ -481,7 +481,7 @@ Choose the tool based on the security boundary you actually need—and remember 
 
 ## CKS Practice Pattern Walkthroughs
 
-The public CNCF CKS v{{exam-version cks}} curriculum includes **Implement Pod-to-Pod encryption (Cilium, Istio)** under **Minimize Microservice Vulnerabilities (20%)**. Inspect live cluster state before changing policies using these three operational workflows.
+The public CNCF CKS v1.37 curriculum includes **Implement Pod-to-Pod encryption (Cilium, Istio)** under **Minimize Microservice Vulnerabilities (20%)**. Inspect live cluster state before changing policies using these three operational workflows. <!-- exam-version-literal: example 1.37 -->
 
 ### Pattern 1: Migrate a Target Namespace to Istio `STRICT` mTLS Without Breaking Callers
 
