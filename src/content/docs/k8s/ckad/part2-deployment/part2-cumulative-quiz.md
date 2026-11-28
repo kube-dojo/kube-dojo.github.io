@@ -2,14 +2,14 @@
 citations_verified: true
 title: "Part 2 Cumulative Quiz: Application Deployment"
 sidebar:
-  order: 5
+  order: 6
 ---
 
 > **Complexity**: `[COMPLEX]`
 >
 > **Time to Complete**: 70-90 minutes
 >
-> **Prerequisites**: Deployments and ReplicaSets, rollout history, Helm basics, Kustomize overlays, Services and selectors
+> **Prerequisites**: Deployments and ReplicaSets, rollout history, Helm basics, Kustomize overlays, StatefulSets and DaemonSets, Services and selectors
 >
 > **Exam Context**: CKAD cumulative practice for application deployment workflows on Kubernetes 1.35+
 >
@@ -696,6 +696,138 @@ The key distinction is ownership. Helm manages a release revision from a chart, 
 
 ---
 
+### Question 9: Choosing Between Deployment, StatefulSet, and DaemonSet
+
+You must deploy a three-node quorum database where each replica needs its own persistent `ReadWriteOnce` volume (backed by network-attached storage so the PVC can reattach after rescheduling onto another node), plus predictable DNS names (`db-0`, `db-1`, `db-2`) for peer discovery. Which combination of resources meets those guarantees?
+
+A) A Deployment with `replicas: 3`, one shared `ReadWriteOnce` PersistentVolumeClaim, and a `ClusterIP` Service.
+B) A StatefulSet with `replicas: 3`, `volumeClaimTemplates`, and a governing Headless Service (`clusterIP: None`).
+C) A DaemonSet with a `nodeSelector` matching three nodes and a `ClusterIP` Service.
+D) A standalone ReplicaSet with `replicas: 3` and three manual PersistentVolumeClaims mounted by label.
+
+<details>
+<summary>Answer</summary>
+
+Use a StatefulSet paired with a governing Headless Service and `volumeClaimTemplates` so every ordinal receives its own persistent claim and stable DNS record.
+
+**B is correct** because a StatefulSet assigns sticky ordinals (`db-0`, `db-1`, `db-2`), preserves the ordinal-to-PVC association created by `volumeClaimTemplates` (allowing cross-node reattachment when backed by network-attached storage without node-pinning affinity), and publishes per-Pod DNS records through its governing Headless Service (`spec.serviceName`; add `publishNotReadyAddresses: true` if peers need DNS before passing readiness probes). A is wrong because a Deployment gives Pods random suffixes and shares one `ReadWriteOnce` PVC across all replicas, causing mount conflicts across nodes. C is wrong because a DaemonSet ties Pod count to matching nodes rather than fixed quorum identity or per-ordinal PVCs. D is wrong because a ReplicaSet manages interchangeable Pods without stable ordinals or per-Pod `volumeClaimTemplates`.
+
+Note: the manifest below illustrates the Kubernetes StatefulSet + Headless Service pattern with `POSTGRES_PASSWORD` supplied from an existing `db-credentials` Secret and `PGDATA` pointed at a subdirectory (`/var/lib/postgresql/data/pgdata`) so PostgreSQL `initdb` succeeds on ext4 block volumes that contain a `lost+found` directory at the mount root; database-level replication and quorum protocol configuration belong to the application or a database Operator.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-headless
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db-headless
+  replicas: 3
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: db
+          image: postgres:16
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+```
+
+</details>
+
+---
+
+### Question 10: DaemonSet Placement on Control-Plane and Selected Nodes
+
+A cluster has one control-plane node tainted with `node-role.kubernetes.io/control-plane:NoSchedule` and three worker nodes. You deploy a log-collector DaemonSet with no `nodeSelector` and no `tolerations`, and `kubectl get ds log-collector` shows `DESIRED: 3`, `READY: 3`. Your team wants the collector on **all four** nodes, including the control-plane node. What should you change?
+
+A) Run `kubectl scale ds/log-collector --replicas=4` to request a fourth Pod.
+B) Add `spec.replicas: 4` to the DaemonSet manifest and reapply it.
+C) Add a toleration in `spec.template.spec.tolerations` matching `node-role.kubernetes.io/control-plane:NoSchedule`.
+D) Convert the DaemonSet to a Deployment with `replicas: 4` so the scheduler ignores control-plane taints.
+
+<details>
+<summary>Answer</summary>
+
+Add a matching toleration inside the DaemonSet's Pod template so the controller can schedule a Pod onto the tainted control-plane node.
+
+**C is correct** because the DaemonSet already schedules on all eligible nodes; the control-plane node was excluded only because of its `NoSchedule` taint. A is wrong because `kubectl scale` does not support DaemonSets. B is wrong because `DaemonSet.spec` has no `replicas` field. D is wrong because a Deployment neither ignores node taints nor automatically keeps one Pod per node as nodes join or leave.
+
+```yaml
+spec:
+  template:
+    spec:
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+```
+
+</details>
+
+---
+
+### Question 11: Imperative `kubectl` Workflows for StatefulSet and CronJob
+
+During a timed CKAD task, you need to (1) trigger an immediate one-off Job from an existing CronJob named `nightly-sync` and (2) create the governing Headless Service named `cache-headless` for an existing StatefulSet named `cache` (`spec.serviceName: cache-headless`, Pod label `app=cache`, port `6379`). Which command pair is valid?
+
+A) `kubectl create job sync-now --from=cronjob/nightly-sync` and `kubectl expose statefulset cache --name=cache-headless --cluster-ip=None --port=6379`
+B) `kubectl create job sync-now --from=cronjob/nightly-sync` and `kubectl create service clusterip cache-headless --clusterip=None --tcp=6379:6379 --dry-run=client -o yaml` (then setting `spec.selector.app: cache` and applying)
+C) `kubectl run sync-now --from=cronjob/nightly-sync` and `kubectl create statefulset cache --service=cache-headless`
+D) `kubectl create cronjob sync-now --from=cronjob/nightly-sync` and `kubectl expose sts cache --port=6379`
+
+<details>
+<summary>Answer</summary>
+
+Use `kubectl create job --from=cronjob/<name>` for the manual Job run, and generate the Headless Service with `kubectl create service clusterip ... --clusterip=None --dry-run=client -o yaml` while matching the StatefulSet's `spec.serviceName` and Pod selector.
+
+**B is correct** because `kubectl create job` supports `--from=cronjob/<name>`, and `kubectl create service clusterip --clusterip=None` generates a Headless Service named `cache-headless` (matching `spec.serviceName`) whose selector you align to `app: cache` before applying (per-Pod DNS records populate once Pods are Ready unless `publishNotReadyAddresses: true` is also set). A is wrong because `kubectl expose` does not support StatefulSets (only `pod`, `service`, `replicationcontroller`, `deployment`, and `replicaset`). C is wrong because neither `kubectl run --from` nor `kubectl create statefulset` exists. D is wrong because `kubectl create cronjob` has no `--from` flag and `kubectl expose` rejects `sts`.
+
+```bash
+kubectl create job sync-now --from=cronjob/nightly-sync
+kubectl create service clusterip cache-headless --clusterip=None --tcp=6379:6379 \
+  --dry-run=client -o yaml > cache-headless.yaml
+# Ensure spec.selector matches the StatefulSet pod labels (app: cache), then apply:
+kubectl apply -f cache-headless.yaml
+```
+
+</details>
+
+---
+
 ## Hands-On Exercise
 
 In this exercise, you will build and recover a small deployment workflow that combines the Part 2 skills. You will create a Deployment, observe rollout mechanics, introduce a controlled change, inspect traffic routing, practice Kustomize previewing, and choose the correct recovery boundary. Use a disposable namespace so cleanup is safe and obvious.
@@ -990,6 +1122,9 @@ Success criteria:
 - [kubernetes.io: management](https://kubernetes.io/docs/concepts/workloads/management/) — The Kubernetes workload-management docs explicitly present the `track`-label canary pattern, shared Service selector, and 3:1 replica example.
 - [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — Best reference for how Services track ready backends and how endpoint conditions change during updates and termination.
 - [Helm Commands](https://helm.sh/docs/helm/) — Central CLI reference for `helm show values`, `get values`, `upgrade`, `history`, `rollback`, and `template`.
+- [Kubernetes Documentation: StatefulSets](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/) — Documents sticky ordinals, governing Headless Services, and `volumeClaimTemplates`.
+- [Kubernetes Documentation: DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/) — Documents node-local scheduling, `nodeSelector`, and control-plane tolerations.
+- [Kubernetes Reference: kubectl expose](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/) — Lists the five resources supported by `kubectl expose` (`pod`, `service`, `replicationcontroller`, `deployment`, `replicaset`).
 
 ## Next Module
 
