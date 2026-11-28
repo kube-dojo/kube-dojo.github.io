@@ -155,7 +155,10 @@ The third decision is sequencing. Development should run the commands first if i
 
 Before running this, what output do you expect from a healthy pre-upgrade assessment? You should expect version data that is consistent, a target release that appears in the release notes, no surprise deprecated API use for critical workloads, no hits from the removal scan, and a backup artifact that exists before any control-plane component changes.
 
+The checklist runs in three places, so it comes as three blocks. Paste each one on the host it names.
+
 ```bash
+# On the admin host (kubectl with cluster-admin credentials)
 # 1. Check current version vulnerabilities. kubectl version shows the one API
 #    server that answered; in HA, also list every kube-apiserver Pod image
 kubectl version
@@ -166,24 +169,8 @@ kubectl get pods -n kube-system -l component=kube-apiserver -o jsonpath='{range 
 #    of every minor you will cross
 # https://github.com/kubernetes/kubernetes/tree/master/CHANGELOG
 
-# 3. Backup critical components
+# 3a. Workload state for a before/after comparison (not a disaster-recovery backup)
 kubectl get all -A -o yaml > cluster-backup.yaml
-# etcd snapshot. Stacked etcd (the kubeadm default), as root on a control-plane
-# node with etcdctl and etcdutl installed. etcd/healthcheck-client is the client
-# pair kubeadm generates for etcdctl; the --cert-file and --key-file flags in
-# etcd.yaml name etcd's own server pair, so do not copy those.
-# Proceed only after the OK line: no verified snapshot means no upgrade.
-ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \
-  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
-  --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
-  --key=/etc/kubernetes/pki/etcd/healthcheck-client.key \
-  snapshot save <backup-file-location> &&
-  etcdutl --write-out=table snapshot status <backup-file-location> &&
-  echo "OK: snapshot saved and readable; copy it off the node" ||
-  echo "STOP: no verified etcd snapshot; do not change the control plane"
-# External etcd: kubeadm does not generate the healthcheck-client pair for it.
-# Use your etcd cluster's client endpoint, its CA and a client certificate it
-# trusts, then run the same save, status and OK/STOP check.
 
 # 4. Check deprecated APIs in use. Each kube-apiserver process keeps its own
 #    gauge, and kubectl reaches one instance, so in HA read every instance.
@@ -201,15 +188,37 @@ kubectl get pod -n <namespace> <name> -o yaml | grep apiVersion
 kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | grep -n "gitRepo:"
 # Services that still set the deprecated .spec.externalIPs field
 kubectl get svc -A -o jsonpath='{range .items[?(@.spec.externalIPs)]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'
-# Static Pod API references, for every node. First read that kubelet's effective
-# manifest source: staticPodPath (a directory or one file) and staticPodURL.
-kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz" | grep -oE '"staticPod(Path|URL)":"[^"]*"'
-# Then, in a shell on that node, scan every file the kubelet reads there: it
-# skips only names that start with a dot and does not filter by extension.
+# Static Pod API references start here: for every node, read that kubelet's
+# effective manifest source, staticPodPath (a directory or one file) and staticPodURL
+kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz" | grep -oE '"staticPod(Path|URL)": *"[^"]*"'
+```
+
+```bash
+# 3b. As root on a control-plane node with etcdctl and etcdutl installed: etcd
+# snapshot for stacked etcd (the kubeadm default). etcd/healthcheck-client is the
+# client pair kubeadm generates for etcdctl; the --cert-file and --key-file flags
+# in etcd.yaml name etcd's own server pair, so do not copy those.
+# Proceed only after the OK line: no verified snapshot means no upgrade.
+ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
+  --key=/etc/kubernetes/pki/etcd/healthcheck-client.key \
+  snapshot save <backup-file-location> &&
+  etcdutl --write-out=table snapshot status <backup-file-location> &&
+  echo "OK: snapshot saved and readable; copy it off the node" ||
+  echo "STOP: no verified etcd snapshot; do not change the control plane"
+# External etcd: kubeadm does not generate the healthcheck-client pair for it.
+# Use your etcd cluster's client endpoint, its CA and a client certificate it
+# trusts, then run the same save, status and OK/STOP check.
+```
+
+```bash
+# 5, continued: in a shell on EVERY node (not on your workstation)
+# Scan every file the kubelet reads from the staticPodPath the admin-host block
+# printed for this node: it skips only names that start with a dot and does not
+# filter by extension. A staticPodURL source is not on disk: fetch and scan that
+# manifest too, or record the node as not scanned.
 sudo find <staticPodPath> -type f ! -name '.*' -exec grep -nHE '(secretRef|configMapRef|secretKeyRef|configMapKeyRef|secret|secretName|configMap|serviceAccountName|serviceAccount)"?:' {} +
-# A staticPodURL source is not on disk: fetch and scan that manifest too, or
-# record the node as not scanned.
-# On every node (run it in a shell on that node, not on your workstation):
 # cgroup version, where cgroup2fs means v2 and tmpfs means v1
 stat -fc %T /sys/fs/cgroup/
 ```
@@ -255,27 +264,39 @@ sudo apt-cache madison kubeadm
 
 ### Upgrade the control plane, then the kubelets
 
-The procedure runs in two places, and every block below says which one. **On the node** means a shell on the machine being upgraded. **On the admin host** means wherever `kubectl` has cluster-admin credentials; the upstream worker guide runs these commands on a control-plane node. Each stage is one command chain that ends in an `OK` or `STOP` line. Start the next stage only after `OK`. Every control-plane node goes through Stages 3 to 5 right after its own kubeadm step, and each worker goes through them after the worker kubeadm step at the end. A `STOP` line says what state the failed stage left behind, for example a node that stays cordoned or a package that is no longer held; fix that before you retry the stage.
+The procedure runs in two places, and every block below says which one. **On the node** means a shell on the machine being upgraded. **On the admin host** means wherever `kubectl` has cluster-admin credentials; the upstream worker guide runs these commands on a control-plane node. Each block is one stage on one host, and each ends in an `OK` or `STOP` line. Paste one block, read its last line, and start the next block only after `OK`. A `STOP` line says what state the failed stage left behind, for example a node that stays cordoned or a package that is no longer held; fix that before you retry the stage. Never paste two blocks together: a `STOP` line is only a message, so a shell keeps running whatever follows it.
+
+Control-plane nodes go one at a time. The first one runs Stages 1, 2a and 2b. Each additional one runs Stage 1 and then the `kubeadm upgrade node` block. Every control-plane node then runs Stages 3 to 5 before the next node starts.
 
 ```bash
-# Stage 1, on the FIRST control-plane node (it must have /etc/kubernetes/admin.conf)
+# Stage 1, on the control-plane node (the first one must have /etc/kubernetes/admin.conf)
 sudo apt-mark unhold kubeadm && \
 sudo apt-get update && sudo apt-get install -y kubeadm='1.37.x-*' && \
 sudo apt-mark hold kubeadm && \
 kubeadm version && \
-echo "OK: check that kubeadm version prints v1.37.x, then run the plan" || \
+echo "OK: check that kubeadm version prints v1.37.x, then continue" || \
 echo "STOP: kubeadm not installed and held; if it is unheld, fix the install and hold it again"
+```
 
-# Stage 2, same node: plan, optionally preview the static Pod manifest changes,
-# then apply. Apply only if the plan lists the fixed version you selected.
-sudo kubeadm upgrade plan
-sudo kubeadm upgrade diff v1.37.x
+```bash
+# Stage 2a, on the FIRST control-plane node: plan, then preview the static Pod
+# manifest changes (diff is optional upstream; it is kept so you read both before
+# applying). Continue to Stage 2b only if the plan lists the fixed version you selected.
+sudo kubeadm upgrade plan && \
+sudo kubeadm upgrade diff v1.37.x && \
+echo "OK: read the plan; apply only if it lists v1.37.x" || \
+echo "STOP: the plan or diff failed; change nothing until you know why"
+```
+
+```bash
+# Stage 2b, on the FIRST control-plane node, only after reading the Stage 2a plan
 sudo kubeadm upgrade apply v1.37.x && \
 echo "OK: control plane on this node upgraded; upgrade the CNI plugin if its provider documents extra steps" || \
 echo "STOP: apply failed; see Recovering from a failure state before any other node"
+```
 
-# Each additional control-plane node, one at a time: Stage 1 on that node,
-# but finish with this instead of Stage 2
+```bash
+# Each ADDITIONAL control-plane node, after its own Stage 1: this instead of Stage 2a and 2b
 sudo kubeadm upgrade node && \
 echo "OK: static Pod manifests and kubelet configuration upgraded on this node" || \
 echo "STOP: kubeadm upgrade node failed on this node"
@@ -291,9 +312,8 @@ echo "STOP: drain did not finish; $NODE stays cordoned and its packages stay unt
 ```
 
 ```bash
-# Stage 4, on the node, only after Stage 3 printed OK.
-# Control-plane nodes upgrade kubelet and kubectl here. Workers already upgraded
-# kubectl with kubeadm (see the worker block), so they install kubelet only.
+# Stage 4 for a control-plane node, on that node, only after Stage 3 printed OK:
+# kubelet and kubectl together
 sudo apt-mark unhold kubelet kubectl && \
 sudo apt-get update && sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' && \
 sudo apt-mark hold kubelet kubectl && \
@@ -311,32 +331,39 @@ echo "STOP: install or restart failed; the node stays cordoned. Check systemctl 
 TARGET=v1.37.x   # the exact patch you installed
 if [ "$(kubectl get node "$NODE" -o jsonpath='{.status.nodeInfo.kubeletVersion}')" = "$TARGET" ] &&
    kubectl wait --for=condition=Ready "node/$NODE" --timeout=5m; then
-  kubectl uncordon "$NODE" && echo "OK: $NODE back in service"
+  kubectl uncordon "$NODE" && echo "OK: $NODE back in service" ||
+    echo "STOP: uncordon failed; $NODE is still cordoned"
 else
   echo "STOP: $NODE is not Ready at $TARGET; it stays cordoned (rerun after a minute if the version has not updated yet)"
 fi
 ```
 
+Workers come after the whole control plane, one or a few at a time. Each worker runs Stage W1, then Stage 3 on the admin host, then Stage W4, then Stage 5 on the admin host.
+
 ```bash
-# Workers, one or a few at a time, after the whole control plane.
-# On the worker: kubeadm and kubectl together, then the kubelet configuration
+# Stage W1, on the worker, before any drain: kubeadm and kubectl together, then
+# the worker's kubelet configuration
 sudo apt-mark unhold kubeadm kubectl && \
 sudo apt-get update && sudo apt-get install -y kubeadm='1.37.x-*' kubectl='1.37.x-*' && \
 sudo apt-mark hold kubeadm kubectl && \
 sudo kubeadm upgrade node && \
 echo "OK: kubelet configuration upgraded; drain from the admin host (Stage 3)" || \
 echo "STOP: kubeadm step failed on this worker; nothing drained yet"
+```
 
-# Then Stage 3 on the admin host, this kubelet-only Stage 4 on the worker,
-# and Stage 5 on the admin host
+```bash
+# Stage W4, on the worker, only after Stage 3 printed OK for it: kubelet only,
+# because Stage W1 already upgraded kubectl
 sudo apt-mark unhold kubelet && \
 sudo apt-get update && sudo apt-get install -y kubelet='1.37.x-*' && \
 sudo apt-mark hold kubelet && \
 sudo systemctl daemon-reload && \
 sudo systemctl restart kubelet && \
-echo "OK: kubelet restarted; go back to the admin host" || \
+echo "OK: kubelet restarted; run Stage 5 on the admin host" || \
 echo "STOP: install or restart failed; the worker stays cordoned"
+```
 
+```bash
 # When every node is done, on the admin host: every node Ready, at the new version
 kubectl get nodes
 ```
@@ -420,8 +447,8 @@ Each release's CHANGELOG opens with "Urgent Upgrade Notes" that the project mark
 > | 1.36 <!-- exam-version-literal: historical 1.36 --> | kubeadm removed its integrated flex-volume support for kube-controller-manager | Before upgrading to 1.36, a kubeadm cluster that keeps flex-volumes needs all three: a custom kube-controller-manager image that is not distroless, the `--flex-volume-plugin-dir` flag on kube-controller-manager, and a kubeadm `extraVolumes` mount of `/usr/libexec/kubernetes/kubelet-plugins/volume/exec` into its static Pod. FlexVolume itself is deprecated, and a CSI driver is the recommended replacement. <!-- exam-version-literal: historical 1.36 --> |
 > | 1.35, still in force in 1.37 <!-- exam-version-literal: historical 1.35 1.37 --> | kubelet `failCgroupV1` defaults to `true` | By default the kubelet will not start on a cgroup v1 node. Move nodes to cgroup v2; `failCgroupV1: false` in the kubelet configuration is only a temporary override. |
 > | 1.37 <!-- exam-version-literal: historical 1.37 --> | `PreventStaticPodAPIReferences` feature gate removed | Static Pods can no longer reference API objects such as Secrets or ConfigMaps, and there is no opt-out. Move those values into files on the node first. |
-> | 1.37 <!-- exam-version-literal: example 1.37 --> | kubeadm `v1beta3` configuration API removed | A kubeadm `--config` file still on `kubeadm.k8s.io/v1beta3` is rejected. Convert it with `kubeadm config migrate --old-config <old> --new-config <new>` using a kubeadm from 1.31 to 1.36 (the 1.37 release note names the 1.35 binary). <!-- exam-version-literal: example 1.31 1.35 1.36 1.37 --> |
-> | 1.37 <!-- exam-version-literal: example 1.37 --> | `SELinuxMount` is GA and enabled by default | On nodes with SELinux enabled, some workloads that share volumes can break, for example one volume shared by privileged and unprivileged Pods on the same node. Audit and fix or opt out on 1.36, as the [SELinux volume-labeling post](https://kubernetes.io/blog/2026/04/22/breaking-changes-in-selinux-volume-labeling/) explains. <!-- exam-version-literal: example 1.36 --> |
+> | 1.37 <!-- exam-version-literal: historical 1.37 --> | kubeadm `v1beta3` configuration API removed | A kubeadm `--config` file still on `kubeadm.k8s.io/v1beta3` is rejected. Convert it with `kubeadm config migrate --old-config <old> --new-config <new>` using a kubeadm from 1.31 to 1.36 (the 1.37 release note names the 1.35 binary). <!-- exam-version-literal: example 1.31 1.35 1.36 1.37 --> |
+> | 1.37 <!-- exam-version-literal: historical 1.37 --> | `SELinuxMount` is GA and enabled by default | On nodes with SELinux enabled, some workloads that share volumes can break, for example one volume shared by privileged and unprivileged Pods on the same node. Audit and fix or opt out on 1.36, as the [SELinux volume-labeling post](https://kubernetes.io/blog/2026/04/22/breaking-changes-in-selinux-volume-labeling/) explains. <!-- exam-version-literal: example 1.36 --> |
 > | 1.37 <!-- exam-version-literal: historical 1.37 --> | kubelet logs its effective configuration at startup | Those logs can expose configuration details, so restrict who can read `nodes/logs` to trusted users. |
 
 Notice how many rows are security fixes delivered as breaking changes. Disabling `gitRepo` and closing the static Pod reference path each shut a path the project judged unsafe or unintended, and the `externalIPs` deprecation starts the same process for a field tied to CVE-2020-8554. Each can block or complicate an upgrade if you did not scan for it first. That is why the pre-upgrade checklist earlier in this module includes a removal scan.
@@ -542,16 +569,25 @@ An etcd restore puts back the datastore only. It does not restore the old static
 # the upgrade. For a previous minor, change the repository line back to that
 # minor (for example v1.37 to v1.36), then list the exact versions it offers.
 sudo apt-get update && apt-cache madison kubelet
+```
 
-# Interactive install of the exact version: no -y, so APT lists the downgrade
-# and waits for your answer. The hold comes back only after a successful install.
-sudo apt-mark unhold kubelet && \
-sudo apt-get install kubelet='<exact-version-from-madison>' && \
-sudo apt-mark hold kubelet && \
-sudo systemctl daemon-reload && \
-sudo systemctl restart kubelet && \
-echo "OK: older kubelet restarted; run Stage 5 with TARGET set to that version" || \
-echo "STOP: downgrade not completed; if kubelet is unheld, hold it again (sudo apt-mark hold kubelet) before you leave the node"
+```bash
+# Then, in a separate paste on the same node: an interactive install of the exact
+# version. No -y, so APT lists the downgrade and waits for your answer. Nothing
+# changes until VERSION holds a real version, and the hold comes back only after
+# a successful install.
+VERSION='<exact-version-from-madison>'
+if [ -z "$VERSION" ] || [ "$VERSION" = '<exact-version-from-madison>' ]; then
+  echo "STOP: set VERSION to the exact version madison listed; nothing changed"
+else
+  sudo apt-mark unhold kubelet && \
+  sudo apt-get install "kubelet=$VERSION" && \
+  sudo apt-mark hold kubelet && \
+  sudo systemctl daemon-reload && \
+  sudo systemctl restart kubelet && \
+  echo "OK: older kubelet restarted; run Stage 5 with TARGET set to that version" || \
+  echo "STOP: downgrade not completed; if kubelet is unheld, hold it again (sudo apt-mark hold kubelet) before you leave the node"
+fi
 ```
 
 The exam often presents upgrade tasks as small scenarios, so practice reading the intent behind each command. If the task says to verify readiness, collect version consistency and deprecated API evidence. If it says to verify post-upgrade security, test RBAC, admission, benchmark output, and system pod health. If it says to find the version that fixes a CVE, do not guess from the highest available package; connect the advisory's fixed-version line to the target.
