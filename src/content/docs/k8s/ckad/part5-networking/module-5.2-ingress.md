@@ -591,9 +591,13 @@ This lab installs Traefik, one of the Ingress controllers listed in the Kubernet
 The lab runs on a dedicated kind cluster that you create for it and delete at the end, so the controller install and the cleanup touch nothing you did not create. Create it with the node image for the exam's Kubernetes minor:
 
 ```bash
+# Keep this lab's cluster credentials in a kubeconfig file of their own
+export KUBECONFIG="$HOME/ckad-ingress.kubeconfig"
 kind create cluster --name ckad-ingress --image kindest/node:v1.37.0
 kubectl config current-context
 ```
+
+The `export` makes kind, kubectl, and Helm in this terminal use only that new file, which holds nothing but the lab cluster, so no other cluster is reachable from here and a context switch in another kubeconfig cannot redirect the lab's commands. Run the same `export` line in every terminal you use for this lab, including the port-forward terminal below; a terminal without it does not see the lab cluster at all. If a file with that name already exists before you start, it is not the lab's: choose another file name and use it in every `export` and in the final `rm`.
 
 Stop if `kind create cluster` fails. kind refuses a name that is already in use ("node(s) already exist for a cluster with the name ..."), and that existing cluster may hold an earlier run or someone else's work, so do not reuse or delete it unless you know you created it for this lab; pick another name. kind names the context `kind-` followed by the cluster name and makes it the current kubectl context, so for this lab it is `kind-ckad-ingress`. Continue only when `kubectl config current-context` prints that name. If you picked a different cluster name, use `kind-<your name>` wherever this exercise says `kind-ckad-ingress`, and your name in the final cleanup.
 
@@ -620,6 +624,7 @@ On a plain kind cluster nothing provisions an external address for the `traefik`
 
 ```bash
 # Run this in a second terminal and leave it running
+export KUBECONFIG="$HOME/ckad-ingress.kubeconfig"
 kubectl --context kind-ckad-ingress -n traefik port-forward svc/traefik 8080:80
 ```
 
@@ -1021,11 +1026,13 @@ rm /tmp/tls.key /tmp/tls.crt
 
 #### Remove the lab cluster
 
-When you have finished the drills, stop the port-forward. Then, only if your `kind create cluster` in the Setup succeeded, delete that cluster, using the same name you created it with. That removes Traefik and everything else the lab created in one step.
+When you have finished the drills, stop the port-forward. Then, only if your `kind create cluster` in the Setup succeeded, delete that cluster from a terminal that still has the lab's `KUBECONFIG` exported, using the same name you created it with. That removes Traefik and everything else the lab created in one step. Then remove the lab's kubeconfig file and the variable.
 
 ```bash
 # Only for the cluster you created in this lab's Setup
 kind delete cluster --name ckad-ingress
+rm "$HOME/ckad-ingress.kubeconfig"
+unset KUBECONFIG
 ```
 
 ### Success Criteria
