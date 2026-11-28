@@ -385,10 +385,10 @@ The **Node Log Query** feature (KEP-2258) graduated to **Stable (GA)** in Kubern
 
 Even though the `NodeLogQuery` feature gate is locked on, the endpoint is **opt-in per node** in `KubeletConfiguration` (`kubelet.config.k8s.io/v1beta1`):
 
-- `enableSystemLogHandler` defaults to `true` and enables the kubelet `/logs/` handler.
-- `enableSystemLogQuery` defaults to `false` and must be explicitly set to `true` (alongside `enableSystemLogHandler: true`) for `/proxy/logs/?query=...` requests to succeed. Kubernetes recommends enabling it only when needed for debugging because of security implications.
+- `enableSystemLogHandler` defaults to `true` and enables the kubelet `/logs/` handler (when set to `false`, kubelet returns HTTP `405` with `logs endpoint is disabled.`).
+- `enableSystemLogQuery` defaults to `false` and must be explicitly set to `true` (alongside `enableSystemLogHandler: true`) for `/proxy/logs/?query=...` to query service journals or filtered logs. With the default settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`), kubelet ignores the `query` parameter and serves an HTTP `200` HTML directory listing of `/var/log/` instead of service logs. Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging because of security implications.
 
-> **Security boundary:** Calling `/api/v1/nodes/<node>/proxy/logs/` requires RBAC permissions on `nodes/proxy`. Granting even `get` permission on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container running on that node, so keep `nodes/proxy` restricted to trusted administrators. In Kubernetes 1.37, kubelet also enforces explicit HTTP method restrictions on log endpoints: `NodeLogQuery` accepts only `GET` and `POST`, while read-only kubelet log endpoints accept only `GET` (other methods return HTTP `405`).
+> **Security boundary:** Calling `/api/v1/nodes/<node>/proxy/logs/` requires RBAC permissions on `nodes/proxy` (missing permission returns HTTP `403`). Granting even `get` permission on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container running on that node, so keep `nodes/proxy` restricted to trusted administrators. In Kubernetes 1.37, kubelet also enforces explicit HTTP method restrictions: `NodeLogQuery` accepts only `GET` and `POST`, and read-only kubelet server endpoints accept only `GET` (other methods return HTTP `405`).
 
 On Linux nodes, kubelet checks `journald` first and, if unavailable, falls back to heuristic paths under `/var/log/` (`/var/log/<service>`, `/var/log/<service>.log`, or `/var/log/<service>/<service>.log`).
 
@@ -823,9 +823,9 @@ On the node, inspect `/var/log/containers/` for symlinks named with the pod, nam
 </details>
 
 <details>
-<summary>Question 8: Even though `NodeLogQuery` graduated to GA in Kubernetes 1.36, running `kubectl get --raw "/api/v1/nodes/worker-1/proxy/logs/?query=kubelet"` fails on a default cluster. Why, and what security caution applies before enabling it?</summary>
+<summary>Question 8: Even though `NodeLogQuery` graduated to GA in Kubernetes 1.36, running `kubectl get --raw "/api/v1/nodes/worker-1/proxy/logs/?query=kubelet"` as a cluster administrator on a default cluster returns an HTML directory listing of `/var/log/` instead of kubelet journal logs. Why, and what security caution applies before enabling it?</summary>
 
-Although the `NodeLogQuery` feature gate is locked to `true` starting in Kubernetes 1.36, the feature still requires `enableSystemLogQuery: true` (alongside `enableSystemLogHandler: true`, which defaults to `true`) in `KubeletConfiguration`; `enableSystemLogQuery` defaults to `false`. In addition, callers need RBAC permissions on `nodes/proxy`. Because granting even `get` on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container on the node, Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging and tightly restricting `nodes/proxy` permissions.
+Although the `NodeLogQuery` feature gate is locked to `true` starting in Kubernetes 1.36, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` while `enableSystemLogHandler` defaults to `true`. With those defaults, kubelet serves the plain `/logs/` file handler and ignores `query=`, returning an HTTP `200` directory listing of `/var/log/` (by contrast, HTTP `403` indicates missing `nodes/proxy` RBAC, and HTTP `405` `logs endpoint is disabled.` indicates `enableSystemLogHandler: false`). To query service journals, set `enableSystemLogQuery: true` alongside `enableSystemLogHandler: true`. Because granting even `get` on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container on the node, Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging and tightly restricting `nodes/proxy` permissions.
 
 </details>
 
@@ -1061,7 +1061,7 @@ The useful file log lines should appear from the `log-tailer` container, not fro
 
 ### Task 7: Node Log Query (when `enableSystemLogQuery` is enabled)
 
-If your lab node has `enableSystemLogQuery: true` (alongside `enableSystemLogHandler: true`) configured on the kubelet and your user has `nodes/proxy` permissions, test fetching `kubelet` logs through the API server without SSH. If the request is rejected, interpret the error as confirmation of the kubelet opt-in or RBAC boundary rather than a malformed command.
+If your lab node has `enableSystemLogQuery: true` (alongside `enableSystemLogHandler: true`) configured on the kubelet and your user has `nodes/proxy` permissions, test fetching `kubelet` logs through the API server without SSH. If the command returns an HTML directory listing of `/var/log/` instead of kubelet log lines, or returns HTTP `403` or `405`, use that response to identify the kubelet configuration or RBAC boundary rather than assuming your command syntax is wrong.
 
 ```bash
 NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
@@ -1076,7 +1076,7 @@ kubectl get --raw "/api/v1/nodes/${NODE_NAME}/proxy/logs/?query=kubelet&pattern=
 <details>
 <summary>Solution notes for Task 7</summary>
 
-When `enableSystemLogQuery: true` is enabled on the target node and you have `nodes/proxy` access, both commands return node service logs directly through the Kubernetes API. On a cluster with default kubelet settings (`enableSystemLogQuery: false`), kubelet rejects the query even though the `NodeLogQuery` feature gate is GA and locked to `true`; in that case, fall back to SSH with `journalctl -u kubelet` or enable `enableSystemLogQuery` temporarily for debugging.
+When `enableSystemLogQuery: true` is enabled on the target node and you have `nodes/proxy` access, both commands return node service logs directly through the Kubernetes API. On a cluster with default kubelet settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`), kubelet ignores `query=` and returns an HTTP `200` HTML directory listing of `/var/log/` even though the `NodeLogQuery` feature gate is GA and locked to `true`. An HTTP `403` means your user lacks `nodes/proxy` RBAC, and an HTTP `405` (`logs endpoint is disabled.`) means `enableSystemLogHandler` is `false`. When log queries are not enabled, fall back to SSH with `journalctl -u kubelet` or enable `enableSystemLogQuery` temporarily for debugging.
 
 </details>
 
@@ -1191,12 +1191,12 @@ The logs from a failed rollout are the current logs of the newest pod. Decide wh
 
 ### Card E: Node Log Query defaults
 
-Because the `NodeLogQuery` feature gate is GA and locked to `true` since Kubernetes 1.36, any cluster administrator can immediately run `kubectl get --raw "/api/v1/nodes/<node>/proxy/logs/?query=kubelet"` on a default cluster without changing kubelet configuration. Decide whether that claim is true before revealing the answer.
+Because the `NodeLogQuery` feature gate is GA and locked to `true` since Kubernetes 1.36, any cluster administrator can immediately retrieve kubelet journal logs with `kubectl get --raw "/api/v1/nodes/<node>/proxy/logs/?query=kubelet"` on a default cluster without changing kubelet configuration. Decide whether that claim is true before revealing the answer.
 
 <details>
 <summary>Reveal Card E</summary>
 
-**False.** Even with the `NodeLogQuery` feature gate locked to `true`, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` and must be explicitly enabled alongside `enableSystemLogHandler: true`. Callers also require `nodes/proxy` permissions, which should be tightly restricted.
+**False.** Even with the `NodeLogQuery` feature gate locked to `true`, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` while `enableSystemLogHandler` defaults to `true`, so kubelet ignores `query=` and returns an HTML directory listing of `/var/log/` until `enableSystemLogQuery: true` is explicitly enabled. Callers also require `nodes/proxy` permissions (which should be tightly restricted).
 
 </details>
 
