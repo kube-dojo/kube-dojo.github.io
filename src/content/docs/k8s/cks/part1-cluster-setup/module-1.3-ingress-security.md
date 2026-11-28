@@ -205,7 +205,7 @@ spec:
         name: myapp-tls
 ```
 
-If the `Gateway` runs in a shared `edge-gateway` namespace while `myapp-tls` lives in `production`, the controller rejects the certificate reference until the `production` namespace contains a `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) authorizing that exact cross-namespace read:
+If the `Gateway` runs in a shared `edge-gateway` namespace while `myapp-tls` lives in `production`, the `Gateway` listener must set `namespace: production` in `certificateRefs`, and the controller rejects the cross-namespace reference until the `production` namespace contains a `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) authorizing that read. Always set `spec.to[].name` to the specific Secret name—omitting `name` grants access to *every* Secret in the target namespace:
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -221,6 +221,7 @@ spec:
   to:
   - group: ""
     kind: Secret
+    name: myapp-tls # Scope to the specific TLS Secret; omitting name exposes all Secrets in production
 ```
 
 ### Portable HTTP-to-HTTPS Redirect and Security Headers with `HTTPRoute`
@@ -297,16 +298,16 @@ sequenceDiagram
     participant C as Client
     participant S as Server
 
-    Note over C,S: Standard TLS Handshake (One-way verification)
+    Note over C,S: Standard TLS 1.3 Handshake (One-way verification)
     C->>S: ClientHello (SNI, supported ciphers)
-    S-->>C: ServerHello (chosen cipher), Server Certificate, CertificateVerify, Finished
+    S-->>C: ServerHello, EncryptedExtensions, Server Certificate, CertificateVerify, Finished
     C->>S: Finished
     Note over C,S: Encrypted Application Data exchange starts
 
-    alt Mutual TLS Handshake (Two-way verification)
+    alt Mutual TLS 1.3 Handshake (Two-way verification)
         Note over C,S: Client initiates handshake
         C->>S: ClientHello (SNI, supported ciphers)
-        S-->>C: ServerHello, Server Certificate, CertificateRequest, CertificateVerify, Finished
+        S-->>C: ServerHello, EncryptedExtensions, CertificateRequest, Server Certificate, CertificateVerify, Finished
         Note over C: Server requests client certificate
         C->>S: Client Certificate, CertificateVerify, Finished
         Note over S: Server verifies client certificate against its trusted CAs
@@ -436,11 +437,11 @@ If an exam cluster or legacy migration still runs `ingress-nginx`, keep two crit
 | Control | Legacy `ingress-nginx` Location | Exact Key(s) (Verified Upstream) |
 |---|---|---|
 | HTTP-to-HTTPS redirect | Ingress annotation (or ConfigMap) | `nginx.ingress.kubernetes.io/ssl-redirect: "true"`, `nginx.ingress.kubernetes.io/force-ssl-redirect: "true"` |
-| HSTS & TLS protocol floor | Controller **ConfigMap** only | `hsts: "true"`, `hsts-max-age: "31536000"`, `hsts-include-subdomains: "true"`, `hsts-preload: "true"`, `ssl-protocols: "TLSv1.2 TLSv1.3"`, `ssl-ciphers` |
+| HSTS & TLS protocol floor | Controller **ConfigMap** only | `hsts: "true"`, `hsts-max-age: "31536000"`, `hsts-include-subdomains: "true"`, `hsts-preload: "true"`, `ssl-protocols: "TLSv1.2 TLSv1.3"` |
 | Client certificate mTLS | Ingress annotation + Opaque `ca.crt` Secret | `nginx.ingress.kubernetes.io/auth-tls-verify-client: "on"`, `nginx.ingress.kubernetes.io/auth-tls-secret: "production/ca-secret"`, `nginx.ingress.kubernetes.io/auth-tls-verify-depth: "1"`, `nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"` |
 | Rate limiting | Ingress annotation | `nginx.ingress.kubernetes.io/limit-rps`, `nginx.ingress.kubernetes.io/limit-connections`, `nginx.ingress.kubernetes.io/limit-burst-multiplier` |
-| Cipher preference | Ingress annotation | `nginx.ingress.kubernetes.io/ssl-prefer-server-ciphers: "true"` |
-| Raw snippet guard | Controller **ConfigMap** | `allow-snippet-annotations: "false"` (default) |
+| Cipher suite & preference | Ingress annotation (`ssl-ciphers` also in ConfigMap) | `nginx.ingress.kubernetes.io/ssl-ciphers` (global default via ConfigMap `ssl-ciphers`), `nginx.ingress.kubernetes.io/ssl-prefer-server-ciphers: "true"` |
+| Raw snippet guard | Controller **ConfigMap** only | `allow-snippet-annotations: "false"` (default) |
 
 For a legacy `ingress-nginx` mTLS task in an exam environment, create the CA Secret and bind the verified `auth-tls-*` annotations on a `networking.k8s.io/v1` Ingress:
 
@@ -657,7 +658,7 @@ Choose controls by asking what must be true before a request reaches the applica
 |---|---|---|
 | Deploying retired Ingress NGINX in new clusters | Old tutorials and templates still pin `ingress-nginx` manifests | Audit with `kubectl get pods -A -l app.kubernetes.io/name=ingress-nginx` and migrate to Gateway API or a maintained Ingress controller |
 | Writing nonexistent `nginx.ingress.kubernetes.io/hsts` annotations | Assuming every `ingress-nginx` ConfigMap option is also an Ingress annotation | In legacy `ingress-nginx`, HSTS is a controller ConfigMap key (`hsts`, `hsts-max-age`), not an Ingress annotation; in Gateway API, use `ResponseHeaderModifier` |
-| Omitting `ReferenceGrant` for cross-namespace Gateway `certificateRefs` | Assuming a `Gateway` can read any `Secret` by specifying `namespace:` | Create a `ReferenceGrant` (`gateway.networking.k8s.io/v1`) in the Secret's namespace allowing `Gateway` -> `Secret`, and check `Gateway` status conditions |
+| Omitting `ReferenceGrant` (or `spec.to[].name`) for cross-namespace Gateway `certificateRefs` | Assuming a `Gateway` can read any `Secret` by setting `namespace:`, or leaving `spec.to[].name` blank | Create a `ReferenceGrant` (`gateway.networking.k8s.io/v1`) in the Secret's namespace scoped with `spec.to[].name` to the specific Secret, set `namespace:` on `certificateRefs`, and check `Gateway` status conditions |
 | Mismatching `spec.tls[].hosts` and `spec.rules[].host` on Ingress | Leaving `host` blank on rules or mistyping the FQDN | Match the exact hostname in both `spec.tls[].hosts` and `spec.rules[].host`, and ensure the certificate SAN matches |
 | Forgetting direct Service access inside the cluster | Edge HTTPS works in a browser, hiding open ClusterIP reachability | Apply a `NetworkPolicy` allowing inbound traffic only from verified controller namespace and pod labels |
 | Allowing unreviewed proxy snippets for headers or path blocks | Snippets look faster than typed policies or removing public routes | Keep `allow-snippet-annotations: "false"` on legacy controllers; use Gateway API `ResponseHeaderModifier` and remove internal paths like `/metrics` from public routes |
@@ -675,9 +676,9 @@ Check whether a `NetworkPolicy` restricts backend Pod ingress to the edge contro
 Kubernetes SIG Network and the Security Response Committee retired Ingress NGINX in March 2026 (announced November 2025). Although existing deployments keep functioning and installation artifacts remain available, there are no further releases, bugfixes, or security vulnerability patches—leaving an internet-facing proxy unmaintained against future CVEs. Audit running instances with `kubectl get pods --all-namespaces --selector app.kubernetes.io/name=ingress-nginx`, then plan migration to Gateway API (`gateway.networking.k8s.io/v1`) or an actively maintained Ingress controller.
 </details>
 
-<details><summary>A Gateway in the `edge-gateway` namespace defines an HTTPS listener referencing `secretName` / `certificateRefs` for `myapp-tls` in the `production` namespace, but the listener fails to serve the certificate. What is missing?</summary>
+<details><summary>A Gateway in the `edge-gateway` namespace defines an HTTPS listener whose `certificateRefs` points to `myapp-tls` (`namespace: production`), but the listener fails to serve the certificate. What is missing, and how should it be scoped?</summary>
 
-A `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) in the `production` namespace. Gateway API blocks cross-namespace Secret references by default so a `Gateway` in one namespace cannot silently read private keys from another namespace. Create a `ReferenceGrant` in `production` whose `spec.from` allows `Gateway` (`gateway.networking.k8s.io`) from `edge-gateway` and whose `spec.to` allows `Secret` (`group: ""`), then confirm the `Gateway` listener `ResolvedRefs` condition becomes `True`.
+A `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) in the `production` namespace. Gateway API blocks cross-namespace Secret references by default so a `Gateway` in one namespace cannot silently read private keys from another namespace. Create a `ReferenceGrant` in `production` whose `spec.from` allows `Gateway` (`gateway.networking.k8s.io`) from `edge-gateway` and whose `spec.to` allows `Secret` (`group: ""`) scoped specifically with `name: myapp-tls` (omitting `name` would expose every Secret in `production`), then confirm the `Gateway` listener `ResolvedRefs` condition becomes `True`.
 </details>
 
 <details><summary>How do you implement an HTTP-to-HTTPS redirect portably in Gateway API without controller-specific annotations?</summary>
@@ -722,7 +723,7 @@ Generate a test key/certificate pair with `-addext "subjectAltName=DNS:myapp.exa
 
 <details><summary>Solution guidance for task 3</summary>
 
-Apply the `Gateway` (`gateway.networking.k8s.io/v1`) with `http` (port 80) and `https` (port 443, `tls.mode: Terminate`, `certificateRefs` referencing `myapp-tls`) listeners. Attach the redirect `HTTPRoute` to `sectionName: http` using `RequestRedirect` (`scheme: https`, `statusCode: 301`), and attach the application `HTTPRoute` to `sectionName: https` with `ResponseHeaderModifier` setting `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Content-Security-Policy`. For mTLS, create `kubectl create configmap partner-client-ca --from-file=ca.crt=ca.crt -n production` and reference it under `Gateway.spec.tls.frontend.default.validation.caCertificateRefs`. If the `Gateway` and `Secret` live in different namespaces, add a `ReferenceGrant` in the Secret's namespace.
+Apply the `Gateway` (`gateway.networking.k8s.io/v1`) with `http` (port 80) and `https` (port 443, `tls.mode: Terminate`, `certificateRefs` referencing `myapp-tls`) listeners. Attach the redirect `HTTPRoute` to `sectionName: http` using `RequestRedirect` (`scheme: https`, `statusCode: 301`), and attach the application `HTTPRoute` to `sectionName: https` with `ResponseHeaderModifier` setting `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Content-Security-Policy`. For mTLS, create `kubectl create configmap partner-client-ca --from-file=ca.crt=ca.crt -n production` and reference it under `Gateway.spec.tls.frontend.default.validation.caCertificateRefs`. If the `Gateway` and `Secret` live in different namespaces, set `namespace:` on `certificateRefs` and add a `ReferenceGrant` in the Secret's namespace scoped by `spec.to[].name` to the specific Secret.
 </details>
 
 <details><summary>Solution guidance for task 4</summary>
