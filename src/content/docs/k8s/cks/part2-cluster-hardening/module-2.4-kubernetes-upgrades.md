@@ -177,7 +177,7 @@ kubectl get --raw /metrics | grep apiserver_requested_deprecated
 # Optional manifest spot-check for critical workloads:
 kubectl get pod -n <namespace> <name> -o yaml | grep apiVersion
 
-# 5. Scan for features that 1.36 and 1.37 removed or now reject
+# 5. Scan for features that the upgrade path disables, prohibits or deprecates
 #    (see the upgrade-notes snapshot later in this module)
 # gitRepo volumes: disabled with no opt-out from 1.36
 kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | grep -n "gitRepo:"
@@ -185,11 +185,12 @@ kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | 
 kubectl get svc -A -o jsonpath='{range .items[?(@.spec.externalIPs)]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'
 # On every node: static Pod manifests that reference Secrets, ConfigMaps or ServiceAccounts
 sudo grep -nE 'secretRef|configMapRef|secretKeyRef|configMapKeyRef|secret:|secretName:|configMap:|serviceAccountName:' /etc/kubernetes/manifests/*.yaml
-# On every node: cgroup version (cgroup2fs means v2; tmpfs means v1)
+# On every node (run it in a shell on that node, not on your workstation):
+# cgroup version, where cgroup2fs means v2 and tmpfs means v1
 stat -fc %T /sys/fs/cgroup/
 ```
 
-That checklist is intentionally conservative. The all-namespaces YAML export is not a complete disaster-recovery backup, but it captures enough workload intent to compare before and after state. The etcd snapshot is the high-value control-plane artifact in a self-managed cluster, because kubeadm cannot simply unwind every control-plane state change if the API server or datastore becomes unhealthy. On a kubeadm cluster etcd serves clients over TLS, so `etcdctl` needs the endpoint and the CA, certificate, and key files that the etcd Pod uses. The `apiserver_requested_deprecated` metric shows actual deprecated API traffic, not kubectl client warnings, because a security upgrade can fail for reasons that are not themselves security vulnerabilities. The removal scan covers the same failure class from the other side: objects and node settings that the target release rejects outright.
+That checklist is intentionally conservative. The all-namespaces YAML export is not a complete disaster-recovery backup, but it captures enough workload intent to compare before and after state. The etcd snapshot is the high-value control-plane artifact in a self-managed cluster, because kubeadm cannot simply unwind every control-plane state change if the API server or datastore becomes unhealthy. On a kubeadm cluster etcd serves clients over TLS, so `etcdctl` needs the endpoint and the CA, certificate, and key files that the etcd Pod uses. The `apiserver_requested_deprecated` metric shows actual deprecated API traffic, not kubectl client warnings, because a security upgrade can fail for reasons that are not themselves security vulnerabilities. The removal scan covers the same failure class from the other side: objects and node settings that the upgrade path disables (`gitRepo`), prohibits (static Pod API references), refuses by default (cgroup v1 nodes), or deprecates with warnings (`externalIPs`). The `gitRepo` check reads only the workload kinds it lists, so a template held in another object, for example a bare ReplicaSet, needs its own check.
 
 When choosing between fixed releases, evaluate both exposure and blast radius. A same-minor patch usually has the smallest behavioral surface, while a minor upgrade may include API removals, feature-gate changes, default changes, and new benchmark expectations. The security answer is not always "latest immediately"; the security answer is "fixed, supported, compatible, and verifiable within the shortest responsible window."
 
@@ -350,13 +351,13 @@ Each release's CHANGELOG opens with "Urgent Upgrade Notes" that the project mark
 > | 1.36 | `gitRepo` volume plugin disabled, with no option to turn it back on | Pods that mount `gitRepo` volumes stop working. Clone the repository with an init container into an `emptyDir` instead. The 1.36 release post explains that `gitRepo` could let an attacker run code as root on the node. |
 > | 1.36 | Service `.spec.externalIPs` deprecated; using it returns warnings | It still works, with removal planned for v1.43. The field enables the man-in-the-middle attack described in CVE-2020-8554; plan a move to LoadBalancer, NodePort, or Gateway API. |
 > | 1.36 | kubeadm removed its integrated flex-volume support for kube-controller-manager | Before upgrading to 1.36, a kubeadm cluster that keeps flex-volumes needs all three: a custom kube-controller-manager image that is not distroless, the `--flex-volume-plugin-dir` flag on kube-controller-manager, and a kubeadm `extraVolumes` mount of `/usr/libexec/kubernetes/kubelet-plugins/volume/exec` into its static Pod. FlexVolume itself is deprecated, and a CSI driver is the recommended replacement. |
-> | 1.35, still in force in 1.37 | kubelet `failCgroupV1` defaults to `true` | The kubelet will not start on a cgroup v1 node. Move nodes to cgroup v2; `failCgroupV1: false` in the kubelet configuration is only a temporary override. |
+> | 1.35, still in force in 1.37 | kubelet `failCgroupV1` defaults to `true` | By default the kubelet will not start on a cgroup v1 node. Move nodes to cgroup v2; `failCgroupV1: false` in the kubelet configuration is only a temporary override. |
 > | 1.37 | `PreventStaticPodAPIReferences` feature gate removed | Static Pods can no longer reference API objects such as Secrets or ConfigMaps, and there is no opt-out. Move those values into files on the node first. |
 > | 1.37 | kubeadm `v1beta3` configuration API removed | A kubeadm `--config` file still on `kubeadm.k8s.io/v1beta3` is rejected. Convert it with `kubeadm config migrate --old-config <old> --new-config <new>` using a kubeadm from 1.31 to 1.36 (the 1.37 release note names the 1.35 binary). |
 > | 1.37 | `SELinuxMount` is GA and enabled by default | On nodes with SELinux enabled, some workloads that share volumes can break, for example one volume shared by privileged and unprivileged Pods on the same node. Audit and fix or opt out on 1.36, as the [SELinux volume-labeling post](https://kubernetes.io/blog/2026/04/22/breaking-changes-in-selinux-volume-labeling/) explains. |
 > | 1.37 | kubelet logs its effective configuration at startup | Those logs can expose configuration details, so restrict who can read `nodes/logs` to trusted users. |
 
-Notice how many rows are security fixes delivered as breaking changes. Disabling `gitRepo`, deprecating `externalIPs`, and closing the static Pod reference path each shut a path the project judged unsafe or unintended, and each can block an upgrade if you did not scan for it first. That is why the pre-upgrade checklist earlier in this module includes a removal scan.
+Notice how many rows are security fixes delivered as breaking changes. Disabling `gitRepo` and closing the static Pod reference path each shut a path the project judged unsafe or unintended, and the `externalIPs` deprecation starts the same process for a field tied to CVE-2020-8554. Each can block or complicate an upgrade if you did not scan for it first. That is why the pre-upgrade checklist earlier in this module includes a removal scan.
 
 Version skew is the formal boundary around this compatibility work. The API server should be the newest Kubernetes component in the cluster; controller-manager and scheduler follow tightly; kubelets may lag within the documented policy, but they must not lead the API server. Skew rules are not a performance recommendation, because they define the combinations that upstream tests and supports.
 
@@ -545,9 +546,14 @@ EOF
 # Expect: error contains "violates PodSecurity"
 kubectl delete pod psa-probe -n upgrade-test --ignore-not-found
 
-# 5. Run kube-bench
+# 5. Run kube-bench and read its report once the Job has finished
 kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
+kubectl wait --for=condition=Complete job/kube-bench --timeout=180s
 kubectl logs job/kube-bench
+
+# 6. Clean up the probe objects (the hands-on exercise below recreates upgrade-test)
+kubectl delete job kube-bench --ignore-not-found
+kubectl delete namespace upgrade-test
 ```
 
 The RBAC check should include both allowed and denied expectations. A single `can-i` result can be misleading if you ask only for a permission the user is supposed to have. For security validation, test a representative normal action and a representative forbidden action with a ServiceAccount you created in the lab, because an upgrade that accidentally broadens permissions can be more dangerous than one that blocks too much.
@@ -744,7 +750,7 @@ First, create an isolated namespace for the rehearsal. The namespace gives every
 kubectl create namespace upgrade-test
 ```
 
-Next, deploy a test workload configured with strict security contexts. This pod lets you verify that settings such as `runAsNonRoot` and `readOnlyRootFilesystem` remain present and visible after an upgrade or simulated validation pass.
+Next, deploy a test workload configured with strict security contexts. This pod meets the Pod Security Standards Restricted profile (non-root, no privilege escalation, all capabilities dropped, `RuntimeDefault` seccomp), so it also runs in a namespace that enforces `restricted`. It lets you verify that settings such as `runAsNonRoot` and `readOnlyRootFilesystem` remain present and visible after an upgrade or simulated validation pass.
 
 ```bash
 cat <<EOF | kubectl apply -f -
@@ -759,6 +765,8 @@ spec:
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
   containers:
   - name: app
     image: busybox
@@ -766,7 +774,10 @@ spec:
     securityContext:
       allowPrivilegeEscalation: false
       readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
 EOF
+kubectl wait --for=condition=Ready pod/security-test -n upgrade-test --timeout=120s
 ```
 
 Before initiating any upgrade, capture the current state of the workload. If a later validation step fails, this file gives you a concrete comparison point instead of relying on memory.
@@ -787,31 +798,35 @@ echo "=== Node Versions ==="
 kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}: {.status.nodeInfo.kubeletVersion}{"\n"}{end}'
 ```
 
-Deprecated APIs are a major source of failed upgrades. Check your manifests and running resources to confirm that the objects in this small rehearsal are using API versions that remain valid for the target release.
+Deprecated APIs are a major source of failed upgrades. Check two views: the API server's record of deprecated API requests across the cluster, and the API version of the objects in this small rehearsal.
 
 ```bash
 echo "=== Checking Deprecated APIs ==="
-# Look for deprecated API versions in our resources
+# Cluster view: deprecated APIs requested since this API server started
+kubectl get --raw /metrics | grep apiserver_requested_deprecated_apis || echo "No deprecated API requests recorded since the API server started"
+# Object view: the API version of our own rehearsal object
 kubectl get pod security-test -n upgrade-test -o yaml | grep "apiVersion"
 ```
 
+The metric only covers requests that reached this API server since it last started. A controller that calls a deprecated API once a day may not appear yet, which is why the earlier checklist also reads manifests and release notes.
+
 Pause and decide: if you find a deprecated API in use during a rehearsal, fix it before the production upgrade rather than treating the warning as a post-upgrade cleanup item. The warning means a future API server may reject the object, and production maintenance is the wrong time to learn the replacement schema.
 
-Next, run the removal scan for the 1.36 and 1.37 releases. These commands only read state, so they are safe on any lab cluster. Empty output is the result you want.
+Next, run the removal scan for the 1.36 and 1.37 releases. These commands only read state, so they are safe on any lab cluster. For the first two checks, empty output (or the "none found" line) is the result you want; for the third, you want `cgroup2fs`.
 
 ```bash
 echo "=== Checking 1.36/1.37 Upgrade Blockers ==="
-# gitRepo volumes (disabled from 1.36)
-kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | grep -n "gitRepo:" || echo "No gitRepo volumes found"
+# gitRepo volumes (disabled from 1.36) in the listed workload kinds
+kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | grep -n "gitRepo:" || echo "No gitRepo volumes found in these kinds"
 
 # Services that set the deprecated .spec.externalIPs field
 kubectl get svc -A -o jsonpath='{range .items[?(@.spec.externalIPs)]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'
 echo "(no Service names above means no Service uses externalIPs)"
 
-# cgroup version of a node: cgroup2fs means v2, tmpfs means v1.
-# On a kind cluster, run it inside the node container, for example:
-#   docker exec kind-control-plane stat -fc %T /sys/fs/cgroup/
-stat -fc %T /sys/fs/cgroup/
+# cgroup version of a node, read on that node: cgroup2fs means v2, tmpfs means v1.
+# On the default kind cluster the node is the container kind-control-plane;
+# on a kubeadm node, run "stat -fc %T /sys/fs/cgroup/" in a shell on that node.
+docker exec kind-control-plane stat -fc %T /sys/fs/cgroup/
 ```
 
 After the upgrade or simulated validation point, verify that Role-Based Access Control still behaves as expected. An upgrade should never silently widen permissions, and it should not unexpectedly remove permissions required by normal workloads.
@@ -908,11 +923,11 @@ echo "=== Exercise Complete ==="
 echo "Key upgrade security checks performed:"
 echo "1. Backed up cluster state"
 echo "2. Checked versions for consistency"
-echo "3. Verified no deprecated APIs in use"
+echo "3. Checked deprecated API requests and rehearsal object versions"
 echo "4. Scanned for 1.36/1.37 upgrade blockers"
-echo "5. Confirmed RBAC working"
-echo "6. Validated security contexts"
-echo "7. Verified NetworkPolicy support"
+echo "5. Confirmed RBAC allows and denies as expected"
+echo "6. Confirmed security context fields are present"
+echo "7. Confirmed the API server accepts NetworkPolicy (enforcement not tested)"
 ```
 
 <details><summary>Solution guide for tasks 2 through 5</summary>
