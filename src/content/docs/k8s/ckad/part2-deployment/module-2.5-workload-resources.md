@@ -5,7 +5,7 @@ slug: k8s/ckad/part2-deployment/module-2.5-workload-resources
 sidebar:
   order: 5
 ---
-> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR.
+> Updated for Kubernetes {{exam-version ckad}} (exam environment) on 2026-11-28, sources listed in the PR.
 >
 > **Complexity**: `[MEDIUM]` - Workload selection, StatefulSet and DaemonSet mechanics, and exam-speed CLI workflows
 >
@@ -121,7 +121,7 @@ In CKAD exams, you will rarely author a bare ReplicaSet from scratch unless a pr
 
 A **StatefulSet** (`apps/v1`) manages Pods that run the same container image yet are **not interchangeable**. Where a Deployment treats `web-7c9f4b-x8p2k` and `web-7c9f4b-q4m9t` as disposable twins, a StatefulSet assigns every Pod a permanent identity that follows the Pod across rescheduling onto different nodes. According to the Kubernetes StatefulSet specification, StatefulSets provide four core guarantees:
 
-1. **Stable, unique network identifiers**: each Pod receives a deterministic name `$(statefulset name)-$(ordinal)`, starting at `0` through `N-1` by default (configurable via `spec.ordinals.start`, stable since Kubernetes 1.31). The controller also attaches the `apps.kubernetes.io/pod-index` label carrying that ordinal.
+1. **Stable, unique network identifiers**: each Pod receives a deterministic name `$(statefulset name)-$(ordinal)`, starting at `0` through `N-1` by default (configurable via `spec.ordinals.start`, stable since Kubernetes 1.31). The controller also attaches the `apps.kubernetes.io/pod-index` label carrying that ordinal. <!-- exam-version-literal: historical 1.31 -->
 2. **Stable, persistent storage**: `spec.volumeClaimTemplates` creates a distinct `PersistentVolumeClaim` per ordinal (named `<template-name>-<statefulset-name>-<ordinal>`) and preserves that ordinal-to-PVC association across Pod restarts and rescheduling. Whether a replacement Pod can reschedule onto a *different* node after a node failure depends on the storage backend and the PersistentVolume's `nodeAffinity`: network-attached storage can reattach across nodes, whereas a local PV pins the Pod to the node that holds the disk. Dynamic provisioning also requires a compatible `StorageClass` provisioner or pre-provisioned matching PersistentVolumes.
 3. **Ordered, graceful deployment and scaling**: under the default `podManagementPolicy: OrderedReady`, Pods start strictly in order (`0`, `1`, ..., `N-1`), waiting until each predecessor is `Running` and `Ready` (and available for `minReadySeconds` if configured) before starting the next. **Scaling down** proceeds in strict reverse order (`N-1` down to `0`). Deleting the StatefulSet object itself does **not** guarantee ordered Pod termination; when ordered graceful shutdown matters, scale `replicas` to `0` first before deleting the StatefulSet.
 4. **Ordered, automated rolling updates**: under the default `updateStrategy.type: RollingUpdate`, Pods update in reverse ordinal order (`N-1` down to `0`).
@@ -229,9 +229,9 @@ spec:
 Four StatefulSet knobs appear frequently in practitioner work and exam troubleshooting:
 
 - **`podManagementPolicy`**: defaults to `OrderedReady`. Setting `Parallel` launches or terminates all Pods simultaneously without waiting for predecessors to become `Running` and `Ready`, while still preserving unique ordinals, stable DNS names, and per-Pod PVCs.
-- **`updateStrategy`**: defaults to `RollingUpdate` (reverse ordinal order). Setting `updateStrategy.rollingUpdate.partition: N` updates only Pods with ordinal `>= spec.ordinals.start + N` and leaves lower ordinals untouched (with the default `start: 0`, that simplifies to ordinals `>= N`, so `partition: 2` on a 3-replica set updates only `cache-2`; with `start: 5`, `replicas: 3`, and `partition: 2`, only ordinal `7` updates). Setting `updateStrategy.type: OnDelete` preserves existing Pods when `spec.template` changes instead of automatically recreating them; ordinary replica reconciliation still creates missing replicas and replaces deleted or terminated Pods, and those replacement Pods use the updated template. Note that a third `Recreate` strategy for StatefulSets was introduced as **Alpha** (`StatefulSetRecreateStrategy`, disabled by default) in Kubernetes 1.37 and is not available on default exam clusters.
-- **`updateStrategy.rollingUpdate.maxUnavailable`**: defaults to `1`. The `MaxUnavailableStatefulSet` feature gate is **Beta and enabled by default in Kubernetes 1.37**, allowing values greater than `1` (an integer or percentage rounded up, never `0`) to update multiple StatefulSet Pods concurrently ("bursting") when your application tolerates out-of-order readiness during updates.
-- **`persistentVolumeClaimRetentionPolicy`** (Stable since Kubernetes 1.32): by default (`whenDeleted: Retain`, `whenScaled: Retain`), scaling down or deleting a StatefulSet leaves PVCs intact to protect data. Setting `whenDeleted: Delete` or `whenScaled: Delete` instructs the controller to remove those PVCs automatically. In Kubernetes 1.37, `kubectl describe statefulset` displays `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly in its summary output, making verification faster.
+- **`updateStrategy`**: defaults to `RollingUpdate` (reverse ordinal order). Setting `updateStrategy.rollingUpdate.partition: N` updates only Pods with ordinal `>= spec.ordinals.start + N` and leaves lower ordinals untouched (with the default `start: 0`, that simplifies to ordinals `>= N`, so `partition: 2` on a 3-replica set updates only `cache-2`; with `start: 5`, `replicas: 3`, and `partition: 2`, only ordinal `7` updates). Setting `updateStrategy.type: OnDelete` preserves existing Pods when `spec.template` changes instead of automatically recreating them; ordinary replica reconciliation still creates missing replicas and replaces deleted or terminated Pods, and those replacement Pods use the updated template. Note that a third `Recreate` strategy for StatefulSets was introduced as **Alpha** (`StatefulSetRecreateStrategy`, disabled by default) in Kubernetes 1.37 and is not available on default exam clusters. <!-- exam-version-literal: historical 1.37 -->
+- **`updateStrategy.rollingUpdate.maxUnavailable`**: defaults to `1`. The `MaxUnavailableStatefulSet` feature gate is **Beta and enabled by default in Kubernetes 1.37**, allowing values greater than `1` (an integer or percentage rounded up, never `0`) to update multiple StatefulSet Pods concurrently ("bursting") when your application tolerates out-of-order readiness during updates. <!-- exam-version-literal: historical 1.37 -->
+- **`persistentVolumeClaimRetentionPolicy`** (Stable since Kubernetes 1.32): by default (`whenDeleted: Retain`, `whenScaled: Retain`), scaling down or deleting a StatefulSet leaves PVCs intact to protect data. Setting `whenDeleted: Delete` or `whenScaled: Delete` instructs the controller to remove those PVCs automatically. In Kubernetes 1.37, `kubectl describe statefulset` displays `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly in its summary output, making verification faster. <!-- exam-version-literal: historical 1.32 1.37 -->
 
 Pause and predict: a 3-replica StatefulSet uses `podManagementPolicy: OrderedReady` and `updateStrategy.type: RollingUpdate`. You push a broken image tag that fails to pull, and `cache-2` enters `ImagePullBackOff`. What happens to `cache-1` and `cache-0`? The controller stops and refuses to update `cache-1` or `cache-0` because `cache-2` never reaches `Running` and `Ready`. Worse, even after you revert the image in the StatefulSet spec, a broken Pod in `OrderedReady` mode can require manually deleting the wedged Pod (`kubectl delete pod cache-2`) so the controller recreates it from the corrected template.
 
@@ -314,8 +314,8 @@ Clients reach DaemonSet Pods through three Kubernetes-documented patterns:
 
 When work has a clear finish line—migrating a database table, generating a nightly invoice batch, or pruning expired cache files—a long-running controller (`Deployment`, `StatefulSet`, `DaemonSet`) is the wrong abstraction. Use `batch/v1` controllers instead:
 
-- **Job**: runs one or more Pods to successful completion (`exit 0`), enforcing `restartPolicy: OnFailure` or `Never`. Configure `completions` (total successful Pods needed), `parallelism` (concurrent Pods allowed), `completionMode: NonIndexed` (default) or `Indexed` (giving each Pod a distinct `0..completions-1` index in `JOB_COMPLETION_INDEX`), and `backoffLimit` (defaults to `6`, unless `backoffLimitPerIndex` is specified on an `Indexed` Job, in which case `backoffLimit` defaults to `2147483647`). Since Kubernetes 1.36, `MutablePodResourcesForSuspendedJobs` and `MutableSchedulingDirectivesForSuspendedJobs` are Beta and enabled by default, allowing resource requests/limits and scheduling directives to be updated while a Job is suspended.
-- **CronJob**: wraps a `jobTemplate` in a standard five-field cron schedule (`spec.schedule`), optional IANA `spec.timeZone` (displayed in `kubectl describe cronjob` since Kubernetes 1.36), and `spec.concurrencyPolicy` (`Allow` default, `Forbid`, or `Replace`).
+- **Job**: runs one or more Pods to successful completion (`exit 0`), enforcing `restartPolicy: OnFailure` or `Never`. Configure `completions` (total successful Pods needed), `parallelism` (concurrent Pods allowed), `completionMode: NonIndexed` (default) or `Indexed` (giving each Pod a distinct `0..completions-1` index in `JOB_COMPLETION_INDEX`), and `backoffLimit` (defaults to `6`, unless `backoffLimitPerIndex` is specified on an `Indexed` Job, in which case `backoffLimit` defaults to `2147483647`). Since Kubernetes 1.36, `MutablePodResourcesForSuspendedJobs` and `MutableSchedulingDirectivesForSuspendedJobs` are Beta and enabled by default, allowing resource requests/limits and scheduling directives to be updated while a Job is suspended. <!-- exam-version-literal: historical 1.36 -->
+- **CronJob**: wraps a `jobTemplate` in a standard five-field cron schedule (`spec.schedule`), optional IANA `spec.timeZone` (displayed in `kubectl describe cronjob` since Kubernetes 1.36), and `spec.concurrencyPolicy` (`Allow` default, `Forbid`, or `Replace`). <!-- exam-version-literal: historical 1.36 -->
 
 For complete retry semantics, `activeDeadlineSeconds`, `ttlSecondsAfterFinished`, `podFailurePolicy`, and hands-on batch troubleshooting, see [Module 1.2: Jobs and CronJobs](../../part1-design-build/module-1.2-jobs-cronjobs/). When choosing between Job and CronJob on the exam, check whether the task runs once now (Job) or repeats on a time cadence (CronJob)—and remember you can manually trigger an immediate run from an existing CronJob with `kubectl create job manual-run --from=cronjob/<name>`.
 
@@ -323,7 +323,7 @@ For complete retry semantics, `activeDeadlineSeconds`, `ttlSecondsAfterFinished`
 
 ## Exam-Speed CLI Patterns: `kubectl create`, `kubectl expose`, `rollout`, and `scale`
 
-Under CKAD time limits, knowing which workload controllers have native `kubectl create` and `kubectl expose` support prevents wasted minutes guessing invalid subcommands. Every command below is verified against the Kubernetes 1.37 `kubectl` reference.
+Under CKAD time limits, knowing which workload controllers have native `kubectl create` and `kubectl expose` support prevents wasted minutes guessing invalid subcommands. Every command below is verified against the Kubernetes 1.37 `kubectl` reference. <!-- exam-version-literal: example 1.37 -->
 
 | Resource | `kubectl create <type>`? | `kubectl expose <type>`? | `kubectl rollout`? | `kubectl scale`? | Fast Exam Authoring Pattern |
 |----------|--------------------------|--------------------------|--------------------|------------------|-----------------------------|
@@ -441,8 +441,8 @@ Which approach would you choose here and why: a team wants a stateless metrics s
 
 ## Did You Know?
 
-- **StatefulSet `maxUnavailable` rolling updates are Beta and enabled by default in Kubernetes 1.37 (`MaxUnavailableStatefulSet`).** Prior to this default, StatefulSet `RollingUpdate` always replaced one Pod at a time unless operators enabled the feature gate explicitly; now workloads that tolerate parallel replacement can set `updateStrategy.rollingUpdate.maxUnavailable` above `1`.
-- **In Kubernetes 1.37, `kubectl describe statefulset` prints `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly.** Previously you had to inspect raw YAML (`-o yaml`) to verify those three settings during troubleshooting.
+- **StatefulSet `maxUnavailable` rolling updates are Beta and enabled by default in Kubernetes 1.37 (`MaxUnavailableStatefulSet`).** Prior to this default, StatefulSet `RollingUpdate` always replaced one Pod at a time unless operators enabled the feature gate explicitly; now workloads that tolerate parallel replacement can set `updateStrategy.rollingUpdate.maxUnavailable` above `1`. <!-- exam-version-literal: historical 1.37 -->
+- **In Kubernetes 1.37, `kubectl describe statefulset` prints `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly.** Previously you had to inspect raw YAML (`-o yaml`) to verify those three settings during troubleshooting. <!-- exam-version-literal: historical 1.37 -->
 - **DaemonSets have no `spec.replicas` field and cannot be scaled with `kubectl scale`.** The controller computes `status.desiredNumberScheduled` dynamically from the nodes matching `nodeSelector`, `nodeAffinity`, and `tolerations`.
 - **`kubectl create service clusterip` sets the default selector to `app=<service-name>`**, not the selector of your StatefulSet or DaemonSet unless their names happen to match. Always generate YAML with `--dry-run=client -o yaml` and verify `spec.selector` before applying.
 
@@ -502,12 +502,12 @@ Only `web-3` is updated to `v2` because with the default zero-based start ordina
 <details>
 <summary>6. You scale a StatefulSet from 3 replicas down to 1 replica and then delete the StatefulSet, yet `kubectl get pvc` still shows three bound PVCs (`data-app-0`, `data-app-1`, `data-app-2`). Is this a bug, and how can you control this behavior declaratively?</summary>
 
-This is expected default behavior, not a bug. To protect stateful data from accidental deletion during scale-down or object removal, StatefulSets default to retaining PVCs created from `volumeClaimTemplates`. You can control this declaratively with `spec.persistentVolumeClaimRetentionPolicy` (Stable since Kubernetes 1.32), setting `whenDeleted` and/or `whenScaled` to `Delete` or `Retain`, or remove unneeded PVCs manually with `kubectl delete pvc`.
+This is expected default behavior, not a bug. To protect stateful data from accidental deletion during scale-down or object removal, StatefulSets default to retaining PVCs created from `volumeClaimTemplates`. You can control this declaratively with `spec.persistentVolumeClaimRetentionPolicy` (Stable since Kubernetes 1.32), setting `whenDeleted` and/or `whenScaled` to `Delete` or `Retain`, or remove unneeded PVCs manually with `kubectl delete pvc`. <!-- exam-version-literal: historical 1.32 -->
 
 </details>
 
 <details>
-<summary>7. A developer updates `spec.template.spec.containers[0].image` on a standalone ReplicaSet from `nginx:1.26` to `nginx:1.27`, waits two minutes, and sees all three running Pods still on `nginx:1.26`. What explains this behavior, and which controller should replace the standalone ReplicaSet?</summary>
+<summary>7. A developer updates `spec.template.spec.containers[0].image` on a standalone ReplicaSet from `nginx:1.26` to `nginx:1.27`, waits two minutes, and sees all three running Pods still on `nginx:1.26`. What explains this behavior, and which controller should replace the standalone ReplicaSet?</summary><!-- exam-version-literal: example 1.26 1.27 -->
 
 A ReplicaSet reconciles Pod count, not Pod template revisions; existing Pods are left untouched until they are deleted or scaled down and replaced. Replacing the standalone ReplicaSet with a **Deployment** solves the problem because the Deployment creates a new ReplicaSet whenever `spec.template` changes and performs a controlled rolling update with rollback history.
 
@@ -519,7 +519,7 @@ A ReplicaSet reconciles Pod count, not Pod template revisions; existing Pods are
 
 Exercise scenario: practice choosing, authoring, exposing, and verifying workload resources on a **disposable** Kubernetes cluster (for example, created with `kind create cluster --image kindest/node:v1.37.0`). Create a fresh unique namespace for this run and pass `-n "$NS"` explicitly on every command so your existing kubeconfig context and any pre-existing namespaces remain untouched.
 
-> **Verification note**: All outputs shown in the solution notes below are **expected/illustrative** based on the Kubernetes 1.37 API and `kubectl` references; verify live output against your own cluster.
+> **Verification note**: All outputs shown in the solution notes below are **expected/illustrative** based on the Kubernetes 1.37 API and `kubectl` references; verify live output against your own cluster. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup: Create a Unique Namespace for This Run
 
@@ -598,7 +598,7 @@ Expected/illustrative result: `DESIRED`, `CURRENT`, and `READY` equal the number
 
 **Storage prerequisite**: Task 2 requires a default dynamic `StorageClass` provisioner (included by default in `kind`) or two pre-provisioned `ReadWriteOnce` PersistentVolumes of at least `100Mi`.
 
-Create a Headless Service named `state-svc` (port `80`) and a 2-replica StatefulSet named `state-app` in `"$NS"` running `nginx:1.27` with `serviceName: state-svc`. Mount a `100Mi` `ReadWriteOnce` PVC template named `www` at `/usr/share/nginx/html`, and set `persistentVolumeClaimRetentionPolicy` to `whenDeleted: Delete` and `whenScaled: Retain`. Wait for rollout completion, then verify ordered Pod creation (`state-app-0`, `state-app-1`), PVC naming, EndpointSlices, and the Kubernetes 1.37 `kubectl describe statefulset` summary headings.
+Create a Headless Service named `state-svc` (port `80`) and a 2-replica StatefulSet named `state-app` in `"$NS"` running `nginx:1.27` with `serviceName: state-svc`. Mount a `100Mi` `ReadWriteOnce` PVC template named `www` at `/usr/share/nginx/html`, and set `persistentVolumeClaimRetentionPolicy` to `whenDeleted: Delete` and `whenScaled: Retain`. Wait for rollout completion, then verify ordered Pod creation (`state-app-0`, `state-app-1`), PVC naming, EndpointSlices, and the Kubernetes 1.37 `kubectl describe statefulset` summary headings. <!-- exam-version-literal: historical 1.37 -->
 
 <details>
 <summary>Solution and Verification for Task 2</summary>
@@ -693,7 +693,7 @@ kubectl rollout status statefulset/state-app -n "$NS" --timeout=120s
 
 # Checkpoint: confirm state-app-1 is Running/Ready on nginx:1.27-alpine while state-app-0 stays on nginx:1.27
 kubectl get pods -n "$NS" -l app=state-app \
-  -o custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image
+  -o 'custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image'
 ```
 
 2. Only after the checkpoint confirms `state-app-1` is healthy on the new image, promote to all ordinals:
@@ -703,7 +703,7 @@ kubectl patch statefulset state-app -n "$NS" \
   -p '{"spec":{"updateStrategy":{"type":"RollingUpdate","rollingUpdate":{"partition":0}}}}'
 kubectl rollout status statefulset/state-app -n "$NS" --timeout=120s
 kubectl get pods -n "$NS" -l app=state-app \
-  -o custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image
+  -o 'custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image'
 ```
 
 Expected/illustrative result: at the checkpoint (`partition: 1`), `state-app-1` reports `true` and `nginx:1.27-alpine` while `state-app-0` remains `true` and `nginx:1.27`. After setting `partition: 0` and waiting for `kubectl rollout status`, both Pods run `nginx:1.27-alpine`.

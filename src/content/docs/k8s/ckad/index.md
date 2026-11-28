@@ -33,7 +33,7 @@ The CKAD is a **hands-on, performance-based exam** that validates your ability t
 | Part 3 | Application Observability and Maintenance | 15% | 5 |
 | Part 4 | Application Environment, Configuration, Security | 25% | 7 |
 | Part 5 | Services and Networking | 20% | 3 |
-| **Total** | | **100%** | **25** |
+| **Total** | | **100%** | **26** |
 
 ## Module Overview
 
