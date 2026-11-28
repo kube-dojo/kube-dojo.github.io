@@ -11,7 +11,7 @@ sidebar:
 >
 > **Prerequisites**: [Module 1.1: Network Policies](../../part1-cluster-setup/module-1.1-network-policies/), [Module 4.3: Secrets Management](../module-4.3-secrets-management/), [Module 4.4: Runtime Sandboxing](../module-4.4-runtime-sandboxing/)
 
-> The CKS exam environment runs Kubernetes {{exam-version cks}}. Lesson content verified against Kubernetes 1.37 upstream sources on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: example 1.37 -->
+> The CKS exam environment runs Kubernetes {{exam-version cks}}. Lesson content verified against Kubernetes 1.37 upstream sources on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: historical 1.37 -->
 
 ## What You'll Be Able to Do
 
@@ -62,7 +62,7 @@ flowchart LR
     SM --> PodB
 ```
 
-In practice, `NetworkPolicy` and Pod-to-Pod encryption work together. You use `NetworkPolicy` (or Cilium/Istio authorization policies) to shrink the allowed communication graph so a compromised frontend Pod cannot even open a socket to an unrelated backend, and you use Istio mTLS or Cilium transparent encryption to guarantee that allowed traffic cannot be passively sniffed or tampered with in transit. In Cilium, egress `NetworkPolicy` also closes an edge case where initial packets to an undiscovered IP can leave a node unencrypted before endpoint propagation completes.
+In practice, `NetworkPolicy` and Pod-to-Pod encryption work together. You use `NetworkPolicy` (or Cilium/Istio authorization policies) to shrink the allowed communication graph so a compromised frontend Pod cannot even open a socket to an unrelated backend, and you use Istio mTLS or Cilium transparent encryption to guarantee that allowed traffic cannot be passively sniffed or tampered with in transit. In Cilium, restricting egress (for example, disallowing `reserved:world` or limiting external destinations with `toCIDR`/`toCIDRSet`/`toFQDNs` in a `CiliumNetworkPolicy`/`CiliumClusterwideNetworkPolicy`, or restricting egress CIDRs with Kubernetes `NetworkPolicy`) also mitigates an edge case where initial packets to a not-yet-discovered remote endpoint IP can leave a node unencrypted before endpoint propagation completes.
 
 > **Stop and think**: You apply a default-deny ingress `NetworkPolicy` in namespace `payments` and add an allow rule permitting only Pods with `app: checkout` on TCP port `8080`. Does this satisfy a requirement to encrypt Pod-to-Pod traffic to `payments`? Why or why not?
 
@@ -193,7 +193,7 @@ spec:
     mode: STRICT
 ```
 
-This namespace-scoped pattern locks down one sensitive namespace to `STRICT` without breaking unmeshed workloads in other namespaces.
+This namespace-scoped policy scopes `STRICT` enforcement to destination workloads in `payments` (leaving destination workloads in other namespaces under their own or mesh-wide policy). Because `PeerAuthentication` applies at the destination sidecar, any unmeshed caller in another namespace still loses plaintext access to `payments`—migrate all callers into the mesh first following the [client-first migration walkthrough](#pattern-1-migrate-a-target-namespace-to-istio-strict-mtls-without-breaking-callers) below.
 
 #### 3. Workload-Specific Policy with Port-Level Override
 
@@ -309,9 +309,11 @@ Cilium 1.20 supports two primary kernel-level encryption backends—**WireGuard*
 ### Shared Architectural Invariants
 
 1. **Same-node Pod-to-Pod traffic is NOT encrypted.** Both the Cilium WireGuard and IPsec guides state explicitly: *"Packets are not encrypted when they are destined to the same node from which they were sent. This behavior is intended. Encryption would provide no benefits in that case, given that the raw traffic can be observed on the node anyway."* If a threat model or compliance auditor requires encryption even between co-located Pods on the same node, you need a workload-level layer such as Istio mTLS (or application-level TLS), not CNI inter-node encryption alone.
-2. **Undiscovered remote-endpoint window (first-packet leak).** Cilium decides whether to encrypt an outgoing packet by looking up whether the destination IP belongs to a remote Cilium-managed endpoint. If a Pod sends traffic to a brand-new remote Pod IP before `CiliumNode` / endpoint state propagates across the cluster—and the Pod is allowed to talk to arbitrary external IPs (`reserved:world`)—initial packets can leave unencrypted. Cilium documents two mitigations:
-   - Restrict egress with a NetworkPolicy that blocks `reserved:world` (or limits external egress to explicit CIDRs/FQDNs).
-   - Enable **Encryption Strict Mode**: `encryption.strictMode.egress.enabled=true` with `encryption.strictMode.egress.cidr=<pod-ipv4-cidr>` (IPv4 only; note `allowRemoteNodeIdentities=true` is needed unless using direct routing with non-overlapping node and pod CIDRs), and—for WireGuard only—`encryption.strictMode.ingress.enabled=true`, which drops any cluster-internal ingress traffic to local Pods that did not arrive through the WireGuard tunnel.
+2. **Undiscovered remote-endpoint window (first-packet leak).** Cilium decides whether to encrypt an outgoing packet by looking up whether the destination IP belongs to a remote Cilium-managed endpoint. If a Pod sends traffic to a brand-new remote Pod IP before `CiliumNode` / endpoint state propagates across the cluster—and the Pod is allowed to initiate traffic to arbitrary external targets—initial packets can leave unencrypted. Cilium documents two mitigations with distinct guarantees and limits:
+   - **Restrict egress with Cilium policy (`CiliumNetworkPolicy` / `CiliumClusterwideNetworkPolicy`)**: disallow `reserved:world` identities or limit external egress to trusted targets using `toCIDR`, `toCIDRSet`, and `toFQDNs` rules (native Kubernetes `NetworkPolicy` supports Pod/Namespace selectors and `ipBlock` CIDRs, not `reserved:world` entities or FQDN selectors).
+   - **Enable Encryption Strict Mode** (separate egress and ingress controls):
+     - **Egress strict mode** (`encryption.strictMode.egress.enabled=true` with `encryption.strictMode.egress.cidr=<pod-ipv4-cidr>`): enforces that traffic exiting a node to the configured **IPv4-only** pod CIDR is encrypted (IPv6 traffic is not protected and can leak). Unless using direct routing with non-overlapping node and pod CIDRs, you must also set `encryption.strictMode.egress.allowRemoteNodeIdentities=true`, which allows unencrypted traffic sent from or to IP addresses associated with a node identity.
+     - **Ingress strict mode** (`encryption.strictMode.ingress.enabled=true`): **WireGuard-only** (not supported with IPsec or CNI chaining); drops cluster-internal Pod traffic that did not arrive through the WireGuard tunnel **at the receiving node after it has crossed the wire**, preventing delivery to local endpoints rather than preventing cleartext egress. It does not cover node-to-node traffic and requires Cilium BPF programs to be attached to **all pod-routable network interfaces** on the node (unmanaged pod-routable interfaces bypass enforcement).
 
 ```mermaid
 flowchart LR
@@ -410,11 +412,12 @@ To rotate IPsec keys, increment the numeric `KEYID` monotonically (range `1` to 
 In Cilium 1.20, the in-pod inspection binary is `cilium-dbg`. Note that `kubectl -n kube-system exec ds/cilium` selects a single arbitrary DaemonSet Pod—to inspect a specific node (or verify every node in a multi-node cluster), select the agent Pod scheduled on that node via `--field-selector spec.nodeName=<node>`: <!-- exam-version-literal: example 1.20 -->
 
 ```bash
-# Inspect the Cilium agent on a specific node
+# Inspect the Cilium agent on a specific node (replace worker-1 with your target node name)
+NODE_NAME="worker-1"
 CILIUM_POD=$(kubectl -n kube-system get pod -l k8s-app=cilium \
-  --field-selector spec.nodeName=<node-name> -o jsonpath='{.items[0].metadata.name}')
-kubectl -n kube-system exec -ti "$CILIUM_POD" -- cilium-dbg encrypt status
-kubectl -n kube-system exec -ti "$CILIUM_POD" -- cilium-dbg status | grep -i Encryption
+  --field-selector "spec.nodeName=${NODE_NAME}" -o jsonpath='{.items[0].metadata.name}')
+kubectl -n kube-system exec -ti "${CILIUM_POD}" -- cilium-dbg encrypt status
+kubectl -n kube-system exec -ti "${CILIUM_POD}" -- cilium-dbg status | grep -i Encryption
 ```
 
 **Expected WireGuard output from `cilium-dbg encrypt status` (illustrative):**
@@ -434,7 +437,7 @@ Encryption: Wireguard [cilium_wg0 (Pubkey: <node-pubkey>, Port: 51871, Peers: 2)
 
 Check three things immediately—and distinguish **peer registration** from **live traffic encryption**:
 1. Interface `cilium_wg0` is present (`cilium-dbg status | grep -i Encryption` and `cilium-dbg debuginfo` also confirm UDP listen port `51871`).
-2. **Peer count equals `(number of cluster nodes) - 1`** (`Number of peers: 2` in `cilium-dbg encrypt status`, or `Peers: 2` in `cilium-dbg status`). In Cilium v1.20.5 (`dumpWireGuardStatus`), `PeerCount` is `len(wgDevice.Peers)`—the count of **configured** WireGuard peers on `cilium_wg0`. If `Number of peers: 0` on a multi-node cluster, diagnose a **peer registration/discovery problem first** (confirm other agents restarted with WireGuard enabled and published `network.cilium.io/wg-pub-key` on their `CiliumNode` objects via `kubectl get ciliumnodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.network\.cilium\.io/wg-pub-key}{"\n"}{end}'`). Conversely, a firewall blocking **UDP port `51871`** can prevent handshakes even while configured peers remain present; to diagnose connectivity after sending cross-node test traffic, run `cilium-dbg debuginfo --output json | jq .encryption` on the agents on **both** test nodes and confirm matching `peers[*].public-key`, expected `peers[*].allowed-ips` (in Cilium v1.20.5 `pkg/wireguard/agent/agent.go`, default tunnel mode registers remote **node IPs** while native routing mode also registers remote **Pod IPs**), and an updated `last-handshake-time`. <!-- exam-version-literal: example 1.20 -->
+2. **Peer count equals `(number of cluster nodes) - 1`** (`Number of peers: 2` in `cilium-dbg encrypt status`, or `Peers: 2` in `cilium-dbg status`). In Cilium v1.20.5 (`dumpWireGuardStatus`), `PeerCount` is `len(wgDevice.Peers)`—the count of **configured** WireGuard peers on `cilium_wg0`. If `Number of peers: 0` on a multi-node cluster, diagnose a **peer registration/discovery problem first** (confirm other agents restarted with WireGuard enabled and published `network.cilium.io/wg-pub-key` on their `CiliumNode` objects via `kubectl get ciliumnodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.network\.cilium\.io/wg-pub-key}{"\n"}{end}'`). Conversely, a firewall blocking **UDP port `51871`** can prevent handshakes even while configured peers remain present; to diagnose connectivity after sending cross-node test traffic, run `cilium-dbg debuginfo --output json | jq .encryption` on the agents on **both** test nodes and confirm matching `peers[*].public-key`, expected `peers[*].allowed-ips` (in Cilium v1.20.5 `pkg/wireguard/agent/agent.go`, default tunnel mode registers remote **node IPs** while native routing mode also registers remote **Pod IPs**), and a valid, non-empty `last-handshake-time` for the matching peer. Note that WireGuard reuses an established symmetric session and rekeys on protocol timers (approximately every `Rekey-After-Time` = 120 seconds, or after `Rekey-After-Messages` transport packets), so a single successful HTTP request need not advance `last-handshake-time`; use the correlated packet captures below to prove the test flow itself traversed WireGuard. <!-- exam-version-literal: example 1.20 -->
 3. **Flow-correlated wire-level proof (routing-mode aware):** Peer configuration alone does not prove a specific test flow traversed WireGuard. Generate cross-node traffic between two test Pods on different nodes and match captures on `cilium_wg0` and the underlay interface (`eth0`):
    - In **default VXLAN tunnel mode** (UDP `8472`), packets handed to `cilium_wg0` are VXLAN-encapsulated with **worker node IPs** in the outer header and **Pod IPs** inside the VXLAN payload—capture with `tcpdump -l -n -v -T vxlan -i cilium_wg0 'udp port 8472 and host <node1-ip> and host <node2-ip>'` and verify the decoded inner headers show `<client-pod-ip> <-> <server-pod-ip>`.
    - In **native routing mode** (`routingMode=native`), `cilium_wg0` carries unencapsulated Pod-to-Pod IP packets directly—capture with `tcpdump -l -n -i cilium_wg0 'host <client-pod-ip> and host <server-pod-ip>'`.
@@ -473,9 +476,9 @@ Choose the tool based on the security boundary you actually need—and remember 
 | **Firewall / Kernel Needs** | CNI support | Kernel `>= 5.6` WireGuard, UDP `51871` | Kernel `CONFIG_XFRM*` + `GCM`, ESP | Webhook admission, no node UDP tunnel port |
 
 **Decision guidance:**
-- **Need transparent cross-node encryption between Cilium-managed Pods with minimal memory overhead and no sidecars?** Use **Cilium WireGuard** (or **Cilium IPsec** if your environment requires kernel XFRM/ESP IPsec; verify any compliance/FIPS requirement against the applicable standard and host OS validated cryptographic module). Pair it with egress `NetworkPolicy` or `encryption.strictMode` to close the first-packet window.
+- **Need transparent cross-node encryption between Cilium-managed Pods with minimal memory overhead and no sidecars?** Use **Cilium WireGuard** (or **Cilium IPsec** if your environment requires kernel XFRM/ESP IPsec; verify any compliance/FIPS requirement against the applicable standard and host OS validated cryptographic module). To mitigate the undiscovered-endpoint first-packet window, combine it with egress controls: use `CiliumNetworkPolicy`/`CiliumClusterwideNetworkPolicy` to disallow `reserved:world` or restrict external egress with `toCIDR`/`toCIDRSet`/`toFQDNs` (native Kubernetes `NetworkPolicy` supports Pod/Namespace selectors and `ipBlock` CIDRs, not `reserved:world` entities or FQDN selectors), and/or enable `encryption.strictMode.egress` (covers only the configured IPv4 pod CIDR and allows unencrypted node-identity traffic when `allowRemoteNodeIdentities=true` is required). Optionally add `encryption.strictMode.ingress` (WireGuard-only, unsupported with IPsec or CNI chaining, and reliant on Cilium BPF programs attached to all pod-routable interfaces) as a receiver-side backstop that drops unencrypted cluster-internal Pod traffic after it has crossed the wire.
 - **Need cryptographic per-ServiceAccount workload identity, same-node Pod encryption, or L7 `AuthorizationPolicy` tied to verified client identities?** Use **Istio mTLS** with `PeerAuthentication` `STRICT`.
-- **Running defense-in-depth in a regulated cluster?** Run **Kubernetes `NetworkPolicy`** for L3/L4 segmentation together with **Cilium WireGuard** (protecting eligible cross-node paths between Cilium-managed Pods in non-host network namespaces; note that host-network/system Pods and node traffic require opt-in beta `encryption.nodeEncryption=true`, control-plane nodes opt out by default, and same-node traffic, external hops, and XDP/non-Geneve DSR load-balancer redirects remain outside WireGuard encryption) and/or **Istio `STRICT` mTLS** (protecting and authenticating application-tier services, including same-node Pod-to-Pod traffic).
+- **Running defense-in-depth in a regulated cluster?** Run **Kubernetes `NetworkPolicy`** for L3/L4 segmentation together with **Cilium WireGuard** (protecting eligible cross-node paths between Cilium-managed Pods in non-host network namespaces; note that host-network Pods and node traffic require opt-in beta `encryption.nodeEncryption=true`, control-plane nodes opt out by default, and same-node traffic, external hops, and XDP/non-Geneve DSR load-balancer redirects remain outside WireGuard encryption) and/or **Istio `STRICT` mTLS** (protecting and authenticating application-tier services, including same-node Pod-to-Pod traffic).
 
 ---
 
@@ -551,7 +554,7 @@ The public CNCF CKS v1.37 curriculum includes **Implement Pod-to-Pod encryption 
    kubectl -n kube-system rollout status ds/cilium
    ```
    *(If Cilium is not reconciled by Helm or GitOps, Cilium's WireGuard guide documents setting `enable-wireguard: "true"` in `cm/cilium-config` and restarting each Cilium agent instance with `kubectl -n kube-system rollout restart ds/cilium`.)*
-3. **Verify:** Re-run `cilium-dbg encrypt status` across the Cilium agent Pods (confirming `Encryption: Wireguard`, `Interface: cilium_wg0`, and `Number of peers: <N-1>`), check `cilium-dbg debuginfo --output json | jq .encryption` on the agents hosting cross-node test Pods after sending traffic (confirming expected peer IPs in `peers[*].allowed-ips`—remote node IPs in default tunnel mode, or remote Pod IPs in native routing mode—and an updated `last-handshake-time`), and corroborate with routing-mode-aware flow-correlated captures on `cilium_wg0` (decoded VXLAN UDP `8472` inner Pod flow in tunnel mode, or Pod IPs directly in native mode) and underlay UDP `51871`.
+3. **Verify:** Re-run `cilium-dbg encrypt status` across the Cilium agent Pods (confirming `Encryption: Wireguard`, `Interface: cilium_wg0`, and `Number of peers: <N-1>`), check `cilium-dbg debuginfo --output json | jq .encryption` on the agents hosting cross-node test Pods after sending traffic (confirming matching peer public keys, expected peer IPs in `peers[*].allowed-ips`—remote node IPs in default tunnel mode, or remote Pod IPs in native routing mode—and a valid `last-handshake-time` for the matching peer, noting that WireGuard reuses an active session between timer-driven rekeys), and use routing-mode-aware flow-correlated captures on `cilium_wg0` (decoded VXLAN UDP `8472` inner Pod flow in tunnel mode, or Pod IPs directly in native mode) and underlay UDP `51871` to verify the test flow itself.
 
 ---
 
@@ -607,7 +610,7 @@ Auto mTLS encrypts traffic only when both peers have Istio proxies. Under `PERMI
 
 <details>
 <summary>5. **After enabling Cilium WireGuard on a 4-node cluster, you select the Cilium agent Pod on `worker-1` (`CILIUM_POD=$(kubectl -n kube-system get pod -l k8s-app=cilium --field-selector spec.nodeName=worker-1 -o jsonpath='{.items[0].metadata.name}')`) and run `kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg encrypt status`. It reports `Encryption: Wireguard`, `Interface: cilium_wg0`, and `Number of peers: 0`. What problem class does `Number of peers: 0` indicate first, and how does that differ from diagnosing a firewall blocking UDP port `51871`?**</summary>
-On a 4-node cluster, each node should report `Number of peers: 3` (`N - 1`). In Cilium v1.20.5 (`dumpWireGuardStatus`), `Number of peers` is computed directly from `len(wgDevice.Peers)`—the number of **configured** WireGuard peers on `cilium_wg0`. Therefore, `Number of peers: 0` indicates a **peer registration/discovery problem first**: inspect `CiliumNode` annotations (`network.cilium.io/wg-pub-key`) to verify the other nodes actually restarted with WireGuard enabled and published their public keys, and check whether `worker-1`'s `cilium-agent` is syncing `CiliumNode` objects from `kube-apiserver`. By contrast, a host firewall or security group blocking **UDP port `51871`** can prevent WireGuard handshakes even while configured peers remain present (`Number of peers: 3`); to diagnose connectivity, generate cross-node test traffic and inspect `last-handshake-time` (alongside matching `peers[*].public-key` and expected `peers[*].allowed-ips`—remote node IPs in default tunnel mode, or remote Pod IPs in native routing mode) via `cilium-dbg debuginfo --output json | jq .encryption` on the agents on both test nodes. <!-- exam-version-literal: example 1.20 -->
+On a 4-node cluster, each node should report `Number of peers: 3` (`N - 1`). In Cilium v1.20.5 (`dumpWireGuardStatus`), `Number of peers` is computed directly from `len(wgDevice.Peers)`—the number of **configured** WireGuard peers on `cilium_wg0`. Therefore, `Number of peers: 0` indicates a **peer registration/discovery problem first**: inspect `CiliumNode` annotations (`network.cilium.io/wg-pub-key`) to verify the other nodes actually restarted with WireGuard enabled and published their public keys, and check whether `worker-1`'s `cilium-agent` is syncing `CiliumNode` objects from `kube-apiserver`. By contrast, a host firewall or security group blocking **UDP port `51871`** can prevent WireGuard handshakes even while configured peers remain present (`Number of peers: 3`); to diagnose connectivity, generate cross-node test traffic and verify via `cilium-dbg debuginfo --output json | jq .encryption` on the agents on both test nodes that the matching peer has a valid, non-empty `last-handshake-time` (alongside matching `peers[*].public-key` and expected `peers[*].allowed-ips`—remote node IPs in default tunnel mode, or remote Pod IPs in native routing mode; note that WireGuard reuses an established session between timer-driven rekeys, so a single request need not advance `last-handshake-time`), and use correlated `cilium_wg0` and underlay UDP `51871` captures to prove the test flow traversed the tunnel. <!-- exam-version-literal: example 1.20 -->
 </details>
 
 <details>
@@ -629,7 +632,7 @@ No—clearing `node-encryption-opt-out-labels` is strongly discouraged by Cilium
 
 ## Hands-On Exercise
 
-This two-part lab uses a disposable multi-node `kind` cluster (`kind` v0.33.0+, which defaults to `kindest/node:v1.37.0`; `kind`'s release notes recommend pinning the published `@sha256` digest for reproducibility). Because Cilium skips same-node encryption by design, the cluster uses **1 control-plane node and 2 worker nodes** so you can verify genuine cross-node encryption as well as Istio `PeerAuthentication` `STRICT` enforcement.
+This two-part lab uses a disposable multi-node `kind` cluster (`kind` v0.33.0 defaults to `kindest/node:v1.37.0`, and its release notes state that you must pin the published `@sha256` digest to guarantee the release image). Because Cilium skips same-node encryption by design, the cluster uses **1 control-plane node and 2 worker nodes** so you can verify genuine cross-node encryption as well as Istio `PeerAuthentication` `STRICT` enforcement.
 
 > **Lab execution note**: All outputs shown below are **expected (illustrative)** outputs derived from upstream Istio v1.32 and Cilium v1.20 documentation; run these steps in your own local Docker/kind environment to observe live cluster output. <!-- exam-version-literal: example 1.20 1.32 -->
 
@@ -649,11 +652,11 @@ kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
   - role: control-plane
-    image: kindest/node:v1.37.0
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
   - role: worker
-    image: kindest/node:v1.37.0
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
   - role: worker
-    image: kindest/node:v1.37.0
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 networking:
   disableDefaultCNI: true
 EOF
@@ -723,7 +726,7 @@ Each of the 3 nodes should list a non-empty `WG_PUBKEY` annotation and 2 configu
 ### Step 2 - Verify Cross-Node Traffic Uses the WireGuard Tunnel
 
 - [ ] Deploy a server Pod (`nginx:alpine`) pinned to `cks-p2p-worker` and a client Pod (`curlimages/curl`) pinned to `cks-p2p-worker2`.
-- [ ] Select the Cilium agent Pods on **both** test nodes, generate cross-node HTTP traffic, and verify `cilium-dbg debuginfo` shows matching peer public keys, expected `peers[*].allowed-ips` (remote worker node IPs in Cilium's default VXLAN tunnel mode; remote Pod IPs are also added in native routing mode), and an updated `last-handshake-time`.
+- [ ] Select the Cilium agent Pods on **both** test nodes, generate cross-node HTTP traffic, and verify `cilium-dbg debuginfo` shows matching peer public keys, expected `peers[*].allowed-ips` (remote worker node IPs in Cilium's default VXLAN tunnel mode; remote Pod IPs are also added in native routing mode), and a valid, non-empty `last-handshake-time` for the matching peer (WireGuard reuses an established session and rekeys on timers, so a single HTTP request need not advance the timestamp; the correlated packet captures below verify the test flow itself).
 - [ ] Run bounded flow-correlated captures in the same shell on `cilium_wg0` (decoding VXLAN UDP `8472` outer node-IP frames to confirm the inner `${CLIENT_IP} <-> ${SERVER_IP}` flow) and on `eth0` (`udp port 51871`) while sending a live `curl` request.
 
 ```bash
@@ -787,7 +790,9 @@ kubectl -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code
 # In default VXLAN tunnel mode (Cilium v1.20.5 pkg/wireguard/agent/agent.go), peers[*].allowed-ips
 # contains the remote worker node IPs (WORKER2_IP/32 on CILIUM_W1, WORKER1_IP/32 on CILIUM_W2);
 # in native routing mode, it also includes remote Pod IPs. Confirm matching peer public keys and
-# a populated last-handshake-time after the test request.
+# a valid, non-empty last-handshake-time for the matching peer (WireGuard reuses an established
+# session between timer-driven rekeys, so a single HTTP request need not advance this timestamp;
+# the correlated packet captures below prove the test flow traversed the tunnel).
 for agent in "${CILIUM_W1}" "${CILIUM_W2}"; do
   echo "=== WireGuard debuginfo on ${agent} ==="
   kubectl -n kube-system exec "${agent}" -- cilium-dbg debuginfo --output json | \
@@ -968,7 +973,7 @@ rm -f kind-p2p-137.yaml
 ### Success Criteria
 
 - You verified Cilium WireGuard is active across every cluster node's Cilium agent (`cilium-dbg encrypt status` showing `Interface: cilium_wg0` and `Number of peers: 2`, `cilium-dbg status | grep -i Encryption` confirming UDP port `51871`, and every `CiliumNode` showing its `network.cilium.io/wg-pub-key` annotation).
-- On the two test-node Cilium agents (`cks-p2p-worker` and `cks-p2p-worker2`), you verified matching peer public keys, expected `peers[*].allowed-ips` (remote worker node IPs in default VXLAN tunnel mode, or remote Pod IPs in native routing mode), and an updated `last-handshake-time`, observed flow-correlated captures of the test request on `cilium_wg0` (decoded VXLAN UDP `8472` inner `${CLIENT_IP} <-> ${SERVER_IP}` headers in tunnel mode) and encrypted UDP `51871` frames on the underlay interface (`eth0`), and can explain why same-node traffic is not encrypted by Cilium.
+- On the two test-node Cilium agents (`cks-p2p-worker` and `cks-p2p-worker2`), you verified matching peer public keys, expected `peers[*].allowed-ips` (remote worker node IPs in default VXLAN tunnel mode, or remote Pod IPs in native routing mode), and a valid, non-empty `last-handshake-time` for the matching peer (remembering that WireGuard reuses an active session between timer-driven rekeys), verified the test flow via flow-correlated captures on `cilium_wg0` (decoded VXLAN UDP `8472` inner `${CLIENT_IP} <-> ${SERVER_IP}` headers in tunnel mode) and encrypted UDP `51871` frames on the underlay interface (`eth0`), and can explain why same-node traffic is not encrypted by Cilium.
 - You enabled Istio sidecar injection (`2/2 READY`) and enforced namespace-scoped `PeerAuthentication` `STRICT` in `payments`.
 - You proved a successful `PERMISSIVE` baseline, continued meshed client success (`200`), and failed plaintext access from the unmeshed client after enforcing `STRICT`.
 - You can explain why `NetworkPolicy` does not encrypt traffic and how it pairs with Istio or Cilium.
@@ -985,7 +990,8 @@ rm -f kind-p2p-137.yaml
 - [Kubernetes Control Plane–Node Communication](https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/) - Documents default HTTPS from nodes/Pods to `kube-apiserver` and why API server-to-`kubelet` verification requires `--kubelet-certificate-authority`.
 - [Kubernetes kubectl Overview & Output Formats](https://kubernetes.io/docs/reference/kubectl/) - Official `kubectl` reference for `-o custom-columns` and `-o jsonpath` output formatting.
 - [Kubernetes kubectl JSONPath Support](https://kubernetes.io/docs/reference/kubectl/jsonpath/) - Documents single-quoting and backslash escaping (`\.`) for annotation/label keys with dots.
-- [kind v0.33.0 Release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) - Publishes the default `kindest/node:v1.37.0` image and digest pinning guidance.
+- [Kubernetes Field Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/) - Official reference for selecting Pods by `spec.nodeName` with `--field-selector`.
+- [kind v0.33.0 Release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) - Sets `kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5` as the v0.33.0 default image and requires `@sha256` digest pinning to guarantee the release image.
 - [Istio v1.32 Supported Releases](https://istio.io/v1.32/docs/releases/supported-releases/) - Official Istio support matrix confirming Istio 1.32 and 1.31 support Kubernetes 1.37. <!-- exam-version-literal: example 1.31 1.32 1.37 -->
 - [Istio v1.32 Security Concepts](https://istio.io/v1.32/docs/concepts/security/) - Explains `istiod` CA, SPIFFE workload identities, Envoy SDS certificate rotation, TLS 1.2 minimum, secure naming, and `PERMISSIVE` vs `STRICT` mTLS. <!-- exam-version-literal: example 1.32 -->
 - [Istio v1.32 PeerAuthentication Reference](https://istio.io/v1.32/docs/reference/config/security/peer_authentication/) - Authoritative API reference for `security.istio.io/v1` `PeerAuthentication` modes, root-namespace selector rules, and `portLevelMtls`. <!-- exam-version-literal: example 1.32 -->
@@ -1002,7 +1008,9 @@ rm -f kind-p2p-137.yaml
 - [Cilium v1.20 Kubernetes Compatibility](https://docs.cilium.io/en/v1.20/network/kubernetes/compatibility/) - Explains that release branches typically keep their e2e-tested Kubernetes matrix unchanged and documents CRD schema compatibility. <!-- exam-version-literal: example 1.20 -->
 - [Cilium Latest (1.21-dev) Kubernetes Requirements](https://docs.cilium.io/en/latest/network/kubernetes/requirements/) - Official Cilium development-branch matrix e2e-testing Kubernetes `1.34–1.37`. <!-- exam-version-literal: example 1.21 -->
 - [Cilium v1.20 System Requirements](https://docs.cilium.io/en/v1.20/operations/system_requirements/) - Linux kernel, eBPF, IPsec `CONFIG_XFRM*`, and WireGuard UDP `51871` requirements. <!-- exam-version-literal: example 1.20 -->
-- [Cilium v1.20 Transparent Encryption Overview](https://docs.cilium.io/en/v1.20/security/network/encryption/) - Documents WireGuard, IPsec, Ztunnel Transparent Encryption (Beta), undiscovered-endpoint egress window, and `encryption.strictMode` egress/ingress mitigations and limitations. <!-- exam-version-literal: example 1.20 -->
+- [Cilium v1.20 Transparent Encryption Overview](https://docs.cilium.io/en/v1.20/security/network/encryption/) - Documents WireGuard, IPsec, Ztunnel Transparent Encryption (Beta), undiscovered-endpoint egress window, `CiliumNetworkPolicy` egress restrictions, and separate `encryption.strictMode.egress` (IPv4-only CIDR; `allowRemoteNodeIdentities`) vs `encryption.strictMode.ingress` (WireGuard-only receiver-side drop, no CNI chaining, all pod-routable interfaces) guarantees and limitations. <!-- exam-version-literal: example 1.20 -->
+- [Cilium v1.20 Layer 3 Network Policies](https://docs.cilium.io/en/v1.20/security/policy/layer3/) - Documents `CiliumNetworkPolicy` / `CiliumClusterwideNetworkPolicy` entity-based (`world`), CIDR, and DNS (`toFQDNs`) egress selectors. <!-- exam-version-literal: example 1.20 -->
+- [WireGuard Protocol Whitepaper](https://www.wireguard.com/papers/wireguard.pdf) - Defines WireGuard's timer state machine (§6.2–6.3), including session reuse and timer-driven rekeying (`Rekey-After-Time` = 120 seconds).
 - [Cilium v1.20 WireGuard Transparent Encryption](https://docs.cilium.io/en/v1.20/security/network/encryption-wireguard/) - Documents `cilium_wg0`, UDP `51871`, `CiliumNode` public-key distribution, manual `enable-wireguard` ConfigMap option, same-node non-encryption, opt-in beta node-to-node encryption, control-plane opt-out, unencrypted paths ("Which traffic is encrypted"), `tcpdump` validation, and `cilium-dbg debuginfo` troubleshooting. <!-- exam-version-literal: example 1.20 -->
 - [Cilium v1.20 IPsec Transparent Encryption](https://docs.cilium.io/en/v1.20/security/network/encryption-ipsec/) - Documents `cilium-ipsec-keys`, `+` per-tunnel key derivation (`GHSA-pwqm-x5x6-5586`), key rotation (jitter, `KEYID` 1–15, `Keys in use` doubling to 4 per remote node per enabled IP family), `cilium-dbg encrypt status`, XFRM errors/recirculation, and IPsec limitations. <!-- exam-version-literal: example 1.20 -->
 - [Cilium v1.20 cilium-dbg encrypt status Reference](https://docs.cilium.io/en/v1.20/cmdref/cilium-dbg_encrypt_status/) - CLI reference for inspecting live Cilium encryption state. <!-- exam-version-literal: example 1.20 -->
