@@ -373,11 +373,11 @@ Before running this in a lab, what output do you expect from `kubectl describe i
 TLS termination is the point where encrypted HTTPS traffic becomes decrypted HTTP traffic. With a typical Ingress setup, the client speaks HTTPS to the controller, the controller presents a certificate from a Kubernetes TLS Secret, and the controller forwards plain HTTP to the backend Service inside the cluster. Some environments also encrypt the backend hop, but that is not part of the basic Ingress contract and depends on controller features or service mesh policy.
 
 ```bash
-# Generate self-signed certificate (for testing)
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# Generate self-signed certificate with a DNS SAN (lab/testing only; pass --cacert tls.crt to curl)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout tls.key -out tls.crt \
-  -subj "/CN=example.com"
+  -subj "/CN=example.com" \
+  -addext "subjectAltName=DNS:example.com"
 
 # Create secret
 kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
@@ -869,13 +869,14 @@ kubectl expose deployment web --port=80
 ```bash
 kubectl rollout status deployment/api deployment/web
 kubectl get svc api web
-kubectl get endpointslices -l 'kubernetes.io/service-name in (api,web)'
+kubectl get endpointslices -l 'kubernetes.io/service-name in (api,web)' \
+  -o 'custom-columns=SLICE:.metadata.name,SERVICE:.metadata.labels.kubernetes\.io/service-name,READY:.endpoints[*].conditions.ready,ADDRESSES:.endpoints[*].addresses'
 ```
 
 <details>
 <summary>Solution notes for Task 1</summary>
 
-Both Deployments should roll out cleanly with available replicas, and both Services should show `TYPE` as `ClusterIP` on port `80` with ready `EndpointSlice` addresses. If the Deployments are not available yet, wait for the Pods before debugging Ingress. If the Services are missing or have no ready endpoints, later Ingress requests will produce 503 failures.
+Both Deployments should roll out cleanly with available replicas, both Services should show `TYPE` as `ClusterIP` on port `80`, and the `EndpointSlice` custom-columns output should show `READY` as `true` with at least one address for both `api` and `web` before you continue. (The default `kubectl get endpointslices` table prints addresses without showing `conditions.ready`, so printing `.endpoints[*].conditions.ready` confirms the endpoints are actually ready to receive traffic.) If the Services are missing or have no `ready: true` endpoints, later Ingress requests will produce 503 failures.
 
 </details>
 
@@ -917,21 +918,32 @@ kubectl describe ingress multi-path-ingress
 ```
 
 ```bash
-# Get ingress address (fallback to 127.0.0.1 if using kind hostPort 80 without an external LB IP)
-INGRESS_IP=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-[ -z "$INGRESS_IP" ] && INGRESS_IP="127.0.0.1"
+# Choose ONE access method and reuse INGRESS_HOST, HTTP_PORT, and HTTPS_PORT through Task 4:
+#
+# Option A: kind with kind-config.yaml hostPorts 80/443, or a cluster with a LoadBalancer address
+INGRESS_HOST=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+[ -z "$INGRESS_HOST" ] && INGRESS_HOST=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+[ -z "$INGRESS_HOST" ] && INGRESS_HOST="127.0.0.1"
+HTTP_PORT=80
+HTTPS_PORT=443
 
-# Verify each path hits its intended backend (or run:
-# kubectl -n projectcontour port-forward service/contour-envoy 8888:80
-# in another terminal and curl http://127.0.0.1:8888/api and http://127.0.0.1:8888/)
-curl -s "http://${INGRESS_IP}/api"   # Expected: api-backend
-curl -s "http://${INGRESS_IP}/"      # Expected: web-backend
+# Option B: no hostPorts and no external LoadBalancer — run in a second terminal to forward BOTH HTTP and HTTPS:
+#   kubectl -n projectcontour port-forward service/contour-envoy 8888:80 8443:443
+# Then set in this terminal:
+#   INGRESS_HOST="127.0.0.1"; HTTP_PORT=8888; HTTPS_PORT=8443
+
+# Verify each path hits its intended backend
+curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/api"   # Expected: api-backend
+curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/"      # Expected: web-backend
+
+# Remove the hostless Ingress before Task 3 so its wildcard host rule does not shadow host-based tests
+kubectl delete ingress multi-path-ingress
 ```
 
 <details>
 <summary>Solution notes for Task 2</summary>
 
-The success proof is that `/api` returns `api-backend` while `/` returns `web-backend`, confirming that longest-path `Prefix` matching routes `/api` to `api` instead of falling through to `web`. In local clusters, the `ADDRESS` value can vary, so do not overfit to a cloud-style external IP. If `/api` returns `web-backend`, inspect the path type and host rules before editing TLS or annotations.
+The success proof is that `/api` returns `api-backend` while `/` returns `web-backend`, confirming that longest-path `Prefix` matching routes `/api` to `api` instead of falling through to `web`. In local clusters, the `ADDRESS` field can hold an IP, a cloud load balancer hostname, or remain empty until port-forwarding is used. Deleting `multi-path-ingress` at the end of Task 2 removes Contour's wildcard (`*`) virtual host so Task 3 tests explicit `Host`-header matching cleanly.
 
 </details>
 
@@ -974,29 +986,32 @@ EOF
 ```bash
 kubectl describe ingress host-ingress
 
-# Verify Host-header routing distinguishes both backends (uses INGRESS_IP from Task 2, defaulting to 127.0.0.1)
-curl -s -H "Host: api.example.com" "http://${INGRESS_IP:-127.0.0.1}/"   # Expected: api-backend
-curl -s -H "Host: web.example.com" "http://${INGRESS_IP:-127.0.0.1}/"   # Expected: web-backend
+# Verify Host-header routing distinguishes both backends and rejects an unmatched host (reuses INGRESS_HOST/HTTP_PORT from Task 2)
+curl -fsS -H "Host: api.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/"                                    # Expected: api-backend
+curl -fsS -H "Host: web.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/"                                    # Expected: web-backend
+curl -s -o /dev/null -w '%{http_code}\n' -H "Host: unknown.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/" # Expected: 404
 ```
 
 <details>
 <summary>Solution notes for Task 3</summary>
 
-The describe output should show two host rules, each with a `/` prefix and a different backend Service, and the two `curl` calls should return `api-backend` and `web-backend` respectively. A request without the expected `Host` header can hit a hostless rule or default backend even when `host-ingress` is valid.
+The describe output should show two host rules, each with a `/` prefix and a different backend Service. The two named-host requests should return `api-backend` and `web-backend` respectively, while `unknown.example.com` returns `404`—proving no wildcard catch-all is masking a mistyped host rule.
 
 </details>
 
 ### Task 4: Add TLS Termination
 
-Create a self-signed certificate for practice and store it as a Kubernetes TLS Secret. Self-signed certificates are not production material, but they are good for learning because they let you practice the object shape without relying on an external certificate issuer.
+Create a self-signed certificate with a DNS Subject Alternative Name (SAN) for practice and store it as a Kubernetes TLS Secret. Self-signed certificates are not production material, but including a SAN lets `curl --cacert tls.crt` verify the exact certificate generated in this lab without bypassing TLS verification with `-k`.
 
 ```bash
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# Self-signed certificate with DNS SAN for secure.example.com (lab/testing only)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout tls.key -out tls.crt \
-  -subj "/CN=secure.example.com"
+  -subj "/CN=secure.example.com" \
+  -addext "subjectAltName=DNS:secure.example.com"
 
-kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
+# Create or update the TLS Secret idempotently so re-runs never leave a stale certificate behind
+kubectl create secret tls example-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml | kubectl apply -f -
 ```
 
 ```bash
@@ -1032,25 +1047,28 @@ EOF
 ```bash
 kubectl describe ingress tls-ingress
 
-# Verify TLS termination presents CN=secure.example.com and forwards to web-backend
-# (--insecure/-k is used only because the lab certificate is self-signed)
-curl -k -sv --resolve "secure.example.com:443:${INGRESS_IP:-127.0.0.1}" https://secure.example.com/ 2>&1 \
-  | grep -E "subject:|web-backend"
+# Verify Envoy serves the exact tls.crt generated above (verified via --cacert, no -k bypass)
+# and forwards decrypted HTTPS traffic to web-backend. --connect-to works with IPs, LB hostnames,
+# and port-forward (HTTPS_PORT=8443) while preserving SNI and Host: secure.example.com.
+curl -fsS --cacert tls.crt \
+  --connect-to "secure.example.com:443:${INGRESS_HOST:-127.0.0.1}:${HTTPS_PORT:-443}" \
+  https://secure.example.com/
+# Expected: web-backend (exit 0 proves tls.crt verified for DNS:secure.example.com and HTTP 200 reached web)
 ```
 
 <details>
 <summary>Solution notes for Task 4</summary>
 
-The TLS section should reference `example-tls`, the Secret must be in the same namespace as `tls-ingress`, and the `curl --resolve` check should print both `subject: CN=secure.example.com` (confirming SNI matched `example-tls`) and `web-backend` (confirming decrypted HTTP reached the `web` Service). If your controller serves a fallback certificate or rejects the handshake, check the Secret type, namespace, certificate CN/SAN, and controller events. In a production cluster, certificate automation usually owns this Secret rather than a human running `openssl` by hand.
+The TLS section should reference `example-tls` in the same namespace as `tls-ingress`. Because `curl -fsS --cacert tls.crt` trusts only the `tls.crt` file you just created (without `-k`), exit 0 with the exact response body `web-backend` proves both that Envoy presented the fresh `example-tls` certificate with SAN `DNS:secure.example.com` and that decrypted traffic reached the `web` Service. If verification fails, check the Secret type, namespace, SAN, and Contour logs. In production, certificate automation (such as cert-manager) owns this Secret rather than manual `openssl` commands.
 
 </details>
 
 ### Task 5: Clean Up and Verify Success
 
-Clean up the lab resources after you have inspected them. Deleting the Ingress resources first removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
+Clean up the remaining lab resources after you have inspected them (`multi-path-ingress` was already deleted at the end of Task 2). Deleting the Ingress resources first removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
 
 ```bash
-kubectl delete ingress multi-path-ingress host-ingress tls-ingress
+kubectl delete ingress host-ingress tls-ingress
 kubectl delete deployment api web
 kubectl delete svc api web
 kubectl delete configmap api-conf web-conf
@@ -1245,10 +1263,11 @@ kubectl delete svc app1 app2
 kubectl create deployment secure-app --image=nginx
 kubectl expose deployment secure-app --port=80
 
-# Generate certificate
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# Generate self-signed certificate with DNS SAN (lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=secure.local"
+  -keyout tls.key -out tls.crt \
+  -subj "/CN=secure.local" \
+  -addext "subjectAltName=DNS:secure.local"
 
 # Create secret
 kubectl create secret tls tls-secret --cert=tls.crt --key=tls.key
@@ -1433,11 +1452,12 @@ spec:
               number: 80
 EOF
 
-# 4. Add TLS
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# 4. Add TLS (self-signed certificate with DNS SAN, lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=myapp.local"
-kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key
+  -keyout tls.key -out tls.crt \
+  -subj "/CN=myapp.local" \
+  -addext "subjectAltName=DNS:myapp.local"
+kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml | kubectl apply -f -
 
 # Update Ingress with TLS
 cat << 'EOF' | kubectl apply -f -
