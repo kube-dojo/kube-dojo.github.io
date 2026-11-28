@@ -721,13 +721,20 @@ kubectl label --overwrite namespace auth-lab \
   pod-security.kubernetes.io/warn=restricted \
   pod-security.kubernetes.io/warn-version=v1.37
 
-# Snapshot existing FailedCreate events before apply so retries cannot match stale denials
-prior_events=$(kubectl get events -n auth-lab --request-timeout=10s \
-  --field-selector reason=FailedCreate \
-  -o jsonpath='{range .items[*]}{.involvedObject.uid}{"|"}{.metadata.name}{"|"}{.metadata.resourceVersion}{"\n"}{end}')
+# Snapshot existing FailedCreate events, apply the non-compliant Deployment, and wait for a new/updated PSA denial
+(
+  prior_rc=0
+  prior_events=$(kubectl get events -n auth-lab --request-timeout=10s \
+    --field-selector reason=FailedCreate \
+    -o jsonpath='{range .items[*]}{.involvedObject.uid}{"|"}{.metadata.name}{"|"}{.metadata.resourceVersion}{"\n"}{end}') || prior_rc=$?
+  if [ "$prior_rc" -ne 0 ]; then
+    printf '%s\n' "Failed to snapshot existing FailedCreate events (exit ${prior_rc}); skipping Deployment apply and wait." >&2
+    exit 1
+  fi
 
-# Create a non-compliant Deployment
-cat << 'EOF' | kubectl apply -f -
+  # Create a non-compliant Deployment
+  apply_rc=0
+  kubectl apply --request-timeout=10s -f - << 'EOF' || apply_rc=$?
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -749,9 +756,12 @@ spec:
         image: busybox:1.36
         command: ["sh", "-c", "sleep 3600"]
 EOF
+  if [ "$apply_rc" -ne 0 ]; then
+    printf '%s\n' "Failed to apply Deployment web-check (exit ${apply_rc}); skipping ReplicaSet wait." >&2
+    exit 1
+  fi
 
-# Wait for web-check's current controller-owned ReplicaSet to record a new/updated PSA FailedCreate denial
-(
+  # Wait for web-check's current controller-owned ReplicaSet to record a new/updated PSA FailedCreate denial
   failed_create=0
   rs_name=""
   for i in 1 2 3 4 5 6 7 8 9 10; do
