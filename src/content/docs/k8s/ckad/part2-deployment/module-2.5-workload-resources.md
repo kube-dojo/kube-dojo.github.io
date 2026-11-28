@@ -5,7 +5,7 @@ slug: k8s/ckad/part2-deployment/module-2.5-workload-resources
 sidebar:
   order: 5
 ---
-> Updated for Kubernetes {{exam-version ckad}} (exam environment) on 2026-11-28, sources listed in the PR.
+> The CKAD exam environment runs Kubernetes {{exam-version ckad}}. This lesson was updated against the Kubernetes 1.37 API and `kubectl` references on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: example 1.37 -->
 >
 > **Complexity**: `[MEDIUM]` - Workload selection, StatefulSet and DaemonSet mechanics, and exam-speed CLI workflows
 >
