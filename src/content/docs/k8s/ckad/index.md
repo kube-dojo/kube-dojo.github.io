@@ -29,11 +29,11 @@ The CKAD is a **hands-on, performance-based exam** that validates your ability t
 |------|-------|--------|---------|
 | Part 0 | Environment | - | 2 |
 | Part 1 | Application Design and Build | 20% | 4 |
-| Part 2 | Application Deployment | 20% | 4 |
+| Part 2 | Application Deployment | 20% | 5 |
 | Part 3 | Application Observability and Maintenance | 15% | 5 |
 | Part 4 | Application Environment, Configuration, Security | 25% | 6 |
 | Part 5 | Services and Networking | 20% | 3 |
-| **Total** | | **100%** | **24** |
+| **Total** | | **100%** | **25** |
 
 ## Module Overview
 
@@ -49,11 +49,12 @@ The CKAD is a **hands-on, performance-based exam** that validates your ability t
 - 1.4 Volumes - Storage for applications
 - Part 1 Cumulative Quiz
 
-### Part 2: Application Deployment (4 modules)
+### Part 2: Application Deployment (5 modules)
 - 2.1 Deployments - Rolling updates, rollbacks
 - 2.2 Helm - Package management
 - 2.3 Kustomize - Configuration customization
 - 2.4 Deployment Strategies - Blue-green, canary
+- 2.5 Choose and Use the Right Workload Resource - Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob
 - Part 2 Cumulative Quiz
 
 ### Part 3: Application Observability and Maintenance (5 modules)
