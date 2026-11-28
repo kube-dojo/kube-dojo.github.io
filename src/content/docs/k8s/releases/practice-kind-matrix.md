@@ -14,9 +14,9 @@ Pinned in `docs/pins/kubernetes.yaml` (adjust patch tags when you verify newer k
 
 | Minor | kind node image | Notes |
 |-------|-----------------|-------|
-| 1.35 | `kindest/node:v1.35.8` | Matches current **exam pin** fixtures |
+| 1.35 | `kindest/node:v1.35.8` | Oldest supported minor (prior exam-pin baseline; legacy fixtures) |
 | 1.36 | `kindest/node:v1.36.4` | Middle supported minor |
-| 1.37 | `kindest/node:v1.37.0` | Newest supported minor (Garhwal) |
+| 1.37 | `kindest/node:v1.37.0` | Newest supported minor (Garhwal) — matches current **1.37 exam pin** (CKA/CKAD/CKS/CKNE/CNPE) |
 
 Create separate clusters per minor (do not skew control plane vs workers beyond the [version skew policy](https://kubernetes.io/releases/version-skew-policy/)):
 

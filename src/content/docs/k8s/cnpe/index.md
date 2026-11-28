@@ -12,7 +12,7 @@ The CNPE (Certified Cloud Native Platform Engineer) validates skills in designin
 
 **KubeDojo covers ~90% of CNPE topics** through our existing Platform Engineering track. This page maps CNPE domains to existing modules so you can prepare efficiently.
 
-> **Unlike other certifications**, CNPE is NOT K8s-version-specific. It tests platform engineering practices, not raw kubectl skills. Think of it as "CKA for platform teams."
+> **Exam environment:** The Linux Foundation CNPE exam environment runs **Kubernetes v1.37** ([Exam version policy](/k8s/releases/exam-version-policy/)), while focusing on platform engineering practices rather than raw `kubectl` trivia. Think of it as "CKA for platform teams."
 
 ---
 

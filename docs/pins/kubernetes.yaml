@@ -3,15 +3,80 @@
 # Bump latest_stable_track when upstream adds a new supported minor.
 
 exam_pin:
-  kubernetes_minor: "1.35"
-  applies_to: ["cka", "ckad", "cks", "kcna", "kcsa"]
-  verified_date: "2026-09-14"
-  verified_note: "\"The CKA exam environment is currently running Kubernetes v1.35\" (LF FAQ, 2026-09-14). CKA/CKAD/CKS product pages agree. Do not bump until that sentence changes."
+  kubernetes_minor: "1.37"
+  applies_to: ["cka", "ckad", "cks", "ckne", "cnpe"]
+  verified_date: "2026-11-28"
+  verified_note: >-
+    LF FAQ and product pages agree CKA, CKAD, and CKS run Kubernetes v1.37;
+    LF Important Instructions list CKNE and CNPE on Kubernetes v1.37;
+    KCNA and KCSA are multiple-choice exams with no pinned cluster minor (verified 2026-11-28).
+  exams:
+    cka:
+      name: "Certified Kubernetes Administrator (CKA)"
+      format: "performance-based"
+      kubernetes_minor: "1.37"
+      source_url: "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment"
+      product_url: "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/"
+      verified_date: "2026-11-28"
+      verbatim_sentence: "The CKA exam environment is currently running Kubernetes v1.37"
+      product_verbatim_sentence: "The exam is based on Kubernetes v1.37."
+    ckad:
+      name: "Certified Kubernetes Application Developer (CKAD)"
+      format: "performance-based"
+      kubernetes_minor: "1.37"
+      source_url: "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment"
+      product_url: "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/"
+      verified_date: "2026-11-28"
+      verbatim_sentence: "The CKAD exam environment is currently running Kubernetes v1.37"
+      product_verbatim_sentence: "The exam is based on Kubernetes v1.37."
+    cks:
+      name: "Certified Kubernetes Security Specialist (CKS)"
+      format: "performance-based"
+      kubernetes_minor: "1.37"
+      source_url: "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment"
+      product_url: "https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/"
+      verified_date: "2026-11-28"
+      verbatim_sentence: "The CKS exam environment is currently running Kubernetes v1.37"
+      product_verbatim_sentence: "The exam is based on Kubernetes v1.37"
+    ckne:
+      name: "Certified Kubernetes Network Engineer (CKNE)"
+      format: "performance-based"
+      kubernetes_minor: "1.37"
+      source_url: "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-ckne"
+      product_url: "https://training.linuxfoundation.org/certification/certified-kubernetes-network-engineer-ckne/"
+      verified_date: "2026-11-28"
+      verbatim_sentence: "The CKNE environment is currently running Kubernetes v1.37"
+    cnpe:
+      name: "Certified Cloud Native Platform Engineer (CNPE)"
+      format: "performance-based"
+      kubernetes_minor: "1.37"
+      source_url: "https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cnpe"
+      product_url: "https://training.linuxfoundation.org/certification/certified-cloud-native-platform-engineer-cnpe/"
+      verified_date: "2026-11-28"
+      verbatim_sentence: "The CNPE environment is currently running Kubernetes v1.37"
+    kcna:
+      name: "Kubernetes and Cloud Native Associate (KCNA)"
+      format: "multiple-choice"
+      kubernetes_minor: null
+      source_url: "https://training.linuxfoundation.org/certification/kubernetes-cloud-native-associate/"
+      faq_url: "https://docs.linuxfoundation.org/tc-docs/certification/faq-mc"
+      verified_date: "2026-11-28"
+      verbatim_sentence: "This exam is an online, proctored, multiple-choice exam."
+      note: "No Kubernetes minor version is pinned on the LF product page or Multiple Choice FAQ."
+    kcsa:
+      name: "Kubernetes and Cloud Native Security Associate (KCSA)"
+      format: "multiple-choice"
+      kubernetes_minor: null
+      source_url: "https://training.linuxfoundation.org/certification/kubernetes-and-cloud-native-security-associate-kcsa/"
+      faq_url: "https://docs.linuxfoundation.org/tc-docs/certification/faq-mc"
+      verified_date: "2026-11-28"
+      verbatim_sentence: "This exam is an online, proctored, multiple-choice exam."
+      note: "No Kubernetes minor version is pinned on the LF product page or Multiple Choice FAQ."
 
 latest_stable_track:
   policy: "tracks upstream supported minor branches (typically three)"
   supported_minors: ["1.37", "1.36", "1.35"]
-  as_of: "2026-09-14"
+  as_of: "2026-11-28"
   source: "https://kubernetes.io/releases/"
 
 kind_node_images:

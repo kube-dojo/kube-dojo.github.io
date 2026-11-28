@@ -18,6 +18,7 @@ The KCSA is a **multiple-choice exam** (not hands-on) that validates foundationa
 | **Passing Score** | 75% |
 | **Validity** | 2 years |
 | **Prerequisites** | None (CKA knowledge helpful) |
+| **Exam Environment** | Multiple choice — no pinned Kubernetes cluster minor ([Exam version policy](/k8s/releases/exam-version-policy/)) |
 
 ## Curriculum Structure
 

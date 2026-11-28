@@ -384,7 +384,7 @@ When the exercise is complete, remove only the namespace you created for this is
 ## Sources
 
 - [CNCF CKAD certification](https://www.cncf.io/training/certification/ckad/)
-- [CNCF CKAD curriculum for Kubernetes 1.35](https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.35.pdf)
+- [CNCF CKAD curriculum for Kubernetes 1.37](https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf)
 - [Linux Foundation certification handbook](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2)
 - [Linux Foundation CKA and CKAD tips](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad)
 - [Kubernetes Pods](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/)

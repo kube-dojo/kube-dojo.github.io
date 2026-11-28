@@ -591,7 +591,7 @@ kubectl delete secret ckad-secret
 ## Джерела
 
 - https://www.cncf.io/training/certification/ckad/
-- https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.35.pdf
+- https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
 - https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2
 - https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad
 - https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/
