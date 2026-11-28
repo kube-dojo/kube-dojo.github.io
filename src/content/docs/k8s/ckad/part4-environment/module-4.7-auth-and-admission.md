@@ -12,7 +12,7 @@ sidebar:
 >
 > **Prerequisites**: [Module 4.4: SecurityContexts](../module-4.4-securitycontext/), [Module 4.5: ServiceAccounts](../module-4.5-serviceaccounts/), and basic Namespace and Pod manifests
 
-> Updated for Kubernetes {{exam-version ckad}} (exam environment) on 2026-11-28, sources listed in the PR.
+> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR. <!-- exam-version-literal: historical 1.37 -->
 
 ---
 
