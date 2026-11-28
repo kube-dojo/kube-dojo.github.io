@@ -172,19 +172,6 @@ files:
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.35", context: "CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Projec", kind: claim}
-    - {literal: "1.36", context: "sted against Kubernetes 1.35, 1.36, and 1.37 in the Project Cont", kind: claim}
-    - {literal: "1.37", context: "st Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compat", kind: claim}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker next to", kind: claim}
-    - {literal: "1.19", context: "been stable since Kubernetes 1.19, which is why modern examples", kind: historical}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker beside t", kind: claim}
-    - {literal: "1.36", context: "plays a marker in Kubernetes 1.36+) and compare the class name", kind: claim}
-    - {literal: "1.33", context: "Contour 1.33 Ingress v1 Support", kind: historical}
-    - {literal: "1.33", context: "Contour 1.33 Annotations Reference", kind: example}
-    - {literal: "v1.36", context: "Kubernetes v1.36 Changelog ( default marker)", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
     - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
     - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
