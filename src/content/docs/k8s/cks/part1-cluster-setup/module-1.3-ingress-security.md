@@ -26,9 +26,9 @@ lab:
 
 - Configure controller-neutral Ingress TLS (`spec.tls` with a `kubernetes.io/tls` Secret) and evaluate HTTP-to-HTTPS redirect, HSTS, and certificate trust settings.
 - Explain the March 2026 retirement of Ingress NGINX, audit clusters for retired controller workloads, and evaluate supported migration paths.
-- Implement Gateway API (`gateway.networking.k8s.io/v1`) HTTPS listeners (`certificateRefs`), portable HTTP-to-HTTPS `RequestRedirect`, `ResponseHeaderModifier` security headers, and frontend/backend TLS controls.
-- Evaluate edge controller `securityContext`, `NetworkPolicy` isolation, and backend Service exposure as a zero-trust boundary, and recognize legacy `ingress-nginx` settings where exam environments still reference them.
-- Debug ingress and gateway TLS, redirect, mTLS, header, and backend bypass failures using manifests, controller logs, external probes, and internal reachability checks.
+- Implement Gateway API (`gateway.networking.k8s.io/v1`) HTTPS listeners (`certificateRefs`), cross-namespace route attachment (`allowedRoutes` + `parentRefs[].namespace`) and Secret grants (`ReferenceGrant`), and Extended security controls (`HTTPRouteSchemeRedirect`, `HTTPRouteResponseHeaderModification`, `GatewayFrontendClientCertificateValidation`, and `BackendTLSPolicy`) verified against your controller's conformance report.
+- Evaluate edge controller `securityContext`, `NetworkPolicy` isolation (including additive policy evaluation and CNI limits), and backend Service exposure as a layered boundary, while anchoring CKS exam preparation to controller-neutral Ingress TLS and keeping legacy `ingress-nginx` keys strictly as reference material.
+- Debug ingress and gateway TLS, redirect, mTLS, header, and backend bypass failures using manifests, verified log correlation, strict `openssl s_client` trust/hostname probes, and internal reachability checks.
 
 ## Why This Module Matters
 
@@ -36,7 +36,7 @@ Hypothetical scenario: a team publishes a customer API through an edge controlle
 
 Ingress and Gateway security matter because the edge controller is both a router and a policy enforcement point. It terminates TLS, parses HTTP, evaluates host and path rules, injects headers, may authenticate clients, and then forwards traffic to Services that often trust it implicitly. That combination makes it the place where many controls converge, but it also makes the controller a high-value target whose misconfiguration or unpatched software can expose private dashboards, internal metrics, or service-to-service APIs that were never meant to be internet reachable.
 
-This module treats cluster ingress as an edge security architecture rather than a collection of controller annotations. The Kubernetes `Ingress` API (`networking.k8s.io/v1`) is stable and frozen, the community Ingress NGINX controller was retired in March 2026 with no further security fixes, and Kubernetes recommends Gateway API (`gateway.networking.k8s.io/v1`) as the modern successor. Because the CKS curriculum still tests setting up Ingress objects with TLS—and the Linux Foundation CKS allowed-resources list still includes NGINX Ingress Controller documentation—you will learn the controller-neutral Ingress TLS core first, then the Gateway API security path, then a clearly bounded legacy exam-compatibility reference for retired `ingress-nginx` annotations, and finally backend isolation and debugging.
+This module treats cluster ingress as an edge security architecture rather than a collection of controller annotations. The Kubernetes `Ingress` API (`networking.k8s.io/v1`) is stable and frozen, the community Ingress NGINX controller was retired in March 2026 with no further security fixes, and Kubernetes recommends Gateway API (`gateway.networking.k8s.io/v1`) as the modern successor. Because the CKS curriculum tests setting up Ingress objects with TLS—and the Linux Foundation CKS Allowed Resources list still permits the retired NGINX Ingress Controller documentation, leaving its live presence in exam clusters unverified—you will anchor exam preparation to the controller-neutral Ingress TLS core first, then learn the Gateway API security path, then a clearly bounded legacy reference for retired `ingress-nginx` annotations, and finally backend isolation and debugging.
 
 ## The Ingress Attack Surface: Your Cluster's Exposed Edge
 
@@ -72,13 +72,13 @@ graph TD
 
 Read this diagram as a set of enforcement questions, not as a checklist of vendor annotations. Does the controller reject plaintext and weak transport before a request reaches the application? Is the controller itself actively maintained and receiving security fixes? Does it normalize and match paths without exposing internal operational routes? Does it inject browser-facing headers through typed configuration rather than arbitrary proxy snippets? The answers shape the design more than any single YAML field.
 
-Pause and predict: if a request reaches a backend pod without passing through the edge controller, which controls from the diagram still apply? TLS between the browser and edge no longer matters, HTTP security headers may never be added, rate limits may not run, and mTLS checks are skipped completely. That is why this module keeps returning to the same operational rule: edge policy must be paired with backend `NetworkPolicy` isolation, or the edge policy becomes optional.
+Pause and predict: if a request reaches a backend pod without passing through the edge controller, which controls from the diagram still apply? TLS between the browser and edge no longer matters, HTTP security headers may never be added, rate limits may not run, and mTLS checks are skipped completely. That is why this module keeps returning to the same operational rule: edge policy must be paired with audited backend `NetworkPolicy` isolation on an enforcing CNI (while accounting for Kubernetes's local-node exception and CNI-dependent `hostNetwork` behavior), or the edge policy becomes easy to bypass from inside the cluster.
 
 The routing object itself is also only part of the security story. The controller Deployment, ConfigMap or policy CRDs, Services, TLS Secrets, `ReferenceGrant` or admission rules, and `NetworkPolicy` all influence the real boundary. A secure review therefore follows the request from the client to the controller, from the controller to the Service, and from the Service to selected pods, then checks whether any side route can avoid the intended decision point.
 
-Host and path matching deserve particular attention because they are the logic that decides which backend receives a request after the controller has accepted it. A wildcard host can be convenient during migration, but it widens the set of names that reach the controller and may route to an application that assumes a narrower origin. A `Prefix` (Ingress) or `PathPrefix` (Gateway API) path is easier to reason about than a complex regular expression, yet it still needs testing for trailing slashes and encoded path variants. The safest design keeps public hosts explicit, keeps sensitive operational routes out of public hosts, and validates the exact request forms attackers are likely to try.
+Host and path matching deserve particular attention because they are the logic that decides which backend receives a request after the controller has accepted it. A wildcard host can be convenient during migration, but it widens the set of names that reach the controller and may route to an application that assumes a narrower origin. A `Prefix` (Ingress) or `PathPrefix` (Gateway API) path is easier to reason about than a complex regular expression, yet a catch-all `/` prefix still forwards every path served on the target backend port—including `/metrics` or `/debug` unless you separate operational endpoints onto an internal-only backend port or route only explicit public prefixes. The safest design keeps public hosts explicit, isolates sensitive operational endpoints from public listeners at the backend, and validates the exact request forms attackers are likely to try.
 
-Class selection is another boundary that often gets ignored during security reviews. Multiple controllers may watch different `IngressClass` or `GatewayClass` values so platform teams can separate public internet traffic from internal-only traffic. Since Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker next to the default `IngressClass`, making default-class auditing straightforward. If developers can omit `ingressClassName` and inherit a shared public default without review, a private service can accidentally land on the internet edge. Every Ingress should declare an approved `ingressClassName`, and in Gateway API, cluster operators own the `Gateway` listeners while `allowedRoutes` and `ReferenceGrant` govern who can attach to them.
+Class selection is another boundary that often gets ignored during security reviews. Multiple controllers may watch different `IngressClass` or `GatewayClass` values so platform teams can separate public internet traffic from internal-only traffic. Since Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker next to the default `IngressClass`, making default-class auditing straightforward. If developers can omit `ingressClassName` and inherit a shared public default without review, a private service can accidentally land on the internet edge. Every Ingress should declare an approved `ingressClassName`, and in Gateway API, cluster operators own the `Gateway` listeners: `allowedRoutes` controls which namespaces may attach routes (defaulting to the `Gateway`'s own namespace), while `ReferenceGrant` separately authorizes cross-namespace object references such as TLS `Secret`s.
 
 ## Ingress NGINX Retirement and the Shift to Gateway API
 
@@ -99,8 +99,8 @@ kubectl get ingressclass
 
 When you find Ingress NGINX in a real cluster, treat it as an unmaintained edge component and plan migration along one of the two paths Kubernetes recommends:
 
-1. **Migrate to Gateway API (`gateway.networking.k8s.io/v1`)**: The Kubernetes project recommends using Gateway API instead of Ingress. Gateway API separates infrastructure (`GatewayClass`), cluster-operator edge listeners and TLS (`Gateway`), and application developer routing (`HTTPRoute`), replacing controller-specific annotations with typed, portable fields.
-2. **Switch to an actively maintained Ingress controller**: The `Ingress` API (`networking.k8s.io/v1`) itself has been **frozen**—it remains generally available with GA stability guarantees and no plans for removal, but it receives no new features or updates. If you must keep existing `Ingress` manifests temporarily, move to an actively maintained controller listed in the Kubernetes Ingress Controllers documentation rather than staying on retired Ingress NGINX.
+1. **Migrate to Gateway API (`gateway.networking.k8s.io/v1`)**: The Kubernetes project recommends using Gateway API instead of Ingress. Gateway API separates infrastructure (`GatewayClass`), cluster-operator edge listeners and TLS (`Gateway`), and application developer routing (`HTTPRoute`), replacing controller-specific annotations with typed, standardized fields (checking each Extended feature against your selected controller's Gateway API conformance report).
+2. **Switch to an actively maintained Ingress controller**: The `Ingress` API (`networking.k8s.io/v1`) itself has been **frozen**—it remains generally available with no plans for removal from Kubernetes (older `v1beta1` versions were removed in v1.22), but it receives no new features or updates. If you must keep existing `Ingress` manifests temporarily, move to an actively maintained controller listed in the Kubernetes Ingress Controllers documentation rather than staying on retired Ingress NGINX.
 
 ## Controller-Neutral Ingress TLS and Certificate Trust
 
@@ -108,7 +108,7 @@ The CKS curriculum explicitly requires you to *"Properly set up Ingress objects 
 
 Per the Kubernetes Ingress specification, an `Ingress` object secures external traffic by referencing a Kubernetes `Secret` of type `kubernetes.io/tls` that lives in the **same namespace** as the `Ingress` and contains two required keys: `tls.crt` (the PEM-encoded certificate chain) and `tls.key` (the matching private key). The `Ingress` API supports a single TLS port (443), multiplexes multiple hostnames on that port via SNI, and assumes **TLS termination at the ingress point**—meaning traffic from the controller to the backend Service and Pods is plaintext unless you add backend or mesh encryption.
 
-For production, automate certificate issuance and rotation through a trusted certificate authority using a controller such as cert-manager. For a lab or isolated test environment, a self-signed certificate lets you verify the mechanics of TLS Secrets and `spec.tls` references without waiting for public DNS. Include a Subject Alternative Name (`subjectAltName`) extension matching the hostname, because modern TLS clients verify SAN entries rather than relying solely on the legacy Common Name (`CN`):
+For production, automate certificate issuance and rotation through a trusted certificate authority using a controller such as cert-manager. For a lab or isolated test environment, a self-signed certificate lets you verify the mechanics of TLS Secrets and `spec.tls` references without waiting for public DNS. Include a Subject Alternative Name (`subjectAltName`) `DNS` entry matching the hostname: per RFC 9525, modern TLS clients verify DNS service identities via `subjectAltName` (`dNSName`) and must not rely on the legacy Common Name (`CN`):
 
 ```bash
 # Generate a self-signed certificate with a SAN for testing only
@@ -138,7 +138,7 @@ metadata:
   name: secure-ingress
   namespace: production
 spec:
-  ingressClassName: example-ingress # Match an active IngressClass from `kubectl get ingressclass`
+  ingressClassName: traefik # Match an active IngressClass from `kubectl get ingressclass`
   tls:
   - hosts:
     - myapp.example.com # Must explicitly match spec.rules[].host
@@ -160,11 +160,11 @@ Notice what is intentionally absent from this controller-neutral `Ingress`: **HT
 
 > **Stop and think**: You configured TLS on your Ingress with a valid `kubernetes.io/tls` Secret and verified HTTPS works from outside the cluster. A penetration tester then sends a plain HTTP request directly to the backend Service's ClusterIP from a compromised pod inside the cluster, bypassing your edge entirely. What additional Kubernetes control ensures the backend Pods _only_ accept traffic from the edge controller?
 
-Strong transport baselines—restricting protocols to TLS 1.2 and TLS 1.3, preferring strong authenticated ciphers, and enabling HSTS—should be centralized at the controller or Gateway layer rather than improvised per application. Cipher names look dense, but they encode real security properties: `ECDHE` provides ephemeral key exchange for forward secrecy (so a future server private-key leak does not decrypt previously recorded sessions), and `GCM` provides authenticated encryption (confidentiality plus tamper detection in one mode). For HSTS, remember that `includeSubDomains` and `preload` are sticky in browsers: enabling them on a parent domain before every subdomain supports HTTPS can lock users out of forgotten HTTP-only services.
+Strong transport baselines—restricting protocols to TLS 1.2 and TLS 1.3 (RFC 8996 deprecates TLS 1.0 and TLS 1.1), preferring strong authenticated ciphers, and enabling HSTS (RFC 6797)—should be centralized at the controller or Gateway layer rather than improvised per application. Cipher names look dense, but they encode real security properties: `ECDHE` provides ephemeral key exchange for forward secrecy (so a future server private-key leak does not decrypt previously recorded sessions), and `GCM` provides authenticated encryption (confidentiality plus tamper detection in one mode). For HSTS, remember that `includeSubDomains` and `preload` are sticky in browsers: enabling them on a parent domain before every subdomain supports HTTPS can lock users out of forgotten HTTP-only services.
 
-Certificate rotation should be tested before the first urgent renewal. A sound rotation check proves that the controller detects Secret updates, reloads without dropping healthy traffic, and serves the new certificate chain for the expected host. Redirect loops are a separate TLS failure mode: they commonly appear when a cloud load balancer terminates TLS, forwards plain HTTP to the in-cluster controller, and the controller keeps issuing HTTPS redirects because it does not trust or parse the forwarded protocol header (`X-Forwarded-Proto`). Fixing that requires trusted proxy configuration, never disabling HTTPS redirects.
+Certificate rotation should be tested before the first urgent renewal. A sound rotation check proves that the controller detects Secret updates, reloads without dropping healthy traffic, and serves the new certificate chain for the expected host. Redirect loops are a separate TLS failure mode: because `X-Forwarded-Proto` identifies the original client-to-load-balancer protocol when an upstream load balancer terminates TLS and forwards plain HTTP to an in-cluster controller, an in-cluster controller that does not trust or inspect `X-Forwarded-Proto` from that load balancer sees plain HTTP and keeps issuing HTTPS redirects. Fixing that requires trusted proxy configuration on the chosen controller, never disabling HTTPS redirects.
 
-Finally, be explicit about **edge termination versus end-to-end encryption**. Standard Ingress terminates TLS at the edge and forwards plaintext HTTP to backend Pods. When traffic crosses sensitive boundaries or multi-tenant namespaces, pair edge termination with backend TLS (such as Gateway API `BackendTLSPolicy`) or cluster-wide pod-to-pod encryption (Cilium or Istio).
+Finally, be explicit about **edge termination versus end-to-end encryption**. Standard Ingress terminates TLS at the edge and forwards plaintext HTTP to backend Pods. When traffic crosses sensitive boundaries or multi-tenant namespaces, pair edge termination with backend TLS (such as Gateway API `BackendTLSPolicy`) or in-cluster encryption—keeping each tool's encryption scope explicit: Cilium transparent encryption (WireGuard or IPsec) encrypts cross-node traffic between Cilium-managed endpoints (packets destined to pods on the same node are not WireGuard-encrypted), while Istio mutual TLS encrypts service-to-service traffic between workloads enrolled in the mesh (requiring `STRICT` peer authentication to reject plaintext).
 
 ## Gateway API TLS Listeners, Redirects, and Edge Policies
 
@@ -178,7 +178,7 @@ Gateway API (`gateway.networking.k8s.io/v1`, bundle v1.7 as of late 2026) is the
 
 In Gateway API, downstream TLS is configured on individual `listeners` inside a `Gateway` (`apiVersion: gateway.networking.k8s.io/v1`). An HTTPS listener sets `protocol: HTTPS`, `port: 443`, `tls.mode: Terminate` (the default when omitted), and `tls.certificateRefs` pointing to the same `kubernetes.io/tls` Secret (`myapp-tls`) you created earlier. If you want TLS passthrough instead of edge termination—so the Gateway routes on SNI without decrypting the stream—use `protocol: TLS`, `tls.mode: Passthrough`, and a `TLSRoute` (Standard Channel since Gateway API v1.5.0).
 
-To enforce **HTTP-to-HTTPS redirect** portably across Gateway API implementations, define both an `HTTP` listener (port 80) and an `HTTPS` listener (port 443) on the `Gateway`:
+To enforce **HTTP-to-HTTPS redirect** using Gateway API's typed `RequestRedirect` filter, define both an `HTTP` listener (port 80) and an `HTTPS` listener (port 443) on the `Gateway`. Keep conformance levels explicit: while `statusCode: 301` is **Core**, the `scheme` field (`scheme: https`) is an **Extended** feature (`HTTPRouteSchemeRedirect`) in Gateway API v1.7.0—so verify that your selected controller's Gateway API v1.7 conformance report passes `HTTPRouteSchemeRedirect` (as well as `HTTPRouteResponseHeaderModification`, `GatewayFrontendClientCertificateValidation`, and `BackendTLSPolicy` when you use those Extended features):
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -187,7 +187,7 @@ metadata:
   name: edge-gateway
   namespace: production
 spec:
-  gatewayClassName: example-gateway-class # Match an installed GatewayClass in your cluster
+  gatewayClassName: traefik # Match an installed conformant GatewayClass in your cluster
   listeners:
   - name: http
     protocol: HTTP
@@ -205,9 +205,50 @@ spec:
         name: myapp-tls
 ```
 
-If the `Gateway` runs in a shared `edge-gateway` namespace while `myapp-tls` lives in `production`, the `Gateway` listener must set `namespace: production` in `certificateRefs`, and the controller rejects the cross-namespace reference until the `production` namespace contains a `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) authorizing that read. Always set `spec.to[].name` to the specific Secret name—omitting `name` grants access to *every* Secret in the target namespace:
+In a **shared-Gateway** layout—where `Gateway/edge-gateway` runs in an operator-owned `edge-gateway` namespace while `Secret/myapp-tls` and the application `HTTPRoute`s live in `production`—**two separate cross-namespace controls** are required:
+
+1. **Route attachment (`allowedRoutes` + `parentRefs[].namespace`)**: By default, Gateway listeners set `allowedRoutes.namespaces.from: Same` (accepting routes only from `edge-gateway`), and an `HTTPRoute`'s `parentRefs` defaults to the route's own namespace when `namespace` is omitted. Add a scoped `allowedRoutes` namespace selector (`from: Selector`, matching `kubernetes.io/metadata.name: production`) to each listener on the shared `Gateway`, and set `parentRefs[].namespace: edge-gateway` on every `HTTPRoute` in `production`.
+2. **Secret authorization (`certificateRefs[].namespace` + `ReferenceGrant`)**: Set `namespace: production` in the HTTPS listener's `certificateRefs`, and create a `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) in `production` authorizing `Gateway` in `edge-gateway` to read that specific Secret. Always set `spec.to[].name` to the exact Secret name—omitting `name` grants access to *every* Secret in `production`:
 
 ```yaml
+# Shared-Gateway variant: listener attachment policy + Secret reference in namespace edge-gateway
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: edge-gateway
+  namespace: edge-gateway
+spec:
+  gatewayClassName: traefik
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    hostname: myapp.example.com
+    allowedRoutes:
+      namespaces:
+        from: Selector
+        selector:
+          matchLabels:
+            kubernetes.io/metadata.name: production
+  - name: https
+    protocol: HTTPS
+    port: 443
+    hostname: myapp.example.com
+    allowedRoutes:
+      namespaces:
+        from: Selector
+        selector:
+          matchLabels:
+            kubernetes.io/metadata.name: production
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: myapp-tls
+        namespace: production
+---
+# Authorizes the separate cross-namespace Secret reference (does NOT authorize route attachment)
 apiVersion: gateway.networking.k8s.io/v1
 kind: ReferenceGrant
 metadata:
@@ -224,12 +265,12 @@ spec:
     name: myapp-tls # Scope to the specific TLS Secret; omitting name exposes all Secrets in production
 ```
 
-### Portable HTTP-to-HTTPS Redirect and Security Headers with `HTTPRoute`
+### Typed HTTP-to-HTTPS Redirect and Security Headers with `HTTPRoute`
 
-Next, attach two `HTTPRoute` resources (`apiVersion: gateway.networking.k8s.io/v1`) to the `Gateway` using `parentRefs[].sectionName`:
+Next, attach two `HTTPRoute` resources (`apiVersion: gateway.networking.k8s.io/v1`) to the `Gateway` using `parentRefs[].sectionName` (add `namespace: edge-gateway` under `parentRefs` when targeting the shared-Gateway variant above):
 
-1. The `http` route catches plaintext traffic on port 80 and returns a `301` redirect to `https` using the built-in `RequestRedirect` filter—no controller-specific annotation required.
-2. The `https` route forwards traffic on port 443 to the `myapp` Service and sets browser security headers—including HSTS—using the typed `ResponseHeaderModifier` filter (an Extended Support feature in Gateway API v1, `HTTPRouteResponseHeaderModification`):
+1. The `http` route catches plaintext traffic on port 80 and returns a `301` redirect to `https` using the `RequestRedirect` filter (`statusCode: 301` is Core; `scheme: https` requires Extended feature `HTTPRouteSchemeRedirect`—verify controller conformance).
+2. The `https` route forwards only the explicit public prefix (`/api`) on port 443 to the `myapp` Service and sets browser security headers—including HSTS—using the `ResponseHeaderModifier` filter (Extended feature `HTTPRouteResponseHeaderModification`):
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -240,6 +281,7 @@ metadata:
 spec:
   parentRefs:
   - name: edge-gateway
+    # Add `namespace: edge-gateway` when targeting the shared-Gateway variant
     sectionName: http
   hostnames:
   - myapp.example.com
@@ -247,8 +289,8 @@ spec:
   - filters:
     - type: RequestRedirect
       requestRedirect:
-        scheme: https
-        statusCode: 301
+        scheme: https # Extended feature: HTTPRouteSchemeRedirect (verify controller v1.7 conformance)
+        statusCode: 301 # Core support
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -258,6 +300,7 @@ metadata:
 spec:
   parentRefs:
   - name: edge-gateway
+    # Add `namespace: edge-gateway` when targeting the shared-Gateway variant
     sectionName: https
   hostnames:
   - myapp.example.com
@@ -265,7 +308,7 @@ spec:
   - matches:
     - path:
         type: PathPrefix
-        value: /
+        value: /api # Route only explicit public prefixes (and keep /metrics on a separate internal port)
     filters:
     - type: ResponseHeaderModifier
       responseHeaderModifier:
@@ -285,7 +328,7 @@ spec:
       port: 80
 ```
 
-Because `RequestRedirect` and `ResponseHeaderModifier` are validated by the Gateway API schema, cluster operators can enforce redirects and headers consistently without ever enabling dangerous raw proxy snippet injection.
+Notice the path choice on `myapp-https-route`: a catch-all `PathPrefix: /` forwards `/metrics` and any other path that the backend serves on port `80`, even if no separate `/metrics` route exists. Either bind operational endpoints onto a separate internal-only backend port/Service (never referenced by any public route) or route only explicit public prefixes such as `/api`, and verify externally that `https://myapp.example.com/metrics` cannot serve metrics. Also check `HTTPRoute` `status.conditions` (`Accepted`) after applying: if a controller does not implement an Extended field like `scheme`, it reports `Accepted: False` (for example with `Reason: UnsupportedValue`) rather than silently succeeding. Because `RequestRedirect` and `ResponseHeaderModifier` are validated by the Gateway API schema, cluster operators can enforce redirects and headers through typed controls without ever enabling dangerous raw proxy snippet injection.
 
 ## Mutual TLS, Upstream Encryption, and Client Identity
 
@@ -324,13 +367,13 @@ The trust anchor for mTLS is a CA certificate bundle, not every individual clien
 
 ### Frontend Client Certificate Validation in Gateway API
 
-In Gateway API, frontend client certificate validation (`GatewayFrontendClientCertificateValidation`, an Extended Support feature in the Standard Channel since Gateway API v1.5.0) is configured at the **Gateway level** under `spec.tls.frontend`—globally for all HTTPS listeners or overridden `perPort`—rather than per route. Gateway API deliberately uses Gateway/port scoping to mitigate HTTP/2 and TLS connection coalescing attacks, where a connection established for one hostname could otherwise be reused for another hostname on the same port and bypass per-route client certificate checks.
+In Gateway API, frontend client certificate validation (`GatewayFrontendClientCertificateValidation`, an **Extended** Support feature in the Standard Channel since Gateway API v1.5.0—verify support in your controller's v1.7 conformance report) is configured at the **Gateway level** under `spec.tls.frontend`—globally for all HTTPS listeners or overridden `perPort`—rather than per route. Gateway API deliberately uses Gateway/port scoping to mitigate HTTP/2 and TLS connection coalescing attacks, where a connection established for one hostname could otherwise be reused for another hostname on the same port and bypass per-route client certificate checks.
 
-Store the PEM-encoded client CA bundle in a `ConfigMap` under the key `ca.crt` (the key required by `FrontendTLSValidation.caCertificateRefs`), and reference it in `Gateway.spec.tls.frontend`:
+Store the PEM-encoded client CA certificate in a `ConfigMap` under the key `ca.crt` (Core support in `FrontendTLSValidation.caCertificateRefs` covers a single ConfigMap reference with `ca.crt`), and reference it in `Gateway.spec.tls.frontend`:
 
 ```bash
 # Store the public CA certificate that signs trusted partner client certificates
-# Gateway API FrontendTLSValidation requires the CA bundle under key 'ca.crt'
+# Gateway API FrontendTLSValidation requires the CA certificate under key 'ca.crt'
 kubectl create configmap partner-client-ca \
   --from-file=ca.crt=ca.crt \
   -n production
@@ -343,12 +386,12 @@ metadata:
   name: mtls-edge-gateway
   namespace: production
 spec:
-  gatewayClassName: example-gateway-class
+  gatewayClassName: traefik # Controller must support GatewayFrontendClientCertificateValidation
   tls:
     frontend:
       default:
         validation:
-          mode: AllowValidOnly # Default: reject clients without a valid cert signed by partner-client-ca
+          mode: AllowValidOnly # Default (Core): reject clients without a valid cert signed by partner-client-ca
           caCertificateRefs:
           - kind: ConfigMap
             group: ""
@@ -364,13 +407,34 @@ spec:
       - kind: Secret
         group: ""
         name: api-tls
+---
+# Wire an explicit HTTPRoute to the separate mTLS Gateway and secure-api backend
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: secure-api-mtls-route
+  namespace: production
+spec:
+  parentRefs:
+  - name: mtls-edge-gateway
+    sectionName: partner-https
+  hostnames:
+  - secure-api.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /partner
+    backendRefs:
+    - name: secure-api
+      port: 80
 ```
 
-Keep `mode: AllowValidOnly` unless you have an explicit, audited reason to use `AllowInsecureFallback` (which accepts missing or invalid client certificates and delegates rejection to the backend). If the referenced `ConfigMap` is missing or lacks a `ca.crt` key, the controller sets the listener condition reason to `InvalidCACertificateRef` and refuses to serve invalid trust policy silently.
+Keep `mode: AllowValidOnly` unless you have an explicit, audited reason to use `AllowInsecureFallback` (Extended support, which accepts missing or invalid client certificates and delegates rejection to the backend). If the referenced `ConfigMap` is missing or lacks a `ca.crt` key, the controller sets the listener condition reason to `InvalidCACertificateRef` and refuses to serve invalid trust policy silently.
 
 ### Upstream (Edge-to-Backend) TLS with `BackendTLSPolicy`
 
-Terminating TLS at the Gateway protects the client-to-Gateway leg, while `BackendTLSPolicy` (`apiVersion: gateway.networking.k8s.io/v1`, Standard Channel since Gateway API v1.4.0) secures the upstream Gateway-to-Service leg (terminate and re-encrypt). `BackendTLSPolicy` names the target backend `Service`, the expected backend SNI `hostname`, and either explicit `caCertificateRefs` (a ConfigMap containing the backend CA) or `wellKnownCACertificates: "System"`:
+Terminating TLS at the Gateway protects the client-to-Gateway leg, while `BackendTLSPolicy` (`apiVersion: gateway.networking.k8s.io/v1`, Standard Channel since Gateway API v1.4.0; **Extended** Support—verify your controller's v1.7 conformance report) secures the upstream Gateway-to-Service leg (terminate and re-encrypt). `BackendTLSPolicy` names the target backend `Service`, the expected backend SNI/authentication `hostname`, and either `caCertificateRefs` (Core support for a single ConfigMap containing `ca.crt`; multiple references or multiple certificates in one reference are **Implementation-specific**) or `wellKnownCACertificates: "System"` (**Implementation-specific**):
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -395,7 +459,7 @@ spec:
 
 In an exam or incident, distinguish authentication failure from routing failure. An expired, untrusted, or missing client certificate fails during the TLS handshake or early edge processing, before the backend application logs anything. A wrong Service name, missing endpoint, or path mismatch is different: the request passed TLS verification at the edge and then failed during forwarding.
 
-Client certificate identity is authentication, not complete authorization. A valid partner certificate proves the caller holds a private key issued under a trusted CA, not which tenant, API scope, or operation the caller may invoke. And CA rotation is the hardest lifecycle event: concatenate old and new CA certificates in `ca.crt` during the overlap window, issue new client certificates before removing the old trust anchor, and verify that stale clients fail only after the planned cutoff.
+Client certificate identity is authentication, not complete authorization. A valid partner certificate proves the caller holds a private key issued under a trusted CA, not which tenant, API scope, or operation the caller may invoke. And CA rotation requires implementation-specific verification: in Gateway API `FrontendTLSValidation.caCertificateRefs`, Core support covers only a single ConfigMap reference with one CA certificate in `ca.crt`, while **multiple `caCertificateRefs` entries or a single `ca.crt` containing multiple concatenated CA certificates are Implementation-specific** (the same implementation-specific limit applies to `BackendTLSPolicy.validation.caCertificateRefs`). Before concatenating old and new CA certificates into `ca.crt` (or adding a second reference) for a zero-downtime overlap window, verify that your selected controller supports multiple CA anchors and run a staged overlap test confirming that both old-CA and new-CA client certificates succeed during rotation and that old-CA clients fail once the old anchor is removed.
 
 ## Security Headers, Rate Limits, and Sensitive Paths
 
@@ -411,7 +475,7 @@ graph TD
     H6["Strict-Transport-Security (HSTS)"] --> H6D["Forces HTTPS for specified duration, preventing protocol downgrade attacks"]
 ```
 
-Each header answers a different browser question. `X-Frame-Options` controls framing and clickjacking exposure. `X-Content-Type-Options: nosniff` stops browsers from reinterpreting uploads or static assets as executable MIME types. Content Security Policy (CSP) is broader and more delicate because a strict policy can block legitimate scripts or styles if not staged against the application's actual assets. Do not treat `X-XSS-Protection` as a modern baseline: it is deprecated and non-standard, so build around CSP and safe output handling instead.
+Each header answers a different browser question. `X-Frame-Options` controls whether a document may be embedded in `<frame>`/`<iframe>` elements to mitigate clickjacking. `X-Content-Type-Options: nosniff` prevents browsers from MIME-sniffing responses away from their declared `Content-Type`. `Referrer-Policy` (such as `strict-origin-when-cross-origin`) controls how much referrer URL information is sent cross-origin. Content Security Policy (CSP) restricts which scripts and resources a document may load to mitigate cross-site scripting (XSS), and must be staged against the application's actual assets so a strict policy does not break legitimate scripts or styles. Do not rely on `X-XSS-Protection`: MDN marks it non-standard and deprecated in modern browsers, recommending CSP and safe output handling instead.
 
 Prefer typed header controls—such as Gateway API `ResponseHeaderModifier` (`set:` to avoid duplicating headers)—over raw proxy configuration snippets. Raw snippet annotations (like legacy `ingress-nginx` `configuration-snippet` and `server-snippet`) inject arbitrary proxy directives into generated configuration, expanding any Ingress writer's blast radius to the shared controller process.
 
@@ -419,17 +483,17 @@ Prefer typed header controls—such as Gateway API `ResponseHeaderModifier` (`se
 
 Header ownership should be written down because both the application and the edge can set response headers. If the application sets one CSP and the controller appends another, browser enforcement can become stricter than either team expected. A sound review names the owner for each header and verifies responses on normal paths, redirects, and error pages.
 
-**Rate limiting** protects availability and raises the cost of brute-force attacks. Because neither `Ingress` nor core Gateway API v1 defines a universal built-in rate-limit object, implementations provide typed rate-limit policies (or controller-specific configuration). Regardless of implementation, the decisive security property is **client identity**: if the controller sees every caller as the upstream cloud load balancer's IP because forwarded headers (`X-Forwarded-For` or PROXY protocol) are misconfigured, a per-IP limit throttles all users together; if the controller blindly trusts `X-Forwarded-For` from the open internet, attackers spoof arbitrary IPs to bypass the limit. Return `429 Too Many Requests` clearly, and use application or API-gateway quotas when thresholds must reflect user accounts, tenants, or expensive operations.
+**Rate limiting** protects availability and raises the cost of brute-force attacks. Because neither `Ingress` nor core Gateway API v1 defines a universal built-in rate-limit object, implementations provide typed rate-limit policies (or controller-specific configuration). Regardless of implementation, the decisive security property is **client identity**: per MDN's `X-Forwarded-For` security guidance, rate limiting must only rely on IP addresses added by trusted proxies. If the controller sees every caller as the upstream load balancer's IP because forwarded headers are unconfigured, a per-IP limit throttles all users together; if it trusts client-supplied `X-Forwarded-For` values from the open internet, attackers spoof arbitrary IPs to evade limits. Return HTTP `429 Too Many Requests` (RFC 6585), and use application or API-gateway quotas when thresholds must reflect user accounts, tenants, or expensive operations.
 
 **Sensitive paths** (`/admin`, `/metrics`, `/health`, `/debug`) need a separate review because edge path-deny rules often fail through normalization differences—encoded characters, trailing slashes, or repeated separators where the proxy and backend parse the URI differently.
 
-Which approach would you choose here and why: deny sensitive paths at the edge, require external authentication, or remove the route from the public host entirely? Deny rules are fragile against path normalization mismatches. External authentication is flexible for genuine administrative UIs, provided it **fails closed** when the auth service is unreachable and uses TLS on the auth call itself. **Removing the route from the public host entirely** is strongest for operational endpoints like `/metrics` or `/debug`, exposing them only on an internal Service or private controller class so there is no public edge decision to bypass.
+Which approach would you choose here and why: deny sensitive paths at the edge, require external authentication, or isolate operational endpoints away from public routing entirely? Deny rules are fragile against path normalization mismatches. External authentication is flexible for genuine administrative UIs, provided it **fails closed** when the auth service is unreachable and uses TLS on the auth call itself. For operational endpoints like `/metrics` or `/debug`, simply deleting an explicit `/metrics` route is **not enough** if a catch-all `PathPrefix: /` (or Ingress `Prefix: /`) still forwards requests to the same backend port that serves `/metrics`. **Separating operational endpoints at the backend onto a dedicated internal-only port and internal Service** (never referenced by any public route)—or routing only explicit public prefixes (such as `/api`) when a backend shares a port—eliminates the public exposure at its source; always verify externally that the public host cannot serve `/metrics`.
 
-## Legacy Exam Compatibility: Retired Ingress NGINX Annotations
+## Legacy Reference: Retired Ingress NGINX Annotations
 
-> **Warning — Retired Software (Do Not Use for New Production Workloads)**: Community Ingress NGINX entered end-of-life in **March 2026** and receives no releases, bugfixes, or security patches. This short reference exists **solely** because the Linux Foundation CKS Allowed Resources page (`https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed`, verified 2026-11-28) still lists NGINX Ingress Controller documentation (`https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/`) for exam tasks, and you may encounter legacy `ingress-nginx` manifests during exam scenarios or production migrations.
+> **Warning — Retired Software (Do Not Use for New Production Workloads)**: Community Ingress NGINX entered end-of-life in **March 2026** and receives no releases, bugfixes, or security patches. The CKS curriculum objective is controller-neutral (*"Properly set up Ingress objects with TLS"*). This short reference exists **solely** because the Linux Foundation CKS Allowed Resources page (`https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-security-specialist-cks`, verified 2026-11-28) still lists NGINX Ingress Controller documentation (`https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/`)—leaving whether `ingress-nginx` is actually installed in live exam clusters **unverified**. Anchor exam preparation to controller-neutral `networking.k8s.io/v1` Ingress TLS, and keep these keys strictly as reference material for reading legacy manifests or migrating retired clusters.
 
-If an exam cluster or legacy migration still runs `ingress-nginx`, keep two critical distinctions straight:
+If you encounter a legacy `ingress-nginx` deployment during migration or reference review, keep two critical distinctions straight:
 
 1. **Ingress annotations versus controller ConfigMap keys**: In `ingress-nginx`, HSTS (`hsts`, `hsts-max-age`, `hsts-include-subdomains`, `hsts-preload`) and minimum TLS protocols (`ssl-protocols`, defaulting to `TLSv1.2 TLSv1.3`) are **controller ConfigMap** keys—there is **no** `nginx.ingress.kubernetes.io/hsts` Ingress annotation. Conversely, redirects (`ssl-redirect` / `force-ssl-redirect`), client certificate mTLS (`auth-tls-*`), cipher order (`ssl-prefer-server-ciphers`), and rate limits (`limit-rps`, `limit-connections`, `limit-burst-multiplier`) are supported as **Ingress annotations**.
 2. **Snippet annotations are disabled by default for security**: In the `ingress-nginx` ConfigMap, `allow-snippet-annotations` defaults to `false` because `configuration-snippet` and `server-snippet` let any Ingress author inject raw `nginx.conf` directives. Avoid enabling snippets unless explicitly required and gated by strict admission controls.
@@ -443,7 +507,7 @@ If an exam cluster or legacy migration still runs `ingress-nginx`, keep two crit
 | Cipher suite & preference | Ingress annotation (`ssl-ciphers` also in ConfigMap) | `nginx.ingress.kubernetes.io/ssl-ciphers` (global default via ConfigMap `ssl-ciphers`), `nginx.ingress.kubernetes.io/ssl-prefer-server-ciphers: "true"` |
 | Raw snippet guard | Controller **ConfigMap** only | `allow-snippet-annotations: "false"` (default) |
 
-For a legacy `ingress-nginx` mTLS task in an exam environment, create the CA Secret and bind the verified `auth-tls-*` annotations on a `networking.k8s.io/v1` Ingress:
+For reference when reading or migrating a legacy `ingress-nginx` mTLS configuration, the CA Secret and verified `auth-tls-*` annotations on a `networking.k8s.io/v1` Ingress look like this:
 
 ```bash
 # Legacy ingress-nginx mTLS CA Secret (requires key 'ca.crt')
@@ -453,7 +517,7 @@ kubectl create secret generic ca-secret \
 ```
 
 ```yaml
-# Legacy ingress-nginx exam-compatibility example (do NOT deploy ingress-nginx for new production clusters)
+# Legacy ingress-nginx reference example (do NOT deploy ingress-nginx for new production clusters)
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -485,12 +549,16 @@ spec:
 
 ## Backend Isolation and Controller Hardening
 
-Ingress and Gateway rules protect only traffic that actually reaches the edge controller. Kubernetes Services remain reachable inside the cluster unless another control says otherwise, so a compromised pod in the same network plane can connect directly to backend ClusterIPs. `NetworkPolicy` (`apiVersion: networking.k8s.io/v1`) turns the intended edge route into an enforced route by allowing selected backend pods to receive traffic only from the edge controller pods and only on the expected port.
+Ingress and Gateway rules protect only traffic that actually reaches the edge controller. Kubernetes Services remain reachable inside the cluster unless another control restricts pod-to-pod access, so a compromised pod in the same network plane can connect directly to backend ClusterIPs. `NetworkPolicy` (`apiVersion: networking.k8s.io/v1`) narrows cross-pod ingress on an enforcing CNI by allowing selected backend pods to receive traffic only from matching edge controller pods on the expected port—**subject to three important Kubernetes semantics**:
 
-This is where labels become security-critical. The `namespaceSelector` and `podSelector` must match the actual controller namespace and pod labels running in your cluster, not labels you guessed. If the labels are wrong, the policy may block all external traffic and look like an application outage, or select nothing useful and leave the bypass open. Always inspect labels first with `kubectl get namespace --show-labels` and `kubectl get pods -A --show-labels` (for example, adjusting `edge-gateway` and `app.kubernetes.io/component: gateway-proxy` to your Gateway controller or legacy `ingress-nginx` labels):
+1. **Policies are additive**: Kubernetes combines all `NetworkPolicy` allow rules selecting the same pod as a union. One restrictive policy only blocks other pods if **no other `NetworkPolicy`** in the namespace selects those backend pods with broader ingress rules—always audit every policy in the namespace (`kubectl get networkpolicy -n production -o yaml`).
+2. **Local-node traffic is always allowed**: Per the Kubernetes `NetworkPolicy` specification, traffic to and from the node where a pod is running is always allowed regardless of `NetworkPolicy` (so host-originated connections on that node are not blocked by pod ingress policies).
+3. **`hostNetwork` behavior is CNI-dependent**: Kubernetes documents `NetworkPolicy` behavior for `hostNetwork` pods as undefined across plugins—some CNIs treat `hostNetwork` pods as node traffic and ignore `podSelector`/`namespaceSelector`. Never assume a `hostNetwork` controller pod matches pod selectors uniformly without testing on your specific CNI.
+
+This is where labels become security-critical. The `namespaceSelector` and `podSelector` must match the actual controller namespace and pod labels running in your cluster (combined in a single `from` item so both must match together), not labels you guessed. If the labels are wrong, the policy may block all external traffic and look like an application outage, or select nothing useful and leave the bypass open. Always inspect labels first with `kubectl get namespace --show-labels` and `kubectl get pods -A --show-labels` (for example, adjusting `edge-gateway` and `app.kubernetes.io/component: gateway-proxy` to your Gateway controller or legacy `ingress-nginx` labels):
 
 ```yaml
-# Restrict pods labeled 'app: myapp' in 'production' so only the edge controller pods can reach port 80
+# Restrict pods labeled 'app: myapp' in 'production' so only the edge controller pods can reach containerPort 8080
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -512,7 +580,7 @@ spec:
           app.kubernetes.io/component: gateway-proxy # Verify actual controller pod labels
     ports:
     - protocol: TCP
-      port: 80
+      port: 8080 # Match the backend Pod's containerPort/targetPort (8080), not the Service port (80)
 ```
 
 The edge controller itself also deserves hardening because it is exposed to untrusted internet input by design. If an attacker exploits a parser or memory bug in the proxy, the container `securityContext` determines whether that exploit can write to the filesystem, run as root, gain additional privileges, or abuse Linux capabilities. A hardened controller Deployment (`apiVersion: apps/v1`) runs as non-root, drops `ALL` capabilities, sets `allowPrivilegeEscalation: false` and `readOnlyRootFilesystem: true`, binds unprivileged ports (such as `8080` and `8443`, mapped from `80` and `443` by its Service so `NET_BIND_SERVICE` is unnecessary), and defines explicit CPU and memory requests and limits:
@@ -566,13 +634,13 @@ spec:
         emptyDir: {}
 ```
 
-There is an important tradeoff in `NET_BIND_SERVICE`. Prefer binding unprivileged container ports (`8080`/`8443`) and letting the Kubernetes Service map external ports `80`/`443` so you can keep `capabilities.drop: ["ALL"]` with zero added capabilities. Only add `NET_BIND_SERVICE` when a controller image genuinely cannot bind high ports, and mount minimal `emptyDir` volumes (such as `/tmp`) for proxies that write temporary runtime state under `readOnlyRootFilesystem: true`.
+There is an important tradeoff in `NET_BIND_SERVICE`. On Linux, binding privileged ports below `1024` requires `CAP_NET_BIND_SERVICE` (`capabilities(7)`). Where the chosen controller image supports unprivileged listener ports, prefer binding high container ports (`8080`/`8443`) mapped from external ports `80`/`443` by the Kubernetes Service so you can keep `capabilities.drop: ["ALL"]` with zero added capabilities. Only add `NET_BIND_SERVICE` when a controller binary genuinely requires binding privileged ports, and mount minimal `emptyDir` volumes (Kubernetes temporary scratch space, such as `/tmp`) only where runtime logs show the proxy must write temporary files under `readOnlyRootFilesystem: true`.
 
 Hardening also includes controller scope and blast radius. If a single controller watches every namespace, a permissive route in one tenant's namespace can affect a shared public edge. Separate `GatewayClass`/`IngressClass` instances, strict `allowedRoutes` namespace selectors on `Gateway` listeners, and admission policies restricting who can publish public routes all reduce blast radius.
 
-`NetworkPolicy` enforcement depends on the cluster networking plugin (CNI). Kubernetes serves the `NetworkPolicy` API even when a CNI does not enforce it, so a valid manifest is not proof of isolation: always run one negative connectivity test from a pod outside the controller namespace (expect failure) and one positive test through the edge controller (expect success).
+`NetworkPolicy` enforcement depends on the cluster networking plugin (CNI). Kubernetes serves the `NetworkPolicy` API even when a CNI does not enforce it, so a valid manifest is not proof of isolation: audit all `NetworkPolicy` objects selecting the backend pods (`kubectl get networkpolicy -n production -o yaml`) to confirm no broader allow rule cancels out your restriction, and run both a negative connectivity test from a pod outside the controller namespace (expect failure) and a positive test through the edge controller (expect success) on your chosen CNI.
 
-Resource requests and limits are also security controls on an internet-facing proxy. Without a CPU request, scheduling contention degrades availability; without a memory limit, a request-buffering spike can pressure the node. Tune limits from observed metrics so the proxy fails predictably under stress without self-inflicted OOMKills.
+Resource requests and limits are also availability controls on an internet-facing proxy. Kubernetes uses resource requests for Pod scheduling decisions, and the Linux kernel enforces container memory limits with out-of-memory (OOM) kills. Tune requests and limits from observed traffic metrics on your selected controller so the proxy behaves predictably under load without avoidable scheduling starvation or OOMKills.
 
 ## Debugging Ingress Security Issues
 
@@ -581,32 +649,32 @@ Debugging edge security starts by identifying which layer rejected or mishandled
 Manifest and status inspection is the fastest first pass:
 
 - **For Ingress**: run `kubectl describe ingress <name> -n <ns>` to verify `ingressClassName`, hosts, paths, backend Service names, TLS Secret references, and controller events, and `kubectl get ingressclass` to confirm the target class and `(default)` marker.
-- **For Gateway API**: run `kubectl describe gateway <name> -n <ns>` and `kubectl describe httproute <name> -n <ns>` and read `status.conditions` (`Accepted`, `Programmed`, `ResolvedRefs`). Missing cross-namespace `ReferenceGrant` objects or missing `ca.crt` keys in `caCertificateRefs` ConfigMaps surface explicitly in listener conditions (such as `InvalidCACertificateRef`).
+- **For Gateway API**: run `kubectl describe gateway <name> -n <ns>` and `kubectl describe httproute <name> -n <ns>` and read `status.conditions` (`Accepted`, `Programmed`, `ResolvedRefs`). Missing cross-namespace `ReferenceGrant` objects, rejected `allowedRoutes` attachment, unsupported Extended fields (`UnsupportedValue`), or missing `ca.crt` keys in `caCertificateRefs` ConfigMaps surface explicitly in status conditions (such as `RefNotPermitted` or `InvalidCACertificateRef`).
 - **For Secrets and ConfigMaps**: run `kubectl get secret <name> -n <ns> -o yaml` to confirm `type: kubernetes.io/tls` and keys `tls.crt`/`tls.key`, or inspect the CA ConfigMap/Secret for `ca.crt`.
 
-Controller logs are decisive for mTLS and rate limiting. A client certificate rejected by the controller leaves no backend application log because the request never reached the Service. A backend bypass produces the exact opposite signature: application logs show a request with no matching entry in controller access logs, proving traffic entered directly via ClusterIP or another controller.
+Controller logs are essential for mTLS, rate limiting, and bypass investigations, but interpret missing entries carefully. A client certificate rejected at the TLS handshake leaves no backend application log because the request never reached the Service. Conversely, an absent controller access-log entry for a backend request is **only a clue** to edge bypass—not proof by itself—because access logging may be disabled, sampled, buffered, or handled by another controller replica. To prove or rule out a bypass, first verify active access-log coverage on the controller, then send uniquely tagged test traffic (for example, a unique header or path token) and correlate that exact tag across both controller access logs and backend application logs.
 
-External validation closes the loop because it tests what clients actually see. Use `curl -I` and `openssl s_client -connect <host>:443 -servername <host>` (plus external TLS scanners where authorized) to confirm presented certificates, SANs, protocol versions, HTTP-to-HTTPS redirects, and response headers. Pair that with an internal reachability test from a non-controller pod to prove your `NetworkPolicy` blocks direct backend access.
+External validation closes the loop because it tests what clients actually see. Distinguish **certificate inspection** from **trust and hostname verification**: `openssl s_client -connect <host>:443 -servername <host>` sets the TLS SNI extension (`-servername`) to inspect the presented certificate chain and SANs, **but by default `s_client` continues even when certificate verification fails**. To verify chain trust and hostname matching against your intended trust anchor and fail closed on errors, add `-verify_hostname <host> -verify_return_error -CAfile <ca.crt>` (or omit `-CAfile` to validate against the system trust store). Combine that with `curl -I` to confirm redirects and response headers, and pair external probes with an internal reachability test from a non-controller pod on the enforcing CNI to prove your `NetworkPolicy` blocks direct cross-pod backend access.
 
-When debugging, change one layer at a time in request-path order: controller health and class binding, TLS Secret/listener identity, HTTP-to-HTTPS redirect and HSTS, frontend mTLS, response headers, rate limits, path exposure, backend `NetworkPolicy`, and controller `securityContext`.
+When debugging, change one layer at a time in request-path order: controller health and class binding, TLS Secret/listener identity, HTTP-to-HTTPS redirect and HSTS, frontend mTLS, response headers, rate limits, path exposure, backend `NetworkPolicy` (all policies selecting the backend), and controller `securityContext`.
 
 ## Worked Example: Hardening a Public API Edge
 
 Exercise scenario: a platform team is asked to expose `api.example.com` for a production API that has public user traffic, a private `/metrics` endpoint, and a partner-only `/partner` route. The first draft uses a single `Ingress` backed by a legacy `ingress-nginx` controller, one TLS Secret, no HTTP redirect, no rate limit, and no `NetworkPolicy`. It responds over HTTPS in a browser, but the security review must decide what has to change before production launch.
 
-The first decision is the controller lifecycle. Running `kubectl get pods --all-namespaces --selector app.kubernetes.io/name=ingress-nginx` confirms the draft relies on retired Ingress NGINX (no security patches since March 2026). The team moves the new production edge to an actively maintained Gateway API (`gateway.networking.k8s.io/v1`) controller so TLS, redirects, headers, and mTLS use typed, supported APIs.
+The first decision is the controller lifecycle. Running `kubectl get pods --all-namespaces --selector app.kubernetes.io/name=ingress-nginx` confirms the draft relies on retired Ingress NGINX (no security patches since March 2026). The team moves the new production edge to an actively maintained Gateway API (`gateway.networking.k8s.io/v1`) controller whose v1.7 conformance report confirms support for Core plus the required Extended features (`HTTPRouteSchemeRedirect`, `HTTPRouteResponseHeaderModification`, and `GatewayFrontendClientCertificateValidation`).
 
-The second decision is to separate user traffic from operational traffic. The `/metrics` endpoint is for operators, not public users, so the team removes `/metrics` from the public `HTTPRoute` entirely and keeps it reachable only via an internal Service for the monitoring namespace. That single choice eliminates an entire class of path-normalization bypasses at the public edge.
+The second decision is to separate user traffic from operational traffic. Removing an explicit `/metrics` route is **not** enough if a catch-all `PathPrefix: /` rule still forwards `/metrics` to the same backend port serving metrics. Instead, the team binds `/metrics` on a separate internal-only backend port (for example `:9090`) exposed exclusively through an internal monitoring `Service` that no public `HTTPRoute` references, and scopes the public `HTTPRoute` to explicit public API prefixes (such as `PathPrefix: /v1`) rather than `/`. That architectural split eliminates both catch-all forwarding and path-normalization bypasses at the public edge.
 
-The third decision is the public transport baseline. The `Gateway` defines an `HTTP` listener on port 80 and an `HTTPS` listener on port 443 referencing a `kubernetes.io/tls` Secret with a SAN matching `api.example.com`. An `HTTPRoute` on `sectionName: http` applies a `RequestRedirect` (`scheme: https`, `statusCode: 301`), while the HTTPS `HTTPRoute` sets `Strict-Transport-Security` (after confirming every required subdomain supports HTTPS) via `ResponseHeaderModifier`. Controller TLS settings enforce TLS 1.2 and TLS 1.3 only.
+The third decision is the public transport baseline. The `Gateway` defines an `HTTP` listener on port 80 and an `HTTPS` listener on port 443 referencing a `kubernetes.io/tls` Secret with a SAN matching `api.example.com`. An `HTTPRoute` on `sectionName: http` applies a `RequestRedirect` (`scheme: https` via `HTTPRouteSchemeRedirect`, `statusCode: 301`), while the HTTPS `HTTPRoute` sets `Strict-Transport-Security` (after confirming every required subdomain supports HTTPS) via `ResponseHeaderModifier` (`HTTPRouteResponseHeaderModification`). Controller TLS settings enforce TLS 1.2 and TLS 1.3 only.
 
-The fourth decision is how to protect `/partner`. Because partner identity must be proven before requests reach backend pods, the team places the partner API on a dedicated mTLS listener/port (or separate `Gateway`) with `spec.tls.frontend` referencing a `ConfigMap` containing the partner CA bundle (`ca.crt`) in `AllowValidOnly` mode, avoiding HTTP/2 connection coalescing across unauthenticated and authenticated hostnames. The lifecycle plan names who issues partner certificates, how expiry is monitored, and how old CA anchors are removed after rotation.
+The fourth decision is how to protect `/partner`. Because partner identity must be proven before requests reach backend pods, the team places the partner API on a dedicated mTLS listener/port (or separate `Gateway`) with `spec.tls.frontend` referencing a `ConfigMap` containing the partner CA certificate (`ca.crt`) in `AllowValidOnly` mode, avoiding HTTP/2 connection coalescing across unauthenticated and authenticated hostnames. The lifecycle plan names who issues partner certificates, how expiry is monitored, and includes a staged overlap test on the chosen controller before relying on multi-CA rotation.
 
-The fifth decision is browser and abuse protection. The `ResponseHeaderModifier` on the HTTPS `HTTPRoute` sets `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and a tested `Content-Security-Policy` with clear ownership between edge and application. Rate limiting uses trusted proxy headers from the upstream load balancer so individual callers—not the shared load balancer IP—are throttled with HTTP 429.
+The fifth decision is browser and abuse protection. The `ResponseHeaderModifier` on the HTTPS `HTTPRoute` sets `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and a tested `Content-Security-Policy` with clear ownership between edge and application. Rate limiting uses trusted proxy headers from the upstream load balancer so individual callers—not the shared load balancer IP—are throttled with HTTP `429 Too Many Requests`.
 
-The sixth decision is backend isolation and controller hardening. The API pods receive a `NetworkPolicy` allowing inbound TCP traffic only from the gateway controller namespace and proxy pods on the application port. The gateway proxy Deployment runs non-root with `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]`, unprivileged container ports (`8080`/`8443`), and explicit CPU/memory limits.
+The sixth decision is backend isolation and controller hardening. The API pods receive a `NetworkPolicy` allowing inbound TCP traffic only from the gateway controller namespace and proxy pods on the application port, and the team audits all `NetworkPolicy` objects in the namespace to verify no other policy adds broader ingress rules (while accounting for Kubernetes's local-node exception and CNI-dependent `hostNetwork` behavior). The gateway proxy Deployment runs non-root with `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]`, unprivileged container ports (`8080`/`8443`), and explicit CPU/memory requests and limits.
 
-The finished review produces a concrete test plan: confirm zero retired `ingress-nginx` pods remain in production, verify HTTP-to-HTTPS 301 redirect and TLS 1.2/1.3 cipher scan, verify response headers with `curl -I`, run negative and positive mTLS client tests, test rate limits, verify `/metrics` is absent on the public host, run an internal bypass test from a debug pod (expect blocked by `NetworkPolicy`), and correlate edge logs with backend logs. The rollback plan stays targeted: revert an overly strict CSP to report-only or narrow a `NetworkPolicy` selector rather than deleting edge controls wholesale.
+The finished review produces a concrete test plan: confirm zero retired `ingress-nginx` pods remain in production, verify HTTP-to-HTTPS 301 redirect and TLS 1.2/1.3 cipher scan, verify certificate trust and SAN matching with `openssl s_client -connect api.example.com:443 -servername api.example.com -verify_hostname api.example.com -verify_return_error`, verify response headers with `curl -I`, run negative and positive mTLS client tests, test rate limits, verify `https://api.example.com/metrics` cannot serve metrics on the public host, run both negative (non-controller debug pod blocked) and positive (edge path succeeds) `NetworkPolicy` tests on the enforcing CNI, and correlate uniquely tagged test traffic across verified edge and backend logs. The rollback plan stays targeted: revert an overly strict CSP to report-only or narrow a `NetworkPolicy` selector rather than deleting edge controls wholesale.
 
 ## Patterns & Anti-Patterns
 
@@ -614,21 +682,21 @@ Patterns in ingress security make the intended request path explicit, typed, and
 
 | Pattern | When to Use It | Why It Works | Scaling Consideration |
 |---|---|---|---|
-| Gateway API role separation (`Gateway` + `HTTPRoute` + `ReferenceGrant`) | New production edges and migrations off retired Ingress NGINX | Separates operator TLS/mTLS ownership from app routing and requires explicit cross-namespace grants | Cleanly scales across multi-team clusters with `allowedRoutes` |
-| Typed filters (`RequestRedirect`, `ResponseHeaderModifier`) over snippets | Enforcing HTTP-to-HTTPS redirects and browser security headers | Schema-validated behavior with no raw proxy config injection surface | Portable across conformant Gateway API controllers |
-| Edge controller plus `NetworkPolicy` | Backends must receive traffic only through the edge | Direct ClusterIP access cannot bypass TLS, headers, mTLS, or rate limits | Requires accurate namespace and pod labels for the controller |
-| Gateway-level frontend mTLS (`spec.tls.frontend`) | Partner or administrative APIs requiring client cert proof | Mitigates HTTP/2 connection coalescing bypasses and rejects unauthenticated callers early | Needs CA bundle rotation, monitoring, and revocation procedures |
-| External plus internal validation after changes | Any edge TLS, header, routing, or isolation update | Proves clients see expected edge policy and internal pods cannot bypass it | Automate checks for critical hosts in release pipelines |
+| Gateway API role separation (`Gateway` + `HTTPRoute` + `ReferenceGrant`) | New production edges and migrations off retired Ingress NGINX | Separates operator TLS/mTLS ownership from app routing (`allowedRoutes` controls attachment; `ReferenceGrant` authorizes Secret refs) | Cleanly scales across multi-team clusters with scoped `allowedRoutes` namespace selectors |
+| Typed filters (`RequestRedirect`, `ResponseHeaderModifier`) over snippets | Enforcing HTTP-to-HTTPS redirects and browser security headers | Schema-validated behavior with no raw proxy config injection surface | Verify Extended feature conformance (`HTTPRouteSchemeRedirect`, `HTTPRouteResponseHeaderModification`) on your selected controller |
+| Edge controller plus audited `NetworkPolicy` | Narrowing cross-pod backend access to the edge controller | On an enforcing CNI with no broader allow policy, restricts direct cross-pod ClusterIP bypass (local-node traffic remains allowed; `hostNetwork` is CNI-dependent) | Requires accurate namespace/pod labels, full-namespace policy audits, and CNI testing |
+| Gateway-level frontend mTLS (`spec.tls.frontend`) | Partner or administrative APIs requiring client cert proof | Mitigates HTTP/2 connection coalescing bypasses and rejects unauthenticated callers early | Verify `GatewayFrontendClientCertificateValidation` conformance and test multi-CA overlap support before rotation |
+| External plus internal validation after changes | Any edge TLS, header, routing, or isolation update | Proves clients pass strict TLS/SAN checks and non-controller pods are blocked on the enforcing CNI | Automate checks (including `/metrics` non-exposure) in release pipelines |
 
 Anti-patterns usually appear when routing success is mistaken for security success, or when legacy convenience features persist past end-of-life. A route that returns HTTP 200 may still run an unpatched retired controller, allow plaintext downgrade, leak metrics, or accept direct backend traffic.
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |---|---|---|
 | Deploying retired Ingress NGINX in new clusters | No releases, bugfixes, or CVE security patches after March 2026 | Migrate to Gateway API or an actively maintained Ingress controller |
-| Only adding `spec.tls` to an `Ingress` | No portable HTTP-to-HTTPS redirect, HSTS, or protocol floor; unmatched hosts fall back | Pair TLS Secrets with explicit redirects, HSTS, protocol baselines, or Gateway API `RequestRedirect` |
-| Relying on edge controls without `NetworkPolicy` | Compromised in-cluster pods call the backend Service directly over plaintext | Restrict backend pod ingress to controller namespace/pod labels and port |
+| Only adding `spec.tls` to an `Ingress` | No standardized HTTP-to-HTTPS redirect, HSTS, or protocol floor; unmatched hosts fall back | Pair TLS Secrets with explicit redirects, HSTS, protocol baselines, or Gateway API `RequestRedirect` (on a controller supporting `HTTPRouteSchemeRedirect`) |
+| Relying on edge controls without audited `NetworkPolicy` | Compromised in-cluster pods call the backend Service directly over plaintext | Restrict backend pod ingress to controller namespace/pod labels and port, audit all policies selecting the backend, and test on an enforcing CNI |
 | Enabling arbitrary `-snippet` annotations | Any Ingress author can inject raw proxy directives into a shared edge | Use typed Gateway API filters (`ResponseHeaderModifier`, `RequestRedirect`) and keep `allow-snippet-annotations: "false"` on legacy clusters |
-| Publishing `/metrics` or `/debug` on the public host | Operational endpoints disclose versions, topology, and internals even behind fragile regex blocks | Remove operational paths from public routes and keep them internal-only |
+| Exposing `/metrics` behind a catch-all `PathPrefix: /` or fragile regex deny | Catch-all `/` still forwards `/metrics` if the backend serves it on the same port, and regex blocks fail on path normalization | Separate `/metrics` onto an internal-only backend port/Service (never referenced by public routes) or route only explicit public prefixes, and verify `/metrics` is unreachable publicly |
 | Trusting unvalidated `X-Forwarded-For` headers | Attackers spoof source IPs to evade per-IP rate limits (or all users share one LB IP) | Trust forwarded headers only from known load balancer hops |
 
 ## Decision Framework
@@ -637,20 +705,20 @@ Choose controls by asking what must be true before a request reaches the applica
 
 | Decision Question | Prefer This Control | Tradeoff to Check | Evidence That It Works |
 |---|---|---|---|
-| Starting a new cluster edge or replacing retired Ingress NGINX? | Gateway API (`gateway.networking.k8s.io/v1`) or an actively maintained Ingress controller | Gateway API requires installing CRDs and a conformant controller | Zero retired `ingress-nginx` pods; `Gateway` and `HTTPRoute` report `Accepted=True` |
-| Must every public client use encrypted transport? | `kubernetes.io/tls` Secret, HTTPS listener/`spec.tls`, `RequestRedirect` (HTTP->HTTPS), HSTS, TLS 1.2/1.3 floor | HSTS `includeSubDomains` can break forgotten HTTP-only subdomains | External check shows 301/308 redirect from HTTP and rejects obsolete TLS versions |
-| Must only known clients call a sensitive API? | Frontend mTLS (`Gateway.spec.tls.frontend` with `ca.crt` ConfigMap, or legacy `auth-tls-*` in exam clusters) | Client cert expiration causes outages without rotation tracking | Missing or expired client cert fails at edge before backend logs appear |
-| Must edge-to-backend traffic stay encrypted too? | Gateway API `BackendTLSPolicy` or pod-to-pod mesh/CNI encryption | Requires backend certificates and CA trust management | Upstream handshake verifies backend SAN against trusted CA |
-| Must browsers receive safer defaults without raw snippets? | Typed `HTTPRoute` `ResponseHeaderModifier` (or application headers with clear ownership) | Strict CSP can block legitimate app scripts if untested | `curl -I` shows expected headers without duplicates |
-| Must internal pods be unable to bypass the edge? | `NetworkPolicy` allowing only edge controller pods on backend port | Wrong namespace/pod selectors break legitimate edge traffic | Non-controller pod cannot connect to backend Service; edge request succeeds |
-| Must edge compromise have limited blast radius? | Non-root `securityContext`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, unprivileged ports, `readOnlyRootFilesystem: true` | Proxy may need explicit `emptyDir` scratch mounts | Controller Deployment runs healthy with reduced privileges |
+| Starting a new cluster edge or replacing retired Ingress NGINX? | Gateway API (`gateway.networking.k8s.io/v1`) or an actively maintained Ingress controller | Gateway API requires installing CRDs and a controller conformant with needed Extended features | Zero retired `ingress-nginx` pods; `Gateway` and `HTTPRoute` report `Accepted=True` |
+| Must every public client use encrypted transport? | `kubernetes.io/tls` Secret, HTTPS listener/`spec.tls`, `RequestRedirect` (`HTTPRouteSchemeRedirect`), HSTS, TLS 1.2/1.3 floor | HSTS `includeSubDomains` can break forgotten HTTP-only subdomains; verify `HTTPRouteSchemeRedirect` conformance | External check shows 301/308 redirect from HTTP and rejects obsolete TLS versions |
+| Must only known clients call a sensitive API? | Frontend mTLS (`Gateway.spec.tls.frontend` with `ca.crt` ConfigMap on a conformant controller, or legacy `auth-tls-*` only on existing `ingress-nginx` clusters) | Client cert expiration causes outages without rotation tracking; multi-CA overlap is implementation-specific | Missing or expired client cert fails at edge before backend logs appear |
+| Must edge-to-backend traffic stay encrypted too? | Gateway API `BackendTLSPolicy` (Extended) or scoped pod-to-pod encryption (Cilium cross-node / Istio mesh `STRICT`) | Requires backend certificates/CA trust management and verifying scope limits | Upstream handshake verifies backend SAN against trusted CA |
+| Must browsers receive safer defaults without raw snippets? | Typed `HTTPRoute` `ResponseHeaderModifier` (`HTTPRouteResponseHeaderModification`) or app headers with clear ownership | Strict CSP can block legitimate app scripts if untested | `curl -I` shows expected headers without duplicates |
+| Must cross-pod traffic be restricted to the edge controller? | `NetworkPolicy` allowing only edge controller pods on backend port, audited across all namespace policies | Wrong selectors break edge traffic; local-node traffic remains allowed and `hostNetwork` is CNI-dependent | Non-controller pod cannot connect to backend Service on enforcing CNI; edge request succeeds |
+| Must edge compromise have limited blast radius? | Non-root `securityContext`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, unprivileged ports, `readOnlyRootFilesystem: true` | Proxy may need explicit `emptyDir` scratch mounts or unprivileged-port support | Controller Deployment runs healthy with reduced privileges |
 
 ## Did You Know?
 
-- Kubernetes `Ingress` reached stable `networking.k8s.io/v1` status in Kubernetes 1.19 and is now frozen (still GA with no removal plans, but no new development); Kubernetes recommends Gateway API (`gateway.networking.k8s.io/v1`) for new workloads.
+- Kubernetes `Ingress` reached stable `networking.k8s.io/v1` status in Kubernetes 1.19 (with `v1beta1` removed in v1.22) and is now frozen (still GA with no plans for removal from Kubernetes, but no new development); Kubernetes recommends Gateway API (`gateway.networking.k8s.io/v1`) for new workloads.
 - Kubernetes SIG Network and the Security Response Committee announced the retirement of Ingress NGINX in November 2025, halting maintenance and security fixes in March 2026—and explicitly cited raw `-snippet` annotations as a major source of security flaws and technical debt.
 - Gateway API places frontend client certificate validation (`spec.tls.frontend`) at the Gateway and port level rather than per route specifically to prevent HTTP/2 and TLS connection coalescing from letting a client reuse an unverified connection on a protected hostname.
-- HSTS preload submission requires a long `max-age`, `includeSubDomains`, a valid certificate chain, and the `preload` directive before browsers accept the domain—and PCI DSS retired early TLS/SSL, which is why TLS 1.0 and 1.1 remain persistent audit findings.
+- HSTS preload submission requires a valid certificate, HTTPS redirects, a long `max-age`, `includeSubDomains`, and the `preload` directive—and both PCI DSS (with its June 30, 2018 deadline to disable SSL and early TLS) and IETF RFC 8996 deprecated TLS 1.0 and TLS 1.1, which is why early TLS remains a persistent audit finding.
 
 ## Common Mistakes
 
@@ -658,17 +726,17 @@ Choose controls by asking what must be true before a request reaches the applica
 |---|---|---|
 | Deploying retired Ingress NGINX in new clusters | Old tutorials and templates still pin `ingress-nginx` manifests | Audit with `kubectl get pods -A -l app.kubernetes.io/name=ingress-nginx` and migrate to Gateway API or a maintained Ingress controller |
 | Writing nonexistent `nginx.ingress.kubernetes.io/hsts` annotations | Assuming every `ingress-nginx` ConfigMap option is also an Ingress annotation | In legacy `ingress-nginx`, HSTS is a controller ConfigMap key (`hsts`, `hsts-max-age`), not an Ingress annotation; in Gateway API, use `ResponseHeaderModifier` |
-| Omitting `ReferenceGrant` (or `spec.to[].name`) for cross-namespace Gateway `certificateRefs` | Assuming a `Gateway` can read any `Secret` by setting `namespace:`, or leaving `spec.to[].name` blank | Create a `ReferenceGrant` (`gateway.networking.k8s.io/v1`) in the Secret's namespace scoped with `spec.to[].name` to the specific Secret, set `namespace:` on `certificateRefs`, and check `Gateway` status conditions |
+| Assuming `ReferenceGrant` alone attaches cross-namespace routes to a shared `Gateway` | Confusing Secret authorization with route attachment, or omitting `parentRefs[].namespace` | Add a scoped `allowedRoutes` namespace selector on the shared `Gateway` listeners (overriding the `Same` default) and set `parentRefs[].namespace` on the `HTTPRoute`; use a Secret-scoped `ReferenceGrant` (`spec.to[].name`) separately for cross-namespace `certificateRefs` |
 | Mismatching `spec.tls[].hosts` and `spec.rules[].host` on Ingress | Leaving `host` blank on rules or mistyping the FQDN | Match the exact hostname in both `spec.tls[].hosts` and `spec.rules[].host`, and ensure the certificate SAN matches |
-| Forgetting direct Service access inside the cluster | Edge HTTPS works in a browser, hiding open ClusterIP reachability | Apply a `NetworkPolicy` allowing inbound traffic only from verified controller namespace and pod labels |
-| Allowing unreviewed proxy snippets for headers or path blocks | Snippets look faster than typed policies or removing public routes | Keep `allow-snippet-annotations: "false"` on legacy controllers; use Gateway API `ResponseHeaderModifier` and remove internal paths like `/metrics` from public routes |
-| Hardening controller `securityContext` until pods crash-loop | Dropping all capabilities or setting `readOnlyRootFilesystem: true` without checking ports and scratch directories | Bind unprivileged ports (`8080`/`8443`) behind a Service and mount explicit `emptyDir` scratch volumes only where logs prove required |
+| Assuming one `NetworkPolicy` guarantees edge-only access without auditing siblings or CNI behavior | Overlooking additive policy union, local-node allowance, CNI-dependent `hostNetwork`, or non-enforcing CNIs | Audit all `NetworkPolicy` objects selecting the backend pods, verify CNI enforcement, and test both blocked non-controller pods and allowed edge paths |
+| Removing an explicit `/metrics` route while keeping `PathPrefix: /` to the same backend port | Assuming omitting `/metrics` from the YAML blocks it even when `/` forwards every path to the backend | Bind `/metrics` on a separate internal-only backend port/Service (or route only explicit public prefixes such as `/api`), and verify `https://<host>/metrics` is not served |
+| Hardening controller `securityContext` until pods crash-loop | Dropping all capabilities or setting `readOnlyRootFilesystem: true` without checking ports and scratch directories | Bind unprivileged ports (`8080`/`8443`) behind a Service (avoiding `CAP_NET_BIND_SERVICE`) and mount explicit `emptyDir` scratch volumes only where logs prove required |
 
 ## Quiz
 
 <details><summary>Your team enabled TLS on an edge Gateway or Ingress, but an internal test pod can still call the backend Service over plain HTTP. What should you check first?</summary>
 
-Check whether a `NetworkPolicy` restricts backend Pod ingress to the edge controller pods. TLS at the Gateway or Ingress protects the client-to-edge path, not direct ClusterIP traffic inside the cluster. Without a `NetworkPolicy` (enforced by a supporting CNI), any compromised pod in the cluster can bypass TLS, redirects, HSTS, mTLS, headers, and rate limits. Verify the backend pod labels, the controller namespace label (`kubernetes.io/metadata.name`), the controller pod labels, and the destination port, then confirm with a negative connectivity test from a non-controller pod.
+Check whether an enforcing CNI is active, whether a `NetworkPolicy` restricts backend Pod ingress to the edge controller's verified namespace and pod labels on the destination port, and whether **any other `NetworkPolicy` in the namespace** selects the same backend pods with broader allow rules (Kubernetes combines applicable allow rules additively). Also remember that traffic originating from the pod's own node is always allowed and `hostNetwork` behavior is CNI-dependent. Audit all policies (`kubectl get networkpolicy -n <ns> -o yaml`), verify the controller's namespace (`kubernetes.io/metadata.name`) and pod labels, and test both a non-controller pod (must fail) and the edge path (must succeed) on the chosen CNI.
 </details>
 
 <details><summary>During a late-2026 security audit, you discover a production cluster running community Ingress NGINX pods. Why is this a security finding even if HTTPS currently works, and what is your first verification command?</summary>
@@ -676,71 +744,230 @@ Check whether a `NetworkPolicy` restricts backend Pod ingress to the edge contro
 Kubernetes SIG Network and the Security Response Committee retired Ingress NGINX in March 2026 (announced November 2025). Although existing deployments keep functioning and installation artifacts remain available, there are no further releases, bugfixes, or security vulnerability patches—leaving an internet-facing proxy unmaintained against future CVEs. Audit running instances with `kubectl get pods --all-namespaces --selector app.kubernetes.io/name=ingress-nginx`, then plan migration to Gateway API (`gateway.networking.k8s.io/v1`) or an actively maintained Ingress controller.
 </details>
 
-<details><summary>A Gateway in the `edge-gateway` namespace defines an HTTPS listener whose `certificateRefs` points to `myapp-tls` (`namespace: production`), but the listener fails to serve the certificate. What is missing, and how should it be scoped?</summary>
+<details><summary>A shared Gateway in namespace `edge-gateway` references Secret `myapp-tls` (`namespace: production`) and needs to accept `HTTPRoute`s from `production`, but both the Secret reference and route attachment fail. What two mechanisms are required?</summary>
 
-A `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) in the `production` namespace. Gateway API blocks cross-namespace Secret references by default so a `Gateway` in one namespace cannot silently read private keys from another namespace. Create a `ReferenceGrant` in `production` whose `spec.from` allows `Gateway` (`gateway.networking.k8s.io`) from `edge-gateway` and whose `spec.to` allows `Secret` (`group: ""`) scoped specifically with `name: myapp-tls` (omitting `name` would expose every Secret in `production`), then confirm the `Gateway` listener `ResolvedRefs` condition becomes `True`.
+Two separate cross-namespace controls are required: (1) for the TLS Secret, create a `ReferenceGrant` (`apiVersion: gateway.networking.k8s.io/v1`) in `production` whose `spec.from` allows `Gateway` (`gateway.networking.k8s.io`) from `edge-gateway` and whose `spec.to` allows `Secret` (`group: ""`) scoped specifically with `name: myapp-tls` (omitting `name` would expose every Secret in `production`); and (2) for route attachment, configure a scoped `allowedRoutes` namespace selector on the `Gateway` listeners (overriding the default `from: Same`) and set `parentRefs[].namespace: edge-gateway` on each `HTTPRoute` in `production`. Then confirm `ResolvedRefs=True` on the listener and `Accepted=True` on the routes.
 </details>
 
-<details><summary>How do you implement an HTTP-to-HTTPS redirect portably in Gateway API without controller-specific annotations?</summary>
+<details><summary>How do you implement an HTTP-to-HTTPS redirect with typed Gateway API fields without controller-specific annotations, and what conformance check applies to `scheme: https`?</summary>
 
-Configure a `Gateway` (`gateway.networking.k8s.io/v1`) with both an `HTTP` listener (port 80) and an `HTTPS` listener (port 443, `tls.mode: Terminate`, `certificateRefs` pointing to a `kubernetes.io/tls` Secret). Attach one `HTTPRoute` to `sectionName: http` with a `RequestRedirect` filter (`scheme: https`, `statusCode: 301`), and attach a second `HTTPRoute` to `sectionName: https` that forwards traffic to the backend Service.
+Configure a `Gateway` (`gateway.networking.k8s.io/v1`) with both an `HTTP` listener (port 80) and an `HTTPS` listener (port 443, `tls.mode: Terminate`, `certificateRefs` pointing to a `kubernetes.io/tls` Secret). Attach one `HTTPRoute` to `sectionName: http` with a `RequestRedirect` filter (`scheme: https`, `statusCode: 301`), and attach a second `HTTPRoute` to `sectionName: https` that forwards traffic to the backend Service. While `statusCode: 301` has **Core** support in Gateway API v1.7.0, the `scheme` field is **Extended** (`HTTPRouteSchemeRedirect`), so you must check the chosen controller's Gateway API v1.7 conformance report before relying on it.
 </details>
 
 <details><summary>A partner API protected by mTLS suddenly fails for one partner after a weekend certificate rotation. Where do you look before changing the backend application?</summary>
 
-Inspect the partner's client certificate chain, expiration time, issuing CA, and the edge controller's trusted CA bundle—`spec.tls.frontend` `caCertificateRefs` (`ConfigMap` key `ca.crt`) in Gateway API, or `nginx.ingress.kubernetes.io/auth-tls-secret` in a legacy `ingress-nginx` cluster. Check the `Gateway` or `Ingress` status conditions (for example `InvalidCACertificateRef`) and controller logs: an mTLS failure happens at the edge before the backend ever receives the request, so backend logs are typically empty.
+Inspect the partner's client certificate chain, expiration time, issuing CA, and the edge controller's trusted CA anchor—`spec.tls.frontend` `caCertificateRefs` (`ConfigMap` key `ca.crt`) in Gateway API, or `nginx.ingress.kubernetes.io/auth-tls-secret` if troubleshooting a legacy `ingress-nginx` cluster. Check the `Gateway` or `Ingress` status conditions (for example `InvalidCACertificateRef`) and controller logs: an mTLS failure happens at the edge before the backend ever receives the request, so backend logs are typically empty. If the failure followed a CA rotation, also verify whether the controller supports multiple CA certificates in `ca.crt` (implementation-specific in Gateway API).
 </details>
 
-<details><summary>A public host exposes `/metrics` through the same Ingress or HTTPRoute as the user application. Which fix is strongest when metrics are only for operators?</summary>
+<details><summary>A public host exposes `/metrics` through the same backend Service as the user application behind a catch-all `PathPrefix: /` route. Why is deleting an explicit `/metrics` route insufficient, and what is the strongest fix?</summary>
 
-Remove `/metrics` from the public Ingress or `HTTPRoute` entirely and expose it only through an internal Service or private internal controller class. Edge regex deny rules can be bypassed when proxy and application path normalization disagree, and external authentication still leaves an unnecessary public decision point. Removing the public route eliminates the exposure at its source.
+Deleting a separate `/metrics` route does not stop public exposure if a catch-all `PathPrefix: /` (or Ingress `Prefix: /`) rule still forwards `/metrics` to the same backend port serving metrics—and edge regex deny rules remain fragile against path normalization mismatches. The strongest fix is to separate operational endpoints at the backend onto a dedicated internal-only port (for example `:9090`) exposed only through a separate internal monitoring `Service` that no public route references, or to route only explicit public prefixes (such as `/api`) when a backend shares a port, and verify externally that `https://<public-host>/metrics` cannot serve metrics.
 </details>
 
 <details><summary>You hardened the edge controller Deployment's `securityContext` and the pods now crash-loop. How do you debug without abandoning hardening?</summary>
 
-Check pod events and container logs to see which exact privilege or write path failed. A `readOnlyRootFilesystem: true` setting often requires an explicit `emptyDir` mount for `/tmp` or runtime cache files, and binding low ports (`80`/`443`) fails when `capabilities.drop: ["ALL"]` removes `NET_BIND_SERVICE`. Prefer reconfiguring the container to listen on unprivileged ports (`8080`/`8443`) mapped from `80`/`443` via its Kubernetes Service rather than restoring root or broad capabilities.
+Check pod events and container logs to see which exact privilege or write path failed. A `readOnlyRootFilesystem: true` setting often requires an explicit `emptyDir` scratch mount for `/tmp` or runtime cache files, and binding privileged ports below `1024` (`80`/`443`) fails when `capabilities.drop: ["ALL"]` removes `CAP_NET_BIND_SERVICE`. Prefer reconfiguring the container to listen on unprivileged ports (`8080`/`8443`) mapped from `80`/`443` via its Kubernetes Service rather than restoring root or broad capabilities.
 </details>
 
 ## Hands-On Exercise
 
-In this exercise, use the manifests and commands from the module as a complete edge-security build and audit workflow. Work in a disposable namespace (`production`), verify every Kubernetes object's status and labels rather than assuming YAML syntax equals enforcement, and keep legacy `ingress-nginx` commands clearly separated from Gateway API resources.
+### Lab Prerequisites and Runnable Fixture
 
-- [ ] Audit a cluster for retired Ingress NGINX pods and inspect available `IngressClass` resources (including any `(default)` marker), then document the migration posture.
-- [ ] Create a `kubernetes.io/tls` Secret in `production` (with a SAN matching `myapp.example.com`) and bind it to a controller-neutral `networking.k8s.io/v1` `Ingress` without relying on controller-specific annotations.
-- [ ] Configure a Gateway API (`gateway.networking.k8s.io/v1`) `Gateway` with HTTP and HTTPS listeners (`certificateRefs`), an `HTTPRoute` `RequestRedirect` (HTTP to HTTPS), a `ResponseHeaderModifier` security-header policy, and a `ConfigMap`-backed frontend mTLS CA trust anchor (`ca.crt`).
-- [ ] Apply a `NetworkPolicy` restricting backend `app: myapp` pods to traffic from the edge controller's verified namespace and pod labels, and harden the controller Deployment `securityContext`.
-- [ ] Debug simulated edge security failures across layers by inspecting `Ingress`/`Gateway`/`HTTPRoute` status conditions, TLS Secrets, controller logs, external `curl -I` / `openssl s_client` probes, and internal bypass reachability.
+To run the full workflow end to end on a disposable cluster, prepare the following verified baseline:
+
+- **Cluster & CNI**: A disposable Kubernetes cluster matching the exam minor noted at the top of this module, configured with a `NetworkPolicy`-enforcing CNI (such as Calico or Cilium).
+- **Gateway API & Controller**: Gateway API **v1.7.0** Standard Channel CRDs plus a controller whose official Gateway API v1.7 conformance report passes Core and the three Extended features exercised here (`HTTPRouteSchemeRedirect`, `HTTPRouteResponseHeaderModification`, and `GatewayFrontendClientCertificateValidation`, plus `BackendTLSPolicy` if testing upstream TLS)—for example **Traefik v3.8.0** (`gatewayClassName: traefik`, `ingressClassName: traefik`).
+- **Fixture Workloads, Services, and Test Certificates**: Create the `production` namespace, deploy minimal `myapp` (serving `/api` on port `8080` behind public Service `myapp:80`, with `/metrics` isolated on internal port `9090` behind internal-only Service `myapp-metrics:9090`) and `secure-api` (serving `/partner` on port `8080` behind Service `secure-api:80`), and generate test certificates for `myapp.example.com`, `secure-api.example.com`, and a partner client CA + signed client cert:
+
+```yaml
+# Exercise fixture: backend ConfigMaps, Deployments, and Services in namespace production
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: myapp-nginx-conf
+  namespace: production
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location /api { return 200 "myapp api ok\n"; }
+      location / { return 404; }
+    }
+    server {
+      listen 9090;
+      location = /metrics { return 200 "myapp_up 1\n"; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+  namespace: production
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+      - name: app
+        image: nginxinc/nginx-unprivileged:1.27-alpine
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: metrics
+          containerPort: 9090
+        volumeMounts:
+        - name: conf
+          mountPath: /etc/nginx/conf.d
+      volumes:
+      - name: conf
+        configMap:
+          name: myapp-nginx-conf
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp
+  namespace: production
+spec:
+  selector:
+    app: myapp
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+---
+# Internal-only metrics Service (never referenced by any public Ingress or HTTPRoute)
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-metrics
+  namespace: production
+spec:
+  selector:
+    app: myapp
+  ports:
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: secure-api-nginx-conf
+  namespace: production
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location /partner { return 200 "partner api ok\n"; }
+      location / { return 404; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secure-api
+  namespace: production
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: secure-api
+  template:
+    metadata:
+      labels:
+        app: secure-api
+    spec:
+      containers:
+      - name: api
+        image: nginxinc/nginx-unprivileged:1.27-alpine
+        ports:
+        - name: http
+          containerPort: 8080
+        volumeMounts:
+        - name: conf
+          mountPath: /etc/nginx/conf.d
+      volumes:
+      - name: conf
+        configMap:
+          name: secure-api-nginx-conf
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-api
+  namespace: production
+spec:
+  selector:
+    app: secure-api
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+```
+
+```bash
+# 1. Server TLS Secret for secure-api.example.com (in addition to myapp-tls created earlier)
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout api-tls.key -out api-tls.crt \
+  -subj "/CN=secure-api.example.com" \
+  -addext "subjectAltName=DNS:secure-api.example.com"
+kubectl create secret tls api-tls --cert=api-tls.crt --key=api-tls.key -n production
+
+# 2. Test client CA and signed partner client certificate for mtls-edge-gateway
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout ca.key -out ca.crt -subj "/CN=partner-client-ca"
+openssl req -nodes -newkey rsa:2048 -keyout client.key -out client.csr \
+  -subj "/CN=partner-client-01"
+openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+  -out client.crt -days 365
+kubectl create configmap partner-client-ca --from-file=ca.crt=ca.crt -n production
+```
+
+Work in `production`, verify every Kubernetes object's status and labels rather than assuming YAML syntax equals enforcement, and keep legacy `ingress-nginx` commands strictly separated from Gateway API resources.
+
+- [ ] Audit a cluster for retired Ingress NGINX pods and inspect available `IngressClass` and `GatewayClass` resources (including any `(default)` marker), then verify your controller's Gateway API v1.7 conformance report for `HTTPRouteSchemeRedirect`, `HTTPRouteResponseHeaderModification`, and `GatewayFrontendClientCertificateValidation`.
+- [ ] Create the `myapp-tls` `kubernetes.io/tls` Secret in `production` (SAN `DNS:myapp.example.com`) and bind it to a controller-neutral `networking.k8s.io/v1` `Ingress` (`ingressClassName: traefik`) without controller-specific annotations.
+- [ ] Apply `edge-gateway` (`http`/`https` listeners) with `myapp-http-redirect` and `myapp-https-route` (`PathPrefix: /api`, `ResponseHeaderModifier`), plus `mtls-edge-gateway` (`api-tls`, `partner-client-ca`) wired explicitly to `secure-api-mtls-route`. Verify that `https://myapp.example.com/metrics` cannot serve metrics, that `https://secure-api.example.com/partner` succeeds with `client.crt`/`client.key`, and that requests without a client certificate are rejected.
+- [ ] Audit all `NetworkPolicy` resources in `production`, apply `allow-from-edge-controller-only` using verified controller namespace and pod labels, test both a blocked non-controller pod and an allowed edge path on the enforcing CNI, and review the hardened controller `Deployment` `securityContext`.
+- [ ] Debug simulated edge security failures across layers using `kubectl describe` status conditions, strict `openssl s_client` trust/hostname verification (`-verify_hostname`, `-verify_return_error`, `-CAfile`), `curl -I`, and uniquely tagged traffic correlated across verified controller and backend logs.
 
 <details><summary>Solution guidance for task 1</summary>
 
-Run `kubectl get pods --all-namespaces --selector app.kubernetes.io/name=ingress-nginx` and `kubectl get ingressclass`. If `ingress-nginx` pods appear, flag them as end-of-life (retired March 2026, no further security fixes) and note whether an alternative IngressClass or a Gateway API `GatewayClass` (`kubectl get gatewayclass`) is installed as the migration target. Confirm whether a default `IngressClass` is marked `(default)` so developers cannot accidentally expose internal Services publicly by omitting `ingressClassName`.
+Run `kubectl get pods --all-namespaces --selector app.kubernetes.io/name=ingress-nginx`, `kubectl get ingressclass`, and `kubectl get gatewayclass`. If `ingress-nginx` pods appear, flag them as end-of-life (retired March 2026, no further security fixes). Confirm whether a default `IngressClass` is marked `(default)` so developers cannot accidentally expose internal Services publicly by omitting `ingressClassName`, and verify on the Gateway API v1.7 conformance matrix that your selected `GatewayClass` controller (such as Traefik v3.8.0) supports `HTTPRouteSchemeRedirect`, `HTTPRouteResponseHeaderModification`, and `GatewayFrontendClientCertificateValidation`.
 </details>
 
 <details><summary>Solution guidance for task 2</summary>
 
-Generate a test key/certificate pair with `-addext "subjectAltName=DNS:myapp.example.com"`, create the `production` namespace, and run `kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key -n production`. Verify with `kubectl get secret myapp-tls -n production -o yaml` that `type` is `kubernetes.io/tls` and both `tls.crt` and `tls.key` exist. Apply the controller-neutral `networking.k8s.io/v1` `Ingress` with `spec.ingressClassName` set and `myapp.example.com` matching in both `spec.tls[].hosts` and `spec.rules[].host`.
+Generate `tls.key`/`tls.crt` with `-addext "subjectAltName=DNS:myapp.example.com"`, create the `production` namespace, and run `kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key -n production`. Verify with `kubectl get secret myapp-tls -n production -o yaml` that `type` is `kubernetes.io/tls` and both `tls.crt` and `tls.key` exist. Apply the controller-neutral `networking.k8s.io/v1` `Ingress` with `spec.ingressClassName: traefik` (or your active class) and `myapp.example.com` matching in both `spec.tls[].hosts` and `spec.rules[].host`.
 </details>
 
 <details><summary>Solution guidance for task 3</summary>
 
-Apply the `Gateway` (`gateway.networking.k8s.io/v1`) with `http` (port 80) and `https` (port 443, `tls.mode: Terminate`, `certificateRefs` referencing `myapp-tls`) listeners. Attach the redirect `HTTPRoute` to `sectionName: http` using `RequestRedirect` (`scheme: https`, `statusCode: 301`), and attach the application `HTTPRoute` to `sectionName: https` with `ResponseHeaderModifier` setting `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Content-Security-Policy`. For mTLS, create `kubectl create configmap partner-client-ca --from-file=ca.crt=ca.crt -n production` and reference it under `Gateway.spec.tls.frontend.default.validation.caCertificateRefs`. If the `Gateway` and `Secret` live in different namespaces, set `namespace:` on `certificateRefs` and add a `ReferenceGrant` in the Secret's namespace scoped by `spec.to[].name` to the specific Secret.
+Apply the fixture workloads/Services (`myapp`, `secure-api`) and test certificates (`myapp-tls`, `api-tls`, `partner-client-ca`, `client.crt`/`client.key`). Apply `edge-gateway` (`gateway.networking.k8s.io/v1`) with `http` (port 80) and `https` (port 443, `certificateRefs: myapp-tls`), attach `myapp-http-redirect` (`sectionName: http`, `RequestRedirect` `scheme: https`, `statusCode: 301`) and `myapp-https-route` (`sectionName: https`, `PathPrefix: /api`, `ResponseHeaderModifier`), and verify `curl --cacert tls.crt -I https://myapp.example.com/metrics` does not serve metrics (404 / unrouted). Next apply `mtls-edge-gateway` (`api-tls`, `spec.tls.frontend.default.validation.caCertificateRefs: partner-client-ca`) and `secure-api-mtls-route` (`parentRefs: mtls-edge-gateway`, `sectionName: partner-https`, `hostnames: ["secure-api.example.com"]` -> Service `secure-api`), then verify both mTLS paths: `curl --cacert api-tls.crt --cert client.crt --key client.key https://secure-api.example.com/partner` (must succeed) and `curl --cacert api-tls.crt https://secure-api.example.com/partner` (must fail during the TLS handshake). If using the shared-Gateway variant (`edge-gateway` in namespace `edge-gateway`), configure both (a) a scoped `allowedRoutes` namespace selector on the `Gateway` listeners plus `parentRefs[].namespace: edge-gateway` on the `production` `HTTPRoute`s for route attachment, and (b) `certificateRefs[].namespace: production` plus a `ReferenceGrant` in `production` scoped with `spec.to[].name: myapp-tls` for the separate Secret reference.
 </details>
 
 <details><summary>Solution guidance for task 4</summary>
 
-Inspect live labels with `kubectl get namespace --show-labels` and `kubectl get pods -A --show-labels` before applying the `NetworkPolicy` so `namespaceSelector` and `podSelector` match your actual controller. Test connectivity to the backend Service from a debug pod outside the controller namespace (must fail) and through the public edge (must succeed). Review the controller Deployment for `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]`, unprivileged container ports (`8080`/`8443`), explicit `emptyDir` scratch mounts, and CPU/memory requests and limits.
+Inspect live labels with `kubectl get namespace --show-labels` and `kubectl get pods -A --show-labels`, and audit existing policies with `kubectl get networkpolicy -n production -o yaml` (since `NetworkPolicy` allow rules combine additively). Apply `allow-from-edge-controller-only` matching your controller's actual namespace and pod labels, then test connectivity to the `myapp` Service from a non-controller debug pod (must fail on an enforcing CNI; note that local-node traffic remains allowed and `hostNetwork` behavior is CNI-dependent) and through the public edge (must succeed). Review the controller Deployment for `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]`, unprivileged container ports (`8080`/`8443`), explicit `emptyDir` scratch mounts, and CPU/memory requests and limits.
 </details>
 
 <details><summary>Solution guidance for task 5</summary>
 
-Separate failures by layer. Check `kubectl describe ingress` or `kubectl describe gateway` / `kubectl describe httproute` for `Accepted`, `Programmed`, and `ResolvedRefs` conditions (catching missing `ReferenceGrant` or `InvalidCACertificateRef`). Use `openssl s_client -connect <host>:443 -servername <host>` to inspect the presented certificate SAN and chain, and `curl -I` to verify HTTP-to-HTTPS redirects and security headers. Compare controller access logs with backend application logs: a request present in backend logs but absent from controller logs proves an edge bypass.
+Separate failures by layer. Check `kubectl describe ingress` or `kubectl describe gateway` / `kubectl describe httproute` for `Accepted`, `Programmed`, and `ResolvedRefs` conditions (catching missing `ReferenceGrant`, rejected `allowedRoutes`, `UnsupportedValue`, or `InvalidCACertificateRef`). Distinguish inspection (`openssl s_client -connect myapp.example.com:443 -servername myapp.example.com`) from strict trust and hostname verification (`openssl s_client -connect myapp.example.com:443 -servername myapp.example.com -verify_hostname myapp.example.com -verify_return_error -CAfile tls.crt`), and use `curl -I` to verify HTTP-to-HTTPS redirects and security headers. To test for edge bypass, confirm controller access logging is enabled, send a uniquely tagged probe (for example `-H "X-Debug-Probe: edge-check-01"`), and correlate that exact tag across both controller access logs and backend application logs rather than treating a missing log entry alone as proof.
 </details>
 
 ## Learner check
 
-> A secure edge is only as trustworthy as its full request path: the controller must be actively maintained, the TLS Secret and host bindings must match (`spec.tls` on Ingress or `certificateRefs` + `ReferenceGrant` on Gateway), redirects and headers must use typed controls rather than raw proxy snippets, and a `NetworkPolicy` must stop internal pods from bypassing the edge directly to the backend Service.
+> A secure edge is only as trustworthy as its full request path: the controller must be actively maintained, the TLS Secret and host bindings must match (`spec.tls` on Ingress or `certificateRefs` + `ReferenceGrant` and `allowedRoutes` on Gateway), redirects and headers must use typed controls verified against controller conformance rather than raw proxy snippets, operational endpoints must be separated from public prefixes, and audited `NetworkPolicy` rules on an enforcing CNI must restrict direct cross-pod access to backend Services.
 
-Before moving on, explain why running retired Ingress NGINX in production is a security risk even when HTTPS still works, how Gateway API separates TLS/mTLS ownership from `HTTPRoute` routing, and why a `NetworkPolicy` matching verified controller namespace and pod labels is still mandatory even with TLS, redirects, and mTLS enabled at the edge.
+Before moving on, explain why running retired Ingress NGINX in production is a security risk even when HTTPS still works, how Gateway API separates route attachment (`allowedRoutes` + `parentRefs[].namespace`) from cross-namespace Secret authorization (`ReferenceGrant`), why `HTTPRoute` `scheme: https` requires checking controller conformance, and what Kubernetes `NetworkPolicy` caveats (additive policies, local-node allowance, CNI-dependent `hostNetwork`) you must check when isolating backend pods.
 
 ## Sources
 
@@ -750,24 +977,43 @@ Before moving on, explain why running retired Ingress NGINX in production is a s
 - https://kubernetes.io/docs/concepts/configuration/secret/
 - https://kubernetes.io/docs/concepts/services-networking/network-policies/
 - https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+- https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+- https://kubernetes.io/docs/concepts/storage/volumes/
+- https://kubernetes.io/docs/reference/using-api/deprecation-guide/
 - https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/
 - https://gateway-api.sigs.k8s.io/docs/
+- https://gateway-api.sigs.k8s.io/docs/implementations/versions/v1.7/
 - https://gateway-api.sigs.k8s.io/guides/tls/
 - https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/
 - https://gateway-api.sigs.k8s.io/guides/http-header-modifier/
 - https://gateway-api.sigs.k8s.io/guides/getting-started/migrating-from-ingress/
 - https://gateway-api.sigs.k8s.io/reference/api-spec/
+- https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/gateway-api/
 - https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed
 - https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/
 - https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/configmap/
 - https://kubernetes.github.io/ingress-nginx/examples/auth/client-certs/
 - https://cert-manager.io/docs/usage/ingress/
+- https://docs.cilium.io/en/stable/security/network/encryption-wireguard/
+- https://istio.io/latest/docs/concepts/security/
+- https://docs.openssl.org/3.5/man1/openssl-s_client/
+- https://docs.openssl.org/3.5/man1/openssl-verification-options/
+- https://man7.org/linux/man-pages/man7/capabilities.7.html
+- https://www.rfc-editor.org/rfc/rfc9525
+- https://www.rfc-editor.org/rfc/rfc8996
+- https://www.rfc-editor.org/rfc/rfc6797
+- https://www.rfc-editor.org/rfc/rfc6585
 - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-Proto
 - https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
 - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-XSS-Protection
 - https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
 - https://hstspreload.org/
-- https://www.pcisecuritystandards.org/document_library?category=pcidss&document=pci_dss
+- https://blog.pcisecuritystandards.org/are-you-ready-for-30-june-2018-sayin-goodbye-to-ssl-early-tls
 
 ## Next Module
 
