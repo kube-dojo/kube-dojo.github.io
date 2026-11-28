@@ -546,6 +546,8 @@ kubectl logs -n projectcontour -l app.kubernetes.io/component=contour
 kubectl logs -n projectcontour -l app.kubernetes.io/component=envoy -c envoy
 ```
 
+Use the table below as general diagnostic heuristics and starting expectations for this module's Contour lab fixtures; always confirm the actual failure layer with `kubectl describe`, `EndpointSlice` checks, and controller logs.
+
 | Common Symptom | Typical Cause | First Check |
 |----------------|---------------|-------------|
 | No ADDRESS assigned | No Ingress controller or no LoadBalancer provider | Verify controller Pods, `IngressClass`, and controller Service |
@@ -932,15 +934,16 @@ kubectl describe ingress multi-path-ingress
 ```
 
 ```bash
-# Choose ONE access method and reuse INGRESS_HOST, HTTP_PORT, and HTTPS_PORT through Task 4.
-# Clear any prior endpoint variables so a failed selection cannot reuse stale values:
-unset INGRESS_HOST HTTP_PORT HTTPS_PORT
+# Choose ONE access method and reuse INGRESS_HOST, HTTP_PORT, HTTPS_PORT, and LAB_ENDPOINT_READY through Task 4.
+# Clear any prior endpoint state so a failed selection or unrelated shell variables cannot leak into Tasks 2-4:
+unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
 
 # Option A: kind cluster created with kind-config.yaml and envoy.useHostPort enabled
 #   Uses the explicit loopback endpoint mapped to Envoy's hostPorts (works even when ADDRESS is blank).
 INGRESS_HOST="127.0.0.1"
 HTTP_PORT=80
 HTTPS_PORT=443
+LAB_ENDPOINT_READY=1
 
 # Option B: cluster with an external LoadBalancer Service
 #   Comment out Option A above, wait until `kubectl get ingress multi-path-ingress` publishes an IP or hostname
@@ -949,13 +952,13 @@ HTTPS_PORT=443
 #     -o jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{"\n"}{.hostname}{"\n"}{end}'); then
 #     INGRESS_HOST=$(printf '%s\n' "$raw_addrs" | awk 'NF { print $1; exit }')
 #     if [ -n "$INGRESS_HOST" ]; then
-#       HTTP_PORT=80; HTTPS_PORT=443
+#       HTTP_PORT=80; HTTPS_PORT=443; LAB_ENDPOINT_READY=1
 #     else
-#       unset INGRESS_HOST HTTP_PORT HTTPS_PORT
+#       unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
 #       echo "Ingress ADDRESS is still empty; wait for the LoadBalancer Service or use Option A/C" >&2
 #     fi
 #   else
-#     unset INGRESS_HOST HTTP_PORT HTTPS_PORT
+#     unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
 #     echo "Failed to query Ingress status; check your kubectl context and resource name" >&2
 #   fi
 
@@ -964,10 +967,10 @@ HTTPS_PORT=443
 #   Comment out Option A above, run in a second terminal to forward both HTTP and HTTPS:
 #     kubectl -n projectcontour port-forward service/contour-envoy 8888:80 8443:443
 #   Then uncomment and run in this terminal:
-#     INGRESS_HOST="127.0.0.1"; HTTP_PORT=8888; HTTPS_PORT=8443
+#     INGRESS_HOST="127.0.0.1"; HTTP_PORT=8888; HTTPS_PORT=8443; LAB_ENDPOINT_READY=1
 
 # Gate Task 2 checks on a successfully selected endpoint so a failed Option B never continues
-if [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
+if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
   # Bracket raw IPv6 literals once so both URL syntax and curl --connect-to work for IPv4, IPv6, and DNS
   case "$INGRESS_HOST" in
     \[*\]) ;;
@@ -975,12 +978,23 @@ if [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ] && [ -n "${HTTPS_PORT:-
   esac
 
   # Verify each path hits its intended Task 1 lab fixture backend (expected: api-backend, then web-backend),
-  # and remove the hostless Ingress only after both checks pass so its catch-all route does not answer Task 3's unknown.example.com test
-  curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/api" &&
-  curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/" &&
-  kubectl delete ingress multi-path-ingress
+  # and remove the hostless Ingress only after both response bodies match so its catch-all route does not answer Task 3's unknown.example.com test
+  if api_body=$(curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/api") &&
+     web_body=$(curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/"); then
+    printf '/api -> %s\n/    -> %s\n' "$api_body" "$web_body"
+    if [ "$api_body" = "api-backend" ] && [ "$web_body" = "web-backend" ]; then
+      kubectl delete ingress multi-path-ingress
+    else
+      echo "Unexpected Task 2 fixture response (expected api-backend and web-backend); keeping multi-path-ingress for debugging." >&2
+      false
+    fi
+  else
+    echo "Task 2 HTTP request failed; keeping multi-path-ingress for debugging." >&2
+    false
+  fi
 else
-  echo "No Ingress endpoint selected; complete Option A, B, or C above before running Tasks 2-4." >&2
+  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C above before running Tasks 2-4." >&2
+  false
 fi
 ```
 
@@ -1031,13 +1045,17 @@ EOF
 kubectl describe ingress host-ingress
 
 # Verify Host-header routing distinguishes both Task 1 lab fixture backends and rejects an unmatched host
-# (requires INGRESS_HOST and HTTP_PORT from Task 2; no implicit loopback default)
-if [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ]; then
-  curl -fsS -H "Host: api.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/"                                    # Expected for lab fixtures: api-backend
-  curl -fsS -H "Host: web.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/"                                    # Expected for lab fixtures: web-backend
-  curl -s -o /dev/null -w '%{http_code}\n' -H "Host: unknown.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/" # Expected for lab fixtures: 404
+# (requires an endpoint selected in Task 2 via LAB_ENDPOINT_READY=1; no implicit loopback default)
+if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ]; then
+  api_body=$(curl -fsS -H "Host: api.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
+  web_body=$(curl -fsS -H "Host: web.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
+  unknown_code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: unknown.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
+  printf 'api.example.com -> %s\nweb.example.com -> %s\nunknown.example.com -> HTTP %s\n' "$api_body" "$web_body" "$unknown_code" &&
+  [ "$api_body" = "api-backend" ] && [ "$web_body" = "web-backend" ] && [ "$unknown_code" = "404" ] ||
+    { echo "Task 3 fixture verification failed (expected api-backend, web-backend, and HTTP 404 for unknown.example.com)." >&2; false; }
 else
-  echo "No Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 3." >&2
+  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 3." >&2
+  false
 fi
 ```
 
@@ -1096,17 +1114,20 @@ EOF
 ```bash
 kubectl describe ingress tls-ingress
 
-# Verify HTTPS without -k (requires normalized INGRESS_HOST and HTTPS_PORT from Task 2; no implicit loopback default):
+# Verify HTTPS without -k (requires normalized endpoint selected in Task 2 via LAB_ENDPOINT_READY=1; no implicit loopback default):
 # - --cacert tls.crt supplies trust for the self-signed certificate generated above
 # - the certificate's DNS:secure.example.com SAN satisfies hostname validation for https://secure.example.com/
 # - --connect-to directs TCP to your IPv4/bracketed-IPv6/DNS endpoint while preserving SNI and Host: secure.example.com
-if [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
-  curl -fsS --cacert tls.crt \
+if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
+  tls_body=$(curl -fsS --cacert tls.crt \
     --connect-to "secure.example.com:443:${INGRESS_HOST}:${HTTPS_PORT}" \
-    https://secure.example.com/
-  # Expected for lab fixtures: web-backend (TLS handshake proves trust + hostname validation; the web-backend body proves routing reached web)
+    https://secure.example.com/) &&
+  printf 'https://secure.example.com/ -> %s\n' "$tls_body" &&
+  [ "$tls_body" = "web-backend" ] ||
+    { echo "Task 4 TLS verification failed (expected web-backend from the Task 1 web fixture)." >&2; false; }
 else
-  echo "No Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 4." >&2
+  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 4." >&2
+  false
 fi
 ```
 
@@ -1119,15 +1140,16 @@ The TLS section should reference `example-tls` in the same namespace as `tls-ing
 
 ### Task 5: Clean Up and Verify Success
 
-Clean up the remaining lab resources after you have inspected them (`multi-path-ingress` was already deleted at the end of Task 2). Deleting the Ingress resources first removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
+Clean up the lab resources after you finish—or if you abandon the lab early after a failed check. Deleting all lab Ingress resources first (including `multi-path-ingress` with `--ignore-not-found`, in case Task 2 kept it for debugging) removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
 
 ```bash
-kubectl delete ingress host-ingress tls-ingress
-kubectl delete deployment api web
-kubectl delete svc api web
-kubectl delete configmap api-conf web-conf
-kubectl delete secret example-tls
-rm tls.key tls.crt
+kubectl delete ingress multi-path-ingress host-ingress tls-ingress --ignore-not-found
+kubectl delete deployment api web --ignore-not-found
+kubectl delete svc api web --ignore-not-found
+kubectl delete configmap api-conf web-conf --ignore-not-found
+kubectl delete secret example-tls --ignore-not-found
+rm -f tls.key tls.crt
+unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
 ```
 
 **Card A: A valid Ingress manifest publishes an address even when no Ingress controller is installed.** A learner creates an Ingress resource in a fresh cluster and expects external routing to function immediately without any controller running.
