@@ -40,7 +40,7 @@ For the CKA, you need to create an Ingress quickly, explain why an Ingress resou
 
 > "The Kubernetes project recommends using Gateway instead of Ingress. The Ingress API has been frozen."
 
-"Frozen" means the `networking.k8s.io/v1` Ingress API remains generally available under Kubernetes GA stability guarantees with no plans for removal, while receiving no new features or updates. Separately, the community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retired in March 2026 with no further releases, bug fixes, or security patches. New platforms should prefer Gateway API, and labs or existing Ingress deployments must use an actively maintained controller rather than the retired `ingress-nginx` controller.
+"Frozen" means the `networking.k8s.io/v1` Ingress API remains generally available under Kubernetes GA stability guarantees with no plans for removal, while receiving no new features. Separately, the community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retired in March 2026 with no further releases, bug fixes, or security patches. New platforms should prefer Gateway API, and labs or existing Ingress deployments must use an actively maintained controller rather than the retired `ingress-nginx` controller.
 
 ## Ingress Architecture and Responsibility Boundaries
 
@@ -129,7 +129,7 @@ Meanwhile, the official Kubernetes Ingress documentation states: *"The Kubernete
 
 When an organization chooses a controller today, the decision should include active maintenance status, Kubernetes version compatibility, Gateway API support, cloud integration, security policy support, observability, and how controller-specific annotations will be migrated later.
 
-This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates an `IngressClass` named `contour`. The install command below sets `contour.ingressClass.default=false` so it stays safe to run on an existing cluster that may already have a default `IngressClass`. Always pin a released version instead of applying manifests from a moving `main` branch. <!-- exam-version-literal: example 1.35 1.36 1.37 -->
+This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates an `IngressClass` named `contour`. Setting `contour.ingressClass.default=false` avoids a multiple-default `IngressClass` admission conflict for classless `Ingress` objects on an existing cluster, while leaving `envoy.useHostPort` at the chart's default (`false`) avoids host-port `80`/`443` conflicts with existing workloads; enable `envoy.useHostPort` only for the local `kind` `extraPortMappings` access path shown below. Always pin a released version instead of applying manifests from a moving `main` branch. <!-- exam-version-literal: example 1.35 1.36 1.37 -->
 
 ```yaml
 # kind-config.yaml (from Project Contour's kind guide: maps host ports 80/443 to the worker node)
@@ -148,32 +148,41 @@ nodes:
 ```
 
 ```bash
-# Optional: create a local kind cluster mapped on ports 80/443
-kind create cluster --image kindest/node:v1.37.0 --config kind-config.yaml
-
 # Add the official Project Contour Helm repository
 helm repo add contour https://projectcontour.github.io/helm-charts/
 helm repo update
 
 # Install Project Contour v1.33.8 (pinned Helm chart version 0.9.0)
 # Mark the lab IngressClass non-default (contour.ingressClass.default=false) so this install does not
-# collide with an existing cluster default (Kubernetes rejects new classless Ingresses when multiple
-# IngressClasses are marked default). Every manifest in this module sets ingressClassName: contour explicitly.
-# Enable hostPorts 80/443 when running on a local kind cluster with extraPortMappings.
+# break classless Ingress admission on a cluster that already has a default IngressClass (Kubernetes
+# rejects new classless Ingresses when more than one IngressClass is marked default).
+# Every manifest in this module sets ingressClassName: contour explicitly.
+#
+# Existing cluster (LoadBalancer Service or kubectl port-forward — keeps envoy.useHostPort.*=false
+# so Envoy does not request node host ports 80/443 that may conflict with existing workloads):
 helm install contour contour/contour \
   --version 0.9.0 \
   --namespace projectcontour \
   --create-namespace \
-  --set contour.ingressClass.default=false \
-  --set envoy.useHostPort.http=true \
-  --set envoy.useHostPort.https=true
+  --set contour.ingressClass.default=false
+
+# Local kind cluster with extraPortMappings (Option A in Task 2 only):
+# Run this INSTEAD of the install above after creating the kind cluster with kind-config.yaml:
+#   kind create cluster --image kindest/node:v1.37.0 --config kind-config.yaml
+#   helm install contour contour/contour \
+#     --version 0.9.0 \
+#     --namespace projectcontour \
+#     --create-namespace \
+#     --set contour.ingressClass.default=false \
+#     --set envoy.useHostPort.http=true \
+#     --set envoy.useHostPort.https=true
 
 # Verify installation
 kubectl get pods -n projectcontour
 kubectl get svc -n projectcontour
 ```
 
-(If you prefer static YAML without Helm, Project Contour publishes a pinned release manifest at `https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml`, which configures Envoy `hostPort` 80/443 directly, names the workloads Deployment `contour`, DaemonSet `envoy`, and Service `envoy`, and reconciles `ingressClassName: contour`, though it does not create a cluster `IngressClass` object automatically like the Helm chart does.)
+(If you prefer static YAML without Helm, Project Contour publishes a pinned release manifest at `https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml`, which configures Envoy `hostPort` 80/443 directly—use it only where node ports 80/443 are free, such as a disposable `kind` cluster—names the workloads Deployment `contour`, DaemonSet `envoy`, and Service `envoy`, and reconciles `ingressClassName: contour`, though it does not create a cluster `IngressClass` object automatically like the Helm chart does.)
 
 That installation block gives you a maintained controller to inspect. The important operational detail is not the tool choice itself; it is the fact that with the `contour` Helm release, the control-plane Deployment (`contour-contour`, label `app.kubernetes.io/component=contour`) watches Kubernetes API objects, programs the Envoy data-plane DaemonSet (`contour-envoy`, label `app.kubernetes.io/component=envoy`), exposes a Service (`contour-envoy`), and registers an `IngressClass` (`contour`). If you can find those objects, you can reason about whether the cluster has the control loop and data plane required for an Ingress to work.
 
@@ -537,13 +546,15 @@ kubectl logs -n projectcontour -l app.kubernetes.io/component=contour
 kubectl logs -n projectcontour -l app.kubernetes.io/component=envoy -c envoy
 ```
 
-| Symptom | Cause | Solution |
-|---------|-------|----------|
-| No ADDRESS assigned | No Ingress controller | Install ingress controller |
-| ADDRESS assigned but 404 | Path doesn't match | Check path and pathType |
-| 503 Service Unavailable | No endpoints | Check service selector/pods |
-| SSL error | Wrong/missing TLS secret | Verify secret exists and matches host |
-| Wrong IngressClass | Multiple controllers | Specify correct ingressClassName |
+Use the table below as general diagnostic heuristics and starting expectations for this module's Contour lab fixtures; always confirm the actual failure layer with `kubectl describe`, `EndpointSlice` checks, and controller logs.
+
+| Common Symptom | Typical Cause | First Check |
+|----------------|---------------|-------------|
+| No ADDRESS assigned | No Ingress controller or no LoadBalancer provider | Verify controller Pods, `IngressClass`, and controller Service |
+| ADDRESS assigned but 404 | Host or path rule doesn't match | Check `host`, `path`, and `pathType` |
+| 503 Service Unavailable | No ready endpoints | Check Service selector, Pods, and EndpointSlices |
+| SSL error | Wrong/missing TLS secret | Verify Secret exists in the same namespace and matches host |
+| Wrong IngressClass | Multiple controllers | Specify `spec.ingressClassName` explicitly |
 
 An empty `ADDRESS` usually means the controller did not claim or reconcile the Ingress, or that the controller's own Service has no external load-balancer address yet (common on local `kind` clusters without a `LoadBalancer` provider). Other causes include a missing controller, a wrong `ingressClassName`, a class that points to a different controller, or a controller that lacks permission to update status. A `404` usually means the controller is alive but the request did not match the host and path combination you expected. A `503` usually means the route matched but the backend Service has no usable endpoints.
 
@@ -698,7 +709,7 @@ Use this sequence during design reviews. First, decide whether the traffic is HT
 
 ## Did You Know?
 
-- The Ingress API moved to `networking.k8s.io/v1` and has been stable since Kubernetes 1.19, which is why modern examples must include `pathType` and the structured `service.name` backend format. The Ingress API is now frozen: it keeps GA stability guarantees with no plans for removal, receives no further updates, and the Kubernetes project recommends Gateway API instead. <!-- exam-version-literal: historical 1.19 -->
+- The Ingress API moved to `networking.k8s.io/v1` and has been stable since Kubernetes 1.19: HTTP paths require `pathType`, and Service backends use `service.name` and `service.port` (mutually exclusive with a `resource` backend). The Ingress API is now frozen: it keeps GA stability guarantees with no plans for removal, receives no new features, and the Kubernetes project recommends Gateway API instead. <!-- exam-version-literal: historical 1.19 -->
 - The community `ingress-nginx` controller was retired in March 2026 with no further releases or security patches, which makes migrating off `ingress-nginx` urgent even though the Ingress API itself is not removed.
 - Starting in Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker beside the default `IngressClass`, so you no longer need a custom JSONPath query just to spot the cluster default. <!-- exam-version-literal: historical 1.36 -->
 - A single Ingress can contain multiple host rules and multiple path rules, but TLS Secrets referenced by that Ingress still have to live in the same namespace as the Ingress object.
@@ -770,7 +781,7 @@ A 503 usually means the controller matched the route but could not reach healthy
 <details>
 <summary>Question 8: A colleague says "Ingress was removed after `ingress-nginx` retired in March 2026." What is accurate and what is inaccurate about that statement?</summary>
 
-The community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retired in March 2026 with no further releases, bug fixes, or security patches, so clusters still running it are exposed to unpatched vulnerabilities and must migrate. However, the `networking.k8s.io/v1` Ingress API itself was **not** removed—it is **frozen**, meaning it remains GA with stability guarantees and no plans for removal, but receives no new development. The Kubernetes project recommends Gateway API for new deployments, or an actively maintained Ingress controller (such as Project Contour or Traefik) where Ingress is still needed.
+The community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retired in March 2026 with no further releases, bug fixes, or security patches, so clusters still running it are exposed to unpatched vulnerabilities and must migrate. However, the `networking.k8s.io/v1` Ingress API itself was **not** removed—it is **frozen**, meaning it remains GA with stability guarantees and no plans for removal, but receives no new features. The Kubernetes project recommends Gateway API for new deployments, or an actively maintained Ingress controller (such as Project Contour or Traefik) where Ingress is still needed.
 
 </details>
 
@@ -923,46 +934,74 @@ kubectl describe ingress multi-path-ingress
 ```
 
 ```bash
-# Choose ONE access method and reuse INGRESS_HOST, HTTP_PORT, and HTTPS_PORT through Task 4:
-#
-# Option A: kind cluster created with kind-config.yaml hostPorts 80/443
+# Choose ONE access method and reuse INGRESS_HOST, HTTP_PORT, HTTPS_PORT, and LAB_ENDPOINT_READY through Task 4.
+# Clear any prior endpoint state so a failed selection or unrelated shell variables cannot leak into Tasks 2-4:
+unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
+
+# Option A: kind cluster created with kind-config.yaml and envoy.useHostPort enabled
 #   Uses the explicit loopback endpoint mapped to Envoy's hostPorts (works even when ADDRESS is blank).
 INGRESS_HOST="127.0.0.1"
 HTTP_PORT=80
 HTTPS_PORT=443
+LAB_ENDPOINT_READY=1
 
 # Option B: cluster with an external LoadBalancer Service
-#   Wait until `kubectl get ingress multi-path-ingress` publishes an IP or hostname in ADDRESS, then run:
-#   INGRESS_HOST=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-#   [ -z "$INGRESS_HOST" ] && INGRESS_HOST=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
-#   [ -n "$INGRESS_HOST" ] || { echo "Ingress ADDRESS is still empty; wait for the LoadBalancer Service or use Option A/C" >&2; false; }
-#   HTTP_PORT=80; HTTPS_PORT=443
+#   Comment out Option A above, wait until `kubectl get ingress multi-path-ingress` publishes an IP or hostname
+#   in ADDRESS, then uncomment and run:
+#   if raw_addrs=$(kubectl get ingress multi-path-ingress \
+#     -o jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{"\n"}{.hostname}{"\n"}{end}'); then
+#     INGRESS_HOST=$(printf '%s\n' "$raw_addrs" | awk 'NF { print $1; exit }')
+#     if [ -n "$INGRESS_HOST" ]; then
+#       HTTP_PORT=80; HTTPS_PORT=443; LAB_ENDPOINT_READY=1
+#     else
+#       unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
+#       echo "Ingress ADDRESS is still empty; wait for the LoadBalancer Service or use Option A/C" >&2
+#     fi
+#   else
+#     unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
+#     echo "Failed to query Ingress status; check your kubectl context and resource name" >&2
+#   fi
 
 # Option C: kubectl port-forward (separate local tunnel when neither hostPorts nor an external LoadBalancer exists)
 #   Opens a local tunnel to a Pod selected by service/contour-envoy and leaves Ingress status/ADDRESS untouched.
-#   Run in a second terminal to forward both HTTP and HTTPS:
+#   Comment out Option A above, run in a second terminal to forward both HTTP and HTTPS:
 #     kubectl -n projectcontour port-forward service/contour-envoy 8888:80 8443:443
-#   Then set in this terminal:
-#     INGRESS_HOST="127.0.0.1"; HTTP_PORT=8888; HTTPS_PORT=8443
+#   Then uncomment and run in this terminal:
+#     INGRESS_HOST="127.0.0.1"; HTTP_PORT=8888; HTTPS_PORT=8443; LAB_ENDPOINT_READY=1
 
-# Bracket raw IPv6 literals once so both URL syntax and curl --connect-to work for IPv4, IPv6, and DNS
-case "$INGRESS_HOST" in
-  \[*\]) ;;
-  *:*)   INGRESS_HOST="[$INGRESS_HOST]" ;;
-esac
+# Gate Task 2 checks on a successfully selected endpoint so a failed Option B never continues
+if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
+  # Bracket raw IPv6 literals once so both URL syntax and curl --connect-to work for IPv4, IPv6, and DNS
+  case "$INGRESS_HOST" in
+    \[*\]) ;;
+    *:*)   INGRESS_HOST="[$INGRESS_HOST]" ;;
+  esac
 
-# Verify each path hits its intended backend
-curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/api"   # Expected: api-backend
-curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/"      # Expected: web-backend
-
-# Remove the hostless Ingress before Task 3 so its catch-all route does not answer the unknown.example.com test
-kubectl delete ingress multi-path-ingress
+  # Verify each path hits its intended Task 1 lab fixture backend (expected: api-backend, then web-backend),
+  # and remove the hostless Ingress only after both response bodies match so its catch-all route does not answer Task 3's unknown.example.com test
+  if api_body=$(curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/api") &&
+     web_body=$(curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/"); then
+    printf '/api -> %s\n/    -> %s\n' "$api_body" "$web_body"
+    if [ "$api_body" = "api-backend" ] && [ "$web_body" = "web-backend" ]; then
+      kubectl delete ingress multi-path-ingress
+    else
+      echo "Unexpected Task 2 fixture response (expected api-backend and web-backend); keeping multi-path-ingress for debugging." >&2
+      false
+    fi
+  else
+    echo "Task 2 HTTP request failed; keeping multi-path-ingress for debugging." >&2
+    false
+  fi
+else
+  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C above before running Tasks 2-4." >&2
+  false
+fi
 ```
 
 <details>
 <summary>Solution notes for Task 2</summary>
 
-The success proof is that `/api` returns `api-backend` while `/` returns `web-backend`, confirming that longest-path `Prefix` matching routes `/api` to `api` instead of falling through to `web`. Contour sets Ingress `status.loadBalancer` (`ADDRESS`) from its `--ingress-status-address` flag or from the `contour-envoy` Service's external ingress address; on local clusters without a `LoadBalancer` provider, `ADDRESS` stays blank. `kubectl port-forward` opens a local tunnel to a Pod and does not populate Ingress status—it is a separate access method that works even with a blank `ADDRESS`, whereas external-LoadBalancer users should wait for a published IP or hostname rather than falling back to loopback. Although Contour gives precise hostnames precedence over wildcards (so Task 3's named hosts would still route to their backends), deleting `multi-path-ingress` removes its hostless catch-all route so Task 3's `unknown.example.com` check returns `404` instead of being answered by `web-backend`.
+For the Task 1 lab fixtures, the expected success proof is that `/api` returns `api-backend` while `/` returns `web-backend`, confirming that longest-path `Prefix` matching routes `/api` to `api` instead of falling through to `web`. Contour sets Ingress `status.loadBalancer` (`ADDRESS`) from its `--ingress-status-address` flag or from the `contour-envoy` Service's external ingress address; on local clusters without a `LoadBalancer` provider, `ADDRESS` stays blank. `kubectl port-forward` opens a local tunnel to a Pod and does not populate Ingress status—it is a separate access method that works even with a blank `ADDRESS`, whereas external-LoadBalancer users should wait for a published IP or hostname rather than falling back to loopback. Although Contour gives precise hostnames precedence over wildcards (so Task 3's named hosts would still route to their backends), deleting `multi-path-ingress` removes its hostless catch-all route so Task 3's `unknown.example.com` check returns `404` for the lab fixtures instead of being answered by `web-backend`.
 
 </details>
 
@@ -1005,16 +1044,25 @@ EOF
 ```bash
 kubectl describe ingress host-ingress
 
-# Verify Host-header routing distinguishes both backends and rejects an unmatched host (reuses INGRESS_HOST/HTTP_PORT from Task 2)
-curl -fsS -H "Host: api.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/"                                    # Expected: api-backend
-curl -fsS -H "Host: web.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/"                                    # Expected: web-backend
-curl -s -o /dev/null -w '%{http_code}\n' -H "Host: unknown.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/" # Expected: 404
+# Verify Host-header routing distinguishes both Task 1 lab fixture backends and rejects an unmatched host
+# (requires an endpoint selected in Task 2 via LAB_ENDPOINT_READY=1; no implicit loopback default)
+if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ]; then
+  api_body=$(curl -fsS -H "Host: api.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
+  web_body=$(curl -fsS -H "Host: web.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
+  unknown_code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: unknown.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
+  printf 'api.example.com -> %s\nweb.example.com -> %s\nunknown.example.com -> HTTP %s\n' "$api_body" "$web_body" "$unknown_code" &&
+  [ "$api_body" = "api-backend" ] && [ "$web_body" = "web-backend" ] && [ "$unknown_code" = "404" ] ||
+    { echo "Task 3 fixture verification failed (expected api-backend, web-backend, and HTTP 404 for unknown.example.com)." >&2; false; }
+else
+  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 3." >&2
+  false
+fi
 ```
 
 <details>
 <summary>Solution notes for Task 3</summary>
 
-The describe output should show two host rules, each with a `/` prefix and a different backend Service. The two named-host requests should return `api-backend` and `web-backend` respectively, while `unknown.example.com` returns `404`—proving no hostless catch-all route is answering unmatched hostnames.
+The describe output should show two host rules, each with a `/` prefix and a different backend Service. For the Task 1 lab fixtures, the two named-host requests are expected to return `api-backend` and `web-backend` respectively, while `unknown.example.com` is expected to return `404`—proving no hostless catch-all route is answering unmatched hostnames.
 
 </details>
 
@@ -1066,34 +1114,42 @@ EOF
 ```bash
 kubectl describe ingress tls-ingress
 
-# Verify HTTPS without -k (reuses normalized INGRESS_HOST and HTTPS_PORT from Task 2):
+# Verify HTTPS without -k (requires normalized endpoint selected in Task 2 via LAB_ENDPOINT_READY=1; no implicit loopback default):
 # - --cacert tls.crt supplies trust for the self-signed certificate generated above
 # - the certificate's DNS:secure.example.com SAN satisfies hostname validation for https://secure.example.com/
 # - --connect-to directs TCP to your IPv4/bracketed-IPv6/DNS endpoint while preserving SNI and Host: secure.example.com
-curl -fsS --cacert tls.crt \
-  --connect-to "secure.example.com:443:${INGRESS_HOST:-127.0.0.1}:${HTTPS_PORT:-443}" \
-  https://secure.example.com/
-# Expected: web-backend (TLS handshake proves trust + hostname validation; the web-backend body proves routing reached web)
+if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
+  tls_body=$(curl -fsS --cacert tls.crt \
+    --connect-to "secure.example.com:443:${INGRESS_HOST}:${HTTPS_PORT}" \
+    https://secure.example.com/) &&
+  printf 'https://secure.example.com/ -> %s\n' "$tls_body" &&
+  [ "$tls_body" = "web-backend" ] ||
+    { echo "Task 4 TLS verification failed (expected web-backend from the Task 1 web fixture)." >&2; false; }
+else
+  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 4." >&2
+  false
+fi
 ```
 
 <details>
 <summary>Solution notes for Task 4</summary>
 
-The TLS section should reference `example-tls` in the same namespace as `tls-ingress`. Because `curl -fsS --cacert tls.crt` runs without `-k`, the TLS handshake verifies two separate properties: `--cacert tls.crt` supplies trust for the self-signed certificate you generated, and the certificate's `DNS:secure.example.com` SAN matches the requested hostname `secure.example.com`. Observing the HTTP 200 response body `web-backend` is the routing proof that decrypted traffic reached the `web` Service. If verification fails, check the Secret type, namespace, SAN, and Contour logs. In production, certificate automation (such as cert-manager) owns this Secret rather than manual `openssl` commands.
+The TLS section should reference `example-tls` in the same namespace as `tls-ingress`. Because `curl -fsS --cacert tls.crt` runs without `-k`, the TLS handshake verifies two separate properties: `--cacert tls.crt` supplies trust for the self-signed certificate you generated, and the certificate's `DNS:secure.example.com` SAN matches the requested hostname `secure.example.com`. For the Task 1 lab fixtures, observing the expected HTTP 200 response body `web-backend` is the routing proof that decrypted traffic reached the `web` Service. If verification fails, check the Secret type, namespace, SAN, and Contour logs. In production, certificate automation (such as cert-manager) owns this Secret rather than manual `openssl` commands.
 
 </details>
 
 ### Task 5: Clean Up and Verify Success
 
-Clean up the remaining lab resources after you have inspected them (`multi-path-ingress` was already deleted at the end of Task 2). Deleting the Ingress resources first removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
+Clean up the lab resources after you finish—or if you abandon the lab early after a failed check. Deleting all lab Ingress resources first (including `multi-path-ingress` with `--ignore-not-found`, in case Task 2 kept it for debugging) removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
 
 ```bash
-kubectl delete ingress host-ingress tls-ingress
-kubectl delete deployment api web
-kubectl delete svc api web
-kubectl delete configmap api-conf web-conf
-kubectl delete secret example-tls
-rm tls.key tls.crt
+kubectl delete ingress multi-path-ingress host-ingress tls-ingress --ignore-not-found
+kubectl delete deployment api web --ignore-not-found
+kubectl delete svc api web --ignore-not-found
+kubectl delete configmap api-conf web-conf --ignore-not-found
+kubectl delete secret example-tls --ignore-not-found
+rm -f tls.key tls.crt
+unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
 ```
 
 **Card A: A valid Ingress manifest publishes an address even when no Ingress controller is installed.** A learner creates an Ingress resource in a fresh cluster and expects external routing to function immediately without any controller running.
