@@ -603,7 +603,7 @@ INGRESS_LAB_DIR=$(mktemp -d /tmp/ckad-ingress.XXXXXXXX) &&
 
 Use this terminal for the rest of the exercise. Any other terminal you use, including the port-forward terminal below, first needs the `INGRESS_LAB_DIR=...` line that the block printed, pasted as printed. A terminal without it does not see the lab cluster, and plain `kubectl` commands there act on whatever cluster your usual kubeconfig selects. The port-forward block and the final cleanup therefore refuse to run when `INGRESS_LAB_DIR` is not set, and so do the three Drill 6 commands that use the lab directory. Bash prints `INGRESS_LAB_DIR: set by the Setup block` and skips that command. Drill 6's other `kubectl` commands, like those in every part and drill, run on the terminal's current context, so run them only in this terminal.
 
-Stop if `kind create cluster` fails. kind writes the kubeconfig only after the cluster is fully created, so after a failure the directory is still empty. Remove it with `rmdir "$INGRESS_LAB_DIR"`, which deletes only an empty directory, before you run the block again; the next run creates a fresh one. kind refuses a name that is already in use ("node(s) already exist for a cluster with the name ..."), and that existing cluster may hold an earlier run or someone else's work, so do not reuse or delete it unless you know you created it for this lab; pick another name. kind names the context `kind-` followed by the cluster name and makes it the current kubectl context, so for this lab it is `kind-ckad-ingress`. Continue only when `kubectl config current-context` prints that name. If you picked a different cluster name, use `kind-<your name>` wherever this exercise says `kind-ckad-ingress`, and your name in the final cleanup.
+Stop if `kind create cluster` fails. kind checks the name and builds the whole cluster before it writes the kubeconfig. A failure before that point, such as a name already in use, leaves the directory empty. Remove it with `rmdir "$INGRESS_LAB_DIR"`, which deletes only an empty directory, before you run the block again; the next run creates a fresh one. If `rmdir` reports that the directory is not empty, kind did create this run's cluster but failed while writing the kubeconfig. Run the block in "Remove the lab cluster" at the end of this exercise to delete that cluster, then start again. kind refuses a name that is already in use ("node(s) already exist for a cluster with the name ..."), and that existing cluster may hold an earlier run or someone else's work, so do not reuse or delete it unless you know you created it for this lab; pick another name. kind names the context `kind-` followed by the cluster name and makes it the current kubectl context, so for this lab it is `kind-ckad-ingress`. Continue only when `kubectl config current-context` prints that name. If you picked a different cluster name, use `kind-<your name>` wherever this exercise says `kind-ckad-ingress`, and your name in the final cleanup.
 
 The exercise is written for that dedicated cluster only. Do not run it against a shared or supplied cluster: the Helm install adds a default IngressClass, and the cleanup steps delete objects by name.
 
@@ -1035,18 +1035,18 @@ rm "${INGRESS_LAB_DIR:?set by the Setup block}/tls.key" "$INGRESS_LAB_DIR/tls.cr
 
 #### Remove the lab cluster
 
-When you have finished the drills, stop the port-forward. Then delete the cluster from the Setup terminal, which still has the lab's `INGRESS_LAB_DIR` and `KUBECONFIG`, using the same name you created it with. That removes Traefik and everything else the lab created in one step. The block then removes the kubeconfig and the directory that Setup created, and the two variables.
+When you have finished the drills, stop the port-forward. Then delete the cluster from the Setup terminal, which still has the lab's `INGRESS_LAB_DIR` and `KUBECONFIG`, using the same name you created it with. That removes Traefik and everything else the lab created in one step. The block also removes the kubeconfig and the directory that Setup created, and the two variables.
 
 ```bash
 # Only for the cluster and directory you created in this lab's Setup
 [ -f "${INGRESS_LAB_DIR:?set by the Setup block}/kubeconfig" ] &&
-  kind delete cluster --name ckad-ingress &&
   rm "$INGRESS_LAB_DIR/kubeconfig" &&
+  kind delete cluster --name ckad-ingress &&
   rmdir "$INGRESS_LAB_DIR" &&
   unset KUBECONFIG INGRESS_LAB_DIR
 ```
 
-The first test is the guard. kind writes that kubeconfig only after it has created the cluster, so the file exists only if your Setup's `kind create cluster` succeeded. Without the file, or in a terminal without `INGRESS_LAB_DIR`, nothing is deleted, not even a cluster with the same name that you did not create in this run. `rmdir` removes the directory only when it is empty. If it reports that the directory is not empty, Drill 6 did not reach its last line; remove its two files as that line does, then run `rmdir "$INGRESS_LAB_DIR"` and `unset KUBECONFIG INGRESS_LAB_DIR`.
+The first test is the guard. kind writes that kubeconfig only after it has checked the name and built the cluster in this run, so the file exists only if this run's `kind create cluster` created a cluster with that name. Without the file, or in a terminal without `INGRESS_LAB_DIR`, nothing is deleted, not even a cluster with the same name that you did not create in this run. The block removes the file before it deletes the cluster, so running the block again can never delete a cluster that was created later under the same name. If `kind delete cluster` fails, the guard file is already gone and the block will not run again. Fix the cause (for example, start Docker), then run `kind delete cluster --name ckad-ingress` and `rmdir "$INGRESS_LAB_DIR"` yourself. `rmdir` removes the directory only when it is empty. If it reports that the directory is not empty, Drill 6 did not reach its last line; remove its two files as that line does, then run `rmdir "$INGRESS_LAB_DIR"` and `unset KUBECONFIG INGRESS_LAB_DIR`.
 
 ### Success Criteria
 
