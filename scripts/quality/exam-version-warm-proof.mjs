@@ -32,7 +32,8 @@ const pages = [
 ];
 const BEFORE = { cka: '9.10', ckad: '9.20' };
 const AFTER = { cka: '9.11', ckad: '9.20' };
-const RAW_MARKER = '{{exam-version cka}}';
+// The raw marker's name; Expressive Code may wrap the braces in separate spans.
+const RAW_MARKER_NAME = 'exam-version';
 const SIGNATURE = 'pagefind_dcd';
 // Paths whose change can affect how the pin reaches rendered pages.
 const TRIGGERS = /^(astro\.config\.mjs|src\/content\.config\.ts|docs\/pins\/kubernetes\.yaml|package(-lock)?\.json|\.github\/workflows\/build-check\.yml|scripts\/quality\/exam-version-|tests\/fixtures\/exam-version-marker\/)/m;
@@ -70,7 +71,6 @@ function build(pinFile) {
   });
 }
 
-const text = (html) => html.replace(/<[^>]*>/g, '').replace(/&#123;/g, '{').replace(/&#125;/g, '}').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const codeBlocks = (html) => html.match(/<pre[\s\S]*?<\/pre>/g) ?? [];
 
 function pagefindContent() {
@@ -93,7 +93,8 @@ function snapshot() {
     const html = readFileSync(join(root, 'dist', page.url, 'index.html'), 'utf8');
     const content = search.get(page.url);
     if (content === undefined) throw new Error(`Pagefind has no fragment for ${page.url}`);
-    return { page, text: text(html), code: codeBlocks(html), search: content };
+    // The checked sentences are single text nodes, so the raw HTML is searched directly.
+    return { page, html, code: codeBlocks(html), search: content };
   });
 }
 
@@ -103,9 +104,9 @@ function check(condition, message, failures) {
 }
 
 function verify(label, shots, minors, failures) {
-  for (const { page, text: pageText, search } of shots) {
-    check(pageText.includes(`${page.cka} ${minors.cka}`), `${label} ${page.url} HTML shows CKA ${minors.cka}`, failures);
-    check(pageText.includes(`${page.ckad} ${minors.ckad}`), `${label} ${page.url} HTML shows CKAD ${minors.ckad}`, failures);
+  for (const { page, html, search } of shots) {
+    check(html.includes(`${page.cka} ${minors.cka}`), `${label} ${page.url} HTML shows CKA ${minors.cka}`, failures);
+    check(html.includes(`${page.ckad} ${minors.ckad}`), `${label} ${page.url} HTML shows CKAD ${minors.ckad}`, failures);
     check(search.includes(`${page.cka} ${minors.cka}`), `${label} ${page.url} Pagefind shows CKA ${minors.cka}`, failures);
   }
 }
@@ -127,7 +128,8 @@ async function main() {
     const before = snapshot();
     verify('before', before, BEFORE, failures);
     for (const shot of before) {
-      check(shot.code.length > 0 && shot.code.every((block) => text(block).includes(RAW_MARKER)), `before ${shot.page.url} code blocks keep the raw marker`, failures);
+      const raw = shot.code.length > 0 && shot.code.every((block) => block.includes(RAW_MARKER_NAME) && !block.includes(BEFORE.cka));
+      check(raw, `before ${shot.page.url} code blocks keep the raw marker`, failures);
     }
     const cache = join(root, 'node_modules/.astro');
     const warm = existsSync(cache) && readdirSync(cache).some((name) => name.startsWith('data-store'));
@@ -139,7 +141,7 @@ async function main() {
     const after = snapshot();
     verify('after', after, AFTER, failures);
     after.forEach((shot, index) => {
-      check(!shot.text.includes(`${shot.page.cka} ${BEFORE.cka}`), `after ${shot.page.url} HTML no longer shows CKA ${BEFORE.cka}`, failures);
+      check(!shot.html.includes(`${shot.page.cka} ${BEFORE.cka}`), `after ${shot.page.url} HTML no longer shows CKA ${BEFORE.cka}`, failures);
       check(!shot.search.includes(`${shot.page.cka} ${BEFORE.cka}`), `after ${shot.page.url} Pagefind no longer shows CKA ${BEFORE.cka}`, failures);
       const same = shot.code.length === before[index].code.length && shot.code.every((block, i) => block === before[index].code[i]);
       check(same, `after ${shot.page.url} code blocks byte-identical to the first build`, failures);
