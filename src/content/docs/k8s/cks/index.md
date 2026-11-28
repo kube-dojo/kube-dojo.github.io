@@ -32,10 +32,10 @@ The CKS is a **hands-on, performance-based exam** that validates your skills in 
 | Part 1 | Cluster Setup | 10% | 5 |
 | Part 2 | Cluster Hardening | 15% | 5 |
 | Part 3 | System Hardening | 15% | 4 |
-| Part 4 | Minimize Microservice Vulnerabilities | 20% | 4 |
+| Part 4 | Minimize Microservice Vulnerabilities | 20% | 5 |
 | Part 5 | Supply Chain Security | 20% | 4 |
 | Part 6 | Monitoring, Logging, Runtime Security | 20% | 4 |
-| **Total** | | **100%** | **30** |
+| **Total** | | **100%** | **31** |
 
 ## Module Overview
 
@@ -65,11 +65,12 @@ The CKS is a **hands-on, performance-based exam** that validates your skills in 
 - 3.3 Kernel Hardening - sysctl, kernel parameters
 - 3.4 Network Security - Host firewall, port scanning
 
-### Part 4: Minimize Microservice Vulnerabilities (4 modules)
+### Part 4: Minimize Microservice Vulnerabilities (5 modules)
 - 4.1 Security Contexts - Pod and container security
 - 4.2 Pod Security Admission - Enforcing standards
 - 4.3 Secrets Management - Encryption at rest
 - 4.4 Runtime Sandboxing - gVisor, Kata containers
+- 4.5 Pod-to-Pod Encryption - Istio mTLS, Cilium WireGuard and IPsec
 
 ### Part 5: Supply Chain Security (4 modules)
 - 5.1 Image Security - Base images, minimization

@@ -760,4 +760,4 @@ kind delete cluster --name cks-gvisor
 
 ## Next Module
 
-[Module 5.1: Image Security](../../part5-supply-chain-security/module-5.1-image-security/) - Shift from runtime isolation to supply-chain hardening by auditing container images, reducing image attack surface, and controlling which artifacts are allowed into the cluster.
+[Module 4.5: Pod-to-Pod Encryption (Cilium & Istio)](../module-4.5-pod-to-pod-encryption/) - Protect east-west microservice traffic in transit using Istio mTLS (`PeerAuthentication`) and Cilium transparent encryption (WireGuard and IPsec).
