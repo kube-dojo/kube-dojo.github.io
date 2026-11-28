@@ -229,14 +229,17 @@ kubectl create rolebinding pod-log-reader-binding -n payments \
   --role=pod-log-reader \
   --serviceaccount=payments:status-checker
 
-# Verify direct-binding permissions (allowed AND denied actions) for that ServiceAccount
+# Inspect the impersonated username and default groups populated by kube-apiserver
+kubectl auth whoami --as=system:serviceaccount:payments:status-checker
+
+# Verify effective permissions (allowed AND denied actions) for that ServiceAccount
 kubectl auth can-i list deployments.apps \
   --as=system:serviceaccount:payments:status-checker -n payments
-# Expected: yes (proves pod-inspector is bound)
+# Expected: yes (with the bindings above)
 
 kubectl auth can-i get pods --subresource=log \
   --as=system:serviceaccount:payments:status-checker -n payments
-# Expected: yes (proves pod-log-reader grants get on pods/log)
+# Expected: yes (pod-log-reader grants get on pods/log)
 
 kubectl auth can-i list pods --subresource=log \
   --as=system:serviceaccount:payments:status-checker -n payments
@@ -257,9 +260,9 @@ kubectl auth can-i --list \
 
 Always run targeted **positive checks** (confirming each intended verb returns `yes`) and **negative checks** (confirming unintended verbs or other namespaces return `no`). Keep three impersonation and evaluation rules in mind:
 
-- **`--as` sets the username only:** `--as` uses user impersonation, which requires your current user to hold `impersonate` permission (for example, `cluster-admin` in a practice cluster). Passing `--as=system:serviceaccount:<namespace>:<name>` by itself tests grants matching that exact username (such as the direct `RoleBinding` examples here) without automatically adding ServiceAccount groups (`system:serviceaccounts`, `system:serviceaccounts:<namespace>`, `system:authenticated`). When testing group-based RBAC grants, pass the effective groups explicitly with `--as-group=...` alongside `--as=...` and run a targeted `kubectl auth can-i <verb> <resource>` check.
+- **How `--as` and `--as-group` resolve groups:** `--as` uses user impersonation, which requires your current user to hold `impersonate` permission (for example, `cluster-admin` in a practice cluster). When you pass `--as=system:serviceaccount:<namespace>:<name>` **without** `--as-group`, the API server automatically populates the ServiceAccount's standard groups (`system:serviceaccounts`, `system:serviceaccounts:<namespace>`, and `system:authenticated`). A `yes` result therefore reflects the ServiceAccount's **effective permissions** across both direct bindings and any group bindings on those default groups—it does not by itself identify which binding supplied the grant. Run `kubectl auth whoami --as=...` to inspect the resolved identity and groups. For normal users (where omitting `--as-group` includes only `system:authenticated`, not custom IdP/certificate groups) or when testing custom group bindings, pass `--as-group=...` explicitly alongside `--as=...` (which replaces default ServiceAccount groups with the exact groups you specify) and run a targeted `kubectl auth can-i <verb> <resource>` check.
 - **`--list` can be incomplete:** `kubectl auth can-i --list` calls `SelfSubjectRulesReview`, whose returned rule list may be incomplete depending on the server's authorization mode and any evaluation errors. Use it as a quick summary, not as a substitute for targeted `kubectl auth can-i <verb> <resource>` checks.
-- **Exact ServiceAccount username format:** Double-check `system:serviceaccount:<namespace>:<name>`. Missing the `system:serviceaccount:` prefix or swapping `<namespace>` and `<name>` silently tests a different username—so your ServiceAccount's direct bindings will not match (though the check can still return `yes` if another binding, authorizer, or impersonated group grants access to that username).
+- **Exact ServiceAccount username format:** Double-check `system:serviceaccount:<namespace>:<name>`. Missing the `system:serviceaccount:` prefix or swapping `<namespace>` and `<name>` silently tests a different username—so your ServiceAccount's bindings will not match (though the check can still return `yes` if another binding, authorizer, or group grant permits that username or its effective groups).
 
 > **Going deeper on cluster-wide RBAC:** For aggregated ClusterRoles, built-in user-facing roles, and privilege-escalation protections (`bind`, `escalate`, `impersonate`, and `ConstrainedImpersonation`—beta and enabled by default since Kubernetes v1.36 for scoping impersonation to specific actions and resources), see [CKA Module 1.6: RBAC](/k8s/cka/part1-cluster-architecture/module-1.6-rbac/). <!-- exam-version-literal: historical 1.36 -->
 
@@ -281,7 +284,7 @@ For write requests, before mutating admission runs, `kube-apiserver` decodes the
    - `LimitRanger` validates min/max constraints against the namespace `LimitRange`.
    - `ValidatingAdmissionPolicy` (stable since Kubernetes v1.30, enabled by default) and `ValidatingAdmissionWebhook` evaluate custom cluster policies. <!-- exam-version-literal: historical 1.30 -->
 
-Because mutating admission runs **before** validating admission, a `LimitRanger` default can satisfy a `ResourceQuota` requirement (every Pod must declare limits), and a `MutatingAdmissionPolicy` can inject a required label before a `ValidatingAdmissionPolicy` checks for that label. Conversely, if a mutating webhook injects a sidecar container whose manifest fields violate the namespace's Pod Security Standard (for example, omitting `allowPrivilegeEscalation: false` or setting `runAsUser: 0` on a Pod using the host user namespace), the validating `PodSecurity` controller catches and rejects the Pod in phase 2—while kubelet separately checks the container image's actual UID at runtime when `runAsNonRoot: true` is set.
+Because mutating admission runs **before** validating admission, a `LimitRanger` default can satisfy a `ResourceQuota` requirement (every Pod must declare limits), and a `MutatingAdmissionPolicy` can inject a required label before a `ValidatingAdmissionPolicy` checks for that label. Conversely, in a namespace **enforcing** `restricted`, if a mutating webhook injects a sidecar container whose manifest fields violate the enforced Pod Security Standard (for example, omitting `allowPrivilegeEscalation: false` on a Linux Pod or setting `runAsUser: 0` on a Pod using the host user namespace), the validating `PodSecurity` controller catches and rejects the Pod in phase 2—while on Linux at runtime when `runAsNonRoot: true` is set, kubelet separately enforces non-root execution (checking the effective `runAsUser` first, and falling back to container image user metadata only when `runAsUser` is unset).
 
 ## Pod Security Admission (PSA) for Application Developers
 
@@ -291,7 +294,7 @@ Because mutating admission runs **before** validating admission, a `LimitRanger`
 |---|---|---|
 | `privileged` | Unrestricted | No restrictions; intended for trusted system/infrastructure workloads. |
 | `baseline` | Prevents known privilege escalations | Allows default Pods; forbids `privileged: true`, `hostNetwork`/`hostPID`/`hostIPC`, `hostPath` volumes, `hostPort`, dangerous `capabilities.add`, and `httpGet.host`/`tcpSocket.host` in probes/lifecycle hooks (v1.34+). <!-- exam-version-literal: historical 1.34 --> |
-| `restricted` | Current Pod hardening best practices | Everything in `baseline`, **plus** only safe volume types (`configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `persistentVolumeClaim`, `projected`, `secret`), `allowPrivilegeEscalation: false`, `seccompProfile.type` of `RuntimeDefault` or `Localhost`, `capabilities.drop: ["ALL"]` (only `NET_BIND_SERVICE` may be added back), and—for Pods using the host user namespace (default when `hostUsers` is omitted or `true`)—`runAsNonRoot: true` and `runAsUser` unset or non-zero (`runAsNonRoot` and `runAsUser` checks are relaxed for Pods with `hostUsers: false`, GA since v1.36). <!-- exam-version-literal: historical 1.36 --> |
+| `restricted` | Current Pod hardening best practices | Everything in `baseline`, **plus** only safe volume types (`configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `persistentVolumeClaim`, `projected`, `secret`), Linux-only controls (`spec.os.name != windows`) for `allowPrivilegeEscalation: false`, `seccompProfile.type` of `RuntimeDefault` or `Localhost`, and `capabilities.drop: ["ALL"]` (only `NET_BIND_SERVICE` may be added back), and—for Pods using the host user namespace (default when `hostUsers` is omitted or `true`)—`runAsNonRoot: true` and `runAsUser` unset or non-zero (`runAsNonRoot` and `runAsUser` checks are relaxed for Linux Pods with `hostUsers: false`, GA since v1.36). <!-- exam-version-literal: historical 1.36 --> |
 
 ### Namespace Labels and the Three Modes
 
@@ -380,7 +383,7 @@ spec:
 Notice three distinctions that matter when debugging `restricted` Pods:
 
 - **Pod-level vs container-level fields:** Setting `runAsNonRoot: true` and `seccompProfile.type: RuntimeDefault` at the Pod level satisfies those checks for all containers unless an individual container overrides them; `allowPrivilegeEscalation: false` and `capabilities.drop: ["ALL"]` exist only at the container level and must be set on every container, `initContainer`, and `ephemeralContainer`.
-- **Admission-time field checks vs kubelet runtime enforcement (and optional `runAsUser`):** At admission time, PSA inspects only the Pod manifest fields—it does not inspect container image metadata. Under `restricted` for host-user-namespace Pods, an explicit `runAsUser` is **optional** (any non-zero value or unset/null is allowed; only `0` is forbidden). At runtime, when `runAsNonRoot: true` is set, the **kubelet** validates the container image's effective UID and refuses to start the container if it would run as UID `0`. The example sets `runAsUser: 1000` so kubelet starts `busybox:1.36` (whose image default user is root) without a runtime error.
+- **Admission-time field checks vs kubelet runtime enforcement (and optional `runAsUser`):** At admission time, PSA inspects only the Pod manifest fields—it does not inspect container image metadata. Under `restricted` for host-user-namespace Pods, an explicit `runAsUser` is **optional** (any non-zero value or unset/null is allowed; only `0` is forbidden). At runtime on Linux, when `runAsNonRoot: true` is set, the **kubelet** first checks the effective `runAsUser` from the Pod or container `securityContext` (failing if `0`, allowing any non-zero UID) and consults the container image's user metadata **only when `runAsUser` is unset**—refusing to start the container if the image specifies UID `0` or a non-numeric username that kubelet cannot verify is non-root. The example sets `runAsUser: 1000` so kubelet's explicit-UID check succeeds and `busybox:1.36` (whose image defaults to root) starts cleanly under `runAsNonRoot: true`.
 - **User Namespaces relaxation (`hostUsers: false`):** For Pods that opt into Linux user namespaces by setting `spec.hostUsers: false` (stable since Kubernetes v1.36), Kubernetes relaxes both `runAsNonRoot` and `runAsUser` checks under `restricted` (and `procMount` under `baseline`), because UID `0` inside a Pod user namespace is never mapped to host UID `0`. `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile`, and safe volume types still apply under `restricted`. <!-- exam-version-literal: historical 1.36 -->
 
 > **Going deeper on PSA administration:** For cluster-wide `AdmissionConfiguration` defaults, static exemptions (by username, `RuntimeClassName`, or namespace), and migrating hundreds of namespaces, see [CKS Module 4.2: Pod Security Admission](/k8s/cks/part4-microservice-vulnerabilities/module-4.2-pod-security-admission/).
@@ -445,7 +448,7 @@ Alongside `ValidatingAdmissionPolicy`, **`MutatingAdmissionPolicy`** (`admission
 | Pattern (Prefer) | Anti-Pattern (Avoid) | Why It Matters |
 |---|---|---|
 | Bind a `Role` (or reusable `ClusterRole`) via a namespaced **`RoleBinding`** to a dedicated `ServiceAccount`. | Bind `cluster-admin` or use a `ClusterRoleBinding` for a single-namespace application. | A compromised Pod with cluster-wide permissions can read Secrets or run privileged Pods in every namespace, including `kube-system`. |
-| Verify RBAC with both positive and negative **`kubectl auth can-i --as=system:serviceaccount:<ns>:<sa>`** checks (adding `--as-group` for group-based grants). | Assume RBAC works because `kubectl apply` on the RoleBinding succeeded. | A `RoleBinding` succeeds even if the subject ServiceAccount name or namespace has a typo (or if an administrator binds a misspelled Role name); targeted `can-i` checks test the actual evaluation result. |
+| Verify RBAC with both positive and negative **`kubectl auth can-i --as=system:serviceaccount:<ns>:<sa>`** checks (and inspect effective groups with `kubectl auth whoami --as=...`; pass `--as-group` for custom/normal-user groups). | Assume RBAC works because `kubectl apply` on the RoleBinding succeeded. | A `RoleBinding` succeeds even if the subject ServiceAccount name or namespace has a typo (or if an administrator binds a misspelled Role name); targeted `can-i` checks test the actual effective authorization result. |
 | Roll out PSA with **`warn` + `audit`** and `kubectl label --dry-run=server` before flipping **`enforce`**. | Flip `pod-security.kubernetes.io/enforce=restricted` on a live namespace without testing. | Existing Deployments stop creating replacement Pods during rollouts or node drains, causing silent availability loss. |
 | Pin PSA versions (`pod-security.kubernetes.io/enforce-version: v1.37`) on application namespaces. | Leave `enforce-version` unset (`latest`) on production namespaces. | New controls added in a future Kubernetes minor version can unexpectedly reject later Pod admissions (including replacement Pods) for existing workloads after a cluster upgrade. |
 | Use **`ValidatingAdmissionPolicy`** (CEL) for straightforward declarative cluster guardrails. | Deploy a custom external webhook solely to check replica counts or required labels. | In-process CEL avoids network latency, webhook TLS management, and failure-mode outages on the API server write path. |
@@ -464,13 +467,13 @@ Request failed?
  │      Check: Did the client omit its bearer token/client cert, or is automountServiceAccountToken disabled?
  ├─ HTTP 403 Forbidden naming "<authenticated-user-or-sa> cannot <verb> resource ..."
  │   └─ Gate: Authorization (ordered authorizer chain, typically RBAC)
- │      Check: kubectl auth can-i <verb> <resource>[/<name>] --as=<subject> [-n <ns>] (add --as-group for group grants)
+ │      Check: kubectl auth whoami --as=<subject>; kubectl auth can-i <verb> <resource>[/<name>] --as=<subject> [-n <ns>] (add --as-group for custom groups)
  │      Fix: Role/ClusterRole apiGroups, resources/subresources, verbs, RoleBinding namespace & subject
  ├─ Rejected naming "violates PodSecurity ..." (or Deployment 0/N with FailedCreate events)
  │   └─ Gate: Validating Admission (Pod Security Admission)
  │      Check: kubectl get ns <ns> --show-labels; kubectl describe rs -n <ns>
- │      Fix: Pod/container securityContext (allowPrivilegeEscalation: false, drop ALL, seccompProfile;
- │           plus runAsNonRoot: true and unset/non-zero runAsUser for host-user-namespace Pods)
+ │      Fix: Pod/container securityContext (Linux-only controls when spec.os.name != windows: allowPrivilegeEscalation: false,
+ │           drop ALL, seccompProfile; plus runAsNonRoot: true and unset/non-zero runAsUser for host-user-namespace Pods)
  └─ Rejected naming "ValidatingAdmissionPolicy '...' with binding '...'" or webhook name
      └─ Gate: Validating Admission (Policy / Webhook)
         Check: Read denied expression/message; inspect policy & binding namespaceSelector
@@ -497,12 +500,12 @@ Request failed?
 
 | Mistake | Symptom or Consequence | Fix |
 |---|---|---|
-| Testing `kubectl auth can-i` with `--as=my-sa` instead of `--as=system:serviceaccount:<ns>:my-sa` | Tests the wrong username (Kubernetes treats `my-sa` as a regular user rather than the ServiceAccount), so the ServiceAccount's direct `RoleBinding` is never matched and any result reflects only grants matching `my-sa` or the impersonated groups. | Always pass the full ServiceAccount username `system:serviceaccount:<namespace>:<name>` (and add `--as-group=...` when checking group-based grants). |
+| Testing `kubectl auth can-i` with `--as=my-sa` instead of `--as=system:serviceaccount:<ns>:my-sa` | Tests the wrong username (Kubernetes treats `my-sa` as a regular user rather than the ServiceAccount, without the ServiceAccount's default groups), so your ServiceAccount's bindings are never matched and any result reflects only grants matching `my-sa` or its effective groups. | Always pass the full ServiceAccount username `system:serviceaccount:<namespace>:<name>` (inspect resolved groups with `kubectl auth whoami --as=...`; use `--as-group=...` for custom/normal-user groups). |
 | Putting `deployments` in `apiGroups: [""]` inside a `Role` | `403 Forbidden` when listing Deployments because `deployments` belong to the `apps` API group. | Run `kubectl api-resources` to confirm the exact group (`apps` for Deployments, `""` for Pods/ConfigMaps/Secrets). |
 | Expecting `kubectl apply` to fail when a Deployment violates `pod-security.kubernetes.io/enforce=restricted` | Deployment creates with `0/N` ready and zero Pods, making the failure look like a scheduler or image issue. | Wait for controller reconciliation and check `kubectl describe rs -n <ns>` or `kubectl get events -n <ns>` for `FailedCreate ... violates PodSecurity`. |
 | Trying to `kubectl edit` a `RoleBinding`'s `roleRef.name` to point at a different Role | API server rejects the update because `roleRef` is immutable. | Delete and recreate the `RoleBinding` (or run `kubectl replace --force -f binding.yaml`). |
 | Combining `validationActions: [Deny, Warn]` in a `ValidatingAdmissionPolicyBinding` | API server rejects the binding manifest as invalid. | Use `[Deny]`, `[Deny, Audit]`, or `[Warn, Audit]`—never `Deny` and `Warn` together. |
-| Omitting `capabilities.drop: ["ALL"]` or `allowPrivilegeEscalation: false` on an `initContainer` (or omitting `seccompProfile` when no allowed Pod-level profile is inherited) in a `restricted` namespace | PSA rejects the Pod even though the main application container is hardened. | Apply per-container `restricted` fields (`capabilities.drop: ["ALL"]`, `allowPrivilegeEscalation: false`) to **all** containers (`containers`, `initContainers`, `ephemeralContainers`), and set `seccompProfile` at the Pod level or on every container. |
+| Omitting `capabilities.drop: ["ALL"]` or `allowPrivilegeEscalation: false` on an `initContainer` (or omitting `seccompProfile` when no allowed Pod-level profile is inherited) on a Linux Pod in a `restricted` namespace | PSA rejects the Pod even though the main application container is hardened. | On Linux Pods (`spec.os.name != windows`), apply per-container `restricted` fields (`capabilities.drop: ["ALL"]`, `allowPrivilegeEscalation: false`) to **all** containers (`containers`, `initContainers`, `ephemeralContainers`), and set `seccompProfile` at the Pod level or on every container. |
 
 ## Quiz
 
@@ -586,7 +589,7 @@ D) Adding `Warn` alongside `Deny` is the standard way to surface policy failures
 <details>
 <summary>Answer and reasoning</summary>
 
-**Correct: B.** A `ValidatingAdmissionPolicyBinding` scopes where the policy applies—here via `namespaceSelector: {matchLabels: {environment: staging}}`—so `production` is outside that binding's scope. Furthermore, Kubernetes forbids combining `Deny` and `Warn` in `validationActions` because `Deny` already returns the failure in the API response body; use `[Deny, Audit]` or `[Warn, Audit]` instead. A) is wrong because `kubectl apply` on an existing object sends a `PATCH` or `UPDATE` request—authorized as `patch` or `update`, and evaluated in admission as `UPDATE` (or `CREATE` for a new object)—so it still enters admission. C) is wrong because `matchConstraints` explicitly lists `operations: ["CREATE", "UPDATE"]`. D) is wrong because `[Deny, Warn]` is rejected by API validation.
+**Correct: B.** A `ValidatingAdmissionPolicyBinding` scopes where the policy applies—here via `namespaceSelector: {matchLabels: {environment: staging}}`—so `production` is outside that binding's scope. Furthermore, Kubernetes forbids combining `Deny` and `Warn` in `validationActions` because `Deny` already returns the failure in the API response body; use `[Deny, Audit]` or `[Warn, Audit]` instead. A) is wrong because `kubectl apply` on an existing Deployment uses HTTP `PATCH` (both client-side and server-side apply)—authorized as the `patch` verb and evaluated in admission as `UPDATE`—so it still enters admission. C) is wrong because `matchConstraints` explicitly lists `operations: ["CREATE", "UPDATE"]`. D) is wrong because `[Deny, Warn]` is rejected by API validation.
 
 </details>
 
@@ -612,7 +615,7 @@ Simulation: run this time-boxed 15-minute drill in a disposable practice cluster
 
 ### Task 1: Check your identity and build least-privilege app RBAC
 
-Create namespace `auth-lab` and ServiceAccount `app-reader`. Create a Role `config-and-pod-reader` with split rules granting `get`, `list`, and `watch` on `pods` and `configmaps`, plus `get` only on `pods/log` (no Secrets, no write verbs), bind it to `app-reader` in `auth-lab`, and prove direct-binding allowed and denied actions using `kubectl auth can-i`.
+Create namespace `auth-lab` and ServiceAccount `app-reader`. Create a Role `config-and-pod-reader` with split rules granting `get`, `list`, and `watch` on `pods` and `configmaps`, plus `get` only on `pods/log` (no Secrets, no write verbs), bind it to `app-reader` in `auth-lab`, inspect the impersonated identity/groups with `kubectl auth whoami`, and verify the lab fixture's effective permissions using `kubectl auth can-i`.
 
 ```bash
 kubectl auth whoami
@@ -639,9 +642,10 @@ kubectl create rolebinding app-reader-binding -n auth-lab \
   --serviceaccount=auth-lab:app-reader
 ```
 
-Verify the direct `RoleBinding` permissions (positive Pod, ConfigMap, and `pods/log` checks, plus negative `pods/log` `list`, Secret, and cross-namespace checks; remember `--as` alone checks direct bindings for that username—for group-based grants, pass `--as-group=...` as well):
+Inspect the impersonated ServiceAccount identity (noting the default groups `system:serviceaccounts`, `system:serviceaccounts:auth-lab`, and `system:authenticated` that `kube-apiserver` populates when `--as-group` is omitted), then verify the expected outcomes of this lab fixture's grants (positive Pod, ConfigMap, and `pods/log` checks, plus negative `pods/log` `list`, Secret, and cross-namespace checks; remember `can-i` evaluates all effective permissions of that identity and its groups, not only a single binding):
 
 ```bash
+kubectl auth whoami --as=system:serviceaccount:auth-lab:app-reader
 kubectl auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 kubectl auth can-i list configmaps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 kubectl auth can-i get pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
@@ -650,11 +654,11 @@ kubectl auth can-i get secrets --as=system:serviceaccount:auth-lab:app-reader -n
 kubectl auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n default
 ```
 
-Expected results: `yes`, `yes`, `yes`, `no`, `no`, `no`.
+Expected results (in a clean disposable cluster with only these lab grants): `yes`, `yes`, `yes`, `no`, `no`, `no`.
 
 ### Task 2: Reuse a ClusterRole inside one namespace only
 
-Create a ClusterRole `deploy-viewer` that allows `get` and `list` on `deployments.apps`, and bind it to `app-reader` **only** inside `auth-lab` using a `RoleBinding` (not a `ClusterRoleBinding`). Prove the direct binding works in `auth-lab` and is denied in `default`.
+Create a ClusterRole `deploy-viewer` that allows `get` and `list` on `deployments.apps`, and bind it to `app-reader` **only** inside `auth-lab` using a `RoleBinding` (not a `ClusterRoleBinding`). Verify the lab fixture's effective permissions allow listing Deployments in `auth-lab` and deny it in `default`.
 
 <details>
 <summary>Solution guidance for Task 2</summary>
@@ -669,12 +673,12 @@ kubectl create rolebinding deploy-viewer-auth-lab -n auth-lab \
   --serviceaccount=auth-lab:app-reader
 
 kubectl auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
-# Expected: yes (direct RoleBinding in auth-lab)
+# Expected: yes (from this RoleBinding in auth-lab)
 kubectl auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default
-# Expected: no (direct bindings only; ClusterRole is scoped to auth-lab)
+# Expected: no (in a clean lab cluster without other grants; RoleBinding scopes ClusterRole to auth-lab)
 ```
 
-Because a `RoleBinding` scopes a `ClusterRole` to the binding's namespace, `app-reader` can list Deployments in `auth-lab` and nowhere else through this binding.
+Because a `RoleBinding` scopes a `ClusterRole` to the binding's namespace, this binding grants `app-reader` Deployment read access in `auth-lab` and nowhere else.
 
 </details>
 
@@ -741,7 +745,7 @@ Expected result: `kubectl apply` prints a `Warning: would violate PodSecurity "r
 <details>
 <summary>Solution guidance for remediating Task 3</summary>
 
-Update the Deployment's Pod template with the required `restricted` controls for a host-user-namespace Pod (an explicit non-zero `runAsUser` is optional for PSA as long as it is not `0`, and is set to `1000` here so kubelet starts `busybox:1.36` under `runAsNonRoot: true`):
+Update the Deployment's Pod template with the required `restricted` controls for a Linux host-user-namespace Pod (an explicit non-zero `runAsUser` is optional for PSA as long as it is not `0`, and is set to `1000` here so kubelet's explicit-UID check succeeds before image metadata is consulted, allowing `busybox:1.36` to start under `runAsNonRoot: true`):
 
 ```bash
 cat << 'EOF' | kubectl apply -f -
@@ -832,7 +836,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
     --dry-run=server --request-timeout=10s --type=merge \
     -p '{"spec":{"replicas":4}}' 2>&1) || rc=$?
   if [ "$rc" -ne 0 ] \
-    && printf '%s' "$out" | grep -q "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request"; then
+    && printf '%s' "$out" | grep -Fq "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas."; then
     printf '%s\n' "$out"
     active=1
     break
@@ -852,7 +856,7 @@ else
 fi
 ```
 
-Expected result: the bounded `--dry-run=server` probe (with `--request-timeout=10s` per request) requires both a non-zero exit status and the exact policy/binding denial message before running either live patch. Once active, the live 4-replica patch fails with `ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas.`, and patching to `2` succeeds. If the probe times out without seeing the denial, both live patches are skipped cleanly even in an interactive shell. Note why this test uses `kubectl patch` rather than `kubectl scale`: `kubectl scale` writes to the `deployments/scale` subresource (`autoscaling/v1` `Scale`), which a rule matching only `resources: ["deployments"]` does not intercept unless `deployments/scale` is matched separately.
+Expected result: the bounded `--dry-run=server` probe (with `--request-timeout=10s` per request) requires both a non-zero exit status and a fixed-string match (`grep -Fq`) for the full policy/binding denial including the configured replica-cap message (so a policy evaluation error cannot satisfy the gate) before running either live patch. Once active, the live 4-replica patch fails with `ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas.`, and patching to `2` succeeds. If the probe times out without seeing that exact denial, both live patches are skipped cleanly even in an interactive shell. Note why this test uses `kubectl patch` rather than `kubectl scale`: `kubectl scale` writes to the `deployments/scale` subresource (`autoscaling/v1` `Scale`), which a rule matching only `resources: ["deployments"]` does not intercept unless `deployments/scale` is matched separately.
 
 </details>
 
@@ -869,11 +873,11 @@ kubectl delete namespace auth-lab
 
 ### Success Criteria
 
-- [ ] `kubectl auth whoami` reports your authenticated identity and groups.
-- [ ] Direct-binding `kubectl auth can-i --as=system:serviceaccount:auth-lab:app-reader` checks return `yes` for `list pods`, `list configmaps`, and `get pods --subresource=log` in `auth-lab`, and `no` for `list pods --subresource=log`, `get secrets` in `auth-lab`, and `list pods` in `default`.
-- [ ] `RoleBinding/deploy-viewer-auth-lab` grants `list deployments.apps` in `auth-lab` only, and returns `no` in `default`.
+- [ ] `kubectl auth whoami` reports your authenticated identity and groups, and `kubectl auth whoami --as=system:serviceaccount:auth-lab:app-reader` shows the ServiceAccount username and default groups populated by `kube-apiserver`.
+- [ ] In the clean lab fixture, `kubectl auth can-i --as=system:serviceaccount:auth-lab:app-reader` returns `yes` for `list pods`, `list configmaps`, and `get pods --subresource=log` in `auth-lab`, and `no` for `list pods --subresource=log`, `get secrets` in `auth-lab`, and `list pods` in `default`.
+- [ ] In the clean lab fixture, `RoleBinding/deploy-viewer-auth-lab` grants `list deployments.apps` in `auth-lab` (`yes`) while `default` returns `no`.
 - [ ] The unhardened Deployment triggers a PSA warning on apply and `FailedCreate` events on its ReplicaSet after controller reconciliation, then rolls out `1/1 Running` after adding `restricted` `securityContext` fields.
-- [ ] The `--dry-run=server` probe confirms `max-three-replicas.example.com` and its binding are active before running the live patches, patching `web-check` to `4` replicas is denied with that policy message while patching to `2` succeeds, and all cluster-scoped and namespaced lab objects are cleaned up.
+- [ ] The `--dry-run=server` probe confirms the exact replica-cap denial from `max-three-replicas.example.com` and its binding before running the live patches, patching `web-check` to `4` replicas is denied with that policy message while patching to `2` succeeds, and all cluster-scoped and namespaced lab objects are cleaned up.
 
 ## Learner check
 
@@ -928,6 +932,9 @@ Before moving on, trace what happens when a developer submits a standard host-us
 - [Kubernetes v1.37.0 source: ConnectResource handler](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/rest.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: PATCH admission operation mapping](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/patch.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: NamespaceLifecycle.Admit](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/namespace/lifecycle/admission.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: Impersonation filter (default ServiceAccount groups)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/filters/impersonation/impersonation.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: kubectl apply patcher](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apply/patcher.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: kubelet `verifyRunAsNonRoot` precedence](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/security_context_others.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: Pod Security Admission bounded namespace evaluation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: ValidatingAdmissionPolicy validator default Invalid reason](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/policy/validating/validator.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: ReplicaSet FailedCreate event](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/controller_utils.go) <!-- exam-version-literal: example 1.37 -->
