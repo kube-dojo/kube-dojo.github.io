@@ -47,12 +47,14 @@ const TRIGGER_PATHS = [
   /^\.github\/workflows\/build-check\.yml$/,
   /^scripts\/quality\/exam-version-marker\.mjs$/,
   /^scripts\/quality\/exam-version-warm-proof\.mjs$/,
-  /^tests\/fixtures\/exam-version-marker\/[^/]+$/,
+  /^tests\/fixtures\/exam-version-marker\/.+$/,
 ];
 const isTrigger = (path) => TRIGGER_PATHS.some((pattern) => pattern.test(path));
 
 function shouldRun(base) {
-  const diff = spawnSync('git', ['diff', '--name-only', base, 'HEAD'], { cwd: root, encoding: 'utf8' });
+  // --no-renames lists both sides of a rename, so moving a trigger file away
+  // (or a fixture into a subdirectory) still runs the proof.
+  const diff = spawnSync('git', ['diff', '--no-renames', '--name-only', base, 'HEAD'], { cwd: root, encoding: 'utf8' });
   if (diff.status !== 0) {
     console.log(`warm proof: cannot diff ${base}..HEAD (${(diff.stderr || '').trim()}); running it`);
     return true;
