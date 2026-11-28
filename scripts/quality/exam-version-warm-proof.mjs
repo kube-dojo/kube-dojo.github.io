@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+// Warm-rebuild proof for the exam-version marker (design condition P2).
+//
+// Builds the full site twice with a fixture pin. Between the builds only the
+// pin changes (CKA moves 9.10 -> 9.11, CKAD stays 9.20); the Markdown and
+// Astro's content cache stay in place. Then it checks, for an English and a
+// Ukrainian fixture page, that:
+//   - the generated HTML and the Pagefind index show the new CKA minor,
+//   - CKAD still shows its own fixture minor,
+//   - every code block is byte-for-byte identical and still shows the raw marker.
+// The fixture pages (tests/fixtures/exam-version-marker/) are copied into the
+// content tree for the run and removed afterwards.
+//
+// Usage: node scripts/quality/exam-version-warm-proof.mjs [--if-changed BASE]
+//   --if-changed BASE  run only when `git diff --name-only BASE HEAD` touches the
+//                      marker's inputs (config, pin, plugin, dependencies, this
+//                      workflow); if the diff cannot be read, run anyway.
+import { spawn, spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { parse, stringify } from 'yaml';
+import { DEFAULT_EXAM_PIN_FILE, EXAM_PIN_ENV } from './exam-version-marker.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const fixtureDir = join(root, 'tests/fixtures/exam-version-marker');
+const pages = [
+  { fixture: 'en.md', target: 'src/content/docs/k8s/releases/exam-version-marker-proof.md', url: '/k8s/releases/exam-version-marker-proof/', cka: 'The CKA exam environment runs Kubernetes', ckad: 'The CKAD exam environment runs Kubernetes' },
+  { fixture: 'uk.md', target: 'src/content/docs/uk/k8s/releases/exam-version-marker-proof.md', url: '/uk/k8s/releases/exam-version-marker-proof/', cka: 'Іспит CKA працює на Kubernetes', ckad: 'Іспит CKAD працює на Kubernetes' },
+];
+const BEFORE = { cka: '9.10', ckad: '9.20' };
+const AFTER = { cka: '9.11', ckad: '9.20' };
+const RAW_MARKER = '{{exam-version cka}}';
+const SIGNATURE = 'pagefind_dcd';
+// Paths whose change can affect how the pin reaches rendered pages.
+const TRIGGERS = /^(astro\.config\.mjs|src\/content\.config\.ts|docs\/pins\/kubernetes\.yaml|package(-lock)?\.json|\.github\/workflows\/build-check\.yml|scripts\/quality\/exam-version-|tests\/fixtures\/exam-version-marker\/)/m;
+
+function shouldRun(base) {
+  const diff = spawnSync('git', ['diff', '--name-only', base, 'HEAD'], { cwd: root, encoding: 'utf8' });
+  if (diff.status !== 0) {
+    console.log(`warm proof: cannot diff ${base}..HEAD (${(diff.stderr || '').trim()}); running it`);
+    return true;
+  }
+  const hit = TRIGGERS.test(diff.stdout);
+  console.log(hit ? 'warm proof: marker inputs changed; running it' : 'warm proof: no marker input changed; skipped');
+  return hit;
+}
+
+function writePin(file, minors) {
+  const doc = parse(readFileSync(DEFAULT_EXAM_PIN_FILE, 'utf8'));
+  for (const [exam, minor] of Object.entries(minors)) {
+    if (!doc?.exam_pin?.exams?.[exam]) throw new Error(`real pin has no exam_pin.exams.${exam}`);
+    doc.exam_pin.exams[exam].kubernetes_minor = minor;
+  }
+  writeFileSync(file, stringify(doc));
+}
+
+function build(pinFile) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('npm', ['run', 'build'], { cwd: root, env: { ...process.env, [EXAM_PIN_ENV]: pinFile }, stdio: ['ignore', 'pipe', 'inherit'] });
+    let log = '';
+    child.stdout.on('data', (chunk) => {
+      log += chunk;
+      process.stdout.write(chunk);
+    });
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0 ? resolve(log) : reject(new Error(`npm run build exited ${code}`))));
+  });
+}
+
+const text = (html) => html.replace(/<[^>]*>/g, '').replace(/&#123;/g, '{').replace(/&#125;/g, '}').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+const codeBlocks = (html) => html.match(/<pre[\s\S]*?<\/pre>/g) ?? [];
+
+function pagefindContent() {
+  const dir = join(root, 'dist/pagefind/fragment');
+  const byUrl = new Map();
+  for (const name of readdirSync(dir)) {
+    // Same decoding as pagefind.js: optional gzip, then a 12-byte signature.
+    let data = readFileSync(join(dir, name));
+    if (data.subarray(0, 12).toString() !== SIGNATURE) data = gunzipSync(data);
+    if (data.subarray(0, 12).toString() !== SIGNATURE) throw new Error(`${name}: not a Pagefind fragment`);
+    const fragment = JSON.parse(data.subarray(12).toString('utf8'));
+    byUrl.set(fragment.url, fragment.content);
+  }
+  return byUrl;
+}
+
+function snapshot() {
+  const search = pagefindContent();
+  return pages.map((page) => {
+    const html = readFileSync(join(root, 'dist', page.url, 'index.html'), 'utf8');
+    const content = search.get(page.url);
+    if (content === undefined) throw new Error(`Pagefind has no fragment for ${page.url}`);
+    return { page, text: text(html), code: codeBlocks(html), search: content };
+  });
+}
+
+function check(condition, message, failures) {
+  console.log(`${condition ? 'PASS' : 'FAIL'} ${message}`);
+  if (!condition) failures.push(message);
+}
+
+function verify(label, shots, minors, failures) {
+  for (const { page, text: pageText, search } of shots) {
+    check(pageText.includes(`${page.cka} ${minors.cka}`), `${label} ${page.url} HTML shows CKA ${minors.cka}`, failures);
+    check(pageText.includes(`${page.ckad} ${minors.ckad}`), `${label} ${page.url} HTML shows CKAD ${minors.ckad}`, failures);
+    check(search.includes(`${page.cka} ${minors.cka}`), `${label} ${page.url} Pagefind shows CKA ${minors.cka}`, failures);
+  }
+}
+
+async function main() {
+  const at = process.argv.indexOf('--if-changed');
+  if (at !== -1 && !shouldRun(process.argv[at + 1] ?? 'HEAD^1')) return 0;
+  const scratch = mkdtempSync(join(tmpdir(), 'exam-version-proof-'));
+  const pinFile = join(scratch, 'kubernetes.yaml');
+  const failures = [];
+  try {
+    for (const page of pages) {
+      if (existsSync(join(root, page.target))) throw new Error(`${page.target} already exists; refusing to overwrite it`);
+      mkdirSync(dirname(join(root, page.target)), { recursive: true });
+      copyFileSync(join(fixtureDir, page.fixture), join(root, page.target));
+    }
+    writePin(pinFile, BEFORE);
+    await build(pinFile);
+    const before = snapshot();
+    verify('before', before, BEFORE, failures);
+    for (const shot of before) {
+      check(shot.code.length > 0 && shot.code.every((block) => text(block).includes(RAW_MARKER)), `before ${shot.page.url} code blocks keep the raw marker`, failures);
+    }
+    const cache = join(root, 'node_modules/.astro');
+    const warm = existsSync(cache) && readdirSync(cache).some((name) => name.startsWith('data-store'));
+    check(warm, 'content data store persisted for the warm rebuild', failures);
+
+    writePin(pinFile, AFTER); // the only change between the two builds
+    const log = await build(pinFile);
+    console.log(`warm rebuild log ${log.includes('Clearing content store') ? 'shows' : 'does not show'} "Clearing content store"`);
+    const after = snapshot();
+    verify('after', after, AFTER, failures);
+    after.forEach((shot, index) => {
+      check(!shot.text.includes(`${shot.page.cka} ${BEFORE.cka}`), `after ${shot.page.url} HTML no longer shows CKA ${BEFORE.cka}`, failures);
+      check(!shot.search.includes(`${shot.page.cka} ${BEFORE.cka}`), `after ${shot.page.url} Pagefind no longer shows CKA ${BEFORE.cka}`, failures);
+      const same = shot.code.length === before[index].code.length && shot.code.every((block, i) => block === before[index].code[i]);
+      check(same, `after ${shot.page.url} code blocks byte-identical to the first build`, failures);
+    });
+  } finally {
+    for (const page of pages) rmSync(join(root, page.target), { force: true });
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  console.log(failures.length ? `warm proof FAILED: ${failures.length} check(s)` : 'warm proof passed');
+  return failures.length ? 1 : 0;
+}
+
+process.exitCode = await main();

@@ -31,6 +31,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          # Two commits: the PR merge commit and its base parent, so the
+          # warm-rebuild proof below can see which files the PR changes.
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
@@ -48,5 +51,18 @@ jobs:
       - name: Rebuild allow-listed native deps
         run: npm rebuild esbuild sharp --ignore-scripts=false
 
+      # New hard-coded Kubernetes minors in CKA/CKAD/CKS lesson prose fail here;
+      # lessons use {{exam-version cka}} instead. Existing occurrences are
+      # grandfathered one by one in scripts/quality/exam-version-literal-baseline.yaml.
+      - name: Check exam-version literals in CKA/CKAD/CKS prose
+        run: node scripts/quality/check-exam-version-literals.mjs
+
       - name: Build site (fails on schema or render errors)
         run: npm run build
+
+      # Decisive test for the exam-version marker: two more full builds with a
+      # fixture pin, changing only the pin between them, then the HTML (en, uk),
+      # Pagefind and code blocks are compared. Runs only when the PR changes the
+      # marker's inputs (config, pin, plugin, dependencies, this workflow).
+      - name: Exam-version warm-rebuild proof (pin-only edit)
+        run: node scripts/quality/exam-version-warm-proof.mjs --if-changed HEAD^1
