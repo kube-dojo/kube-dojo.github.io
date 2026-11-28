@@ -584,11 +584,6 @@ files:
     - {literal: "v1.35", context: "workflow against a Kubernetes v1.35+ lab cluster, diagnose repres", kind: claim}
     - {literal: "v1.35", context: "Audit a Kubernetes v1.35 cluster with kube-bench and s", kind: claim}
 
-  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.3-ingress-security.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.36", context: "nly traffic. Since Kubernetes 1.36, displays a marker next to", kind: historical}
-    - {literal: "1.19", context: "stable status in Kubernetes 1.19 and is now frozen (still GA w", kind: historical}
-
   "src/content/docs/k8s/cks/part1-cluster-setup/module-1.4-node-metadata.md":
     - {literal: "v1.35", context: "d verify protection on a kind v1.35 cluster. Treat it as a contro", kind: example}
     - {literal: "v1.35", context: "You have a Kubernetes v1.35 kind cluster available, and y", kind: example}
