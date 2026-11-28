@@ -269,7 +269,7 @@ Events and logs answer different questions. Logs tell you what a process wrote f
 
 ## Resource Metrics: `kubectl top`, Metrics Server, and Pressure Signals
 
-Resource metrics are recent measurements of CPU and memory usage, not historical graphs and not capacity planning by themselves. `kubectl top` talks to the `metrics.k8s.io` API, which is normally served by Metrics Server. In Kubernetes 1.37, the `metrics.k8s.io` API graduated from `v1beta1` to **Stable (`v1`)** without schema changes (`NodeMetrics` and `PodMetrics`, KEP-5207), and `kubectl top` supports `metrics.k8s.io/v1`. Under the Kubernetes API deprecation policy, `v1beta1` remains usable during the transition, and some Metrics Server releases (for example, `v0.9.x`) still register `v1beta1.metrics.k8s.io` until upgraded. Metrics Server scrapes the kubelet `/metrics/resource` endpoint on each node, aggregates current usage, and exposes this lightweight API for quick operational checks and autoscaling inputs (HPA/VPA), not as a full monitoring database. <!-- exam-version-literal: historical 1.37 -->
+Resource metrics are recent measurements of CPU and memory usage, not historical graphs and not capacity planning by themselves. `kubectl top` talks to the `metrics.k8s.io` API, which is normally served by Metrics Server. In Kubernetes 1.37, the `metrics.k8s.io` API graduated from `v1beta1` to **Stable (`v1`)** without schema changes (`NodeMetrics` and `PodMetrics`, KEP-5207). The v1.37 `kubectl top` client supports both `metrics.k8s.io/v1` and `metrics.k8s.io/v1beta1`, and the installed metrics API provider determines which version is served (for example, Metrics Server `v0.9.0` registers `v1beta1.metrics.k8s.io`). Metrics Server scrapes the kubelet `/metrics/resource` endpoint on each node, aggregates current usage, and exposes this lightweight API for quick operational checks and autoscaling inputs (HPA/VPA), not as a full monitoring database. <!-- exam-version-literal: historical 1.37 -->
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -392,7 +392,7 @@ Even though the `NodeLogQuery` feature gate is locked on, **service log queries*
 
 > **Security boundary:** Calling `/api/v1/nodes/<node>/proxy/logs/` requires RBAC permissions on `nodes/proxy` (missing permission returns HTTP `403`). Granting even `get` permission on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container running on that node, so keep `nodes/proxy` restricted to trusted administrators. In Kubernetes 1.37, kubelet also enforces explicit HTTP method restrictions: the `/logs/` endpoint (and read-only kubelet server endpoints generally) accepts only `GET` requests, rejecting other HTTP methods with HTTP `405` (`Method Not Allowed`). <!-- exam-version-literal: historical 1.37 -->
 
-On Linux nodes, kubelet checks `journald` first and, if the service is not found in `journald`, falls back to heuristic paths under `/var/log/` (`/var/log/<service>`, `/var/log/<service>.log`, or `/var/log/<service>/<service>.log`). Query filter options (`pattern`, `sinceTime`, `untilTime`, `tailLines`, `boot`) work only for services logging to the native OS logger (such as `journald` on Linux): kubelet rejects explicit file queries (`query=/...`) when any filter option is supplied (HTTP `406`), and if a service query with filter options falls back to a file under `/var/log/`, kubelet returns `try without specifying options` instead of file contents.
+On Linux nodes, kubelet checks `journald` first and, if the service is not found in `journald` (or if the initial `journalctl` probe fails), classifies the service as file-backed and falls back to heuristic paths under `/var/log/` (`/var/log/<service>`, `/var/log/<service>.log`, or `/var/log/<service>/<service>.log`). Query filter options (`pattern`, `sinceTime`, `untilTime`, `tailLines`, `boot`) work only for services logging to the native OS logger (such as `journald` on Linux): kubelet rejects explicit file queries (`query=/...`) when any filter option is supplied (HTTP `406`), and if a service query with filter options takes that file-backed fallback path, kubelet returns `try without specifying options` instead of file contents.
 
 ```bash
 # Fetch kubelet service logs from a node (unfiltered; works for journald or /var/log/ file fallback)
@@ -402,24 +402,24 @@ kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet"
 # Fetch the last 50 lines of containerd logs
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=containerd&tailLines=50"
 
-# Filter kubelet logs with a Perl-compatible regex pattern
+# Filter kubelet logs with a regex pattern (Go regexp syntax with Perl-style extensions)
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet&pattern=error"
 
-# Restrict to an RFC3339 time window
+# Restrict to an RFC3339 time window (assumes a UTC-configured Linux node; Linux kubelet strips the offset before passing --since/--until to journalctl)
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet&sinceTime=2026-08-30T10:00:00Z&untilTime=2026-08-30T10:30:00Z"
 
 # Read an allowed file under /var/log/ on a Linux node (unfiltered only; options are rejected)
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=/<log-file-name>"
 ```
 
-Supported query parameters on `/api/v1/nodes/<node>/proxy/logs/` (filter options below apply only to native service-logger queries such as `journald` on Linux; explicit file queries with options are rejected with HTTP `406`, and file-backed service fallbacks tell you to retry without options):
+Supported query parameters on `/api/v1/nodes/<node>/proxy/logs/` (filter options below apply only to native service-logger queries such as `journald` on Linux; explicit file queries with options are rejected with HTTP `406`, and service queries that fall back to the file-backed path tell you to retry without options):
 
 | Option | Purpose |
 |--------|---------|
 | `query` | Service name or file path under `/var/log/` (**required**; file queries cannot be combined with filter options) |
-| `pattern` | Filter native service-logger entries using a Perl-compatible regular expression |
-| `sinceTime` | Inclusive RFC3339 start timestamp (native service logger only) |
-| `untilTime` | Inclusive RFC3339 end timestamp (native service logger only) |
+| `pattern` | Filter native service-logger entries using Go regexp syntax with Perl-style extensions (validated by kubelet with Go `regexp/syntax` `Perl` before passing to the native logger) |
+| `sinceTime` | Inclusive RFC3339 start timestamp (native service logger only; on Linux, kubelet strips the timezone offset when formatting for `journalctl`, so `journalctl` interprets the wall-clock time in the node's local timezone rather than converting the offset) |
+| `untilTime` | Inclusive RFC3339 end timestamp (native service logger only; same Linux offset-stripping behavior as `sinceTime`) |
 | `tailLines` | Number of lines from the end of a native service log (default fetches the full log) |
 | `boot` | Show native service messages from a specific system boot (Linux `journald` only) |
 
@@ -758,7 +758,7 @@ The framework is intentionally conservative. It avoids "read logs" as a universa
 
 - **Kubernetes captures `stdout` and `stderr` by convention**: the kubelet exposes container streams from node log files, which is why applications that only write private files need a bridge such as a sidecar.
 - **Events have short default retention**: the API server's event TTL defaults to one hour (`--event-ttl=1h0m0s`), so cluster Events should be exported if your team needs incident timelines after the immediate troubleshooting window.
-- **`metrics.k8s.io` is Stable `v1` in Kubernetes 1.37**: `kubectl top` depends on the aggregated resource metrics API (KEP-5207, with `v1beta1` still supported during transition), so a failure can be an observability pipeline problem rather than an application problem. <!-- exam-version-literal: historical 1.37 -->
+- **`metrics.k8s.io` is Stable `v1` in Kubernetes 1.37**: `kubectl top` depends on the aggregated resource metrics API (KEP-5207; v1.37 `kubectl top` supports both `v1` and `v1beta1`, while the installed provider determines which version is served), so a failure can be an observability pipeline problem rather than an application problem. <!-- exam-version-literal: historical 1.37 -->
 - **`NodeLogQuery` is GA since Kubernetes 1.36, but service queries are opt-in per node**: even with the feature gate locked to `true` and the `/logs/` file handler enabled by default, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` and requires strict control over `nodes/proxy` RBAC. <!-- exam-version-literal: historical 1.36 -->
 - **Log rotation is node-local**: kubelet defaults (`containerLogMaxSize: "10Mi"`, `containerLogMaxFiles: 5`) protect disk space, which means node-local logs are not durable incident archives.
 
@@ -795,7 +795,7 @@ Start with `kubectl describe pod <pod>` and recent Warning Events for the namesp
 <details>
 <summary>Question 3: `kubectl top pods -n production` returns an error that metrics are unavailable. Your kubeconfig and RBAC are correct. What component is the likely focus?</summary>
 
-Inspect Metrics Server and the `metrics.k8s.io` APIService (`v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io`) before changing application manifests. `kubectl top` does not read pod cgroups directly; it queries the aggregated metrics API served by Metrics Server (`metrics.k8s.io` graduated to Stable `v1` in Kubernetes 1.37 while `v1beta1` remains supported during transition). Metrics Server must be running, able to scrape kubelet `/metrics/resource` endpoints, and registered as an available APIService. If that pipeline is broken, `kubectl top` fails even though workloads are consuming CPU and memory. <!-- exam-version-literal: historical 1.37 -->
+Inspect Metrics Server and the `metrics.k8s.io` APIService (`v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io`) before changing application manifests. `kubectl top` does not read pod cgroups directly; it queries the aggregated metrics API served by Metrics Server (`metrics.k8s.io` graduated to Stable `v1` in Kubernetes 1.37; v1.37 `kubectl top` supports both `v1` and `v1beta1`, and the installed provider determines which is served). Metrics Server must be running, able to scrape kubelet `/metrics/resource` endpoints, and registered as an available APIService. If that pipeline is broken, `kubectl top` fails even though workloads are consuming CPU and memory. <!-- exam-version-literal: historical 1.37 -->
 
 </details>
 
@@ -1087,8 +1087,8 @@ kubectl get --raw "/api/v1/nodes/${NODE_NAME}/proxy/logs/?query=kubelet" | tail 
 
 When `enableSystemLogQuery: true` and `enableSystemLogHandler: true` are set on the target node and you have `nodes/proxy` access, the output depends on how `kubelet` logs on that node:
 
-- **`kubelet` in `journald` (systemd Linux node):** the `tailLines=20` query returns recent kubelet journal lines. A response with no matching log lines (without `--quiet`, `journalctl` prints `-- No entries --`) from the `pattern=error` query (when `tailLines=20` returned lines) means no entries matched `error`, which is distinct from an unavailable journal (`error: journal output not available` when `journalctl` cannot execute).
-- **`kubelet` not in `journald` (file-backed fallback):** filtered queries emit `options present and query resolved to log files for [kubelet]` and `try without specifying options`. Run the unfiltered `?query=kubelet` fallback (and filter locally with `tail` or `grep`). If no matching heuristic file exists under `/var/log/`, kubelet returns `log not found for kubelet`.
+- **`kubelet` in `journald` (systemd Linux node):** the `tailLines=20` query returns recent kubelet journal lines. For the `pattern=error&tailLines=20` query (when `tailLines=20` returned lines), an explicit `-- No entries --` marker (printed by `journalctl` when its scan finishes without `--quiet` and finds zero matches) means no entries matched `error`; by contrast, a completely empty response is inconclusive because kubelet's query deadline can interrupt a `--grep` scan before `journalctl` emits a match or `-- No entries --`. `error: journal output not available` is emitted only on the later journal-read path—after kubelet's initial `journalctl` unit probe succeeded—if the subsequent `journalctl` read fails with a non-`ExitError` failure (such as `journalctl` failing to start) for the current boot (`boot` unset or `0`); a non-zero `journalctl` exit writes `journalctl`'s own stderr without that message, and a query deadline reached while `journalctl` is running kills the child (`*exec.ExitError`), so kubelet returns the output streamed so far with no error line.
+- **`kubelet` classified as file-backed (service absent from `journald` or initial `journalctl` probe failed):** if `kubelet.service` is not in `journald` **or** if kubelet's initial `journalctl --field _SYSTEMD_UNIT` probe cannot execute, kubelet classifies `kubelet` as file-backed. Filtered queries then emit `options present and query resolved to log files for [kubelet]` and `try without specifying options`—so that message alone does not prove `journald` is healthy or that `kubelet` actually writes to a log file. Run the unfiltered `?query=kubelet` fallback (and filter locally with `tail` or `grep`); if no matching heuristic file exists under `/var/log/`, kubelet returns `log not found for kubelet`, which indicates either no file log or a broken/missing `journalctl` on the node.
 - **Default kubelet settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`):** kubelet ignores `query=` and delegates `/logs/` to `http.FileServer` over `/var/log/`, commonly returning an HTTP `200` HTML directory listing when `/var/log/` is readable and has no index file, even though the `NodeLogQuery` feature gate is GA and locked to `true`.
 - **Authorization and disabled-endpoint errors:** HTTP `403` means your user lacks `nodes/proxy` RBAC; HTTP `405` with body `logs endpoint is disabled.` specifically means `enableSystemLogHandler` is `false` (distinct from HTTP `405` for a non-`GET` method or `Debug endpoints are disabled.` when `enableDebuggingHandlers` is `false`).
 
@@ -1204,7 +1204,7 @@ The logs from a failed rollout are the current logs of the newest pod. Decide wh
 <details>
 <summary>Reveal Card D</summary>
 
-**False.** `kubectl top` depends on the resource metrics pipeline (`metrics.k8s.io`, Stable `v1` in Kubernetes 1.37 with `v1beta1` still supported during transition), commonly supplied by Metrics Server. If it is absent, the metrics API may be unavailable, so diagnose that dependency before interpreting the command failure. <!-- exam-version-literal: historical 1.37 -->
+**False.** `kubectl top` depends on the resource metrics pipeline (`metrics.k8s.io`, Stable `v1` in Kubernetes 1.37; v1.37 `kubectl top` supports both `v1` and `v1beta1`, and the installed provider determines which is served), commonly supplied by Metrics Server. If it is absent, the metrics API may be unavailable, so diagnose that dependency before interpreting the command failure. <!-- exam-version-literal: historical 1.37 -->
 
 </details>
 
