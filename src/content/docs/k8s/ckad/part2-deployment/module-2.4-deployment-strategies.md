@@ -1128,4 +1128,4 @@ Before you move on, explain why the quote uses controller-budget language rather
 
 ## Next Module
 
-[Part 2 Cumulative Quiz](../part2-cumulative-quiz/) - Test your Application Deployment knowledge by diagnosing complete application deployment scenarios across Deployments, Services, ConfigMaps, probes, and release strategies.
+[Module 2.5: Choose and Use the Right Workload Resource](../module-2.5-workload-resources/) - Compare Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, and CronJob guarantees, decision rules, and fast CLI patterns before taking the Part 2 Cumulative Quiz.
