@@ -17,7 +17,7 @@ lab:
 >
 > **Prerequisites**: Module 5.1 (Methodology), Modules 5.2-5.6 (troubleshooting specifics)
 >
-> Updated for Kubernetes {{exam-version cka}} (exam environment) on 2026-11-28, sources listed in the PR.
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson updated for Kubernetes 1.37 on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: historical 1.37 -->
 
 ---
 
@@ -987,7 +987,7 @@ You should see Events that match the pod lifecycle and backoff behavior. The Eve
 
 ### Task 5: Metrics (if Metrics Server installed)
 
-Run the metrics commands only if your lab cluster has Metrics Server installed and healthy. The final `--field-selector` command also requires a `kubectl` v1.37+ client and RBAC `list` permission on core `pods` in the selected scope (cluster-wide when using `-A`), because `kubectl top pod` lists core Pods to filter the returned pod metrics locally. If the commands fail, treat the failure as a valid diagnostic branch: check whether Metrics Server exists, whether `v1.metrics.k8s.io` or `v1beta1.metrics.k8s.io` is registered as an available APIService, whether your `kubectl` client is v1.37+, and whether your user has both metrics read access and core `pods` `list` permission in the selected scope. Do not rewrite application requests based on missing metrics until you know the metrics pipeline is working. <!-- exam-version-literal: historical 1.37 -->
+Run the metrics commands only if your lab cluster has Metrics Server installed and healthy. The final `--field-selector` command also requires a `kubectl` v1.37+ client and RBAC `list` permission on core `pods` in the selected scope (cluster-wide when using `-A`), because `kubectl top pod` lists core Pods to filter the returned pod metrics locally. If the commands fail, treat the failure as a valid diagnostic branch: check whether Metrics Server exists, whether `v1.metrics.k8s.io` or `v1beta1.metrics.k8s.io` is registered as an available APIService, whether your `kubectl` client is v1.37+, and whether your user has both metrics read access and core `pods` `list` permission in the selected scope. Do not rewrite application requests based on missing metrics until you know the metrics pipeline is working. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
 # Verify metrics APIService registration
@@ -1010,7 +1010,7 @@ kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memo
 <details>
 <summary>Solution notes for Task 5</summary>
 
-If Metrics Server is present, you should see current CPU and memory usage for nodes and pods. With a v1.37+ `kubectl` client and cluster-wide `list` permission on core `pods`, the `--field-selector "spec.nodeName=${NODE_NAME}"` command narrows the pod metrics to workloads running on that single node (you can cross-check the pod list against `kubectl get pods -A --field-selector "spec.nodeName=${NODE_NAME}"`). The numbers may be small because the lab pods are lightweight. `kubectl get apiservices | grep metrics` will show `v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io` depending on the Metrics Server version. If `kubectl top` fails with a metrics API error, inspect `kubectl -n kube-system get pods | grep metrics-server` and the APIService status; if only the `--field-selector` command fails, check `kubectl version --client` (v1.37+) and confirm RBAC allows listing core `pods` in the selected scope (`-A` requires cluster-wide `pods` `list`). <!-- exam-version-literal: historical 1.37 -->
+If Metrics Server is present, you should see current CPU and memory usage for nodes and pods. With a v1.37+ `kubectl` client and cluster-wide `list` permission on core `pods`, the `--field-selector "spec.nodeName=${NODE_NAME}"` command narrows the pod metrics to workloads running on that single node (you can cross-check the pod list against `kubectl get pods -A --field-selector "spec.nodeName=${NODE_NAME}"`). The numbers may be small because the lab pods are lightweight. `kubectl get apiservices | grep metrics` will show `v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io` depending on the Metrics Server version. If `kubectl top` fails with a metrics API error, inspect `kubectl -n kube-system get pods | grep metrics-server` and the APIService status; if only the `--field-selector` command fails, check `kubectl version --client` (v1.37+) and confirm RBAC allows listing core `pods` in the selected scope (`-A` requires cluster-wide `pods` `list`). <!-- exam-version-literal: example 1.37 -->
 
 </details>
 
@@ -1225,7 +1225,7 @@ Because the `NodeLogQuery` feature gate is GA and locked to `true` since Kuberne
 - [ ] Filtered logs for errors and explained what the filter hides.
 - [ ] Retrieved previous container logs from a restarting pod.
 - [ ] Analyzed Events and pod conditions for crash, lifecycle, or backoff information.
-- [ ] Used `kubectl top` (including `--field-selector "spec.nodeName=${NODE_NAME}"` with a v1.37+ `kubectl` client and core `pods` `list` RBAC) when Metrics Server was available, or diagnosed why it was unavailable. <!-- exam-version-literal: historical 1.37 -->
+- [ ] Used `kubectl top` (including `--field-selector "spec.nodeName=${NODE_NAME}"` with a v1.37+ `kubectl` client and core `pods` `list` RBAC) when Metrics Server was available, or diagnosed why it was unavailable. <!-- exam-version-literal: example 1.37 -->
 - [ ] Implemented sidecar-based logging for a file-writing application.
 - [ ] Verified `NodeLogQuery` API syntax, kubelet opt-in (`enableSystemLogQuery`), and fallback to node-local tools (`journalctl`, `/var/log/containers/`, `crictl`).
 - [ ] Correlated logs, Events, and metrics to choose the next diagnostic action.
