@@ -17,6 +17,8 @@ lab:
 >
 > **Prerequisites**: Module 3.1 (Services), Module 3.3 (DNS)
 
+> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR.
+
 ---
 
 ## What You'll Be Able to Do
@@ -25,8 +27,8 @@ After this module, you will be able to:
 
 - **Design** path-based and host-based Ingress routing that sends HTTP traffic to the correct Kubernetes Service.
 - **Configure** TLS termination with Kubernetes TLS Secrets and explain namespace constraints.
-- **Evaluate** Ingress controllers, IngressClass selection, and Gateway API migration tradeoffs for Kubernetes 1.35+ clusters.
-- **Diagnose** routing failures by inspecting Ingress status, controller logs, Services, Endpoints, and path rules.
+- **Evaluate** Ingress controllers, IngressClass selection, and Gateway API migration tradeoffs for modern Kubernetes clusters.
+- **Diagnose** routing failures by inspecting Ingress status, controller logs, Services, EndpointSlices, and path rules.
 
 ## Why This Module Matters
 
@@ -34,7 +36,11 @@ Hypothetical scenario: a platform team has moved fifteen internal web applicatio
 
 Ingress exists to solve that Layer 7 routing problem. A Service gives stable access to Pods inside the cluster, while an Ingress describes HTTP and HTTPS rules that a controller turns into real proxy configuration. The common mental model is a hotel reception desk: guests arrive at one front door, the receptionist reads the name or room request, and the guest is sent to the correct room without every room needing its own street entrance.
 
-For the CKA, you need to create an Ingress quickly, explain why an Ingress resource alone does nothing, and debug why a request falls through to the wrong backend. For production design, you also need the wider context: the Ingress API remains supported in Kubernetes 1.35+, but the community `ingress-nginx` controller was retired in March 2026, so new deployments should evaluate maintained controllers and Gateway API instead of treating older examples as an endorsement for new platform architecture.
+For the CKA, you need to create an Ingress quickly, explain why an Ingress resource alone does nothing, and debug why a request falls through to the wrong backend. For production design, you also need the wider context from the official Kubernetes documentation:
+
+> "The Kubernetes project recommends using Gateway instead of Ingress. The Ingress API has been frozen."
+
+"Frozen" means the `networking.k8s.io/v1` Ingress API remains generally available under Kubernetes GA stability guarantees with no plans for removal, while receiving no new features or updates. Separately, the community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retired in March 2026 with no further releases, bug fixes, or security patches. New platforms should prefer Gateway API, and labs or existing Ingress deployments must use an actively maintained controller rather than the retired `ingress-nginx` controller.
 
 ## Ingress Architecture and Responsibility Boundaries
 
@@ -55,7 +61,7 @@ The first trap with Ingress is assuming that the YAML resource is the network co
 │                            ▼                                    │
 │   ┌─────────────────────────────────────────────────────────┐  │
 │   │              Ingress Controller                          │  │
-│   │              (nginx, traefik, etc.)                     │  │
+│   │              (Contour, Traefik, HAProxy, etc.)           │  │
 │   │                                                          │  │
 │   │   Reads Ingress resources and configures routing        │  │
 │   └─────────────────────────┬────────────────────────────────┘  │
@@ -109,45 +115,76 @@ The next section is an operational guide to class definitions and routing engine
 
 ## Controllers, IngressClass, and the Post-Retirement Landscape
 
-The controller is an implementation choice, not a property of the Ingress API itself. In older tutorials, `nginx` often appears as the default controller because `ingress-nginx` became the community example that many clusters used for years. In 2026, the safer teaching stance is more precise: Ingress remains a stable API, the community `ingress-nginx` controller reached retirement, and production clusters should use a maintained controller or move new HTTP routing work to Gateway API when the platform supports it.
+The controller is an implementation choice, not a property of the Ingress API itself. In older tutorials, `nginx` often appeared as the default example because the community `kubernetes/ingress-nginx` controller was widely deployed for years. That controller was retired in March 2026: Kubernetes SIG Network and the Security Response Committee ended best-effort maintenance in March 2026, with no further releases, bug fixes, or security patches afterward, warning that remaining on `ingress-nginx` leaves clusters vulnerable to unpatched security issues.
+
+Meanwhile, the official Kubernetes Ingress documentation states: *"The Kubernetes project recommends using Gateway instead of Ingress. The Ingress API has been frozen."* The `networking.k8s.io/v1` API stays generally available with no plans for removal, but it will not gain new features. Where Ingress is still required—such as existing clusters or CKA exam tasks—use an actively maintained controller pinned to a released version, and evaluate Gateway API (Module 3.5) for new platform designs.
 
 | Controller | Description | Best For |
 |------------|-------------|----------|
-| **nginx** | Most common, feature-rich | General use |
-| **traefik** | Auto-discovery, modern | Dynamic environments |
-| **haproxy** | High performance | High-traffic sites |
-| **contour** | Envoy-based | Service mesh users |
-| **AWS ALB** | Native AWS integration | AWS environments |
+| **Contour** | Envoy-based CNCF project; supports Ingress v1 and Gateway API | Modern Ingress labs and Gateway API migration paths (used in this module) |
+| **Traefik** | Dynamic discovery; supports Ingress v1 and Gateway API | General HTTP routing and dynamic environments |
+| **HAProxy** | High performance, low overhead | High-traffic sites |
+| **F5 NGINX Ingress Controller** | Vendor-maintained controller (separate from retired community `ingress-nginx`) | Organizations standardizing on NGINX with active support |
+| **AWS Load Balancer Controller** | Native AWS ALB/NLB integration | AWS EKS environments |
 
-For exam practice and local labs, you will still see NGINX-shaped examples because they make the relationship between resource, class, controller, and backend easy to observe. Treat those examples as a learning target, not a blanket production recommendation. When a real organization is choosing a controller for Kubernetes 1.35+, the decision should include maintenance status, Gateway API support, cloud integration, security policy support, observability, and how controller-specific annotations will be migrated later.
+When an organization chooses a controller today, the decision should include active maintenance status, Kubernetes version compatibility, Gateway API support, cloud integration, security policy support, observability, and how controller-specific annotations will be migrated later.
 
-```bash
-# For kind
-# retired controller — lab/learning use only; see Sources for maintained alternatives
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates a default `IngressClass` named `contour`. Always pin a released version instead of applying manifests from a moving `main` branch.
 
-# For minikube
-minikube addons enable ingress
-
-# Verify installation
-kubectl get pods -n ingress-nginx
-kubectl get svc -n ingress-nginx
+```yaml
+# kind-config.yaml (from Project Contour's kind guide: maps host ports 80/443 to the worker node)
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+- role: worker
+  extraPortMappings:
+  - containerPort: 80
+    hostPort: 80
+    listenAddress: "0.0.0.0"
+  - containerPort: 443
+    hostPort: 443
+    listenAddress: "0.0.0.0"
 ```
 
-That installation block is useful for controlled learning environments because it gives you a concrete controller to inspect. The important operational detail is not the command itself; it is the fact that the controller runs as Pods, exposes a Service, and registers or uses an `IngressClass`. If a learner can find those objects, they can reason about whether the cluster has the control loop and data plane required for an Ingress to work.
+```bash
+# Optional: create a local kind cluster mapped on ports 80/443
+kind create cluster --image kindest/node:v1.37.0 --config kind-config.yaml
+
+# Add the official Project Contour Helm repository
+helm repo add contour https://projectcontour.github.io/helm-charts/
+helm repo update
+
+# Install Project Contour v1.33.8 (pinned Helm chart version 0.9.0)
+# Enable hostPorts 80/443 when running on a local kind cluster with extraPortMappings
+helm install contour contour/contour \
+  --version 0.9.0 \
+  --namespace projectcontour \
+  --create-namespace \
+  --set envoy.useHostPort.http=true \
+  --set envoy.useHostPort.https=true
+
+# Verify installation
+kubectl get pods -n projectcontour
+kubectl get svc -n projectcontour
+```
+
+(If you prefer static YAML without Helm, Project Contour publishes a pinned release manifest at `https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml`, which configures Envoy `hostPort` 80/443 directly, names the workloads Deployment `contour`, DaemonSet `envoy`, and Service `envoy`, and reconciles `ingressClassName: contour`, though it does not create a cluster `IngressClass` object automatically like the Helm chart does.)
+
+That installation block gives you a maintained controller to inspect. The important operational detail is not the tool choice itself; it is the fact that with the `contour` Helm release, the control-plane Deployment (`contour-contour`, label `app.kubernetes.io/component=contour`) watches Kubernetes API objects, programs the Envoy data-plane DaemonSet (`contour-envoy`, label `app.kubernetes.io/component=envoy`), exposes a Service (`contour-envoy`), and registers an `IngressClass` (`contour`). If you can find those objects, you can reason about whether the cluster has the control loop and data plane required for an Ingress to work.
 
 ```bash
-# Check pods
-kubectl get pods -n ingress-nginx
+# Check controller and data-plane pods
+kubectl get pods -n projectcontour
 
-# Check service
-kubectl get svc -n ingress-nginx
+# Check services
+kubectl get svc -n projectcontour
 
-# Check IngressClass
+# Check IngressClass (Kubernetes 1.36+ shows a (default) marker for the default class)
 kubectl get ingressclass
 ```
 
-`ingressClassName` is the handshake between an Ingress resource and the controller that should process it. In clusters with one default class, an omitted class may still work, but that habit becomes fragile when a platform has multiple controllers. A cluster might have one controller for public internet traffic, another for private internal traffic, and another for a cloud-native application load balancer; an unclassified Ingress can be ignored, claimed by the wrong default, or rejected by admission policy.
+Starting in Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker next to the default `IngressClass`, matching the UX of `kubectl get storageclass`. `ingressClassName` is the handshake between an Ingress resource and the controller that should process it. In clusters with one default class, an omitted class may still work, but that habit becomes fragile when a platform has multiple controllers. A cluster might have one controller for public internet traffic, another for private internal traffic, and another for a cloud-native application load balancer; an unclassified Ingress can be ignored, claimed by the wrong default, or rejected by admission policy.
 
 ## Designing Path and Host Routing
 
@@ -159,7 +196,7 @@ kind: Ingress
 metadata:
   name: simple-ingress
 spec:
-  ingressClassName: nginx            # Which controller to use
+  ingressClassName: contour          # Which controller to use
   rules:
   - http:
       paths:
@@ -182,7 +219,7 @@ kind: Ingress
 metadata:
   name: path-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -255,7 +292,7 @@ kind: Ingress
 metadata:
   name: virtual-host-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: api.example.com
     http:
@@ -298,7 +335,7 @@ kind: Ingress
 metadata:
   name: combined-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: app.example.com
     http:
@@ -336,11 +373,11 @@ Before running this in a lab, what output do you expect from `kubectl describe i
 TLS termination is the point where encrypted HTTPS traffic becomes decrypted HTTP traffic. With a typical Ingress setup, the client speaks HTTPS to the controller, the controller presents a certificate from a Kubernetes TLS Secret, and the controller forwards plain HTTP to the backend Service inside the cluster. Some environments also encrypt the backend hop, but that is not part of the basic Ingress contract and depends on controller features or service mesh policy.
 
 ```bash
-# Generate self-signed certificate (for testing)
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# Generate self-signed certificate with a DNS SAN (lab/testing only; pass --cacert tls.crt to curl)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout tls.key -out tls.crt \
-  -subj "/CN=example.com"
+  -subj "/CN=example.com" \
+  -addext "subjectAltName=DNS:example.com"
 
 # Create secret
 kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
@@ -354,11 +391,10 @@ kind: Ingress
 metadata:
   name: tls-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   tls:
   - hosts:
-    - example.com
-    - www.example.com
+    - example.com                # Matches the certificate CN above (add SANs for extra hosts like www.example.com)
     secretName: example-tls      # TLS secret name
   rules:
   - host: example.com
@@ -406,25 +442,27 @@ kind: Ingress
 metadata:
   name: annotated-ingress
   annotations:
-    # Rewrite URL path
-    nginx.ingress.kubernetes.io/rewrite-target: /
+    # Force HTTP-to-HTTPS redirect (requires a matching named host and tls block)
+    ingress.kubernetes.io/force-ssl-redirect: "true"
 
-    # SSL redirect
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # Envoy HTTP route response timeout (Go duration; default is 15s)
+    projectcontour.io/response-timeout: "30s"
 
-    # Timeouts
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    # Retry policy on upstream 5xx responses
+    projectcontour.io/retry-on: "5xx"
+    projectcontour.io/num-retries: "2"
 
-    # Rate limiting
-    nginx.ingress.kubernetes.io/limit-rps: "10"
-
-    # CORS
-    nginx.ingress.kubernetes.io/enable-cors: "true"
+    # Enforce TLS 1.3 minimum on the TLS listener
+    projectcontour.io/tls-minimum-protocol-version: "1.3"
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
+  tls:
+  - hosts:
+    - example.com
+    secretName: example-tls
   rules:
-  - http:
+  - host: example.com
+    http:
       paths:
       - path: /
         pathType: Prefix
@@ -435,29 +473,7 @@ spec:
               number: 80
 ```
 
-URL rewriting is the classic example of that portability tradeoff. A backend might serve `/dashboard`, while the public URL should be `/app/dashboard`; without a rewrite, the backend receives the public prefix and may return a valid application-level 404. The annotation below shows the controller-specific style many learners encounter, while Gateway API later gives you a more portable way to express similar behavior through filters.
-
-```yaml
-# Route /app/(.*)  to backend /($1)
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: rewrite-ingress
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /$1
-spec:
-  ingressClassName: nginx
-  rules:
-  - http:
-      paths:
-      - path: /app/(.*)
-        pathType: ImplementationSpecific
-        backend:
-          service:
-            name: web-service
-            port:
-              number: 80
-```
+URL rewriting is the classic example of that portability tradeoff. A backend might serve `/dashboard`, while the public URL should be `/app/dashboard`; without a rewrite, the backend receives the public prefix and may return a valid application-level 404. Because the frozen Ingress v1 API has no built-in URL rewrite field, controllers historically solved this in incompatible ways—legacy `ingress-nginx` manifests used annotations like `nginx.ingress.kubernetes.io/rewrite-target`, while Contour handles path rewrites through its `HTTPProxy` CRD rather than an Ingress annotation. **Gateway API** (Module 3.5) standardizes path rewriting in the API schema via the `HTTPRoute` `URLRewrite` filter (an **Extended**-support feature in Gateway API v1, available across conformant implementations that opt into Extended path rewriting rather than a Core requirement for every implementation).
 
 Stop and think: your Ingress serves both `api.example.com` and `web.example.com`, and you want HTTPS for both with different certificates. You need two TLS Secrets if the certificates are distinct, both Secrets must be in the same namespace as the Ingress that references them, and termination happens at the controller unless you deliberately configure a different backend encryption model.
 
@@ -479,16 +495,16 @@ Ingress Not Working?
     │       │
     │       └── Errors? → Fix configuration
     │
-    ├── Check backend service
-    │   kubectl get svc,endpoints
+    ├── Check backend service and endpoints
+    │   kubectl get svc,endpointslices
     │       │
-    │       └── No endpoints? → Service has no pods
+    │       └── No endpoints? → Service has no ready pods
     │
     ├── Check Ingress controller logs
-    │   kubectl logs -n ingress-nginx <controller-pod>
+    │   kubectl logs -n projectcontour -l app.kubernetes.io/component=contour
     │
     └── Test from inside cluster
-        kubectl run test --rm -i --image=curlimages/curl -- \
+        kubectl run test --rm -i --restart=Never --image=curlimages/curl -- \
           curl -s <service>
 ```
 
@@ -503,14 +519,17 @@ kubectl describe ingress my-ingress
 # Get ingress YAML
 kubectl get ingress my-ingress -o yaml
 
-# Check IngressClass
+# Check IngressClass (shows (default) marker in Kubernetes 1.36+)
 kubectl get ingressclass
 
-# Check Ingress controller pods
-kubectl get pods -n ingress-nginx
+# Check Contour controller and Envoy data-plane pods
+kubectl get pods -n projectcontour
 
-# View controller logs
-kubectl logs -n ingress-nginx -l app.kubernetes.io/name=ingress-nginx
+# View Contour controller logs
+kubectl logs -n projectcontour -l app.kubernetes.io/component=contour
+
+# View Envoy data-plane proxy logs
+kubectl logs -n projectcontour -l app.kubernetes.io/component=envoy -c envoy
 ```
 
 | Symptom | Cause | Solution |
@@ -531,7 +550,7 @@ kind: Ingress
 metadata:
   name: default-backend-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   defaultBackend:                    # Catch-all
     service:
       name: default-service
@@ -550,7 +569,7 @@ spec:
               number: 80
 ```
 
-Exercise scenario: you apply an Ingress with `ingressClassName: nginx`, `kubectl get ingress` shows an address, and `/api/users` returns a frontend page. The best first check is not the controller Pod restart count; it is whether the `/api` path uses `Prefix`, whether a more specific rule exists for that hostname, and whether the request includes the host header that matches the rule you think you are testing.
+Exercise scenario: you apply an Ingress with `ingressClassName: contour`, `kubectl get ingress` shows an address, and `/api/users` returns a frontend page. The best first check is not the controller Pod restart count; it is whether the `/api` path uses `Prefix`, whether a more specific rule exists for that hostname, and whether the request includes the host header that matches the rule you think you are testing.
 
 ### Worked Request Walkthrough
 
@@ -570,7 +589,7 @@ The response path follows the reverse direction, but the important ownership bou
 
 This boundary model helps you interpret status codes. A TLS alert usually points toward certificate selection, Secret shape, or client trust. A controller-generated 404 usually points toward unmatched host or path rules. A 503 usually points toward an unavailable backend after a route matched. A backend-generated 404 usually means the request arrived at the application but the application did not recognize the path it received.
 
-When rewriting or stripping prefixes, be especially careful to identify which component produced the 404. If the controller never matched the route, rewrite annotations cannot help because the request did not reach that rule. If the backend received `/app/dashboard` and expected `/dashboard`, a rewrite can help, but now your portability depends on the chosen controller and its exact annotation semantics.
+When rewriting or stripping prefixes, be especially careful to identify which component produced the 404. If the controller never matched the route, rewrite rules or annotations cannot help because the request did not reach that rule. If the backend received `/app/dashboard` and expected `/dashboard`, a rewrite mechanism (an annotation on controllers that support one, a CRD such as Contour's `HTTPProxy`, or Gateway API's Extended-support `HTTPRoute` `URLRewrite` filter) can help, though with Ingress your portability depends on the chosen controller.
 
 This is also why curl tests should include the host header when DNS is not configured. Testing `curl http://controller-ip/api` without `-H "Host: app.example.com"` does not exercise the same rule as a real browser request for `app.example.com`. In exam labs, local clusters often make this easy to forget because everything seems reachable through localhost, but HTTP routing decisions still depend on the host value.
 
@@ -580,7 +599,7 @@ Namespaces add one more boundary that is easy to overlook. An Ingress backend Se
 
 ### Production Readiness and Migration Notes
 
-Ingress is still worth learning deeply because many clusters will run Ingress manifests for years, even as new designs move toward Gateway API. A production operator needs to distinguish "the API is deprecated" from "a particular controller is retired" because those statements lead to different actions. The former would require replacing the resource model immediately, while the latter requires reviewing controller maintenance, migration timing, and annotation dependence.
+Ingress is still worth learning deeply because many clusters will run Ingress manifests for years, even as new designs move toward Gateway API. A production operator needs to distinguish three separate statuses: **"the API is frozen"** (the `networking.k8s.io/v1` Ingress API keeps GA stability guarantees with no plans for removal, but receives no new features), **"an API is deprecated"** (scheduled for eventual removal), and **"a particular controller is retired"** (the community `ingress-nginx` controller stopped receiving releases and security patches in March 2026). Each status leads to a different action: a retired controller requires urgent migration to Gateway API or a maintained controller, whereas existing Ingress resources on a maintained controller can be migrated methodically.
 
 The community `ingress-nginx` retirement raises that distinction directly. Existing clusters may still contain many Ingress resources that are valid Kubernetes API objects, but the data-plane controller behind them may no longer receive maintenance. That means a migration plan should inventory controller Deployments, IngressClasses, annotations, admission webhooks, custom snippets, TLS automation, and operational dashboards rather than merely counting Ingress objects.
 
@@ -616,7 +635,7 @@ When you read an Ingress manifest during the CKA, scan it in the same order a re
 
 The backend port is worth a deliberate pause. Kubernetes lets a Service expose one port while forwarding to a different target port on Pods, and the Ingress backend references the Service port. If a Deployment listens on container port `8080`, the Service exposes port `80`, and the Ingress points at port `8080`, the route may fail because the Service does not expose that port number.
 
-Read the manifest for hidden controller assumptions as well. An annotation key beginning with `nginx.ingress.kubernetes.io` tells you the manifest expects NGINX-compatible behavior, not generic Ingress behavior. A future controller might ignore that annotation or interpret a similar feature differently. In an exam setting, that clue helps you understand the intended behavior; in production, it becomes migration inventory.
+Read the manifest for hidden controller assumptions as well. An annotation key beginning with `projectcontour.io/` or legacy `nginx.ingress.kubernetes.io/` tells you the manifest expects controller-specific behavior, not generic Ingress behavior. Another controller might ignore that annotation or interpret a similar feature differently. In an exam setting, that clue helps you understand the intended behavior; in production, it becomes migration inventory.
 
 Hostnames should make you ask how the test request is formed. If the Ingress rule says `host: api.example.com`, then a curl to an IP address without a host header is not a faithful test. The controller sees the HTTP host value, not the comment you had in mind. This is why many local tests use `curl -H "Host: api.example.com"` while DNS is still absent.
 
@@ -666,7 +685,7 @@ Choose Ingress when the routing problem is HTTP or HTTPS, the cluster already ha
 |----------|-------------|--------|
 | Do you need TCP or UDP without HTTP host/path decisions? | `LoadBalancer` Service | Ingress is HTTP-oriented and adds unnecessary Layer 7 machinery |
 | Do you need many HTTP apps behind one external entry point? | Ingress or Gateway API | Both can route by host and path through shared infrastructure |
-| Are you building a new Kubernetes 1.35+ platform? | Gateway API | It is the successor model with better role separation and richer routing concepts |
+| Are you building a new Kubernetes platform? | Gateway API | The Kubernetes project recommends Gateway instead of the frozen Ingress API; it offers better role separation and richer routing concepts |
 | Are you maintaining existing Ingress manifests? | Ingress with migration planning | The API remains supported, but controller and annotation choices need review |
 | Do you rely heavily on controller-specific annotations? | Evaluate migration effort | Those annotations are the cost center when controllers change |
 
@@ -674,8 +693,9 @@ Use this sequence during design reviews. First, decide whether the traffic is HT
 
 ## Did You Know?
 
-- The Ingress API moved to `networking.k8s.io/v1` and has been the stable API shape since Kubernetes 1.19, which is why modern examples must include `pathType` and the structured `service.name` backend format.
-- The community `ingress-nginx` controller retirement was announced by Kubernetes project leadership for March 2026, but that retirement did not deprecate the Kubernetes Ingress API itself.
+- The Ingress API moved to `networking.k8s.io/v1` and has been stable since Kubernetes 1.19, which is why modern examples must include `pathType` and the structured `service.name` backend format. The Ingress API is now frozen: it keeps GA stability guarantees with no plans for removal, receives no further updates, and the Kubernetes project recommends Gateway API instead.
+- The community `ingress-nginx` controller was retired in March 2026 with no further releases or security patches, which makes migrating off `ingress-nginx` urgent even though the Ingress API itself is not removed.
+- Starting in Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker beside the default `IngressClass`, so you no longer need a custom JSONPath query just to spot the cluster default.
 - A single Ingress can contain multiple host rules and multiple path rules, but TLS Secrets referenced by that Ingress still have to live in the same namespace as the Ingress object.
 - Kubernetes path matching uses longest-path precedence, and when an `Exact` and `Prefix` match are tied for the longest path, the `Exact` match wins.
 
@@ -696,14 +716,14 @@ Use this sequence during design reviews. First, decide whether the traffic is HT
 <details>
 <summary>Question 1: Your team runs several HTTPS web services and proposes one `LoadBalancer` Service per workload. What design would you recommend, and what tradeoff should you mention?</summary>
 
-Use an Ingress or Gateway API route through a shared controller when the traffic is HTTP or HTTPS and the platform needs host-based or path-based routing. A separate `LoadBalancer` per workload can be valid for dedicated endpoints, but it increases external IPs, cloud load balancer cost, certificate duplication, and operational surface area. For a new Kubernetes 1.35+ platform, mention that Gateway API is the preferred direction, while Ingress remains common and supported for existing routing.
+Use a Gateway API route or an Ingress through a shared maintained controller when the traffic is HTTP or HTTPS and the platform needs host-based or path-based routing. A separate `LoadBalancer` per workload can be valid for dedicated endpoints, but it increases external IPs, cloud load balancer cost, certificate duplication, and operational surface area. For a new Kubernetes platform, mention that the Ingress API is frozen and the Kubernetes project recommends Gateway API, while Ingress remains supported for existing routing on maintained controllers.
 
 </details>
 
 <details>
 <summary>Question 2: You apply an Ingress and `kubectl get ingress` shows no address after several minutes. What should you inspect first?</summary>
 
-Start by checking whether an Ingress controller is installed and healthy, because the API server does not route traffic by itself. Then inspect `kubectl get ingressclass` and compare the class name with `spec.ingressClassName` on the Ingress. If the controller and class look correct, describe the Ingress and inspect controller logs to see whether the controller rejected the resource or lacks permission to update status.
+Start by checking whether an Ingress controller is installed and healthy, because the API server does not route traffic by itself. Then inspect `kubectl get ingressclass` (which displays a `(default)` marker in Kubernetes 1.36+) and compare the class name with `spec.ingressClassName` on the Ingress. If the controller and class look correct, describe the Ingress and inspect controller logs to see whether the controller rejected the resource or lacks permission to update status.
 
 </details>
 
@@ -724,7 +744,7 @@ Verify that `prod-tls` exists in the same namespace as the Ingress object. The I
 <details>
 <summary>Question 5: A backend serves `/dashboard`, but users visit `/app/dashboard` through Ingress and receive an application 404. How do you diagnose the difference between Ingress routing and application routing?</summary>
 
-First confirm whether the request reaches the intended backend by checking controller access logs, Service endpoints, and a direct in-cluster request to the Service. If the backend receives `/app/dashboard` but only serves `/dashboard`, the Ingress matched correctly and the remaining problem is URL shape. A controller-specific rewrite annotation can strip the `/app` prefix, but that should be documented because rewrite behavior is not portable across all controllers.
+First confirm whether the request reaches the intended backend by checking controller access logs, Service endpoints, and a direct in-cluster request to the Service. If the backend receives `/app/dashboard` but only serves `/dashboard`, the Ingress matched correctly and the remaining problem is URL shape. Because the frozen Ingress v1 API has no built-in rewrite field, some controllers expose a controller-specific rewrite annotation, while Contour requires its `HTTPProxy` CRD rather than an Ingress annotation; Gateway API standardizes rewrites via the `HTTPRoute` `URLRewrite` filter (an Extended-support feature supported by conformant implementations that enable Extended path rewriting).
 
 </details>
 
@@ -738,37 +758,125 @@ An explicit class prevents a route from being claimed by whichever controller is
 <details>
 <summary>Question 7: An Ingress returns 503 for a path that appears to match correctly. What backend checks should you perform before editing the route?</summary>
 
-A 503 usually means the controller matched the route but could not reach healthy backend endpoints. Check the Service name and port referenced by the Ingress, then run `kubectl get svc,endpoints` or inspect EndpointSlices for the Service. If there are no endpoints, fix the Service selector, Pod labels, Pod readiness, or Deployment health before changing path rules.
+A 503 usually means the controller matched the route but could not reach healthy backend endpoints. Check the Service name and port referenced by the Ingress, then run `kubectl get svc,endpointslices` (preferring `EndpointSlice` over the deprecated `Endpoints` API). If there are no ready endpoints, fix the Service selector, Pod labels, Pod readiness, or Deployment health before changing path rules.
+
+</details>
+
+<details>
+<summary>Question 8: A colleague says "Ingress was removed after `ingress-nginx` retired in March 2026." What is accurate and what is inaccurate about that statement?</summary>
+
+The community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retired in March 2026 with no further releases, bug fixes, or security patches, so clusters still running it are exposed to unpatched vulnerabilities and must migrate. However, the `networking.k8s.io/v1` Ingress API itself was **not** removed—it is **frozen**, meaning it remains GA with stability guarantees and no plans for removal, but receives no new development. The Kubernetes project recommends Gateway API for new deployments, or an actively maintained Ingress controller (such as Project Contour or Traefik) where Ingress is still needed.
 
 </details>
 
 ## Hands-On Exercise
 
-Exercise scenario: build a small HTTP routing setup with two Services, one path-based Ingress, one host-based Ingress, and one TLS Ingress. The lab assumes a learning cluster with an Ingress controller and an `nginx` IngressClass available; if your cluster uses a different maintained controller, keep the same API structure but substitute the class name and controller-specific annotations according to that controller's documentation.
+Exercise scenario: build a small HTTP routing setup with two Services, one path-based Ingress, one host-based Ingress, and one TLS Ingress. The lab assumes Project Contour `v1.33.8` (Helm chart `0.9.0`) is installed as shown above, providing the `contour` `IngressClass`; if your cluster uses a different maintained controller (such as Traefik or HAProxy), keep the same `networking.k8s.io/v1` Ingress structure and substitute the class name and controller-specific annotations according to that controller's documentation.
 
 ### Task 1: Create Backend Services
 
-Create two simple Deployments and expose them as ClusterIP Services. The images are intentionally boring because the goal is routing behavior, not application logic. After creation, verify both Deployments and Services before writing any Ingress rule, because a correct route cannot save a missing backend.
+Create two ConfigMap-backed `nginx` Deployments (`api` and `web`) and expose them as ClusterIP Services. Each ConfigMap serves a distinct plain-text response (`api-backend` vs `web-backend`) on HTTP 200 for any path so later `curl` checks prove *which* backend Service handled each route rather than returning identical default pages or NGINX 404s on `/api`. After creation, verify both Deployments and Services before writing any Ingress rule, because a correct route cannot save a missing backend.
 
 ```bash
-# API service
-kubectl create deployment api --image=nginx
-kubectl expose deployment api --port=80
+cat << 'EOF' | kubectl apply -f -
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-conf
+data:
+  default.conf: |
+    server {
+      listen 80;
+      location / {
+        default_type text/plain;
+        return 200 "api-backend\n";
+      }
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-conf
+data:
+  default.conf: |
+    server {
+      listen 80;
+      location / {
+        default_type text/plain;
+        return 200 "web-backend\n";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: nginx
+        image: nginx
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: conf
+          mountPath: /etc/nginx/conf.d
+      volumes:
+      - name: conf
+        configMap:
+          name: api-conf
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: conf
+          mountPath: /etc/nginx/conf.d
+      volumes:
+      - name: conf
+        configMap:
+          name: web-conf
+EOF
 
-# Web service
-kubectl create deployment web --image=nginx
+kubectl expose deployment api --port=80
 kubectl expose deployment web --port=80
 ```
 
 ```bash
-kubectl get deployment api web
+kubectl rollout status deployment/api deployment/web
 kubectl get svc api web
+kubectl get endpointslices -l 'kubernetes.io/service-name in (api,web)' \
+  -o 'custom-columns=SLICE:.metadata.name,SERVICE:.metadata.labels.kubernetes\.io/service-name,READY:.endpoints[*].conditions.ready,ADDRESSES:.endpoints[*].addresses'
 ```
 
 <details>
 <summary>Solution notes for Task 1</summary>
 
-Both Deployments should show available replicas after the image starts, and both Services should show `TYPE` as `ClusterIP` with port `80`. If the Deployments are not available yet, wait for the Pods before debugging Ingress. If the Services are missing or have unexpected names, later Ingress backend references will produce confusing 503-style failures.
+Both Deployments should roll out cleanly with available replicas, both Services should show `TYPE` as `ClusterIP` on port `80`, and the `EndpointSlice` custom-columns output should show `READY` as `true` with at least one address for both `api` and `web` before you continue. (The default `kubectl get endpointslices` table prints addresses without showing `conditions.ready`, so printing `.endpoints[*].conditions.ready` confirms the endpoints are actually ready to receive traffic.) If the Services are missing or have no `ready: true` endpoints, later Ingress requests will produce 503 failures.
 
 </details>
 
@@ -783,7 +891,7 @@ kind: Ingress
 metadata:
   name: multi-path-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -810,19 +918,32 @@ kubectl describe ingress multi-path-ingress
 ```
 
 ```bash
-# Get ingress address (fallback to localhost if no LB IP is assigned in local clusters)
-INGRESS_IP=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-[ -z "$INGRESS_IP" ] && INGRESS_IP="localhost"
+# Choose ONE access method and reuse INGRESS_HOST, HTTP_PORT, and HTTPS_PORT through Task 4:
+#
+# Option A: kind with kind-config.yaml hostPorts 80/443, or a cluster with a LoadBalancer address
+INGRESS_HOST=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+[ -z "$INGRESS_HOST" ] && INGRESS_HOST=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+[ -z "$INGRESS_HOST" ] && INGRESS_HOST="127.0.0.1"
+HTTP_PORT=80
+HTTPS_PORT=443
 
-# Test paths directly from the host node (since INGRESS_IP might be localhost)
-curl -s http://$INGRESS_IP/api
-curl -s http://$INGRESS_IP/
+# Option B: no hostPorts and no external LoadBalancer — run in a second terminal to forward BOTH HTTP and HTTPS:
+#   kubectl -n projectcontour port-forward service/contour-envoy 8888:80 8443:443
+# Then set in this terminal:
+#   INGRESS_HOST="127.0.0.1"; HTTP_PORT=8888; HTTPS_PORT=8443
+
+# Verify each path hits its intended backend
+curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/api"   # Expected: api-backend
+curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/"      # Expected: web-backend
+
+# Remove the hostless Ingress before Task 3 so its wildcard host rule does not shadow host-based tests
+kubectl delete ingress multi-path-ingress
 ```
 
 <details>
 <summary>Solution notes for Task 2</summary>
 
-The important success signal is that the Ingress has rules pointing at the `api` and `web` Services on port `80`. In local clusters, the `ADDRESS` value can vary, so do not overfit to a cloud-style external IP. If `/api` fails but `/` works, inspect the path type and the backend Service endpoints before editing unrelated TLS or annotation settings.
+The success proof is that `/api` returns `api-backend` while `/` returns `web-backend`, confirming that longest-path `Prefix` matching routes `/api` to `api` instead of falling through to `web`. In local clusters, the `ADDRESS` field can hold an IP, a cloud load balancer hostname, or remain empty until port-forwarding is used. Deleting `multi-path-ingress` at the end of Task 2 removes Contour's wildcard (`*`) virtual host so Task 3 tests explicit `Host`-header matching cleanly.
 
 </details>
 
@@ -837,7 +958,7 @@ kind: Ingress
 metadata:
   name: host-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: api.example.com
     http:
@@ -864,26 +985,33 @@ EOF
 
 ```bash
 kubectl describe ingress host-ingress
+
+# Verify Host-header routing distinguishes both backends and rejects an unmatched host (reuses INGRESS_HOST/HTTP_PORT from Task 2)
+curl -fsS -H "Host: api.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/"                                    # Expected: api-backend
+curl -fsS -H "Host: web.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/"                                    # Expected: web-backend
+curl -s -o /dev/null -w '%{http_code}\n' -H "Host: unknown.example.com" "http://${INGRESS_HOST:-127.0.0.1}:${HTTP_PORT:-80}/" # Expected: 404
 ```
 
 <details>
 <summary>Solution notes for Task 3</summary>
 
-The describe output should show two host rules, each with a `/` prefix and a different backend Service. To test this shape, you need to send the correct `Host` header or configure local DNS. A request without the expected host header can hit a default backend even when the Ingress is perfectly valid.
+The describe output should show two host rules, each with a `/` prefix and a different backend Service. The two named-host requests should return `api-backend` and `web-backend` respectively, while `unknown.example.com` returns `404`—proving no wildcard catch-all is masking a mistyped host rule.
 
 </details>
 
 ### Task 4: Add TLS Termination
 
-Create a self-signed certificate for practice and store it as a Kubernetes TLS Secret. Self-signed certificates are not production material, but they are good for learning because they let you practice the object shape without relying on an external certificate issuer.
+Create a self-signed certificate with a DNS Subject Alternative Name (SAN) for practice and store it as a Kubernetes TLS Secret. Self-signed certificates are not production material, but including a SAN lets `curl --cacert tls.crt` verify the exact certificate generated in this lab without bypassing TLS verification with `-k`.
 
 ```bash
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# Self-signed certificate with DNS SAN for secure.example.com (lab/testing only)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout tls.key -out tls.crt \
-  -subj "/CN=example.com"
+  -subj "/CN=secure.example.com" \
+  -addext "subjectAltName=DNS:secure.example.com"
 
-kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
+# Create or update the TLS Secret idempotently so re-runs never leave a stale certificate behind
+kubectl create secret tls example-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml | kubectl apply -f -
 ```
 
 ```bash
@@ -897,7 +1025,7 @@ kind: Ingress
 metadata:
   name: tls-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   tls:
   - hosts:
     - secure.example.com
@@ -918,23 +1046,32 @@ EOF
 
 ```bash
 kubectl describe ingress tls-ingress
+
+# Verify Envoy serves the exact tls.crt generated above (verified via --cacert, no -k bypass)
+# and forwards decrypted HTTPS traffic to web-backend. --connect-to works with IPs, LB hostnames,
+# and port-forward (HTTPS_PORT=8443) while preserving SNI and Host: secure.example.com.
+curl -fsS --cacert tls.crt \
+  --connect-to "secure.example.com:443:${INGRESS_HOST:-127.0.0.1}:${HTTPS_PORT:-443}" \
+  https://secure.example.com/
+# Expected: web-backend (exit 0 proves tls.crt verified for DNS:secure.example.com and HTTP 200 reached web)
 ```
 
 <details>
 <summary>Solution notes for Task 4</summary>
 
-The TLS section should reference `example-tls`, and the Secret must be in the same namespace as `tls-ingress`. If your controller serves a fallback certificate, check the Secret type, namespace, certificate common name or subject alternative names, and controller events. In a production cluster, certificate automation usually owns this Secret rather than a human running `openssl` by hand.
+The TLS section should reference `example-tls` in the same namespace as `tls-ingress`. Because `curl -fsS --cacert tls.crt` trusts only the `tls.crt` file you just created (without `-k`), exit 0 with the exact response body `web-backend` proves both that Envoy presented the fresh `example-tls` certificate with SAN `DNS:secure.example.com` and that decrypted traffic reached the `web` Service. If verification fails, check the Secret type, namespace, SAN, and Contour logs. In production, certificate automation (such as cert-manager) owns this Secret rather than manual `openssl` commands.
 
 </details>
 
 ### Task 5: Clean Up and Verify Success
 
-Clean up the lab resources after you have inspected them. Deleting the Ingress resources first removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
+Clean up the remaining lab resources after you have inspected them (`multi-path-ingress` was already deleted at the end of Task 2). Deleting the Ingress resources first removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
 
 ```bash
-kubectl delete ingress multi-path-ingress host-ingress tls-ingress
+kubectl delete ingress host-ingress tls-ingress
 kubectl delete deployment api web
 kubectl delete svc api web
+kubectl delete configmap api-conf web-conf
 kubectl delete secret example-tls
 rm tls.key tls.crt
 ```
@@ -980,7 +1117,7 @@ Failure layer: control plane resource specification versus data plane packet for
 - [ ] Design path-based and host-based Ingress routing for two backend Services.
 - [ ] Configure TLS termination with a Kubernetes TLS Secret in the correct namespace.
 - [ ] Evaluate whether the cluster has an appropriate IngressClass and controller for the route.
-- [ ] Diagnose routing failures with `kubectl describe ingress`, Services, Endpoints, and controller logs.
+- [ ] Diagnose routing failures with `kubectl describe ingress`, Services, EndpointSlices, and controller logs.
 - [ ] Explain when Gateway API would be a better next design than adding more annotations to Ingress.
 
 ### Timed Practice Drills
@@ -1001,7 +1138,7 @@ kind: Ingress
 metadata:
   name: drill-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -1040,7 +1177,7 @@ kind: Ingress
 metadata:
   name: multi-path
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -1085,7 +1222,7 @@ kind: Ingress
 metadata:
   name: host-based
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: app1.example.com
     http:
@@ -1126,10 +1263,11 @@ kubectl delete svc app1 app2
 kubectl create deployment secure-app --image=nginx
 kubectl expose deployment secure-app --port=80
 
-# Generate certificate
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# Generate self-signed certificate with DNS SAN (lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=secure.local"
+  -keyout tls.key -out tls.crt \
+  -subj "/CN=secure.local" \
+  -addext "subjectAltName=DNS:secure.local"
 
 # Create secret
 kubectl create secret tls tls-secret --cert=tls.crt --key=tls.key
@@ -1141,7 +1279,7 @@ kind: Ingress
 metadata:
   name: tls-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   tls:
   - hosts:
     - secure.local
@@ -1173,14 +1311,14 @@ rm tls.key tls.crt
 #### Drill 5: Check IngressClass
 
 ```bash
-# List IngressClasses
+# List IngressClasses (Kubernetes 1.36+ shows a (default) marker for the default class)
 kubectl get ingressclass
 
 # Describe
-kubectl describe ingressclass nginx
+kubectl describe ingressclass contour
 
-# Check which is default
-kubectl get ingressclass -o jsonpath="{range .items[*]}{.metadata.name}{\"\\t\"}{.metadata.annotations['ingressclass\\.kubernetes\\.io/is-default-class']}{\"\\n\"}{end}"
+# Inspect the default-class annotation explicitly (single-quoted so escaped dots survive bash)
+kubectl get ingressclass -o 'custom-columns=NAME:.metadata.name,DEFAULT:.metadata.annotations.ingressclass\.kubernetes\.io/is-default-class'
 ```
 
 #### Drill 6: Ingress with Annotations
@@ -1190,17 +1328,18 @@ kubectl get ingressclass -o jsonpath="{range .items[*]}{.metadata.name}{\"\\t\"}
 kubectl create deployment annotated-app --image=nginx
 kubectl expose deployment annotated-app --port=80
 
-# Create Ingress with annotations
+# Create Ingress with Contour-specific annotations
 cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: annotated-ingress
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    projectcontour.io/response-timeout: "30s"
+    projectcontour.io/retry-on: "5xx"
+    projectcontour.io/num-retries: "2"
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -1232,7 +1371,7 @@ kind: Ingress
 metadata:
   name: broken-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -1249,8 +1388,8 @@ EOF
 kubectl describe ingress broken-ingress
 # Look for warnings about backend
 
-# Check ingress controller logs (if installed)
-kubectl logs -n ingress-nginx -l app.kubernetes.io/name=ingress-nginx --tail=10
+# Check Contour controller logs (if installed via the Helm chart above)
+kubectl logs -n projectcontour -l app.kubernetes.io/component=contour --tail=10
 
 # Fix: create the missing service
 kubectl create deployment fix-app --image=nginx
@@ -1292,7 +1431,7 @@ kind: Ingress
 metadata:
   name: challenge-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: myapp.local
     http:
@@ -1313,11 +1452,12 @@ spec:
               number: 80
 EOF
 
-# 4. Add TLS
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
+# 4. Add TLS (self-signed certificate with DNS SAN, lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=myapp.local"
-kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key
+  -keyout tls.key -out tls.crt \
+  -subj "/CN=myapp.local" \
+  -addext "subjectAltName=DNS:myapp.local"
+kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml | kubectl apply -f -
 
 # Update Ingress with TLS
 cat << 'EOF' | kubectl apply -f -
@@ -1326,7 +1466,7 @@ kind: Ingress
 metadata:
   name: challenge-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   tls:
   - hosts:
     - myapp.local
@@ -1367,17 +1507,26 @@ rm tls.key tls.crt
 ## Sources
 
 - [Ingress | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/)
+- [Ingress Controllers | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/)
 - [IngressClass | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/#ingress-class)
 - [Ingress path types | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/#path-types)
 - [Ingress TLS | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/#tls)
+- [Ingress v1 API Reference | Kubernetes](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/ingress-v1/)
 - [Services, Load Balancing, and Networking | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/)
 - [Service | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/service/)
+- [EndpointSlices | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
 - [Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/)
-- [Migrating from Ingress | Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/guides/migrating-from-ingress/)
+- [Migrating from Ingress | Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/guides/getting-started/migrating-from-ingress/)
+- [HTTP Redirects and Rewrites | Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/)
 - [Ingress NGINX Retirement: What You Need to Know | Kubernetes Blog](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
 - [Ingress NGINX Statement | Kubernetes Blog](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/)
 - [ingress2gateway | Kubernetes SIGs](https://github.com/kubernetes-sigs/ingress2gateway)
-- [ingress-nginx kind deployment manifest](https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml) — retired controller; lab/learning use only; see maintained alternatives above
+- [Project Contour Compatibility Matrix](https://projectcontour.io/resources/compatibility-matrix/)
+- [Getting Started with Contour](https://projectcontour.io/getting-started/)
+- [Contour 1.33 Ingress v1 Support](https://projectcontour.io/docs/1.33/config/ingress/)
+- [Contour 1.33 Annotations Reference](https://projectcontour.io/docs/1.33/config/annotations/)
+- [Creating a Contour-compatible kind cluster](https://projectcontour.io/docs/1.33/guides/kind/)
+- [Kubernetes v1.36 Changelog (`kubectl get ingressclass` default marker)](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md)
 
 ## Next Module
 
