@@ -698,7 +698,7 @@ The key distinction is ownership. Helm manages a release revision from a chart, 
 
 ### Question 9: Choosing Between Deployment, StatefulSet, and DaemonSet
 
-You must deploy a three-node quorum database where each replica needs its own persistent `ReadWriteOnce` volume that stays attached to the same replica across node failures, plus predictable DNS names (`db-0`, `db-1`, `db-2`) for peer discovery. Which combination of resources meets those guarantees?
+You must deploy a three-node quorum database where each replica needs its own persistent `ReadWriteOnce` volume (backed by network-attached storage so the PVC can reattach after rescheduling onto another node), plus predictable DNS names (`db-0`, `db-1`, `db-2`) for peer discovery. Which combination of resources meets those guarantees?
 
 A) A Deployment with `replicas: 3`, one shared `ReadWriteOnce` PersistentVolumeClaim, and a `ClusterIP` Service.
 B) A StatefulSet with `replicas: 3`, `volumeClaimTemplates`, and a governing Headless Service (`clusterIP: None`).
@@ -710,7 +710,9 @@ D) A standalone ReplicaSet with `replicas: 3` and three manual PersistentVolumeC
 
 Use a StatefulSet paired with a governing Headless Service and `volumeClaimTemplates` so every ordinal receives its own persistent claim and stable DNS record.
 
-**B is correct** because a StatefulSet assigns sticky ordinals (`db-0`, `db-1`, `db-2`), creates one PVC per ordinal via `volumeClaimTemplates`, and publishes per-Pod DNS records through its governing Headless Service (`spec.serviceName`). A is wrong because a Deployment gives Pods random suffixes and shares one `ReadWriteOnce` PVC across all replicas, causing mount conflicts across nodes. C is wrong because a DaemonSet ties Pod count to matching nodes rather than fixed quorum identity or per-ordinal PVCs. D is wrong because a ReplicaSet manages interchangeable Pods without stable ordinals or per-Pod `volumeClaimTemplates`.
+**B is correct** because a StatefulSet assigns sticky ordinals (`db-0`, `db-1`, `db-2`), preserves the ordinal-to-PVC association created by `volumeClaimTemplates` (allowing cross-node reattachment when backed by network-attached storage without node-pinning affinity), and publishes per-Pod DNS records through its governing Headless Service (`spec.serviceName`; add `publishNotReadyAddresses: true` if peers need DNS before passing readiness probes). A is wrong because a Deployment gives Pods random suffixes and shares one `ReadWriteOnce` PVC across all replicas, causing mount conflicts across nodes. C is wrong because a DaemonSet ties Pod count to matching nodes rather than fixed quorum identity or per-ordinal PVCs. D is wrong because a ReplicaSet manages interchangeable Pods without stable ordinals or per-Pod `volumeClaimTemplates`.
+
+Note: the manifest below illustrates the Kubernetes StatefulSet + Headless Service pattern with `POSTGRES_PASSWORD` supplied from an existing `db-credentials` Secret so PostgreSQL initializes on fresh storage; database-level replication and quorum protocol configuration belong to the application or a database Operator.
 
 ```yaml
 apiVersion: v1
@@ -719,6 +721,7 @@ metadata:
   name: db-headless
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     app: db
   ports:
@@ -742,6 +745,12 @@ spec:
       containers:
         - name: db
           image: postgres:16
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
@@ -791,7 +800,7 @@ spec:
 
 ### Question 11: Imperative `kubectl` Workflows for StatefulSet and CronJob
 
-During a timed CKAD task, you need to (1) trigger an immediate one-off Job from an existing CronJob named `nightly-sync` and (2) create a Headless Service named `cache-headless` for an existing StatefulSet named `cache` (Pod label `app=cache`, port `6379`). Which command pair is valid?
+During a timed CKAD task, you need to (1) trigger an immediate one-off Job from an existing CronJob named `nightly-sync` and (2) create the governing Headless Service named `cache-headless` for an existing StatefulSet named `cache` (`spec.serviceName: cache-headless`, Pod label `app=cache`, port `6379`). Which command pair is valid?
 
 A) `kubectl create job sync-now --from=cronjob/nightly-sync` and `kubectl expose statefulset cache --name=cache-headless --cluster-ip=None --port=6379`
 B) `kubectl create job sync-now --from=cronjob/nightly-sync` and `kubectl create service clusterip cache-headless --clusterip=None --tcp=6379:6379 --dry-run=client -o yaml` (then setting `spec.selector.app: cache` and applying)
@@ -801,9 +810,9 @@ D) `kubectl create cronjob sync-now --from=cronjob/nightly-sync` and `kubectl ex
 <details>
 <summary>Answer</summary>
 
-Use `kubectl create job --from=cronjob/<name>` for the manual Job run, and generate the Headless Service with `kubectl create service clusterip ... --clusterip=None --dry-run=client -o yaml` while matching the StatefulSet Pod selector.
+Use `kubectl create job --from=cronjob/<name>` for the manual Job run, and generate the Headless Service with `kubectl create service clusterip ... --clusterip=None --dry-run=client -o yaml` while matching the StatefulSet's `spec.serviceName` and Pod selector.
 
-**B is correct** because `kubectl create job` supports `--from=cronjob/<name>` and `kubectl create service clusterip --clusterip=None` generates a Headless Service whose selector you align to `app: cache` before applying. A is wrong because `kubectl expose` does not support StatefulSets (only `pod`, `service`, `replicationcontroller`, `deployment`, and `replicaset`). C is wrong because neither `kubectl run --from` nor `kubectl create statefulset` exists. D is wrong because `kubectl create cronjob` has no `--from` flag and `kubectl expose` rejects `sts`.
+**B is correct** because `kubectl create job` supports `--from=cronjob/<name>`, and `kubectl create service clusterip --clusterip=None` generates a Headless Service named `cache-headless` (matching `spec.serviceName`) whose selector you align to `app: cache` before applying (per-Pod DNS records populate once Pods are Ready unless `publishNotReadyAddresses: true` is also set). A is wrong because `kubectl expose` does not support StatefulSets (only `pod`, `service`, `replicationcontroller`, `deployment`, and `replicaset`). C is wrong because neither `kubectl run --from` nor `kubectl create statefulset` exists. D is wrong because `kubectl create cronjob` has no `--from` flag and `kubectl expose` rejects `sts`.
 
 ```bash
 kubectl create job sync-now --from=cronjob/nightly-sync

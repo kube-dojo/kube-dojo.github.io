@@ -54,7 +54,7 @@ The CKAD is a **hands-on, performance-based exam** that validates your ability t
 - 2.2 Helm - Package management
 - 2.3 Kustomize - Configuration customization
 - 2.4 Deployment Strategies - Blue-green, canary
-- 2.5 Choose and Use the Right Workload Resource - Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob
+- [2.5 Choose and Use the Right Workload Resource](part2-deployment/module-2.5-workload-resources/) - Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob
 - Part 2 Cumulative Quiz
 
 ### Part 3: Application Observability and Maintenance (5 modules)
