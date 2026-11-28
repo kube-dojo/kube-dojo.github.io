@@ -409,15 +409,24 @@ You can also check the one-line encryption summary from agent status:
 kubectl -n kube-system exec -ti ds/cilium -- cilium-dbg status | grep -i Encryption
 ```
 
-**Expected WireGuard output (illustrative):**
+**Expected WireGuard output from `cilium-dbg encrypt status` (illustrative):**
+
+```text
+Encryption: Wireguard
+Interface: cilium_wg0
+  Public key: <node-pubkey>
+  Number of peers: 2
+```
+
+**Expected WireGuard one-line summary from `cilium-dbg status | grep -i Encryption` (illustrative):**
 
 ```text
 Encryption: Wireguard [cilium_wg0 (Pubkey: <node-pubkey>, Port: 51871, Peers: 2)]
 ```
 
 Check three things immediately:
-1. Interface `cilium_wg0` is present on port `51871`.
-2. **`Peers` equals `(number of cluster nodes) - 1`.** On a 3-node cluster, every node should see `Peers: 2`. If `Peers` is `0` on a multi-node cluster, inspect `CiliumNode` annotations (`kubectl get ciliumnodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.network\.cilium\.io/wg-pub-key}{"\n"}{end}'`) and `cilium-dbg debuginfo --output json | jq .encryption` to confirm `peers[*].public-key`, `peers[*].allowed-ips`, and `last-handshake-time`.
+1. Interface `cilium_wg0` is present (`cilium-dbg status | grep -i Encryption` and `cilium-dbg debuginfo` also confirm UDP listen port `51871`).
+2. **Peer count equals `(number of cluster nodes) - 1`** (`Number of peers: 2` in `cilium-dbg encrypt status`, or `Peers: 2` in `cilium-dbg status`). On a 3-node cluster, every node should see 2 peers. If the peer count is `0` on a multi-node cluster, inspect `CiliumNode` annotations (`kubectl get ciliumnodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.network\.cilium\.io/wg-pub-key}{"\n"}{end}'`) and `cilium-dbg debuginfo --output json | jq .encryption` to confirm `peers[*].public-key`, `peers[*].allowed-ips`, and `last-handshake-time`.
 3. For wire-level proof on cross-node traffic, capture on `cilium_wg0` (`tcpdump -n -i cilium_wg0`) to see Pod packets entering the tunnel, and on the physical node interface (`tcpdump -n -i eth0 udp port 51871`) to see encrypted WireGuard frames on the wire.
 
 **Expected IPsec output (illustrative):**
@@ -520,7 +529,7 @@ On the CKS exam, Pod-to-Pod encryption tasks are usually bounded and verifiable 
    kubectl -n kube-system rollout status ds/cilium
    ```
    *(If the cluster installed Cilium from static manifests without Helm, patch `enable-wireguard: "true"` in `cm/cilium-config` and run `kubectl -n kube-system rollout restart ds/cilium`.)*
-3. **Verify:** Re-run `kubectl -n kube-system exec -ti ds/cilium -- cilium-dbg encrypt status` and confirm `Encryption: Wireguard [cilium_wg0 (..., Port: 51871, Peers: <N-1>)]` with every remote node counted in `Peers`.
+3. **Verify:** Re-run `kubectl -n kube-system exec -ti ds/cilium -- cilium-dbg encrypt status` (confirming `Encryption: Wireguard`, `Interface: cilium_wg0`, and `Number of peers: <N-1>`) or `cilium-dbg status | grep Encryption` (confirming `Encryption: Wireguard [cilium_wg0 (..., Port: 51871, Peers: <N-1>)]`).
 
 ---
 
@@ -575,8 +584,8 @@ Auto mTLS encrypts traffic only when both peers have Istio proxies. Under `PERMI
 </details>
 
 <details>
-<summary>5. **After enabling Cilium WireGuard on a 4-node cluster, you run `kubectl -n kube-system exec -ti ds/cilium -- cilium-dbg encrypt status` on `worker-1` and see `Encryption: Wireguard [cilium_wg0 (Pubkey: ..., Port: 51871, Peers: 0)]`. What are the two most likely causes to investigate first?**</summary>
-On a 4-node cluster, each node should report `Peers: 3` (`N - 1`). Seeing `Peers: 0` means `worker-1` has no active WireGuard peers registered or reachable. Investigate: (1) whether the other nodes have published their WireGuard public keys in their `CiliumNode` annotations (`network.cilium.io/wg-pub-key`)—confirming every `cilium-agent` Pod actually restarted with WireGuard enabled—and (2) whether host firewalls or cloud security groups are blocking **UDP port `51871`** between cluster nodes, preventing handshakes (inspect `cilium-dbg debuginfo --output json | jq .encryption` for `peers[*].public-key`, `allowed-ips`, and `last-handshake-time`).
+<summary>5. **After enabling Cilium WireGuard on a 4-node cluster, you run `kubectl -n kube-system exec -ti ds/cilium -- cilium-dbg encrypt status` on `worker-1` and see `Encryption: Wireguard`, `Interface: cilium_wg0`, and `Number of peers: 0`. What are the two most likely causes to investigate first?**</summary>
+On a 4-node cluster, each node should report `Number of peers: 3` (`N - 1`). Seeing `Number of peers: 0` means `worker-1` has no active WireGuard peers registered or reachable. Investigate: (1) whether the other nodes have published their WireGuard public keys in their `CiliumNode` annotations (`network.cilium.io/wg-pub-key`)—confirming every `cilium-agent` Pod actually restarted with WireGuard enabled—and (2) whether host firewalls or cloud security groups are blocking **UDP port `51871`** between cluster nodes, preventing handshakes (inspect `cilium-dbg debuginfo --output json | jq .encryption` for `peers[*].public-key`, `allowed-ips`, and `last-handshake-time`).
 </details>
 
 <details>
@@ -637,7 +646,7 @@ kubectl get nodes
 
 - [ ] Install Cilium 1.20.5 via Helm with `encryption.enabled=true` and `encryption.type=wireguard`.
 - [ ] Wait for all `cilium` Pods and cluster nodes to become `Ready`.
-- [ ] Run `cilium-dbg encrypt status` and confirm `Peers: 2` on this 3-node cluster.
+- [ ] Run `cilium-dbg encrypt status` and `cilium-dbg status | grep Encryption` to confirm `Number of peers: 2` (`Peers: 2`) on this 3-node cluster.
 
 ```bash
 helm repo add cilium https://helm.cilium.io/
@@ -658,6 +667,7 @@ kubectl wait --for=condition=Ready nodes --all --timeout=120s
 
 # Verify WireGuard encryption status
 kubectl -n kube-system exec -ti ds/cilium -- cilium-dbg encrypt status
+kubectl -n kube-system exec -ti ds/cilium -- cilium-dbg status | grep -i Encryption
 kubectl get ciliumnodes -o custom-columns=NAME:.metadata.name,WG_PUBKEY:.metadata.annotations.network\\.cilium\\.io/wg-pub-key
 ```
 
@@ -667,10 +677,19 @@ kubectl get ciliumnodes -o custom-columns=NAME:.metadata.name,WG_PUBKEY:.metadat
 Expected `cilium-dbg encrypt status` output (illustrative):
 
 ```text
+Encryption: Wireguard
+Interface: cilium_wg0
+  Public key: <base64-pubkey>
+  Number of peers: 2
+```
+
+Expected `cilium-dbg status | grep -i Encryption` output (illustrative):
+
+```text
 Encryption: Wireguard [cilium_wg0 (Pubkey: <base64-pubkey>, Port: 51871, Peers: 2)]
 ```
 
-Each of the 3 nodes should list a non-empty `WG_PUBKEY` annotation and `Peers: 2` (`total nodes - 1`). Note: WireGuard requires the host Linux kernel (or Docker Desktop Linux VM kernel) to include `CONFIG_WIREGUARD`; if `cilium` fails with a missing WireGuard module, check `modinfo wireguard` on the Docker host.
+Each of the 3 nodes should list a non-empty `WG_PUBKEY` annotation and 2 peers (`total nodes - 1`). Note: WireGuard requires the host Linux kernel (or Docker Desktop Linux VM kernel) to include `CONFIG_WIREGUARD`; if `cilium` fails with a missing WireGuard module, check `modinfo wireguard` on the Docker host.
 </details>
 
 ### Step 2 - Verify Cross-Node Traffic Uses the WireGuard Tunnel
@@ -870,7 +889,7 @@ rm -f kind-p2p-137.yaml
 
 ### Success Criteria
 
-- You verified Cilium WireGuard is active with `cilium-dbg encrypt status` showing `cilium_wg0`, UDP port `51871`, and `Peers: 2` on a 3-node cluster.
+- You verified Cilium WireGuard is active with `cilium-dbg encrypt status` showing `Interface: cilium_wg0` and `Number of peers: 2` (and `cilium-dbg status | grep -i Encryption` confirming UDP port `51871` and `Peers: 2`) on a 3-node cluster.
 - You verified cross-node Pod IPs appear in WireGuard peer `allowed-ips` and can explain why same-node traffic is not encrypted by Cilium.
 - You enabled Istio sidecar injection (`2/2 READY`) and enforced namespace-scoped `PeerAuthentication` `STRICT` in `payments`.
 - You proved with both a positive test (meshed client `200`) and a negative test (unmeshed client rejected) that plaintext traffic is blocked.
@@ -902,6 +921,7 @@ rm -f kind-p2p-137.yaml
 - [Cilium v1.20 WireGuard Transparent Encryption](https://docs.cilium.io/en/v1.20/security/network/encryption-wireguard/) - Documents `cilium_wg0`, UDP `51871`, `CiliumNode` public-key distribution, same-node non-encryption, node-to-node encryption opt-out, and troubleshooting.
 - [Cilium v1.20 IPsec Transparent Encryption](https://docs.cilium.io/en/v1.20/security/network/encryption-ipsec/) - Documents `cilium-ipsec-keys`, `+` per-tunnel key derivation (`GHSA-pwqm-x5x6-5586`), key rotation, `cilium-dbg encrypt status`, XFRM errors, and IPsec limitations.
 - [Cilium v1.20 cilium-dbg encrypt status Reference](https://docs.cilium.io/en/v1.20/cmdref/cilium-dbg_encrypt_status/) - CLI reference for inspecting live Cilium encryption state.
+- [Cilium v1.20.5 cilium-dbg encrypt_status.go](https://github.com/cilium/cilium/blob/v1.20.5/cilium-dbg/cmd/encrypt_status.go) - Upstream Cilium v1.20.5 source defining exact `cilium-dbg encrypt status` output formats for WireGuard (`Interface`, `Public key`, `Number of peers`) and IPsec.
 - [Cilium v1.20 Installation Using Kind](https://docs.cilium.io/en/v1.20/installation/kind/) - Official `kind` configuration (`disableDefaultCNI: true`) and Helm installation workflow for Cilium.
 
 ## Next Module
