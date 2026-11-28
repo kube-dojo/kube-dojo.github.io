@@ -473,16 +473,6 @@ files:
     - {literal: "1.35", context: "abstraction for a Kubernetes 1.35+ platform.", kind: claim}
     - {literal: "1.35", context: "the controller. In Kubernetes 1.35 and newer, that contract is s", kind: claim}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "v1.36", context: "(stable since Kubernetes v1.36, enabled by default) and app", kind: historical}
-    - {literal: "v1.30", context: "(stable since Kubernetes v1.30, enabled by default) and eva", kind: historical}
-    - {literal: "v1.25", context: "ller (stable since Kubernetes v1.25) that enforces the Pod Securi", kind: historical}
-    - {literal: "v1.34", context: "/ in probes/lifecycle hooks (v1.34+).", kind: historical}
-    - {literal: "v1.30", context: "cy (, stable since Kubernetes v1.30 and enabled by default) bring", kind: historical}
-    - {literal: "v1.36", context: "bled by default in Kubernetes v1.36. It uses the same Policy + Bi", kind: claim}
-    - {literal: "1.36", context: "s in mutating phase (GA since 1.36) after decoding/field validat", kind: historical}
-
   "src/content/docs/k8s/ckad/part4-environment/part4-cumulative-quiz.md":
     - {literal: "1.24", context: "andling changed in Kubernetes 1.24. Since that release, long-liv", kind: historical}
     - {literal: "1.24", context: "id You Know? Since Kubernetes 1.24, long-lived ServiceAccount to", kind: historical}
