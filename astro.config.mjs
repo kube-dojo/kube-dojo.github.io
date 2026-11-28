@@ -7,6 +7,7 @@ import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { examPinFile, loadExamVersions, remarkExamVersion } from './scripts/quality/exam-version-marker.mjs';
 import { routeManifestIntegration } from './scripts/quality/route-manifest-integration.mjs';
 import { progressIntegration } from './scripts/progress-integration.mjs';
 
@@ -72,8 +73,14 @@ export default defineConfig({
     // Astro 7 defaults to the Rust "Sätteri" markdown engine, which drops the
     // unified remark/rehype pipeline. We keep KaTeX by explicitly running the
     // unified processor from @astrojs/markdown-remark (a Starlight 0.41 peer dep).
+    //
+    // remarkExamVersion renders {{exam-version cka}} in lesson prose from
+    // docs/pins/kubernetes.yaml (override: KUBEDOJO_EXAM_PIN_FILE). The versions
+    // are passed as plugin options on purpose: they become part of the config
+    // hash, so a pin-only edit clears Astro's cached Markdown on the next build.
+    // `astro dev` reads the pin at startup; restart it after a pin edit.
     processor: unified({
-      remarkPlugins: [remarkMath],
+      remarkPlugins: [remarkMath, [remarkExamVersion, { versions: loadExamVersions(examPinFile()) }]],
       rehypePlugins: [rehypeKatex],
     }),
   },
