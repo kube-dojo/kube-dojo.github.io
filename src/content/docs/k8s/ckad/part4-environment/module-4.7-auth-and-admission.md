@@ -52,8 +52,8 @@ Client (kubectl, Pod client, Controller)
                            ▼
 ┌──────────────────────────────────────────────────────────┐
 │ 2. Authorization (May you run this verb on this target?) │
-│    Ordered chain: Node, Webhook, RBAC, ABAC (as enabled) │
-│    • Evaluated in order; first Allow or Deny wins        │
+│    Configured order (e.g. Node,RBAC; also Webhook/ABAC)  │
+│    • Evaluated in configured order; first Allow/Deny wins│
 │    • All return NoOpinion ──► default deny (HTTP 403)    │
 └──────────────────────────┬───────────────────────────────┘
                            │
@@ -63,7 +63,8 @@ Client (kubectl, Pod client, Controller)
            ▼                               ▼
      [Bypasses Admission]     ┌────────────────────────────────────────┐
            │                  │ 3a. Decoding & Field Validation        │
-           │                  │     Rejects malformed/unknown fields   │
+           │                  │     Type errors fail; Strict rejects   │
+           │                  │     unknown/duplicate fields (kubectl) │
            │                  └────────────────────┬───────────────────┘
            │                                       ▼
            │                  ┌────────────────────────────────────────┐
@@ -240,7 +241,7 @@ Always run both a **positive check** (confirming the intended verb returns `yes`
 
 Authorization checks **who** is acting and **which verb/resource** they target, but it never inspects the YAML fields inside a Pod or Deployment. That is the job of **admission controllers**—plugins compiled into `kube-apiserver` (plus dynamic policy and webhook extensions) that intercept create, update, patch, delete, and proxy requests after authorization succeeds and before etcd persistence.
 
-Before mutating admission runs, `kube-apiserver` decodes the request and performs **field validation** (rejecting unknown, duplicate, or wrongly typed fields—so a mutator never sees a malformed payload). Admission then executes in two distinct phases separated by **post-mutation resource validation**:
+Before mutating admission runs, `kube-apiserver` decodes the request and performs **field validation** (wrongly typed fields always fail decoding; unknown or duplicate fields are rejected under `fieldValidation=Strict`—which `kubectl`'s default `--validate=strict` requests—while the API server default is `Warn`, which warns and drops them). Because decoding runs first, a mutator never sees a malformed payload that decoding has already rejected. Admission then executes in two distinct phases separated by **post-mutation resource validation**:
 
 1. **Mutating phase (can modify the object):** Defaults and injects fields. Developers encounter built-in mutating controllers every day without realizing it:
    - `ServiceAccount` sets `spec.serviceAccountName: default` when omitted and mounts the projected token volume (unless automount is disabled).
@@ -273,7 +274,7 @@ Each namespace can configure up to three independent modes, with an optional ver
 - `pod-security.kubernetes.io/warn: <level>` — Allows the request, but returns a **user-facing warning** in `kubectl`.
 - `pod-security.kubernetes.io/audit: <level>` — Allows the request, but adds an **audit annotation** to the cluster audit event.
 - Optional version labels: `pod-security.kubernetes.io/<mode>-version: v1.37` (pinning prevents an unexpected cluster upgrade from suddenly rejecting existing workloads).
-- **Default inheritance:** When `enforce` is explicitly set stricter than an omitted `warn` or `audit` level under standard PSA defaults, Kubernetes raises the omitted `warn`/`audit` level to match `enforce` (so setting `enforce=restricted` alone still emits warnings unless `warn` is explicitly lowered, such as `warn=privileged`).
+- **Default `warn` inheritance:** When `enforce` is explicitly set stricter than an omitted `warn` level under standard PSA defaults, Kubernetes raises the omitted `warn` level (and its version, if also omitted) to match `enforce`—so setting `enforce=restricted` alone still emits warnings unless `warn` is explicitly lowered (for example, `warn=privileged`). By contrast, an omitted `audit` level is **not** raised to match `enforce`; it keeps the cluster's configured default (`privileged` by default).
 
 ```yaml
 apiVersion: v1
@@ -827,6 +828,7 @@ Before moving on, trace what happens when a developer submits a Deployment in a 
 - [Kubernetes: Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)
 - [Kubernetes: Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
 - [Kubernetes: Enforce Pod Security Standards with Namespace Labels](https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-namespace-labels/)
+- [Kubernetes: Enforce Pod Security Standards by Configuring the Built-in Admission Controller](https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-admission-controller/)
 - [Kubernetes: Validating Admission Policy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)
 - [Kubernetes: Mutating Admission Policy](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/)
 - [Kubernetes API: Role v1](https://kubernetes.io/docs/reference/kubernetes-api/rbac/role-v1/)
@@ -840,6 +842,7 @@ Before moving on, trace what happens when a developer submits a Deployment in a 
 - [Kubernetes kubectl reference: kubectl create rolebinding](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_rolebinding/)
 - [Kubernetes kubectl reference: kubectl create clusterrole](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_clusterrole/)
 - [Kubernetes kubectl reference: kubectl label](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/)
+- [Kubernetes kubectl reference: kubectl apply](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)
 - [Kubernetes kubectl reference: kubectl patch](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/)
 - [Kubernetes kubectl reference: kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/)
 - [Kubernetes: API Concepts (Dry-run and Field Validation)](https://kubernetes.io/docs/reference/using-api/api-concepts/)
