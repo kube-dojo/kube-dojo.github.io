@@ -17,7 +17,7 @@ lab:
 >
 > **Prerequisites**: Module 5.1 (Methodology), Modules 5.2-5.6 (troubleshooting specifics)
 >
-> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR.
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson updated for Kubernetes 1.37 on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: historical 1.37 -->
 
 ---
 
@@ -28,7 +28,7 @@ After this module, you will be able to:
 - **Debug** container log investigations using `kubectl logs` with container selection, previous logs, follow mode, timestamps, and label selectors.
 - **Evaluate** Kubernetes events and pod sandbox conditions to diagnose scheduling, mount, probe, restart, and eviction failures before event retention expires.
 - **Implement** sidecar-based logging for applications that write files instead of `stdout` and `stderr`.
-- **Monitor** resource usage with `kubectl top` by explaining how Metrics Server exposes kubelet metrics through the `metrics.k8s.io` API (Stable `v1` in Kubernetes 1.37).
+- **Monitor** resource usage with `kubectl top` by explaining how Metrics Server exposes kubelet metrics through the `metrics.k8s.io` API (Stable `v1` in Kubernetes 1.37). <!-- exam-version-literal: historical 1.37 -->
 - **Correlate** kubelet API node log queries, node-level logs, container logs, events, and metrics to choose the next diagnostic action during a Kubernetes troubleshooting session.
 
 ## Why This Module Matters
@@ -102,7 +102,7 @@ Logs belong to containers, not the pod as a merged unit. kubectl returns only th
 
 </details>
 
-Before choosing a command, inspect the pod specification and decide which component could explain the symptom you are investigating. Starting in Kubernetes 1.36, `kubectl logs -f` waits for containers in `ContainerCreating` or `PodInitializing` to start instead of failing immediately, and specifying a container name with `-c` that does not exist prints the list of valid container names for that pod.
+Before choosing a command, inspect the pod specification and decide which component could explain the symptom you are investigating. Starting in Kubernetes 1.36, `kubectl logs -f` waits for containers in `ContainerCreating` or `PodInitializing` to start instead of failing immediately, and specifying a container name with `-c` that does not exist prints the list of valid container names for that pod. <!-- exam-version-literal: historical 1.36 -->
 
 Multi-container pods are common in production even when the application itself seems simple. A service mesh proxy, file tailer, authentication helper, or metrics exporter can all live beside the main application and fail independently. When the symptom involves traffic, logging, startup ordering, or shared volumes, inspect the container list before assuming the app container is the only useful source of evidence.
 
@@ -218,7 +218,8 @@ kubectl get events --sort-by='.lastTimestamp' | tac
 kubectl get events --field-selector type=Warning
 
 # Events for specific object
-kubectl get events --field-selector involvedObject.name=<pod-name>
+POD_NAME="<pod-name>"
+kubectl get events --field-selector "involvedObject.name=${POD_NAME}"
 
 # Watch events in real-time
 kubectl get events -w
@@ -250,7 +251,7 @@ Compare the remaining timeline with current pod state before deciding whether it
 | Evicted | Warning | Pod evicted from node |
 | OOMKilling | Warning | Container killed for OOM |
 
-`kubectl describe` remains valuable because it places object state, conditions, configuration, and related events in one view. For a pending pod, the Events section often tells you whether the scheduler lacked CPU, memory, matching node labels, tolerations, or a bound volume. For a pod stuck in `ContainerCreating`, check the `PodReadyToStartContainers` condition (graduated to Stable in Kubernetes 1.37): when its status is `False`, Kubernetes includes a diagnostic message explaining why the pod sandbox is not ready (for example, `pod sandbox has no IP address` or `no pod sandbox exists`), which often avoids needing node-level logs. For a running-but-unhealthy pod, describe output can connect probe settings to `Unhealthy` events, showing whether a restart loop is caused by application crashes or by kubelet killing a container that fails liveness checks.
+`kubectl describe` remains valuable because it places object state, conditions, configuration, and related events in one view. For a pending pod, the Events section often tells you whether the scheduler lacked CPU, memory, matching node labels, tolerations, or a bound volume. For a pod stuck in `ContainerCreating`, check the `PodReadyToStartContainers` condition (graduated to Stable in Kubernetes 1.37): when its status is `False`, Kubernetes includes a diagnostic message explaining why the pod sandbox is not ready (for example, `pod sandbox has no IP address` or `no pod sandbox exists`), which often avoids needing node-level logs. For a running-but-unhealthy pod, describe output can connect probe settings to `Unhealthy` events, showing whether a restart loop is caused by application crashes or by kubelet killing a container that fails liveness checks. <!-- exam-version-literal: historical 1.37 -->
 
 ```bash
 # Events appear in describe output
@@ -268,7 +269,7 @@ Events and logs answer different questions. Logs tell you what a process wrote f
 
 ## Resource Metrics: `kubectl top`, Metrics Server, and Pressure Signals
 
-Resource metrics are recent measurements of CPU and memory usage, not historical graphs and not capacity planning by themselves. `kubectl top` talks to the `metrics.k8s.io` API, which is normally served by Metrics Server. In Kubernetes 1.37, the `metrics.k8s.io` API graduated from `v1beta1` to **Stable (`v1`)** without schema changes (`NodeMetrics` and `PodMetrics`, KEP-5207), and `kubectl top` supports `metrics.k8s.io/v1`. Under the Kubernetes API deprecation policy, `v1beta1` remains usable during the transition, and some Metrics Server releases (for example, `v0.9.x`) still register `v1beta1.metrics.k8s.io` until upgraded. Metrics Server scrapes the kubelet `/metrics/resource` endpoint on each node, aggregates current usage, and exposes this lightweight API for quick operational checks and autoscaling inputs (HPA/VPA), not as a full monitoring database.
+Resource metrics are recent measurements of CPU and memory usage, not historical graphs and not capacity planning by themselves. `kubectl top` talks to the `metrics.k8s.io` API, which is normally served by Metrics Server. In Kubernetes 1.37, the `metrics.k8s.io` API graduated from `v1beta1` to **Stable (`v1`)** without schema changes (`NodeMetrics` and `PodMetrics`, KEP-5207), and `kubectl top` supports `metrics.k8s.io/v1`. Under the Kubernetes API deprecation policy, `v1beta1` remains usable during the transition, and some Metrics Server releases (for example, `v0.9.x`) still register `v1beta1.metrics.k8s.io` until upgraded. Metrics Server scrapes the kubelet `/metrics/resource` endpoint on each node, aggregates current usage, and exposes this lightweight API for quick operational checks and autoscaling inputs (HPA/VPA), not as a full monitoring database. <!-- exam-version-literal: historical 1.37 -->
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -308,7 +309,7 @@ kubectl get --raw "/apis/metrics.k8s.io/v1/namespaces/<namespace>/pods/<pod-name
 kubectl top nodes  # Error: Metrics API not available
 ```
 
-`kubectl top` is deliberately small and immediate. It helps you identify hot pods, compare nodes, and decide whether a failure could be caused by memory pressure, CPU throttling, or extreme imbalance. In Kubernetes 1.37, `kubectl top pod` also applies `--field-selector` (such as `spec.nodeName=<node>`) against the core Pod API and filters the returned pod metrics locally, making it straightforward to isolate the heaviest pods on a single pressured node. `kubectl top` does not tell you what happened last night, and it does not replace Prometheus, OpenTelemetry, or a vendor monitoring platform for long-term trend analysis. Use it as a fast current-state instrument during diagnosis, especially on the CKA exam where built-in tools matter.
+`kubectl top` is deliberately small and immediate. It helps you identify hot pods, compare nodes, and decide whether a failure could be caused by memory pressure, CPU throttling, or extreme imbalance. Starting with a `kubectl` v1.37+ client, `kubectl top pod` also applies `--field-selector` (such as `spec.nodeName=<node>`) by listing core Pods in the selected scope and filtering the returned pod metrics locally, making it straightforward to isolate the heaviest pods on a single pressured node. Because that filtering calls the core Pod API, it requires RBAC `list` permission on core `pods` in the requested scope (cluster-wide when using `-A`) in addition to metrics API access. `kubectl top` does not tell you what happened last night, and it does not replace Prometheus, OpenTelemetry, or a vendor monitoring platform for long-term trend analysis. Use it as a fast current-state instrument during diagnosis, especially on the CKA exam where built-in tools matter. <!-- exam-version-literal: historical 1.37 -->
 
 ```bash
 # Node resource usage
@@ -320,8 +321,9 @@ kubectl top pods
 # Pod resource usage (all namespaces)
 kubectl top pods -A
 
-# Pod resource usage on a specific node (1.37 --field-selector support)
-kubectl top pods -A --field-selector spec.nodeName=<node-name> --sort-by=memory
+# Pod resource usage on a specific node (requires v1.37+ kubectl and core pods list RBAC)
+NODE_NAME="<node-name>"  # replace with a node name from kubectl get nodes
+kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memory
 
 # Sort by CPU
 kubectl top pods --sort-by=cpu
@@ -381,21 +383,22 @@ Most day-to-day troubleshooting should start with Kubernetes APIs, because they 
 
 ### Querying Node System Logs via the Kubelet API (`NodeLogQuery`)
 
-The **Node Log Query** feature (KEP-2258) graduated to **Stable (GA)** in Kubernetes 1.36, with the `NodeLogQuery` feature gate defaulting to `true` and locked to `true`. It lets authorized administrators read node service logs (such as `kubelet` or `containerd`) and allowed files under `/var/log/` through the API server proxy without SSH access.
+The **Node Log Query** feature (KEP-2258) graduated to **Stable (GA)** in Kubernetes 1.36, with the `NodeLogQuery` feature gate defaulting to `true` and locked to `true`. It lets authorized administrators read node service logs (such as `kubelet` or `containerd`) and allowed files under `/var/log/` through the API server proxy without SSH access. <!-- exam-version-literal: historical 1.36 -->
 
-Even though the `NodeLogQuery` feature gate is locked on, the endpoint is **opt-in per node** in `KubeletConfiguration` (`kubelet.config.k8s.io/v1beta1`):
+Even though the `NodeLogQuery` feature gate is locked on, **service log queries** are **opt-in per node** in `KubeletConfiguration` (`kubelet.config.k8s.io/v1beta1`), while the underlying `/logs/` file handler is enabled by default:
 
-- `enableSystemLogHandler` defaults to `true` and enables the kubelet `/logs/` handler (when set to `false`, kubelet returns HTTP `405` with `logs endpoint is disabled.`).
-- `enableSystemLogQuery` defaults to `false` and must be explicitly set to `true` (alongside `enableSystemLogHandler: true`) for `/proxy/logs/?query=...` to query service journals or filtered logs. With the default settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`), kubelet ignores the `query` parameter and serves an HTTP `200` HTML directory listing of `/var/log/` instead of service logs. Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging because of security implications.
+- `enableSystemLogHandler` defaults to `true` and enables the kubelet `/logs/` file handler. When set to `false`, kubelet returns HTTP `405` with the message `logs endpoint is disabled.` (distinct from HTTP `405` returned for a disallowed HTTP method or for `enableDebuggingHandlers: false`, which returns `Debug endpoints are disabled.`).
+- `enableSystemLogQuery` defaults to `false` and must be explicitly set to `true` (alongside `enableSystemLogHandler: true`) for `/proxy/logs/?query=...` to query service journals or filtered logs. With the default settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`), kubelet delegates `/logs/` to Go's `http.FileServer` over `/var/log/` and ignores the `query` parameter—commonly returning an HTTP `200` HTML directory listing of `/var/log/` when the directory is readable and has no index file—instead of service logs. Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging because of security implications.
 
-> **Security boundary:** Calling `/api/v1/nodes/<node>/proxy/logs/` requires RBAC permissions on `nodes/proxy` (missing permission returns HTTP `403`). Granting even `get` permission on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container running on that node, so keep `nodes/proxy` restricted to trusted administrators. In Kubernetes 1.37, kubelet also enforces explicit HTTP method restrictions: `NodeLogQuery` accepts only `GET` and `POST`, and read-only kubelet server endpoints accept only `GET` (other methods return HTTP `405`).
+> **Security boundary:** Calling `/api/v1/nodes/<node>/proxy/logs/` requires RBAC permissions on `nodes/proxy` (missing permission returns HTTP `403`). Granting even `get` permission on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container running on that node, so keep `nodes/proxy` restricted to trusted administrators. In Kubernetes 1.37, kubelet also enforces explicit HTTP method restrictions: the `/logs/` endpoint (and read-only kubelet server endpoints generally) accepts only `GET` requests, rejecting other HTTP methods with HTTP `405` (`Method Not Allowed`). <!-- exam-version-literal: historical 1.37 -->
 
-On Linux nodes, kubelet checks `journald` first and, if unavailable, falls back to heuristic paths under `/var/log/` (`/var/log/<service>`, `/var/log/<service>.log`, or `/var/log/<service>/<service>.log`).
+On Linux nodes, kubelet checks `journald` first and, if the service is not found in `journald`, falls back to heuristic paths under `/var/log/` (`/var/log/<service>`, `/var/log/<service>.log`, or `/var/log/<service>/<service>.log`). Query filter options (`pattern`, `sinceTime`, `untilTime`, `tailLines`, `boot`) work only for services logging to the native OS logger (such as `journald` on Linux): kubelet rejects explicit file queries (`query=/...`) when any filter option is supplied (HTTP `406`), and if a service query with filter options falls back to a file under `/var/log/`, kubelet returns `try without specifying options` instead of file contents.
 
 ```bash
-# Fetch kubelet service logs from a node
+# Fetch kubelet service logs from a node (unfiltered; works for journald or /var/log/ file fallback)
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet"
 
+# The filtered Linux examples below require the target service to log to journald:
 # Fetch the last 50 lines of containerd logs
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=containerd&tailLines=50"
 
@@ -405,20 +408,20 @@ kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet&pattern=e
 # Restrict to an RFC3339 time window
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet&sinceTime=2026-08-30T10:00:00Z&untilTime=2026-08-30T10:30:00Z"
 
-# Read an allowed file under /var/log/ on a Linux node
+# Read an allowed file under /var/log/ on a Linux node (unfiltered only; options are rejected)
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=/<log-file-name>"
 ```
 
-Supported query parameters on `/api/v1/nodes/<node>/proxy/logs/`:
+Supported query parameters on `/api/v1/nodes/<node>/proxy/logs/` (filter options below apply only to native service-logger queries such as `journald` on Linux; explicit file queries with options are rejected with HTTP `406`, and file-backed service fallbacks tell you to retry without options):
 
 | Option | Purpose |
 |--------|---------|
-| `query` | Service name or file path to retrieve logs from (**required**) |
-| `pattern` | Filter log entries using a Perl-compatible regular expression |
-| `sinceTime` | Inclusive RFC3339 start timestamp |
-| `untilTime` | Inclusive RFC3339 end timestamp |
-| `tailLines` | Number of lines from the end of the log (default fetches the full log) |
-| `boot` | Show messages from a specific system boot |
+| `query` | Service name or file path under `/var/log/` (**required**; file queries cannot be combined with filter options) |
+| `pattern` | Filter native service-logger entries using a Perl-compatible regular expression |
+| `sinceTime` | Inclusive RFC3339 start timestamp (native service logger only) |
+| `untilTime` | Inclusive RFC3339 end timestamp (native service logger only) |
+| `tailLines` | Number of lines from the end of a native service log (default fetches the full log) |
+| `boot` | Show native service messages from a specific system boot (Linux `journald` only) |
 
 ### Direct Node Access and Control Plane Logs
 
@@ -463,7 +466,8 @@ tail -f /var/log/containers/<pod>*.log
 
 # Or inspect containers directly via CRI when the API server is down
 crictl ps -a
-crictl logs --tail=50 <container-id>
+CONTAINER_ID="<container-id>"
+crictl logs --tail=50 "${CONTAINER_ID}"
 
 # kubelet logs
 journalctl -u kubelet -f
@@ -495,7 +499,7 @@ journalctl -u kube-controller-manager
 journalctl -u etcd
 ```
 
-Node logs also explain why log rotation matters. The kubelet manages container log files according to its configuration (by default `containerLogMaxSize: "10Mi"` and `containerLogMaxFiles: 5`), which protects nodes from unbounded disk growth but also means old log content can disappear locally. If a noisy application fills logs quickly, your `kubectl logs --previous` window may be shorter than you expect. For production systems, node-local log retention should be treated as a buffer until logs are shipped to durable storage, not as the system of record.
+Node logs also explain why log rotation matters. The kubelet manages container log files according to its configuration (by default `containerLogMaxSize: "10Mi"` and `containerLogMaxFiles: 5`), which protects nodes from unbounded disk growth while capping what remains on the node. Furthermore, `kubectl logs` exposes only the latest log file for the selected container instance—so `--previous` selects the previous terminated container instance, and `kubectl logs --previous` returns only that instance's latest log file rather than earlier rotated segments. If a noisy application rotates logs quickly before crashing, earlier output from that instance will not appear in `kubectl logs --previous`. For production systems, node-local log retention should be treated as a buffer until logs are shipped to durable storage, not as the system of record.
 
 ## Correlating Logs, Events, and Metrics into a Workflow
 
@@ -611,8 +615,9 @@ kubectl describe nodes | grep -E "MemoryPressure|DiskPressure|PIDPressure"
 kubectl top pods -A --sort-by=memory | head -10
 kubectl top pods -A --sort-by=cpu | head -10
 
-# Isolate top memory consumers on a specific pressured node (1.37 --field-selector)
-kubectl top pods -A --field-selector spec.nodeName=<node-name> --sort-by=memory | head -10
+# Isolate top memory consumers on a specific pressured node (requires v1.37+ kubectl and core pods list RBAC)
+NODE_NAME="<pressured-node-name>"  # replace with a node reporting pressure above
+kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memory | head -10
 
 # Check for pending pods (might indicate resource shortage)
 kubectl get pods -A --field-selector=status.phase=Pending
@@ -628,7 +633,7 @@ kubectl run debug --image=nicolaka/netshoot --rm -it --restart=Never -- bash
 kubectl run debug --image=busybox:1.36 --rm -it --restart=Never -- sh
 
 # Debug with specific service account
-kubectl run debug --image=busybox:1.36 --rm -it --restart=Never --overrides='{"spec":{"serviceAccountName":"<sa>"}}' -- sh
+kubectl run debug --image=busybox:1.36 --rm -it --restart=Never --overrides='{"apiVersion":"v1","spec":{"serviceAccountName":"<sa>"}}' -- sh
 
 # Debug in specific namespace
 kubectl run debug -n <namespace> --image=busybox:1.36 --rm -it --restart=Never -- sh
@@ -753,8 +758,8 @@ The framework is intentionally conservative. It avoids "read logs" as a universa
 
 - **Kubernetes captures `stdout` and `stderr` by convention**: the kubelet exposes container streams from node log files, which is why applications that only write private files need a bridge such as a sidecar.
 - **Events have short default retention**: the API server's event TTL defaults to one hour (`--event-ttl=1h0m0s`), so cluster Events should be exported if your team needs incident timelines after the immediate troubleshooting window.
-- **`metrics.k8s.io` is Stable `v1` in Kubernetes 1.37**: `kubectl top` depends on the aggregated resource metrics API (KEP-5207, with `v1beta1` still supported during transition), so a failure can be an observability pipeline problem rather than an application problem.
-- **`NodeLogQuery` is GA since Kubernetes 1.36, but opt-in per node**: even with the feature gate locked to `true`, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` and requires strict control over `nodes/proxy` RBAC.
+- **`metrics.k8s.io` is Stable `v1` in Kubernetes 1.37**: `kubectl top` depends on the aggregated resource metrics API (KEP-5207, with `v1beta1` still supported during transition), so a failure can be an observability pipeline problem rather than an application problem. <!-- exam-version-literal: historical 1.37 -->
+- **`NodeLogQuery` is GA since Kubernetes 1.36, but service queries are opt-in per node**: even with the feature gate locked to `true` and the `/logs/` file handler enabled by default, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` and requires strict control over `nodes/proxy` RBAC. <!-- exam-version-literal: historical 1.36 -->
 - **Log rotation is node-local**: kubelet defaults (`containerLogMaxSize: "10Mi"`, `containerLogMaxFiles: 5`) protect disk space, which means node-local logs are not durable incident archives.
 
 ## Common Mistakes
@@ -766,7 +771,7 @@ The framework is intentionally conservative. It avoids "read logs" as a universa
 | Reading the wrong container in a pod | Sidecars, init containers, and proxies create multiple log streams under one pod name | List container names and choose `-c <container>` or `--all-containers=true` deliberately |
 | Ignoring event retention | Events are short-lived and may disappear before delayed incident analysis begins | Export Events to durable logging and capture event output during the incident |
 | Assuming `kubectl top` is built in everywhere | Metrics Server is a separate component and can be absent or unhealthy | Check the Metrics Server pod and the `metrics.k8s.io` APIService (`v1` or `v1beta1`) before diagnosing app usage |
-| Assuming `NodeLogQuery` works without kubelet opt-in or broad RBAC risk | The `NodeLogQuery` gate is locked `true` since 1.36, leading operators to overlook `enableSystemLogQuery: false` or over-grant `nodes/proxy` | Enable `enableSystemLogQuery: true` only when needed for debugging and restrict `nodes/proxy` RBAC to trusted administrators |
+| Assuming `NodeLogQuery` works without kubelet opt-in or broad RBAC risk | The `NodeLogQuery` gate is locked `true` since 1.36, leading operators to overlook `enableSystemLogQuery: false` or over-grant `nodes/proxy` <!-- exam-version-literal: historical 1.36 --> | Enable `enableSystemLogQuery: true` only when needed for debugging and restrict `nodes/proxy` RBAC to trusted administrators |
 | Comparing metrics only to limits | Requests affect scheduling, limits affect enforcement, and each answers a different question | Compare current usage against requests, limits, node capacity, and restart reasons |
 | Starting with node SSH for normal pod failures | Direct node access loses Kubernetes object context and can distract from simple lifecycle clues | Start with Events, describe output, and logs; use `NodeLogQuery` (if enabled) or node logs when the API view is insufficient |
 | Filtering logs too early | `grep` can remove timing context or miss differently named failure messages | Narrow by time first, then search for error families such as exception, fatal, failed, and panic |
@@ -790,7 +795,7 @@ Start with `kubectl describe pod <pod>` and recent Warning Events for the namesp
 <details>
 <summary>Question 3: `kubectl top pods -n production` returns an error that metrics are unavailable. Your kubeconfig and RBAC are correct. What component is the likely focus?</summary>
 
-Inspect Metrics Server and the `metrics.k8s.io` APIService (`v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io`) before changing application manifests. `kubectl top` does not read pod cgroups directly; it queries the aggregated metrics API served by Metrics Server (`metrics.k8s.io` graduated to Stable `v1` in Kubernetes 1.37 while `v1beta1` remains supported during transition). Metrics Server must be running, able to scrape kubelet `/metrics/resource` endpoints, and registered as an available APIService. If that pipeline is broken, `kubectl top` fails even though workloads are consuming CPU and memory.
+Inspect Metrics Server and the `metrics.k8s.io` APIService (`v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io`) before changing application manifests. `kubectl top` does not read pod cgroups directly; it queries the aggregated metrics API served by Metrics Server (`metrics.k8s.io` graduated to Stable `v1` in Kubernetes 1.37 while `v1beta1` remains supported during transition). Metrics Server must be running, able to scrape kubelet `/metrics/resource` endpoints, and registered as an available APIService. If that pipeline is broken, `kubectl top` fails even though workloads are consuming CPU and memory. <!-- exam-version-literal: historical 1.37 -->
 
 </details>
 
@@ -823,15 +828,15 @@ On the node, inspect `/var/log/containers/` for symlinks named with the pod, nam
 </details>
 
 <details>
-<summary>Question 8: Even though `NodeLogQuery` graduated to GA in Kubernetes 1.36, running `kubectl get --raw "/api/v1/nodes/worker-1/proxy/logs/?query=kubelet"` as a cluster administrator on a default cluster returns an HTML directory listing of `/var/log/` instead of kubelet journal logs. Why, and what security caution applies before enabling it?</summary>
+<summary>Question 8: Even though `NodeLogQuery` graduated to GA in Kubernetes 1.36, running `kubectl get --raw "/api/v1/nodes/worker-1/proxy/logs/?query=kubelet"` as a cluster administrator on a default cluster commonly returns an HTML directory listing of `/var/log/` instead of kubelet journal logs. Why, and what security caution applies before enabling it? <!-- exam-version-literal: historical 1.36 --></summary>
 
-Although the `NodeLogQuery` feature gate is locked to `true` starting in Kubernetes 1.36, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` while `enableSystemLogHandler` defaults to `true`. With those defaults, kubelet serves the plain `/logs/` file handler and ignores `query=`, returning an HTTP `200` directory listing of `/var/log/` (by contrast, HTTP `403` indicates missing `nodes/proxy` RBAC, and HTTP `405` `logs endpoint is disabled.` indicates `enableSystemLogHandler: false`). To query service journals, set `enableSystemLogQuery: true` alongside `enableSystemLogHandler: true`. Because granting even `get` on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container on the node, Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging and tightly restricting `nodes/proxy` permissions.
+Although the `NodeLogQuery` feature gate is locked to `true` starting in Kubernetes 1.36, **service queries** remain opt-in: `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` while `enableSystemLogHandler` defaults to `true`. With those defaults, kubelet serves `/logs/` through `http.FileServer` over `/var/log/` and ignores `query=`, commonly returning an HTTP `200` HTML directory listing when `/var/log/` is readable and has no index file (by contrast, HTTP `403` indicates missing `nodes/proxy` RBAC, and HTTP `405` with the message `logs endpoint is disabled.` specifically indicates `enableSystemLogHandler: false`—distinct from HTTP `405` for a disallowed non-`GET` method or `Debug endpoints are disabled.` when `enableDebuggingHandlers: false`). To query service journals, set `enableSystemLogQuery: true` alongside `enableSystemLogHandler: true`. Because granting even `get` on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container on the node, Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging and tightly restricting `nodes/proxy` permissions. <!-- exam-version-literal: historical 1.36 -->
 
 </details>
 
 ## Hands-On Exercise: Log and Metric Analysis
 
-Exercise scenario: you will create a namespace with one pod that continuously emits mixed info and error messages, one pod that repeatedly crashes, and an optional legacy-style file logger. The exercise forces you to use current logs, previous logs, filtering, Events, metrics, and (where enabled) node log queries in a controlled environment before you need them during an exam or production incident. Run these commands in a disposable cluster where creating a namespace and temporary pods is allowed.
+Exercise scenario: you will create a namespace with one pod that continuously emits mixed info and error messages, one pod that repeatedly crashes, and an optional legacy-style file logger. The exercise forces you to use current logs, previous logs, filtering, Events, metrics, and (where enabled) node log queries in a controlled environment before you need them during an exam or production incident. Run these commands in a disposable Kubernetes 1.37 cluster with a v1.37+ `kubectl` client where creating a namespace and temporary pods is allowed (Tasks 5 and 7 note the additional component, client, and RBAC prerequisites for optional per-node metrics and Node Log Query checks). <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -982,7 +987,7 @@ You should see Events that match the pod lifecycle and backoff behavior. The Eve
 
 ### Task 5: Metrics (if Metrics Server installed)
 
-Run the metrics commands only if your lab cluster has Metrics Server installed and healthy. If they fail, treat the failure as a valid diagnostic branch: check whether Metrics Server exists, whether `v1.metrics.k8s.io` or `v1beta1.metrics.k8s.io` is registered as an available APIService, and whether the cluster environment supports it. Do not rewrite application requests based on missing metrics until you know the metrics pipeline is working.
+Run the metrics commands only if your lab cluster has Metrics Server installed and healthy. The final `--field-selector` command also requires a `kubectl` v1.37+ client and RBAC `list` permission on core `pods` in the selected scope (cluster-wide when using `-A`), because `kubectl top pod` lists core Pods to filter the returned pod metrics locally. If the commands fail, treat the failure as a valid diagnostic branch: check whether Metrics Server exists, whether `v1.metrics.k8s.io` or `v1beta1.metrics.k8s.io` is registered as an available APIService, whether your `kubectl` client is v1.37+, and whether your user has both metrics read access and core `pods` `list` permission in the selected scope. Do not rewrite application requests based on missing metrics until you know the metrics pipeline is working. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
 # Verify metrics APIService registration
@@ -997,7 +1002,7 @@ kubectl top pods -n logging-lab
 # All pods by memory
 kubectl top pods -A --sort-by=memory | head
 
-# Filter pod metrics to one node (using a node name from kubectl get nodes)
+# Filter pod metrics to one node (requires v1.37+ kubectl and cluster-wide pods list RBAC for -A)
 NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
 kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memory
 ```
@@ -1005,7 +1010,7 @@ kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memo
 <details>
 <summary>Solution notes for Task 5</summary>
 
-If Metrics Server is present, you should see current CPU and memory usage for nodes and pods, and the `--field-selector spec.nodeName=...` command should narrow the pod metrics to workloads running on that single node. The numbers may be small because the lab pods are lightweight. `kubectl get apiservices | grep metrics` will show `v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io` depending on the Metrics Server version. If `kubectl top` fails with a metrics API error, inspect `kubectl -n kube-system get pods | grep metrics-server` and the APIService status rather than assuming the workload has no resource usage.
+If Metrics Server is present, you should see current CPU and memory usage for nodes and pods. With a v1.37+ `kubectl` client and cluster-wide `list` permission on core `pods`, the `--field-selector "spec.nodeName=${NODE_NAME}"` command narrows the pod metrics to workloads running on that single node (you can cross-check the pod list against `kubectl get pods -A --field-selector "spec.nodeName=${NODE_NAME}"`). The numbers may be small because the lab pods are lightweight. `kubectl get apiservices | grep metrics` will show `v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io` depending on the Metrics Server version. If `kubectl top` fails with a metrics API error, inspect `kubectl -n kube-system get pods | grep metrics-server` and the APIService status; if only the `--field-selector` command fails, check `kubectl version --client` (v1.37+) and confirm RBAC allows listing core `pods` in the selected scope (`-A` requires cluster-wide `pods` `list`). <!-- exam-version-literal: example 1.37 -->
 
 </details>
 
@@ -1061,22 +1066,33 @@ The useful file log lines should appear from the `log-tailer` container, not fro
 
 ### Task 7: Node Log Query (when `enableSystemLogQuery` is enabled)
 
-If your lab node has `enableSystemLogQuery: true` (alongside `enableSystemLogHandler: true`) configured on the kubelet and your user has `nodes/proxy` permissions, test fetching `kubelet` logs through the API server without SSH. If the command returns an HTML directory listing of `/var/log/` instead of kubelet log lines, or returns HTTP `403` or `405`, use that response to identify the kubelet configuration or RBAC boundary rather than assuming your command syntax is wrong.
+If your lab node has `enableSystemLogQuery: true` (alongside `enableSystemLogHandler: true`) configured on the kubelet and your user has `nodes/proxy` permissions, test fetching `kubelet` logs through the API server without SSH. The filtered queries (`tailLines`, `pattern`) require `kubelet` to log to `journald` on Linux; if `kubelet` logs to a file under `/var/log/`, use the unfiltered fallback instead. If the command returns an HTML directory listing of `/var/log/` (the common default-config outcome) instead of kubelet log lines, or returns HTTP `403` or `405`, inspect the status code and response body to identify the kubelet configuration, HTTP method, or RBAC boundary rather than assuming your query syntax is wrong.
 
 ```bash
 NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
 
+# Filtered queries below require kubelet to log to journald on Linux:
 # Fetch the last 20 lines of kubelet service logs
 kubectl get --raw "/api/v1/nodes/${NODE_NAME}/proxy/logs/?query=kubelet&tailLines=20"
 
 # Filter kubelet logs for lines matching "error"
 kubectl get --raw "/api/v1/nodes/${NODE_NAME}/proxy/logs/?query=kubelet&pattern=error&tailLines=20"
+
+# Unfiltered fallback if kubelet logs to a file under /var/log/ instead of journald
+kubectl get --raw "/api/v1/nodes/${NODE_NAME}/proxy/logs/?query=kubelet" | tail -n 20
 ```
 
 <details>
 <summary>Solution notes for Task 7</summary>
 
-When `enableSystemLogQuery: true` is enabled on the target node and you have `nodes/proxy` access, both commands return node service logs directly through the Kubernetes API. On a cluster with default kubelet settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`), kubelet ignores `query=` and returns an HTTP `200` HTML directory listing of `/var/log/` even though the `NodeLogQuery` feature gate is GA and locked to `true`. An HTTP `403` means your user lacks `nodes/proxy` RBAC, and an HTTP `405` (`logs endpoint is disabled.`) means `enableSystemLogHandler` is `false`. When log queries are not enabled, fall back to SSH with `journalctl -u kubelet` or enable `enableSystemLogQuery` temporarily for debugging.
+When `enableSystemLogQuery: true` and `enableSystemLogHandler: true` are set on the target node and you have `nodes/proxy` access, the output depends on how `kubelet` logs on that node:
+
+- **`kubelet` in `journald` (systemd Linux node):** the `tailLines=20` query returns recent kubelet journal lines. A response with no matching log lines (without `--quiet`, `journalctl` prints `-- No entries --`) from the `pattern=error` query (when `tailLines=20` returned lines) means no entries matched `error`, which is distinct from an unavailable journal (`error: journal output not available` when `journalctl` cannot execute).
+- **`kubelet` not in `journald` (file-backed fallback):** filtered queries emit `options present and query resolved to log files for [kubelet]` and `try without specifying options`. Run the unfiltered `?query=kubelet` fallback (and filter locally with `tail` or `grep`). If no matching heuristic file exists under `/var/log/`, kubelet returns `log not found for kubelet`.
+- **Default kubelet settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`):** kubelet ignores `query=` and delegates `/logs/` to `http.FileServer` over `/var/log/`, commonly returning an HTTP `200` HTML directory listing when `/var/log/` is readable and has no index file, even though the `NodeLogQuery` feature gate is GA and locked to `true`.
+- **Authorization and disabled-endpoint errors:** HTTP `403` means your user lacks `nodes/proxy` RBAC; HTTP `405` with body `logs endpoint is disabled.` specifically means `enableSystemLogHandler` is `false` (distinct from HTTP `405` for a non-`GET` method or `Debug endpoints are disabled.` when `enableDebuggingHandlers` is `false`).
+
+When service log queries are not enabled, fall back to SSH with `journalctl -u kubelet` or enable `enableSystemLogQuery` temporarily for debugging.
 
 </details>
 
@@ -1135,14 +1151,17 @@ kubectl top pods -A --sort-by=memory | head
 
 ### Drill 9: Per-Node Pod Metrics (30 sec)
 ```bash
-# Task: Show top memory-consuming pods on one specific node
-kubectl top pods -A --field-selector spec.nodeName=<node-name> --sort-by=memory
+# Task: Show top memory-consuming pods on one node (set NODE_NAME to target a specific node; requires v1.37+ kubectl and cluster-wide pods list RBAC for -A)
+NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memory
 ```
 
 ### Drill 10: Query Node System Logs via API (30 sec)
 ```bash
-# Task: Fetch the last 50 lines of kubelet logs via NodeLogQuery (requires enableSystemLogQuery: true)
-kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet&tailLines=50"
+# Task: Fetch the last 50 lines of kubelet logs via NodeLogQuery
+# Requires enableSystemLogQuery: true and kubelet in journald (omit &tailLines=50 if kubelet resolves to a log file)
+NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+kubectl get --raw "/api/v1/nodes/${NODE_NAME}/proxy/logs/?query=kubelet&tailLines=50"
 ```
 
 ### Card A: Two-container logs
@@ -1185,18 +1204,18 @@ The logs from a failed rollout are the current logs of the newest pod. Decide wh
 <details>
 <summary>Reveal Card D</summary>
 
-**False.** `kubectl top` depends on the resource metrics pipeline (`metrics.k8s.io`, Stable `v1` in Kubernetes 1.37 with `v1beta1` still supported during transition), commonly supplied by Metrics Server. If it is absent, the metrics API may be unavailable, so diagnose that dependency before interpreting the command failure.
+**False.** `kubectl top` depends on the resource metrics pipeline (`metrics.k8s.io`, Stable `v1` in Kubernetes 1.37 with `v1beta1` still supported during transition), commonly supplied by Metrics Server. If it is absent, the metrics API may be unavailable, so diagnose that dependency before interpreting the command failure. <!-- exam-version-literal: historical 1.37 -->
 
 </details>
 
 ### Card E: Node Log Query defaults
 
-Because the `NodeLogQuery` feature gate is GA and locked to `true` since Kubernetes 1.36, any cluster administrator can immediately retrieve kubelet journal logs with `kubectl get --raw "/api/v1/nodes/<node>/proxy/logs/?query=kubelet"` on a default cluster without changing kubelet configuration. Decide whether that claim is true before revealing the answer.
+Because the `NodeLogQuery` feature gate is GA and locked to `true` since Kubernetes 1.36, any cluster administrator can immediately retrieve kubelet journal logs with `kubectl get --raw "/api/v1/nodes/<node>/proxy/logs/?query=kubelet"` on a default cluster without changing kubelet configuration. Decide whether that claim is true before revealing the answer. <!-- exam-version-literal: historical 1.36 -->
 
 <details>
 <summary>Reveal Card E</summary>
 
-**False.** Even with the `NodeLogQuery` feature gate locked to `true`, `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` while `enableSystemLogHandler` defaults to `true`, so kubelet ignores `query=` and returns an HTML directory listing of `/var/log/` until `enableSystemLogQuery: true` is explicitly enabled. Callers also require `nodes/proxy` permissions (which should be tightly restricted).
+**False.** Even with the `NodeLogQuery` feature gate locked to `true`, **service queries** remain opt-in: `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` while `enableSystemLogHandler` defaults to `true`, so kubelet ignores `query=` and delegates `/logs/` to `http.FileServer` over `/var/log/` (commonly returning an HTTP `200` HTML directory listing when `/var/log/` is readable and has no index file) until `enableSystemLogQuery: true` is explicitly enabled. Callers also require `nodes/proxy` permissions (which should be tightly restricted).
 
 </details>
 
@@ -1206,7 +1225,7 @@ Because the `NodeLogQuery` feature gate is GA and locked to `true` since Kuberne
 - [ ] Filtered logs for errors and explained what the filter hides.
 - [ ] Retrieved previous container logs from a restarting pod.
 - [ ] Analyzed Events and pod conditions for crash, lifecycle, or backoff information.
-- [ ] Used `kubectl top` (including `--field-selector spec.nodeName=<node>`) when Metrics Server was available, or diagnosed why it was unavailable.
+- [ ] Used `kubectl top` (including `--field-selector "spec.nodeName=${NODE_NAME}"` with a v1.37+ `kubectl` client and core `pods` `list` RBAC) when Metrics Server was available, or diagnosed why it was unavailable. <!-- exam-version-literal: example 1.37 -->
 - [ ] Implemented sidecar-based logging for a file-writing application.
 - [ ] Verified `NodeLogQuery` API syntax, kubelet opt-in (`enableSystemLogQuery`), and fallback to node-local tools (`journalctl`, `/var/log/containers/`, `crictl`).
 - [ ] Correlated logs, Events, and metrics to choose the next diagnostic action.
@@ -1240,8 +1259,8 @@ kubectl delete ns logging-lab
 - [Kubelet Configuration (v1beta1)](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/) (`enableSystemLogHandler`, `enableSystemLogQuery`, `containerLogMaxSize`, `containerLogMaxFiles`)
 - [Kubelet Configuration File](https://kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/)
 - [Metrics Server](https://github.com/kubernetes-sigs/metrics-server)
-- [Kubernetes v1.36 Release Blog](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/) (KEP-2258 `NodeLogQuery`)
-- [Kubernetes v1.37 Release Blog](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (KEP-5207 `metrics.k8s.io` API)
+- [Kubernetes v1.36 Release Blog](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/) (KEP-2258 `NodeLogQuery`) <!-- exam-version-literal: example 1.36 -->
+- [Kubernetes v1.37 Release Blog](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/) (KEP-5207 `metrics.k8s.io` API) <!-- exam-version-literal: example 1.37 -->
 
 ## Next Module
 
