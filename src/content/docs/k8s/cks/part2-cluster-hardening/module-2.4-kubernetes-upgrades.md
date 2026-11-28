@@ -420,10 +420,10 @@ Finally, decide who signs off on the upgraded security posture. Platform enginee
 # from the image listing earlier in this module)
 trivy image registry.k8s.io/kube-apiserver:v1.37.2
 
-# Check node OS for security updates
+# On each node: check the node OS for security updates
 apt list --upgradable 2>/dev/null | grep -i security
 
-# Use kube-bench to verify security settings after upgrade
+# On a control-plane node: use kube-bench to verify security settings after upgrade
 ./kube-bench run --targets=master
 ```
 
@@ -456,7 +456,7 @@ Rollback decisions should be written before the maintenance begins because stres
 The rollback mechanism differs between components. Kubelet packages can usually be downgraded if the package repository still offers the previous version; with `pkgs.k8s.io`, a previous-minor package is only in the previous minor's repository, so the node must point back at that repository line first. Kubeadm does not support a casual control-plane downgrade after `upgrade apply`. For control-plane failure, your real rollback is the tested etcd snapshot and the documented restore procedure, which is why the backup step is a security requirement rather than an administrative nicety.
 
 ```bash
-# Check previous kubelet version
+# On the node you are rolling back: check the previous kubelet version
 journalctl -u kubelet | grep "Kubelet version" | head -1
 
 # Downgrade kubelet (if needed): drain the node first; for a previous minor,
@@ -487,19 +487,25 @@ kubectl get --raw /metrics | grep apiserver_requested_deprecated
 The `apiserver_requested_deprecated` metric is a useful clue because it shows requests to deprecated APIs that may not be obvious from static manifests alone. Controllers, operators, and CI tools can continue using older APIs even after application YAML has been cleaned up. During an upgrade rehearsal, that metric helps you identify the caller before a removed API turns from a warning into an outage.
 
 ```bash
-# After upgrade, verify security settings
-# 1. Check API server is running — expect at least one Running apiserver pod
-kubectl get pods -n kube-system | grep apiserver
+# After upgrade, verify security settings. The probe runs as one function so it
+# can stop safely: it changes nothing if its namespace name is already taken,
+# and it deletes only objects that this run created.
+upgrade_probe() {
+  # 1. Check API server is running — expect at least one Running apiserver pod
+  kubectl get pods -n kube-system | grep apiserver
 
-# 2. Verify RBAC allow + deny with a lab ServiceAccount and RoleBinding
-kubectl create namespace upgrade-test --dry-run=client -o yaml | kubectl apply -f -
-kubectl create serviceaccount probe-sa -n upgrade-test --dry-run=client -o yaml | kubectl apply -f -
-cat <<EOF | kubectl apply -f -
+  # 2. Create a dedicated probe namespace; stop if the name is already in use
+  kubectl create namespace upgrade-probe ||
+    { echo "STOP: namespace upgrade-probe exists or could not be created; nothing was changed"; return 1; }
+
+  # 3. Verify RBAC allow + deny with a lab ServiceAccount and RoleBinding
+  kubectl create serviceaccount probe-sa -n upgrade-probe
+  cat <<EOF | kubectl apply -f -
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: pod-lister
-  namespace: upgrade-test
+  namespace: upgrade-probe
 rules:
 - apiGroups: [""]
   resources: ["pods"]
@@ -509,32 +515,32 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: pod-lister-binding
-  namespace: upgrade-test
+  namespace: upgrade-probe
 subjects:
 - kind: ServiceAccount
   name: probe-sa
-  namespace: upgrade-test
+  namespace: upgrade-probe
 roleRef:
   kind: Role
   name: pod-lister
   apiGroup: rbac.authorization.k8s.io
 EOF
-kubectl auth can-i list pods -n upgrade-test --as=system:serviceaccount:upgrade-test:probe-sa
-# Expect: yes
-kubectl auth can-i create pods -n upgrade-test --as=system:serviceaccount:upgrade-test:probe-sa
-# Expect: no
+  kubectl auth can-i list pods -n upgrade-probe --as=system:serviceaccount:upgrade-probe:probe-sa
+  # Expect: yes
+  kubectl auth can-i create pods -n upgrade-probe --as=system:serviceaccount:upgrade-probe:probe-sa
+  # Expect: no
 
-# 3. Confirm admission webhook configurations are registered — expect resource names (may be empty on minimal clusters)
-kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration
+  # 4. Confirm admission webhook configurations are registered — expect resource names (may be empty on minimal clusters)
+  kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration
 
-# 4. Negative Pod Security Admission test — expect Admission denied for privileged pod
-kubectl label namespace upgrade-test pod-security.kubernetes.io/enforce=restricted --overwrite
-cat <<EOF | kubectl apply -f -
+  # 5. Negative Pod Security Admission test — expect Admission denied for privileged pod
+  kubectl label namespace upgrade-probe pod-security.kubernetes.io/enforce=restricted
+  cat <<EOF | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
   name: psa-probe
-  namespace: upgrade-test
+  namespace: upgrade-probe
 spec:
   containers:
   - name: probe
@@ -543,17 +549,25 @@ spec:
     securityContext:
       privileged: true
 EOF
-# Expect: error contains "violates PodSecurity"
-kubectl delete pod psa-probe -n upgrade-test --ignore-not-found
+  # Expect: error contains "violates PodSecurity"
 
-# 5. Run kube-bench and read its report once the Job has finished
-kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
-kubectl wait --for=condition=Complete job/kube-bench --timeout=180s
-kubectl logs job/kube-bench
+  # 6. Run kube-bench (upstream Job, current namespace). Read and delete the Job
+  #    only if this run created it and it completed; otherwise keep it.
+  if kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml; then
+    if kubectl wait --for=condition=Complete job/kube-bench --timeout=180s; then
+      kubectl logs job/kube-bench
+      kubectl delete job kube-bench
+    else
+      echo "kube-bench did not complete in 180s; Job kept for diagnosis: kubectl describe job kube-bench"
+    fi
+  else
+    echo "kube-bench Job was not created (a Job with that name may already exist); nothing deleted"
+  fi
 
-# 6. Clean up the probe objects (the hands-on exercise below recreates upgrade-test)
-kubectl delete job kube-bench --ignore-not-found
-kubectl delete namespace upgrade-test
+  # 7. Delete the probe namespace, which this run created in step 2
+  kubectl delete namespace upgrade-probe
+}
+upgrade_probe
 ```
 
 The RBAC check should include both allowed and denied expectations. A single `can-i` result can be misleading if you ask only for a permission the user is supposed to have. For security validation, test a representative normal action and a representative forbidden action with a ServiceAccount you created in the lab, because an upgrade that accidentally broadens permissions can be more dangerous than one that blocks too much.
@@ -747,8 +761,11 @@ Write one sentence that names the affected version, fixed version, and urgency. 
 First, create an isolated namespace for the rehearsal. The namespace gives every later command a small, reversible target, which makes the exercise safe to repeat.
 
 ```bash
-kubectl create namespace upgrade-test
+kubectl create namespace upgrade-test &&
+  kubectl label namespace upgrade-test kubedojo.io/rehearsal=cks-2-4
 ```
+
+If this fails because `upgrade-test` already exists, stop and choose another name: the later steps write into this namespace, and the cleanup deletes only a namespace that carries the label this run added.
 
 Next, deploy a test workload configured with strict security contexts. This pod meets the Pod Security Standards Restricted profile (non-root, no privilege escalation, all capabilities dropped, `RuntimeDefault` seccomp), so it also runs in a namespace that enforces `restricted`. It lets you verify that settings such as `runAsNonRoot` and `readOnlyRootFilesystem` remain present and visible after an upgrade or simulated validation pass.
 
@@ -780,12 +797,15 @@ EOF
 kubectl wait --for=condition=Ready pod/security-test -n upgrade-test --timeout=120s
 ```
 
+If the wait times out, stop and inspect the Pod with `kubectl describe pod security-test -n upgrade-test` before you continue; every later check assumes this Pod is running.
+
 Before initiating any upgrade, capture the current state of the workload. If a later validation step fails, this file gives you a concrete comparison point instead of relying on memory.
 
 ```bash
 echo "=== Pre-Upgrade State Capture ==="
-kubectl get all -n upgrade-test -o yaml > /tmp/pre-upgrade-backup.yaml
-echo "Backup saved to /tmp/pre-upgrade-backup.yaml"
+kubectl get all -n upgrade-test -o yaml > /tmp/pre-upgrade-backup.yaml &&
+  echo "Backup saved to /tmp/pre-upgrade-backup.yaml" ||
+  echo "INCOMPLETE: state capture failed; no backup to compare against"
 ```
 
 Audit the current versions of your cluster components. You need to know exactly what versions are running to determine whether they are vulnerable to known CVEs and whether the target upgrade path is legal.
@@ -802,8 +822,14 @@ Deprecated APIs are a major source of failed upgrades. Check two views: the API 
 
 ```bash
 echo "=== Checking Deprecated APIs ==="
-# Cluster view: deprecated APIs requested since this API server started
-kubectl get --raw /metrics | grep apiserver_requested_deprecated_apis || echo "No deprecated API requests recorded since the API server started"
+# Cluster view: deprecated APIs requested since this API server started.
+# Report "none" only after the metrics read itself succeeded.
+if METRICS=$(kubectl get --raw /metrics); then
+  grep apiserver_requested_deprecated_apis <<<"$METRICS" ||
+    echo "No deprecated API requests recorded since the API server started"
+else
+  echo "INCOMPLETE: could not read /metrics, so this check proves nothing"
+fi
 # Object view: the API version of our own rehearsal object
 kubectl get pod security-test -n upgrade-test -o yaml | grep "apiVersion"
 ```
@@ -812,21 +838,38 @@ The metric only covers requests that reached this API server since it last start
 
 Pause and decide: if you find a deprecated API in use during a rehearsal, fix it before the production upgrade rather than treating the warning as a post-upgrade cleanup item. The warning means a future API server may reject the object, and production maintenance is the wrong time to learn the replacement schema.
 
-Next, run the removal scan for the 1.36 and 1.37 releases. These commands only read state, so they are safe on any lab cluster. For the first two checks, empty output (or the "none found" line) is the result you want; for the third, you want `cgroup2fs`.
+Next, run the removal scan for the 1.36 and 1.37 releases. These commands only read state, so they are safe on any lab cluster. Each check prints a "none" line only after its read succeeded, and prints `INCOMPLETE` when the read failed. You want the "none" lines for the first two checks and `cgroup2fs` for every node in the third.
 
 ```bash
 echo "=== Checking 1.36/1.37 Upgrade Blockers ==="
 # gitRepo volumes (disabled from 1.36) in the listed workload kinds
-kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | grep -n "gitRepo:" || echo "No gitRepo volumes found in these kinds"
+if WORKLOADS=$(kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml); then
+  grep -n "gitRepo:" <<<"$WORKLOADS" || echo "No gitRepo volumes found in these kinds"
+else
+  echo "INCOMPLETE: could not list workloads"
+fi
 
 # Services that set the deprecated .spec.externalIPs field
-kubectl get svc -A -o jsonpath='{range .items[?(@.spec.externalIPs)]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'
-echo "(no Service names above means no Service uses externalIPs)"
+if EXTERNAL_IPS=$(kubectl get svc -A -o jsonpath='{range .items[?(@.spec.externalIPs)]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'); then
+  if [ -n "$EXTERNAL_IPS" ]; then printf '%s\n' "$EXTERNAL_IPS"; else echo "No Service uses externalIPs"; fi
+else
+  echo "INCOMPLETE: could not list Services"
+fi
 
-# cgroup version of a node, read on that node: cgroup2fs means v2, tmpfs means v1.
-# On the default kind cluster the node is the container kind-control-plane;
-# on a kubeadm node, run "stat -fc %T /sys/fs/cgroup/" in a shell on that node.
-docker exec kind-control-plane stat -fc %T /sys/fs/cgroup/
+# cgroup version of each node, read on that node (cgroup2fs means v2, tmpfs means v1).
+# kind lab: kind names each node after its container, so take the node names from
+# the cluster your kubectl context points at and run stat inside those containers
+# (use podman exec instead of docker exec if kind runs on podman).
+# kubeadm lab: run "stat -fc %T /sys/fs/cgroup/" in a shell on each node instead.
+if NODES=$(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); then
+  for node in $NODES; do
+    printf '%s: ' "$node"
+    docker exec "$node" stat -fc %T /sys/fs/cgroup/ ||
+      echo "INCOMPLETE: no container named $node here (not a kind node, or another provider)"
+  done
+else
+  echo "INCOMPLETE: could not list nodes"
+fi
 ```
 
 After the upgrade or simulated validation point, verify that Role-Based Access Control still behaves as expected. An upgrade should never silently widen permissions, and it should not unexpectedly remove permissions required by normal workloads.
@@ -911,23 +954,23 @@ kubectl get networkpolicy test-policy -n upgrade-test -o jsonpath='{.spec.podSel
 # Expect: security-test (policy selects the rehearsal pod)
 ```
 
-Finally, clean up the testing environment. The cleanup should remove both cluster objects and local evidence files that are no longer needed.
+Finally, clean up the testing environment. The cleanup should remove both cluster objects and local evidence files that are no longer needed. It selects the namespace by the label this run added in the first step, so a pre-existing `upgrade-test` namespace is never deleted.
 
 ```bash
 echo "=== Cleanup ==="
-kubectl delete namespace upgrade-test
+kubectl delete namespace -l kubedojo.io/rehearsal=cks-2-4
 rm -f /tmp/pre-upgrade-backup.yaml
 
 echo ""
 echo "=== Exercise Complete ==="
-echo "Key upgrade security checks performed:"
-echo "1. Backed up cluster state"
-echo "2. Checked versions for consistency"
-echo "3. Checked deprecated API requests and rehearsal object versions"
-echo "4. Scanned for 1.36/1.37 upgrade blockers"
-echo "5. Confirmed RBAC allows and denies as expected"
-echo "6. Confirmed security context fields are present"
-echo "7. Confirmed the API server accepts NetworkPolicy (enforcement not tested)"
+echo "Checks this rehearsal ran; compare each output above with its expected result:"
+echo "1. Workload state capture"
+echo "2. Version consistency"
+echo "3. Deprecated API requests and rehearsal object versions"
+echo "4. 1.36/1.37 upgrade-blocker scan"
+echo "5. RBAC allow and deny"
+echo "6. Security context fields present"
+echo "7. NetworkPolicy accepted by the API server (enforcement not tested)"
 ```
 
 <details><summary>Solution guide for tasks 2 through 5</summary>
