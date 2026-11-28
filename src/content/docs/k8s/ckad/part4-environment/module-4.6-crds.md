@@ -1024,4 +1024,4 @@ Before moving on, explain why the CRD's Established condition and client-side di
 
 ## Next Module
 
-[Part 4 Cumulative Quiz](../part4-cumulative-quiz/) - Test your mastery of environment, configuration, and security topics.
+[Module 4.7: Authentication, Authorization, and Admission Control](../module-4.7-auth-and-admission/) - Trace the API request pipeline through authentication, application RBAC, Pod Security Admission, and ValidatingAdmissionPolicy.

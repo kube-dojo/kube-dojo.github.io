@@ -2,32 +2,33 @@
 revision_pending: false
 title: "Part 4 Cumulative Quiz: Application Environment, Configuration and Security"
 sidebar:
-  order: 7
+  order: 8
 ---
 
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 80–95 minutes, including a 25-minute quiz and a hands-on drill
+> **Time to Complete**: 85–100 minutes, including a 30-minute quiz and a hands-on drill
 >
-> **Prerequisites**: [Module 4.1: ConfigMaps](../module-4.1-configmaps/), [Module 4.2: Secrets](../module-4.2-secrets/), [Module 4.3: Resource Requirements and Limits](../module-4.3-resources/), [Module 4.4: SecurityContexts](../module-4.4-securitycontext/), [Module 4.5: ServiceAccounts](../module-4.5-serviceaccounts/), and [Module 4.6: Custom Resource Definitions](../module-4.6-crds/)
+> **Prerequisites**: [Module 4.1: ConfigMaps](../module-4.1-configmaps/), [Module 4.2: Secrets](../module-4.2-secrets/), [Module 4.3: Resource Requirements and Limits](../module-4.3-resources/), [Module 4.4: SecurityContexts](../module-4.4-securitycontext/), [Module 4.5: ServiceAccounts](../module-4.5-serviceaccounts/), [Module 4.6: Custom Resource Definitions](../module-4.6-crds/), and [Module 4.7: Authentication, Authorization, and Admission Control](../module-4.7-auth-and-admission/)
 
 ## Learning Outcomes
 
-After completing this cumulative review of Modules 4.1 through 4.6, you should be able to perform each of these tasks under exam-style time pressure:
+After completing this cumulative review of Modules 4.1 through 4.7, you should be able to perform each of these tasks under exam-style time pressure:
 
 - **Diagnose** ConfigMap and Secret delivery failures from the namespace, key names, volume `items`, and Pod status, separating `ContainerCreating` from `CreateContainerConfigError`.
 - **Predict** which configuration edits reach a running container through environment variables, ordinary directory mounts, and `subPath` mounts.
 - **Distinguish** how CPU and memory requests affect scheduling while limits affect runtime throttling and OOM kills, including equivalent quantities such as `cpu: 0.1` and `cpu: 100m`.
 - **Evaluate** Pod identity settings, including `runAsNonRoot`, `runAsUser`, the assigned ServiceAccount, and token automount behavior.
 - **Separate** what a CustomResourceDefinition registers from what a controller reconciles, and predict what deleting a CRD does to its custom resources.
+- **Differentiate** authentication (`401`), RBAC authorization (`403`), Pod Security Admission (`enforce`/`warn`/`audit`), and `ValidatingAdmissionPolicy` rejections, and verify scoped application RBAC with `kubectl auth can-i`.
 
 ## Why This Module Matters
 
-Hypothetical scenario: a developer moves a small report API from a laptop into a shared namespace. The same image must read a log level, a database password, and a properties file. It must fit the namespace's resource policy, run as a non-root user, and avoid holding an API token it never uses. A platform team has also installed a custom `Backup` resource, and the developer expects that creating one will schedule backups. Each expectation belongs to a different Part 4 mechanism, and each one fails with a different visible symptom.
+Hypothetical scenario: a developer moves a small report API from a laptop into a shared namespace. The same image must read a log level, a database password, and a properties file. It must fit the namespace's resource policy, run as a non-root user that satisfies Pod Security Admission, hold only the exact RBAC rules it needs, and respect a `ValidatingAdmissionPolicy` replica cap. A platform team has also installed a custom `Backup` resource, and the developer expects that creating one will schedule backups. Each expectation belongs to a different Part 4 mechanism, and each one fails with a different visible symptom.
 
-The six Part 4 modules teach those mechanisms separately. [Module 4.1](../module-4.1-configmaps/) covers how configuration enters a container and when edits reach it. [Module 4.2](../module-4.2-secrets/) applies the same delivery paths to sensitive values and explains what base64 does not protect. [Module 4.3](../module-4.3-resources/) separates scheduling reservations from runtime ceilings. [Module 4.4](../module-4.4-securitycontext/) turns identity and filesystem assumptions into fields. [Module 4.5](../module-4.5-serviceaccounts/) follows a workload identity from admission to authorization. [Module 4.6](../module-4.6-crds/) separates a registered API type from the controller that acts on it.
+The seven Part 4 modules teach those mechanisms separately. [Module 4.1](../module-4.1-configmaps/) covers how configuration enters a container and when edits reach it. [Module 4.2](../module-4.2-secrets/) applies the same delivery paths to sensitive values and explains what base64 does not protect. [Module 4.3](../module-4.3-resources/) separates scheduling reservations from runtime ceilings. [Module 4.4](../module-4.4-securitycontext/) turns identity and filesystem assumptions into fields. [Module 4.5](../module-4.5-serviceaccounts/) follows a workload identity from admission to authorization. [Module 4.6](../module-4.6-crds/) separates a registered API type from the controller that acts on it. [Module 4.7](../module-4.7-auth-and-admission/) connects authentication, namespace-scoped application RBAC, Pod Security Admission, and `ValidatingAdmissionPolicy` into the full API server request pipeline.
 
-Use the core content as a decision guide before you attempt the quiz. Then hide the answers and give yourself 25 minutes for its eight scenarios. Every question has one best option under its stated assumptions, and every wrong option is a mistake that a Part 4 learner could plausibly make. The answer blocks explain each option, because a correct-looking edit can still target the wrong stage. After scoring, complete the hands-on drill and use its observations to test any reasoning you were unsure about.
+Use the core content as a decision guide before you attempt the quiz. Then hide the answers and give yourself 30 minutes for its ten scenarios. Every question has one best option under its stated assumptions, and every wrong option is a mistake that a Part 4 learner could plausibly make. The answer blocks explain each option, because a correct-looking edit can still target the wrong stage. After scoring, complete the hands-on drill and use its observations to test any reasoning you were unsure about.
 
 ## Core Content
 
@@ -46,6 +47,8 @@ Admission failures appear when you create or update an object, before a Pod exis
 | Start refused because the container would run as root | Security check | `runAsNonRoot`, `runAsUser`, and the image default user |
 | Last state `OOMKilled`, or Running but slow | Runtime limits | Memory limit and usage, or CPU limit throttling |
 | The application receives `403 Forbidden` from the API server | Authorization | RoleBinding subjects and Role rules for the ServiceAccount |
+| `kubectl apply` accepts a Deployment with a warning, yet zero Pods are created | Validating Admission (Pod Security Admission) | Namespace `pod-security.kubernetes.io/*` labels and ReplicaSet `FailedCreate` events |
+| `kubectl apply` or `kubectl patch` returns `ValidatingAdmissionPolicy '...' denied request` | Validating Admission (CEL Policy) | Policy expression, binding `namespaceSelector`, and `validationActions` |
 
 ```bash
 kubectl get pod report-api -n reports
@@ -275,10 +278,12 @@ The final rehearsal is a custom resource that exists and does nothing. Because `
 | Reading `runAsNonRoot: true` as "switch to a non-root user" | It asserts that UID 0 is forbidden and never assigns a UID. | Set a numeric non-zero `runAsUser` and verify it with `id`. |
 | Assuming an empty `serviceAccountName` means no API credential | Admission assigns the namespace `default` ServiceAccount, and a token is projected unless automount is off. | Set `automountServiceAccountToken: false` for Pods that never call the API. |
 | Deleting a CRD to reset a stuck custom resource | Deleting the CRD can delete every custom resource of that type. | Inspect status, events, finalizers, and the controller; delete instances deliberately. |
+| Expecting a `RoleBinding` referencing a `ClusterRole` to grant cluster-wide access, or editing its `roleRef` in place | A `RoleBinding` scopes permissions strictly to its own namespace, and `roleRef` is immutable. | Use `kubectl auth can-i --as=system:serviceaccount:<ns>:<sa>` to verify scope; delete and recreate a binding to change `roleRef`. |
+| Looking only at `kubectl get pods` when a Deployment violates PSA `enforce=restricted` | `enforce` blocks Pod creation, not the Deployment write, leaving `0/N` ready with no Pods. | Run `kubectl describe rs -n <ns>` or `kubectl get events -n <ns>` to read the `PodSecurity` violation. |
 
 ## Quiz
 
-Attempt these eight scenarios without opening the answers. Allow about 25 minutes, and choose the action that best matches the stated evidence. A score of at least six correct is a useful signal to continue to the lab; revisit the source module for any explanation that still surprises you. Each wrong option is a plausible Part 4 mistake, so eliminate options by naming the stage each one would actually change.
+Attempt these ten scenarios without opening the answers. Allow about 30 minutes, and choose the action that best matches the stated evidence. A score of at least seven correct is a useful signal to continue to the lab; revisit the source module for any explanation that still surprises you. Each wrong option is a plausible Part 4 mistake, so eliminate options by naming the stage each one would actually change.
 
 ### Question 1: A mount that never finishes
 
@@ -405,6 +410,38 @@ D) Add a second version with `served: true`, because a controller notices only c
 <summary>Answer and reasoning</summary>
 
 **Correct: C.** A CRD registers the API, and a controller, if one exists, reconciles `Backup` objects into Jobs, claims, and status. Creating the custom resource only stored intent, so the evidence to gather is its status, its events, and the controller's Pods and permissions. A) is wrong because a CRD provisions nothing by itself. B) is wrong because the API server applies schema validation before storing the object, and this object was accepted. D) is wrong because served versions control which `apiVersion` values the API accepts, not whether a controller exists. Deleting the CRD can remove every custom resource it served.
+
+</details>
+
+### Question 9: Scoping a ClusterRole and checking RBAC
+
+A cluster defines a `ClusterRole` named `config-reader` granting `get` and `list` on `configmaps`. You create a `RoleBinding` in namespace `reports` referencing `ClusterRole/config-reader` with subject `ServiceAccount` `report-reader` in namespace `reports`. Which pair of `kubectl auth can-i` results should you expect?
+
+A) `yes` for `list configmaps` in `reports`, and `no` for `list configmaps` in `billing`.
+B) `yes` for `list configmaps` in both `reports` and `billing`, because the referenced role is a `ClusterRole`.
+C) `no` in both namespaces, because a `RoleBinding` can reference only a namespaced `Role`, never a `ClusterRole`.
+D) `yes` in `reports` only after a Pod using `report-reader` is running and has mounted its projected token.
+
+<details>
+<summary>Answer and reasoning</summary>
+
+**Correct: A.** A `RoleBinding` can reference a `ClusterRole`, and doing so binds those rules exclusively inside the `RoleBinding`'s own namespace (`reports`). Checking `kubectl auth can-i list configmaps --as=system:serviceaccount:reports:report-reader -n reports` returns `yes`, while `-n billing` returns `no`. B) is wrong because only a `ClusterRoleBinding` grants permissions across all namespaces. C) is wrong because referencing a reusable `ClusterRole` from a `RoleBinding` is a standard RBAC pattern. D) is wrong because RBAC evaluates policies dynamically against the binding without requiring a running Pod.
+
+</details>
+
+### Question 10: Two admission rejections in one namespace
+
+Namespace `reports` carries the labels `pod-security.kubernetes.io/enforce=restricted`, `pod-security.kubernetes.io/warn=restricted`, and `environment=staging`. A cluster-scoped `ValidatingAdmissionPolicy` (`admissionregistration.k8s.io/v1`) and its binding (`validationActions: [Deny]`, matching `environment: staging`) enforce `object.spec.replicas <= 3` on `apps/v1` Deployments. You apply a Deployment with `replicas: 2` whose container omits `allowPrivilegeEscalation: false` and `capabilities.drop: ["ALL"]`. What happens?
+
+A) `kubectl apply` rejects the Deployment immediately because `pod-security.kubernetes.io/enforce=restricted` rejects non-compliant Deployment manifests.
+B) `kubectl apply` accepts the Deployment with a PSA warning, and the ReplicaSet fails to create Pods because PSA `enforce` runs at Pod creation while the `ValidatingAdmissionPolicy` check passed (`replicas: 2`).
+C) `kubectl apply` rejects the Deployment with a `ValidatingAdmissionPolicy` error because `restricted` PSA rules are evaluated as CEL expressions on the Deployment.
+D) Both the Deployment and its Pods are created with warnings only, because `warn=restricted` overrides `enforce=restricted`.
+
+<details>
+<summary>Answer and reasoning</summary>
+
+**Correct: B.** On `kubectl apply`, the `ValidatingAdmissionPolicy` sees `object.spec.replicas <= 3` (`2 <= 3`) and allows the Deployment, while Pod Security Admission `warn` emits a warning on the Deployment template. Because PSA `enforce` applies only to Pod creation and not to workload resources, the Deployment is stored and the ReplicaSet's Pod creation requests are then rejected by PSA (`FailedCreate` events). A) is wrong because PSA `enforce` does not block Deployment persistence. C) is wrong because PSA is a separate built-in admission controller and the `ValidatingAdmissionPolicy` expression passed. D) is wrong because `warn` and `enforce` operate independently; `warn` never weakens `enforce`.
 
 </details>
 
@@ -561,6 +598,9 @@ kubectl delete namespace part4-drill
 - [Kubernetes: Resource Quotas](https://kubernetes.io/docs/concepts/policy/resource-quotas/)
 - [Kubernetes: Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
 - [Kubernetes: Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
+- [Kubernetes: Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)
+- [Kubernetes: Validating Admission Policy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)
+- [Kubernetes: Controlling Access to the Kubernetes API](https://kubernetes.io/docs/concepts/security/controlling-access/)
 - [Kubernetes: Service Accounts](https://kubernetes.io/docs/concepts/security/service-accounts/)
 - [Kubernetes: Configure Service Accounts for Pods](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/)
 - [Kubernetes: Using RBAC Authorization](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
