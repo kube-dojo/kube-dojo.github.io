@@ -172,19 +172,6 @@ files:
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.35", context: "CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Projec", kind: claim}
-    - {literal: "1.36", context: "sted against Kubernetes 1.35, 1.36, and 1.37 in the Project Cont", kind: claim}
-    - {literal: "1.37", context: "st Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compat", kind: claim}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker next to", kind: claim}
-    - {literal: "1.19", context: "been stable since Kubernetes 1.19, which is why modern examples", kind: historical}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker beside t", kind: claim}
-    - {literal: "1.36", context: "plays a marker in Kubernetes 1.36+) and compare the class name", kind: claim}
-    - {literal: "1.33", context: "Contour 1.33 Ingress v1 Support", kind: historical}
-    - {literal: "1.33", context: "Contour 1.33 Annotations Reference", kind: example}
-    - {literal: "v1.36", context: "Kubernetes v1.36 Changelog ( default marker)", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
     - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
     - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
@@ -485,16 +472,6 @@ files:
   "src/content/docs/k8s/ckad/part4-environment/module-4.6-crds.md":
     - {literal: "1.35", context: "abstraction for a Kubernetes 1.35+ platform.", kind: claim}
     - {literal: "1.35", context: "the controller. In Kubernetes 1.35 and newer, that contract is s", kind: claim}
-
-  "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "v1.36", context: "(stable since Kubernetes v1.36, enabled by default) and app", kind: historical}
-    - {literal: "v1.30", context: "(stable since Kubernetes v1.30, enabled by default) and eva", kind: historical}
-    - {literal: "v1.25", context: "ller (stable since Kubernetes v1.25) that enforces the Pod Securi", kind: historical}
-    - {literal: "v1.34", context: "/ in probes/lifecycle hooks (v1.34+).", kind: historical}
-    - {literal: "v1.30", context: "cy (, stable since Kubernetes v1.30 and enabled by default) bring", kind: historical}
-    - {literal: "v1.36", context: "bled by default in Kubernetes v1.36. It uses the same Policy + Bi", kind: claim}
-    - {literal: "1.36", context: "s in mutating phase (GA since 1.36) after decoding/field validat", kind: historical}
 
   "src/content/docs/k8s/ckad/part4-environment/part4-cumulative-quiz.md":
     - {literal: "1.24", context: "andling changed in Kubernetes 1.24. Since that release, long-liv", kind: historical}
@@ -850,34 +827,6 @@ files:
     - {literal: "1.30", context: "al availability in Kubernetes 1.30 and is documented as stable f", kind: historical}
     - {literal: "v1.30", context: "is documented as stable from v1.30. It uses Common Expression La", kind: historical}
     - {literal: "1.30", context: "Kubernetes 1.30: Validating Admission Policy", kind: historical}
-
-  "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "v1.37", context: "missionPolicy, CKS Curriculum v1.37, Gatekeeper Introduction, Kyv", kind: claim}
-    - {literal: "v1.37.0", context: "k, imagepolicy plugin source, v1.37.0)", kind: claim}
-    - {literal: "v1.37.0", context: "k, imagepolicy plugin source, v1.37.0)", kind: claim}
-    - {literal: "v1.30", context: "s it “Stable since Kubernetes v1.30”, the plugin is in the defau", kind: historical}
-    - {literal: "v1.36", context: "s it “Stable since Kubernetes v1.36; enabled by default”, the 1.3", kind: historical}
-    - {literal: "1.36", context: ".36; enabled by default”, the 1.36 release notes record its prom", kind: claim}
-    - {literal: "v1.37", context: "rks it “Beta since Kubernetes v1.37; enabled by default” behind t", kind: historical}
-    - {literal: "1.36", context: "ture gate, which was alpha in 1.36. It is not named in the CKS c", kind: historical}
-    - {literal: "1.36", context: "e. The older was removed in 1.36. (CHANGELOG-1.36)", kind: historical}
-    - {literal: "1.13", context: "he spec-level , while Kyverno 1.13+ also supports the newer per-", kind: historical}
-    - {literal: "v1.14", context: "-based API was introduced in v1.14 and is marked stable in v1.18", kind: historical}
-    - {literal: "v1.18", context: "v1.14 and is marked stable in v1.18; it extends Kubernetes Valida", kind: historical}
-    - {literal: "1.37", context: "elf depends on. Starting with 1.37, admission webhooks are no lo", kind: claim}
-    - {literal: "v1.30", context: "CEL is readable (stable since v1.30), or a MutatingAdmissionPolic", kind: historical}
-    - {literal: "v1.36", context: "ult or mutation (stable since v1.36). If the task asks for OPA or", kind: historical}
-    - {literal: "v1.30", context: "gAdmissionPolicy stable since v1.30 and MutatingAdmissionPolicy s", kind: historical}
-    - {literal: "v1.36", context: "gAdmissionPolicy stable since v1.36, and both plugins are enabled", kind: historical}
-    - {literal: "1.37", context: "ed admission control (beta in 1.37, enabled by default) loads po", kind: historical}
-    - {literal: "v1.36", context: "AdmissionPolicy (stable since v1.36) does it natively without a w", kind: historical}
-    - {literal: "1.37", context: "ter built from the Kubernetes 1.37 node image works: . The goal", kind: claim}
-    - {literal: "v1.14", context: "yverno section (introduced in v1.14, stable in v1.18) or the aud", kind: historical}
-    - {literal: "v1.18", context: "ntroduced in v1.14, stable in v1.18) or the audit example for ol", kind: historical}
-    - {literal: "1.37", context: "in admission controllers, the 1.37 default set, controller types", kind: claim}
-    - {literal: "v1.37.0", context: "licy admission plugin source, v1.37.0 - shows handling, the failed", kind: claim}
-    - {literal: "v1.37", context: "CKS Curriculum v1.37 - lists “Secure your supply c", kind: claim}
 
   "src/content/docs/k8s/cks/part6-runtime-security/module-6.1-audit-logging.md":
     - {literal: "v1.35", context: "a dangerous RBAC change. The v1.35 audit policy API exposes per-", kind: claim}
