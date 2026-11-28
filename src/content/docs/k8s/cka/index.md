@@ -6,6 +6,10 @@ sidebar:
 ---
 > **Certified Kubernetes Administrator** - Demonstrate your ability to install, configure, and manage production-grade Kubernetes clusters
 
+:::caution[Lesson version notice]
+The exam now runs **Kubernetes 1.37**. These lessons were written for **Kubernetes 1.35** and are being updated module by module. Until a module states that it has been updated for 1.37, check the [Kubernetes 1.37 Release Radar](/k8s/releases/v1.37/) and [Kubernetes 1.36](/k8s/releases/v1.36/) pages for changes.
+:::
+
 ## About CKA
 
 The CKA is a **hands-on, performance-based exam** that validates your skills in Kubernetes administration and cluster management.
