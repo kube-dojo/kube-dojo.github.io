@@ -131,9 +131,25 @@ When an organization chooses a controller today, the decision should include act
 
 This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates a default `IngressClass` named `contour`. Always pin a released version instead of applying manifests from a moving `main` branch.
 
+```yaml
+# kind-config.yaml (from Project Contour's kind guide: maps host ports 80/443 to the worker node)
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+- role: worker
+  extraPortMappings:
+  - containerPort: 80
+    hostPort: 80
+    listenAddress: "0.0.0.0"
+  - containerPort: 443
+    hostPort: 443
+    listenAddress: "0.0.0.0"
+```
+
 ```bash
-# Optional: create a local kind cluster mapped on ports 80/443 (Contour kind guide)
-# kind create cluster --image kindest/node:v1.37.0 --config kind-config.yaml
+# Optional: create a local kind cluster mapped on ports 80/443
+kind create cluster --image kindest/node:v1.37.0 --config kind-config.yaml
 
 # Add the official Project Contour Helm repository
 helm repo add contour https://projectcontour.github.io/helm-charts/
@@ -153,9 +169,9 @@ kubectl get pods -n projectcontour
 kubectl get svc -n projectcontour
 ```
 
-(If you prefer static YAML without Helm, Project Contour publishes a pinned release manifest at `https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml`, which configures Envoy `hostPort` 80/443 directly and reconciles `ingressClassName: contour`, though it does not create a cluster `IngressClass` object automatically like the Helm chart does.)
+(If you prefer static YAML without Helm, Project Contour publishes a pinned release manifest at `https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml`, which configures Envoy `hostPort` 80/443 directly, names the workloads Deployment `contour`, DaemonSet `envoy`, and Service `envoy`, and reconciles `ingressClassName: contour`, though it does not create a cluster `IngressClass` object automatically like the Helm chart does.)
 
-That installation block gives you a maintained controller to inspect. The important operational detail is not the tool choice itself; it is the fact that the control-plane Deployment (`contour`) watches Kubernetes API objects, programs the Envoy data-plane DaemonSet (`envoy`), exposes a Service (`contour-envoy`), and registers an `IngressClass` (`contour`). If you can find those objects, you can reason about whether the cluster has the control loop and data plane required for an Ingress to work.
+That installation block gives you a maintained controller to inspect. The important operational detail is not the tool choice itself; it is the fact that with the `contour` Helm release, the control-plane Deployment (`contour-contour`, label `app.kubernetes.io/component=contour`) watches Kubernetes API objects, programs the Envoy data-plane DaemonSet (`contour-envoy`, label `app.kubernetes.io/component=envoy`), exposes a Service (`contour-envoy`), and registers an `IngressClass` (`contour`). If you can find those objects, you can reason about whether the cluster has the control loop and data plane required for an Ingress to work.
 
 ```bash
 # Check controller and data-plane pods
@@ -427,7 +443,7 @@ kind: Ingress
 metadata:
   name: annotated-ingress
   annotations:
-    # Force HTTP-to-HTTPS redirect (Contour Ingress annotation)
+    # Force HTTP-to-HTTPS redirect (requires a matching named host and tls block)
     ingress.kubernetes.io/force-ssl-redirect: "true"
 
     # Envoy HTTP route response timeout (Go duration; default is 15s)
@@ -441,8 +457,13 @@ metadata:
     projectcontour.io/tls-minimum-protocol-version: "1.3"
 spec:
   ingressClassName: contour
+  tls:
+  - hosts:
+    - example.com
+    secretName: example-tls
   rules:
-  - http:
+  - host: example.com
+    http:
       paths:
       - path: /
         pathType: Prefix
@@ -569,7 +590,7 @@ The response path follows the reverse direction, but the important ownership bou
 
 This boundary model helps you interpret status codes. A TLS alert usually points toward certificate selection, Secret shape, or client trust. A controller-generated 404 usually points toward unmatched host or path rules. A 503 usually points toward an unavailable backend after a route matched. A backend-generated 404 usually means the request arrived at the application but the application did not recognize the path it received.
 
-When rewriting or stripping prefixes, be especially careful to identify which component produced the 404. If the controller never matched the route, rewrite annotations cannot help because the request did not reach that rule. If the backend received `/app/dashboard` and expected `/dashboard`, a rewrite can help, but now your portability depends on the chosen controller and its exact annotation semantics.
+When rewriting or stripping prefixes, be especially careful to identify which component produced the 404. If the controller never matched the route, rewrite rules or annotations cannot help because the request did not reach that rule. If the backend received `/app/dashboard` and expected `/dashboard`, a controller-specific rewrite mechanism (an annotation on controllers that support one, a CRD such as Contour's `HTTPProxy`, or Gateway API's portable `URLRewrite` filter) can help, but with Ingress your portability depends on the chosen controller.
 
 This is also why curl tests should include the host header when DNS is not configured. Testing `curl http://controller-ip/api` without `-H "Host: app.example.com"` does not exercise the same rule as a real browser request for `app.example.com`. In exam labs, local clusters often make this easy to forget because everything seems reachable through localhost, but HTTP routing decisions still depend on the host value.
 
@@ -724,7 +745,7 @@ Verify that `prod-tls` exists in the same namespace as the Ingress object. The I
 <details>
 <summary>Question 5: A backend serves `/dashboard`, but users visit `/app/dashboard` through Ingress and receive an application 404. How do you diagnose the difference between Ingress routing and application routing?</summary>
 
-First confirm whether the request reaches the intended backend by checking controller access logs, Service endpoints, and a direct in-cluster request to the Service. If the backend receives `/app/dashboard` but only serves `/dashboard`, the Ingress matched correctly and the remaining problem is URL shape. A controller-specific rewrite annotation can strip the `/app` prefix, but that should be documented because rewrite behavior is not portable across all controllers.
+First confirm whether the request reaches the intended backend by checking controller access logs, Service endpoints, and a direct in-cluster request to the Service. If the backend receives `/app/dashboard` but only serves `/dashboard`, the Ingress matched correctly and the remaining problem is URL shape. Because the frozen Ingress v1 API has no built-in rewrite field, some controllers expose a controller-specific rewrite annotation, while Contour requires its `HTTPProxy` CRD rather than an Ingress annotation; for a portable rewrite across controllers, Gateway API provides the `HTTPRoute` `URLRewrite` filter.
 
 </details>
 
