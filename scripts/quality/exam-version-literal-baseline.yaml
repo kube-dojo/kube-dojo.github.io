@@ -172,19 +172,6 @@ files:
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.35", context: "CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Projec", kind: claim}
-    - {literal: "1.36", context: "sted against Kubernetes 1.35, 1.36, and 1.37 in the Project Cont", kind: claim}
-    - {literal: "1.37", context: "st Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compat", kind: claim}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker next to", kind: claim}
-    - {literal: "1.19", context: "been stable since Kubernetes 1.19, which is why modern examples", kind: historical}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker beside t", kind: claim}
-    - {literal: "1.36", context: "plays a marker in Kubernetes 1.36+) and compare the class name", kind: claim}
-    - {literal: "1.33", context: "Contour 1.33 Ingress v1 Support", kind: historical}
-    - {literal: "1.33", context: "Contour 1.33 Annotations Reference", kind: example}
-    - {literal: "v1.36", context: "Kubernetes v1.36 Changelog ( default marker)", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
     - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
     - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
@@ -311,26 +298,6 @@ files:
     - {literal: "1.35", context: "eshooting loop for Kubernetes 1.35 clusters. You will keep the o", kind: claim}
     - {literal: "1.35", context: "he serving set. In Kubernetes 1.35, EndpointSlices are the scala", kind: claim}
     - {literal: "1.35", context: "ll the common default on many 1.35 clusters. Do not edit all aff", kind: claim}
-
-  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.37", context: "e API (Stable in Kubernetes 1.37).", kind: historical}
-    - {literal: "1.36", context: "ating. Starting in Kubernetes 1.36, waits for containers in or", kind: claim}
-    - {literal: "1.37", context: "uated to Stable in Kubernetes 1.37): when its status is , Kubern", kind: historical}
-    - {literal: "1.37", context: "Metrics Server. In Kubernetes 1.37, the API graduated from to", kind: claim}
-    - {literal: "1.37", context: "reme imbalance. In Kubernetes 1.37, also applies (such as ) ag", kind: claim}
-    - {literal: "1.36", context: "to Stable (GA) in Kubernetes 1.36, with the feature gate defau", kind: historical}
-    - {literal: "1.37", context: "administrators. In Kubernetes 1.37, kubelet also enforces explic", kind: claim}
-    - {literal: "1.37", context: "is Stable in Kubernetes 1.37: depends on the aggregated r", kind: historical}
-    - {literal: "1.36", context: "is GA since Kubernetes 1.36, but opt-in per node: even wi", kind: historical}
-    - {literal: "1.36", context: "The gate is locked since 1.36, leading operators to overloo", kind: historical}
-    - {literal: "1.37", context: "ated to Stable in Kubernetes 1.37 while remains supported duri", kind: historical}
-    - {literal: "1.36", context: "graduated to GA in Kubernetes 1.36, running `kubectl get --raw \"", kind: historical}
-    - {literal: "1.36", context: "ed to starting in Kubernetes 1.36, defaults to in while def", kind: claim}
-    - {literal: "1.37", context: "line (, Stable in Kubernetes 1.37 with still supported during", kind: historical}
-    - {literal: "1.36", context: "d locked to since Kubernetes 1.36, any cluster administrator ca", kind: historical}
-    - {literal: "v1.36", context: "Kubernetes v1.36 Release Blog (KEP-2258 )", kind: claim}
-    - {literal: "v1.37", context: "Kubernetes v1.37 Release Blog (KEP-5207 API)", kind: claim}
 
   "src/content/docs/k8s/ckad/index.md":
     - {literal: "1.37", context: "The exam now runs Kubernetes 1.37. These lessons were written f", kind: claim}
