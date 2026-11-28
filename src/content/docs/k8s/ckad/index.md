@@ -71,7 +71,7 @@ The CKAD is a **hands-on, performance-based exam** that validates your ability t
 - 4.4 Security Context - Container security settings
 - 4.5 Service Accounts - Pod identity
 - 4.6 CRDs - Custom Resource Definitions
-- 4.7 Auth & Admission - Request pipeline, RBAC, PSA, and ValidatingAdmissionPolicy
+- [4.7 Auth & Admission](/k8s/ckad/part4-environment/module-4.7-auth-and-admission/) - Request pipeline, RBAC, PSA, and ValidatingAdmissionPolicy
 - Part 4 Cumulative Quiz
 
 ### Part 5: Services and Networking (3 modules)

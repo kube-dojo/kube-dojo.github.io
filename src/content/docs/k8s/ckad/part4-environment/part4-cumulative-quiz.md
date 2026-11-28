@@ -431,17 +431,17 @@ D) `yes` in `reports` only after a Pod using `report-reader` is running and has 
 
 ### Question 10: Two admission rejections in one namespace
 
-Namespace `reports` carries the labels `pod-security.kubernetes.io/enforce=restricted`, `pod-security.kubernetes.io/warn=restricted`, and `environment=staging`. A cluster-scoped `ValidatingAdmissionPolicy` (`admissionregistration.k8s.io/v1`) and its binding (`validationActions: [Deny]`, matching `environment: staging`) enforce `object.spec.replicas <= 3` on `apps/v1` Deployments. You apply a Deployment with `replicas: 2` whose container omits `allowPrivilegeEscalation: false` and `capabilities.drop: ["ALL"]`. What happens?
+Namespace `reports` carries the labels `pod-security.kubernetes.io/enforce=restricted`, `pod-security.kubernetes.io/warn=restricted`, and `environment=staging`. A cluster-scoped `ValidatingAdmissionPolicy` (`admissionregistration.k8s.io/v1`) and its binding (`validationActions: [Deny]`, matching `environment: staging`) check direct `CREATE` and `UPDATE` writes on `apps/v1` `deployments` to require `object.spec.replicas <= 3`. You apply a Deployment with `replicas: 2` whose container omits `allowPrivilegeEscalation: false` and `capabilities.drop: ["ALL"]`. What happens?
 
 A) `kubectl apply` rejects the Deployment immediately because `pod-security.kubernetes.io/enforce=restricted` rejects non-compliant Deployment manifests.
-B) `kubectl apply` accepts the Deployment with a PSA warning, and the ReplicaSet fails to create Pods because PSA `enforce` runs at Pod creation while the `ValidatingAdmissionPolicy` check passed (`replicas: 2`).
+B) `kubectl apply` accepts the Deployment with a PSA warning, and the ReplicaSet fails to create Pods because PSA `enforce` applies to Pod objects (not Deployment writes) while the `ValidatingAdmissionPolicy` check passed (`replicas: 2`).
 C) `kubectl apply` rejects the Deployment with a `ValidatingAdmissionPolicy` error because `restricted` PSA rules are evaluated as CEL expressions on the Deployment.
 D) Both the Deployment and its Pods are created with warnings only, because `warn=restricted` overrides `enforce=restricted`.
 
 <details>
 <summary>Answer and reasoning</summary>
 
-**Correct: B.** On `kubectl apply`, the `ValidatingAdmissionPolicy` sees `object.spec.replicas <= 3` (`2 <= 3`) and allows the Deployment, while Pod Security Admission `warn` emits a warning on the Deployment template. Because PSA `enforce` applies only to Pod creation and not to workload resources, the Deployment is stored and the ReplicaSet's Pod creation requests are then rejected by PSA (`FailedCreate` events). A) is wrong because PSA `enforce` does not block Deployment persistence. C) is wrong because PSA is a separate built-in admission controller and the `ValidatingAdmissionPolicy` expression passed. D) is wrong because `warn` and `enforce` operate independently; `warn` never weakens `enforce`.
+**Correct: B.** On `kubectl apply`, the `ValidatingAdmissionPolicy` sees `object.spec.replicas <= 3` (`2 <= 3`) and allows the direct Deployment write, while Pod Security Admission `warn` emits a warning on the Deployment template. Because PSA `enforce` applies to Pod objects (on creation and significant Pod updates) and not to workload resources, the Deployment is stored and the ReplicaSet's Pod creation requests are then rejected by PSA (`FailedCreate` events). A) is wrong because PSA `enforce` does not block Deployment persistence. C) is wrong because PSA is a separate built-in admission controller and the `ValidatingAdmissionPolicy` expression passed. D) is wrong because `warn` and `enforce` operate independently; `warn` never weakens `enforce`.
 
 </details>
 
