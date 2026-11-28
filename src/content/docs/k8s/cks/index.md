@@ -18,6 +18,7 @@ The CKS is a **hands-on, performance-based exam** that validates your skills in 
 | **Passing Score** | 67% |
 | **Validity** | 2 years |
 | **Prerequisite** | Active CKA certification |
+| **Exam Environment** | Kubernetes v1.37 ([Exam version policy](/k8s/releases/exam-version-policy/)) |
 
 ## Curriculum Structure
 

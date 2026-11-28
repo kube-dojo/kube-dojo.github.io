@@ -17,6 +17,7 @@ The CKAD is a **hands-on, performance-based exam** that validates your ability t
 | **Questions** | 15-20 tasks |
 | **Passing Score** | 66% |
 | **Validity** | 2 years |
+| **Exam Environment** | Kubernetes v1.37 ([Exam version policy](/k8s/releases/exam-version-policy/)) |
 
 ## Curriculum Structure
 

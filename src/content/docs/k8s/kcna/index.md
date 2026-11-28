@@ -17,6 +17,7 @@ The KCNA is a **multiple-choice exam** (not hands-on) that validates foundationa
 | **Questions** | ~60 questions |
 | **Passing Score** | 75% |
 | **Validity** | 2 years (3 years if earned before April 1, 2024) |
+| **Exam Environment** | Multiple choice — no pinned Kubernetes cluster minor ([Exam version policy](/k8s/releases/exam-version-policy/)) |
 
 ## Curriculum Structure
 
