@@ -11,7 +11,7 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR.
+> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR. <!-- exam-version-literal: historical 1.37 -->
 
 > **Complexity**: `[MEDIUM]` - Important for external access, multiple concepts
 >
@@ -82,7 +82,7 @@ spec:
               number: 80
 ```
 
-Read the backend section as a pointer into an existing Service, not directly into a Pod. That detail matters when debugging because a working Ingress can still return a controller-generated 503 if the Service has no ready endpoints. The controller uses the Service to resolve the backend port, and it reads the Service's EndpointSlices to discover which Pod addresses can receive traffic. With this module's lab controller at its default settings, Traefik then sends each request straight from the controller to one of those Pod addresses. Names, ports, and readiness must agree at every step, or the controller has nowhere to send the request. EndpointSlices carry a `kubernetes.io/service-name` label, so `kubectl get endpointslices -l kubernetes.io/service-name=my-service` lists the slices and addresses behind one Service. That table does not show endpoint conditions. `kubectl describe endpointslices -l kubernetes.io/service-name=my-service` prints only each endpoint's `Ready:` condition, and an unset `ready` counts as true but is printed as `<unset>`. The full object, `kubectl get endpointslices -l kubernetes.io/service-name=my-service -o yaml`, shows all three conditions, `ready`, `serving`, and `terminating`; read them together whenever you diagnose a backend. The EndpointSlice documentation calls `ready` "essentially a shortcut for checking "`serving` and not `terminating`"", but `ready` is always true for a Service that sets `publishNotReadyAddresses: true`, and each controller applies the conditions in its own way. This lab's Traefik sends new requests only to endpoints that are `serving` and not `terminating`, treating an unset `serving` as true and an unset `terminating` as false, and it answers 503 when no such endpoint is left, for example while the only backend Pod is being replaced. The older `v1` Endpoints API still exists, but its reference page says "This API is deprecated in v1.33+. Use discoveryv1.EndpointSlice", so build the EndpointSlice habit instead of `kubectl get endpoints`.
+Read the backend section as a pointer into an existing Service, not directly into a Pod. That detail matters when debugging because a working Ingress can still return a controller-generated 503 if the Service has no ready endpoints. The controller uses the Service to resolve the backend port, and it reads the Service's EndpointSlices to discover which Pod addresses can receive traffic. With this module's lab controller at its default settings, Traefik then sends each request straight from the controller to one of those Pod addresses. Names, ports, and readiness must agree at every step, or the controller has nowhere to send the request. EndpointSlices carry a `kubernetes.io/service-name` label, so `kubectl get endpointslices -l kubernetes.io/service-name=my-service` lists the slices and addresses behind one Service. That table does not show endpoint conditions. `kubectl describe endpointslices -l kubernetes.io/service-name=my-service` prints only each endpoint's `Ready:` condition, and an unset `ready` counts as true but is printed as `<unset>`. The full object, `kubectl get endpointslices -l kubernetes.io/service-name=my-service -o yaml`, shows all three conditions, `ready`, `serving`, and `terminating`; read them together whenever you diagnose a backend. The EndpointSlice documentation calls `ready` "essentially a shortcut for checking "`serving` and not `terminating`"", but `ready` is always true for a Service that sets `publishNotReadyAddresses: true`, and each controller applies the conditions in its own way. This lab's Traefik sends new requests only to endpoints that are `serving` and not `terminating`, treating an unset `serving` as true and an unset `terminating` as false, and it answers 503 when no such endpoint is left, for example while the only backend Pod is being replaced. The older `v1` Endpoints API still exists, but its reference page says "This API is deprecated in v1.33+. Use discoveryv1.EndpointSlice", so build the EndpointSlice habit instead of `kubectl get endpoints`. <!-- exam-version-literal: historical 1.33 -->
 
 The resource also has an important defaulting story. Some clusters define a default IngressClass, which lets an Ingress omit `spec.ingressClassName`; other clusters require you to name the class explicitly. For portable manifests and exam clarity, prefer an explicit class when the environment exposes one, and use `kubectl get ingressclass` before assuming the controller name.
 
@@ -332,7 +332,7 @@ The older `kubernetes.io/ingress.class` annotation is still visible in old examp
 kubectl get ingressclass
 ```
 
-Since Kubernetes 1.36, `kubectl get ingressclass` prints a `(default)` marker after the name of the default class, so the `NAME` column might read `traefik (default)`. The marker is display only: the class is still named `traefik`, and that bare name is what goes into `spec.ingressClassName`. Be careful when more than one class is marked as default. The Ingress concept page says the admission controller then rejects new Ingresses without an `ingressClassName`, but the Kubernetes 1.37 `DefaultIngressClass` admission plugin instead assigns the newest default class (ties broken by name) and logs that it chose "the newest". Installing a second controller whose chart marks its class as default can therefore silently change which controller owns every new class-less Ingress, which is one more reason to set the field explicitly.
+Since Kubernetes 1.36, `kubectl get ingressclass` prints a `(default)` marker after the name of the default class, so the `NAME` column might read `traefik (default)`. The marker is display only: the class is still named `traefik`, and that bare name is what goes into `spec.ingressClassName`. Be careful when more than one class is marked as default. The Ingress concept page says the admission controller then rejects new Ingresses without an `ingressClassName`, but the Kubernetes 1.37 `DefaultIngressClass` admission plugin instead assigns the newest default class (ties broken by name) and logs that it chose "the newest". Installing a second controller whose chart marks its class as default can therefore silently change which controller owns every new class-less Ingress, which is one more reason to set the field explicitly. <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: example 1.37 -->
 
 Annotations are still common because Ingress is intentionally small. Rewrites, redirect behavior, request body limits, upstream protocol choices, and timeout settings are often controller-specific, so the standard API leaves them to controller documentation. This flexibility is useful, but it means annotations are not portable contracts across controllers.
 
@@ -364,7 +364,7 @@ Ingress NGINX annotations covered URL rewriting, HTTPS redirect behavior, and ma
 
 ### The Ingress NGINX retirement
 
-Ingress NGINX (`kubernetes/ingress-nginx`) was a community Ingress controller, "developed early in the history of the Kubernetes project as an example implementation of the API", and many older tutorials, including earlier versions of this lab, installed it. Kubernetes SIG Network and the Security Response Committee retired it. The Kubernetes v1.36 release post records the date: they "have retired Ingress NGINX on March 24, 2026. Since that date, there have been no further releases, no bugfixes, and no updates to resolve any security vulnerabilities discovered." Existing installations keep running and its Helm charts and images stay downloadable, which is exactly why the Steering and Security Response Committees warned that "choosing to remain with Ingress NGINX after its retirement leaves you and your users vulnerable to attack."
+Ingress NGINX (`kubernetes/ingress-nginx`) was a community Ingress controller, "developed early in the history of the Kubernetes project as an example implementation of the API", and many older tutorials, including earlier versions of this lab, installed it. Kubernetes SIG Network and the Security Response Committee retired it. The Kubernetes v1.36 release post records the date: they "have retired Ingress NGINX on March 24, 2026. Since that date, there have been no further releases, no bugfixes, and no updates to resolve any security vulnerabilities discovered." Existing installations keep running and its Helm charts and images stay downloadable, which is exactly why the Steering and Security Response Committees warned that "choosing to remain with Ingress NGINX after its retirement leaves you and your users vulnerable to attack." <!-- exam-version-literal: example 1.36 -->
 
 Three practical consequences matter to an application developer:
 
@@ -509,8 +509,8 @@ Use labels and naming conventions to make that boundary searchable. A route name
 ## Did You Know?
 
 - **Ingress is configuration, not a Service.** The resource is stored in the Kubernetes API, but the actual routing is done by controller Pods or managed load balancer integrations that watch it.
-- **Ingress entered general availability in Kubernetes 1.19.** The older beta API was removed from served APIs in Kubernetes 1.22, which is why current manifests use `networking.k8s.io/v1`.
-- **The `kubernetes.io/ingress.class` annotation is legacy.** Current manifests should use `spec.ingressClassName`, while platforms can mark a default IngressClass when they want omitted class names to be assigned automatically. Since Kubernetes 1.36, `kubectl get ingressclass` shows that default with a `(default)` marker beside its name.
+- **Ingress entered general availability in Kubernetes 1.19.** The older beta API was removed from served APIs in Kubernetes 1.22, which is why current manifests use `networking.k8s.io/v1`. <!-- exam-version-literal: historical 1.19 1.22 -->
+- **The `kubernetes.io/ingress.class` annotation is legacy.** Current manifests should use `spec.ingressClassName`, while platforms can mark a default IngressClass when they want omitted class names to be assigned automatically. Since Kubernetes 1.36, `kubectl get ingressclass` shows that default with a `(default)` marker beside its name. <!-- exam-version-literal: historical 1.36 -->
 - **Standard Ingress only models HTTP and HTTPS routing, and the API is frozen.** For raw TCP or UDP exposure, use a Service type or a controller-specific feature. Upstream has frozen the Ingress API and recommends Gateway API for new work, while keeping Ingress generally available with no plans to remove it.
 
 ## Common Mistakes
@@ -588,18 +588,20 @@ This lab installs Traefik, one of the Ingress controllers listed in the Kubernet
 
 > **Controller snapshot, as of 2026-11. Versions change fast; check the [Traefik Helm chart releases](https://github.com/traefik/traefik-helm-chart/releases) before relying on them.** Chart `traefik/traefik` 43.0.0 (released 2026-11-24) installs Traefik Proxy v3.8.0, requires Helm 3.9.0 or newer, and declares `kubeVersion: '>=1.30.0-0'`. Installed with the release name `traefik`, it creates an IngressClass named `traefik` (controller `traefik.io/ingress-controller`) marked as the cluster default, plus a Deployment and a `LoadBalancer` Service, both named `traefik`, with the Service exposing port 80. Its `providers.kubernetesIngress.strictPrefixMatching` value defaults to `false`, which keeps Traefik's character-by-character prefix matching.
 
-The lab runs on a dedicated kind cluster that you create for it and delete at the end, so the controller install and the cleanup touch nothing you did not create. Create it with the node image for the exam's Kubernetes minor:
+The lab runs on a dedicated kind cluster that you create for it and delete at the end, so the controller install and the cleanup touch nothing you did not create. Create it with the kind node image this lab pins, which matched the CKAD exam environment on the update date at the top of this page:
 
 ```bash
-# Keep this lab's cluster credentials in a kubeconfig file of their own
-export KUBECONFIG="$HOME/ckad-ingress.kubeconfig"
-kind create cluster --name ckad-ingress --image kindest/node:v1.37.0
-kubectl config current-context
+# Keep this lab's files, including its kubeconfig, in a new private directory
+LAB_DIR=$(mktemp -d) &&
+  export KUBECONFIG="$LAB_DIR/kubeconfig" &&
+  echo "LAB_DIR='$LAB_DIR'" &&
+  kind create cluster --name ckad-ingress --image kindest/node:v1.37.0 &&
+  kubectl config current-context
 ```
 
-The `export` makes kind, kubectl, and Helm in this terminal use only that new file, which holds nothing but the lab cluster, so no other cluster is reachable from here and a context switch in another kubeconfig cannot redirect the lab's commands. Run the same `export` line in every terminal you use for this lab, including the port-forward terminal below; a terminal without it does not see the lab cluster at all. If a file with that name already exists before you start, it is not the lab's: choose another file name and use it in every `export` and in the final `rm`.
+`mktemp -d` creates a new, empty directory with a unique name, gives it permissions for your user only (none for group or others), and prints its path. The kubeconfig path inside it therefore cannot name an existing file, and kind creates that file for this cluster alone. The `&&` chain stops at the first command that fails, so kind never runs unless the fresh directory and the `export` succeeded. The `export` makes kind, kubectl, and Helm in this terminal use only the new file, so no other cluster is reachable from here and a context switch in another kubeconfig cannot redirect the lab's commands. Use this terminal for the rest of the exercise. Any other terminal you use, including the port-forward terminal below, first needs the `LAB_DIR='...'` line that the block printed, pasted exactly as printed, and then the same `export`. A terminal without them does not see the lab cluster, and plain `kubectl` commands there act on whatever cluster your usual kubeconfig selects.
 
-Stop if `kind create cluster` fails. kind refuses a name that is already in use ("node(s) already exist for a cluster with the name ..."), and that existing cluster may hold an earlier run or someone else's work, so do not reuse or delete it unless you know you created it for this lab; pick another name. kind names the context `kind-` followed by the cluster name and makes it the current kubectl context, so for this lab it is `kind-ckad-ingress`. Continue only when `kubectl config current-context` prints that name. If you picked a different cluster name, use `kind-<your name>` wherever this exercise says `kind-ckad-ingress`, and your name in the final cleanup.
+Stop if `kind create cluster` fails. Before you run the block again, remove the directory that run created with `rm -r "$LAB_DIR"`; the next run creates a fresh one. kind refuses a name that is already in use ("node(s) already exist for a cluster with the name ..."), and that existing cluster may hold an earlier run or someone else's work, so do not reuse or delete it unless you know you created it for this lab; pick another name. kind names the context `kind-` followed by the cluster name and makes it the current kubectl context, so for this lab it is `kind-ckad-ingress`. Continue only when `kubectl config current-context` prints that name. If you picked a different cluster name, use `kind-<your name>` wherever this exercise says `kind-ckad-ingress`, and your name in the final cleanup.
 
 The exercise is written for that dedicated cluster only. Do not run it against a shared or supplied cluster: the Helm install adds a default IngressClass, and the cleanup steps delete objects by name.
 
@@ -618,13 +620,14 @@ kubectl get ingressclass
 
 The `strictPrefixMatching=true` setting matters for this module. Without it, Traefik matches prefixes character by character, so a `/api` rule would also catch `/apix`. With it, Traefik follows the element-by-element `Prefix` matching that Kubernetes defines and that this module teaches: `/api` matches `/api`, `/api/`, and `/api/users`, but not `/apix`.
 
-Only continue when the rollout finishes and `kubectl get ingressclass` lists the `traefik` class (on a Kubernetes 1.36 or newer cluster the `NAME` column shows `traefik (default)`). Every manifest below sets `spec.ingressClassName: traefik` explicitly.
+Only continue when the rollout finishes and `kubectl get ingressclass` lists the `traefik` class (on a Kubernetes 1.36 or newer cluster the `NAME` column shows `traefik (default)`). Every manifest below sets `spec.ingressClassName: traefik` explicitly. <!-- exam-version-literal: example 1.36 -->
 
 On a plain kind cluster nothing provisions an external address for the `traefik` `LoadBalancer` Service (kind's documentation adds the separate Cloud Provider KIND tool for that), so the Ingress `ADDRESS` column can stay empty. Routing still works. Reach the controller through a port-forward for the `curl` checks below:
 
 ```bash
-# Run this in a second terminal and leave it running
-export KUBECONFIG="$HOME/ckad-ingress.kubeconfig"
+# Run this in a second terminal and leave it running.
+# First paste the LAB_DIR='...' line that the Setup block printed.
+export KUBECONFIG="$LAB_DIR/kubeconfig"
 kubectl --context kind-ckad-ingress -n traefik port-forward svc/traefik 8080:80
 ```
 
@@ -980,13 +983,13 @@ kubectl delete svc drill5
 #### Drill 6: Ingress with TLS (Target: 4 minutes)
 
 ```bash
-# Create self-signed cert (for demo)
+# Create self-signed cert (for demo) in the lab's own directory
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout /tmp/tls.key -out /tmp/tls.crt \
+  -keyout "$LAB_DIR/tls.key" -out "$LAB_DIR/tls.crt" \
   -subj "/CN=secure.local" 2>/dev/null
 
 # Create TLS secret
-kubectl create secret tls drill6-tls --cert=/tmp/tls.crt --key=/tmp/tls.key
+kubectl create secret tls drill6-tls --cert="$LAB_DIR/tls.crt" --key="$LAB_DIR/tls.key"
 
 kubectl create deployment drill6 --image=nginx
 kubectl expose deployment drill6 --port=80
@@ -1021,18 +1024,18 @@ kubectl delete ingress drill6
 kubectl delete secret drill6-tls
 kubectl delete deployment drill6
 kubectl delete svc drill6
-rm /tmp/tls.key /tmp/tls.crt
+rm "$LAB_DIR/tls.key" "$LAB_DIR/tls.crt"
 ```
 
 #### Remove the lab cluster
 
-When you have finished the drills, stop the port-forward. Then, only if your `kind create cluster` in the Setup succeeded, delete that cluster from a terminal that still has the lab's `KUBECONFIG` exported, using the same name you created it with. That removes Traefik and everything else the lab created in one step. Then remove the lab's kubeconfig file and the variable.
+When you have finished the drills, stop the port-forward. Then, only if your `kind create cluster` in the Setup succeeded, delete that cluster from the Setup terminal, which still has the lab's `LAB_DIR` and `KUBECONFIG`, using the same name you created it with. That removes Traefik and everything else the lab created in one step. Then remove the directory that Setup created, which holds only files this run created, and the two variables.
 
 ```bash
-# Only for the cluster you created in this lab's Setup
+# Only for the cluster and directory you created in this lab's Setup
 kind delete cluster --name ckad-ingress
-rm "$HOME/ckad-ingress.kubeconfig"
-unset KUBECONFIG
+rm -r "$LAB_DIR"
+unset KUBECONFIG LAB_DIR
 ```
 
 ### Success Criteria
@@ -1060,13 +1063,13 @@ Before you move on, explain why the hands-on exercise waits on `deployment/web` 
 - [Kubernetes TLS Secret documentation](https://kubernetes.io/docs/concepts/configuration/secret/#tls-secrets)
 - [Kubernetes Ingress API reference](https://kubernetes.io/docs/reference/kubernetes-api/networking/ingress-v1/)
 - [Kubernetes IngressClass API reference](https://kubernetes.io/docs/reference/kubernetes-api/networking/ingress-class-v1/)
-- [Kubernetes Endpoints API reference (deprecated in v1.33+)](https://kubernetes.io/docs/reference/kubernetes-api/core/endpoints-v1/)
+- [Kubernetes Endpoints API reference (deprecated in v1.33+)](https://kubernetes.io/docs/reference/kubernetes-api/core/endpoints-v1/) <!-- exam-version-literal: historical 1.33 -->
 - [kubectl create ingress reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_ingress/)
 - [kubectl create secret tls reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/)
 - [Gateway API documentation](https://gateway-api.sigs.k8s.io/)
 - [Ingress NGINX Retirement: What You Need to Know (Kubernetes blog, 2025-11-11)](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
 - [Ingress NGINX: Statement from the Kubernetes Steering and Security Response Committees (2026-01-29)](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/)
-- [Kubernetes v1.36 release announcement (Ingress NGINX retirement date)](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/)
+- [Kubernetes v1.36 release announcement (Ingress NGINX retirement date)](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/) <!-- exam-version-literal: example 1.36 -->
 - [Before You Migrate: Five Surprising Ingress-NGINX Behaviors You Need to Know (Kubernetes blog)](https://kubernetes.io/blog/2026/02/27/ingress-nginx-before-you-migrate/)
 - [Announcing Ingress2Gateway 1.0 (Kubernetes blog, 2026-03-20)](https://kubernetes.io/blog/2026/03/20/ingress2gateway-1-0-release/)
 - [Traefik Helm chart 43.0.0 release](https://github.com/traefik/traefik-helm-chart/releases/tag/v43.0.0)

@@ -505,11 +505,6 @@ files:
   "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md":
     - {literal: "1.35", context: "his module targets Kubernetes 1.35 or newer and focuses on the d", kind: claim}
 
-  "src/content/docs/k8s/ckad/part5-networking/module-5.2-ingress.md":
-    - {literal: "1.35", context: "Kubernetes 1.35+ still supports Ingress, but", kind: claim}
-    - {literal: "1.19", context: "al availability in Kubernetes 1.19. The older beta API was remov", kind: historical}
-    - {literal: "1.22", context: "rom served APIs in Kubernetes 1.22, which is why current manifes", kind: historical}
-
   "src/content/docs/k8s/ckad/part5-networking/module-5.3-networkpolicies.md":
     - {literal: "v1.35", context: "tworkPolicies in a Kubernetes v1.35+ cluster.", kind: claim}
     - {literal: "v1.35", context: "e different facts. Kubernetes v1.35 and newer clusters automatica", kind: claim}
