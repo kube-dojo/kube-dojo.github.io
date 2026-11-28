@@ -322,7 +322,7 @@ kubectl top pods
 kubectl top pods -A
 
 # Pod resource usage on a specific node (requires v1.37+ kubectl and core pods list RBAC)
-NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+NODE_NAME="<node-name>"  # replace with a node name from kubectl get nodes
 kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memory
 
 # Sort by CPU
@@ -616,7 +616,7 @@ kubectl top pods -A --sort-by=memory | head -10
 kubectl top pods -A --sort-by=cpu | head -10
 
 # Isolate top memory consumers on a specific pressured node (requires v1.37+ kubectl and core pods list RBAC)
-NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+NODE_NAME="<pressured-node-name>"  # replace with a node reporting pressure above
 kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memory | head -10
 
 # Check for pending pods (might indicate resource shortage)
@@ -1087,7 +1087,7 @@ kubectl get --raw "/api/v1/nodes/${NODE_NAME}/proxy/logs/?query=kubelet" | tail 
 
 When `enableSystemLogQuery: true` and `enableSystemLogHandler: true` are set on the target node and you have `nodes/proxy` access, the output depends on how `kubelet` logs on that node:
 
-- **`kubelet` in `journald` (systemd Linux node):** the `tailLines=20` query returns recent kubelet journal lines. An **empty response** from the `pattern=error` query (when `tailLines=20` returned lines) means no entries matched `error`, which is distinct from an unavailable journal (`error: journal output not available` when `journalctl` cannot execute).
+- **`kubelet` in `journald` (systemd Linux node):** the `tailLines=20` query returns recent kubelet journal lines. A response with no matching log lines (without `--quiet`, `journalctl` prints `-- No entries --`) from the `pattern=error` query (when `tailLines=20` returned lines) means no entries matched `error`, which is distinct from an unavailable journal (`error: journal output not available` when `journalctl` cannot execute).
 - **`kubelet` not in `journald` (file-backed fallback):** filtered queries emit `options present and query resolved to log files for [kubelet]` and `try without specifying options`. Run the unfiltered `?query=kubelet` fallback (and filter locally with `tail` or `grep`). If no matching heuristic file exists under `/var/log/`, kubelet returns `log not found for kubelet`.
 - **Default kubelet settings (`enableSystemLogHandler: true`, `enableSystemLogQuery: false`):** kubelet ignores `query=` and delegates `/logs/` to `http.FileServer` over `/var/log/`, commonly returning an HTTP `200` HTML directory listing when `/var/log/` is readable and has no index file, even though the `NodeLogQuery` feature gate is GA and locked to `true`.
 - **Authorization and disabled-endpoint errors:** HTTP `403` means your user lacks `nodes/proxy` RBAC; HTTP `405` with body `logs endpoint is disabled.` specifically means `enableSystemLogHandler` is `false` (distinct from HTTP `405` for a non-`GET` method or `Debug endpoints are disabled.` when `enableDebuggingHandlers` is `false`).
@@ -1151,7 +1151,7 @@ kubectl top pods -A --sort-by=memory | head
 
 ### Drill 9: Per-Node Pod Metrics (30 sec)
 ```bash
-# Task: Show top memory-consuming pods on one specific node (requires v1.37+ kubectl and cluster-wide pods list RBAC for -A)
+# Task: Show top memory-consuming pods on one node (set NODE_NAME to target a specific node; requires v1.37+ kubectl and cluster-wide pods list RBAC for -A)
 NODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
 kubectl top pods -A --field-selector "spec.nodeName=${NODE_NAME}" --sort-by=memory
 ```
