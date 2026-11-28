@@ -255,7 +255,9 @@ export function mountDailyPlayer(
       const gentleNote = el(
         'p',
         'dd-gentle-note',
-        'Welcome back — fresh streak started. All previously completed units remain saved.',
+        storageBlockedReason === null
+          ? 'Welcome back — fresh streak started. All previously completed units remain saved.'
+          : 'Welcome back — fresh streak started.',
       );
       gentleNote.dataset.gentleResume = '';
       statsEl!.appendChild(gentleNote);

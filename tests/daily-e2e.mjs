@@ -172,6 +172,12 @@ class CdpClient {
         for (const handler of handlers) handler(msg.params, msg.sessionId);
       }
     });
+    this.ws.addEventListener('close', () => {
+      for (const entry of this.pending.values()) {
+        entry.reject(new Error(`CDP socket closed while waiting for ${entry.method}`));
+      }
+      this.pending.clear();
+    });
   }
 
   on(method, handler) {
@@ -526,6 +532,7 @@ async function main() {
       clearTimeout(termTimer);
       clearTimeout(killTimer);
     }
+    server.closeAllConnections();
     await new Promise((resolve) => server.close(() => resolve()));
     rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }

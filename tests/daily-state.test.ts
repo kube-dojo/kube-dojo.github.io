@@ -405,15 +405,24 @@ describe('Daily Dojo player DOM workflow', () => {
     expect(partialHint).not.toContain('tomorrow');
     expect(root2.querySelector('[data-unit-result]')).toBeNull();
 
-    // When storage write fails, neither the result box nor the wrong-option hint claims persistence (F5).
+    // When storage write fails, neither the result box, wrong-option hint, nor multi-day streak banner claims persistence (F5).
     const readOnlyStore = memoryStorage(null, { failWrite: true });
+    let roDay = new Date(2026, 10, 29, 10, 0, 0);
     const root3 = createShell();
-    mountDailyPlayer(root3, { pack: CKA_MODULE_5_1_PACK, storage: readOnlyStore.storage, now: () => currentDay });
+    mountDailyPlayer(root3, { pack: CKA_MODULE_5_1_PACK, storage: readOnlyStore.storage, now: () => roDay });
     root3.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
     expect(root3.querySelector('.dd-result-text')?.textContent).toContain('this visit only');
     expect(root3.querySelector('.dd-result-text')?.textContent).not.toContain('Saved locally');
     root3.querySelector<HTMLButtonElement>('[data-check-option][data-correct="false"]')!.click();
     expect(root3.querySelector('.dd-feedback-hint')?.textContent).toContain('this visit only');
     expect(root3.querySelector('.dd-feedback-hint')?.textContent).not.toContain('stays saved');
+
+    // Keep the page open across a 3-day gap with writes blocked: streak banner must not claim prior completions remain saved.
+    roDay = new Date(2026, 11, 2, 10, 0, 0);
+    root3.querySelector<HTMLButtonElement>('[data-unit-select="isolate-by-layer"]')!.click();
+    root3.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
+    const gentleBanner = root3.querySelector('[data-gentle-resume]')?.textContent ?? '';
+    expect(gentleBanner).toContain('fresh streak started');
+    expect(gentleBanner).not.toContain('remain saved');
   });
 });
