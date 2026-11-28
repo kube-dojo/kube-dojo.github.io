@@ -17,7 +17,7 @@ lab:
 >
 > **Prerequisites**: Module 3.1 (Services), Module 3.3 (DNS)
 
-> Updated for Kubernetes {{exam-version cka}} (exam environment) on 2026-11-28, sources listed in the PR.
+> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR. <!-- exam-version-literal: historical 1.37 -->
 
 ---
 
