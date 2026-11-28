@@ -63,6 +63,7 @@ jobs:
       # Decisive test for the exam-version marker: two more full builds with a
       # fixture pin, changing only the pin between them, then the HTML (en, uk),
       # Pagefind and code blocks are compared. Runs only when the PR changes the
-      # marker's inputs (config, pin, plugin, dependencies, this workflow).
+      # marker's inputs (config, pin, plugin, dependencies, this workflow, the
+      # proof); the exact list is TRIGGER_PATHS in the proof script.
       - name: Exam-version warm-rebuild proof (pin-only edit)
         run: node scripts/quality/exam-version-warm-proof.mjs --if-changed HEAD^1

@@ -13,8 +13,8 @@
 //
 // Usage: node scripts/quality/exam-version-warm-proof.mjs [--if-changed BASE]
 //   --if-changed BASE  run only when `git diff --name-only BASE HEAD` touches the
-//                      marker's inputs (config, pin, plugin, dependencies, this
-//                      workflow); if the diff cannot be read, run anyway.
+//                      marker's inputs (TRIGGER_PATHS below); if the diff
+//                      cannot be read, run anyway.
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,8 +35,21 @@ const AFTER = { cka: '9.11', ckad: '9.20' };
 // The raw marker's name; Expressive Code may wrap the braces in separate spans.
 const RAW_MARKER_NAME = 'exam-version';
 const SIGNATURE = 'pagefind_dcd';
-// Paths whose change can affect how the pin reaches rendered pages.
-const TRIGGERS = /^(astro\.config\.mjs|src\/content\.config\.ts|docs\/pins\/kubernetes\.yaml|package(-lock)?\.json|\.github\/workflows\/build-check\.yml|scripts\/quality\/exam-version-|tests\/fixtures\/exam-version-marker\/)/m;
+// Exact paths whose change can affect how the pin reaches rendered pages, or the
+// proof itself. The literal check and its baseline are not inputs: every lesson
+// renewal prunes the baseline and must not pay for two extra builds.
+const TRIGGER_PATHS = [
+  /^astro\.config\.mjs$/,
+  /^src\/content\.config\.ts$/,
+  /^docs\/pins\/kubernetes\.yaml$/,
+  /^package\.json$/,
+  /^package-lock\.json$/,
+  /^\.github\/workflows\/build-check\.yml$/,
+  /^scripts\/quality\/exam-version-marker\.mjs$/,
+  /^scripts\/quality\/exam-version-warm-proof\.mjs$/,
+  /^tests\/fixtures\/exam-version-marker\/[^/]+$/,
+];
+const isTrigger = (path) => TRIGGER_PATHS.some((pattern) => pattern.test(path));
 
 function shouldRun(base) {
   const diff = spawnSync('git', ['diff', '--name-only', base, 'HEAD'], { cwd: root, encoding: 'utf8' });
@@ -44,7 +57,7 @@ function shouldRun(base) {
     console.log(`warm proof: cannot diff ${base}..HEAD (${(diff.stderr || '').trim()}); running it`);
     return true;
   }
-  const hit = TRIGGERS.test(diff.stdout);
+  const hit = diff.stdout.split('\n').some(isTrigger);
   console.log(hit ? 'warm proof: marker inputs changed; running it' : 'warm proof: no marker input changed; skipped');
   return hit;
 }
@@ -117,11 +130,14 @@ async function main() {
   const scratch = mkdtempSync(join(tmpdir(), 'exam-version-proof-'));
   const pinFile = join(scratch, 'kubernetes.yaml');
   const failures = [];
+  const copied = []; // only pages this run created are removed afterwards
   try {
     for (const page of pages) {
-      if (existsSync(join(root, page.target))) throw new Error(`${page.target} already exists; refusing to overwrite it`);
-      mkdirSync(dirname(join(root, page.target)), { recursive: true });
-      copyFileSync(join(fixtureDir, page.fixture), join(root, page.target));
+      const target = join(root, page.target);
+      if (existsSync(target)) throw new Error(`${page.target} already exists; refusing to overwrite it`);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(fixtureDir, page.fixture), target);
+      copied.push(target);
     }
     writePin(pinFile, BEFORE);
     await build(pinFile);
@@ -147,7 +163,7 @@ async function main() {
       check(same, `after ${shot.page.url} code blocks byte-identical to the first build`, failures);
     });
   } finally {
-    for (const page of pages) rmSync(join(root, page.target), { force: true });
+    for (const target of copied) rmSync(target, { force: true });
     rmSync(scratch, { recursive: true, force: true });
   }
   console.log(failures.length ? `warm proof FAILED: ${failures.length} check(s)` : 'warm proof passed');
