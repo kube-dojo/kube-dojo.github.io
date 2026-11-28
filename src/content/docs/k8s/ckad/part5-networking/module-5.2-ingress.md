@@ -82,7 +82,7 @@ spec:
               number: 80
 ```
 
-Read the backend section as a pointer into an existing Service, not directly into a Pod. That detail matters when debugging because a working Ingress can still return a controller-generated 503 if the Service has no ready endpoints. The controller uses the Service to resolve the backend port, and it reads the Service's EndpointSlices to discover which Pod addresses can receive traffic. With this module's lab controller at its default settings, Traefik then sends each request straight from the controller to one of those Pod addresses. Names, ports, and readiness must agree at every step, or the controller has nowhere to send the request. EndpointSlices carry a `kubernetes.io/service-name` label, so `kubectl get endpointslices -l kubernetes.io/service-name=my-service` lists the slices and addresses behind one Service. That table does not show readiness. `kubectl describe endpointslices -l kubernetes.io/service-name=my-service` prints a `Ready:` condition for each endpoint, so use it when the question is "is any backend ready?". The older `v1` Endpoints API still exists, but its reference page says "This API is deprecated in v1.33+. Use discoveryv1.EndpointSlice", so build the EndpointSlice habit instead of `kubectl get endpoints`.
+Read the backend section as a pointer into an existing Service, not directly into a Pod. That detail matters when debugging because a working Ingress can still return a controller-generated 503 if the Service has no ready endpoints. The controller uses the Service to resolve the backend port, and it reads the Service's EndpointSlices to discover which Pod addresses can receive traffic. With this module's lab controller at its default settings, Traefik then sends each request straight from the controller to one of those Pod addresses. Names, ports, and readiness must agree at every step, or the controller has nowhere to send the request. EndpointSlices carry a `kubernetes.io/service-name` label, so `kubectl get endpointslices -l kubernetes.io/service-name=my-service` lists the slices and addresses behind one Service. That table does not show endpoint conditions. `kubectl describe endpointslices -l kubernetes.io/service-name=my-service` prints each endpoint's `Ready:` condition, which makes a quick first check; an unset condition counts as true and is printed as `<unset>`. The full object, `kubectl get endpointslices -l kubernetes.io/service-name=my-service -o yaml`, shows all three conditions: `ready`, `serving`, and `terminating`. The EndpointSlice documentation calls `ready` "essentially a shortcut for checking "`serving` and not `terminating`"", but `ready` is always true for a Service that sets `publishNotReadyAddresses: true`, and this lab's Traefik picks backends by `serving`. When `Ready:` looks healthy and the controller still has no backend, read `serving` and `terminating`. The older `v1` Endpoints API still exists, but its reference page says "This API is deprecated in v1.33+. Use discoveryv1.EndpointSlice", so build the EndpointSlice habit instead of `kubectl get endpoints`.
 
 The resource also has an important defaulting story. Some clusters define a default IngressClass, which lets an Ingress omit `spec.ingressClassName`; other clusters require you to name the class explicitly. For portable manifests and exam clarity, prefer an explicit class when the environment exposes one, and use `kubectl get ingressclass` before assuming the controller name.
 
@@ -398,8 +398,11 @@ kubectl get ingressclass
 # List the EndpointSlices and addresses behind a Service (no readiness column)
 kubectl get endpointslices -l kubernetes.io/service-name=SERVICE
 
-# Show each endpoint's Ready condition
+# Quick view of each endpoint's Ready condition
 kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE
+
+# All endpoint conditions (ready, serving, terminating)
+kubectl get endpointslices -l kubernetes.io/service-name=SERVICE -o yaml
 
 # View controller logs (Traefik installed by the lab's Helm chart; other controllers differ)
 kubectl logs -n traefik -l app.kubernetes.io/name=traefik
@@ -417,7 +420,7 @@ When the symptom is an empty address, ask ownership questions first. Is there a 
 
 When the symptom is a 404 from the controller, the controller is probably reachable but did not match the request to the intended rule. Check the request's `Host` header, the DNS name or local `/etc/hosts` mapping, the path prefix, and whether another Ingress owns a more specific rule. A backend application 404 is different; it proves the request reached a Pod, so inspect application routing rather than Ingress matching.
 
-When the symptom is a 503 from the controller, the rule usually matched but the backend is unavailable. Inspect the Service, its EndpointSlices (`kubectl describe endpointslices -l kubernetes.io/service-name=<service>`, reading each endpoint's `Ready:` condition), and Pod readiness. An address listed with `Ready: false` is still not a usable backend. The Ingress does not make an unready Pod healthy, and it does not bypass the Service selector. A Service with zero endpoints is a broken bridge between the route and the workload.
+When the symptom is a 503 from the controller, the rule usually matched but the backend is unavailable. Inspect the Service, its EndpointSlices, and Pod readiness. `kubectl describe endpointslices -l kubernetes.io/service-name=<service>` gives a quick `Ready:` view. If that looks healthy but the controller still answers 503, read the `serving` and `terminating` conditions in `kubectl get endpointslices -l kubernetes.io/service-name=<service> -o yaml`, because this lab's Traefik sends traffic only to endpoints that are `serving`. The Ingress does not make an unready Pod healthy, and it does not bypass the Service selector. A Service with zero endpoints is a broken bridge between the route and the workload.
 
 Testing tools can accidentally change the problem you are trying to observe. A browser follows redirects, caches HSTS decisions, and may reuse connections, while curl can send an exact host header and path. When diagnosing a route, write down the host, path, scheme, and expected backend before testing. That small discipline turns "Ingress is broken" into a falsifiable statement about one request shape.
 
@@ -519,7 +522,7 @@ Use labels and naming conventions to make that boundary searchable. A route name
 | Wrong or missing `ingressClassName` | The cluster has multiple controllers or no default class, so the resource is valid but unclaimed. | Run `kubectl get ingressclass`, then set `spec.ingressClassName` to the intended class. |
 | Wrong `pathType` | `Exact` and `Prefix` behave differently, especially for nested application paths. | Use `Prefix` for path trees and `Exact` only for one precise URL path. |
 | Service name or port mismatch | The Ingress backend points at a Service port that does not exist or is not the exposed Service port. | Describe the Service and reference `service.spec.ports[].port` in the Ingress backend. |
-| Service has no ready endpoints | The route matches, but the controller has nowhere healthy to send traffic. | Run `kubectl describe endpointslices -l kubernetes.io/service-name=<service>` and read each endpoint's `Ready:` condition, then check Pod readiness, labels, and the Service selector. |
+| Service has no ready endpoints | The route matches, but the controller has nowhere healthy to send traffic. | Run `kubectl describe endpointslices -l kubernetes.io/service-name=<service>` for a quick `Ready:` view, read `serving` and `terminating` in the `-o yaml` output when that looks healthy, then check Pod readiness, labels, and the Service selector. |
 | TLS Secret in the wrong namespace | The Ingress can only reference a Secret by name in its own namespace. | Create or copy the `kubernetes.io/tls` Secret into the same namespace as the Ingress. |
 | Copying unsupported annotations | Controller-specific snippets are pasted into a cluster running a different controller. | Verify the running controller and use only annotations documented for that implementation. |
 
@@ -546,7 +549,7 @@ Use labels and naming conventions to make that boundary searchable. A route name
 4. **An Ingress returns a controller-generated 503 for `/api`, and `kubectl describe ingress` shows backend `api-service:80`. The controller has an address and the host matches. What is your next debugging sequence?**
    <details>
    <summary>Answer</summary>
-   A 503 after rule matching usually points to backend availability. Describe `api-service`, verify that port `80` exists on the Service, then run `kubectl describe endpointslices -l kubernetes.io/service-name=api-service` and look for endpoints whose `Ready:` condition is `true` (not the deprecated `kubectl get endpoints`, and not only the address column of `kubectl get endpointslices`, which lists unready addresses too). If no endpoint is ready, compare the Service selector with Pod labels and check Pod readiness. Controller logs can add detail, but they should be read alongside Service and endpoint state.
+   A 503 after rule matching usually points to backend availability. Describe `api-service`, verify that port `80` exists on the Service, then run `kubectl describe endpointslices -l kubernetes.io/service-name=api-service` for a quick view of each endpoint's `Ready:` condition. If that looks healthy, read the `serving` and `terminating` conditions in the `-o yaml` output, because the lab's Traefik sends traffic only to `serving` endpoints. Do not rely on the deprecated `kubectl get endpoints`, or on the address column of `kubectl get endpointslices`, which lists addresses whatever their conditions. If no endpoint is serving, compare the Service selector with Pod labels and check Pod readiness. Controller logs can add detail, but they should be read alongside Service and endpoint state.
    </details>
 
 5. **Your team wants `shop.example.com` for the storefront and `blog.example.com` for articles, but also wants `/blog` under the shop host for old links. How would you structure the Ingress?**
@@ -589,9 +592,12 @@ The lab runs on a dedicated kind cluster that you create for it and delete at th
 
 ```bash
 kind create cluster --name ckad-ingress --image kindest/node:v1.37.0
+kubectl config current-context
 ```
 
-If you work on a cluster supplied by a lab platform instead, skip the Helm install, the port-forward, and the controller cleanup in this exercise. Use the platform's existing maintained controller: put the class name that `kubectl get ingressclass` shows in place of `traefik` in every manifest, and send the `curl` checks to the address the platform documents for its controller.
+Stop if `kind create cluster` fails. kind refuses a name that is already in use ("node(s) already exist for a cluster with the name ..."), and that existing cluster may hold an earlier run or someone else's work, so do not reuse or delete it unless you know you created it for this lab; pick another name and use that name in the final cleanup as well. When the create succeeds, kind makes `kind-ckad-ingress` the current kubectl context. Continue only when `kubectl config current-context` prints `kind-ckad-ingress`, because every later command, including the Helm install, acts on the current context.
+
+If you work on a cluster supplied by a lab platform instead, skip the kind cluster, the Helm install, the port-forward, and the final cluster deletion. Use the platform's existing maintained controller: replace `traefik` with the class name that `kubectl get ingressclass` shows, both in every `ingressClassName: traefik` line and in the `--class=traefik` flag of Drill 5, and point the `curl` checks at the address the platform documents for its controller. Also give the lab a namespace of its own there, so its create, apply, and delete commands touch only objects you made: run `kubectl create namespace ingress-lab` (stop if it already exists) and `kubectl config set-context --current --namespace=ingress-lab` before the backends, and when you finish, run `kubectl delete namespace ingress-lab` and switch the context back to the namespace you used before.
 
 Install the controller on the kind cluster and wait for it to become ready:
 
@@ -637,6 +643,23 @@ kubectl exec deploy/api -- sh -c 'echo api > /usr/share/nginx/html/index.html'
 
 The nginx image serves static files from `/usr/share/nginx/html` and answers `/` with `index.html`, so after these two commands a request routed to `web` returns `web` and one routed to `api` returns `api`. Files written inside a container are ephemeral: if a Pod is replaced, run its command again.
 
+Kubernetes stores an Ingress as soon as `kubectl apply` returns, but Traefik updates its routing from watch events, so a new rule can take a moment to start answering. Define this helper in the terminal where you run the checks. It asks the controller up to 10 times, limits each request to 2 seconds with `curl --max-time`, and waits 2 seconds between tries, so it gives up after about 40 seconds:
+
+```bash
+expect_backend() {
+  want=$1; shift
+  for i in $(seq 1 10); do
+    body=$(curl -s --max-time 2 "$@")
+    if [ "$body" = "$want" ]; then echo "OK: $want answered"; return 0; fi
+    sleep 2
+  done
+  echo "FAIL: no '$want' response within about 40 seconds (last response: '$body')"
+  return 1
+}
+```
+
+It prints `OK: <name> answered` only when the response body it just received was exactly the expected name, and a `FAIL` line with the last response otherwise.
+
 ### Part 1: Simple Ingress
 
 This first Ingress sends all HTTP traffic that reaches the controller for this namespace and rule set to the `web` Service. It is intentionally minimal, so it is useful for proving that the controller can claim an Ingress and that the Service backend is healthy before adding host or path complexity.
@@ -665,15 +688,13 @@ kubectl get ingress simple-ingress
 kubectl describe ingress simple-ingress
 kubectl describe endpointslices -l kubernetes.io/service-name=web
 
-# With the port-forward running, send a request through the controller.
-# The controller loads new rules asynchronously, so retry for up to 20 seconds.
-for i in $(seq 1 10); do curl -s http://127.0.0.1:8080/ | grep -qx web && break; sleep 2; done
-curl -s http://127.0.0.1:8080/
+# With the port-forward running, send requests through the controller
+expect_backend web http://127.0.0.1:8080/
 ```
 
 <details>
 <summary>Solution notes</summary>
-The describe output should show a `/` prefix rule pointing to `web:80`, and the EndpointSlice for `web` should show an endpoint with `Ready: true`. If it does, the Service selector and Pods are aligned. The final `curl` should print `web`, which proves the controller routed the request to a `web` Pod. An `apply` only updates the API server, which is why the loop gives the controller time to load the route. An empty `ADDRESS` on kind is expected without a load-balancer provider; on a cluster that does publish an address, an empty value means you should inspect the IngressClass and controller rather than rewriting the backend section first.
+The describe output should show a `/` prefix rule pointing to `web:80`, and the EndpointSlice for `web` should show an endpoint with `Ready: true`. If it does, the Service selector and Pods are aligned. The check should print `OK: web answered`, which proves the controller routed the request to a `web` Pod. An `apply` only updates the API server, which is why the helper gives the controller time to load the route. An empty `ADDRESS` on kind is expected without a load-balancer provider; on a cluster that does publish an address, an empty value means you should inspect the IngressClass and controller rather than rewriting the backend section first.
 </details>
 
 ### Part 2: Path-Based Routing
@@ -719,10 +740,10 @@ The rendered rules should list both `/web` and `/api` with their matching Servic
 
 The third Ingress uses hostnames instead of path prefixes. In a real cluster you would point DNS or local host entries at the controller address before testing. In a lab, the important inspection step is confirming that `web.local` and `api.local` appear as distinct host rules with separate backend Services.
 
-Part 1's `simple-ingress` has no host. The Ingress documentation says a rule without a host "applies to all inbound HTTP traffic", so while it exists it can answer for any hostname, including one your host rules do not mention. Remove it first so the test below shows only the host rules at work.
+Part 1's `simple-ingress` and Part 2's `path-ingress` both have rules without a host. The Ingress documentation says such a rule "applies to all inbound HTTP traffic", so while they exist they also match requests for `web.local` and `api.local`, and which rule wins on an overlapping path such as `/api` depends on how the controller orders rules. Remove both first so the test below shows only the host rules at work.
 
 ```bash
-kubectl delete ingress simple-ingress
+kubectl delete ingress simple-ingress path-ingress
 
 cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
@@ -756,16 +777,14 @@ EOF
 
 kubectl describe ingress host-ingress
 
-# With the port-forward running, choose the virtual host with the Host header.
-# Retry for up to 20 seconds while the controller loads the change.
-for i in $(seq 1 10); do curl -s -H 'Host: api.local' http://127.0.0.1:8080/ | grep -qx api && break; sleep 2; done
-curl -s -H 'Host: api.local' http://127.0.0.1:8080/
-curl -s -H 'Host: web.local' http://127.0.0.1:8080/
+# With the port-forward running, choose the virtual host with the Host header
+expect_backend api -H 'Host: api.local' http://127.0.0.1:8080/
+expect_backend web -H 'Host: web.local' http://127.0.0.1:8080/
 ```
 
 <details>
 <summary>Solution notes</summary>
-The describe output should show two host sections, and the two `curl` commands should print `api` and then `web`: the same address and path reach different Services because only the `Host` header changed. When you test with curl, send the correct `Host` header or DNS name; otherwise the request may not match either host rule. A correct Service can look broken when the client sends the wrong host.
+The describe output should show two host sections, and the checks should print `OK: api answered` and then `OK: web answered`: the same address and path reach different Services because only the `Host` header changed. When you test with curl, send the correct `Host` header or DNS name; otherwise the request may not match either host rule. A correct Service can look broken when the client sends the wrong host.
 </details>
 
 ### Cleanup
@@ -940,7 +959,7 @@ kubectl delete svc default-app api-app
 kubectl create deployment drill5 --image=nginx
 kubectl expose deployment drill5 --port=80
 
-# Create ingress imperatively
+# Create ingress imperatively (on a supplied cluster, use your platform's class instead of traefik)
 kubectl create ingress drill5 --class=traefik --rule="drill5.local/=drill5:80"
 
 kubectl get ingress drill5
@@ -1000,9 +1019,10 @@ rm /tmp/tls.key /tmp/tls.crt
 
 #### Remove the lab cluster
 
-When you have finished the drills, stop the port-forward, then delete the dedicated kind cluster. That removes Traefik and everything else the lab created in one step. On a cluster supplied by a lab platform you did not install a controller, so there is nothing more to remove there.
+When you have finished the drills, stop the port-forward. Then, only if your `kind create cluster` in the Setup succeeded, delete that cluster, using the same name you created it with. That removes Traefik and everything else the lab created in one step. On a cluster supplied by a lab platform you did not install a controller, so there is nothing more to remove there.
 
 ```bash
+# Only for the cluster you created in this lab's Setup
 kind delete cluster --name ckad-ingress
 ```
 
