@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import json
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -196,7 +196,7 @@ def test_cli_json_output(tmp_path: Path) -> None:
             "--repo-root",
             str(repo_root),
         ],
-        cwd="/Users/krisztiankoos/projects/kubedojo",
+        cwd=Path(__file__).resolve().parents[1],
         capture_output=True,
         text=True,
         check=True,

@@ -37,7 +37,9 @@ def _install_fake_requests(monkeypatch: Any) -> None:
 def test_check_url_falls_back_to_lightpanda(monkeypatch: Any) -> None:
     _install_fake_requests(monkeypatch)
 
-    def fake_run(cmd: list[str], capture_output: bool = True, text: bool = True, timeout: int = 15) -> Any:
+    def fake_run(
+        cmd: list[str], capture_output: bool = True, text: bool = True, timeout: int = 15, check: bool = False
+    ) -> Any:
         assert cmd == ["lightpanda", "fetch", "--dump", "markdown", "https://openai.com/index/harness-engineering/"]
         return types.SimpleNamespace(returncode=0, stdout="# Title\n")
 
