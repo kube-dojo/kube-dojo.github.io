@@ -712,7 +712,7 @@ Use a StatefulSet paired with a governing Headless Service and `volumeClaimTempl
 
 **B is correct** because a StatefulSet assigns sticky ordinals (`db-0`, `db-1`, `db-2`), preserves the ordinal-to-PVC association created by `volumeClaimTemplates` (allowing cross-node reattachment when backed by network-attached storage without node-pinning affinity), and publishes per-Pod DNS records through its governing Headless Service (`spec.serviceName`; add `publishNotReadyAddresses: true` if peers need DNS before passing readiness probes). A is wrong because a Deployment gives Pods random suffixes and shares one `ReadWriteOnce` PVC across all replicas, causing mount conflicts across nodes. C is wrong because a DaemonSet ties Pod count to matching nodes rather than fixed quorum identity or per-ordinal PVCs. D is wrong because a ReplicaSet manages interchangeable Pods without stable ordinals or per-Pod `volumeClaimTemplates`.
 
-Note: the manifest below illustrates the Kubernetes StatefulSet + Headless Service pattern with `POSTGRES_PASSWORD` supplied from an existing `db-credentials` Secret so PostgreSQL initializes on fresh storage; database-level replication and quorum protocol configuration belong to the application or a database Operator.
+Note: the manifest below illustrates the Kubernetes StatefulSet + Headless Service pattern with `POSTGRES_PASSWORD` supplied from an existing `db-credentials` Secret and `PGDATA` pointed at a subdirectory (`/var/lib/postgresql/data/pgdata`) so PostgreSQL `initdb` succeeds on ext4 block volumes that contain a `lost+found` directory at the mount root; database-level replication and quorum protocol configuration belong to the application or a database Operator.
 
 ```yaml
 apiVersion: v1
@@ -751,6 +751,8 @@ spec:
                 secretKeyRef:
                   name: db-credentials
                   key: password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
