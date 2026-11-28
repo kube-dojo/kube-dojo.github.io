@@ -1,0 +1,1772 @@
+# Grandfathered Kubernetes minor literals in CKA/CKAD/CKS lesson prose.
+# Read by scripts/quality/check-exam-version-literals.mjs; policy and exceptions:
+# src/content/docs/k8s/releases/exam-version-policy.md.
+#
+# One entry per existing occurrence: the literal and about 30 characters of
+# prose on each side. New occurrences are never added here. When a lesson is
+# renewed, convert its claims to {{exam-version <exam>}} or annotate historical
+# and example literals, then run the check with --prune to drop the entries.
+#
+# kind is a triage hint recorded at baselining; the renewal decides from the sentence:
+#   claim       the sentence states the version lessons target; convert to the marker
+#   historical  a dated fact about a past release; annotate it historical
+#   example     tied to a versioned link, kind image, kubeadm config or version skew; annotate it example
+files:
+  "src/content/docs/k8s/cka/index.md":
+    - {literal: "1.37", context: "The exam now runs Kubernetes 1.37. These lessons were written f", kind: claim}
+    - {literal: "1.35", context: "s were written for Kubernetes 1.35 and are being updated module", kind: claim}
+    - {literal: "1.37", context: "that it has been updated for 1.37, check the Kubernetes 1.37 Re", kind: claim}
+    - {literal: "1.37", context: "or 1.37, check the Kubernetes 1.37 Release Radar and Kubernetes", kind: example}
+    - {literal: "1.36", context: "Release Radar and Kubernetes 1.36 pages for changes. :::", kind: example}
+    - {literal: "v1.37", context: "Kubernetes v1.37 (Exam version policy)", kind: claim}
+
+  "src/content/docs/k8s/cka/part0-environment/module-0.1-cluster-setup.md":
+    - {literal: "1.35", context: "control plane with Kubernetes 1.35 package repositories, install", kind: claim}
+    - {literal: "1.35", context: "group alignment on Kubernetes 1.35, which is a host prerequisite", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 expects modern node behavior,", kind: claim}
+    - {literal: "1.35", context: "before proceeding. Kubernetes 1.35 will not be a friendly place", kind: historical}
+    - {literal: "1.35", context: "today’s bootstrap. Kubernetes 1.35 is a modern target, and the e", kind: claim}
+    - {literal: "1.35", context: "ubernetes node tools from the 1.35 package repository. performs", kind: claim}
+    - {literal: "1.13", context: "ailable as part of Kubernetes 1.13 in 2018, after earlier releas", kind: historical}
+    - {literal: "1.24", context: "m from the kubelet in version 1.24, which is why modern labs usu", kind: historical}
+    - {literal: "1.35", context: "llation tracks the Kubernetes 1.35 target rather than an older r", kind: claim}
+    - {literal: "v1.35", context: "inux package repositories for v1.35", kind: claim}
+
+  "src/content/docs/k8s/cka/part0-environment/module-0.2-shell-mastery.md":
+    - {literal: "v1.35", context: "0.1 with a working Kubernetes v1.35 or higher cluster and a funct", kind: claim}
+    - {literal: "v1.35", context: "rize every flag in Kubernetes v1.35, and you do not need to. You", kind: claim}
+    - {literal: "v1.35", context: "awareness benefit. Kubernetes v1.35 clients and servers expose cu", kind: claim}
+
+  "src/content/docs/k8s/cka/part0-environment/module-0.3-vim-yaml.md":
+    - {literal: "1.35", context: "ior, including the Kubernetes 1.35 exam era where dry-run and g", kind: claim}
+    - {literal: "1.25", context: "y the nginx image from `nginx:1.25` to `nginx:1.26`. The same fi", kind: historical}
+    - {literal: "1.26", context: "e from `nginx:1.25` to `nginx:1.26`. The same file also contains", kind: historical}
+    - {literal: "1.25", context: "e file also contains `busybox:1.25` in a sidecar. Why is `:%s/1.", kind: historical}
+
+  "src/content/docs/k8s/cka/part0-environment/module-0.4-k8s-docs.md":
+    - {literal: "1.35", context: "ns against current Kubernetes 1.35 documentation, supported rele", kind: example}
+    - {literal: "1.35", context: "s of this module’s Kubernetes 1.35 target, the current documenta", kind: claim}
+    - {literal: "v1.35", context: "rrent documentation points at v1.35 behavior, while supported pat", kind: example}
+    - {literal: "v1.33", context: "he cluster says it is running v1.33 and the page header says v1.3", kind: historical}
+    - {literal: "v1.35", context: "1.33 and the page header says v1.35, you should pause before copy", kind: claim}
+    - {literal: "1.35", context: "e against current Kubernetes 1.35 expectations and against whe", kind: claim}
+    - {literal: "1.35", context: "ong. Check current Kubernetes 1.35 documentation for Ingress, th", kind: example}
+    - {literal: "1.35", context: "rectly to a modern Kubernetes 1.35 control plane. The API server", kind: claim}
+
+  "src/content/docs/k8s/cka/part0-environment/module-0.5-exam-strategy.md":
+    - {literal: "1.35", context: "Kubernetes Version Target: 1.35+", kind: claim}
+
+  "src/content/docs/k8s/cka/part0-environment/part0-cumulative-quiz.md":
+    - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md":
+    - {literal: "1.35", context: "Kubernetes 1.35+ still follows this separatio", kind: claim}
+    - {literal: "1.35", context: "ect etcd checks on Kubernetes 1.35+ clusters", kind: claim}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md":
+    - {literal: "1.35", context: "drivers on a live Kubernetes 1.35+ cluster using node fields, c", kind: claim}
+    - {literal: "1.24", context: "kubelet runtime in Kubernetes 1.24", kind: historical}
+    - {literal: "1.24", context: "n. What Kubernetes removed in 1.24 was dockershim, the in-tree a", kind: historical}
+    - {literal: "1.35", context: "on a kubeadm-style Kubernetes 1.35+ cluster? If your answer incl", kind: example}
+    - {literal: "1.35", context: "Kubernetes 1.35+ nodes using CRI runtimes", kind: claim}
+    - {literal: "1.24", context: "nued to work after Kubernetes 1.24 removed dockershim because th", kind: historical}
+    - {literal: "1.23", context: "ague upgrades from Kubernetes 1.23 to a newer release and panics", kind: historical}
+    - {literal: "1.24", context: "ernetes removed dockershim in 1.24, so kubelet no longer needs t", kind: historical}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md":
+    - {literal: "1.35", context: "ial exam skill for Kubernetes 1.35+", kind: claim}
+    - {literal: "1.35", context: "nginx release in a Kubernetes 1.35+ practice cluster. The goal i", kind: claim}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md":
+    - {literal: "1.35", context: "tial CKA skill for Kubernetes 1.35+", kind: claim}
+    - {literal: "v1.14", context: "built into since Kubernetes v1.14: That makes it practical in e", kind: historical}
+    - {literal: "1.14", context: "ted kustomization files since 1.14 and shows the exact commands.", kind: historical}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md":
+    - {literal: "1.35", context: "better errors. In Kubernetes 1.35 and later, structural schemas", kind: claim}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 and newer deserve special att", kind: claim}
+    - {literal: "v1.35", context: "le exec into pods. Kubernetes v1.35 closes that gap (feature gate", kind: claim}
+    - {literal: "1.35", context: "y object reads. In Kubernetes 1.35 and newer, remember that stre", kind: claim}
+    - {literal: "v1.24", context: "ignificantly after Kubernetes v1.24, with short-lived projected t", kind: historical}
+    - {literal: "v1.33", context: "t, , reached GA in Kubernetes v1.33 and tightens each kubelet’s a", kind: historical}
+    - {literal: "1.35", context: "Kubernetes 1.35+ streaming authorization requ", kind: claim}
+    - {literal: "1.35", context: "After upgrading to Kubernetes 1.35+, a developer can list pods b", kind: claim}
+    - {literal: "1.35", context: "ction operation in Kubernetes 1.35 and newer. Listing pods still", kind: claim}
+    - {literal: "v1.35", context: "assume you have a Kubernetes v1.35 or newer cluster available an", kind: claim}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md":
+    - {literal: "1.35", context: "hing pattern for a Kubernetes 1.35 cluster. Use the commands fro", kind: claim}
+
+  "src/content/docs/k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md":
+    - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md":
+    - {literal: "v1.35", context: "d resize status conditions in v1.35.", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md":
+    - {literal: "1.35", context: "ons across diverse Kubernetes 1.35+ architectures.", kind: claim}
+    - {literal: "1.35", context: "e underlying node. Kubernetes 1.35 keeps that model consistent:", kind: claim}
+    - {literal: "1.35", context: "it on a disposable Kubernetes 1.35+ practice cluster because the", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md":
+    - {literal: "1.35", context: "In Kubernetes 1.35, you should also be aware of", kind: claim}
+    - {literal: "1.21", context: "the stable API in Kubernetes 1.21, replacing the older beta API", kind: historical}
+    - {literal: "1.35", context: "rn Kubernetes, and Kubernetes 1.35 continues to support for nam", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md":
+    - {literal: "1.35", context: "rst tolerance, and Kubernetes 1.35+ resize options.", kind: claim}
+    - {literal: "1.35", context: "g, Monitoring, and Kubernetes 1.35 Resize", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 makes in-place pod resource r", kind: claim}
+    - {literal: "1.35", context: "configuration. In Kubernetes 1.35+, the subresource can be use", kind: claim}
+    - {literal: "1.35", context: "size is now GA: In Kubernetes 1.35, CPU and memory requests and", kind: historical}
+    - {literal: "1.35", context: "e a running pod in Kubernetes 1.35 with the `/resize` subresourc", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md":
+    - {literal: "1.35", context: "worker nodes to a Kubernetes 1.35 cluster, labels them for stor", kind: claim}
+    - {literal: "1.19", context: "s became stable in Kubernetes 1.19 and remain a core Kubernetes", kind: historical}
+    - {literal: "1.35", context: "and remain a core Kubernetes 1.35 scheduling tool. They are oft", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md":
+    - {literal: "1.35", context: "lso have a running Kubernetes 1.35+ cluster, such as kind or min", kind: example}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 keeps the same core mental mo", kind: claim}
+    - {literal: "1.35", context: "eason from current Kubernetes 1.35 behavior and treat older rele", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 matters here because in-place", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 includes stable in-place Pod", kind: claim}
+    - {literal: "1.35", context: "ization window. On Kubernetes 1.35 there is no default scale-up", kind: claim}
+
+  "src/content/docs/k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md":
+    - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md":
+    - {literal: "v1.35", context: "affinity, , , and Kubernetes v1.35 traffic distribution preferen", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35 still supports multiple kube-", kind: claim}
+    - {literal: "v1.35", context: "ion and IPVS is deprecated in v1.35. For the CKA, you usually do", kind: historical}
+    - {literal: "v1.35", context: "Kubernetes v1.35 adds sharper vocabulary for t", kind: claim}
+    - {literal: "1.35", context: "e, fall back to remote (GA in 1.35)", kind: historical}
+    - {literal: "v1.21", context: "s became stable in Kubernetes v1.21 and legacy Endpoints are depr", kind: historical}
+    - {literal: "v1.33", context: "ndpoints are deprecated as of v1.33: modern Service troubleshooti", kind: historical}
+    - {literal: "v1.35", context: "Kubernetes v1.35 deprecates kube-proxy IPVS mo", kind: claim}
+    - {literal: "v1.35", context: "PreferSameNode` in Kubernetes v1.35, but clients still sometimes", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 uses EndpointSlices as the sc", kind: claim}
+    - {literal: "v1.33", context: "s deprecated since Kubernetes v1.33 (still served); EndpointSlice", kind: historical}
+    - {literal: "v1.21", context: "ndpointSlices as stable since v1.21, and in Kubernetes 1.35 they", kind: historical}
+    - {literal: "1.35", context: "ince v1.21, and in Kubernetes 1.35 they are the API you should c", kind: claim}
+    - {literal: "1.21", context: "Kubernetes 1.21", kind: historical}
+    - {literal: "1.35", context: "on Services. In a Kubernetes 1.35 study context, the CKA-level", kind: claim}
+    - {literal: "1.21", context: "s became stable in Kubernetes 1.21: The discovery API is not exp", kind: historical}
+    - {literal: "v1.33", context: "I reference (deprecated since v1.33) — Defines the legacy Endpoin", kind: example}
+    - {literal: "1.35", context: "Kubernetes 1.35 uses EndpointSlices as the sc", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.3-dns.md":
+    - {literal: "1.35", context: "ally practical for Kubernetes 1.35 and the CKA style of troubles", kind: claim}
+    - {literal: "1.11", context: "DNS add-on in the Kubernetes 1.11 timeframe: kube-dns was the o", kind: historical}
+    - {literal: "1.35", context: "ts at a disposable Kubernetes 1.35 or newer cluster.", kind: claim}
+    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
+    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md":
+    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
+    - {literal: "1.35", context: "CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Projec", kind: claim}
+    - {literal: "1.36", context: "sted against Kubernetes 1.35, 1.36, and 1.37 in the Project Cont", kind: claim}
+    - {literal: "1.37", context: "st Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compat", kind: claim}
+    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker next to", kind: claim}
+    - {literal: "1.19", context: "been stable since Kubernetes 1.19, which is why modern examples", kind: historical}
+    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker beside t", kind: claim}
+    - {literal: "1.36", context: "plays a marker in Kubernetes 1.36+) and compare the class name", kind: claim}
+    - {literal: "1.33", context: "Contour 1.33 Ingress v1 Support", kind: historical}
+    - {literal: "1.33", context: "Contour 1.33 Annotations Reference", kind: example}
+    - {literal: "v1.36", context: "Kubernetes v1.36 Changelog ( default marker)", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
+    - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
+    - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
+    - {literal: "1.35", context: "best default for a Kubernetes 1.35 study cluster. Use a current", kind: claim}
+    - {literal: "1.25", context: "rt in the cluster (Kubernetes 1.25+), so a Kubernetes 1.35 clust", kind: historical}
+    - {literal: "1.35", context: "netes 1.25+), so a Kubernetes 1.35 cluster is an appropriate bas", kind: claim}
+    - {literal: "1.35", context: "manifest works on Kubernetes 1.35. How would you explain the di", kind: claim}
+    - {literal: "1.35", context: "ed CRD validation. Kubernetes 1.35 is new enough for the current", kind: claim}
+    - {literal: "1.35", context: "sources with valid Kubernetes 1.35-compatible manifests.", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.6-network-policies.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 continues to use for Network", kind: claim}
+    - {literal: "1.35", context: "d APIs long before Kubernetes 1.35.", kind: historical}
+    - {literal: "1.25", context: "d stable status in Kubernetes 1.25, which matters when you need", kind: historical}
+    - {literal: "1.35", context: "Kubernetes 1.35 is one of the currently track", kind: claim}
+    - {literal: "1.35", context: "d is rejected by a Kubernetes 1.35 API server. What is the fix?", kind: claim}
+    - {literal: "1.35", context: "uld not be used in Kubernetes 1.35-oriented material. For ordina", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md":
+    - {literal: "1.35", context: "team initializes a Kubernetes 1.35 cluster with , joins two work", kind: claim}
+    - {literal: "1.33", context: "Recommended modern mode (GA 1.33+, kernel ≥5.13); enable expli", kind: historical}
+    - {literal: "1.33", context: "nftables is GA in Kubernetes 1.33+, is recommended as the moder", kind: historical}
+    - {literal: "1.35", context: "pported kernel, so Kubernetes 1.35 clusters should evaluate it e", kind: claim}
+    - {literal: "1.35", context: "d you evaluate for Kubernetes 1.35?", kind: claim}
+    - {literal: "1.35", context: "o: you are given a Kubernetes 1.35 cluster and asked to prove th", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md":
+    - {literal: "1.35", context: "ging CNI settings. Kubernetes 1.35 still depends on the same fun", kind: claim}
+
+  "src/content/docs/k8s/cka/part3-services-networking/part3-cumulative-quiz.md":
+    - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
+    - {literal: "1.33", context: "ted this mirror since version 1.33, so a new selectorless Servic", kind: historical}
+    - {literal: "1.35", context: "expected delay. On Kubernetes 1.35 this mode is deprecated. kube", kind: claim}
+    - {literal: "1.35", context: "mode is stable on Kubernetes 1.35. It graduated to general avai", kind: claim}
+    - {literal: "1.33", context: "ed to general availability in 1.33 and programs the kernel nftab", kind: historical}
+    - {literal: "1.35", context: "ables table, which is why the 1.35 IPVS deprecation notice names", kind: claim}
+    - {literal: "1.33", context: "n deprecated since Kubernetes 1.33.", kind: historical}
+
+  "src/content/docs/k8s/cka/part4-storage/module-4.1-volumes.md":
+    - {literal: "1.35", context: "rsioned. As of the Kubernetes 1.35 target for this curriculum, y", kind: claim}
+    - {literal: "1.36", context: "le application storage. GA in 1.36; beta in 1.35 — confirm the f", kind: historical}
+    - {literal: "1.35", context: "storage. GA in 1.36; beta in 1.35 — confirm the feature gate /", kind: historical}
+    - {literal: "1.35", context: "ip CSI drivers. In Kubernetes 1.35, modern clusters should rely", kind: claim}
+    - {literal: "1.24", context: "(the default since Kubernetes 1.24 and what kind/minikube use) v", kind: example}
+    - {literal: "1.35", context: "Kubernetes 1.35 keeps the CSI model as the mo", kind: claim}
+    - {literal: "1.23", context: "been stable since Kubernetes 1.23, and they create a per-pod PV", kind: historical}
+    - {literal: "1.25", context: "been stable since Kubernetes 1.25, but their resource accountin", kind: historical}
+    - {literal: "1.24", context: "(the default since Kubernetes 1.24 and what kind/minikube use) v", kind: example}
+
+  "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md":
+    - {literal: "1.35", context: "On kind and many Kubernetes 1.35 clusters, the default Storag", kind: example}
+    - {literal: "1.35", context: "er limitations. In Kubernetes 1.35, cross-namespace data sources", kind: claim}
+    - {literal: "v1.24", context: "en available since Kubernetes v1.24 for supported drivers, and fi", kind: historical}
+    - {literal: "1.35", context: "In Kubernetes 1.35, only and volume types supp", kind: claim}
+    - {literal: "v1.33", context: "n finalizers became stable in v1.33 and help ensure PVs with a r", kind: historical}
+    - {literal: "v1.19", context: "were deprecated in Kubernetes v1.19, and their migration path mov", kind: historical}
+    - {literal: "v1.24", context: "been stable since Kubernetes v1.24 for supported drivers and fil", kind: historical}
+    - {literal: "v1.26", context: "n alpha feature in Kubernetes v1.26 and require explicit feature", kind: historical}
+    - {literal: "v1.33", context: "d stable status in Kubernetes v1.33, helping coordinate reclaim", kind: historical}
+    - {literal: "1.35", context: "On kind and many Kubernetes 1.35 clusters, the default Storag", kind: example}
+
+  "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md":
+    - {literal: "1.35", context: "tice material. For Kubernetes 1.35-era production clusters, pref", kind: claim}
+    - {literal: "1.27", context: "ner was removed in Kubernetes 1.27, so new clusters should use t", kind: historical}
+
+  "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md":
+    - {literal: "v1.26", context: "he feature gate (alpha since v1.26) plus the Gateway API CRDs.", kind: historical}
+    - {literal: "1.35", context: "eway API CRDs. In Kubernetes 1.35-era clusters, treat this as a", kind: claim}
+    - {literal: "1.20", context: "APIs reached GA in Kubernetes 1.20 (December 2020); the stable g", kind: historical}
+    - {literal: "v1.26", context: "Cross-namespace is alpha (v1.26+); requires the gate and a", kind: historical}
+    - {literal: "v1.26", context: "he feature gate (alpha since v1.26) plus the Gateway API CRDs.", kind: historical}
+
+  "src/content/docs/k8s/cka/part4-storage/module-4.5-troubleshooting.md":
+    - {literal: "1.13", context: "CSI support as stable in the 1.13 release cycle, which helped m", kind: historical}
+
+  "src/content/docs/k8s/cka/part4-storage/part4-cumulative-quiz.md":
+    - {literal: "1.35", context: "Target Kubernetes Version: 1.35+", kind: claim}
+    - {literal: "1.20", context: "kubernetes.io: kubernetes 1.20 volume snapshot moves to ga —", kind: historical}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/cumulative-quiz.md":
+    - {literal: "1.35", context: "Cluster Target: Kubernetes 1.35+", kind: claim}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md":
+    - {literal: "1.35", context: "isioned disposable Kubernetes 1.35 fixture. Before running setup", kind: claim}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md":
+    - {literal: "1.35", context: "In Kubernetes 1.35 and current exam-style cluste", kind: claim}
+    - {literal: "1.35", context: "A bounded Kubernetes 1.35 arm64 inspection of , pulled", kind: claim}
+    - {literal: "1.35", context: "dicated disposable Kubernetes 1.35 kubeconfig, to its context,", kind: claim}
+    - {literal: "1.35", context: "dicated disposable Kubernetes 1.35 context with a supported cli", kind: claim}
+    - {literal: "1.35.0", context: ": 2026-09-05, kind Kubernetes 1.35.0 on Linux/arm64 with kubectl 1", kind: example}
+    - {literal: "1.35.0", context: "0 on Linux/arm64 with kubectl 1.35.0. The six command blocks produ", kind: claim}
+    - {literal: "1.35", context: "The checked Kubernetes 1.35 arm64 fixture produced at 10", kind: claim}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.3-control-plane.md":
+    - {literal: "1.35", context: ", a Kubernetes-matched crictl 1.35 client and the known local CR", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 certificate management distin", kind: claim}
+    - {literal: "1.35", context: "est flags with the Kubernetes 1.35 component reference", kind: example}
+    - {literal: "1.35", context: "Version Strategy: Kubernetes 1.35 is the version target for thi", kind: claim}
+    - {literal: "v1.19", context: "was deprecated in Kubernetes v1.19, so should be treated as a l", kind: historical}
+    - {literal: "1.34", context: "nt, and the kubectl client is 1.34–1.36 (version-skew policy). T", kind: example}
+    - {literal: "1.36", context: "nd the kubectl client is 1.34–1.36 (version-skew policy). The fi", kind: example}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md":
+    - {literal: "1.35", context: "eful shutdown, and Kubernetes 1.35 behavior.", kind: claim}
+    - {literal: "v1.29", context: "From Kubernetes v1.29 onward, taint-based eviction", kind: historical}
+    - {literal: "1.35", context: "ndled by the , and Kubernetes 1.35 clusters continue to rely on", kind: claim}
+    - {literal: "1.35", context: "sholds or enable (Kubernetes 1.35+). A partial override can sil", kind: claim}
+    - {literal: "1.35", context: "sure on the other. Kubernetes 1.35 documentation also describes", kind: example}
+    - {literal: "1.35", context: "ewer releases, and Kubernetes 1.35 operators should still inspec", kind: claim}
+    - {literal: "1.35", context: "all engineer for a Kubernetes 1.35 cluster. Monitoring reports t", kind: claim}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md":
+    - {literal: "1.35", context: "ucture boundaries. Kubernetes 1.35 and newer still rely on these", kind: claim}
+    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
+    - {literal: "1.35", context: "y destinations. In Kubernetes 1.35 and newer, EndpointSlices are", kind: claim}
+    - {literal: "1.33", context: "iew; prefer EndpointSlices on 1.33+)", kind: historical}
+    - {literal: "1.33", context: "iew; prefer EndpointSlices on 1.33+)", kind: historical}
+    - {literal: "1.35", context: "deprecated for the Kubernetes 1.35 target used by this curriculu", kind: historical}
+    - {literal: "1.33", context: "iew; prefer EndpointSlices on 1.33+) or EndpointSlices before ch", kind: historical}
+    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md":
+    - {literal: "1.35", context: "eshooting loop for Kubernetes 1.35 clusters. You will keep the o", kind: claim}
+    - {literal: "1.35", context: "he serving set. In Kubernetes 1.35, EndpointSlices are the scala", kind: claim}
+    - {literal: "1.35", context: "ll the common default on many 1.35 clusters. Do not edit all aff", kind: claim}
+
+  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md":
+    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
+    - {literal: "1.37", context: "e API (Stable in Kubernetes 1.37).", kind: historical}
+    - {literal: "1.36", context: "ating. Starting in Kubernetes 1.36, waits for containers in or", kind: claim}
+    - {literal: "1.37", context: "uated to Stable in Kubernetes 1.37): when its status is , Kubern", kind: historical}
+    - {literal: "1.37", context: "Metrics Server. In Kubernetes 1.37, the API graduated from to", kind: claim}
+    - {literal: "1.37", context: "reme imbalance. In Kubernetes 1.37, also applies (such as ) ag", kind: claim}
+    - {literal: "1.36", context: "to Stable (GA) in Kubernetes 1.36, with the feature gate defau", kind: historical}
+    - {literal: "1.37", context: "administrators. In Kubernetes 1.37, kubelet also enforces explic", kind: claim}
+    - {literal: "1.37", context: "is Stable in Kubernetes 1.37: depends on the aggregated r", kind: historical}
+    - {literal: "1.36", context: "is GA since Kubernetes 1.36, but opt-in per node: even wi", kind: historical}
+    - {literal: "1.36", context: "The gate is locked since 1.36, leading operators to overloo", kind: historical}
+    - {literal: "1.37", context: "ated to Stable in Kubernetes 1.37 while remains supported duri", kind: historical}
+    - {literal: "1.36", context: "graduated to GA in Kubernetes 1.36, running `kubectl get --raw \"", kind: historical}
+    - {literal: "1.36", context: "ed to starting in Kubernetes 1.36, defaults to in while def", kind: claim}
+    - {literal: "1.37", context: "line (, Stable in Kubernetes 1.37 with still supported during", kind: historical}
+    - {literal: "1.36", context: "d locked to since Kubernetes 1.36, any cluster administrator ca", kind: historical}
+    - {literal: "v1.36", context: "Kubernetes v1.36 Release Blog (KEP-2258 )", kind: claim}
+    - {literal: "v1.37", context: "Kubernetes v1.37 Release Blog (KEP-5207 API)", kind: claim}
+
+  "src/content/docs/k8s/ckad/index.md":
+    - {literal: "1.37", context: "The exam now runs Kubernetes 1.37. These lessons were written f", kind: claim}
+    - {literal: "1.35", context: "s were written for Kubernetes 1.35 and are being updated module", kind: claim}
+    - {literal: "1.37", context: "that it has been updated for 1.37, check the Kubernetes 1.37 Re", kind: claim}
+    - {literal: "1.37", context: "or 1.37, check the Kubernetes 1.37 Release Radar and Kubernetes", kind: example}
+    - {literal: "1.36", context: "Release Radar and Kubernetes 1.36 pages for changes. :::", kind: example}
+    - {literal: "v1.37", context: "Kubernetes v1.37 (Exam version policy)", kind: claim}
+
+  "src/content/docs/k8s/ckad/part0-environment/module-0.1-ckad-overview.md":
+    - {literal: "1.35", context: "Implement a Kubernetes 1.35+ practice environment with ki", kind: claim}
+    - {literal: "1.35", context: "is curriculum, use Kubernetes 1.35 or later and a current clien", kind: claim}
+    - {literal: "1.35", context: "lum, practice with Kubernetes 1.35 or newer so your commands and", kind: claim}
+    - {literal: "1.35", context: "Implement a Kubernetes 1.35+ practice environment with ki", kind: claim}
+
+  "src/content/docs/k8s/ckad/part0-environment/module-0.2-developer-workflow.md":
+    - {literal: "1.35", context: "at are runnable on Kubernetes 1.35+ clusters.", kind: claim}
+
+  "src/content/docs/k8s/ckad/part0-environment/part0-cumulative-quiz.md":
+    - {literal: "1.37", context: "KAD curriculum for Kubernetes 1.37", kind: claim}
+
+  "src/content/docs/k8s/ckad/part1-design-build/module-1.1-container-images.md":
+    - {literal: "1.35", context: "esign reproducible Kubernetes 1.35+ image references using expli", kind: example}
+    - {literal: "1.35", context: "and predict how a Kubernetes 1.35+ node will behave.", kind: claim}
+    - {literal: "1.43.0", context: "Docker Buildx 0.33.0, Buildah 1.43.0, Podman 5.8.2, and Cosign 3.0", kind: claim}
+    - {literal: "1.35", context: "configured for a Kubernetes 1.35+ cluster or compatible local", kind: claim}
+
+  "src/content/docs/k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md":
+    - {literal: "1.35", context: "dge, and a working Kubernetes 1.35+ cluster", kind: claim}
+    - {literal: "1.35", context: ", and day of week. Kubernetes 1.35 CronJobs also support a fiel", kind: claim}
+
+  "src/content/docs/k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md":
+    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
+    - {literal: "v1.35", context: "native sidecar containers in v1.35 through init containers with", kind: claim}
+    - {literal: "v1.35", context: "obes, use a native sidecar in v1.35: an init container with . It", kind: claim}
+    - {literal: "v1.35", context: "network client. In Kubernetes v1.35, ephemeral containers remain", kind: claim}
+    - {literal: "v1.33", context: "d stable status in Kubernetes v1.33 on April 23, 2025. In Kuberne", kind: historical}
+    - {literal: "v1.35", context: "April 23, 2025. In Kubernetes v1.35, native sidecars are expresse", kind: claim}
+    - {literal: "v1.25", context: "s became stable in Kubernetes v1.25. They are designed for debugg", kind: historical}
+    - {literal: "v1.35", context: "g is required, use Kubernetes v1.35 sidecar semantics rather than", kind: claim}
+    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
+
+  "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md":
+    - {literal: "v1.35", context: "olumes in runnable Kubernetes v1.35+ manifests.", kind: claim}
+    - {literal: "v1.35", context: ".kubernetes.io: volumes — The v1.35 volumes concept page states t", kind: claim}
+    - {literal: "v1.35", context: "s.io: projected volumes — The v1.35 projected volumes page lists", kind: claim}
+
+  "src/content/docs/k8s/ckad/part1-design-build/part1-cumulative-quiz.md":
+    - {literal: "1.35", context: "ve beside the app. Kubernetes 1.35 also supports a native sideca", kind: claim}
+    - {literal: "1.35", context: "as in an ordinary Kubernetes 1.35 practice cluster with access", kind: claim}
+    - {literal: "1.35", context: "Did You Know? In Kubernetes 1.35, a native sidecar is declared", kind: claim}
+
+  "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md":
+    - {literal: "1.35", context: "ent lifecycle with Kubernetes 1.35 style commands. The examples", kind: claim}
+    - {literal: "1.35", context: "ive subcommand. In Kubernetes 1.35 examples, use annotations for", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 still uses the Deployment, Re", kind: claim}
+
+  "src/content/docs/k8s/ckad/part2-deployment/module-2.2-helm.md":
+    - {literal: "1.35", context: "custom values, and Kubernetes 1.35+ verification.", kind: claim}
+    - {literal: "1.35", context: "l be valid for the Kubernetes 1.35+ API server.", kind: claim}
+    - {literal: "1.35", context: "ds in a disposable Kubernetes 1.35+ lab cluster or the linked Ki", kind: claim}
+    - {literal: "1.35", context: "ur cluster reports Kubernetes 1.35+ ( shows a compatible server", kind: claim}
+
+  "src/content/docs/k8s/ckad/part2-deployment/module-2.3-kustomize.md":
+    - {literal: "1.35", context: "te the mistake. On Kubernetes 1.35 and newer exam environments,", kind: claim}
+    - {literal: "1.14", context: "into kubectl since Kubernetes 1.14. That means a Kubernetes 1.35", kind: historical}
+    - {literal: "1.35", context: "1.14. That means a Kubernetes 1.35 or newer exam environment can", kind: claim}
+
+  "src/content/docs/k8s/ckad/part2-deployment/module-2.4-deployment-strategies.md":
+    - {literal: "1.35", context: "out checks using a Kubernetes 1.35+ cluster. The commands use i", kind: claim}
+
+  "src/content/docs/k8s/ckad/part2-deployment/part2-cumulative-quiz.md":
+    - {literal: "1.35", context: "yment workflows on Kubernetes 1.35+", kind: claim}
+    - {literal: "v1.35", context: "on CKAD page names Kubernetes v1.35 and lists deployment-strategy", kind: claim}
+
+  "src/content/docs/k8s/ckad/part3-observability/module-3.1-probes.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 supports several probe mechan", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Liveness, Readiness, and Sta", kind: example}
+    - {literal: "v1.35", context: "robes — This is the canonical v1.35 reference for probe semantics", kind: example}
+    - {literal: "v1.35", context: "— It shows the official CKAD v1.35 domain coverage, including pr", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Pod Lifecycle — It documents", kind: example}
+    - {literal: "v1.35", context: "behavior behind the module’s v1.35 startup and liveness examples", kind: claim}
+
+  "src/content/docs/k8s/ckad/part3-observability/module-3.2-logging.md":
+    - {literal: "v1.29", context: "tive by default in Kubernetes v1.29, and Kubernetes v1.35 cluster", kind: historical}
+    - {literal: "v1.35", context: "ernetes v1.29, and Kubernetes v1.35 clusters can still use ordina", kind: claim}
+    - {literal: "1.35", context: "before reaches 1, Kubernetes 1.35 returns an empty or error res", kind: historical}
+    - {literal: "1.35", context: "before reaches 1, Kubernetes 1.35 returns an empty or error res", kind: historical}
+
+  "src/content/docs/k8s/ckad/part3-observability/module-3.3-debugging.md":
+    - {literal: "1.35", context: "are still Running. Kubernetes 1.35+ gives you strong inspection", kind: claim}
+    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
+    - {literal: "1.35", context: "fectly healthy. In Kubernetes 1.35+ clusters, ephemeral debug co", kind: claim}
+    - {literal: "v1.25", context: "Kubernetes v1.25 marked ephemeral containers s", kind: historical}
+    - {literal: "1.35", context: "hich is why modern Kubernetes 1.35+ clusters can use as a norma", kind: claim}
+    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
+
+  "src/content/docs/k8s/ckad/part3-observability/module-3.4-monitoring.md":
+    - {literal: "1.35", context: "cannot provide for Kubernetes 1.35 clusters.", kind: claim}
+    - {literal: "1.35", context: "ggregate pod view. Kubernetes 1.35 also supports optional pod-le", kind: claim}
+    - {literal: "1.35", context: "In Kubernetes 1.35 and nearby current versions,", kind: claim}
+    - {literal: "1.35", context: "he manifest—though Kubernetes 1.35 also supports optional pod-le", kind: claim}
+
+  "src/content/docs/k8s/ckad/part3-observability/module-3.5-api-deprecations.md":
+    - {literal: "1.35", context: "tice directly on a Kubernetes 1.35+ cluster and verify with the", kind: claim}
+    - {literal: "1.21", context: "manifest worked on Kubernetes 1.21 but fails on Kubernetes 1.35+", kind: historical}
+    - {literal: "1.35", context: "1.21 but fails on Kubernetes 1.35+, what evidence would prove w", kind: claim}
+    - {literal: "1.35", context: "can be wrong on a Kubernetes 1.35+ cluster, and a manifest that", kind: claim}
+    - {literal: "1.22", context: "1.22", kind: historical}
+    - {literal: "1.16", context: "1.16", kind: historical}
+    - {literal: "1.22", context: "1.22", kind: historical}
+    - {literal: "1.22", context: "1.22", kind: historical}
+    - {literal: "1.25", context: "1.25", kind: historical}
+    - {literal: "1.25", context: "1.25", kind: historical}
+    - {literal: "1.35", context: "his module assumes Kubernetes 1.35+ for examples. That means mos", kind: claim}
+    - {literal: "1.35", context: "loyment with on a Kubernetes 1.35+ cluster, it would fail immed", kind: claim}
+    - {literal: "1.22", context: "ss was removed in Kubernetes 1.22. The stable shape requires", kind: historical}
+    - {literal: "1.25", context: "ob was removed in Kubernetes 1.25. Modern clusters serve CronJo", kind: historical}
+    - {literal: "1.35", context: "a examples fail on Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.25", context: "pletely removed in Kubernetes 1.25. It did not graduate to ; mig", kind: historical}
+    - {literal: "1.24", context: "team upgraded a cluster from 1.24 to 1.25. Deployments work, bu", kind: historical}
+    - {literal: "1.25", context: "graded a cluster from 1.24 to 1.25. Deployments work, but all Cr", kind: historical}
+    - {literal: "1.25", context: "ob was removed in Kubernetes 1.25, so the manifests still decla", kind: historical}
+    - {literal: "1.21", context: "validated them on Kubernetes 1.21. Your current cluster runs Ku", kind: historical}
+    - {literal: "1.35", context: "rrent cluster runs Kubernetes 1.35+, and at least one manifest u", kind: claim}
+
+  "src/content/docs/k8s/ckad/part3-observability/part3-cumulative-quiz.md":
+    - {literal: "1.35", context: "luster Assumption: Kubernetes 1.35 or later, with the Metrics Se", kind: claim}
+    - {literal: "1.35", context: "manifest mistakes. Kubernetes 1.35 accepts current stable APIs f", kind: claim}
+    - {literal: "1.35", context: ", and fails on a Kubernetes 1.35 cluster. How do you confirm t", kind: claim}
+    - {literal: "v1.35", context: "al CKAD page names Kubernetes v1.35 and lists these observability", kind: claim}
+    - {literal: "v1.35", context: "v1-35.docs.kubernetes.io: v1.35 — The Kubernetes v1.35 API re", kind: example}
+    - {literal: "v1.35", context: "es.io: v1.35 — The Kubernetes v1.35 API reference lists these res", kind: example}
+    - {literal: "v1.35", context: "s.io: deprecation guide — The v1.35 deprecation guide documents r", kind: historical}
+
+  "src/content/docs/k8s/ckad/part4-environment/module-4.1-configmaps.md":
+    - {literal: "1.35", context: "able, and supports Kubernetes 1.35 operations.", kind: claim}
+    - {literal: "1.35", context: "s and Debugging in Kubernetes 1.35", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 still treats ConfigMaps as or", kind: claim}
+    - {literal: "1.21", context: "d became stable in Kubernetes 1.21. It can protect stable config", kind: historical}
+    - {literal: "1.35", context: "e from Secrets for Kubernetes 1.35 workloads.", kind: claim}
+
+  "src/content/docs/k8s/ckad/part4-environment/module-4.2-secrets.md":
+    - {literal: "1.35", context: "n clusters running Kubernetes 1.35 and later.", kind: claim}
+    - {literal: "1.35", context: "rity boundaries in Kubernetes 1.35+, including base64 encoding,", kind: claim}
+    - {literal: "1.35", context: "rity Boundaries in Kubernetes 1.35+", kind: claim}
+    - {literal: "1.35", context: "ing changed before Kubernetes 1.35. Since Kubernetes v1.24, clus", kind: historical}
+    - {literal: "v1.24", context: "rnetes 1.35. Since Kubernetes v1.24, clusters no longer automatic", kind: historical}
+
+  "src/content/docs/k8s/ckad/part4-environment/module-4.3-resources.md":
+    - {literal: "1.35", context: "his module assumes Kubernetes 1.35 or later, and the mechanics c", kind: claim}
+
+  "src/content/docs/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
+    - {literal: "1.35", context: "volumes and passes Kubernetes 1.35+ Pod Security expectations", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35+ work should use Pod Security", kind: claim}
+
+  "src/content/docs/k8s/ckad/part4-environment/module-4.5-serviceaccounts.md":
+    - {literal: "1.35", context: "ere authorization. Kubernetes 1.35 keeps ServiceAccounts familia", kind: claim}
+    - {literal: "1.24", context: "who learned Kubernetes before 1.24 often expect a column on . T", kind: historical}
+    - {literal: "1.24", context: "umn was removed in Kubernetes 1.24+, so current clusters—includi", kind: historical}
+    - {literal: "1.35", context: "so current clusters—including 1.35—list only and . may show e", kind: claim}
+    - {literal: "1.24", context: "storically, before Kubernetes 1.24 stopped automatically creatin", kind: historical}
+    - {literal: "1.35", context: "d signing keys. In Kubernetes 1.35 you should not recreate that", kind: claim}
+    - {literal: "1.35", context: "upgraded clusters. Kubernetes 1.35 does not automatically create", kind: claim}
+    - {literal: "1.24", context: "Kubernetes 1.24 stopped automatically creatin", kind: historical}
+    - {literal: "1.35", context: "ction model before Kubernetes 1.35, so current clusters expect t", kind: historical}
+    - {literal: "1.35", context: "exercise assumes a Kubernetes 1.35-compatible cluster and a name", kind: claim}
+    - {literal: "1.24", context: "who learned Kubernetes before 1.24 often expect a column on . T", kind: historical}
+    - {literal: "1.24", context: "umn was removed in Kubernetes 1.24+, so current clusters—includi", kind: historical}
+    - {literal: "1.35", context: "so current clusters—including 1.35—list only and .", kind: claim}
+
+  "src/content/docs/k8s/ckad/part4-environment/module-4.6-crds.md":
+    - {literal: "1.35", context: "abstraction for a Kubernetes 1.35+ platform.", kind: claim}
+    - {literal: "1.35", context: "the controller. In Kubernetes 1.35 and newer, that contract is s", kind: claim}
+
+  "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md":
+    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
+    - {literal: "v1.36", context: "(stable since Kubernetes v1.36, enabled by default) and app", kind: historical}
+    - {literal: "v1.30", context: "(stable since Kubernetes v1.30, enabled by default) and eva", kind: historical}
+    - {literal: "v1.25", context: "ller (stable since Kubernetes v1.25) that enforces the Pod Securi", kind: historical}
+    - {literal: "v1.34", context: "/ in probes/lifecycle hooks (v1.34+).", kind: historical}
+    - {literal: "v1.30", context: "cy (, stable since Kubernetes v1.30 and enabled by default) bring", kind: historical}
+    - {literal: "v1.36", context: "bled by default in Kubernetes v1.36. It uses the same Policy + Bi", kind: claim}
+    - {literal: "1.36", context: "s in mutating phase (GA since 1.36) after decoding/field validat", kind: historical}
+
+  "src/content/docs/k8s/ckad/part4-environment/part4-cumulative-quiz.md":
+    - {literal: "1.24", context: "andling changed in Kubernetes 1.24. Since that release, long-liv", kind: historical}
+    - {literal: "1.24", context: "id You Know? Since Kubernetes 1.24, long-lived ServiceAccount to", kind: historical}
+    - {literal: "1.24", context: "late. C) No. Since Kubernetes 1.24, ServiceAccounts have no toke", kind: historical}
+    - {literal: "1.24", context: ") is wrong because Kubernetes 1.24 stopped auto-creating long-li", kind: historical}
+
+  "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md":
+    - {literal: "1.35", context: "his module targets Kubernetes 1.35 or newer and focuses on the d", kind: claim}
+
+  "src/content/docs/k8s/ckad/part5-networking/module-5.2-ingress.md":
+    - {literal: "1.35", context: "Kubernetes 1.35+ still supports Ingress, but", kind: claim}
+    - {literal: "1.19", context: "al availability in Kubernetes 1.19. The older beta API was remov", kind: historical}
+    - {literal: "1.22", context: "rom served APIs in Kubernetes 1.22, which is why current manifes", kind: historical}
+
+  "src/content/docs/k8s/ckad/part5-networking/module-5.3-networkpolicies.md":
+    - {literal: "v1.35", context: "tworkPolicies in a Kubernetes v1.35+ cluster.", kind: claim}
+    - {literal: "v1.35", context: "e different facts. Kubernetes v1.35 and newer clusters automatica", kind: claim}
+    - {literal: "v1.16", context: "ed being served in Kubernetes v1.16.", kind: historical}
+    - {literal: "v1.35", context: ", which is far older than the v1.35+ target used in this curricul", kind: historical}
+    - {literal: "v1.35", context: "Kubernetes v1.35 Network Policies", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35 NetworkPolicy API reference", kind: example}
+
+  "src/content/docs/k8s/cks/index.md":
+    - {literal: "1.37", context: "The exam now runs Kubernetes 1.37. These lessons were written f", kind: claim}
+    - {literal: "1.35", context: "s were written for Kubernetes 1.35 and are being updated module", kind: claim}
+    - {literal: "1.37", context: "that it has been updated for 1.37, check the Kubernetes 1.37 Re", kind: claim}
+    - {literal: "1.37", context: "or 1.37, check the Kubernetes 1.37 Release Radar and Kubernetes", kind: example}
+    - {literal: "1.36", context: "Release Radar and Kubernetes 1.36 pages for changes. :::", kind: example}
+    - {literal: "v1.37", context: "Kubernetes v1.37 (Exam version policy)", kind: claim}
+
+  "src/content/docs/k8s/cks/part0-environment/module-0.1-cks-overview.md":
+    - {literal: "1.35", context: "posture gaps in a Kubernetes 1.35+ practice cluster using CKS-s", kind: claim}
+    - {literal: "1.35", context: "ck are written for Kubernetes 1.35+ behavior where Kubernetes AP", kind: claim}
+    - {literal: "1.35", context: "se scenario: use a Kubernetes 1.35+ practice cluster or lab envi", kind: claim}
+
+  "src/content/docs/k8s/cks/part0-environment/module-0.2-security-lab.md":
+    - {literal: "1.35", context: "Configure Kubernetes 1.35+ nodes and API server setting", kind: claim}
+    - {literal: "1.35", context: "focused lab around Kubernetes 1.35+ concepts while preserving th", kind: claim}
+    - {literal: "1.35", context: "-wide objects. For Kubernetes 1.35+ practice, the API surface ma", kind: claim}
+
+  "src/content/docs/k8s/cks/part0-environment/module-0.3-security-tools.md":
+    - {literal: "1.35", context: "ion thresholds for Kubernetes 1.35 workloads.", kind: claim}
+    - {literal: "1.35", context: "Audit Kubernetes 1.35 cluster configuration with ku", kind: claim}
+    - {literal: "1.35", context: "ate is ready for a Kubernetes 1.35 cluster, but three different", kind: claim}
+    - {literal: "1.35", context: "e profile used for Kubernetes 1.35 practice clusters in this mod", kind: claim}
+    - {literal: "1.35", context: "For Kubernetes 1.35 preparation, remember that be", kind: claim}
+    - {literal: "1.35", context: "the baseline for a Kubernetes 1.35 practice cluster. The goal is", kind: claim}
+    - {literal: "1.35", context: "Audit Kubernetes 1.35 cluster configuration with ku", kind: claim}
+
+  "src/content/docs/k8s/cks/part0-environment/module-0.4-exam-strategy.md":
+    - {literal: "1.35", context: "nd examples assume Kubernetes 1.35 or newer behavior where relev", kind: claim}
+    - {literal: "1.35", context: "op-level page. For Kubernetes 1.35 and newer, pay particular att", kind: claim}
+
+  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.1-network-policies.md":
+    - {literal: "v1.35", context: "microservices in a Kubernetes v1.35+ cluster.", kind: claim}
+    - {literal: "v1.35", context: "In a Kubernetes v1.35+ cluster, the native NetworkP", kind: claim}
+    - {literal: "v1.35", context: "In Kubernetes v1.35+, namespaces have the stable", kind: claim}
+    - {literal: "v1.35", context: "es are additive in Kubernetes v1.35+. Native NetworkPolicy still", kind: claim}
+
+  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.2-cis-benchmarks.md":
+    - {literal: "v1.35", context: "rity Tools), basic Kubernetes v1.35 administration", kind: claim}
+    - {literal: "v1.35", context: "Audit a modern Kubernetes v1.35 cluster against industry-stan", kind: claim}
+    - {literal: "v1.35", context: "ening standard. In Kubernetes v1.35+ clusters, you should expect", kind: claim}
+    - {literal: "v1.35", context: "Every Kubernetes v1.35+ control-plane or node upgrad", kind: claim}
+    - {literal: "v1.35", context: "authorization for Kubernetes v1.35+, but a legacy automation scr", kind: claim}
+    - {literal: "v1.35", context: "workflow against a Kubernetes v1.35+ lab cluster, diagnose repres", kind: claim}
+    - {literal: "v1.35", context: "Audit a Kubernetes v1.35 cluster with kube-bench and s", kind: claim}
+
+  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.3-ingress-security.md":
+    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
+    - {literal: "1.36", context: "nly traffic. Since Kubernetes 1.36, displays a marker next to", kind: historical}
+    - {literal: "1.19", context: "stable status in Kubernetes 1.19 and is now frozen (still GA w", kind: historical}
+
+  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.4-node-metadata.md":
+    - {literal: "v1.35", context: "d verify protection on a kind v1.35 cluster. Treat it as a contro", kind: example}
+    - {literal: "v1.35", context: "You have a Kubernetes v1.35 kind cluster available, and y", kind: example}
+
+  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.5-gui-security.md":
+    - {literal: "1.35", context: "scalation risks in Kubernetes 1.35+ clusters.", kind: claim}
+    - {literal: "1.24", context: "Kubernetes 1.24 changed ServiceAccount token", kind: historical}
+
+  "src/content/docs/k8s/cks/part2-cluster-hardening/module-2.1-rbac-deep-dive.md":
+    - {literal: "1.35", context: "In Kubernetes 1.35, RBAC still uses the stable", kind: claim}
+    - {literal: "1.35", context: "e still appears in Kubernetes 1.35 training and production audit", kind: claim}
+
+  "src/content/docs/k8s/cks/part2-cluster-hardening/module-2.2-serviceaccount-security.md":
+    - {literal: "1.35", context: "on for examples is Kubernetes 1.35 or later, using stable Servic", kind: claim}
+    - {literal: "v1.22", context: "uest reached stable status in v1.22, which is why modern pod cred", kind: historical}
+    - {literal: "v1.24", context: "Kubernetes v1.24 stopped automatically creatin", kind: historical}
+    - {literal: "v1.29", context: "Starting in v1.29, Kubernetes can mark unused a", kind: historical}
+    - {literal: "1.35", context: "oken` Secrets in a Kubernetes 1.35 cluster. What should your rem", kind: claim}
+    - {literal: "1.35", context: "un in a disposable Kubernetes 1.35 or later cluster. You will cr", kind: claim}
+
+  "src/content/docs/k8s/cks/part2-cluster-hardening/module-2.3-api-server-security.md":
+    - {literal: "v1.35", context: "Evaluate Kubernetes v1.35 upgrade readiness by detectin", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35 clusters should not carry rem", kind: claim}
+    - {literal: "v1.35", context: "Compare manifest against v1.35 kube-apiserver flags", kind: claim}
+    - {literal: "v1.35", context: "For Kubernetes v1.35 readiness, search for old ins", kind: claim}
+    - {literal: "1.24", context: "lag was removed in Kubernetes 1.24. Older clusters could expose", kind: historical}
+    - {literal: "v1.12", context: "reached stable status in the v1.12 release series in 2018. That", kind: historical}
+    - {literal: "v1.35", context: "ou are preparing a Kubernetes v1.35 upgrade and find `--insecure-", kind: claim}
+    - {literal: "v1.35", context: "Task 6: Evaluate v1.35 upgrade readiness", kind: claim}
+    - {literal: "v1.35", context: "ing flags before a Kubernetes v1.35 upgrade.", kind: historical}
+
+  "src/content/docs/k8s/cks/part2-cluster-hardening/module-2.4-kubernetes-upgrades.md":
+    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
+    - {literal: "1.19", context: "feasibility. Each minor from 1.19 onward receives approximately", kind: historical}
+    - {literal: "1.37", context: "1.37", kind: claim}
+    - {literal: "1.36", context: "1.36", kind: claim}
+    - {literal: "1.35", context: "1.35", kind: claim}
+    - {literal: "1.34", context: "1.34", kind: historical}
+    - {literal: "1.34.13", context: "End of life (final patch 1.34.13)", kind: historical}
+    - {literal: "1.34", context: "rted” are different states. A 1.34 cluster can continue acceptin", kind: historical}
+    - {literal: "1.34", context: "accepting API requests after 1.34 reached end of life and the p", kind: historical}
+    - {literal: "1.34", context: "ject stopped shipping patched 1.34 binaries, just as an expired", kind: historical}
+    - {literal: "1.34", context: "cluster is running Kubernetes 1.34, and the supported window is", kind: historical}
+    - {literal: "1.35", context: ", and the supported window is 1.35, 1.36, and 1.37. A critical C", kind: claim}
+    - {literal: "1.36", context: "the supported window is 1.35, 1.36, and 1.37. A critical CVE is", kind: claim}
+    - {literal: "1.37", context: "ted window is 1.35, 1.36, and 1.37. A critical CVE is announced,", kind: claim}
+    - {literal: "1.35", context: "ons are new patch releases of 1.35, 1.36, and 1.37 only. What op", kind: claim}
+    - {literal: "1.36", context: "e new patch releases of 1.35, 1.36, and 1.37 only. What options", kind: claim}
+    - {literal: "1.37", context: "h releases of 1.35, 1.36, and 1.37 only. What options remain ava", kind: claim}
+    - {literal: "1.36.4", context: "do. If the advisory says that 1.36.4 and 1.37.0 contain the fix, t", kind: claim}
+    - {literal: "1.37.0", context: "advisory says that 1.36.4 and 1.37.0 contain the fix, then “upgrad", kind: claim}
+    - {literal: "1.36.1", context: ". If production is already on 1.36.1 and the advisory is fixed in", kind: claim}
+    - {literal: "1.36.4", context: "and the advisory is fixed in 1.36.4, a patch upgrade to 1.36.4 is", kind: claim}
+    - {literal: "1.36.4", context: "in 1.36.4, a patch upgrade to 1.36.4 is often less disruptive than", kind: claim}
+    - {literal: "1.37.0", context: "ptive than a minor upgrade to 1.37.0. If the current minor is unsu", kind: claim}
+    - {literal: "1.35.0", context: "authorization bypass affects 1.35.0 through 1.35.8 and 1.36.0 thr", kind: claim}
+    - {literal: "1.35.8", context: "bypass affects 1.35.0 through 1.35.8 and 1.36.0 through 1.36.3, wi", kind: claim}
+    - {literal: "1.36.0", context: "cts 1.35.0 through 1.35.8 and 1.36.0 through 1.36.3, with fixes in", kind: claim}
+    - {literal: "1.36.3", context: "ugh 1.35.8 and 1.36.0 through 1.36.3, with fixes in 1.35.9, 1.36.4", kind: claim}
+    - {literal: "1.35.9", context: "through 1.36.3, with fixes in 1.35.9, 1.36.4, and 1.37.0. Your sta", kind: claim}
+    - {literal: "1.36.4", context: "1.36.3, with fixes in 1.35.9, 1.36.4, and 1.37.0. Your staging clu", kind: claim}
+    - {literal: "1.37.0", context: "fixes in 1.35.9, 1.36.4, and 1.37.0. Your staging cluster is 1.36", kind: claim}
+    - {literal: "1.36.1", context: "37.0. Your staging cluster is 1.36.1, production is 1.36.2, and de", kind: claim}
+    - {literal: "1.36.2", context: "ster is 1.36.1, production is 1.36.2, and development is 1.35.7. T", kind: claim}
+    - {literal: "1.35.7", context: "is 1.36.2, and development is 1.35.7. The first decision is not wh", kind: claim}
+    - {literal: "1.36.4", context: "n in that scenario, a move to 1.36.4 is the narrowest secure chang", kind: claim}
+    - {literal: "1.36", context: "both clusters are already on 1.36 and the fixed patch exists in", kind: claim}
+    - {literal: "1.35.9", context: "inor. Development can move to 1.35.9 if 1.35 is still supported in", kind: claim}
+    - {literal: "1.35", context: "lopment can move to 1.35.9 if 1.35 is still supported in the wor", kind: claim}
+    - {literal: "1.36.4", context: "dow, or it can be promoted to 1.36.4 if the organization wants to", kind: historical}
+    - {literal: "1.35", context: "target before production. If 1.35 has already left support, dev", kind: historical}
+    - {literal: "1.36", context: "m kubeadm upgrade guide for a 1.36.x to 1.37.x upgrade on Debian", kind: example}
+    - {literal: "1.37", context: "upgrade guide for a 1.36.x to 1.37.x upgrade on Debian or Ubuntu", kind: claim}
+    - {literal: "1.35", context: "clusters. A cluster still on 1.35 therefore runs this whole pro", kind: claim}
+    - {literal: "1.35", context: "whole procedure twice: first 1.35 to 1.36 (repository , , then", kind: claim}
+    - {literal: "1.36", context: "rocedure twice: first 1.35 to 1.36 (repository , , then every no", kind: claim}
+    - {literal: "1.36", context: ", then every node), and then 1.36 to 1.37.", kind: claim}
+    - {literal: "1.37", context: "every node), and then 1.36 to 1.37.", kind: claim}
+    - {literal: "1.36", context: "epository line that installed 1.36 packages cannot offer 1.37 pa", kind: claim}
+    - {literal: "1.37", context: "ed 1.36 packages cannot offer 1.37 packages. Before installing t", kind: claim}
+    - {literal: "1.37.1", context: "e the same minor (for example 1.37.1 to 1.37.2) needs no repositor", kind: claim}
+    - {literal: "1.37.2", context: "minor (for example 1.37.1 to 1.37.2) needs no repository change.", kind: claim}
+    - {literal: "1.35", context: "pgrade-notes snapshot for the 1.35 to 1.37 path", kind: claim}
+    - {literal: "1.37", context: "otes snapshot for the 1.35 to 1.37 path", kind: claim}
+    - {literal: "1.35", context: "minor on the way, a move from 1.35 to 1.37 inherits the notes of", kind: claim}
+    - {literal: "1.37", context: "the way, a move from 1.35 to 1.37 inherits the notes of both 1.", kind: claim}
+    - {literal: "1.36", context: "37 inherits the notes of both 1.36 and 1.37. The table below is", kind: claim}
+    - {literal: "1.37", context: "ts the notes of both 1.36 and 1.37. The table below is a curated", kind: claim}
+    - {literal: "1.37", context: "he cgroup v1 default that the 1.37 upgrade guide repeats. It is", kind: claim}
+    - {literal: "1.36", context: "Upgrade-notes snapshot, 1.36 and 1.37, as of 2026-11-28. R", kind: claim}
+    - {literal: "1.37", context: "rade-notes snapshot, 1.36 and 1.37, as of 2026-11-28. Read from", kind: claim}
+    - {literal: "1.36", context: "of 2026-11-28. Read from the 1.36 and 1.37 CHANGELOGs, release", kind: claim}
+    - {literal: "1.37", context: "11-28. Read from the 1.36 and 1.37 CHANGELOGs, release blogs, an", kind: claim}
+    - {literal: "1.36", context: "1.36", kind: claim}
+    - {literal: "1.36", context: "ntainer into an instead. The 1.36 release post explains that c", kind: claim}
+    - {literal: "1.36", context: "1.36", kind: claim}
+    - {literal: "v1.43", context: "rks, with removal planned for v1.43. The field enables the man-in", kind: historical}
+    - {literal: "1.36", context: "1.36", kind: claim}
+    - {literal: "1.36", context: "Before upgrading to 1.36, a kubeadm cluster that keeps", kind: example}
+    - {literal: "1.35", context: "1.35, still in force in 1.37", kind: claim}
+    - {literal: "1.37", context: "1.35, still in force in 1.37", kind: claim}
+    - {literal: "1.37", context: "1.37", kind: claim}
+    - {literal: "1.37", context: "1.37", kind: claim}
+    - {literal: "1.31", context: "it with using a kubeadm from 1.31 to 1.36 (the 1.37 release not", kind: example}
+    - {literal: "1.36", context: "using a kubeadm from 1.31 to 1.36 (the 1.37 release note names", kind: example}
+    - {literal: "1.37", context: "ubeadm from 1.31 to 1.36 (the 1.37 release note names the 1.35 b", kind: claim}
+    - {literal: "1.35", context: "e 1.37 release note names the 1.35 binary).", kind: claim}
+    - {literal: "1.37", context: "1.37", kind: claim}
+    - {literal: "1.36", context: ". Audit and fix or opt out on 1.36, as the SELinux volume-labeli", kind: claim}
+    - {literal: "1.37", context: "1.37", kind: claim}
+    - {literal: "1.37", context: "policy spells this out for a 1.37 API server: kube-controller-m", kind: claim}
+    - {literal: "1.37", context: "ler-manager “are supported at 1.37 and 1.36”; the kubelet “is su", kind: claim}
+    - {literal: "1.36", context: "er “are supported at 1.37 and 1.36”; the kubelet “is supported a", kind: claim}
+    - {literal: "1.37", context: "the kubelet “is supported at 1.37, 1.36, 1.35, and 1.34”; and k", kind: claim}
+    - {literal: "1.36", context: "ubelet “is supported at 1.37, 1.36, 1.35, and 1.34”; and kubectl", kind: claim}
+    - {literal: "1.35", context: "“is supported at 1.37, 1.36, 1.35, and 1.34”; and kubectl “is s", kind: claim}
+    - {literal: "1.34", context: "rted at 1.37, 1.36, 1.35, and 1.34”; and kubectl “is supported a", kind: historical}
+    - {literal: "1.38", context: "and kubectl “is supported at 1.38, 1.37, and 1.36”. For kubelet", kind: claim}
+    - {literal: "1.37", context: "ubectl “is supported at 1.38, 1.37, and 1.36”. For kubelets olde", kind: claim}
+    - {literal: "1.36", context: "supported at 1.38, 1.37, and 1.36”. For kubelets older than 1.2", kind: claim}
+    - {literal: "1.25", context: ".36”. For kubelets older than 1.25, the limit was two minor vers", kind: historical}
+    - {literal: "1.37", context: "s mid-upgrade (API servers at 1.37 and 1.36), the allowed kubele", kind: claim}
+    - {literal: "1.36", context: "rade (API servers at 1.37 and 1.36), the allowed kubelet range n", kind: claim}
+    - {literal: "1.36", context: "owed kubelet range narrows to 1.36, 1.35, and 1.34, because a ku", kind: claim}
+    - {literal: "1.35", context: "ubelet range narrows to 1.36, 1.35, and 1.34, because a kubelet", kind: claim}
+    - {literal: "1.34", context: "ge narrows to 1.36, 1.35, and 1.34, because a kubelet must not b", kind: historical}
+    - {literal: "1.34", context: "y trap in the kubelet line. A 1.34 kubelet is skew-legal under a", kind: example}
+    - {literal: "1.37", context: "kubelet is skew-legal under a 1.37 API server, yet 1.34 reached", kind: example}
+    - {literal: "1.34", context: "under a 1.37 API server, yet 1.34 reached end of life on 2026-1", kind: historical}
+    - {literal: "1.36", context: "u upgrade the API server from 1.36 to 1.37, and an automation jo", kind: claim}
+    - {literal: "1.37", context: "e the API server from 1.36 to 1.37, and an automation job upgrad", kind: claim}
+    - {literal: "1.37", context: "rades one worker’s kubelet to 1.37 before anyone touches the con", kind: claim}
+    - {literal: "1.36", context: "ler-manager, which still runs 1.36. Is the cluster inside policy", kind: claim}
+    - {literal: "1.35", context: "eague instead tries to take a 1.35 cluster straight to 1.37. Whi", kind: claim}
+    - {literal: "1.37", context: "ke a 1.35 cluster straight to 1.37. Which component would fall o", kind: claim}
+    - {literal: "1.36", context: "es kubeadm refuse to skip the 1.36 step?", kind: example}
+    - {literal: "1.36", context: "predict: after upgrading from 1.36 to 1.37, you run kube-bench a", kind: claim}
+    - {literal: "1.37", context: "after upgrading from 1.36 to 1.37, you run kube-bench and see t", kind: claim}
+    - {literal: "1.19", context: "e minors, and each minor from 1.19 onward gets approximately one", kind: historical}
+    - {literal: "1.36.1", context: "security upgrade. Moving from 1.36.1 to 1.36.4 may close a CVE wit", kind: claim}
+    - {literal: "1.36.4", context: "pgrade. Moving from 1.36.1 to 1.36.4 may close a CVE with less beh", kind: claim}
+    - {literal: "v1.24.0", context: "tory per minor, starting with v1.24.0, so every minor upgrade on a", kind: historical}
+    - {literal: "1.34", context: "nue, explain why a kubelet at 1.34 can remain legal on an API se", kind: historical}
+    - {literal: "1.37", context: "ain legal on an API server at 1.37 while a controller-manager at", kind: claim}
+    - {literal: "1.35", context: "while a controller-manager at 1.35 cannot, and why that legal 1.", kind: claim}
+    - {literal: "1.34", context: "35 cannot, and why that legal 1.34 kubelet is still a security f", kind: historical}
+    - {literal: "1.25", context: "kubelet allowance for kubelet 1.25+, and notes that 1.34 is past", kind: historical}
+    - {literal: "1.34", context: "kubelet 1.25+, and notes that 1.34 is past its end of life.", kind: historical}
+    - {literal: "1.35", context: "rability affecting Kubernetes 1.35 through 1.36.3. Production ru", kind: claim}
+    - {literal: "1.36.3", context: "cting Kubernetes 1.35 through 1.36.3. Production runs 1.36.1, and", kind: claim}
+    - {literal: "1.36.1", context: "rough 1.36.3. Production runs 1.36.1, and the advisory says the fi", kind: claim}
+    - {literal: "1.36.4", context: "e advisory says the fix is in 1.36.4 and 1.37.0. What do you recom", kind: claim}
+    - {literal: "1.37.0", context: "says the fix is in 1.36.4 and 1.37.0. What do you recommend during", kind: claim}
+    - {literal: "1.36.4", context: "emergency same-minor patch to 1.36.4 if the organization can appro", kind: claim}
+    - {literal: "1.37", context: "the patched binary. A move to 1.37 may be reasonable later, afte", kind: claim}
+    - {literal: "1.37", context: "e reasonable later, after the 1.37 removal scan and a rehearsal,", kind: claim}
+    - {literal: "1.36", context: "st secure target is the fixed 1.36 patch.", kind: claim}
+    - {literal: "1.37", context: "odes` shows the API server at 1.37 and one worker kubelet still", kind: claim}
+    - {literal: "1.34", context: "d one worker kubelet still at 1.34. The cluster appears healthy.", kind: historical}
+    - {literal: "1.37", context: "es version-skew policy: for a 1.37 API server the kubelet is sup", kind: example}
+    - {literal: "1.37", context: "r the kubelet is supported at 1.37, 1.36, 1.35, and 1.34, so thi", kind: claim}
+    - {literal: "1.36", context: "kubelet is supported at 1.37, 1.36, 1.35, and 1.34, so this kube", kind: claim}
+    - {literal: "1.35", context: "t is supported at 1.37, 1.36, 1.35, and 1.34, so this kubelet is", kind: claim}
+    - {literal: "1.34", context: "rted at 1.37, 1.36, 1.35, and 1.34, so this kubelet is skew-lega", kind: example}
+    - {literal: "1.34", context: "not the end of the analysis. 1.34 reached end of life on 2026-1", kind: historical}
+    - {literal: "v1.37", context: "to run `kubeadm upgrade apply v1.37.x` immediately because `kubea", kind: example}
+    - {literal: "1.36", context: "eview, a removal scan for the 1.36 and 1.37 Urgent Upgrade Notes", kind: historical}
+    - {literal: "1.37", context: "removal scan for the 1.36 and 1.37 Urgent Upgrade Notes, version", kind: historical}
+    - {literal: "1.34", context: "Question 4: Development runs 1.34 while staging and production", kind: historical}
+    - {literal: "1.36", context: "le staging and production run 1.36. The organization targets 1.3", kind: claim}
+    - {literal: "1.37", context: ".36. The organization targets 1.37 next, and the developers argu", kind: claim}
+    - {literal: "1.34", context: "entials and deployment paths. 1.34 is past its end of life, so n", kind: historical}
+    - {literal: "1.37", context: "dm cannot jump it straight to 1.37: it needs 1.34 to 1.35, 1.35", kind: claim}
+    - {literal: "1.34", context: "it straight to 1.37: it needs 1.34 to 1.35, 1.35 to 1.36, and 1.", kind: historical}
+    - {literal: "1.35", context: "ght to 1.37: it needs 1.34 to 1.35, 1.35 to 1.36, and 1.36 to 1.", kind: claim}
+    - {literal: "1.35", context: "1.37: it needs 1.34 to 1.35, 1.35 to 1.36, and 1.36 to 1.37, on", kind: claim}
+    - {literal: "1.36", context: "t needs 1.34 to 1.35, 1.35 to 1.36, and 1.36 to 1.37, one minor", kind: claim}
+    - {literal: "1.36", context: "34 to 1.35, 1.35 to 1.36, and 1.36 to 1.37, one minor at a time.", kind: claim}
+    - {literal: "1.37", context: "35, 1.35 to 1.36, and 1.36 to 1.37, one minor at a time. The bet", kind: claim}
+    - {literal: "1.36", context: "Question 5: After moving from 1.36 to 1.37, kube-bench reports t", kind: claim}
+    - {literal: "1.37", context: "5: After moving from 1.36 to 1.37, kube-bench reports three new", kind: claim}
+    - {literal: "1.36", context: "Question 7: On a 1.36 kubeadm node you run `sudo ap", kind: example}
+    - {literal: "1.37", context: "o apt-get install -y kubeadm='1.37.x-*'` with the right patch nu", kind: example}
+    - {literal: "1.37", context: "ersion is not found, although 1.37 was released months ago. What", kind: claim}
+    - {literal: "1.36", context: "epository still points at the 1.36 repository. `pkgs.k8s.io` has", kind: claim}
+    - {literal: "1.36", context: ".36/deb/` line can only offer 1.36 packages. Change the minor in", kind: claim}
+    - {literal: "v1.37", context: "s.list.d/kubernetes.list` to `v1.37`, run `apt update`, and confi", kind: claim}
+    - {literal: "1.36", context: ": Your pre-upgrade scan for a 1.36 to 1.37 upgrade finds a stati", kind: claim}
+    - {literal: "1.37", context: "re-upgrade scan for a 1.36 to 1.37 upgrade finds a static Pod ma", kind: claim}
+    - {literal: "1.36", context: "Repo` volume already fails on 1.36, because 1.36 disabled the pl", kind: claim}
+    - {literal: "1.36", context: "lready fails on 1.36, because 1.36 disabled the plugin with no o", kind: claim}
+    - {literal: "1.37", context: "e static Pod reference is the 1.37 blocker. Static Pods can no l", kind: example}
+    - {literal: "1.37", context: "as Secrets or ConfigMaps, and 1.37 removed the `PreventStaticPod", kind: claim}
+    - {literal: "1.36", context: "ered as breaking changes: the 1.36 release post says `gitRepo` c", kind: claim}
+    - {literal: "1.37", context: "as root on the node, and the 1.37 release post describes static", kind: claim}
+    - {literal: "1.36", context: "t a fixed patch target on the 1.36 to 1.37 path for the rehearsa", kind: claim}
+    - {literal: "1.37", context: "d patch target on the 1.36 to 1.37 path for the rehearsal notes.", kind: claim}
+    - {literal: "1.36", context: "s, workload API evidence, and 1.36/1.37 removal-scan results bef", kind: claim}
+    - {literal: "1.36.1", context: "wer looks like this: \"Cluster 1.36.1 is affected by the simulated", kind: claim}
+    - {literal: "1.36.4", context: "ed by the simulated advisory, 1.36.4 and 1.37.0 are fixed, and the", kind: claim}
+    - {literal: "1.37.0", context: "imulated advisory, 1.36.4 and 1.37.0 are fixed, and the rehearsal", kind: claim}
+    - {literal: "1.36.4", context: "t the smallest fixed version, 1.36.4, unless the support window re", kind: claim}
+    - {literal: "1.37", context: "ort window requires moving to 1.37.\" The important part is that", kind: claim}
+    - {literal: "1.36", context: "run the removal scan for the 1.36 and 1.37 releases. These comm", kind: historical}
+    - {literal: "1.37", context: "removal scan for the 1.36 and 1.37 releases. These commands only", kind: historical}
+    - {literal: "1.36", context: "The 1.36/1.37 removal scan (gitRepo vo", kind: claim}
+
+  "src/content/docs/k8s/cks/part2-cluster-hardening/module-2.5-restricting-api-access.md":
+    - {literal: "1.35", context: "ss decisions for a Kubernetes 1.35 production cluster where the", kind: claim}
+    - {literal: "1.35", context: "eview workflow for Kubernetes 1.35 and later. You will inspect b", kind: claim}
+    - {literal: "1.35", context: "came stable before Kubernetes 1.35 and uses FlowSchemas plus Pri", kind: historical}
+
+  "src/content/docs/k8s/cks/part3-system-hardening/module-3.1-apparmor.md":
+    - {literal: "1.35", context: "mor confinement to Kubernetes 1.35+ pods with , while recognizin", kind: claim}
+    - {literal: "1.35", context: "es the Kubernetes surface for 1.35+, and gives you a repeatable", kind: claim}
+    - {literal: "1.35", context: "plying Profiles in Kubernetes 1.35+", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35+ should use rather than the", kind: claim}
+    - {literal: "1.35", context: "at should fail. In Kubernetes 1.35+, you would replace the annot", kind: claim}
+    - {literal: "v1.30", context: "nition only (deprecated since v1.30; emits a warning on v1.35 — d", kind: historical}
+    - {literal: "v1.35", context: "nce v1.30; emits a warning on v1.35 — do not use in new manifests", kind: claim}
+    - {literal: "v1.31", context: "es is stable as of Kubernetes v1.31, and Kubernetes 1.35+ uses th", kind: historical}
+    - {literal: "1.35", context: "ernetes v1.31, and Kubernetes 1.35+ uses the structured field r", kind: claim}
+    - {literal: "1.35", context: "y annotations in a Kubernetes 1.35+ manifest", kind: claim}
+    - {literal: "1.35", context: "A pod manifest for Kubernetes 1.35 uses `container.apparmor.secu", kind: claim}
+    - {literal: "1.35", context: "to a pod with the Kubernetes 1.35+ security context field, and", kind: claim}
+    - {literal: "1.35", context: "cal kernel assets: Kubernetes 1.35+ references them with , but e", kind: example}
+
+  "src/content/docs/k8s/cks/part3-system-hardening/module-3.2-seccomp.md":
+    - {literal: "1.35", context: "le distribution in Kubernetes 1.35+ environments.", kind: claim}
+    - {literal: "1.35", context: "s, and seccomp. In Kubernetes 1.35+ clusters, you should treat", kind: claim}
+    - {literal: "1.35", context: "isabled. In modern Kubernetes 1.35+ hardening work, should be y", kind: claim}
+    - {literal: "v1.35", context: "n modern Kubernetes versions (v1.35+), the field is standard und", kind: claim}
+    - {literal: "v1.35", context: "olve this in modern clusters (v1.35+), platform engineers use aut", kind: claim}
+    - {literal: "1.35", context: "untime defaults on Kubernetes 1.35+. You should see succeed in", kind: claim}
+
+  "src/content/docs/k8s/cks/part3-system-hardening/module-3.3-kernel-hardening.md":
+    - {literal: "1.35", context: "able to look at a Kubernetes 1.35 worker node, separate setting", kind: claim}
+    - {literal: "1.35", context: "port is available. Kubernetes 1.35 still depends on this lower l", kind: claim}
+
+  "src/content/docs/k8s/cks/part3-system-hardening/module-3.4-network-security.md":
+    - {literal: "1.35", context: "CNI traffic across Kubernetes 1.35+ clusters.", kind: claim}
+    - {literal: "1.35", context: "al components of a Kubernetes 1.35+ cluster. It also treats Node", kind: claim}
+    - {literal: "1.35", context: "f historical risk. Kubernetes 1.35+ clusters should not rely on", kind: claim}
+    - {literal: "1.35", context: "aults are safer in Kubernetes 1.35+ than they were in older clus", kind: claim}
+
+  "src/content/docs/k8s/cks/part4-microservice-vulnerabilities/module-4.1-security-contexts.md":
+    - {literal: "1.35", context: "h pod manifest for Kubernetes 1.35+ that balances least privileg", kind: claim}
+    - {literal: "1.35", context: "In Kubernetes 1.35+, the practical baseline is", kind: claim}
+    - {literal: "1.35", context: "pplication pods on Kubernetes 1.35+", kind: claim}
+    - {literal: "v1.19", context: "en stable in Kubernetes since v1.19. For Kubernetes 1.35+ workloa", kind: historical}
+    - {literal: "1.35", context: "s since v1.19. For Kubernetes 1.35+ workloads, should be the or", kind: historical}
+    - {literal: "1.35", context: "assume you have a Kubernetes 1.35+ cluster and a working conte", kind: claim}
+
+  "src/content/docs/k8s/cks/part4-microservice-vulnerabilities/module-4.2-pod-security-admission.md":
+    - {literal: "1.35", context: "ersion pinning for Kubernetes 1.35+ clusters.", kind: claim}
+    - {literal: "1.35", context: "eam is preparing a Kubernetes 1.35 upgrade for a cluster that st", kind: claim}
+    - {literal: "v1.21", context: "tes project deprecated PSP in v1.21 and removed it in v1.25, repl", kind: historical}
+    - {literal: "v1.25", context: "SP in v1.21 and removed it in v1.25, replacing the built-in pod-s", kind: historical}
+    - {literal: "1.35", context: "e workstreams. For Kubernetes 1.35-oriented curriculum and produ", kind: claim}
+    - {literal: "v1.21", context: "precated PodSecurityPolicy in v1.21 and removed it in v1.25, so m", kind: historical}
+    - {literal: "v1.25", context: "cy in v1.21 and removed it in v1.25, so modern CKS practice shoul", kind: historical}
+    - {literal: "1.35", context: "el, such as for a Kubernetes 1.35 target, and do the same for w", kind: claim}
+    - {literal: "v1.25", context: "dmission Controller Stable in v1.25", kind: historical}
+
+  "src/content/docs/k8s/cks/part4-microservice-vulnerabilities/module-4.3-secrets-management.md":
+    - {literal: "1.29", context: "is GA/stable since Kubernetes 1.29 and is preferred over KMS v1,", kind: historical}
+    - {literal: "1.28", context: "v1, which is deprecated since 1.28 and disabled by default since", kind: historical}
+    - {literal: "1.29", context: "and disabled by default since 1.29 (enable only with for legacy", kind: historical}
+    - {literal: "1.21", context: "rets, stable since Kubernetes 1.21, improve safety and kubelet p", kind: historical}
+    - {literal: "1.29", context: "is GA/stable since Kubernetes 1.29 and is the preferred provider", kind: historical}
+    - {literal: "1.28", context: "s. KMS v1 is deprecated since 1.28 and disabled by default since", kind: historical}
+    - {literal: "1.29", context: "and disabled by default since 1.29; enabling it requires for le", kind: historical}
+    - {literal: "1.21", context: "s became stable in Kubernetes 1.21. They are not just a security", kind: historical}
+    - {literal: "v1.29", context: "Kubernetes v1.29 release notes: KMS v2 stable", kind: historical}
+
+  "src/content/docs/k8s/cks/part4-microservice-vulnerabilities/module-4.4-runtime-sandboxing.md":
+    - {literal: "v1.12", context: "Kubernetes v1.12: Introducing RuntimeClass - H", kind: historical}
+
+  "src/content/docs/k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption.md":
+    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
+    - {literal: "1.37", context: "e importantly, the Kubernetes 1.37 NetworkPolicy documentation e", kind: example}
+    - {literal: "1.37", context: "Compatibility with Kubernetes 1.37", kind: claim}
+    - {literal: "1.32", context: "1.32 (current) / 1.31", kind: historical}
+    - {literal: "1.31", context: "1.32 (current) / 1.31", kind: historical}
+    - {literal: "1.37", context: "Explicitly lists Kubernetes 1.37 in Supported Kubernetes Versi", kind: claim}
+    - {literal: "1.32", context: "ted Kubernetes Versions ( for 1.32; for 1.31). Istio 1.30 ends", kind: historical}
+    - {literal: "1.31", context: "tes Versions ( for 1.32; for 1.31). Istio 1.30 ends at 1.36.", kind: historical}
+    - {literal: "1.30", context: "( for 1.32; for 1.31). Istio 1.30 ends at 1.36.", kind: historical}
+    - {literal: "1.36", context: "for 1.31). Istio 1.30 ends at 1.36.", kind: claim}
+    - {literal: "1.20.5", context: "1.20.5 (stable)", kind: historical}
+    - {literal: "1.21.0", context: "1.21.0-dev ( branch)", kind: historical}
+    - {literal: "1.34", context: "Explicitly lists Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-test", kind: historical}
+    - {literal: "1.35", context: "icitly lists Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-tested.", kind: claim}
+    - {literal: "1.36", context: "lists Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-tested.", kind: claim}
+    - {literal: "1.37", context: "Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-tested.", kind: claim}
+    - {literal: "1.31", context: "l lesson in that table: Istio 1.31 and 1.32 already include Kube", kind: historical}
+    - {literal: "1.32", context: "in that table: Istio 1.31 and 1.32 already include Kubernetes 1.", kind: historical}
+    - {literal: "1.37", context: "32 already include Kubernetes 1.37 in their official support mat", kind: claim}
+    - {literal: "1.37", context: "e development branch () tests 1.37 directly. If you run an older", kind: claim}
+    - {literal: "1.30", context: "n older Istio release such as 1.30 on a 1.37 cluster, you are ou", kind: historical}
+    - {literal: "1.37", context: "tio release such as 1.30 on a 1.37 cluster, you are outside its", kind: claim}
+    - {literal: "1.20", context: "Cilium 1.20 supports two primary kernel-l", kind: historical}
+    - {literal: "v1.16", context: "IPsec keys were deprecated in v1.16 due to .", kind: historical}
+    - {literal: "1.20", context: "erational Limitations (Cilium 1.20):", kind: historical}
+    - {literal: "1.20", context: "In Cilium 1.20, the in-pod inspection binary", kind: historical}
+    - {literal: "v1.16", context: "eys were deprecated in Cilium v1.16 () because reusing one static", kind: historical}
+    - {literal: "1.37", context: "DRs, and ports. As Kubernetes 1.37's documentation explicitly st", kind: example}
+    - {literal: "v1.16", context: "eys were deprecated in Cilium v1.16 (`GHSA-pwqm-x5x6-5586`) as in", kind: historical}
+    - {literal: "v1.32", context: "s derived from upstream Istio v1.32 and Cilium v1.20 documentatio", kind: historical}
+    - {literal: "v1.20", context: "stream Istio v1.32 and Cilium v1.20 documentation; run these step", kind: example}
+    - {literal: "v1.37", context: "Deploy a 3-node Kubernetes v1.37 cluster with Cilium WireGuar", kind: claim}
+    - {literal: "1.31", context: "ify Docker, , , , and (Istio 1.31 or 1.32) are installed on you", kind: historical}
+    - {literal: "1.32", context: "er, , , , and (Istio 1.31 or 1.32) are installed on your local", kind: historical}
+    - {literal: "v1.37.0", context: "um acts as the CNI) using the v1.37.0 node image.", kind: claim}
+    - {literal: "1.20.5", context: "Install Cilium 1.20.5 via Helm with and .", kind: historical}
+    - {literal: "v1.32", context: "Install Istio (v1.32 or v1.31) using the profile.", kind: historical}
+    - {literal: "v1.31", context: "Install Istio (v1.32 or v1.31) using the profile.", kind: historical}
+    - {literal: "v1.37", context: "CNCF CKS Exam Curriculum v1.37 - Official CKS curriculum lis", kind: claim}
+    - {literal: "1.37", context: "icitly notes as of Kubernetes 1.37 that TLS/encryption is not pr", kind: claim}
+    - {literal: "v1.32", context: "Istio v1.32 Supported Releases - Official", kind: historical}
+    - {literal: "1.32", context: "pport matrix confirming Istio 1.32 and 1.31 support Kubernetes 1", kind: historical}
+    - {literal: "1.31", context: "rix confirming Istio 1.32 and 1.31 support Kubernetes 1.37.", kind: historical}
+    - {literal: "1.37", context: "2 and 1.31 support Kubernetes 1.37.", kind: claim}
+    - {literal: "v1.32", context: "Istio v1.32 Security Concepts - Explains", kind: historical}
+    - {literal: "v1.32", context: "Istio v1.32 PeerAuthentication Reference", kind: example}
+    - {literal: "v1.32", context: "Istio v1.32 Mutual TLS Migration - Step-b", kind: historical}
+    - {literal: "v1.32", context: "Istio v1.32 Authentication Policy Task -", kind: historical}
+    - {literal: "v1.32", context: "Istio v1.32 Installing the Sidecar - Docu", kind: historical}
+    - {literal: "v1.32", context: "Istio v1.32 DestinationRule Reference - D", kind: example}
+    - {literal: "v1.32", context: "Istio v1.32 Debugging Envoy and Istiod -", kind: historical}
+    - {literal: "v1.32", context: "Istio v1.32 Ambient Mode Overview - Expla", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 Kubernetes Requirements - Off", kind: historical}
+    - {literal: "1.20", context: "equirements - Official Cilium 1.20 e2e-tested Kubernetes matrix", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 Kubernetes Compatibility - Ex", kind: historical}
+    - {literal: "1.21", context: "Cilium Latest (1.21-dev) Kubernetes Requirements", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 System Requirements - Linux k", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 Transparent Encryption Overvi", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 WireGuard Transparent Encrypt", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 IPsec Transparent Encryption", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 cilium-dbg encrypt status Ref", kind: historical}
+    - {literal: "v1.20.5", context: "Cilium v1.20.5 cilium-dbg encrypt_status.go", kind: historical}
+    - {literal: "v1.20.5", context: "t_status.go - Upstream Cilium v1.20.5 source defining exact output", kind: historical}
+    - {literal: "v1.20", context: "Cilium v1.20 Installation Using Kind - Off", kind: example}
+
+  "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.1-image-security.md":
+    - {literal: "1.35", context: "ad pull rights. In Kubernetes 1.35, is beta and enabled by defa", kind: claim}
+    - {literal: "1.22", context: "lti-stage build. Keep `golang:1.22` as the builder stage, compil", kind: historical}
+
+  "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.3-static-analysis.md":
+    - {literal: "1.30", context: "ays the cluster is Kubernetes 1.30 or newer and the rule is a si", kind: historical}
+    - {literal: "1.30", context: "e CEL Admission in Kubernetes 1.30+", kind: historical}
+    - {literal: "1.30", context: "ity as part of the Kubernetes 1.30 release, and the Kubernetes d", kind: historical}
+    - {literal: "1.30", context: "tual cluster version, but use 1.30 as the GA line.", kind: historical}
+    - {literal: "1.30", context: "licy reached GA in Kubernetes 1.30, uses CEL, and can be paramet", kind: historical}
+    - {literal: "1.30", context: "al availability in Kubernetes 1.30 and is documented as stable f", kind: historical}
+    - {literal: "v1.30", context: "is documented as stable from v1.30. It uses Common Expression La", kind: historical}
+    - {literal: "1.30", context: "Kubernetes 1.30: Validating Admission Policy", kind: historical}
+
+  "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md":
+    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
+    - {literal: "v1.37", context: "missionPolicy, CKS Curriculum v1.37, Gatekeeper Introduction, Kyv", kind: claim}
+    - {literal: "v1.37.0", context: "k, imagepolicy plugin source, v1.37.0)", kind: claim}
+    - {literal: "v1.37.0", context: "k, imagepolicy plugin source, v1.37.0)", kind: claim}
+    - {literal: "v1.30", context: "s it “Stable since Kubernetes v1.30”, the plugin is in the defau", kind: historical}
+    - {literal: "v1.36", context: "s it “Stable since Kubernetes v1.36; enabled by default”, the 1.3", kind: historical}
+    - {literal: "1.36", context: ".36; enabled by default”, the 1.36 release notes record its prom", kind: claim}
+    - {literal: "v1.37", context: "rks it “Beta since Kubernetes v1.37; enabled by default” behind t", kind: historical}
+    - {literal: "1.36", context: "ture gate, which was alpha in 1.36. It is not named in the CKS c", kind: historical}
+    - {literal: "1.36", context: "e. The older was removed in 1.36. (CHANGELOG-1.36)", kind: historical}
+    - {literal: "1.13", context: "he spec-level , while Kyverno 1.13+ also supports the newer per-", kind: historical}
+    - {literal: "v1.14", context: "-based API was introduced in v1.14 and is marked stable in v1.18", kind: historical}
+    - {literal: "v1.18", context: "v1.14 and is marked stable in v1.18; it extends Kubernetes Valida", kind: historical}
+    - {literal: "1.37", context: "elf depends on. Starting with 1.37, admission webhooks are no lo", kind: claim}
+    - {literal: "v1.30", context: "CEL is readable (stable since v1.30), or a MutatingAdmissionPolic", kind: historical}
+    - {literal: "v1.36", context: "ult or mutation (stable since v1.36). If the task asks for OPA or", kind: historical}
+    - {literal: "v1.30", context: "gAdmissionPolicy stable since v1.30 and MutatingAdmissionPolicy s", kind: historical}
+    - {literal: "v1.36", context: "gAdmissionPolicy stable since v1.36, and both plugins are enabled", kind: historical}
+    - {literal: "1.37", context: "ed admission control (beta in 1.37, enabled by default) loads po", kind: historical}
+    - {literal: "v1.36", context: "AdmissionPolicy (stable since v1.36) does it natively without a w", kind: historical}
+    - {literal: "1.37", context: "ter built from the Kubernetes 1.37 node image works: . The goal", kind: claim}
+    - {literal: "v1.14", context: "yverno section (introduced in v1.14, stable in v1.18) or the aud", kind: historical}
+    - {literal: "v1.18", context: "ntroduced in v1.14, stable in v1.18) or the audit example for ol", kind: historical}
+    - {literal: "1.37", context: "in admission controllers, the 1.37 default set, controller types", kind: claim}
+    - {literal: "v1.37.0", context: "licy admission plugin source, v1.37.0 - shows handling, the failed", kind: claim}
+    - {literal: "v1.37", context: "CKS Curriculum v1.37 - lists “Secure your supply c", kind: claim}
+
+  "src/content/docs/k8s/cks/part6-runtime-security/module-6.1-audit-logging.md":
+    - {literal: "v1.35", context: "a dangerous RBAC change. The v1.35 audit policy API exposes per-", kind: claim}
+    - {literal: "v1.35", context: "rator takeaway for Kubernetes v1.35 is to configure the supported", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Auditing", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Audit API reference", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kube-apiserver options", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Authorization overview", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Pod Security Admission", kind: example}
+
+  "src/content/docs/k8s/cks/part6-runtime-security/module-6.2-falco.md":
+    - {literal: "v1.35", context: "Kubernetes v1.35: Auditing - documents API aud", kind: example}
+
+  "src/content/docs/k8s/cks/part6-runtime-security/module-6.3-container-investigation.md":
+    - {literal: "v1.35", context: "Kubernetes v1.35: Debug Running Pods - documen", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Ephemeral Containers - docum", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl debug - command refe", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl exec - command refer", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl logs - command refer", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl describe - command r", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl get - command refere", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Network Policies - primary r", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: RBAC Authorization - primary", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Resource Quotas - primary re", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl auth can-i - command", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl cordon - command ref", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl drain - command refe", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Auditing - primary reference", kind: example}
+
+  "src/content/docs/k8s/cks/part6-runtime-security/module-6.4-immutable-infrastructure.md":
+    - {literal: "v1.35", context: "avior is on a container. The v1.35 generated API describes it as", kind: claim}
+    - {literal: "v1.35", context: "ty properties. The Kubernetes v1.35 image documentation states th", kind: example}
+    - {literal: "v1.35", context: "on supported Linux nodes. The v1.35 AppArmor tutorial explains th", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35 documentation states that whe", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Configure a Security Context", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35 API Reference: SecurityContex", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Images - documents tags, dig", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Volumes and emptyDir - docum", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Pod Security Standards - doc", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Admission Controllers - docu", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: RuntimeClass - documents run", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Restrict a Container’s Sysca", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Restrict a Container’s Acces", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Immutable ConfigMaps - docum", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Immutable Secrets - document", kind: example}
+
+  "src/content/docs/uk/k8s/cka/index.md":
+    - {literal: "1.37", context: "ит тепер працює на Kubernetes 1.37. Ці уроки написані для Kubern", kind: claim}
+    - {literal: "1.35", context: "уроки написані для Kubernetes 1.35 і оновлюються модуль за модул", kind: claim}
+    - {literal: "1.37", context: "значено, що його оновлено для 1.37, перевіряйте зміни на сторінк", kind: claim}
+    - {literal: "1.37", context: "нках огляду релізу Kubernetes 1.37 та Kubernetes 1.36. :::", kind: example}
+    - {literal: "1.36", context: "Kubernetes 1.37 та Kubernetes 1.36. :::", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part0-environment/module-0.1-cluster-setup.md":
+    - {literal: "1.35", context: "озиторіями пакетів Kubernetes 1.35, встановите мережу Calico, пр", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 очікує сучасної поведінки нод", kind: claim}
+    - {literal: "1.35", context: "ніж продовжувати. Kubernetes 1.35 не буде привітним місцем для", kind: claim}
+    - {literal: "1.35", context: "вого завантаження. Kubernetes 1.35 є сучасною ціллю, і екосистем", kind: claim}
+    - {literal: "1.35", context: "ernetes з репозиторію пакетів 1.35. виконує початкове завантаже", kind: claim}
+    - {literal: "1.13", context: "ступним як частина Kubernetes 1.13 у 2018 році, після того як по", kind: historical}
+    - {literal: "1.24", context: "dockershim з kubelet у версії 1.24, через що сучасні лабораторії", kind: historical}
+    - {literal: "1.35", context: "відстежувало ціль Kubernetes 1.35, а не старіший макет репозито", kind: claim}
+    - {literal: "v1.35", context: "inux package repositories for v1.35", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part0-environment/module-0.2-shell-mastery.md":
+    - {literal: "v1.35", context: "робочим кластером Kubernetes v1.35 або вище та налаштованою конф", kind: claim}
+    - {literal: "v1.35", context: "кожен прапорець у Kubernetes v1.35, і вам це не потрібно. Вам по", kind: claim}
+    - {literal: "v1.35", context: "Клієнти та сервери Kubernetes v1.35 розкривають поточну поведінку", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part0-environment/module-0.3-vim-yaml.md":
+    - {literal: "1.35", context: "ма на епоху іспиту Kubernetes 1.35, де dry-run у та згенеровані", kind: claim}
+    - {literal: "1.25", context: "ити лише образ nginx з `nginx:1.25` на `nginx:1.26`. Той самий ф", kind: historical}
+    - {literal: "1.26", context: "ginx з `nginx:1.25` на `nginx:1.26`. Той самий файл також містит", kind: historical}
+    - {literal: "1.25", context: "й файл також містить `busybox:1.25` у sidecar'і. Чому `:%s/1.25/", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part0-environment/module-0.4-k8s-docs.md":
+    - {literal: "1.35", context: "ьною документацією Kubernetes 1.35, вікнами підтримуваних релізі", kind: example}
+    - {literal: "1.35", context: "сію цього модуля — Kubernetes 1.35 — актуальна документація вказ", kind: example}
+    - {literal: "v1.35", context: "ументація вказує на поведінку v1.35, а підтримувані патч-релізи д", kind: claim}
+    - {literal: "v1.33", context: "що кластер каже, що працює на v1.33, а заголовок сторінки каже v1", kind: historical}
+    - {literal: "v1.35", context: "33, а заголовок сторінки каже v1.35, варто зробити паузу, перш ні", kind: claim}
+    - {literal: "1.35", context: "кувань актуального Kubernetes 1.35 і щодо , коли версія кластера", kind: claim}
+    - {literal: "1.35", context: "альну документацію Kubernetes 1.35 щодо Ingress, потім порівняйт", kind: example}
+
+  "src/content/docs/uk/k8s/cka/part0-environment/module-0.5-exam-strategy.md":
+    - {literal: "1.35", context: "Цільова версія Kubernetes: 1.35+", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part0-environment/part0-cumulative-quiz.md":
+    - {literal: "1.35", context: "Версія Kubernetes: 1.35+", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md":
+    - {literal: "1.35", context: "Kubernetes 1.35+ досі дотримується цього розп", kind: claim}
+    - {literal: "1.35", context: "м etcd у кластерах Kubernetes 1.35+", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md":
+    - {literal: "1.35", context: "а діючому кластері Kubernetes 1.35+ за допомогою полів вузла, ре", kind: claim}
+    - {literal: "1.24", context: "ubelet припинено в Kubernetes 1.24", kind: historical}
+    - {literal: "1.24", context: "о Kubernetes прибрав у версії 1.24, — це dockershim, вбудований", kind: historical}
+    - {literal: "1.35", context: "овпці на кластері Kubernetes 1.35+ у стилі kubeadm? Якщо ваша в", kind: example}
+    - {literal: "1.35", context: "Вузли Kubernetes 1.35+, що використовують середовищ", kind: claim}
+    - {literal: "1.24", context: "ати після того, як Kubernetes 1.24 прибрав dockershim, бо формат", kind: historical}
+    - {literal: "1.23", context: "лега оновлюється з Kubernetes 1.23 на новіший реліз і панікує, б", kind: historical}
+    - {literal: "1.24", context: "s прибрав dockershim у версії 1.24, тож kubelet більше не потреб", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.3-helm.md":
+    - {literal: "1.35", context: "аційна навичка для Kubernetes 1.35+", kind: claim}
+    - {literal: "1.35", context: "актичному кластері Kubernetes 1.35+. Мета — не лише встановити ч", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md":
+    - {literal: "1.35", context: "ва навичка CKA для Kubernetes 1.35+", kind: claim}
+    - {literal: "v1.14", context: "ний у починаючи з Kubernetes v1.14: це робить його практичним в", kind: historical}
+    - {literal: "1.14", context: "йли kustomization починаючи з 1.14, і показує точні команди.", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md":
+    - {literal: "1.35", context: "и кращі помилки. У Kubernetes 1.35 і пізніших структурні схеми з", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 та новіші заслуговують особли", kind: claim}
+    - {literal: "v1.35", context: "увати exec у поди. Kubernetes v1.35 закриває цю прогалину (переми", kind: claim}
+    - {literal: "1.35", context: "итання об’єктів. У Kubernetes 1.35 та новіших пам’ятайте, що суб", kind: claim}
+    - {literal: "v1.24", context: "во змінилася після Kubernetes v1.24, де короткоживучі проєктовані", kind: historical}
+    - {literal: "v1.33", context: "ня, , досягло GA в Kubernetes v1.33 й посилює доступ кожного kube", kind: historical}
+    - {literal: "1.35", context: "токова авторизація Kubernetes 1.35+ вимагає більшого, ніж старі", kind: claim}
+    - {literal: "1.35", context: "Після оновлення до Kubernetes 1.35+ розробник може отримувати сп", kind: claim}
+    - {literal: "1.35", context: "ерації з’єднання в Kubernetes 1.35 та новіших. Отримання списку", kind: claim}
+    - {literal: "v1.35", context: "доступний кластер Kubernetes v1.35 чи новіший і що ваша поточна", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md":
+    - {literal: "1.35", context: "атерн для кластера Kubernetes 1.35. Використовуйте команди з акт", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md":
+    - {literal: "v1.35", context: "статусу зміни розміру Pod’а у v1.35.", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md":
+    - {literal: "1.35", context: "ітних архітектурах Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "вністю самої ноди. Kubernetes 1.35 зберігає цю модель послідовно", kind: claim}
+    - {literal: "1.35", context: "вчальному кластері Kubernetes 1.35+, бо команди створюють і вида", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md":
+    - {literal: "1.35", context: "У Kubernetes 1.35 вам також варто знати про час", kind: claim}
+    - {literal: "1.21", context: "стабільного API у Kubernetes 1.21, замінивши старіший бета-шлях", kind: historical}
+    - {literal: "1.35", context: "ному Kubernetes, і Kubernetes 1.35 продовжує підтримувати для і", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md":
+    - {literal: "1.35", context: "ті зміни розміру в Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "та зміна розміру в Kubernetes 1.35", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 робить зміну розміру ресурсів", kind: claim}
+    - {literal: "1.35", context: "ої конфігурації. У Kubernetes 1.35+ підресурс може бути корисни", kind: claim}
+    - {literal: "1.35", context: "місці тепер GA: У Kubernetes 1.35 запити та ліміти CPU й пам’ят", kind: historical}
+    - {literal: "1.35", context: "запущеного поду в Kubernetes 1.35 за допомогою підресурсу `/res", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md":
+    - {literal: "1.35", context: "і ноди до кластера Kubernetes 1.35, маркує їх для навантажень зб", kind: claim}
+    - {literal: "1.19", context: "тали стабільними в Kubernetes 1.19 й лишаються основним інструме", kind: historical}
+    - {literal: "1.35", context: "ументом планування Kubernetes 1.35. Вони часто краще підходять,", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md":
+    - {literal: "1.35", context: "запущений кластер Kubernetes 1.35+, наприклад kind або minikube", kind: example}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 зберігає ту саму базову мента", kind: claim}
+    - {literal: "1.35", context: "поточної поведінки Kubernetes 1.35, і розглядати деталі старіших", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 тут має значення, бо зміна ро", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 включає стабільну підтримку з", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.1-services.md":
+    - {literal: "v1.35", context: "озподілу трафіку у Kubernetes v1.35.", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35 усе ще підтримує декілька реж", kind: claim}
+    - {literal: "v1.35", context: "ий напрям для Linux, а IPVS у v1.35 є застарілим. Для CKA вам заз", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35 додає чіткішу термінологію дл", kind: claim}
+    - {literal: "1.35", context: "варіантом на віддалені (GA у 1.35)", kind: historical}
+    - {literal: "v1.21", context: "тали стабільними у Kubernetes v1.21, а застарілі Endpoints є заст", kind: historical}
+    - {literal: "v1.33", context: "nts є застарілими починаючи з v1.33: сучасне зневадження Сервісів", kind: historical}
+    - {literal: "v1.35", context: "Kubernetes v1.35 робить застарілим режим IPVS", kind: claim}
+    - {literal: "v1.35", context: "PreferSameNode` у Kubernetes v1.35, але клієнти все одно іноді д", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.2-endpoints.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 використовує EndpointSlices я", kind: claim}
+    - {literal: "v1.33", context: "cated) починаючи з Kubernetes v1.33 (усе ще обслуговується); Endp", kind: historical}
+    - {literal: "v1.21", context: "ntSlices стабільними з версії v1.21, і в Kubernetes 1.35 це той A", kind: historical}
+    - {literal: "1.35", context: "версії v1.21, і в Kubernetes 1.35 це той API, який ви маєте роз", kind: claim}
+    - {literal: "1.21", context: "Kubernetes 1.21", kind: historical}
+    - {literal: "1.35", context: "контексті вивчення Kubernetes 1.35 навичка рівня CKA — це розпіз", kind: claim}
+    - {literal: "1.21", context: "тали стабільними в Kubernetes 1.21: API виявлення не є експериме", kind: historical}
+    - {literal: "v1.33", context: "API reference (застарілий із v1.33) — Визначає форму застарілого", kind: example}
+    - {literal: "1.35", context: "Kubernetes 1.35 використовує EndpointSlices я", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.3-dns.md":
+    - {literal: "1.35", context: "сно практичний для Kubernetes 1.35 і стилю діагностики CKA. На і", kind: claim}
+    - {literal: "1.11", context: "иблизно у проміжку Kubernetes 1.11: kube-dns був початковим DNS-", kind: historical}
+    - {literal: "1.35", context: "дноразовий кластер Kubernetes 1.35 чи новіший.", kind: claim}
+    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
+    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.4-ingress.md":
+    - {literal: "1.35", context: "API для кластерів Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "ся підтримуваним у Kubernetes 1.35+, але спільнотний контролер", kind: claim}
+    - {literal: "1.35", context: "ирає контролер для Kubernetes 1.35+, у рішенні слід враховувати", kind: claim}
+    - {literal: "1.35", context: "єте нову платформу Kubernetes 1.35+?", kind: claim}
+    - {literal: "1.19", context: "ною формою API від Kubernetes 1.19, ось чому сучасні приклади ма", kind: historical}
+    - {literal: "1.35", context: "ля нової платформи Kubernetes 1.35+ згадайте, що Gateway API — п", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
+    - {literal: "1.35", context: "eway API v1.5.0. У Kubernetes 1.35 вам усе ще варто перевіряти,", kind: claim}
+    - {literal: "1.35", context: "ніше. Для кластера Kubernetes 1.35 поточна підтримувана лінія ви", kind: claim}
+    - {literal: "1.35", context: "вчального кластера Kubernetes 1.35. Використовуйте поточний випу", kind: claim}
+    - {literal: "1.25", context: "ії CRD у кластері (Kubernetes 1.25+), тож кластер Kubernetes 1.3", kind: historical}
+    - {literal: "1.35", context: ".25+), тож кластер Kubernetes 1.35 є відповідною базою для вивче", kind: claim}
+    - {literal: "1.35", context: "маніфест працює на Kubernetes 1.35. Як ви пояснили б цю різницю?", kind: claim}
+    - {literal: "1.35", context: "CEL-валідацію CRD. Kubernetes 1.35 достатньо новий для поточних", kind: claim}
+    - {literal: "1.35", context: "стами, сумісними з Kubernetes 1.35.", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.6-network-policies.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 продовжує використовувати дл", kind: claim}
+    - {literal: "1.35", context: "них API задовго до Kubernetes 1.35.", kind: claim}
+    - {literal: "1.25", context: "більного статусу в Kubernetes 1.25, що має значення, коли вам по", kind: historical}
+    - {literal: "1.35", context: "Kubernetes 1.35 є однією з гілок випуску, що", kind: claim}
+    - {literal: "1.35", context: "ється API-сервером Kubernetes 1.35. Яке виправлення?", kind: claim}
+    - {literal: "1.35", context: "х, орієнтованих на Kubernetes 1.35. Для звичайних політик навкол", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.7-cni.md":
+    - {literal: "1.35", context: "ніціалізує кластер Kubernetes 1.35 за допомогою , приєднує дві р", kind: claim}
+    - {literal: "1.33", context: "ндований сучасний режим (GA з 1.33+, ядро ≥5.13); вмикайте явно", kind: historical}
+    - {literal: "1.33", context: "набув статусу GA у Kubernetes 1.33+, рекомендований як сучасний", kind: historical}
+    - {literal: "1.35", context: "ядрі, тож кластери Kubernetes 1.35 мають явно оцінити його, перш", kind: claim}
+    - {literal: "1.35", context: "варто оцінити для Kubernetes 1.35?", kind: claim}
+    - {literal: "1.35", context: "вам надано кластер Kubernetes 1.35 і просять довести, що мережа", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md":
+    - {literal: "1.35", context: "налаштування CNI. Kubernetes 1.35 досі залежить від того самого", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part4-storage/module-4.1-volumes.md":
+    - {literal: "1.35", context: "на цільову версію Kubernetes 1.35 цього курсу, ставтеся до цьог", kind: claim}
+    - {literal: "1.36", context: "ного сховища застосунку. GA у 1.36; бета у 1.35 — підтвердіть fe", kind: historical}
+    - {literal: "1.35", context: "застосунку. GA у 1.36; бета у 1.35 — підтвердіть feature gate /", kind: historical}
+    - {literal: "1.35", context: "ть CSI-драйвери. У Kubernetes 1.35 сучасні кластери мають поклад", kind: claim}
+    - {literal: "1.24", context: "ове середовище від Kubernetes 1.24 і те, що використовують kind/", kind: example}
+    - {literal: "1.35", context: "Kubernetes 1.35 зберігає модель CSI як сучасн", kind: claim}
+    - {literal: "1.23", context: "і томи стабільні з Kubernetes 1.23, і вони створюють PVC для кож", kind: historical}
+    - {literal: "1.25", context: "ми CSI стабільні з Kubernetes 1.25, але їхній облік ресурсів зал", kind: historical}
+    - {literal: "1.24", context: "ове середовище від Kubernetes 1.24 і те, що використовують kind/", kind: example}
+
+  "src/content/docs/uk/k8s/cka/part4-storage/module-4.2-pv-pvc.md":
+    - {literal: "1.35", context: "багатьох кластерах Kubernetes 1.35 типовий StorageClass встанов", kind: claim}
+    - {literal: "1.35", context: "ен та провізора. У Kubernetes 1.35 джерела даних між просторами", kind: claim}
+    - {literal: "v1.24", context: "ння PVC доступне з Kubernetes v1.24 для підтримуваних драйверів,", kind: historical}
+    - {literal: "1.35", context: "У Kubernetes 1.35 лише типи томів та підтриму", kind: claim}
+    - {literal: "v1.33", context: "entVolume стали стабільними у v1.33 й допомагають гарантувати, що", kind: historical}
+    - {literal: "v1.19", context: "шено застарілими в Kubernetes v1.19, а їхній шлях міграції переві", kind: historical}
+    - {literal: "v1.24", context: "PVC є стабільним з Kubernetes v1.24 для підтримуваних драйверів т", kind: historical}
+    - {literal: "v1.26", context: "alpha-можливість у Kubernetes v1.26 й вимагають явних feature-пер", kind: historical}
+    - {literal: "v1.33", context: "більного статусу в Kubernetes v1.33, допомагаючи координувати очи", kind: historical}
+    - {literal: "1.35", context: "багатьох кластерах Kubernetes 1.35 типовий StorageClass встанов", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part4-storage/module-4.3-storageclasses.md":
+    - {literal: "1.35", context: "их кластерів епохи Kubernetes 1.35 надавайте перевагу класу CSI,", kind: claim}
+    - {literal: "1.27", context: "р було вилучено в Kubernetes 1.27, тож нові кластери мають нато", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part4-storage/module-4.4-snapshots.md":
+    - {literal: "v1.26", context: "требує feature gate (альфа з v1.26) плюс CRD з Gateway API. У к", kind: historical}
+    - {literal: "1.35", context: "У кластерах епохи Kubernetes 1.35 ставтеся до цього як до функц", kind: claim}
+    - {literal: "1.20", context: "томів досягли GA у Kubernetes 1.20 (грудень 2020); стабільна гру", kind: historical}
+    - {literal: "v1.26", context: "між просторами імен є альфою (v1.26+); потребує gate і у вихідн", kind: historical}
+    - {literal: "v1.26", context: "требує feature gate (альфа з v1.26) плюс CRD з Gateway API.", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part4-storage/module-4.5-troubleshooting.md":
+    - {literal: "1.13", context: "I як стабільну в циклі релізу 1.13, що допомогло винести інтегра", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part4-storage/part4-cumulative-quiz.md":
+    - {literal: "1.35", context: "Цільова версія Kubernetes: 1.35+", kind: claim}
+    - {literal: "1.20", context: "kubernetes.io: kubernetes 1.20 volume snapshot moves to ga —", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part5-troubleshooting/cumulative-quiz.md":
+    - {literal: "1.35", context: "Цільовий кластер: Kubernetes 1.35+", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md":
+    - {literal: "1.35", context: "У Kubernetes 1.35 та сучасних екзаменаційних кл", kind: claim}
+    - {literal: "1.35", context: "торія працювала на Kubernetes 1.35.", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part5-troubleshooting/module-5.3-control-plane.md":
+    - {literal: "1.35", context: "площину управління Kubernetes 1.35 до стану, якому можна довірят", kind: claim}
+    - {literal: "1.35", context: "ня несправностей у Kubernetes 1.35 має віддавати перевагу стану", kind: claim}
+    - {literal: "1.35", context: "дником компонентів Kubernetes 1.35", kind: claim}
+    - {literal: "1.35", context: "версій Kubernetes: Kubernetes 1.35 — цільова версія для цього ку", kind: claim}
+    - {literal: "v1.19", context: "ошено застарілим у Kubernetes v1.19, тож слід сприймати як заста", kind: historical}
+
+  "src/content/docs/uk/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md":
+    - {literal: "1.35", context: "оботи та поведінку Kubernetes 1.35.", kind: claim}
+    - {literal: "v1.29", context: "Починаючи з Kubernetes v1.29, виселення на основі taint’ів", kind: historical}
+    - {literal: "1.35", context: "лером , і кластери Kubernetes 1.35 продовжують покладатися на цю", kind: claim}
+    - {literal: "1.35", context: "або не ввімкнете (Kubernetes 1.35+). Часткове перевизначення мо", kind: claim}
+    - {literal: "1.35", context: "іншу. Документація Kubernetes 1.35 також описує обробку сигналу", kind: example}
+    - {literal: "1.35", context: "усків, а оператори Kubernetes 1.35 все одно мають перевіряти фак", kind: claim}
+    - {literal: "1.35", context: "женер для кластера Kubernetes 1.35. Моніторинг повідомляє, що од", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part5-troubleshooting/module-5.5-networking.md":
+    - {literal: "1.35", context: "чи інфраструктури. Kubernetes 1.35 і новіші все ще покладаються", kind: claim}
+    - {literal: "1.35", context: "асто повертають у Kubernetes 1.35, навіть коли кластерний DNS с", kind: claim}
+    - {literal: "1.35", context: "ових призначень. У Kubernetes 1.35 і новіших EndpointSlices є ма", kind: claim}
+    - {literal: "1.33", context: "те перевагу EndpointSlices на 1.33+)", kind: historical}
+    - {literal: "1.33", context: "те перевагу EndpointSlices на 1.33+)", kind: historical}
+    - {literal: "1.35", context: "ілий для цільового Kubernetes 1.35, що використовується в цьому", kind: claim}
+    - {literal: "1.33", context: "те перевагу EndpointSlices на 1.33+) чи EndpointSlices до зміни", kind: historical}
+    - {literal: "1.35", context: "асто повертають у Kubernetes 1.35, навіть коли кластерний DNS с", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part5-troubleshooting/module-5.6-services.md":
+    - {literal: "1.35", context: "стей для кластерів Kubernetes 1.35. Ви збережете початкову мента", kind: claim}
+    - {literal: "1.35", context: "вального набору. У Kubernetes 1.35 EndpointSlices є масштабовани", kind: claim}
+    - {literal: "1.35", context: "й вибір на багатьох кластерах 1.35. Не редагуйте всі уражені Сер", kind: claim}
+
+  "src/content/docs/uk/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md":
+    - {literal: "1.35", context: "ня несправностей у Kubernetes 1.35.", kind: claim}
+    - {literal: "1.35", context: "о собі. У кластері Kubernetes 1.35 спілкується з API , який заз", kind: claim}
+    - {literal: "1.35", context: "оразовому кластері Kubernetes 1.35+, де дозволено створювати Про", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/index.md":
+    - {literal: "1.37", context: "ит тепер працює на Kubernetes 1.37. Ці уроки написані для Kubern", kind: claim}
+    - {literal: "1.35", context: "уроки написані для Kubernetes 1.35 і оновлюються модуль за модул", kind: claim}
+    - {literal: "1.37", context: "значено, що його оновлено для 1.37, перевіряйте зміни на сторінк", kind: claim}
+    - {literal: "1.37", context: "нках огляду релізу Kubernetes 1.37 та Kubernetes 1.36. :::", kind: example}
+    - {literal: "1.36", context: "Kubernetes 1.37 та Kubernetes 1.36. :::", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part0-environment/module-0.1-ckad-overview.md":
+    - {literal: "1.35", context: "актичне середовище Kubernetes 1.35+ із kind, маніфестами у режи", kind: example}
+    - {literal: "1.35", context: "ану використовуйте Kubernetes 1.35 або новіший і поточний клієнт", kind: claim}
+    - {literal: "1.35", context: "лану практикуйте з Kubernetes 1.35 або новішим, щоб ваші команди", kind: claim}
+    - {literal: "1.35", context: "актичне середовище Kubernetes 1.35+ із kind і підтвердьте активн", kind: example}
+
+  "src/content/docs/uk/k8s/ckad/part0-environment/module-0.2-developer-workflow.md":
+    - {literal: "1.35", context: "цюють на кластерах Kubernetes 1.35+.", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part1-design-build/module-1.1-container-images.md":
+    - {literal: "1.35", context: "ання на образи для Kubernetes 1.35+, використовуючи явні реєстри", kind: claim}
+    - {literal: "1.35", context: "к поведеться вузол Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.43.0", context: "Docker Buildx 0.33.0, Buildah 1.43.0, Podman 5.8.2 та Cosign 3.0.6", kind: claim}
+    - {literal: "1.35", context: "вано для кластера Kubernetes 1.35+ чи сумісного локального сере", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md":
+    - {literal: "1.35", context: "та робочий кластер Kubernetes 1.35+", kind: claim}
+    - {literal: "1.35", context: "ь тижня. CronJob’и Kubernetes 1.35 також підтримують поле , яке", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md":
+    - {literal: "1.35", context: "часто повертає на Kubernetes 1.35 навіть тоді, коли DNS кластер", kind: claim}
+    - {literal: "v1.35", context: "і sidecar-контейнери у версії v1.35 через init-контейнери з . Нат", kind: claim}
+    - {literal: "v1.35", context: "ристовуйте нативний sidecar у v1.35: init-контейнер з . Він запус", kind: claim}
+    - {literal: "v1.35", context: "ережевий клієнт. У Kubernetes v1.35 ефемерні контейнери залишають", kind: claim}
+    - {literal: "v1.33", context: "більного статусу в Kubernetes v1.33 23 квітня 2025 року. У Kubern", kind: historical}
+    - {literal: "v1.35", context: "вітня 2025 року. У Kubernetes v1.35 нативні sidecar’и виражаються", kind: claim}
+    - {literal: "v1.25", context: "тали стабільними в Kubernetes v1.25. Вони призначені для налагодж", kind: historical}
+    - {literal: "v1.35", context: "семантику sidecar Kubernetes v1.35, а не покладайтеся на випадко", kind: claim}
+    - {literal: "1.35", context: "часто повертає на Kubernetes 1.35 навіть тоді, коли DNS кластер", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part1-design-build/module-1.4-volumes.md":
+    - {literal: "v1.35", context: "запуску маніфестах Kubernetes v1.35+.", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part1-design-build/part1-cumulative-quiz.md":
+    - {literal: "1.21", context: "овинен запускати nginx версії 1.21.", kind: historical}
+
+  "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.1-deployments.md":
+    - {literal: "1.35", context: "командами у стилі Kubernetes 1.35. Приклади зберігають операцій", kind: claim}
+    - {literal: "1.35", context: "манди. У прикладах Kubernetes 1.35 використовуйте анотації для в", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 усе ще використовує ланцюг ко", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.2-helm.md":
+    - {literal: "1.35", context: "та перевіркою для Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "им для API-сервера Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "раторному кластері Kubernetes 1.35+ чи в пов’язаному середовищі", kind: claim}
+    - {literal: "1.35", context: "тер повідомляє про Kubernetes 1.35+ ( показує сумісну версію сер", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.3-kustomize.md":
+    - {literal: "1.35", context: "лювати помилку. На Kubernetes 1.35 і новіших іспитових середовищ", kind: claim}
+    - {literal: "1.14", context: "довано в kubectl з Kubernetes 1.14. Це означає, що іспитове сере", kind: historical}
+    - {literal: "1.35", context: "спитове середовище Kubernetes 1.35 чи новіше може рендерити й за", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.4-deployment-strategies.md":
+    - {literal: "1.35", context: "ристовуючи кластер Kubernetes 1.35+. У командах застосовуються о", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part2-deployment/part2-cumulative-quiz.md":
+    - {literal: "1.35", context: "ння застосунків на Kubernetes 1.35+", kind: claim}
+    - {literal: "v1.35", context: "Foundation називає Kubernetes v1.35 і перелічує компетенції зі ст", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part3-observability/module-3.1-probes.md":
+    - {literal: "1.35", context: "Kubernetes 1.35 підтримує кілька механізмів п", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Liveness, Readiness та Start", kind: example}
+    - {literal: "v1.35", context: "роби — це канонічний довідник v1.35 щодо семантики проб, механізм", kind: claim}
+    - {literal: "v1.35", context: "фіційне покриття доменів CKAD v1.35, включно з пробами та перевір", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part3-observability/module-3.2-logging.md":
+    - {literal: "v1.29", context: "за замовчуванням у Kubernetes v1.29, а кластери Kubernetes v1.35", kind: historical}
+    - {literal: "v1.35", context: "v1.29, а кластери Kubernetes v1.35 все ще можуть використовувати", kind: claim}
+    - {literal: "1.35", context: "го, як досягне 1, Kubernetes 1.35 повертає порожню відповідь аб", kind: claim}
+    - {literal: "1.35", context: "го, як досягне 1, Kubernetes 1.35 повертає порожню відповідь аб", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part3-observability/module-3.3-debugging.md":
+    - {literal: "1.35", context: "і у стані Running. Kubernetes 1.35+ дає вам потужні інструменти", kind: claim}
+    - {literal: "1.35", context: "часто повертає на Kubernetes 1.35, навіть коли DNS кластера спр", kind: claim}
+    - {literal: "1.35", context: "авний. У кластерах Kubernetes 1.35+ ефемерні контейнери налагодж", kind: claim}
+    - {literal: "v1.25", context: "Kubernetes v1.25 позначив ефемерні контейнери", kind: historical}
+    - {literal: "1.35", context: "у сучасні кластери Kubernetes 1.35+ можуть використовувати як з", kind: claim}
+    - {literal: "1.35", context: "часто повертає на Kubernetes 1.35, навіть коли DNS кластера спр", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part3-observability/module-3.4-monitoring.md":
+    - {literal: "1.35", context: "дати для кластерів Kubernetes 1.35.", kind: claim}
+    - {literal: "1.35", context: "ваний вигляд Пода. Kubernetes 1.35 також підтримує необов’язкові", kind: claim}
+    - {literal: "1.35", context: "У Kubernetes 1.35 та сусідніх поточних версіях", kind: claim}
+    - {literal: "1.35", context: "в маніфесті — хоча Kubernetes 1.35 також підтримує необов’язкові", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part3-observability/module-3.5-api-deprecations.md":
+    - {literal: "1.35", context: "редньо на кластері Kubernetes 1.35+ та перевірити за допомогою т", kind: claim}
+    - {literal: "1.21", context: "ніфест працював на Kubernetes 1.21, але зазнає невдачі на Kubern", kind: historical}
+    - {literal: "1.35", context: "зазнає невдачі на Kubernetes 1.35+, які докази довели б, чи про", kind: claim}
+    - {literal: "1.35", context: "ильним на кластері Kubernetes 1.35+, а маніфест, який працює в о", kind: claim}
+    - {literal: "1.22", context: "1.22", kind: historical}
+    - {literal: "1.16", context: "1.16", kind: historical}
+    - {literal: "1.22", context: "1.22", kind: historical}
+    - {literal: "1.22", context: "1.22", kind: historical}
+    - {literal: "1.25", context: "1.25", kind: historical}
+    - {literal: "1.25", context: "1.25", kind: historical}
+    - {literal: "1.35", context: "й модуль припускає Kubernetes 1.35+ для прикладів. Це означає, щ", kind: claim}
+    - {literal: "1.35", context: "ent з на кластері Kubernetes 1.35+, він би негайно зазнав невда", kind: claim}
+    - {literal: "1.22", context: "s було вилучено в Kubernetes 1.22. Стабільна форма вимагає та", kind: historical}
+    - {literal: "1.25", context: "b було вилучено в Kubernetes 1.25. Сучасні кластери обслуговуют", kind: historical}
+    - {literal: "1.35", context: "азнають невдачі на Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.25", context: "овністю вилучено в Kubernetes 1.25. Вона не випустилася до ; міг", kind: historical}
+    - {literal: "1.24", context: "аша команда оновила кластер з 1.24 до 1.25. Deployment'и працюют", kind: historical}
+    - {literal: "1.25", context: "нда оновила кластер з 1.24 до 1.25. Deployment'и працюють, але в", kind: historical}
+    - {literal: "1.25", context: "b було вилучено в Kubernetes 1.25, тож маніфести все ще оголошу", kind: historical}
+    - {literal: "1.21", context: "є перевіряла їх на Kubernetes 1.21. Ваш поточний кластер працює", kind: historical}
+    - {literal: "1.35", context: "кластер працює на Kubernetes 1.35+, і принаймні один маніфест в", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part3-observability/part3-cumulative-quiz.md":
+    - {literal: "1.35", context: "ння щодо кластера: Kubernetes 1.35 або новіша версія, зі встанов", kind: claim}
+    - {literal: "1.35", context: "ілими маніфестами. Kubernetes 1.35 приймає поточні стабільні API", kind: claim}
+    - {literal: "1.35", context: "евдачі на кластері Kubernetes 1.35. Як ви підтверджуєте підтриму", kind: claim}
+    - {literal: "v1.35", context: "рінка CKAD називає Kubernetes v1.35 і перелічує ці компетенції зі", kind: claim}
+    - {literal: "v1.35", context: "v1-35.docs.kubernetes.io: v1.35 — Довідник API Kubernetes v1.", kind: example}
+    - {literal: "v1.35", context: ".35 — Довідник API Kubernetes v1.35 перелічує ці ресурси під відп", kind: claim}
+    - {literal: "v1.35", context: "Посібник з виведення з обігу v1.35 документує вилучення старих A", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.1-configmaps.md":
+    - {literal: "1.35", context: "дтримує операції в Kubernetes 1.35.", kind: claim}
+    - {literal: "1.35", context: "та налагодження в Kubernetes 1.35", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35 досі трактує ConfigMaps як зв", kind: claim}
+    - {literal: "1.21", context: "стало стабільним у Kubernetes 1.21. Воно може захистити стабільн", kind: historical}
+    - {literal: "1.35", context: "ts для навантажень Kubernetes 1.35.", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.2-secrets.md":
+    - {literal: "1.35", context: "ери під керуванням Kubernetes 1.35 і новіших версій.", kind: claim}
+    - {literal: "1.35", context: "ubernetes Secret у Kubernetes 1.35+, включно з кодуванням base64", kind: claim}
+    - {literal: "1.35", context: "Межі безпеки в Kubernetes 1.35+", kind: claim}
+    - {literal: "1.35", context: "count змінилася до Kubernetes 1.35. Починаючи з Kubernetes v1.24", kind: claim}
+    - {literal: "v1.24", context: "1.35. Починаючи з Kubernetes v1.24, кластери більше не створюють", kind: historical}
+
+  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.3-resources.md":
+    - {literal: "1.35", context: "модулі передбачає Kubernetes 1.35 або новіший, і описана тут ме", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
+    - {literal: "1.35", context: "ням Pod Security у Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "Робота для Kubernetes 1.35+ має використовувати термінол", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.5-serviceaccounts.md":
+    - {literal: "1.35", context: "на є авторизацією. Kubernetes 1.35 зберігає сервісні акаунти зви", kind: claim}
+    - {literal: "1.24", context: "вивчали Kubernetes до версії 1.24, часто очікують стовпець у в", kind: historical}
+    - {literal: "1.24", context: "ць було вилучено в Kubernetes 1.24+, тож сучасні кластери — зокр", kind: historical}
+    - {literal: "1.35", context: "ож сучасні кластери — зокрема 1.35 — виводять лише та . може п", kind: claim}
+    - {literal: "1.24", context: "орично, до того як Kubernetes 1.24 припинив автоматично створюва", kind: historical}
+    - {literal: "1.35", context: "є ключі підпису. У Kubernetes 1.35 ви не повинні відтворювати це", kind: claim}
+    - {literal: "1.35", context: "овлених кластерах. Kubernetes 1.35 не створює автоматично Secret", kind: claim}
+    - {literal: "1.24", context: "Kubernetes 1.24 припинив автоматично створюва", kind: historical}
+    - {literal: "1.35", context: "ллю проєкції ще до Kubernetes 1.35, тож сучасні кластери очікуют", kind: claim}
+    - {literal: "1.35", context: "ипускає сумісний з Kubernetes 1.35 кластер та простір імен, у як", kind: claim}
+    - {literal: "1.24", context: "вивчали Kubernetes до версії 1.24, часто очікують стовпець у .", kind: historical}
+    - {literal: "1.24", context: "ць було вилучено в Kubernetes 1.24+, тож сучасні кластери — зокр", kind: historical}
+    - {literal: "1.35", context: "ож сучасні кластери — зокрема 1.35 — виводять лише та .", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.6-crds.md":
+    - {literal: "1.35", context: "ю для платформи на Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "та контролером. У Kubernetes 1.35 і новіших версіях цей контрак", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part5-networking/module-5.1-services.md":
+    - {literal: "1.35", context: "ль орієнтований на Kubernetes 1.35 або новіший і зосереджується", kind: claim}
+
+  "src/content/docs/uk/k8s/ckad/part5-networking/module-5.2-ingress.md":
+    - {literal: "1.35", context: "Kubernetes 1.35+ усе ще підтримує Ingress , а", kind: claim}
+    - {literal: "1.19", context: "льну доступність у Kubernetes 1.19. Старіший бета-API було видал", kind: historical}
+    - {literal: "1.22", context: "слуговуваних API в Kubernetes 1.22, тому сучасні маніфести викор", kind: historical}
+
+  "src/content/docs/uk/k8s/ckad/part5-networking/module-5.3-networkpolicies.md":
+    - {literal: "v1.35", context: "kPolicy у кластері Kubernetes v1.35+.", kind: claim}
+    - {literal: "v1.35", context: "ні факти. Кластери Kubernetes v1.35 та новіші автоматично додають", kind: claim}
+    - {literal: "v1.16", context: "ли обслуговувати в Kubernetes v1.16.", kind: historical}
+    - {literal: "v1.35", context: ", що набагато старіше за ціль v1.35+, яку використовує цей курс.", kind: historical}
+    - {literal: "v1.35", context: "Kubernetes v1.35 Network Policies", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35 NetworkPolicy API reference", kind: example}
+
+  "src/content/docs/uk/k8s/cks/index.md":
+    - {literal: "1.37", context: "ит тепер працює на Kubernetes 1.37. Ці уроки написані для Kubern", kind: claim}
+    - {literal: "1.35", context: "уроки написані для Kubernetes 1.35 і оновлюються модуль за модул", kind: claim}
+    - {literal: "1.37", context: "значено, що його оновлено для 1.37, перевіряйте зміни на сторінк", kind: claim}
+    - {literal: "1.37", context: "нках огляду релізу Kubernetes 1.37 та Kubernetes 1.36. :::", kind: example}
+    - {literal: "1.36", context: "Kubernetes 1.37 та Kubernetes 1.36. :::", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part0-environment/module-0.1-cks-overview.md":
+    - {literal: "1.35", context: "актичного кластера Kubernetes 1.35+ за допомогою команд інспекці", kind: claim}
+    - {literal: "1.35", context: "сані для поведінки Kubernetes 1.35+, де семантика API Kubernetes", kind: claim}
+    - {literal: "1.35", context: "практичний кластер Kubernetes 1.35+ або лабораторне середовище,", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part0-environment/module-0.2-security-lab.md":
+    - {literal: "1.35", context: "Налаштувати вузли Kubernetes 1.35+ та параметри API-сервера для", kind: claim}
+    - {literal: "1.35", context: "навколо концепцій Kubernetes 1.35+, зберігаючи при цьому легке", kind: claim}
+    - {literal: "1.35", context: "ми. Для практики з Kubernetes 1.35+ поверхня API може виглядати", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part0-environment/module-0.3-security-tools.md":
+    - {literal: "1.35", context: "обочих навантажень Kubernetes 1.35.", kind: claim}
+    - {literal: "1.35", context: "фігурації кластера Kubernetes 1.35 за допомогою kube-bench та ви", kind: claim}
+    - {literal: "1.35", context: "товий для кластера Kubernetes 1.35, але три різні перевірки розх", kind: claim}
+    - {literal: "1.35", context: "актичних кластерів Kubernetes 1.35 у цьому модулі). Ідентифікато", kind: claim}
+    - {literal: "1.35", context: "Для підготовки до Kubernetes 1.35 пам’ятайте, що версії бенчмар", kind: claim}
+    - {literal: "1.35", context: "актичного кластера Kubernetes 1.35. Мета — не створити ідеальну", kind: claim}
+    - {literal: "1.35", context: "фігурації кластера Kubernetes 1.35 за допомогою kube-bench та ви", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part0-environment/module-0.4-exam-strategy.md":
+    - {literal: "1.35", context: "ь поведінку Kubernetes версії 1.35 або новішої там, де це доречн", kind: claim}
+    - {literal: "1.35", context: "рхнього рівня. Для Kubernetes 1.35 і новіших версій звертайте ос", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part1-cluster-setup/module-1.1-network-policies.md":
+    - {literal: "v1.35", context: "ервісів у кластері Kubernetes v1.35+.", kind: claim}
+    - {literal: "v1.35", context: "У кластері Kubernetes v1.35+ нативний API NetworkPolicy д", kind: claim}
+    - {literal: "v1.35", context: "У Kubernetes v1.35+ простори імен мають стабільн", kind: claim}
+    - {literal: "v1.35", context: "ики є адитивними в Kubernetes v1.35+. Нативна NetworkPolicy все щ", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part1-cluster-setup/module-1.2-cis-benchmarks.md":
+    - {literal: "v1.35", context: "ве адміністрування Kubernetes v1.35.", kind: claim}
+    - {literal: "v1.35", context: "и сучасний кластер Kubernetes v1.35 на відповідність галузевим бе", kind: claim}
+    - {literal: "v1.35", context: "зпеки. У кластерах Kubernetes v1.35+ ви маєте очікувати, що конфі", kind: claim}
+    - {literal: "v1.35", context: "управління чи ноди Kubernetes v1.35+", kind: claim}
+    - {literal: "v1.35", context: "ію API-сервера для Kubernetes v1.35+, але застарілий скрипт автом", kind: claim}
+    - {literal: "v1.35", context: "раторного кластера Kubernetes v1.35+, продіагностуєте репрезентат", kind: claim}
+    - {literal: "v1.35", context: "сти аудит кластера Kubernetes v1.35 за допомогою kube-bench та зб", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part1-cluster-setup/module-1.3-ingress-security.md":
+    - {literal: "1.35", context: "у на межі мережі в Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "ь-якого контролера Kubernetes 1.35+, який перетворює об’єкти Ing", kind: claim}
+    - {literal: "1.35", context: "оглядів безпеки. У Kubernetes 1.35+ кілька контролерів можуть сп", kind: example}
+    - {literal: "1.19", context: "ільного статусу у Kubernetes 1.19, тоді як новіша робота з керу", kind: historical}
+    - {literal: "1.35", context: "тролера дійсним на Kubernetes 1.35.", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part1-cluster-setup/module-1.4-node-metadata.md":
+    - {literal: "v1.35", context: "ірити захист на кластері kind v1.35. Сприймайте це як контрольова", kind: example}
+    - {literal: "v1.35", context: "доступний кластер Kubernetes v1.35 на kind, і ви можете створюва", kind: example}
+
+  "src/content/docs/uk/k8s/cks/part1-cluster-setup/module-1.5-gui-security.md":
+    - {literal: "1.35", context: "вілеїв у кластерах Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.24", context: "Kubernetes 1.24 змінив поведінку токенів Serv", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part2-cluster-hardening/module-2.1-rbac-deep-dive.md":
+    - {literal: "1.35", context: "У Kubernetes 1.35 RBAC усе ще використовує стаб", kind: claim}
+    - {literal: "1.35", context: "ромислових аудитах Kubernetes 1.35.", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part2-cluster-hardening/module-2.2-serviceaccount-security.md":
+    - {literal: "1.35", context: "ія для прикладів — Kubernetes 1.35 або новіша, із використанням", kind: claim}
+    - {literal: "v1.22", context: "в досяг стабільного статусу в v1.22, і саме тому сучасні облікові", kind: historical}
+    - {literal: "v1.24", context: "Kubernetes v1.24 припинив автоматичне створенн", kind: historical}
+    - {literal: "v1.29", context: "Починаючи з v1.29, Kubernetes може позначати не", kind: historical}
+    - {literal: "1.35", context: "-token` у кластері Kubernetes 1.35. Що має включати ваш план усу", kind: claim}
+    - {literal: "1.35", context: "оразовому кластері Kubernetes 1.35 чи новішому. Ви створите прос", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part2-cluster-hardening/module-2.3-api-server-security.md":
+    - {literal: "v1.35", context: "ть до оновлення на Kubernetes v1.35, виявляючи вилучені небезпечн", kind: claim}
+    - {literal: "v1.35", context: "Кластери Kubernetes v1.35 не повинні нести вилучені неб", kind: claim}
+    - {literal: "v1.35", context: "із прапорцями kube-apiserver v1.35", kind: claim}
+    - {literal: "v1.35", context: "Для готовності до Kubernetes v1.35 шукайте старі припущення про", kind: claim}
+    - {literal: "1.24", context: "ту було вилучено в Kubernetes 1.24. Старіші кластери могли відкр", kind: historical}
+    - {literal: "v1.12", context: "ьного статусу в серії релізів v1.12 у 2018 році. Це має значення,", kind: historical}
+    - {literal: "v1.35", context: "туєте оновлення на Kubernetes v1.35 та знаходите `--insecure-port", kind: claim}
+    - {literal: "v1.35", context: "ти готовність до оновлення на v1.35", kind: claim}
+    - {literal: "v1.35", context: "еред оновленням на Kubernetes v1.35.", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part2-cluster-hardening/module-2.4-kubernetes-upgrades.md":
+    - {literal: "1.35", context: "ого вікна підтримки. Для цілі 1.35, яку використано в цьому курс", kind: claim}
+    - {literal: "1.33", context: "му курсі, робочим прикладом є 1.33, 1.34 та 1.35 як підтримувані", kind: historical}
+    - {literal: "1.34", context: "сі, робочим прикладом є 1.33, 1.34 та 1.35 як підтримувані мінор", kind: historical}
+    - {literal: "1.35", context: "чим прикладом є 1.33, 1.34 та 1.35 як підтримувані мінорні версі", kind: claim}
+    - {literal: "1.32", context: "підтримувані мінорні версії; 1.32 і старіші перебувають поза пр", kind: historical}
+    - {literal: "1.32", context: "— це різні стани. Кластер на 1.32 може й далі приймати запити д", kind: historical}
+    - {literal: "1.32", context: "кати пропатчені бінарні файли 1.32, так само як прострочений пас", kind: historical}
+    - {literal: "1.32", context: "кластер працює на Kubernetes 1.32, а підтримуване прикладове ві", kind: historical}
+    - {literal: "1.33", context: "имуване прикладове вікно — це 1.33, 1.34 та 1.35. Оголошено крит", kind: historical}
+    - {literal: "1.34", context: "е прикладове вікно — це 1.33, 1.34 та 1.35. Оголошено критичну C", kind: historical}
+    - {literal: "1.35", context: "дове вікно — це 1.33, 1.34 та 1.35. Оголошено критичну CVE, що з", kind: claim}
+    - {literal: "1.34.2", context: "CVE, що зачіпає релізи аж до 1.34.2, а ваша поточна версія перебу", kind: historical}
+    - {literal: "1.34.4", context: "омляє, що виправлення містять 1.34.4 та 1.35.0, то «оновіться до н", kind: historical}
+    - {literal: "1.35.0", context: "виправлення містять 1.34.4 та 1.35.0, то «оновіться до новішого Ku", kind: claim}
+    - {literal: "1.34.1", context: ". Якщо робочий кластер уже на 1.34.1, а бюлетень виправлено в 1.34", kind: historical}
+    - {literal: "1.34.4", context: "34.1, а бюлетень виправлено в 1.34.4, патч-оновлення до 1.34.4 час", kind: historical}
+    - {literal: "1.34.4", context: "о в 1.34.4, патч-оновлення до 1.34.4 часто менш руйнівне, ніж міно", kind: historical}
+    - {literal: "1.35.0", context: "вне, ніж мінорне оновлення до 1.35.0. Однак якщо поточна мінорна в", kind: claim}
+    - {literal: "1.33.0", context: "be-apiserver зачіпає версії з 1.33.0 до 1.33.8 та з 1.34.0 до 1.34", kind: historical}
+    - {literal: "1.33.8", context: "er зачіпає версії з 1.33.0 до 1.33.8 та з 1.34.0 до 1.34.3, із вип", kind: historical}
+    - {literal: "1.34.0", context: "ерсії з 1.33.0 до 1.33.8 та з 1.34.0 до 1.34.3, із виправленнями в", kind: historical}
+    - {literal: "1.34.3", context: "33.0 до 1.33.8 та з 1.34.0 до 1.34.3, із виправленнями в 1.33.9, 1", kind: historical}
+    - {literal: "1.33.9", context: "до 1.34.3, із виправленнями в 1.33.9, 1.34.4 та 1.35.0. Ваш stagin", kind: historical}
+    - {literal: "1.34.4", context: "3, із виправленнями в 1.33.9, 1.34.4 та 1.35.0. Ваш staging-класте", kind: historical}
+    - {literal: "1.35.0", context: "авленнями в 1.33.9, 1.34.4 та 1.35.0. Ваш staging-кластер на 1.34.", kind: claim}
+    - {literal: "1.34.1", context: ".35.0. Ваш staging-кластер на 1.34.1, робочий на 1.34.2, а кластер", kind: historical}
+    - {literal: "1.34.2", context: "кластер на 1.34.1, робочий на 1.34.2, а кластер розробки на 1.33.7", kind: historical}
+    - {literal: "1.33.7", context: "1.34.2, а кластер розробки на 1.33.7. Перше рішення — це не те, чи", kind: historical}
+    - {literal: "1.34.4", context: "а в цьому сценарії перехід на 1.34.4 — це найвужча безпечна зміна,", kind: historical}
+    - {literal: "1.34", context: "на, бо обидва кластери вже на 1.34, а виправлений патч існує в ц", kind: historical}
+    - {literal: "1.33.9", context: ". Розробку можна перевести на 1.33.9, якщо 1.33 ще підтримується в", kind: historical}
+    - {literal: "1.33", context: "жна перевести на 1.33.9, якщо 1.33 ще підтримується в робочому в", kind: historical}
+    - {literal: "1.34.4", context: "ікні, або її можна підняти до 1.34.4, якщо організація хоче відреп", kind: historical}
+    - {literal: "1.33", context: "ред робочим середовищем. Якщо 1.33 уже вийшла з підтримки, розро", kind: historical}
+    - {literal: "1.25", context: "Для kubelet 1.25 і новіших API-сервер на 1.35", kind: historical}
+    - {literal: "1.35", context: "1.25 і новіших API-сервер на 1.35 може поєднуватися з kubelet’а", kind: claim}
+    - {literal: "1.32", context: "днуватися з kubelet’ами аж до 1.32 (на три мінорні версії позаду", kind: historical}
+    - {literal: "1.25", context: "ні версії позаду). До kubelet 1.25 межа становила дві мінорні ве", kind: historical}
+    - {literal: "1.35", context: "авильно оновите API-сервер до 1.35, але kubelet робочого вузла о", kind: claim}
+    - {literal: "1.33", context: "anager, який усе ще працює на 1.33? Kubelet усе ще може бути доп", kind: historical}
+    - {literal: "1.34", context: "передбачте: після оновлення з 1.34 до 1.35 ви запускаєте kube-be", kind: historical}
+    - {literal: "1.35", context: "те: після оновлення з 1.34 до 1.35 ви запускаєте kube-bench і ба", kind: claim}
+    - {literal: "1.34.1", context: "новленням безпеки. Перехід із 1.34.1 на 1.34.4 може закрити CVE з", kind: historical}
+    - {literal: "1.34.4", context: "безпеки. Перехід із 1.34.1 на 1.34.4 може закрити CVE з меншою пов", kind: historical}
+    - {literal: "1.32", context: "ти, поясніть, чому kubelet на 1.32 може лишатися допустимим на A", kind: historical}
+    - {literal: "1.35", context: "ися допустимим на API-сервері 1.35, тоді як controller-manager н", kind: claim}
+    - {literal: "1.33", context: "тоді як controller-manager на 1.33 — ні. Сильна відповідь назива", kind: historical}
+    - {literal: "1.25", context: "ри мінорні версії для kubelet 1.25+.", kind: historical}
+    - {literal: "1.33", context: "нера, що зачіпає Kubernetes з 1.33 по 1.34.3. Продакшен працює н", kind: historical}
+    - {literal: "1.34.3", context: "зачіпає Kubernetes з 1.33 по 1.34.3. Продакшен працює на 1.34.1,", kind: historical}
+    - {literal: "1.34.1", context: "о 1.34.3. Продакшен працює на 1.34.1, а бюлетень каже, що виправле", kind: historical}
+    - {literal: "1.34.4", context: "тень каже, що виправлення є в 1.34.4 та 1.35.0. Що ви порекомендує", kind: historical}
+    - {literal: "1.35.0", context: "що виправлення є в 1.34.4 та 1.35.0. Що ви порекомендуєте під час", kind: claim}
+    - {literal: "1.34.4", context: "тієї самої мінорної версії до 1.34.4, якщо організація може його з", kind: historical}
+    - {literal: "1.35.0", context: "о бінарного файлу. Стрибок на 1.35.0 може бути розумним пізніше, а", kind: claim}
+    - {literal: "1.34", context: "на ціль — це виправлений патч 1.34.", kind: historical}
+    - {literal: "1.35", context: "nodes` показує API-сервер на 1.35, а один kubelet робочого вузл", kind: claim}
+    - {literal: "1.33", context: "elet робочого вузла все ще на 1.33. Кластер виглядає здоровим. Щ", kind: historical}
+    - {literal: "v1.35.0", context: "устити `kubeadm upgrade apply v1.35.0`, бо `kubeadm upgrade plan` п", kind: example}
+    - {literal: "1.33", context: "Питання 4: Розробка працює на 1.33, тоді як staging і продакшен", kind: historical}
+    - {literal: "1.34", context: "і як staging і продакшен — на 1.34. Організація цілиться далі на", kind: historical}
+    - {literal: "1.35", context: "Організація цілиться далі на 1.35, а розробники доводять, що не", kind: claim}
+    - {literal: "1.34", context: "Питання 5: Після переходу з 1.34 на 1.35 kube-bench повідомляє", kind: historical}
+    - {literal: "1.35", context: "я 5: Після переходу з 1.34 на 1.35 kube-bench повідомляє про три", kind: claim}
+    - {literal: "1.35", context: "оберіть виправлену патч-ціль 1.35 для нотаток репетиції.", kind: claim}
+    - {literal: "1.34.1", context: "повідь виглядає так: «Кластер 1.34.1 уражений змодельованим бюлете", kind: historical}
+    - {literal: "1.34.4", context: "ьованим бюлетенем, виправлені 1.34.4 та 1.35.0, а репетиція цілити", kind: historical}
+    - {literal: "1.35.0", context: "летенем, виправлені 1.34.4 та 1.35.0, а репетиція цілитиметься на", kind: claim}
+    - {literal: "1.35", context: "мки не вимагатиме переходу на 1.35». Важлива частина в тому, що", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part2-cluster-hardening/module-2.5-restricting-api-access.md":
+    - {literal: "1.35", context: "продакшн-кластера Kubernetes 1.35, у якому площина управління м", kind: claim}
+    - {literal: "1.35", context: "оцес перегляду для Kubernetes 1.35 і пізніших версій. Ви перевір", kind: claim}
+    - {literal: "1.35", context: "о стабільним ще до Kubernetes 1.35 і використовує FlowSchema плю", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part3-system-hardening/module-3.1-apparmor.md":
+    - {literal: "1.35", context: "AppArmor до Подів Kubernetes 1.35+ за допомогою , водночас розп", kind: claim}
+    - {literal: "1.35", context: "поверхню Kubernetes до версії 1.35+ та дає вам повторюваний шлях", kind: historical}
+    - {literal: "1.35", context: "сування профілів у Kubernetes 1.35+", kind: claim}
+    - {literal: "1.35", context: "Kubernetes 1.35+ має використовувати , а не с", kind: claim}
+    - {literal: "v1.30", context: "орма описана як API до версії v1.30. У сучасному кластері надавай", kind: historical}
+    - {literal: "1.35", context: "ршитися невдало. У Kubernetes 1.35+ ви замінили б блок анотації", kind: claim}
+    - {literal: "v1.30", context: "формату (виведено з ужитку з v1.30; видає попередження на v1.35", kind: historical}
+    - {literal: "v1.35", context: "v1.30; видає попередження на v1.35 — не використовуйте в нових м", kind: claim}
+    - {literal: "v1.31", context: "ільна, починаючи з Kubernetes v1.31, а Kubernetes 1.35+ використо", kind: historical}
+    - {literal: "1.35", context: "ubernetes v1.31, а Kubernetes 1.35+ використовує структуроване п", kind: claim}
+    - {literal: "1.35", context: "отацій у маніфесті Kubernetes 1.35+", kind: claim}
+    - {literal: "v1.30", context: "все ще показують форму API до v1.30", kind: historical}
+    - {literal: "1.35", context: "Маніфест Пода для Kubernetes 1.35 використовує `container.appar", kind: claim}
+    - {literal: "v1.30", context: "м виразити той самий намір до v1.30, але сучасна документація Kub", kind: example}
+    - {literal: "1.35", context: "контексту безпеки Kubernetes 1.35+ та перевірите як заплановану", kind: claim}
+    - {literal: "1.35", context: "активи ядра ноди: Kubernetes 1.35+ посилається на них через , а", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part3-system-hardening/module-3.2-seccomp.md":
+    - {literal: "1.35", context: "тера в середовищах Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "ccomp. У кластерах Kubernetes 1.35+ варто розглядати як звичайн", kind: claim}
+    - {literal: "1.35", context: "роботі з посилення Kubernetes 1.35+ вашою звичайною відправною т", kind: claim}
+    - {literal: "v1.35", context: "сучасних версіях Kubernetes (v1.35+) поле є стандартним у блоці", kind: claim}
+    - {literal: "v1.35", context: "зати це в сучасних кластерах (v1.35+), платформні інженери викори", kind: claim}
+    - {literal: "1.35", context: "довища виконання в Kubernetes 1.35+. Ви маєте побачити, що успі", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part3-system-hardening/module-3.3-kernel-hardening.md":
+    - {literal: "1.35", context: "я на робочий вузол Kubernetes 1.35, відокремити налаштування, як", kind: claim}
+    - {literal: "1.35", context: "едовища виконання. Kubernetes 1.35 усе ще залежить від цього ниж", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part3-system-hardening/module-3.4-network-security.md":
+    - {literal: "1.35", context: "ку CNI у кластерах Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "омпоненти кластера Kubernetes 1.35+. Вона також розглядає NodePo", kind: claim}
+    - {literal: "1.35", context: "о ризику. Кластери Kubernetes 1.35+ не повинні покладатися на не", kind: claim}
+    - {literal: "1.35", context: "м є безпечнішими в Kubernetes 1.35+, ніж вони були в старіших кл", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part4-microservice-vulnerabilities/module-4.1-security-contexts.md":
+    - {literal: "1.35", context: "ense-in-depth) для Kubernetes 1.35+, який збалансовує принцип на", kind: claim}
+    - {literal: "1.35", context: "У Kubernetes 1.35+ практична базова лінія — це", kind: claim}
+    - {literal: "1.35", context: "стосунків Linux на Kubernetes 1.35+", kind: claim}
+    - {literal: "v1.19", context: "більний у Kubernetes з версії v1.19. Для робочих навантажень Kube", kind: historical}
+    - {literal: "1.35", context: "обочих навантажень Kubernetes 1.35+ має бути звичайною відправн", kind: claim}
+    - {literal: "1.35", context: "що у вас є кластер Kubernetes 1.35+ та робочий контекст . Вправа", kind: claim}
+
+  "src/content/docs/uk/k8s/cks/part4-microservice-vulnerabilities/module-4.2-pod-security-admission.md":
+    - {literal: "1.35", context: "рсії для кластерів Kubernetes 1.35+.", kind: claim}
+    - {literal: "1.35", context: "новлення Kubernetes до версії 1.35 для кластера, який досі несе", kind: historical}
+    - {literal: "v1.21", context: "tes оголосив PSP застарілою у v1.21 і видалив її у v1.25, замінив", kind: historical}
+    - {literal: "v1.25", context: "арілою у v1.21 і видалив її у v1.25, замінивши вбудований шлях бе", kind: historical}
+    - {literal: "1.35", context: "в, орієнтованих на Kubernetes 1.35, закріплення робить урок та", kind: claim}
+    - {literal: "v1.21", context: "odSecurityPolicy застарілою у v1.21 і видалив її у v1.25, тож суч", kind: historical}
+    - {literal: "v1.25", context: "арілою у v1.21 і видалив її у v1.25, тож сучасна практика CKS має", kind: historical}
+    - {literal: "1.35", context: ", як-от для цілі Kubernetes 1.35, і зробіть те саме для міток", kind: claim}
+    - {literal: "v1.25", context: "dmission Controller Stable in v1.25", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part4-microservice-vulnerabilities/module-4.3-secrets-management.md":
+    - {literal: "1.29", context: "є GA/стабільним з Kubernetes 1.29 і має перевагу над KMS v1, як", kind: historical}
+    - {literal: "1.28", context: "д KMS v1, який є застарілим з 1.28 і вимкненим за замовчуванням", kind: historical}
+    - {literal: "1.29", context: "вимкненим за замовчуванням з 1.29 (вмикайте лише за допомогою", kind: historical}
+    - {literal: "1.21", context: "rets), стабільні з Kubernetes 1.21, покращують безпеку та продук", kind: historical}
+    - {literal: "1.29", context: "є GA/стабільним з Kubernetes 1.29 і є рекомендованим провайдеро", kind: historical}
+    - {literal: "1.28", context: "ортань. KMS v1 є застарілим з 1.28 і вимкненим за замовчуванням", kind: historical}
+    - {literal: "1.29", context: "вимкненим за замовчуванням з 1.29; його вмикання потребує лише", kind: historical}
+    - {literal: "1.21", context: "тали стабільними в Kubernetes 1.21. Вони не лише захисний бар’єр", kind: historical}
+    - {literal: "v1.29", context: "Kubernetes v1.29 release notes: KMS v2 stable", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part4-microservice-vulnerabilities/module-4.4-runtime-sandboxing.md":
+    - {literal: "v1.12", context: "Kubernetes v1.12: Introducing RuntimeClass — І", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part5-supply-chain-security/module-5.1-image-security.md":
+    - {literal: "1.35", context: "на завантаження. У Kubernetes 1.35 має статус beta й увімкнений", kind: claim}
+    - {literal: "1.22", context: "тапну збірку. Залиште `golang:1.22` як етап-збиральник, скомпілю", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part5-supply-chain-security/module-5.3-static-analysis.md":
+    - {literal: "1.30", context: "е, що кластер — це Kubernetes 1.30 чи новіший, а правило є прост", kind: historical}
+    - {literal: "1.30", context: "ий допуск на CEL у Kubernetes 1.30+", kind: historical}
+    - {literal: "1.30", context: "ті в межах випуску Kubernetes 1.30, а документація Kubernetes по", kind: example}
+    - {literal: "1.30", context: "кластера, але використовуйте 1.30 як лінію GA.", kind: historical}
+    - {literal: "1.30", context: "olicy досягла GA в Kubernetes 1.30, використовує CEL і може бути", kind: historical}
+    - {literal: "1.30", context: "ьної доступності в Kubernetes 1.30 і задокументована як стабільн", kind: historical}
+    - {literal: "v1.30", context: "адокументована як стабільна з v1.30. Вона використовує Common Exp", kind: historical}
+    - {literal: "1.30", context: "Kubernetes 1.30: Validating Admission Policy", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md":
+    - {literal: "v1.35", context: "ками. Документація Kubernetes v1.35 перелічує типові та необов’яз", kind: example}
+    - {literal: "v1.35", context: "uage. Документація Kubernetes v1.35 позначає його як , а KEP-3488", kind: example}
+    - {literal: "1.13", context: "а рівні spec, тоді як Kyverno 1.13+ також підтримує новіше поле", kind: historical}
+    - {literal: "v1.14", context: "ові CEL у Kyverno з’явилося у v1.14 та позначено стабільним у v1.", kind: historical}
+    - {literal: "v1.18", context: ".14 та позначено стабільним у v1.18; воно розширює ValidatingAdmi", kind: historical}
+    - {literal: "v1.30", context: "нативну політику в Kubernetes v1.30 чи новіше, напишіть Validatin", kind: historical}
+    - {literal: "v1.30", context: "VAP стабільний з Kubernetes v1.30. Документація v1.35 позначає", kind: example}
+    - {literal: "v1.35", context: "ubernetes v1.30. Документація v1.35 позначає ValidatingAdmissionP", kind: example}
+    - {literal: "v1.35", context: "ершим тестовим Подом. На kind v1.35 негайне створення може один р", kind: example}
+    - {literal: "v1.14", context: "ділу про Kyverno (з’явилося у v1.14, стабільне у v1.18) або прикл", kind: historical}
+    - {literal: "v1.18", context: "’явилося у v1.14, стабільне у v1.18) або приклад аудиту для стар", kind: historical}
+
+  "src/content/docs/uk/k8s/cks/part6-runtime-security/module-6.1-audit-logging.md":
+    - {literal: "v1.35", context: "и RBAC. API аудитної політики v1.35 надає рівні для кожного прави", kind: claim}
+    - {literal: "v1.35", context: "для оператора щодо Kubernetes v1.35 — налаштовувати підтримувану", kind: claim}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Auditing", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Audit API reference", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kube-apiserver options", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Authorization overview", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Pod Security Admission", kind: example}
+
+  "src/content/docs/uk/k8s/cks/part6-runtime-security/module-6.2-falco.md":
+    - {literal: "v1.35", context: "Kubernetes v1.35: Auditing — документує област", kind: example}
+
+  "src/content/docs/uk/k8s/cks/part6-runtime-security/module-6.3-container-investigation.md":
+    - {literal: "v1.35", context: "Kubernetes v1.35: Debug Running Pods - documen", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Ephemeral Containers - docum", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl debug - command refe", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl exec - command refer", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl logs - command refer", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl describe - command r", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl get - command refere", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Network Policies - primary r", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: RBAC Authorization - primary", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Resource Quotas - primary re", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl auth can-i - command", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl cordon - command ref", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: kubectl drain - command refe", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Auditing - primary reference", kind: example}
+
+  "src/content/docs/uk/k8s/cks/part6-runtime-security/module-6.4-immutable-infrastructure.md":
+    - {literal: "v1.35", context: "контейнері. Згенерований API v1.35 описує його як таке, що контр", kind: claim}
+    - {literal: "v1.35", context: "кументація образів Kubernetes v1.35 зазначає, що теги можна перем", kind: claim}
+    - {literal: "v1.35", context: "злах Linux. Посібник AppArmor v1.35 пояснює, що профілі можна зад", kind: claim}
+    - {literal: "v1.35", context: "Документація Kubernetes v1.35 зазначає, що коли посилання н", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Configure a Security Context", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35 API Reference: SecurityContex", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Images - documents tags, dig", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Volumes and emptyDir - docum", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Pod Security Standards - doc", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Admission Controllers - docu", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: RuntimeClass - documents run", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Restrict a Container’s Sysca", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Restrict a Container’s Acces", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Immutable ConfigMaps - docum", kind: example}
+    - {literal: "v1.35", context: "Kubernetes v1.35: Immutable Secrets - document", kind: example}
