@@ -44,9 +44,9 @@ All of the following must **agree on the same minor**, cited in the PR with a ve
 3. [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/)
 4. [CKS product page](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/)
 
-Write a **verbatim** LF FAQ or CKA product-page sentence into `exam_pin.verified_note` (plus source and date). Required for any `exam_pin` field edit, including re-verify-without-bump — a paraphrase alone is not enough. If FAQ and product pages disagree, **do not bump** — report the contradiction on #2542.
+Write the **verbatim** LF sentence for each exam into its `exam_pin.exams.<exam>` entry (`verbatim_sentence`, `source_url`, `verified_date`) and summarise in `exam_pin.verified_note`. Required for any `exam_pin` field edit, including re-verify-without-bump — a paraphrase alone is not enough. If FAQ and product pages disagree, **do not bump** — report the contradiction on #2542.
 
-Re-verified **2026-09-13**: CKA, CKAD, and CKS still state **Kubernetes v1.35**.
+The current verification date and quote for each exam live in `docs/pins/kubernetes.yaml` (`exam_pin.exams.<exam>.verified_date`); do not restate them here.
 
 ## Decision tree
 
@@ -138,10 +138,19 @@ When a minor leaves upstream support, add an “Archive” note on the Release R
 
 Only when the LF sources in **Verify exam pin** all show a new environment version:
 
-1. Update `exam_pin` in `docs/pins/kubernetes.yaml` (`kubernetes_minor`, `verified_date`, `verified_note` with a verbatim LF FAQ or CKA sentence plus source and date).
+1. Update `exam_pin` in `docs/pins/kubernetes.yaml`: each moved exam's `exam_pin.exams.<exam>.kubernetes_minor`, `verified_date` and verbatim sentence, plus the top-level `kubernetes_minor`, `verified_date` and `verified_note`. Every lesson sentence written with `{{exam-version <exam>}}` renders the new minor on the next build; nothing else to edit for those.
 2. Update `AGENTS.md`, `.claude/rules/module-quality.md`, `scripts/prompts/module-writer.md` to the new pin.
-3. Grep `1.3N` / `v1-3N.docs` / `kindest/node:v1.3N` / fixture scripts — **surgical** patches only, driven by Release Radar migration notes.
+3. Grep `1.3N` / `v1-3N.docs` / `kindest/node:v1.3N` / fixture scripts — **surgical** patches only, driven by Release Radar migration notes. Lab versions (kind images, kubeadm configs) stay explicit and move only when the lab is re-run on the new version.
 4. Separate PR from Track B authorship. Still `Refs #2542` (and #2280 if a cert-track upgrade issue is open). Never close #2542 from the bump PR alone.
+
+## Exam-version marker and literal check
+
+Lessons state the exam environment version with `{{exam-version cka}}` (or `ckad`, `cks`, `ckne`, `cnpe`), never a hard-coded minor. The marker, its exceptions and the baseline are described for authors on the [exam version policy](../../src/content/docs/k8s/releases/exam-version-policy.md#writing-the-exam-version-in-lessons) page. Mechanics:
+
+- `scripts/quality/exam-version-marker.mjs` is the remark transform in `astro.config.mjs`. It reads the pin at config load (override with `KUBEDOJO_EXAM_PIN_FILE`) and fails the build on unknown keys and on markers outside body prose. Restart `astro dev` after a pin edit.
+- `scripts/quality/check-exam-version-literals.mjs` runs in the **Astro build (render + schema)** job. It fails on a new Kubernetes minor literal in CKA/CKAD/CKS prose (English and Ukrainian) and on a baseline entry whose literal is gone. Exceptions: `<!-- exam-version-literal: historical 1.NN -->` and `<!-- exam-version-literal: example 1.NN -->` in the same block.
+- `scripts/quality/exam-version-literal-baseline.yaml` grandfathers each existing occurrence (path, literal, nearby text) with a triage `kind` (claim, historical, example). **Drop-per-renewal rule:** a lesson renewal converts its claims to the marker, annotates the rest, and runs the check with `--prune` to drop that file's entries in the same PR. Never add entries; `--prune` only removes them.
+- `scripts/quality/exam-version-warm-proof.mjs` runs in the same job when a PR touches the marker's inputs (config, pin, plugin, dependencies, the workflow, the proof and its fixtures; not the literal check or its baseline, so renewals that prune the baseline do not pay for it). It builds twice with a fixture pin, changing only the pin, and checks the English and Ukrainian HTML, the Pagefind index and code blocks.
 
 ## Packet hygiene
 

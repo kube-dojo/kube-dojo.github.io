@@ -55,6 +55,37 @@ Re-verified **2026-11-28**: CKA, CKAD, CKS, CKNE, and CNPE run **Kubernetes v1.3
 
 Link here from exam hub and strategy pages rather than duplicating separate version stories per lesson.
 
+### Writing the exam version in lessons
+
+Lessons in English and Ukrainian state the exam environment version with a marker instead of a number:
+
+```markdown
+The CKA exam environment runs Kubernetes {{exam-version cka}}.
+Іспит CKA працює на Kubernetes {{exam-version cka}}.
+```
+
+The build replaces `{{exam-version cka}}` with that exam's `kubernetes_minor` from `docs/pins/kubernetes.yaml`, so an exam bump is a pin edit. The keys are the performance-based exams in the pin: `cka`, `ckad`, `cks`, `ckne`, `cnpe`.
+
+- The marker renders the minor only, for example `1.37`. Write "Kubernetes" or "v" around it as the sentence needs.
+- Use it in body prose, lists, tables, quiz `<summary>` text, and asides. Code blocks and inline code are never changed, so a code example can show the raw marker.
+- The build fails on an unknown or malformed key, on an exam without a pinned minor (KCNA, KCSA), and on a marker in a heading, a link or image target, or frontmatter.
+- The marker states what the **exam** runs. It does not claim a lab was tested on that version. Keep lab versions explicit: a kind node image, a kubeadm `kubernetesVersion`, or a versioned docs link names its own version.
+
+### Version literals check
+
+CI (`node scripts/quality/check-exam-version-literals.mjs`) rejects new hard-coded Kubernetes minors such as `1.35`, `v1.35`, `1.35.8`, or `1.35+` in CKA, CKAD, and CKS lesson prose, in both languages. Code and inline code are not checked. Every minor counts, not only the current pin, so a stale minor is still caught after the pin moves.
+
+Two narrow exceptions keep a literal in prose. Add the comment to the same paragraph, table cell, or HTML block, naming each minor it covers:
+
+| Comment | Use for |
+|---------|---------|
+| `<!-- exam-version-literal: historical 1.33 -->` | A dated fact about a past release, such as "became stable in 1.33" |
+| `<!-- exam-version-literal: example 1.35 -->` | Prose tied to a version-specific artifact: a kind node image, a kubeadm config, a versioned docs link, a version-skew or compatibility example, or another project's own version number (for example Istio 1.32) |
+
+The check reports an exception with another reason, or one that names a minor its block does not contain.
+
+Existing occurrences are grandfathered one by one in `scripts/quality/exam-version-literal-baseline.yaml` (path, literal, and the nearby text). A new literal fails even in a file that has baseline entries. When a lesson is renewed, convert its exam-version claims to the marker, annotate historical and example literals, and drop the file's entries with `node scripts/quality/check-exam-version-literals.mjs --prune`. The check also fails on an entry whose literal is gone, and `--prune` only removes entries, so the baseline shrinks with each renewal and never grows.
+
 ## Track B — Latest-stable (Release Radar)
 
 | Field | Value |
