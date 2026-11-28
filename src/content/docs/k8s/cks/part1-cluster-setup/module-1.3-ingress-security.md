@@ -18,7 +18,7 @@ lab:
 >
 > **Prerequisites**: Kubernetes Services and Ingress, TLS basics, NetworkPolicy, and Pod securityContext
 >
-> Updated for Kubernetes 1.37 (exam environment) on 2026-11-28, sources listed in the PR.
+> Updated for Kubernetes {{exam-version cks}} (exam environment) on 2026-11-28, sources listed in the PR.
 
 ---
 
@@ -78,7 +78,7 @@ The routing object itself is also only part of the security story. The controlle
 
 Host and path matching deserve particular attention because they are the logic that decides which backend receives a request after the controller has accepted it. A wildcard host can be convenient during migration, but it widens the set of names that reach the controller and may route to an application that assumes a narrower origin. A `Prefix` (Ingress) or `PathPrefix` (Gateway API) path is easier to reason about than a complex regular expression, yet a catch-all `/` prefix still forwards every path served on the target backend port—including `/metrics` or `/debug` unless you separate operational endpoints onto an internal-only backend port or route only explicit public prefixes. The safest design keeps public hosts explicit, isolates sensitive operational endpoints from public listeners at the backend, and validates the exact request forms attackers are likely to try.
 
-Class selection is another boundary that often gets ignored during security reviews. Multiple controllers may watch different `IngressClass` or `GatewayClass` values so platform teams can separate public internet traffic from internal-only traffic. Since Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker next to the default `IngressClass`, making default-class auditing straightforward. If developers can omit `ingressClassName` and inherit a shared public default without review, a private service can accidentally land on the internet edge. Every Ingress should declare an approved `ingressClassName`, and in Gateway API, cluster operators own the `Gateway` listeners: `allowedRoutes` controls which namespaces may attach routes (defaulting to the `Gateway`'s own namespace), while `ReferenceGrant` separately authorizes cross-namespace object references such as TLS `Secret`s.
+Class selection is another boundary that often gets ignored during security reviews. Multiple controllers may watch different `IngressClass` or `GatewayClass` values so platform teams can separate public internet traffic from internal-only traffic. Since Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker next to the default `IngressClass`, making default-class auditing straightforward. If developers can omit `ingressClassName` and inherit a shared public default without review, a private service can accidentally land on the internet edge. Every Ingress should declare an approved `ingressClassName`, and in Gateway API, cluster operators own the `Gateway` listeners: `allowedRoutes` controls which namespaces may attach routes (defaulting to the `Gateway`'s own namespace), while `ReferenceGrant` separately authorizes cross-namespace object references such as TLS `Secret`s. <!-- exam-version-literal: historical 1.36 -->
 
 ## Ingress NGINX Retirement and the Shift to Gateway API
 
@@ -100,7 +100,7 @@ kubectl get ingressclass
 When you find Ingress NGINX in a real cluster, treat it as an unmaintained edge component and plan migration along one of the two paths Kubernetes recommends:
 
 1. **Migrate to Gateway API (`gateway.networking.k8s.io/v1`)**: The Kubernetes project recommends using Gateway API instead of Ingress. Gateway API separates infrastructure (`GatewayClass`), cluster-operator edge listeners and TLS (`Gateway`), and application developer routing (`HTTPRoute`), replacing controller-specific annotations with typed, standardized fields (checking each Extended feature against your selected controller's Gateway API conformance report).
-2. **Switch to an actively maintained Ingress controller**: The `Ingress` API (`networking.k8s.io/v1`) itself has been **frozen**—it remains generally available with no plans for removal from Kubernetes (older `v1beta1` versions were removed in v1.22), but it receives no new features or updates. If you must keep existing `Ingress` manifests temporarily, move to an actively maintained controller listed in the Kubernetes Ingress Controllers documentation rather than staying on retired Ingress NGINX.
+2. **Switch to an actively maintained Ingress controller**: The `Ingress` API (`networking.k8s.io/v1`) itself has been **frozen**—it remains generally available with no plans for removal from Kubernetes (older `v1beta1` versions were removed in v1.22), but it receives no new features or updates. If you must keep existing `Ingress` manifests temporarily, move to an actively maintained controller listed in the Kubernetes Ingress Controllers documentation rather than staying on retired Ingress NGINX. <!-- exam-version-literal: historical 1.22 -->
 
 ## Controller-Neutral Ingress TLS and Certificate Trust
 
@@ -718,7 +718,7 @@ Choose controls by asking what must be true before a request reaches the applica
 
 ## Did You Know?
 
-- Kubernetes `Ingress` reached stable `networking.k8s.io/v1` status in Kubernetes 1.19 (with `v1beta1` removed in v1.22) and is now frozen (still GA with no plans for removal from Kubernetes, but no new development); Kubernetes recommends Gateway API (`gateway.networking.k8s.io/v1`) for new workloads.
+- Kubernetes `Ingress` reached stable `networking.k8s.io/v1` status in Kubernetes 1.19 (with `v1beta1` removed in v1.22) and is now frozen (still GA with no plans for removal from Kubernetes, but no new development); Kubernetes recommends Gateway API (`gateway.networking.k8s.io/v1`) for new workloads. <!-- exam-version-literal: historical 1.19 1.22 -->
 - Kubernetes SIG Network and the Security Response Committee announced the retirement of Ingress NGINX in November 2025, halting maintenance and security fixes in March 2026—and explicitly cited raw `-snippet` annotations as a major source of security flaws and technical debt.
 - Gateway API places frontend client certificate validation (`spec.tls.frontend`) at the Gateway and port level rather than per route specifically to prevent HTTP/2 and TLS connection coalescing from letting a client reuse an unverified connection on a protected hostname.
 - HSTS preload submission requires a valid certificate, HTTPS redirects, a long `max-age`, `includeSubDomains`, and the `preload` directive—and both PCI DSS (with its June 30, 2018 deadline to disable SSL and early TLS) and IETF RFC 8996 deprecated TLS 1.0 and TLS 1.1, which is why early TLS remains a persistent audit finding.
