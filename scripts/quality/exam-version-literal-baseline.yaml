@@ -172,19 +172,6 @@ files:
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.35", context: "CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Projec", kind: claim}
-    - {literal: "1.36", context: "sted against Kubernetes 1.35, 1.36, and 1.37 in the Project Cont", kind: claim}
-    - {literal: "1.37", context: "st Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compat", kind: claim}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker next to", kind: claim}
-    - {literal: "1.19", context: "been stable since Kubernetes 1.19, which is why modern examples", kind: historical}
-    - {literal: "1.36", context: "Starting in Kubernetes 1.36, displays a marker beside t", kind: claim}
-    - {literal: "1.36", context: "plays a marker in Kubernetes 1.36+) and compare the class name", kind: claim}
-    - {literal: "1.33", context: "Contour 1.33 Ingress v1 Support", kind: historical}
-    - {literal: "1.33", context: "Contour 1.33 Annotations Reference", kind: example}
-    - {literal: "v1.36", context: "Kubernetes v1.36 Changelog ( default marker)", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
     - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
     - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
@@ -311,26 +298,6 @@ files:
     - {literal: "1.35", context: "eshooting loop for Kubernetes 1.35 clusters. You will keep the o", kind: claim}
     - {literal: "1.35", context: "he serving set. In Kubernetes 1.35, EndpointSlices are the scala", kind: claim}
     - {literal: "1.35", context: "ll the common default on many 1.35 clusters. Do not edit all aff", kind: claim}
-
-  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.37", context: "e API (Stable in Kubernetes 1.37).", kind: historical}
-    - {literal: "1.36", context: "ating. Starting in Kubernetes 1.36, waits for containers in or", kind: claim}
-    - {literal: "1.37", context: "uated to Stable in Kubernetes 1.37): when its status is , Kubern", kind: historical}
-    - {literal: "1.37", context: "Metrics Server. In Kubernetes 1.37, the API graduated from to", kind: claim}
-    - {literal: "1.37", context: "reme imbalance. In Kubernetes 1.37, also applies (such as ) ag", kind: claim}
-    - {literal: "1.36", context: "to Stable (GA) in Kubernetes 1.36, with the feature gate defau", kind: historical}
-    - {literal: "1.37", context: "administrators. In Kubernetes 1.37, kubelet also enforces explic", kind: claim}
-    - {literal: "1.37", context: "is Stable in Kubernetes 1.37: depends on the aggregated r", kind: historical}
-    - {literal: "1.36", context: "is GA since Kubernetes 1.36, but opt-in per node: even wi", kind: historical}
-    - {literal: "1.36", context: "The gate is locked since 1.36, leading operators to overloo", kind: historical}
-    - {literal: "1.37", context: "ated to Stable in Kubernetes 1.37 while remains supported duri", kind: historical}
-    - {literal: "1.36", context: "graduated to GA in Kubernetes 1.36, running `kubectl get --raw \"", kind: historical}
-    - {literal: "1.36", context: "ed to starting in Kubernetes 1.36, defaults to in while def", kind: claim}
-    - {literal: "1.37", context: "line (, Stable in Kubernetes 1.37 with still supported during", kind: historical}
-    - {literal: "1.36", context: "d locked to since Kubernetes 1.36, any cluster administrator ca", kind: historical}
-    - {literal: "v1.36", context: "Kubernetes v1.36 Release Blog (KEP-2258 )", kind: claim}
-    - {literal: "v1.37", context: "Kubernetes v1.37 Release Blog (KEP-5207 API)", kind: claim}
 
   "src/content/docs/k8s/ckad/index.md":
     - {literal: "1.37", context: "The exam now runs Kubernetes 1.37. These lessons were written f", kind: claim}
@@ -506,16 +473,6 @@ files:
     - {literal: "1.35", context: "abstraction for a Kubernetes 1.35+ platform.", kind: claim}
     - {literal: "1.35", context: "the controller. In Kubernetes 1.35 and newer, that contract is s", kind: claim}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "v1.36", context: "(stable since Kubernetes v1.36, enabled by default) and app", kind: historical}
-    - {literal: "v1.30", context: "(stable since Kubernetes v1.30, enabled by default) and eva", kind: historical}
-    - {literal: "v1.25", context: "ller (stable since Kubernetes v1.25) that enforces the Pod Securi", kind: historical}
-    - {literal: "v1.34", context: "/ in probes/lifecycle hooks (v1.34+).", kind: historical}
-    - {literal: "v1.30", context: "cy (, stable since Kubernetes v1.30 and enabled by default) bring", kind: historical}
-    - {literal: "v1.36", context: "bled by default in Kubernetes v1.36. It uses the same Policy + Bi", kind: claim}
-    - {literal: "1.36", context: "s in mutating phase (GA since 1.36) after decoding/field validat", kind: historical}
-
   "src/content/docs/k8s/ckad/part4-environment/part4-cumulative-quiz.md":
     - {literal: "1.24", context: "andling changed in Kubernetes 1.24. Since that release, long-liv", kind: historical}
     - {literal: "1.24", context: "id You Know? Since Kubernetes 1.24, long-lived ServiceAccount to", kind: historical}
@@ -583,11 +540,6 @@ files:
     - {literal: "v1.35", context: "authorization for Kubernetes v1.35+, but a legacy automation scr", kind: claim}
     - {literal: "v1.35", context: "workflow against a Kubernetes v1.35+ lab cluster, diagnose repres", kind: claim}
     - {literal: "v1.35", context: "Audit a Kubernetes v1.35 cluster with kube-bench and s", kind: claim}
-
-  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.3-ingress-security.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.36", context: "nly traffic. Since Kubernetes 1.36, displays a marker next to", kind: historical}
-    - {literal: "1.19", context: "stable status in Kubernetes 1.19 and is now frozen (still GA w", kind: historical}
 
   "src/content/docs/k8s/cks/part1-cluster-setup/module-1.4-node-metadata.md":
     - {literal: "v1.35", context: "d verify protection on a kind v1.35 cluster. Treat it as a contro", kind: example}
@@ -691,72 +643,6 @@ files:
   "src/content/docs/k8s/cks/part4-microservice-vulnerabilities/module-4.4-runtime-sandboxing.md":
     - {literal: "v1.12", context: "Kubernetes v1.12: Introducing RuntimeClass - H", kind: historical}
 
-  "src/content/docs/k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "1.37", context: "e importantly, the Kubernetes 1.37 NetworkPolicy documentation e", kind: example}
-    - {literal: "1.37", context: "Compatibility with Kubernetes 1.37", kind: claim}
-    - {literal: "1.32", context: "1.32 (current) / 1.31", kind: historical}
-    - {literal: "1.31", context: "1.32 (current) / 1.31", kind: historical}
-    - {literal: "1.37", context: "Explicitly lists Kubernetes 1.37 in Supported Kubernetes Versi", kind: claim}
-    - {literal: "1.32", context: "ted Kubernetes Versions ( for 1.32; for 1.31). Istio 1.30 ends", kind: historical}
-    - {literal: "1.31", context: "tes Versions ( for 1.32; for 1.31). Istio 1.30 ends at 1.36.", kind: historical}
-    - {literal: "1.30", context: "( for 1.32; for 1.31). Istio 1.30 ends at 1.36.", kind: historical}
-    - {literal: "1.36", context: "for 1.31). Istio 1.30 ends at 1.36.", kind: claim}
-    - {literal: "1.20.5", context: "1.20.5 (stable)", kind: historical}
-    - {literal: "1.21.0", context: "1.21.0-dev ( branch)", kind: historical}
-    - {literal: "1.34", context: "Explicitly lists Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-test", kind: historical}
-    - {literal: "1.35", context: "icitly lists Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-tested.", kind: claim}
-    - {literal: "1.36", context: "lists Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-tested.", kind: claim}
-    - {literal: "1.37", context: "Kubernetes 1.34, 1.35, 1.36, 1.37 as e2e-tested.", kind: claim}
-    - {literal: "1.31", context: "l lesson in that table: Istio 1.31 and 1.32 already include Kube", kind: historical}
-    - {literal: "1.32", context: "in that table: Istio 1.31 and 1.32 already include Kubernetes 1.", kind: historical}
-    - {literal: "1.37", context: "32 already include Kubernetes 1.37 in their official support mat", kind: claim}
-    - {literal: "1.37", context: "e development branch () tests 1.37 directly. If you run an older", kind: claim}
-    - {literal: "1.30", context: "n older Istio release such as 1.30 on a 1.37 cluster, you are ou", kind: historical}
-    - {literal: "1.37", context: "tio release such as 1.30 on a 1.37 cluster, you are outside its", kind: claim}
-    - {literal: "1.20", context: "Cilium 1.20 supports two primary kernel-l", kind: historical}
-    - {literal: "v1.16", context: "IPsec keys were deprecated in v1.16 due to .", kind: historical}
-    - {literal: "1.20", context: "erational Limitations (Cilium 1.20):", kind: historical}
-    - {literal: "1.20", context: "In Cilium 1.20, the in-pod inspection binary", kind: historical}
-    - {literal: "v1.16", context: "eys were deprecated in Cilium v1.16 () because reusing one static", kind: historical}
-    - {literal: "1.37", context: "DRs, and ports. As Kubernetes 1.37's documentation explicitly st", kind: example}
-    - {literal: "v1.16", context: "eys were deprecated in Cilium v1.16 (`GHSA-pwqm-x5x6-5586`) as in", kind: historical}
-    - {literal: "v1.32", context: "s derived from upstream Istio v1.32 and Cilium v1.20 documentatio", kind: historical}
-    - {literal: "v1.20", context: "stream Istio v1.32 and Cilium v1.20 documentation; run these step", kind: example}
-    - {literal: "v1.37", context: "Deploy a 3-node Kubernetes v1.37 cluster with Cilium WireGuar", kind: claim}
-    - {literal: "1.31", context: "ify Docker, , , , and (Istio 1.31 or 1.32) are installed on you", kind: historical}
-    - {literal: "1.32", context: "er, , , , and (Istio 1.31 or 1.32) are installed on your local", kind: historical}
-    - {literal: "v1.37.0", context: "um acts as the CNI) using the v1.37.0 node image.", kind: claim}
-    - {literal: "1.20.5", context: "Install Cilium 1.20.5 via Helm with and .", kind: historical}
-    - {literal: "v1.32", context: "Install Istio (v1.32 or v1.31) using the profile.", kind: historical}
-    - {literal: "v1.31", context: "Install Istio (v1.32 or v1.31) using the profile.", kind: historical}
-    - {literal: "v1.37", context: "CNCF CKS Exam Curriculum v1.37 - Official CKS curriculum lis", kind: claim}
-    - {literal: "1.37", context: "icitly notes as of Kubernetes 1.37 that TLS/encryption is not pr", kind: claim}
-    - {literal: "v1.32", context: "Istio v1.32 Supported Releases - Official", kind: historical}
-    - {literal: "1.32", context: "pport matrix confirming Istio 1.32 and 1.31 support Kubernetes 1", kind: historical}
-    - {literal: "1.31", context: "rix confirming Istio 1.32 and 1.31 support Kubernetes 1.37.", kind: historical}
-    - {literal: "1.37", context: "2 and 1.31 support Kubernetes 1.37.", kind: claim}
-    - {literal: "v1.32", context: "Istio v1.32 Security Concepts - Explains", kind: historical}
-    - {literal: "v1.32", context: "Istio v1.32 PeerAuthentication Reference", kind: example}
-    - {literal: "v1.32", context: "Istio v1.32 Mutual TLS Migration - Step-b", kind: historical}
-    - {literal: "v1.32", context: "Istio v1.32 Authentication Policy Task -", kind: historical}
-    - {literal: "v1.32", context: "Istio v1.32 Installing the Sidecar - Docu", kind: historical}
-    - {literal: "v1.32", context: "Istio v1.32 DestinationRule Reference - D", kind: example}
-    - {literal: "v1.32", context: "Istio v1.32 Debugging Envoy and Istiod -", kind: historical}
-    - {literal: "v1.32", context: "Istio v1.32 Ambient Mode Overview - Expla", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 Kubernetes Requirements - Off", kind: historical}
-    - {literal: "1.20", context: "equirements - Official Cilium 1.20 e2e-tested Kubernetes matrix", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 Kubernetes Compatibility - Ex", kind: historical}
-    - {literal: "1.21", context: "Cilium Latest (1.21-dev) Kubernetes Requirements", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 System Requirements - Linux k", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 Transparent Encryption Overvi", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 WireGuard Transparent Encrypt", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 IPsec Transparent Encryption", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 cilium-dbg encrypt status Ref", kind: historical}
-    - {literal: "v1.20.5", context: "Cilium v1.20.5 cilium-dbg encrypt_status.go", kind: historical}
-    - {literal: "v1.20.5", context: "t_status.go - Upstream Cilium v1.20.5 source defining exact output", kind: historical}
-    - {literal: "v1.20", context: "Cilium v1.20 Installation Using Kind - Off", kind: example}
-
   "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.1-image-security.md":
     - {literal: "1.35", context: "ad pull rights. In Kubernetes 1.35, is beta and enabled by defa", kind: claim}
     - {literal: "1.22", context: "lti-stage build. Keep `golang:1.22` as the builder stage, compil", kind: historical}
@@ -770,34 +656,6 @@ files:
     - {literal: "1.30", context: "al availability in Kubernetes 1.30 and is documented as stable f", kind: historical}
     - {literal: "v1.30", context: "is documented as stable from v1.30. It uses Common Expression La", kind: historical}
     - {literal: "1.30", context: "Kubernetes 1.30: Validating Admission Policy", kind: historical}
-
-  "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md":
-    - {literal: "1.37", context: "Updated for Kubernetes 1.37 (exam environment) on 2026-11", kind: claim}
-    - {literal: "v1.37", context: "missionPolicy, CKS Curriculum v1.37, Gatekeeper Introduction, Kyv", kind: claim}
-    - {literal: "v1.37.0", context: "k, imagepolicy plugin source, v1.37.0)", kind: claim}
-    - {literal: "v1.37.0", context: "k, imagepolicy plugin source, v1.37.0)", kind: claim}
-    - {literal: "v1.30", context: "s it “Stable since Kubernetes v1.30”, the plugin is in the defau", kind: historical}
-    - {literal: "v1.36", context: "s it “Stable since Kubernetes v1.36; enabled by default”, the 1.3", kind: historical}
-    - {literal: "1.36", context: ".36; enabled by default”, the 1.36 release notes record its prom", kind: claim}
-    - {literal: "v1.37", context: "rks it “Beta since Kubernetes v1.37; enabled by default” behind t", kind: historical}
-    - {literal: "1.36", context: "ture gate, which was alpha in 1.36. It is not named in the CKS c", kind: historical}
-    - {literal: "1.36", context: "e. The older was removed in 1.36. (CHANGELOG-1.36)", kind: historical}
-    - {literal: "1.13", context: "he spec-level , while Kyverno 1.13+ also supports the newer per-", kind: historical}
-    - {literal: "v1.14", context: "-based API was introduced in v1.14 and is marked stable in v1.18", kind: historical}
-    - {literal: "v1.18", context: "v1.14 and is marked stable in v1.18; it extends Kubernetes Valida", kind: historical}
-    - {literal: "1.37", context: "elf depends on. Starting with 1.37, admission webhooks are no lo", kind: claim}
-    - {literal: "v1.30", context: "CEL is readable (stable since v1.30), or a MutatingAdmissionPolic", kind: historical}
-    - {literal: "v1.36", context: "ult or mutation (stable since v1.36). If the task asks for OPA or", kind: historical}
-    - {literal: "v1.30", context: "gAdmissionPolicy stable since v1.30 and MutatingAdmissionPolicy s", kind: historical}
-    - {literal: "v1.36", context: "gAdmissionPolicy stable since v1.36, and both plugins are enabled", kind: historical}
-    - {literal: "1.37", context: "ed admission control (beta in 1.37, enabled by default) loads po", kind: historical}
-    - {literal: "v1.36", context: "AdmissionPolicy (stable since v1.36) does it natively without a w", kind: historical}
-    - {literal: "1.37", context: "ter built from the Kubernetes 1.37 node image works: . The goal", kind: claim}
-    - {literal: "v1.14", context: "yverno section (introduced in v1.14, stable in v1.18) or the aud", kind: historical}
-    - {literal: "v1.18", context: "ntroduced in v1.14, stable in v1.18) or the audit example for ol", kind: historical}
-    - {literal: "1.37", context: "in admission controllers, the 1.37 default set, controller types", kind: claim}
-    - {literal: "v1.37.0", context: "licy admission plugin source, v1.37.0 - shows handling, the failed", kind: claim}
-    - {literal: "v1.37", context: "CKS Curriculum v1.37 - lists “Secure your supply c", kind: claim}
 
   "src/content/docs/k8s/cks/part6-runtime-security/module-6.1-audit-logging.md":
     - {literal: "v1.35", context: "a dangerous RBAC change. The v1.35 audit policy API exposes per-", kind: claim}
