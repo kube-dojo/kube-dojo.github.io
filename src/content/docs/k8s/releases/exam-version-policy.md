@@ -80,7 +80,7 @@ Two narrow exceptions keep a literal in prose. Add the comment to the same parag
 | Comment | Use for |
 |---------|---------|
 | `<!-- exam-version-literal: historical 1.33 -->` | A dated fact about a past release, such as "became stable in 1.33" |
-| `<!-- exam-version-literal: example 1.35 -->` | Prose tied to a version-specific artifact: a kind node image, a kubeadm config, a versioned docs link, or a version-skew example |
+| `<!-- exam-version-literal: example 1.35 -->` | Prose tied to a version-specific artifact: a kind node image, a kubeadm config, a versioned docs link, a version-skew or compatibility example, or another project's own version number (for example Istio 1.32) |
 
 The check reports an exception with another reason, or one that names a minor its block does not contain.
 

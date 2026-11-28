@@ -11,7 +11,8 @@
 // Exceptions (documented in src/content/docs/k8s/releases/exam-version-policy.md):
 //   <!-- exam-version-literal: historical 1.33 -->  a dated fact about a past release
 //   <!-- exam-version-literal: example 1.35 -->     tied to a version-specific artifact
-//                                                    (kind image, kubeadm config, versioned docs)
+//                                                    (kind image, kubeadm config, versioned docs,
+//                                                    compatibility table, another project's version)
 // The comment exempts only the minors it names, only in the paragraph, table
 // cell or HTML block that contains it. An exception naming a minor that block
 // does not contain is reported as unused.
