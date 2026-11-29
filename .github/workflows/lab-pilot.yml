@@ -81,6 +81,9 @@ jobs:
 
       - name: Run the lab
         id: lab
+        # Backstop below the job's 15 minutes so the run record below still
+        # runs; the runner's own lab budget (540s) ends steps well before.
+        timeout-minutes: 13
         env:
           LAB_PILOT_BREAK: ${{ inputs.negative_control || 'none' }}
         run: |

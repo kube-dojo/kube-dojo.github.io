@@ -1249,7 +1249,7 @@ spec:
 EOF
 ```
 
-Observe status and inspect `describe` first. `logs --previous` requires a previous container instance; it may fail while the Pod is still starting or before a restart has supplied that history. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), it can also print `unable to retrieve container logs for containerd://...` and still exit with status `0`; that line is not the previous instance's output, and the JSONPath exit code then appears at the end of the same line. If so, record the current state and repeat these observations while `lab get pod crash-pod` shows `STATUS` `Running`: each instance runs for about 30 seconds, which leaves time for the commands. Confirm the previous termination exit code when available, then propose a change and explain how you would validate it.
+Observe status and inspect `describe` first. `logs --previous` requires a previous container instance; it may fail while the Pod is still starting or before a restart has supplied that history. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), it can also print `unable to retrieve container logs for containerd://...` and still exit with status `0`; that line is not the previous instance's output, and the JSONPath exit code then appears at the end of the same line. If so, record the current state and repeat these observations while `lab get pod crash-pod` shows `RESTARTS` of at least `1` and `STATUS` `Running`: each instance runs for about 30 seconds, which leaves time for the commands. Confirm the previous termination exit code when available, then propose a change and explain how you would validate it.
 
 ```bash
 lab get pod crash-pod

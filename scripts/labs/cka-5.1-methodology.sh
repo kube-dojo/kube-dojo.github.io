@@ -130,10 +130,21 @@ end_step() { # returns 1 and names the step when one of its assertions failed
   return 1
 }
 # Bounded wait on an observable condition: await SECONDS COMMAND...
+# The wait never runs past LAB_DEADLINE, and a probe that succeeds only after
+# the deadline does not count.
+LAB_DEADLINE=$((SECONDS + 86400))
 await() {
   local deadline=$((SECONDS + $1)); shift
-  until "$@"; do (( SECONDS >= deadline )) && return 1; sleep 2; done
+  (( deadline > LAB_DEADLINE )) && deadline=$LAB_DEADLINE
+  while :; do
+    if "$@"; then (( SECONDS <= deadline )); return; fi
+    (( SECONDS >= deadline )) && return 1
+    sleep 2
+  done
 }
+# Assertion probes: kubectl through the module's lab helper, each request
+# bounded so a stuck API call cannot outlast the deadline.
+probe() { lab --request-timeout=20s "$@"; }
 oneline() { tr '\n' ' ' | sed 's/[[:space:]]\{1,\}/ /g; s/ $//' | cut -c1-400; }
 
 # ---------------------------------------------------------------------------
@@ -286,26 +297,26 @@ step_task1() {
   run_block "Task 1: Observe the Current State|1" "Task 1: observe"
   local t1_block; block_ok; t1_block=$?
   local replicas
-  replicas=$(lab get deploy broken-app -o jsonpath='{.spec.replicas}')
+  replicas=$(probe get deploy broken-app -o jsonpath='{.spec.replicas}')
   REPLICAS=$replicas
-  owned_pods() { lab get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].kind}{"\n"}{end}' | grep -cx ReplicaSet; }
+  owned_pods() { probe get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].kind}{"\n"}{end}' | grep -cx ReplicaSet; }
   pods_created() { [[ -n $replicas && $(owned_pods) == "$replicas" ]]; }
   await 60 pods_created
   verdict T1-1 $(( $? | t1_block )) "spec.replicas=$replicas; pods owned by a ReplicaSet: $(owned_pods); Task 1 block: $(block_summary)"
   local states
-  states=$(lab get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.name} phase={.status.phase} ready={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
+  states=$(probe get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.name} phase={.status.phase} ready={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
   [[ -n $states && $states != *ready=True* ]]
   s=$?; verdict T1-2 "$s" "not Ready as the scenario predicts: $(oneline <<<"$states")"
-  slice_exists() { lab get endpointslices -l kubernetes.io/service-name=broken-app -o name | grep -q .; }
+  slice_exists() { probe get endpointslices -l kubernetes.io/service-name=broken-app -o name | grep -q .; }
   await 60 slice_exists; local have_slice=$?
   local eps
-  eps=$(lab get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}{"\n"}{end}{end}')
+  eps=$(probe get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}{"\n"}{end}{end}')
   [[ $have_slice == 0 && -z $eps ]]
   s=$?; verdict T1-3 "$s" "EndpointSlice present=$([[ $have_slice == 0 ]] && echo yes || echo no); endpoints: ${eps:-none}"
-  pod_warnings() { lab get events --field-selector type=Warning -o jsonpath='{range .items[*]}{.involvedObject.name} {.reason}{"\n"}{end}' | grep '^broken-app-'; }
+  pod_warnings() { probe get events --field-selector type=Warning -o jsonpath='{range .items[*]}{.involvedObject.name} {.reason}{"\n"}{end}' | grep '^broken-app-'; }
   await 90 pod_warnings >/dev/null
   local warn_rc=$? gen
-  gen=$(lab get deploy broken-app -o jsonpath='{.metadata.generation}')
+  gen=$(probe get deploy broken-app -o jsonpath='{.metadata.generation}')
   [[ $warn_rc == 0 && $gen == 1 ]]
   s=$?; verdict T1-4 "$s" "warning Events: $(pod_warnings | sort | uniq -c | oneline); deployment generation=$gen (unchanged)"
   end_step
@@ -316,10 +327,10 @@ step_task2() {
   run_block "Task 2: Isolate the First Failing Layer|1" "Task 2: describe one pod"
   local b; block_ok && [[ -n ${POD_NAME:-} ]]; b=$?
   local img
-  img=$(lab get pod "${POD_NAME:-none}" -o jsonpath='{.spec.containers[0].image}' 2>&1)
+  img=$(probe get pod "${POD_NAME:-none}" -o jsonpath='{.spec.containers[0].image}' 2>&1)
   [[ $b == 0 && $img == "${VAL[T2-1]}" ]]
   s=$?; verdict T2-1 "$s" "POD_NAME=${POD_NAME:-unset}; pod image=$img; Task 2 block: $(block_summary)"
-  pod_events() { lab get events --field-selector "involvedObject.name=${POD_NAME:-none},type=Warning" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}'; }
+  pod_events() { probe get events --field-selector "involvedObject.name=${POD_NAME:-none},type=Warning" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}'; }
   mount_seen() { pod_events | grep -q "^FailedMount: .*${VAL[T2-2]}"; }
   local mount image_events
   if await 30 mount_seen; then mount="observed: $(pod_events | grep -m1 '^FailedMount' | oneline)"
@@ -334,16 +345,16 @@ step_task3() {
   run_block "Task 3: Repair the Confirmed Startup Blockers|1" "Task 3: supplied startup repairs"
   local b; block_ok; b=$?
   local img
-  img=$(lab get deploy broken-app -o jsonpath='{.spec.template.spec.containers[0].image}')
+  img=$(probe get deploy broken-app -o jsonpath='{.spec.template.spec.containers[0].image}')
   [[ $img == "${VAL[T3-1]}" ]]
   s=$?; verdict T3-1 "$s" "deployment image=$img"
   local cm
-  cm=$(lab get configmap nginx-config -o jsonpath='{.metadata.namespace} {.data.default\.conf}' 2>&1)
+  cm=$(probe get configmap nginx-config -o jsonpath='{.metadata.namespace} {.data.default\.conf}' 2>&1)
   [[ $cm == "troubleshoot server {"* ]]
   s=$?; verdict T3-2 "$s" "$(oneline <<<"$cm" | cut -c1-120)"
-  ready_pods() { lab get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.deletionTimestamp}|{.status.phase}|{.status.conditions[?(@.type=="Ready")].status}|{.spec.containers[0].image}{"\n"}{end}' |
+  ready_pods() { probe get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.deletionTimestamp}|{.status.phase}|{.status.conditions[?(@.type=="Ready")].status}|{.spec.containers[0].image}{"\n"}{end}' |
     awk -F'|' -v img="${VAL[T3-1]}" '$2 == "" && $3 == "Running" && $4 == "True" && $5 == img' | wc -l; }
-  all_ready() { [[ $(ready_pods) == "$REPLICAS" && $(lab get deploy broken-app -o jsonpath='{.status.readyReplicas}') == "$REPLICAS" ]]; }
+  all_ready() { [[ $(ready_pods) == "$REPLICAS" && $(probe get deploy broken-app -o jsonpath='{.status.readyReplicas}') == "$REPLICAS" ]]; }
   await 60 all_ready
   verdict T3-3 $(( $? | b )) "Running+Ready pods on ${VAL[T3-1]}: $(ready_pods)/$REPLICAS; Task 3 block (rollout status): $(block_summary)"
   end_step
@@ -354,18 +365,18 @@ step_task4() {
   run_block "Task 4: Validate the Service Path|1" "Task 4: inspect Service, EndpointSlices, labels"
   local b; block_ok; b=$?
   local sel wrong right
-  sel=$(lab get svc broken-app -o jsonpath='{.spec.selector.app}')
-  wrong=$(lab get pods -l "app=${VAL[T4-1]}" -o name | grep -c .)
-  right=$(lab get pods -l app=broken-app -o name | grep -c .)
+  sel=$(probe get svc broken-app -o jsonpath='{.spec.selector.app}')
+  wrong=$(probe get pods -l "app=${VAL[T4-1]}" -o name | grep -c .)
+  right=$(probe get pods -l app=broken-app -o name | grep -c .)
   [[ $b == 0 && $sel == "${VAL[T4-1]}" && $wrong == 0 && $right -gt 0 ]]
   s=$?; verdict T4-1 "$s" "original selector app=$sel matches $wrong pods; app=broken-app pods: $right; inspect block: $(block_summary)"
   end_step || return 1
   run_block "Task 4: Validate the Service Path|2" "Task 4: patch selector and request through the Service"
   local b2; block_ok; b2=$?
-  sel=$(lab get svc broken-app -o jsonpath='{.spec.selector}')
+  sel=$(probe get svc broken-app -o jsonpath='{.spec.selector}')
   [[ $sel == "{\"app\":\"${VAL[T4-2]}\"}" ]]
   s=$?; verdict T4-2 "$s" "selector after the patch: $sel"
-  ready_eps() { lab get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}|{.conditions.ready}{"\n"}{end}{end}'; }
+  ready_eps() { probe get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}|{.conditions.ready}{"\n"}{end}{end}'; }
   eps_ready() { local e; e=$(ready_eps); [[ $(grep -c "|${VAL[T4-3]}\$" <<<"$e") == "$REPLICAS" && $(grep -c . <<<"$e") == "$REPLICAS" ]]; }
   await 30 eps_ready
   s=$?; verdict T4-3 "$s" "endpoints (address|ready): $(ready_eps | oneline); expected $REPLICAS ready"
@@ -393,23 +404,25 @@ step_task5() {
     fi
   }
   # The module: when that happens, "repeat these observations while
-  # `lab get pod crash-pod` shows `STATUS` `Running`". After the first
+  # `lab get pod crash-pod` shows `RESTARTS` ... `Running`". After the first
   # observation each repeat waits (bounded) for a restarted, running instance.
   restarted_running() {
-    [[ $(lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]
+    [[ $(probe get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]
   }
-  local attempt unavailable=0 waited=ok
+  local attempt unavailable=0 waited=ok t5_end=$((SECONDS + 240))
   for attempt in 1 2 3 4; do
-    if (( attempt > 1 )) && ! await 150 restarted_running; then waited="no restarted Running instance within 150s"; break; fi
+    if (( attempt > 1 )) && ! await $((t5_end - SECONDS)) restarted_running; then
+      waited="no restarted Running instance before the Task 5 deadline (240s)"; break
+    fi
     run_block "Task 5: Diagnose a Repeated Container Exit|2" "Task 5: observe crash-pod (attempt $attempt)"
     grep -q 'unable to retrieve container logs' "$BLOCK_LOG" && unavailable=$((unavailable + 1))
     block_ok && previous_shown && [[ -n $(jsonpath_value) ]] && break
   done
   local ec restarts
-  ec=$(lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}')
-  restarts=$(lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}')
+  ec=$(probe get pod crash-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}')
+  restarts=$(probe get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}')
   [[ $applied == 0 && $ec == "${VAL[T5-1]}" && ${restarts:-0} -ge 1 ]]
-  s=$?; verdict T5-1 "$s" "lastState.terminated.exitCode=$ec restartCount=$restarts after $attempt observation round(s); state $(lab get pod crash-pod --no-headers 2>&1 | oneline)"
+  s=$?; verdict T5-1 "$s" "lastState.terminated.exitCode=$ec restartCount=$restarts after $attempt observation round(s); state $(probe get pod crash-pod --no-headers 2>&1 | oneline)"
   block_ok && previous_shown
   s=$?; verdict T5-2 "$s" "kubectl logs --previous: '$(grep -xE 'booting|configured failure' "$BLOCK_LOG" | oneline)'; it printed 'unable to retrieve container logs' in $unavailable of $attempt round(s); wait for Running: $waited; final round: $(block_summary)"
   [[ $(jsonpath_value) == "${VAL[T5-1]}" ]]
@@ -442,7 +455,20 @@ step_cleanup() {
 # ---------------------------------------------------------------------------
 STARTED=$SECONDS
 if [[ ${RESULT[P-1]} == PASS ]]; then
-  step_setup && step_task1 && step_task2 && step_task3 && step_task4 && step_task5
+  # The job allows 15 minutes; keep Setup..Task 5 inside LAB_BUDGET seconds
+  # so Cleanup and the summary always run (a typical run takes ~90s).
+  LAB_BUDGET=540 LAB_DEADLINE=$((SECONDS + 540))
+  within_budget() {
+    (( SECONDS < LAB_DEADLINE )) && return 0
+    FAILED_STEP=$1
+    echo "::error title=Lab step failed: $1::lab time budget of ${LAB_BUDGET}s used up before this step"
+    return 1
+  }
+  step_setup && within_budget "Task 1: Observe the Current State" && step_task1 &&
+    within_budget "Task 2: Isolate the First Failing Layer" && step_task2 &&
+    within_budget "Task 3: Repair the Confirmed Startup Blockers" && step_task3 &&
+    within_budget "Task 4: Validate the Service Path" && step_task4 &&
+    within_budget "Task 5: Diagnose a Repeated Container Exit" && step_task5
   LAB_FAILED_STEP=$FAILED_STEP
   # Cleanup runs whenever Setup ran, also after a failed step.
   step_cleanup
