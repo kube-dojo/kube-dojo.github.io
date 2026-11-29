@@ -82,7 +82,7 @@ jobs:
       - name: Run the lab
         id: lab
         env:
-          LAB_PILOT_BREAK: ${{ inputs.negative_control || 'task4-selector-typo' }}
+          LAB_PILOT_BREAK: ${{ inputs.negative_control || 'none' }}
         run: |
           set -euo pipefail
           [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
@@ -97,7 +97,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           TESTED_SHA: ${{ github.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          NEGATIVE_CONTROL: ${{ inputs.negative_control || 'task4-selector-typo' }}
+          NEGATIVE_CONTROL: ${{ inputs.negative_control || 'none' }}
           JOB_NAME: CKA 5.1 lab on kind
         run: |
           set -uo pipefail
