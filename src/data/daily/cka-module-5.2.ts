@@ -1,9 +1,9 @@
 /**
- * Daily Dojo units derived from CKA Module 5.2 (Application Failures), renewed for Kubernetes 1.37.
- * Every unit points back to a section of the parent module and to its lab.
+ * Daily Dojo pack: nine units derived from CKA Module 5.2 (Application Failures), renewed for
+ * Kubernetes 1.37 (#2280). Registered in registry.ts. Unit ids are saved-progress keys: keep them stable.
  */
 
-import type { DailyPack, DailyUnit } from './cka-module-5.1';
+import type { DailyPack, DailyUnit } from './types';
 
 export const CKA_MODULE_5_2_PARENT_PATH = '/k8s/cka/part5-troubleshooting/module-5.2-application-failures/';
 export const CKA_MODULE_5_2_PARENT_TITLE = 'Module 5.2: Application Failures';
