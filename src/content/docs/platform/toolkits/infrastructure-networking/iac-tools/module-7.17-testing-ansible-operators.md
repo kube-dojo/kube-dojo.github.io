@@ -1135,7 +1135,7 @@ Swap the Ansible verifier for Testinfra in the `k8s` scenario. Install Testinfra
 
 ## Sources
 
-- https://web.archive.org/web/20230409210924/https://molecule.readthedocs.io/en/latest/
+- https://docs.ansible.com/projects/molecule/
 - https://github.com/kudobuilder/kuttl/tree/main/docs
 - https://sdk.operatorframework.io/docs/testing-operators/scorecard/
 - https://github.com/kudobuilder/kuttl

@@ -1113,9 +1113,9 @@ If you want to remove all lab state, delete the lab directory after stopping the
 
 - [Gitea Documentation](https://docs.gitea.io/)
 - [Forgejo Documentation](https://forgejo.org/docs/)
-- [Gitea Actions Documentation](https://web.archive.org/web/20260601203046/https://docs.gitea.io/en-us/actions/)
+- [Gitea Actions Documentation](https://docs.gitea.com/usage/actions/overview/)
 - [act_runner Documentation](https://gitea.com/gitea/act_runner)
-- [Gitea vs GitLab comparison](https://web.archive.org/web/20260713205001/https://docs.gitea.io/en-us/comparison/)
+- [Gitea vs GitLab comparison](https://docs.gitea.com/installation/comparison/)
 
 ## Sources
 

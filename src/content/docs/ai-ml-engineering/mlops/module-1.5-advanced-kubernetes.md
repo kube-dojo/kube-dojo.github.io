@@ -1106,7 +1106,7 @@ Continue to [Module 1.6: Experiment Tracking](../module-1.6-experiment-tracking/
 - [Kubeflow Documentation](https://www.kubeflow.org/docs/) — Platform overview covering Pipelines, Notebooks, Katib, and related components.
 - [Kubeflow Pipelines](https://github.com/kubeflow/pipelines) — DAG-based ML workflow orchestration with artifact passing and run metadata.
 - [KServe](https://github.com/kserve/kserve) — InferenceService CRD for serverless model serving, autoscaling, and canary rollouts.
-- [KubeRay](https://web.archive.org/web/20260611061501/https://ray-project.github.io/kuberay/) — Kubernetes operator for deploying and autoscaling Ray clusters.
+- [KubeRay](https://docs.ray.io/en/latest/cluster/kubernetes/index.html) — Kubernetes operator for deploying and autoscaling Ray clusters.
 - [Ray on Kubernetes](https://docs.ray.io/en/latest/cluster/kubernetes/index.html) — Ray cluster configuration, KubeRay integration, and distributed job patterns.
 - [NVIDIA Triton Inference Server](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/index.html) — Dynamic batching, multi-framework backends, and ensemble pipelines.
 - [Ray OSDI 2018 Paper](https://www.usenix.org/conference/osdi18/presentation/moritz) — Architectural foundation for Ray's distributed scheduler and object store.

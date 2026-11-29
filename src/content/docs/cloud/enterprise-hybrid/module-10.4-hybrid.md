@@ -320,7 +320,7 @@ Managed cloud clusters already integrate with corporate IdPs, but the mechanism 
 | :--- | :--- | :--- |
 | **AWS EKS** | [IAM access entries](https://docs.aws.amazon.com/eks/latest/userguide/access-entries.html) + OIDC for human SSO | [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) or IRSA (OIDC trust to IAM roles) |
 | **GKE** | Google Groups + IAM; workforce identity for humans | [Workload Identity Federation](https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity) (Kubernetes SA → Google SA) |
-| **AKS** | Microsoft Entra ID integration | [Workload identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) (federated credentials to Entra apps) |
+| **AKS** | [Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/aks/entra-id-control-plane-authentication) integration | [Workload identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) (federated credentials to Entra apps) |
 
 On-premises clusters rarely expose the cloud control plane's native hooks. **Pinniped** (VMware Tanzu, [project docs](https://pinniped.dev/docs/)) standardizes human login via OIDC. For **machine** identity across hybrid, pair Kubernetes service accounts with cloud federation where possible, or adopt **SPIFFE/SPIRE** when workloads must authenticate across clusters without sharing long-lived cloud keys—see [Module 10.9: Zero Trust](../module-10.9-zero-trust/) for the full trust-domain model.
 

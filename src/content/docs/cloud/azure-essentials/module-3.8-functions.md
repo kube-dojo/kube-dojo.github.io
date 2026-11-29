@@ -1159,5 +1159,5 @@ After cleanup, capture one lesson in your runbook: which trigger type you used, 
 - Durable Functions patterns and technical overview — Function chaining, fan-out/fan-in, async HTTP, human interaction, and monitor patterns.
 - [Guide for running C# Functions in the isolated worker process](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide) — Isolated worker benefits, package model, and migration path from in-process.
 - [Differences between in-process and isolated worker .NET Functions](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-in-process-differences) — Feature matrix including Flex Consumption support and binding package naming.
-- Azure Event Grid trigger for Azure Functions — Event-driven blob and resource notifications as an alternative to polling Blob triggers.
+- [Azure Event Grid trigger for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-event-grid-trigger) — Event-driven blob and resource notifications as an alternative to polling Blob triggers.
 - [host.json reference for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-host-json) — Concurrency, queue/Service Bus retry settings, and extension configuration.

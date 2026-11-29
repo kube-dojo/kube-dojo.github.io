@@ -112,7 +112,7 @@ Use virtual nodes when batch or dev/test spikes would otherwise force oversized 
 
 ### Confidential container groups
 
-For workloads that require hardware-rooted isolation, confidential containers on ACI run inside confidential container groups with distinct size limits documented in the FAQ. They carry additional cost versus standard SKU groups. Choose them when compliance or threat models require encrypted memory boundaries, not when ordinary secret injection from Key Vault would suffice.
+For workloads that require hardware-rooted isolation, [confidential containers on ACI](https://learn.microsoft.com/en-us/azure/container-instances/container-instances-confidential-overview) run inside confidential container groups with distinct size limits documented in the FAQ. They carry additional cost versus standard SKU groups. Choose them when compliance or threat models require encrypted memory boundaries, not when ordinary secret injection from Key Vault would suffice.
 
 ```bash
 # Run a simple container
@@ -965,7 +965,7 @@ Failure layer: immutable revision creation versus mutable container in-place pat
 - [Container groups](https://learn.microsoft.com/en-us/azure/container-instances/container-instances-container-groups) — Multi-container shared network, volumes, and lifecycle.
 - [Deploy ACI into a virtual network](https://learn.microsoft.com/en-us/azure/container-instances/container-instances-virtual-network-concepts) — Private subnet deployment without public IPs.
 - [ACI FAQ (quotas, Spot, confidential)](https://learn.microsoft.com/en-us/azure/container-instances/container-instances-faq) — Size limits, Spot discounts, and confidential container groups.
-- Confidential containers on ACI overview — Hardware-isolated container groups.
+- [Confidential containers on ACI overview](https://learn.microsoft.com/en-us/azure/container-instances/container-instances-confidential-overview) — Hardware-isolated container groups.
 - [Virtual nodes on AKS](https://learn.microsoft.com/en-us/azure/aks/virtual-nodes) — Burst pods onto ACI-backed capacity from an existing cluster.
 - [Azure Container Apps overview](https://learn.microsoft.com/en-us/azure/container-apps/overview) — Managed environment, ingress, and platform components.
 - [Comparing Container Apps with other Azure container options](https://learn.microsoft.com/en-us/azure/container-apps/compare-options) — Decision matrix versus ACI and AKS.

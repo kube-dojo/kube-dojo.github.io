@@ -1388,7 +1388,7 @@ assert confusion_matrix.sum() == len(y_test), "Confusion matrix must cover all t
 ## Sources
 
 - Xiao, H., Rasul, K., & Vollgraf, R. (2017). "Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms." arXiv:1708.07747. https://arxiv.org/abs/1708.07747
-- Zhang, A., Lipton, Z. C., Li, M., & Smola, A. J. (2023). "Dive into Deep Learning" — MLP implementation from scratch. https://web.archive.org/web/20220405173539/https://d2l.ai/chapter_multilayer-perceptrons/mlp-scratch.html
+- Zhang, A., Lipton, Z. C., Li, M., & Smola, A. J. (2023). "Dive into Deep Learning" — MLP implementation from scratch. https://d2l.ai/chapter_multilayer-perceptrons/mlp-implementation.html
 - Zhang et al. (2023). "Dive into Deep Learning" — MLP implementation with frameworks. https://d2l.ai/chapter_multilayer-perceptrons/mlp-implementation.html
 - Zhang et al. (2023). "Dive into Deep Learning" — Image classification dataset loading. https://d2l.ai/chapter_linear-classification/image-classification-dataset.html
 - Karpathy, A. (2020). "micrograd" — A tiny scalar-valued autograd engine. https://github.com/karpathy/micrograd

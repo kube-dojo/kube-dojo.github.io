@@ -234,7 +234,7 @@ Do not turn that precision into overconfidence. eBPF tools can be wrong, stale, 
 
 ## Did You Know?
 
-- **The eBPF register model is tiny on purpose**: [the instruction-set documentation describes ten general-purpose 64-bit registers plus the read-only frame pointer register `R10`](https://web.archive.org/web/20230820184919/https://docs.kernel.org/bpf/instruction-set.html), and the Cilium BPF reference describes the associated 512-byte BPF stack space.
+- **The eBPF register model is tiny on purpose**: [the instruction-set documentation describes ten general-purpose 64-bit registers plus the read-only frame pointer register `R10`](https://docs.kernel.org/bpf/standardization/instruction-set.html), and the Cilium BPF reference describes the associated 512-byte BPF stack space.
 - **The verifier has hard numerical guardrails**: [the kernel BPF design Q&A lists `4096` as the unprivileged `BPF_MAXINSNS` limit and describes an internal verifier analysis limit of one million explored instructions](https://www.kernel.org/doc/html/latest/bpf/bpf_design_QA.html).
 - **The modern privilege split is recent**: [Linux capabilities documentation says `CAP_BPF` was added in Linux 5.8](https://man7.org/linux/man-pages/man7/capabilities.7.html), which is why older operational habits and some manifests still lean on broader capabilities.
 - **Real outages can hide in BPF maps**: [Cilium issue #11742 documents TCP reset flows producing BPF connection-tracking entries with about `21600s` expiry, with eventual `CT: Map insertion failed` packet drops](https://github.com/cilium/cilium/issues/11742).

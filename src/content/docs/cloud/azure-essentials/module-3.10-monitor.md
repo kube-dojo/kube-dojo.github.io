@@ -152,7 +152,7 @@ When you design monitoring, draw two arrows from every critical resource: one to
 
 ### Network monitoring and high-volume logs
 
-Network Watcher **VNet flow logs** are the current path for virtual-network traffic visibility. Legacy [NSG flow logs](https://learn.microsoft.com/en-us/azure/network-watcher/nsg-flow-logs-overview) retire **2027-09-30**, and **new NSG flow logs can no longer be created after 2025-06-30**—plan migrations to VNet flow logs. [Traffic analytics](https://learn.microsoft.com/en-us/azure/network-watcher/traffic-analytics) can generate very large log volume. Treat flow logging as a deliberate cost decision: flow logs to Storage or Event Hub for security analytics, not always to Analytics tables unless security operations queries them daily. [Azure Monitor for networks](https://learn.microsoft.com/en-us/azure/azure-monitor/insights/network-insights-overview) provides curated views when network diagnostics and topology data are enabled.
+Network Watcher **[VNet flow logs](https://learn.microsoft.com/en-us/azure/network-watcher/vnet-flow-logs-overview)** are the current path for virtual-network traffic visibility. Legacy [NSG flow logs](https://learn.microsoft.com/en-us/azure/network-watcher/nsg-flow-logs-overview) retire **2027-09-30**, and **new NSG flow logs can no longer be created after 2025-06-30**—plan migrations to VNet flow logs. [Traffic analytics](https://learn.microsoft.com/en-us/azure/network-watcher/traffic-analytics) can generate very large log volume. Treat flow logging as a deliberate cost decision: flow logs to Storage or Event Hub for security analytics, not always to Analytics tables unless security operations queries them daily. [Azure Monitor for networks](https://learn.microsoft.com/en-us/azure/azure-monitor/insights/network-insights-overview) provides curated views when network diagnostics and topology data are enabled.
 
 For Azure Kubernetes Service, control plane metrics remain platform-managed while workload telemetry flows through Container Insights or OpenTelemetry collectors. Align with your platform team on whether container stdout belongs in `ContainerLogV2` on Analytics or Auxiliary—verbose application logging from dozens of pods is a common reason production workspaces exceed ingestion forecasts.
 
@@ -843,7 +843,7 @@ Need cheap multi-year archive or SIEM stream?
 
 At scale, manual portal configuration drifts. [Azure Policy initiatives for monitoring](https://learn.microsoft.com/en-us/azure/azure-monitor/policy-reference) deploy diagnostic settings, deploy AMA with DCR associations, and enforce tagging that KQL relies on. Pair policy with remediation tasks so existing resources backfill telemetry without a human opening each blade. Logic Apps triggered from action groups can open ServiceNow tickets, post to Teams, or run safe automation (scale out, restart app) when alerts fire—keep automation idempotent and bounded so flapping alerts do not loop scale operations.
 
-Export selected tables to Storage or Event Hub when compliance requires immutable copies outside the workspace. Data export rules run continuously per table; test export filters so you do not duplicate entire workspace firehoses into storage accounts without lifecycle policies.
+Export selected tables to Storage or Event Hub when compliance requires immutable copies outside the workspace. [Data export rules](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/logs-data-export) run continuously per table; test export filters so you do not duplicate entire workspace firehoses into storage accounts without lifecycle policies.
 
 ---
 
@@ -1260,5 +1260,5 @@ Link workspace-based Application Insights to the same workspace and deploy a sam
 - [Container Insights overview](https://learn.microsoft.com/en-us/azure/azure-monitor/containers/container-insights-overview) — AKS and Kubernetes monitoring solution.
 - [Availability tests](https://learn.microsoft.com/en-us/azure/azure-monitor/app/availability-overview) — Synthetic URL monitoring and alerts.
 - [Azure Monitor policy samples](https://learn.microsoft.com/en-us/azure/azure-monitor/policy-reference) — Policy definitions for diagnostic settings and agents.
-- Logs data export rules — Continuous export from workspace tables to Storage or Event Hub.
+- [Logs data export rules](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/logs-data-export) — Continuous export from workspace tables to Storage or Event Hub.
 - [Analyze workspace usage](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/analyze-usage) — Find top ingestion tables and cost drivers.
