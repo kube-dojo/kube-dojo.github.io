@@ -976,7 +976,7 @@ Continue to [Module 14.4: Talos](../module-14.4-talos/) — an API-driven, immut
 - [kubernetes.io: kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/) — Upstream kubeadm reference installation documentation for baseline comparison.
 - [github.com: k3s-io/k3s](https://github.com/k3s-io/k3s) — k3s source repository for cross-distribution comparison of bundled components and architecture.
 - [github.com: k0sproject/k0s](https://github.com/k0sproject/k0s) — k0s source repository for cross-distribution comparison of zero-dependency packaging.
-- [discourse.ubuntu.com: microk8s](https://discourse.ubuntu.com/c/kubernetes/microk8s) — Ubuntu Discourse forum for MicroK8s announcements, troubleshooting, and community support.
+- discourse.ubuntu.com: microk8s — Ubuntu Discourse forum for MicroK8s announcements, troubleshooting, and community support.
 - [canonical.com: blog](https://canonical.com/blog) — Canonical blog with MicroK8s release announcements, architecture deep-dives, and customer case studies.
 
 ---

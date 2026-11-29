@@ -1370,5 +1370,5 @@ With continuous compliance deeply embedded into your infrastructure lifecycle, i
 - [NIST SP 800-53 Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) — Control-family reference for NIST-derived compliance mappings.
 - [PCI SSC Document Library](https://www.pcisecuritystandards.org/document_library/) — Official source for PCI DSS documentation and framework materials.
 - [HIPAA Security Rule Summary](https://www.hhs.gov/hipaa/for-professionals/security/laws-regulations/index.html) — HHS reference for HIPAA Security Rule safeguards.
-- [FedRAMP Baselines](https://www.fedramp.gov/understanding-baselines-and-impact-levels/) — Official FedRAMP reference for baseline and impact-level framing.
+- FedRAMP Baselines — Official FedRAMP reference for baseline and impact-level framing.
 - [ISO/IEC 27001](https://www.iso.org/standard/27001) — Official ISO overview of the information security management system standard.

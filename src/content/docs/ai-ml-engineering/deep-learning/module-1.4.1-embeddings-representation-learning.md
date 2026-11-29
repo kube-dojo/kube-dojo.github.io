@@ -599,7 +599,7 @@ if __name__ == "__main__":
 - [PyTorch 2.12: `torch.nn.functional.one_hot`](https://docs.pytorch.org/docs/2.12/generated/torch.nn.functional.one_hot.html)
 - [PyTorch 2.12: `torch.nn.functional.cosine_similarity`](https://docs.pytorch.org/docs/2.12/generated/torch.nn.functional.cosine_similarity.html)
 - [PyTorch 2.12: `torch.nn.Linear`](https://docs.pytorch.org/docs/2.12/generated/torch.nn.Linear.html)
-- [d2l.ai — Word Embedding](https://d2l.ai/chapter_natural-language-processing-pretraining/word-embedding.html)
+- [d2l.ai — Word Embedding](https://d2l.ai/chapter_lm-encoders/word-embeddings.html)
 - [CS224n GloVe lecture notes (Stanford)](https://web.stanford.edu/class/cs224n/)
 - [Sennrich et al. 2016: Neural Machine Translation of Rare Words with Subword Units (BPE)](https://arxiv.org/abs/1508.07909)
 - [PyTorch 2.12 release blog](https://pytorch.org/blog/pytorch-2-12-release-blog/)

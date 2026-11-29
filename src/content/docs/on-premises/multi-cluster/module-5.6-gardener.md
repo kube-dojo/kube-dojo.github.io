@@ -1502,5 +1502,5 @@ Next: [Module 5.7: On-Premises Multi-Cluster Kubernetes Synthesis](../module-5.7
 - [OpenShift hosted control planes](https://docs.openshift.com/container-platform/latest/hosted_control_planes/index.html)
 - [Gardener Project documentation](https://gardener.cloud/docs/getting-started/project/)
 - [Gardener observability components](https://gardener.cloud/docs/getting-started/observability/components/)
-- [Gardener monitoring stack](https://gardener.cloud/docs/gardener/monitoring-stack/)
+- [Gardener monitoring stack](https://gardener.cloud/contribute/gardener/monitoring-stack/)
 - [Plutono repository](https://github.com/credativ/plutono)

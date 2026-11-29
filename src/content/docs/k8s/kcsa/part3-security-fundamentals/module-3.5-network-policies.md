@@ -894,7 +894,7 @@ After the lab, read your manifests as if you were responding to an incident. Ask
 - [Kubernetes API Reference: NetworkPolicy v1](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#networkpolicy-v1-networking-k8s-io)
 - [Kubernetes API Reference: NetworkPolicySpec v1](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#networkpolicyspec-v1-networking-k8s-io)
 - [Kubernetes API Reference: NetworkPolicyPeer v1](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.35/#networkpolicypeer-v1-networking-k8s-io)
-- [Calico Documentation: Kubernetes Network Policy](https://docs.tigera.io/calico/latest/network-policy/get-started/kubernetes-policy/kubernetes-policy)
+- [Calico Documentation: Kubernetes Network Policy](https://docs.tigera.io/calico/latest/network-policy/get-started/kubernetes-policy/)
 - [Cilium Documentation: Network Policy](https://docs.cilium.io/en/stable/security/policy/)
 
 ## Next Module

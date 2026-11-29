@@ -941,7 +941,7 @@ print("All capstone exercise checks passed.")
 
 - Karpathy, A. (2019). *A Recipe for Training Neural Networks*. https://karpathy.github.io/2019/04/25/recipe/
 - Krizhevsky, A., Nair, V., & Hinton, G. (2009). *CIFAR-10 Dataset*. https://www.cs.toronto.edu/~kriz/cifar.html
-- Pineau, J. et al. (2019). *NeurIPS Reproducibility Program*. https://neurips.cc/Conferences/2019/CallForReproducibility
+- Pineau, J. et al. (2019). *NeurIPS Reproducibility Program*.
 - Loshchilov, I. & Hutter, F. (2017). *SGDR: Stochastic Gradient Descent with Warm Restarts*. https://arxiv.org/abs/1608.03983
 - Bouthillier, X. et al. (2021). *Accounting for Variance in Machine Learning Benchmarks*. https://arxiv.org/abs/2103.03098
 - Zhang, A., Lipton, Z.C., Li, M., & Smola, A.J. (2023). *Dive into Deep Learning (d2l.ai)* — Chapter 7: Modern Convolutional Neural Networks, Chapter 13: Computer Vision. https://d2l.ai/

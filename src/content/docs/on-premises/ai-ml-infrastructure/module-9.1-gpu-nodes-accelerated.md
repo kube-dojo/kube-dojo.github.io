@@ -1012,7 +1012,7 @@ kubectl logs daemonset/nvidia-device-plugin-daemonset -n gpu-operator
 - https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/26.3/gpu-operator-mig.html
 - https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html
 - https://instinct.docs.amd.com/projects/gpu-operator/en/main/device_plugin/device-plugin.html
-- https://docs.habana.ai/en/latest/Orchestration/Gaudi_Kubernetes/index.html
+- https://web.archive.org/web/20241104022757/https://docs.habana.ai/en/latest/Orchestration/Gaudi_Kubernetes/index.html
 - [kubernetes.io: manage resources containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) — Kubernetes resource-management docs directly state that extended resources cannot be overcommitted and invalid examples include 0.5.
 - [v1-35.docs.kubernetes.io: dynamic resource allocation](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/) — The v1.35 DRA docs explicitly mark the feature stable and enabled by default.
 - [kubernetes.io: device plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/) — The device plugin spec page describes registration, ListAndWatch health reporting, and Allocate behavior.

@@ -634,7 +634,7 @@ Before moving on, confirm that you can explain each bullet below without peeking
 - Martin Kleppmann, [Designing Data-Intensive Applications](https://dataintensive.net/)
 - Martin Kleppmann, [How to do distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)
 - etcd documentation, [etcd.io docs](https://etcd.io/docs/latest/)
-- Apache ZooKeeper, [ZooKeeper Internals (Zab)](https://zookeeper.apache.org/doc/current/zookeeperInternals.html)
+- Apache ZooKeeper, ZooKeeper Internals (Zab)
 - Mike Burrows et al., [The Chubby lock service for loosely-coupled distributed systems](https://static.googleusercontent.com/media/research.google.com/en//archive/chubby-osdi06.pdf)
 - Kyle Kingsbury, [Jepsen: etcd 3.4.3 analysis](https://jepsen.io/analyses/etcd-3.4.3)
 - Kubernetes documentation, [Leases](https://kubernetes.io/docs/concepts/architecture/leases/)

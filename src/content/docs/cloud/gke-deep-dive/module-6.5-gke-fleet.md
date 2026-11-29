@@ -1362,11 +1362,11 @@ You have completed the GKE Deep Dive series. From here, consider exploring:
 - [Configure Multi-Cluster Services on GKE](https://cloud.google.com/kubernetes-engine/docs/how-to/multi-cluster-services) --- Primary reference for ServiceExport, ServiceImport, `.svc.clusterset.local`, and cross-cluster service discovery behavior.
 - [GKE Cost Allocation](https://cloud.google.com/kubernetes-engine/docs/how-to/cost-allocations) --- Primary reference for enabling cost allocation, exported billing labels, and request-based charge attribution.
 - [GKE Observability Overview](https://cloud.google.com/kubernetes-engine/docs/concepts/observability) --- Overview of logging and monitoring integration between GKE and Cloud Operations.
-- [Cloud Logging for GKE](https://cloud.google.com/kubernetes-engine/docs/concepts/about-logging) --- Architecture and configuration of system and workload logging in GKE.
-- [Cloud Monitoring for GKE](https://cloud.google.com/kubernetes-engine/docs/concepts/about-monitoring) --- Architecture and configuration of system and workload monitoring in GKE.
+- [Cloud Logging for GKE](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-logs) --- Architecture and configuration of system and workload logging in GKE.
+- [Cloud Monitoring for GKE](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/observability) --- Architecture and configuration of system and workload monitoring in GKE.
 - [Configuring Log Routing and Exclusions](https://cloud.google.com/logging/docs/routing/overview) --- Log bucket routing, log sinks, and exclusion filter syntax for controlling log ingestion volume.
-- [GMP Rule Evaluation](https://cloud.google.com/stackdriver/docs/managed-prometheus/rule-evaluation) --- Managed recording rules and alerting rules evaluated server-side in Cloud Monitoring.
-- [Fleet management overview](https://cloud.google.com/kubernetes-engine/fleet-management/docs/fleet-management-overview) --- Fleet concepts, fleet host project, membership registration, and fleet feature enablement.
-- [Connect gateway](https://cloud.google.com/kubernetes-engine/fleet-management/docs/connect-gateway) --- Unified kubectl access to fleet members through the Connect gateway.
+- GMP Rule Evaluation --- Managed recording rules and alerting rules evaluated server-side in Cloud Monitoring.
+- Fleet management overview --- Fleet concepts, fleet host project, membership registration, and fleet feature enablement.
+- Connect gateway --- Unified kubectl access to fleet members through the Connect gateway.
 - [Config Sync overview](https://cloud.google.com/kubernetes-engine/enterprise/config-sync/docs/config-sync-overview) --- GitOps-based configuration synchronization across fleet members.
-- [GKE Cost Optimization Guide](https://cloud.google.com/kubernetes-engine/docs/concepts/cost-optimization) --- Best practices for reducing GKE costs across compute, networking, and operations.
+- [GKE Cost Optimization Guide](https://docs.cloud.google.com/kubernetes-engine/docs/best-practices/cost-optimization) --- Best practices for reducing GKE costs across compute, networking, and operations.

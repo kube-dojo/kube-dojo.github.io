@@ -337,7 +337,7 @@ Beyond quick builds, [ACR Tasks](https://learn.microsoft.com/en-us/azure/contain
 
 Task billing is per CPU-second of execution (and dedicated pools bill per allocated CPU-second while scaled up). See [Container Build pricing](https://azure.microsoft.com/en-us/pricing/details/container-registry/) on the ACR pricing page. A nightly rebuild fleet across fifty repositories can dominate your bill if each task rebuilds from scratch without layer cache discipline.
 
-Microsoft also documents [automatic OS and framework patching](https://learn.microsoft.com/en-us/azure/container-registry/automate-os-updates) patterns where base updates flow through tasks. The operational goal is the same as base-image triggers: shrink the window between upstream patch availability and your rebuilt application image landing in production.
+Microsoft also documents automatic OS and framework patching patterns where base updates flow through tasks. The operational goal is the same as base-image triggers: shrink the window between upstream patch availability and your rebuilt application image landing in production.
 
 ```bash
 # Import an image without local Docker (promote from another registry)

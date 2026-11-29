@@ -1239,18 +1239,18 @@ Continue to [Module 3.2: Tekton](../module-3.2-tekton/) where we will explore Ku
 
 - [Dagger Documentation](https://docs.dagger.io/) — The authoritative reference for Dagger Engine, SDKs, CLI, and features. Current as of version 0.21.x.
 - [Getting Started with Dagger](https://docs.dagger.io/getting-started) — Installation, core concepts, and quickstart guides for building CI workflows and AI agents with Dagger.
-- [Dagger API & SDK Reference](https://docs.dagger.io/reference/) — Current API reference for the Go, Python, and TypeScript SDK types, installation, and methods.
+- [Dagger API & SDK Reference](https://web.archive.org/web/20260811213314/https://docs.dagger.io/reference/) — Current API reference for the Go, Python, and TypeScript SDK types, installation, and methods.
 - [Extending Dagger with the SDKs](https://docs.dagger.io/extending/) — How the language SDKs (Go, Python, TypeScript) construct the operation graph; decorators, types, and async patterns.
-- [Dagger Features: Caching](https://docs.dagger.io/features/caching) — Documentation on Dagger's content-addressed caching, CacheVolumes, and Dagger Cloud shared caching.
-- [Dagger Features: Modules](https://docs.dagger.io/features/modules) — Module creation, publishing, installation, and the Daggerverse module ecosystem.
-- [Dagger Core Concepts: Functions](https://docs.dagger.io/core-concepts/functions) — How Dagger Functions work, argument passing, return types, and function composition.
+- [Dagger Features: Caching](https://web.archive.org/web/20260811213315/https://docs.dagger.io/features/caching/) — Documentation on Dagger's content-addressed caching, CacheVolumes, and Dagger Cloud shared caching.
+- [Dagger Features: Modules](https://docs.dagger.io/reference/modules) — Module creation, publishing, installation, and the Daggerverse module ecosystem.
+- [Dagger Core Concepts: Functions](https://docs.dagger.io/using/calling-functions) — How Dagger Functions work, argument passing, return types, and function composition.
 - [dagger/dagger](https://github.com/dagger/dagger) — Upstream Dagger repository including the engine, CLI, SDKs, and documentation source.
 - [dagger/dagger-for-github](https://github.com/dagger/dagger-for-github) — Official GitHub Action for installing Dagger in GitHub Actions workflows.
 - [Dagger SDK Source Tree](https://github.com/dagger/dagger/tree/main/sdk) — Source implementations for the Go, Python, TypeScript, Java, and Elixir SDKs.
-- [Dagger Quickstart: CI](https://docs.dagger.io/getting-started/quickstarts/ci) — Step-by-step guide for building a CI pipeline with Dagger.
-- [Dagger Cookbook](https://docs.dagger.io/cookbook) — Practical recipes for common pipeline patterns, including multi-stage builds and secrets management.
-- [Dagger FAQ](https://docs.dagger.io/faq) — Frequently asked questions about Dagger's architecture, capabilities, and relationship to other tools.
-- [Dagger Use Cases](https://docs.dagger.io/use-cases) — Overview of scenarios where Dagger provides value, including CI/CD, local development, and AI agent workflows.
+- [Dagger Quickstart: CI](https://docs.dagger.io/getting-started/quickstart) — Step-by-step guide for building a CI pipeline with Dagger.
+- [Dagger Cookbook](https://web.archive.org/web/20260811213315/https://docs.dagger.io/cookbook/) — Practical recipes for common pipeline patterns, including multi-stage builds and secrets management.
+- [Dagger FAQ](https://web.archive.org/web/20260811213315/https://docs.dagger.io/faq/) — Frequently asked questions about Dagger's architecture, capabilities, and relationship to other tools.
+- [Dagger Use Cases](https://web.archive.org/web/20260811213315/https://docs.dagger.io/use-cases/) — Overview of scenarios where Dagger provides value, including CI/CD, local development, and AI agent workflows.
 - [Dagger Installation Guide](https://docs.dagger.io/getting-started/installation) — Platform-specific installation instructions for macOS, Linux, and Windows.
 - [BuildKit Documentation](https://docs.docker.com/build/buildkit/) — Docker BuildKit, the content-addressable build system whose caching model Dagger extends to arbitrary pipeline operations.
 - [OCI Image Specification](https://github.com/opencontainers/image-spec) — The Open Container Initiative image format specification, which underpins the container images Dagger builds and publishes.

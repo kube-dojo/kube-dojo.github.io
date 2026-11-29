@@ -493,7 +493,7 @@ RAM — це менше число, що позначає тимчасовий �
 - [MDN Web Docs: tabs.discard()](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/tabs/discard)
 - [AWS Well-Architected Framework: Вибір правильного типу, розміру та кількості ресурсів](https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/select-the-correct-resource-type-size-and-number.html)
 - [Підтримка Apple: Дізнайтеся, скільки місця на накопичувачі доступно на вашому Mac](https://support.apple.com/en-us/102212)
-- [Підтримка Microsoft: Як перевірити повні характеристики вашого ПК у Windows](https://support.microsoft.com/windows/how-to-check-your-pc-s-full-specifications-on-windows-7a62a74a-0ad6-3ffc-6853-c124b5a5f73f)
+- Підтримка Microsoft: Як перевірити повні характеристики вашого ПК у Windows
 - [Man-сторінка Ubuntu: lscpu](https://manpages.ubuntu.com/manpages/noble/en/man1/lscpu.1.html)
 - [Man-сторінка Ubuntu: free](https://manpages.ubuntu.com/manpages/noble/en/man1/free.1.html)
 - [Man-сторінка Ubuntu: df](https://manpages.ubuntu.com/manpages/noble/en/man1/df.1.html)

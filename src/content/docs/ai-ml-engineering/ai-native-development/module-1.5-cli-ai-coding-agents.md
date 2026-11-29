@@ -575,7 +575,7 @@ The architectural insight that ties safety back to the cost discussion is this: 
 
 - **Model Context Protocol (MCP)**: Anthropic introduced MCP in November 2024 as an open standard for connecting AI models to external data sources. Within three months of its release, over 200 community-built servers had been published, covering integrations from standard Postgres databases to advanced Kubernetes clusters.
 - **Bash/Shell in the Stack Overflow survey**: The [2024 Stack Overflow Developer Survey](https://survey.stackoverflow.co/2024/technology) reports Bash/Shell among the technologies professional developers use — approximately 34% of respondents in the 2024 edition — reflecting sustained terminal use alongside GUI-centric workflows.
-- **Aider on SWE-bench**: Aider, created in early 2023, consistently ranks in the top tier on the [SWE-bench coding benchmark](https://aider.chat/benchmarks) by late 2024, demonstrating the power of tight version control integration over standalone chat interfaces.
+- **Aider on SWE-bench**: Aider, created in early 2023, consistently ranks in the top tier on the SWE-bench coding benchmark by late 2024, demonstrating the power of tight version control integration over standalone chat interfaces.
 - **Gemini CLI licensing**: The Gemini CLI was built from the ground up as an open-source terminal AI agent under the Apache-2.0 license; its official documentation as of April 2026 recommends macOS 15+, Windows 11 24H2+, and Ubuntu 20.04+ alongside Node.js 20.0.0+ for optimal performance.
 
 ---
@@ -870,9 +870,9 @@ If you can explain why this distinction matters and how the BYO-model architectu
 - [Goose GitHub Repository](https://github.com/block/goose)
 - [Codex CLI GitHub Repository](https://github.com/openai/codex)
 - [Gemini CLI GitHub Repository](https://github.com/google-gemini/gemini-cli)
-- [Copilot CLI Documentation](https://docs.github.com/en/copilot/using-github-copilot/using-copilot-in-the-command-line)
+- Copilot CLI Documentation
 - [SWE-bench Leaderboard](https://swebench.com)
-- [Aider Benchmarks](https://aider.chat/benchmarks)
+- Aider Benchmarks
 - [Hermes Agent Documentation](https://hermes-agent.nousresearch.com/docs)
 - [OpenClaw Wikipedia](https://en.wikipedia.org/wiki/OpenClaw)
 - [Model Context Protocol Specification](https://modelcontextprotocol.io)

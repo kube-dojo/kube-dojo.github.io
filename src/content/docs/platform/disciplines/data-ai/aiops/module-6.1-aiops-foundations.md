@@ -602,7 +602,7 @@ You've completed this exercise when you can:
 - [Dynatrace AIOps Platform](https://www.dynatrace.com/platform/aiops/) — Example commercial platform capability documentation
 - [Datadog Watchdog](https://docs.datadoghq.com/watchdog/) — Example automated anomaly and storyline documentation
 - [Splunk IT Service Intelligence](https://www.splunk.com/en_us/products/it-service-intelligence.html) — Example ITSI correlation and service analytics documentation
-- [BigPanda Product Overview](https://www.bigpanda.io/product/) — Example alert correlation and automation hub documentation
+- [BigPanda Product Overview](https://web.archive.org/web/20161107223310/https://bigpanda.io/product/) — Example alert correlation and automation hub documentation
 - [PagerDuty AIOps](https://www.pagerduty.com/platform/aiops/) — Example event intelligence and automation documentation
 - [Grafana Machine Learning](https://grafana.com/docs/grafana-cloud/machine-learning/) — Example forecasting and outlier detection in Grafana Cloud
 

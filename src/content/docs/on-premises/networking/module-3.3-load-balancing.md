@@ -1008,7 +1008,6 @@ If ingress commands cannot reach the service, re-check the ingress IP discovery 
 - <https://kube-vip.io/docs/installation/static/>
 - <https://kube-vip.io/docs/installation/daemonset/>
 - <https://docs.haproxy.org/2.8/configuration.html>
-- <https://www.keepalived.org/manpage.html>
 - <https://datatracker.ietf.org/doc/html/rfc5798>
 - <http://www.linuxvirtualserver.org/>
 - <https://nginx.org/en/docs/http/load_balancing.html>

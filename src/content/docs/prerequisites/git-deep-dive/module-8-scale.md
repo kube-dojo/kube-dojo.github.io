@@ -644,7 +644,7 @@ Failure layer: failure mode, not novelty. Next action: consider a subtree for th
 - [Git LFS documentation](https://git-lfs.com/)
 - [Git LFS specification](https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md)
 - [Git submodule documentation](https://git-scm.com/docs/git-submodule)
-- [Git subtree contrib documentation](https://github.com/git/git/blob/master/contrib/subtree/git-subtree.txt)
+- [Git subtree contrib documentation](https://github.com/git/git/blob/master/contrib/subtree/git-subtree.adoc)
 - [Git garbage collection documentation](https://git-scm.com/docs/git-gc)
 - [Git commit-graph documentation](https://git-scm.com/docs/git-commit-graph)
 - [Git maintenance documentation](https://git-scm.com/docs/git-maintenance)

@@ -785,7 +785,7 @@ print("Diagnostic exercise checks passed.")
 - Stanford CS231n. *Neural Networks Part 2: Setting up the data and the model*. https://cs231n.github.io/neural-networks-2/
 - PyTorch 2.12 documentation: `torch.nn.utils.clip_grad_norm_`. https://pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_norm_.html
 - PyTorch 2.12 documentation: `torch.nn.utils.clip_grad_value_`. https://pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_value_.html
-- PyTorch 2.12 documentation: `torch.autograd.set_detect_anomaly`. https://pytorch.org/docs/stable/generated/torch.autograd.set_detect_anomaly.html
+- PyTorch 2.12 documentation: `torch.autograd.set_detect_anomaly`.
 - PyTorch 2.12 documentation: TensorBoard `SummaryWriter`. https://pytorch.org/docs/stable/tensorboard.html
 - PyTorch 2.12 documentation: Forward and backward hooks. https://pytorch.org/docs/stable/notes/autograd.html#backward-hooks
 - `torchinfo` documentation. https://github.com/TylerYep/torchinfo

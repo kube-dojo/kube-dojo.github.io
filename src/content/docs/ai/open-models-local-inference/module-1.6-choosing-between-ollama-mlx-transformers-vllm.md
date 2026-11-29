@@ -435,7 +435,7 @@ The Windows engineers should use Ollama for local development because it gives t
 - [MLX LM README](https://github.com/ml-explore/mlx-lm)
 - [Transformers Quickstart](https://huggingface.co/docs/transformers/en/quicktour)
 - [Ollama REST API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md)
-- [Ollama model library documentation](https://github.com/ollama/ollama/blob/main/docs/modelfile.md)
+- [Ollama model library documentation](https://github.com/ollama/ollama/blob/main/docs/modelfile.mdx)
 - [llama.cpp repository](https://github.com/ggerganov/llama.cpp)
 - [Apple MLX repository](https://github.com/ml-explore/mlx)
 - [Hugging Face Transformers generation strategies](https://huggingface.co/docs/transformers/en/generation_strategies)

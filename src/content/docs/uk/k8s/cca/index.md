@@ -93,7 +93,7 @@ CCA (Cilium Certified Associate) підтверджує фундаменталь
 | [Cilium Toolkit](../../platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/#part-8-transparent-encryption-with-wireguard) | Шифрування WireGuard, заміна kube-proxy | Часткова |
 | [SPIFFE/SPIRE](../../platform/toolkits/security-quality/security-tools/module-4.8-spiffe-spire/) | Ідентифікація робочих навантажень, концепції mTLS | Допоміжна |
 
-> Конфігурація Gateway API для Cilium (HTTPRoute, GRPCRoute з Cilium як контролером Gateway) тепер розглядається у [Модулі 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/). Для глибшого вивчення дивіться [документацію Cilium Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/).
+> Конфігурація Gateway API для Cilium (HTTPRoute, GRPCRoute з Cilium як контролером Gateway) тепер розглядається у [Модулі 1.1: Advanced Cilium for CCA](module-1.1-advanced-cilium/). Для глибшого вивчення дивіться [документацію Cilium Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/).
 
 ---
 

@@ -959,7 +959,7 @@ Failure layer: the container user, not only the application bug. Next action: re
 - [Docker contexts](https://docs.docker.com/engine/manage-resources/contexts/)
 - [Python slim tag](https://hub.docker.com/v2/repositories/library/python/tags/3.12-slim) and [Ubuntu tag](https://hub.docker.com/v2/repositories/library/ubuntu/tags/24.04)
 
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [Docker overview](https://web.archive.org/web/20261116001432/https://docs.docker.com/get-started/docker-overview/)
 - [Docker Desktop product page](https://docker.com/products/docker-desktop)
 - [Docker run CLI reference](https://docs.docker.com/reference/cli/docker/container/run/)
 - [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)

@@ -1213,12 +1213,12 @@ The patterns in this module are starting points, not copy-paste templates: every
 - [terraform-example-foundation](https://github.com/terraform-google-modules/terraform-example-foundation) — Reference example for composing Cloud Foundation Toolkit modules into a governed foundation.
 - [Shared VPC Overview](https://cloud.google.com/vpc/docs/shared-vpc) — Host-project and service-project model for centralized network administration.
 - [VPC Network Peering](https://cloud.google.com/vpc/docs/vpc-peering) — Non-transitive peering behavior that motivates hub-spoke designs.
-- [Network Connectivity Center hub-and-spoke](https://cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/hub-and-spoke) — Central orchestration of connectivity among VPC and hybrid spokes.
+- Network Connectivity Center hub-and-spoke — Central orchestration of connectivity among VPC and hybrid spokes.
 - [Private Service Connect](https://cloud.google.com/private-service-connect) — Private endpoints for consuming Google, partner, and producer services.
 - [External Application Load Balancer use cases](https://cloud.google.com/load-balancing/docs/https/use-cases) — Three-tier web service pattern with external and internal load balancers.
 - [Multi-regional deployment on Compute Engine](https://cloud.google.com/architecture/multiregional-vms) — Active-active multi-region architecture with global load balancing.
 - [Design reliable infrastructure](https://cloud.google.com/architecture/infra-reliability-guide/design) — Eliminating single points of failure across tiers.
-- [Cloud Run documentation](https://cloud.google.com/run/docs/overview) — Serverless container platform overview and scaling model.
+- [Cloud Run documentation](https://docs.cloud.google.com/run/docs) — Serverless container platform overview and scaling model.
 - [GKE Workload Identity](https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity) — Mapping Kubernetes service accounts to GCP identities without key files.
 - [Organization Policy overview](https://cloud.google.com/resource-manager/docs/organization-policy/overview) — Centralized constraints inherited through the resource hierarchy.
 - [Identity-Aware Proxy](https://cloud.google.com/iap/docs) — Zero-trust access to applications and VMs without VPN client software.

@@ -867,5 +867,5 @@ Continue to [Module 6.2: Hardware Security (HSM/TPM)](../module-6.2-hardware-sec
 - [Notary Project documentation](https://notaryproject.dev/docs/) — CNCF Notary v2 (Notation) reference for OCI artifact signing alternative to cosign.
 - [Zarf documentation](https://docs.zarf.dev/) — Official guide to packaging Kubernetes workloads for air-gapped deployment.
 - [Flux bootstrap installation](https://fluxcd.io/flux/installation/bootstrap/) — Upstream Flux docs for GitOps bootstrap parameters adapted to internal Git/registries.
-- [Aquasecurity Trivy documentation](https://aquasecurity.github.io/trivy/latest/) — Scanner behavior, offline DB usage, and air-gapped scanning considerations.
+- [Aquasecurity Trivy documentation](https://trivy.dev/docs/latest/guide/) — Scanner behavior, offline DB usage, and air-gapped scanning considerations.
 - [NIST SP 800-207 Zero Trust](https://csrc.nist.gov/publications/detail/sp/800-207/final) — Zero Trust architecture principles applicable to high-side/low-side segmentation design.

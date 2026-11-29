@@ -69,7 +69,7 @@ Consumer Group B:  independent offsets on the same log
 | Kafka-compatible endpoint | MSK, self-managed on EC2 | Pub/Sub + Kafka clients via REST/gRPC; BigQuery export | [Event Hubs Kafka protocol](https://learn.microsoft.com/en-us/azure/event-hubs/azure-event-hubs-apache-kafka-overview) |
 | Load to warehouse / lake | [Firehose](https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html) | [Dataflow](https://cloud.google.com/dataflow/docs/overview) → BigQuery, GCS | [Stream Analytics](https://learn.microsoft.com/en-us/azure/stream-analytics/stream-analytics-introduction), Event Hubs capture |
 | Managed stream processing | [Managed Service for Apache Flink](https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html) | Dataflow (Beam) | Stream Analytics SQL |
-| Autoscale signal for K8s | Kinesis → [aws-kinesis-streams scaler](https://keda.sh/docs/latest/scalers/aws-kinesis-streams/); MSK → [kafka scaler](https://keda.sh/docs/latest/scalers/apache-kafka/) | [gcp-pubsub scaler](https://keda.sh/docs/latest/scalers/gcp-pubsub/) | [azure-eventhub scaler](https://keda.sh/docs/latest/scalers/azure-event-hub/) |
+| Autoscale signal for K8s | Kinesis → [aws-kinesis-streams scaler](https://keda.sh/docs/latest/scalers/aws-kinesis/); MSK → [kafka scaler](https://keda.sh/docs/latest/scalers/apache-kafka/) | [gcp-pubsub scaler](https://keda.sh/docs/latest/scalers/gcp-pub-sub/) | [azure-eventhub scaler](https://keda.sh/docs/latest/scalers/azure-event-hub/) |
 
 **MSK / Confluent / Event Hubs (Kafka protocol)** expose topics, partitions, consumer groups, and transactions (where supported). **Kinesis** exposes streams and shards with a different client API but similar ordering rules per partition key. **Pub/Sub** is subscription-centric: throughput scales with topics and subscriptions; [ordering keys](https://cloud.google.com/pubsub/docs/ordering) give per-key sequence when you need it.
 
@@ -1496,4 +1496,4 @@ After cleanup, reflect on what would change if `lab-cluster` were MSK Serverless
 - [learn.microsoft.com: event hubs about](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about) — Event Hubs partitions and throughput units.
 - [learn.microsoft.com: stream analytics introduction](https://learn.microsoft.com/en-us/azure/stream-analytics/stream-analytics-introduction) — Stream Analytics job model.
 - [keda.sh: apache kafka scaler](https://keda.sh/docs/latest/scalers/apache-kafka/) — KEDA Kafka lag-based scaling.
-- [keda.sh: aws kinesis streams scaler](https://keda.sh/docs/latest/scalers/aws-kinesis-streams/) — KEDA Kinesis iterator age scaling.
+- [keda.sh: aws kinesis streams scaler](https://keda.sh/docs/latest/scalers/aws-kinesis/) — KEDA Kinesis iterator age scaling.

@@ -891,7 +891,6 @@ The drain time should be measurably shorter with 10 concurrent workers compared 
 - https://sdk.operatorframework.io/docs/building-operators/ansible/
 - https://sdk.operatorframework.io/docs/building-operators/ansible/reference/watches/
 - https://sdk.operatorframework.io/docs/building-operators/ansible/reference/finalizers/
-- https://sdk.operatorframework.io/docs/building-operators/ansible/reference/status/
 - https://sdk.operatorframework.io/docs/overview/operator-capabilities/
 - https://olm.operatorframework.io/docs/getting-started/
 - https://olm.operatorframework.io/docs/concepts/crds/clusterserviceversion/

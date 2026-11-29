@@ -102,7 +102,7 @@ Cloud native може зробити це краще. Добре керован�
 
 ## Контекст сталості CNCF
 
-Спільнота CNCF розглядає екологічну сталість як cloud native проблему, бо cloud native інструменти вирішують, де працюють навантаження, скільки існує реплік, скільки інфраструктури зарезервовано і яку телеметрію бачать оператори. [CNCF TAG Environmental Sustainability підтримує ініціативи, пов'язані з побудовою, розгортанням, керуванням та експлуатацією cloud native застосунків із меншим екологічним впливом.](https://tag-env-sustainability.cncf.io/about/) Це спільнотна група, а не чарівний продукт, і її цінність походить зі спільних рекомендацій, робочих груп, ландшафтів та співпраці між проєктами.
+Спільнота CNCF розглядає екологічну сталість як cloud native проблему, бо cloud native інструменти вирішують, де працюють навантаження, скільки існує реплік, скільки інфраструктури зарезервовано і яку телеметрію бачать оператори. [CNCF TAG Environmental Sustainability підтримує ініціативи, пов'язані з побудовою, розгортанням, керуванням та експлуатацією cloud native застосунків із меншим екологічним впливом.](https://web.archive.org/web/20260107032201/https://tag-env-sustainability.cncf.io/about/) Це спільнотна група, а не чарівний продукт, і її цінність походить зі спільних рекомендацій, робочих груп, ландшафтів та співпраці між проєктами.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
@@ -844,7 +844,7 @@ k get deployment document-converter-staging
 - [Green Software Foundation: специфікація Software Carbon Intensity](https://sci.greensoftware.foundation/)
 - [kubernetes.io: pods](https://kubernetes.io/docs/concepts/workloads/pods/) — Документація Подів прямо каже, що kube-scheduler використовує запити ресурсів для вибору розміщення на вузлі.
 - [kubernetes.io: node autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/) — Документація автомасштабування вузлів охоплює виділення для непланованих Подів, консолідацію й той факт, що рішення про консолідацію використовують запити, а не реальне використання.
-- [tag-env-sustainability.cncf.io: about](https://tag-env-sustainability.cncf.io/about/) — Офіційна сторінка «About» TAG прямо описує його призначення й обсяг.
+- [tag-env-sustainability.cncf.io: about](https://web.archive.org/web/20260107032201/https://tag-env-sustainability.cncf.io/about/) — Офіційна сторінка «About» TAG прямо описує його призначення й обсяг.
 - [github.com: kepler](https://github.com/sustainable-computing-io/kepler) — README репозиторію Kepler описує його як експортер Prometheus, що вимірює метрики енергоспоживання для навантажень Kubernetes.
 - [github.com: quickstart.md](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/quickstart.md) — Швидкий старт VPA каже, що VPA готовий рекомендувати й встановлювати запити ресурсів для Подів.
 - [github.com: keda](https://github.com/kedacore/keda) — README KEDA описує KEDA як кероване подіями автомасштабування для Kubernetes і прямо згадує масштабування, зокрема до нуля й від нуля.

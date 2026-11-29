@@ -793,7 +793,7 @@ Success criteria:
 
 - [Kubernetes Documentation: Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
 - [Kubernetes Documentation: Restrict a Container's Syscalls with seccomp](https://kubernetes.io/docs/tutorials/security/seccomp/)
-- [Kubernetes Documentation: Seccomp default tutorial](https://kubernetes.io/docs/tutorials/security/seccomp-default/)
+- [Kubernetes Documentation: Seccomp default tutorial](https://kubernetes.io/docs/tutorials/security/seccomp/)
 - [Kubernetes Documentation: Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
 - [Kubernetes Documentation: RuntimeClass](https://kubernetes.io/docs/concepts/containers/runtime-class/)
 - [Kubernetes Documentation: AppArmor](https://kubernetes.io/docs/tutorials/security/apparmor/)
@@ -801,6 +801,6 @@ Success criteria:
 - [Linux kernel documentation: Seccomp BPF](https://docs.kernel.org/userspace-api/seccomp_filter.html)
 - [Red Hat Documentation: Using SELinux](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/index)
 - [gVisor Documentation: Architecture Guide](https://gvisor.dev/docs/architecture_guide/)
-- [Kata Containers Documentation: What is Kata Containers?](https://katacontainers.io/docs/)
+- [Kata Containers Documentation: What is Kata Containers?](https://web.archive.org/web/20260616074739/https://katacontainers.io/docs/)
 - [Kyverno Documentation: Validate Rules](https://kyverno.io/docs/policy-types/cluster-policy/validate/)
 - [Open Policy Agent Gatekeeper Documentation](https://open-policy-agent.github.io/gatekeeper/website/docs/)

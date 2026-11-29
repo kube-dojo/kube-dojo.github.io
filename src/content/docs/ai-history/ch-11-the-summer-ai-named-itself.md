@@ -203,7 +203,7 @@ Every research lab named "AI" — every paper title that calls a programme "arti
 - **Allen Newell and Herbert Simon, "The Logic Theory Machine — A Complex Information Processing System," IRE Transactions on Information Theory, vol. IT-2, no. 3 (September 1956), pp. 61-79.**
 
 ### Secondary
-- **Grace Solomonoff, *Ray Solomonoff and the Dartmouth Summer Research Project in Artificial Intelligence, 1956* (`dartray.pdf`, Solomonoff Archive). URL: https://raysolomonoff.com/dartmouth/dartray.pdf (verified 2026-04-27) — also at http://world.std.com/~rjs/dartray.pdf**
+- **Grace Solomonoff, *Ray Solomonoff and the Dartmouth Summer Research Project in Artificial Intelligence, 1956* (`dartray.pdf`, Solomonoff Archive). URL: https://raysolomonoff.com/dartmouth/dartray.pdf (verified 2026-04-27)**
 - **Pamela McCorduck, *Machines Who Think* (W. H. Freeman, 1979; 2nd ed. A K Peters, 2004).**
 - **Daniel Crevier, *AI: The Tumultuous History of the Search for Artificial Intelligence* (Basic Books, 1993).**
 - **Nils J. Nilsson, *The Quest for Artificial Intelligence* (Cambridge University Press, 2010).**

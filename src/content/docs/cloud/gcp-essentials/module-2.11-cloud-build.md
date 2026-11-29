@@ -1394,6 +1394,6 @@ Now that you have established a reliable and immutable pathway for releasing cod
 - [Private Worker Pool Overview](https://cloud.google.com/build/docs/private-pools/private-pools-overview) — VPC-native build execution, worker pool lifecycle, and private pool configuration.
 - [View Build Provenance](https://cloud.google.com/build/docs/securing-builds/view-build-provenance) — SLSA Level 3 build provenance generation, attestation verification, and supply chain integrity.
 - [Binary Authorization Overview](https://cloud.google.com/binary-authorization/docs/overview) — Deploy-time security enforcement, attestor configuration, and policy setup for GKE and Cloud Run.
-- [Cloud Build Service Account](https://cloud.google.com/build/docs/securing-builds/configure-build-sa) — Default and custom service account configuration, least-privilege patterns, and permission scoping.
+- [Cloud Build Service Account](https://docs.cloud.google.com/build/docs/securing-builds/configure-user-specified-service-accounts) — Default and custom service account configuration, least-privilege patterns, and permission scoping.
 - [Connecting a Host via Developer Connect](https://cloud.google.com/build/docs/automating-builds/github/connect-repo-github) — Second-generation repository connections for GitHub, GitLab, and Bitbucket.
 - [Kaniko Cache in Cloud Build](https://cloud.google.com/build/docs/kaniko-cache) — Layer caching for Docker builds using Kaniko with Artifact Registry, reducing build times.

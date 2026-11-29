@@ -825,7 +825,7 @@ Your commit hashes will differ, but the branch relationships and commit purposes
 - [GitHub Docs: Collaborating with pull requests](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests)
 - [GitHub Docs: Telling Git about your signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key)
 - [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/)
-- [GitHub Docs: About pull requests](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/about-pull-requests)
+- GitHub Docs: About pull requests
 - [GitHub Docs: Managing branches in your repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository)
 
 ## Next Module

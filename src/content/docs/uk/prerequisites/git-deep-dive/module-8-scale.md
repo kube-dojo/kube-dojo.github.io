@@ -516,7 +516,7 @@ git commit -m "build: configure LFS tracking for helm chart tarballs"
 - [Документація Git LFS](https://git-lfs.com/)
 - [Специфікація Git LFS](https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md)
 - [Документація Git submodule](https://git-scm.com/docs/git-submodule)
-- [Документація розширення Git subtree](https://github.com/git/git/blob/master/contrib/subtree/git-subtree.txt)
+- [Документація розширення Git subtree](https://github.com/git/git/blob/master/contrib/subtree/git-subtree.adoc)
 - [Документація збирання сміття Git](https://git-scm.com/docs/git-gc)
 - [Документація Git commit-graph](https://git-scm.com/docs/git-commit-graph)
 - [Документація Git maintenance](https://git-scm.com/docs/git-maintenance)

@@ -762,7 +762,7 @@ EOF
 
 ## Джерела
 
-- [Trivy documentation](https://trivy.dev/latest/)
+- [Trivy documentation](https://trivy.dev/docs/latest/guide/)
 - [Trivy container image scanning](https://trivy.dev/latest/docs/target/container_image/)
 - [Trivy Kubernetes scanning](https://trivy.dev/latest/docs/target/kubernetes/)
 - [Falco rules concepts](https://falco.org/docs/concepts/rules/)

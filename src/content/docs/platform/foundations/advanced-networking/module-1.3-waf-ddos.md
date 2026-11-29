@@ -651,7 +651,7 @@ Why do these two rejection codes differ? The `503` from rate limiting signals a 
 5. [Cloudflare Learning Center — What is a DDoS Attack?](https://www.cloudflare.com/learning/ddos/what-is-a-ddos-attack/)
 6. [Coraza Web Application Firewall](https://coraza.io/)
 7. [ingress-nginx — Annotations (rate limiting)](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#rate-limiting)
-8. [ingress-nginx — ModSecurity and OWASP CRS](https://kubernetes.github.io/ingress-nginx/user-guide/third-party-links/modsecurity/)
+8. [ingress-nginx — ModSecurity and OWASP CRS](https://kubernetes.github.io/ingress-nginx/user-guide/third-party-addons/modsecurity/)
 9. [CWE-89 — SQL Injection](https://cwe.mitre.org/data/definitions/89.html)
 10. [CAPEC-469 — HTTP DoS](https://capec.mitre.org/data/definitions/469.html)
 11. [NIST SP 800-189 — Resiliency of Platform Services (DDoS guidance)](https://csrc.nist.gov/publications/detail/sp/800-189/final)

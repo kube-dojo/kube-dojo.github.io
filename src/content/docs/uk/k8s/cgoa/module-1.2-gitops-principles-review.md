@@ -548,7 +548,7 @@ grep -n "GitOps agent" analysis.md
 - https://fluxcd.io/flux/concepts/
 - https://fluxcd.io/flux/components/source/gitrepositories/
 - https://fluxcd.io/flux/components/kustomize/kustomizations/
-- https://kubernetes.io/docs/concepts/overview/working-with-objects/declarative-config/
+- https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/
 - https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/
 - https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
 - https://kubernetes.io/docs/reference/kubectl/

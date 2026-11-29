@@ -429,7 +429,7 @@ kubectl delete namespace dns-lab
 - [Kubernetes v1.35: NodeLocal DNSCache](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)
 - [NodeLocal DNSCache KEP](https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/1024-nodelocal-cache-dns/README.md)
 - [Kubernetes DNS specification](https://github.com/kubernetes/dns/blob/master/docs/specification.md)
-- [NodeLocal DNSCache source: iptables NOTRACK rules](https://github.com/kubernetes/dns/blob/master/cmd/node-cache/app/cache_app.go)
+- NodeLocal DNSCache source: iptables NOTRACK rules
 - [ExternalDNS documentation](https://kubernetes-sigs.github.io/external-dns/latest/)
 - [ExternalDNS annotations](https://kubernetes-sigs.github.io/external-dns/latest/docs/annotations/annotations/)
 - [ExternalDNS AWS tutorial](https://kubernetes-sigs.github.io/external-dns/latest/docs/tutorials/aws/)

@@ -320,7 +320,7 @@ Managed cloud clusters already integrate with corporate IdPs, but the mechanism 
 | :--- | :--- | :--- |
 | **AWS EKS** | [IAM access entries](https://docs.aws.amazon.com/eks/latest/userguide/access-entries.html) + OIDC for human SSO | [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) or IRSA (OIDC trust to IAM roles) |
 | **GKE** | Google Groups + IAM; workforce identity for humans | [Workload Identity Federation](https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity) (Kubernetes SA → Google SA) |
-| **AKS** | [Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/aks/manage-azure-ad) integration | [Workload identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) (federated credentials to Entra apps) |
+| **AKS** | [Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/aks/entra-id-control-plane-authentication) integration | [Workload identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview) (federated credentials to Entra apps) |
 
 On-premises clusters rarely expose the cloud control plane's native hooks. **Pinniped** (VMware Tanzu, [project docs](https://pinniped.dev/docs/)) standardizes human login via OIDC. For **machine** identity across hybrid, pair Kubernetes service accounts with cloud federation where possible, or adopt **SPIFFE/SPIRE** when workloads must authenticate across clusters without sharing long-lived cloud keys—see [Module 10.9: Zero Trust](../module-10.9-zero-trust/) for the full trust-domain model.
 
@@ -622,7 +622,7 @@ To prevent operational silos, platform teams want on-premises Kubernetes to foll
 
 ### Google GKE Enterprise (Anthos) and Connect
 
-**[GKE Enterprise](https://cloud.google.com/kubernetes-engine/enterprise/docs/concepts/gke-enterprise)** (formerly marketed as Anthos) unifies fleet policy, config delivery, and multi-cluster operations. **[Connect gateway](https://cloud.google.com/kubernetes-engine/enterprise/docs/concepts/connect-gateway)** lets operators reach on-premises or other-cloud clusters through Google Cloud identity without opening the Kubernetes API server directly to the internet—a common hybrid security requirement. **[GKE on-prem](https://cloud.google.com/kubernetes-engine/distributed-cloud/bare-metal/docs/concepts/gke-on-prem)** (Distributed Cloud) runs the GKE control plane in your facility when cloud-adjacent clusters are insufficient.
+**GKE Enterprise** (formerly marketed as Anthos) unifies fleet policy, config delivery, and multi-cluster operations. **Connect gateway** lets operators reach on-premises or other-cloud clusters through Google Cloud identity without opening the Kubernetes API server directly to the internet—a common hybrid security requirement. **[GKE on-prem](https://docs.cloud.google.com/kubernetes-engine/distributed-cloud/bare-metal/docs/concepts/about-bare-metal)** (Distributed Cloud) runs the GKE control plane in your facility when cloud-adjacent clusters are insufficient.
 
 Config Sync (policy and config from Git) and fleet-scoped features assume you have designed **hierarchy labels** on projects and clusters so policy can target `environment=prod` and `location=onprem-frankfurt` consistently. Google’s per-vCPU enterprise pricing means large on-prem node counts deserve a **TCO worksheet** next to self-managed CAPI—especially when workloads are bursty and nodes scale horizontally on weekends.
 
@@ -630,7 +630,7 @@ Config Sync (policy and config from Git) and fleet-scoped features assume you ha
 
 **[Azure Arc-enabled Kubernetes](https://learn.microsoft.com/en-us/azure/azure-arc/kubernetes/overview)** attaches any CNCF-conformant cluster to Azure Resource Manager for inventory, Azure Policy for Kubernetes, Defender integration, and GitOps (Flux) extensions—without replacing your existing distribution. Arc is attractive when you inherited RKE, OpenShift, or bare `kubeadm` clusters and need **central policy** faster than rebuilding on AKS. Extensions (monitoring, GitOps, custom features) may carry separate charges—verify current Azure pricing pages before promising unlimited fleet enroll.
 
-**[AKS on Azure Local](https://learn.microsoft.com/en-us/azure/aks/aks-on-azure-local/overview)** (formerly Azure Stack HCI) delivers an Azure-managed Kubernetes experience on hyperconverged Windows Server infrastructure when you want AKS semantics on-prem rather than only attaching what you already built. Budget includes HCI licensing, hardware lifecycle, and Windows patch cadence—not only Kubernetes day-2. Connected operation expects periodic Azure connectivity for control-plane coordination; document offline behavior for your compliance tier.
+**AKS on Azure Local** (formerly Azure Stack HCI) delivers an Azure-managed Kubernetes experience on hyperconverged Windows Server infrastructure when you want AKS semantics on-prem rather than only attaching what you already built. Budget includes HCI licensing, hardware lifecycle, and Windows patch cadence—not only Kubernetes day-2. Connected operation expects periodic Azure connectivity for control-plane coordination; document offline behavior for your compliance tier.
 
 Arc **does not** replace IPAM or hybrid circuits: it extends governance to clusters already reachable over your network design. Pair Arc policy with hub routing so attached clusters in the data center and in Azure regions share consistent `Namespace` labels and deny rules.
 
@@ -1458,10 +1458,10 @@ With hybrid connectivity firmly established, it is time to manage multiple clust
 - [About Azure Virtual WAN](https://learn.microsoft.com/en-us/azure/virtual-wan/virtual-wan-about) — Central hub for hybrid and multi-spoke Azure networking.
 - [Cloud Interconnect Overview](https://cloud.google.com/network-connectivity/docs/interconnect/concepts/overview) — Dedicated and partner interconnect attachment to Google Cloud VPCs.
 - [Network Connectivity Center Overview](https://cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview) — Google Cloud hub for spokes, VPN, and interconnect.
-- [GKE Enterprise Documentation](https://cloud.google.com/kubernetes-engine/enterprise/docs/concepts/gke-enterprise) — Fleet, policy, and multi-environment Kubernetes operations.
-- [Connect Gateway](https://cloud.google.com/kubernetes-engine/enterprise/docs/concepts/connect-gateway) — Secure cluster API access without exposing on-prem endpoints to the public internet.
+- GKE Enterprise Documentation — Fleet, policy, and multi-environment Kubernetes operations.
+- Connect Gateway — Secure cluster API access without exposing on-prem endpoints to the public internet.
 - [What Is Azure Arc-enabled Kubernetes?](https://learn.microsoft.com/en-us/azure/azure-arc/kubernetes/overview) — Attach clusters for policy, monitoring, and GitOps extensions.
-- [AKS on Azure Local Overview](https://learn.microsoft.com/en-us/azure/aks/aks-on-azure-local/overview) — Azure-managed Kubernetes on hyperconverged infrastructure.
+- AKS on Azure Local Overview — Azure-managed Kubernetes on hyperconverged infrastructure.
 - [What Is AWS Outposts?](https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html) — AWS-managed infrastructure in customer data centers.
 - [Amazon EKS Anywhere Documentation](https://anywhere.eks.amazonaws.com/docs/) — On-premises EKS-compatible clusters with Cluster API and curated packages.
 - [Amazon EKS Connector](https://docs.aws.amazon.com/eks/latest/userguide/eks-connector.html) — Console visibility for external Kubernetes clusters without making AWS the control plane.

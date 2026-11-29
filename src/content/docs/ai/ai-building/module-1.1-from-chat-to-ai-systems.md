@@ -404,7 +404,7 @@ Use evidence from your own design rather than optimism. If the model only drafts
 - [OpenAI Production Best Practices](https://platform.openai.com/docs/guides/production-best-practices) — Gives operational guidance for production model integrations.
 - [Anthropic Prompt Engineering Overview](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview) — Provides vendor guidance on task framing and prompt design.
 - [Anthropic Evaluation Tool Documentation](https://docs.anthropic.com/en/docs/test-and-evaluate/eval-tool) — Covers defining and running evaluations for model behavior.
-- [Google Cloud Responsible AI Guidance](https://cloud.google.com/architecture/framework/perspectives/responsible-ai) — Provides cloud-vendor guidance for responsible AI system design.
+- Google Cloud Responsible AI Guidance — Provides cloud-vendor guidance for responsible AI system design.
 
 ## Next Module
 

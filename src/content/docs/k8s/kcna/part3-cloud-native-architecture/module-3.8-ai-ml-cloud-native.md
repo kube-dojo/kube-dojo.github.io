@@ -765,7 +765,7 @@ For extra practice, modify the manifest by adding a fake node selector such as `
 - [NVIDIA GPU Operator documentation](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html)
 - [NVIDIA Kubernetes device plugin documentation](https://github.com/NVIDIA/k8s-device-plugin)
 - [Kubeflow documentation](https://www.kubeflow.org/docs/)
-- [KServe documentation](https://kserve.github.io/website/latest/)
+- [KServe documentation](https://web.archive.org/web/20250520035923/https://kserve.github.io/website/latest/)
 - [Ray documentation: Ray on Kubernetes](https://docs.ray.io/en/latest/cluster/kubernetes/index.html)
 - [vLLM documentation](https://docs.vllm.ai/en/latest/)
 - [Volcano documentation](https://volcano.sh/en/docs/)

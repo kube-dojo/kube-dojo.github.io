@@ -575,12 +575,12 @@ Write the same message as a three-sentence Slack or Teams message to the CEO, wh
 - [Google re:Work: Understand Team Effectiveness](https://rework.withgoogle.com/intl/en/guides/understand-team-effectiveness)
 - [Google re:Work: Manager Effectiveness](https://rework.withgoogle.com/intl/en/subjects/managers)
 - [Amazon: An Insider Look at Amazon's Culture and Processes](https://www.aboutamazon.com/news/workplace/an-insider-look-at-amazons-culture-and-processes)
-- [AWS Prescriptive Guidance: Start with Why](https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-product-development/start-with-why.html)
+- [AWS Prescriptive Guidance: Start with Why](https://web.archive.org/web/20260701085124/https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-product-development/start-with-why.html)
 - [Crucial Conversations: Tools for Talking When Stakes Are High](https://cruciallearning.com/crucial-conversations-book/)
 - [O'Reilly: The Manager's Path](https://www.oreilly.com/library/view/the-managers-path/9781491973882/)
 - [Will Larson: Partnering with Your Manager](https://lethain.com/partnering-with-your-manager/)
 - [StaffEng: Learn to Never Be Wrong](https://staffeng.com/guides/learn-to-never-be-wrong/)
-- [Stakeholder Management — Atlassian Work Management](https://www.atlassian.com/work-management/project-management/stakeholder-management)
+- Stakeholder Management — Atlassian Work Management
 
 ---
 

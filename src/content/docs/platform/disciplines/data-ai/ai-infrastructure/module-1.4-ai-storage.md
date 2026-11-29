@@ -1089,7 +1089,7 @@ You have completed this exercise when:
 - [Kubernetes Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [Kubernetes Volumes](https://kubernetes.io/docs/concepts/storage/volumes/)
 - [Container Storage Interface documentation](https://kubernetes-csi.github.io/docs/)
-- [TopoLVM documentation](https://topolvm.github.io/topolvm)
+- [TopoLVM documentation](https://github.com/topolvm/topolvm)
 - [TopoLVM GitHub repository](https://github.com/topolvm/topolvm)
 - [OpenEBS LVM LocalPV (project repo + install)](https://github.com/openebs/lvm-localpv)
 - [Rook CephFS filesystem storage](https://rook.io/docs/rook/latest/Storage-Configuration/Shared-Filesystem-CephFS/filesystem-storage/)

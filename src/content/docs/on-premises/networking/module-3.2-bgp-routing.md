@@ -463,7 +463,7 @@ Continue to [Module 3.3: Load Balancing Without Cloud](../module-3.3-load-balanc
 - [RFC 4456 Route Reflectors](https://datatracker.ietf.org/doc/html/rfc4456)
 - [MetalLB Configuration](https://metallb.universe.tf/configuration/)
 - [MetalLB BGP Concepts](https://metallb.universe.tf/concepts/bgp/)
-- [Cilium BGP Control Plane](https://docs.cilium.io/en/stable/network/bgp-control-plane/)
+- [Cilium BGP Control Plane](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/)
 - [Calico BGP Configuration](https://docs.tigera.io/calico/latest/networking/configuring/bgp)
 - [FRR BGP Documentation](https://docs.frrouting.org/en/latest/bgp.html)
 - [Kube-router Project](https://www.kube-router.io/)

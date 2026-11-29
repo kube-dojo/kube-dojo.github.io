@@ -681,7 +681,7 @@ Before moving on, confirm you can explain why a pod with `spec.volumes[].hostPat
 - [Kubernetes KEP 2579: Pod Security Admission](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2579-psp-replacement)
 - [Kubernetes: Migrate from PodSecurityPolicy to the Built-In PodSecurity Admission Controller](https://kubernetes.io/docs/tasks/configure-pod-container/migrate-from-psp/)
 - [Kubernetes source: restricted runAsNonRoot check](https://github.com/kubernetes/kubernetes/blob/release-1.35/staging/src/k8s.io/pod-security-admission/policy/check_runAsNonRoot.go)
-- [Kyverno policy library: Pod Security Standards](https://kyverno.io/policies/pod-security/)
+- Kyverno policy library: Pod Security Standards
 - [OPA Gatekeeper policy library](https://open-policy-agent.github.io/gatekeeper-library/website/)
 
 ---

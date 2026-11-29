@@ -738,7 +738,7 @@ i7j8k9l chore: initial project setup
 - [Документація GitHub: Співпраця за допомогою pull request-ів](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests)
 - [Документація GitHub: Повідомлення Git про ваш ключ підпису](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key)
 - [Специфікація Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
-- [Документація GitHub: Про pull request-и](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/about-pull-requests)
+- Документація GitHub: Про pull request-и
 - [Документація GitHub: Керування гілками у вашому репозиторії](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository)
 
 ## Наступний модуль

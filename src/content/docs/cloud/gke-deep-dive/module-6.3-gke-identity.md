@@ -1282,5 +1282,5 @@ Next up: **[Module 6.4: GKE Storage](../module-6.4-gke-storage/)** --- Master Pe
 - [Shielded GKE Nodes](https://cloud.google.com/kubernetes-engine/docs/how-to/shielded-gke-nodes) — Secure Boot, vTPM, integrity monitoring.
 - [Confidential GKE Nodes](https://cloud.google.com/kubernetes-engine/docs/how-to/confidential-gke-nodes) — AMD SEV memory encryption, N2D machine requirements.
 - [About GKE Security Posture](https://cloud.google.com/kubernetes-engine/docs/concepts/about-configuration-scanning) — Configuration scanning and vulnerability findings.
-- [Enable the Secret Manager add-on](https://cloud.google.com/kubernetes-engine/docs/how-to/enable-secret-manager) — Cluster flag `--enable-secret-manager` and CSI driver setup.
+- [Enable the Secret Manager add-on](https://docs.cloud.google.com/secret-manager/docs/secret-manager-managed-csi-component) — Cluster flag `--enable-secret-manager` and CSI driver setup.
 - [Secret Manager managed CSI component](https://cloud.google.com/secret-manager/docs/secret-manager-managed-csi-component) — Mount paths, provider parameters, rotation behavior.
