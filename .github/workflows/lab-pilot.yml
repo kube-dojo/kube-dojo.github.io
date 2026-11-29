@@ -1,0 +1,132 @@
+name: Lab pilot (CKA 5.1 on kind)
+
+# On-demand pilot: runs the CKA Module 5.1 Hands-On Exercise (Setup, Tasks
+# 1-5, Cleanup) on a fresh kind cluster from the pinned Kubernetes 1.37 node
+# image and reports whether the published steps reach the published outcome.
+# Not a required check and not part of the CI Gate. Besides the manual
+# trigger it runs only when the pilot's own files change. See
+# docs/labs/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      negative_control:
+        description: "none, or break one learner step on purpose (the run must then fail at Task 4)"
+        type: choice
+        default: none
+        options:
+          - none
+          - task4-selector-typo
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/lab-pilot.yml'
+      - 'scripts/labs/**'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/lab-pilot.yml'
+      - 'scripts/labs/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-pilot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    name: CKA 5.1 lab on kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # kind: the version the module names. kubectl: inside the module's
+      # 1.36-1.38 skew. Both SHA-256 values come from the upstream release
+      # checksum files and are re-checked against those files at run time.
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.37.3
+      KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+    steps:
+      - name: Record job start
+        run: echo "JOB_START_EPOCH=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the lab text against the module
+        run: bash scripts/labs/cka-5.1-methodology.sh --check-only "$RUNNER_TEMP/lab-check"
+
+      - name: Install pinned kind and kubectl
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          kind_url="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          kubectl_url="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          curl -fsSLo "$bin/kind" "$kind_url"
+          curl -fsSLo "$bin/kubectl" "$kubectl_url"
+          upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256" | awk '{ print $1 }')
+          [[ $upstream_kind == "$KIND_SHA256" ]] || { echo "::error::kind upstream checksum $upstream_kind differs from the pin"; exit 1; }
+          [[ $upstream_kubectl == "$KUBECTL_SHA256" ]] || { echo "::error::kubectl upstream checksum $upstream_kubectl differs from the pin"; exit 1; }
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Run the lab
+        id: lab
+        # Backstop below the job's 15 minutes so the run record below still
+        # runs; the runner's own lab budget (540s) ends steps well before.
+        timeout-minutes: 13
+        env:
+          LAB_PILOT_BREAK: ${{ inputs.negative_control || 'none' }}
+        run: |
+          set -euo pipefail
+          [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
+            echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
+          bash scripts/labs/cka-5.1-methodology.sh "$RUNNER_TEMP/lab-run"
+
+      - name: Record the run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAB_OUTCOME: ${{ steps.lab.outcome }}
+          EVENT_NAME: ${{ github.event_name }}
+          TESTED_SHA: ${{ github.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NEGATIVE_CONTROL: ${{ inputs.negative_control || 'none' }}
+          JOB_NAME: CKA 5.1 lab on kind
+        run: |
+          set -uo pipefail
+          now=$(date -u +%s)
+          execution="$((now - JOB_START_EPOCH))s (job start to this step)"
+          queue=unknown created=unknown
+          jobs_url="repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs"
+          if job=$(gh api "$jobs_url" --jq ".jobs[] | select(.name == \"$JOB_NAME\") | [.created_at, .started_at] | @tsv" 2>&1) && [[ -n $job ]]; then
+            created=${job%%$'\t'*} started=${job##*$'\t'}
+            queue="$(( $(date -u -d "$started" +%s) - $(date -u -d "$created" +%s) ))s (job created $created, started $started)"
+          else
+            queue="unknown (job timing API: ${job:-no matching job})"
+          fi
+          {
+            echo "## Run record"
+            echo
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Lab result | ${LAB_OUTCOME:-not run} |"
+            echo "| Event | $EVENT_NAME |"
+            echo "| Tested commit (github.sha) | \`$TESTED_SHA\` |"
+            [[ -n $PR_HEAD_SHA ]] && echo "| PR head | \`$PR_HEAD_SHA\` |"
+            echo "| Negative control | $NEGATIVE_CONTROL |"
+            echo "| kind | $KIND_VERSION (sha256 $KIND_SHA256) |"
+            echo "| kubectl | $KUBECTL_VERSION (sha256 $KUBECTL_SHA256) |"
+            echo "| Runner image | ${ImageOS:-unknown} ${ImageVersion:-unknown} |"
+            echo "| Queue time | $queue |"
+            echo "| Execution time | $execution |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
