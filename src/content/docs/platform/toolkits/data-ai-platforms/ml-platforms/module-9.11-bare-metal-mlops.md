@@ -3,7 +3,7 @@ revision_pending: false
 title: "Module 9.11: Bare-Metal MLOps — Building a Production ML Platform Without Managed Cloud"
 sidebar:
   order: 12
-slug: module-9.11-bare-metal-mlops
+slug: platform/toolkits/data-ai-platforms/ml-platforms/module-9.11-bare-metal-mlops
 ---
 
 > **Complexity**: `[COMPLEX]`

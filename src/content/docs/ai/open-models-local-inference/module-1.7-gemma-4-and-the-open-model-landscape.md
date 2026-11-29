@@ -326,8 +326,8 @@ This command is intentionally conservative. It checks whether Ollama is present 
 
 From here, continue to:
 
-- [AI/ML Engineering: Generative AI](../../ai-ml-engineering/generative-ai/)
-- [AI/ML Engineering: AI Infrastructure](../../ai-ml-engineering/ai-infrastructure/)
+- [AI/ML Engineering: Generative AI](/ai-ml-engineering/generative-ai/)
+- [AI/ML Engineering: AI Infrastructure](/ai-ml-engineering/ai-infrastructure/)
 - or revisit [Choosing Between Ollama, MLX, Transformers, and vLLM](../module-1.6-choosing-between-ollama-mlx-transformers-vllm/)
 
 ## Sources

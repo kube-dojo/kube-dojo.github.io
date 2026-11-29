@@ -8,7 +8,7 @@ sidebar:
 >
 > **Time to Complete**: 3.5 hours
 >
-> **Prerequisites**: [Module 1.7: IPv6 Fundamentals](module-1.7-ipv6-fundamentals/), Kubernetes Services, CNI basics, kube-proxy basics, and comfort reading YAML manifests
+> **Prerequisites**: [Module 1.7: IPv6 Fundamentals](/platform/foundations/advanced-networking/module-1.7-ipv6-fundamentals/), Kubernetes Services, CNI basics, kube-proxy basics, and comfort reading YAML manifests
 >
 > **Track**: Foundations — Advanced Networking
 
@@ -28,7 +28,7 @@ After completing this module, you will be able to perform the checks and design 
 
 Hypothetical scenario: A platform team rolls out dual-stack for an internal API that already works over IPv4. The cluster starts cleanly, Pods receive two addresses, the Service shows two `clusterIPs`, and the first smoke test passes from a debug Pod. Two hours later, a new client fleet fails half its requests because the client library tries the IPv6 answer first, but one application container binds only to `0.0.0.0` and never listens on `::`. The network is not "down"; only one family of one path is down, which is exactly why dual-stack incidents are confusing.
 
-This is the practical layer that sits directly on top of [IPv6 Fundamentals](module-1.7-ipv6-fundamentals/). IPv6 fundamentals taught address scope, NDP, DNS, and route reasoning. Kubernetes adds a second control plane on top: API server flags, controller-manager allocation, kube-proxy programming, CNI IPAM, Service family policy, EndpointSlices, DNS answers, and application assumptions. Each layer can be correct by itself while the end-to-end path still fails.
+This is the practical layer that sits directly on top of [IPv6 Fundamentals](/platform/foundations/advanced-networking/module-1.7-ipv6-fundamentals/). IPv6 fundamentals taught address scope, NDP, DNS, and route reasoning. Kubernetes adds a second control plane on top: API server flags, controller-manager allocation, kube-proxy programming, CNI IPAM, Service family policy, EndpointSlices, DNS answers, and application assumptions. Each layer can be correct by itself while the end-to-end path still fails.
 
 The operational promise of dual-stack is graceful transition, not magic compatibility. It lets workloads keep IPv4 while you introduce IPv6, but it also doubles the evidence you must capture during design review and incident response. A strong platform engineer can say which family a Service asked for, which family kube-proxy programmed, which family CoreDNS answered, which family the client selected, and which family the application actually accepted.
 

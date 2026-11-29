@@ -931,7 +931,7 @@ Success criteria:
 
 ## Next Module
 
-This is the final module in the LFCS sequence; continue by returning to the [LFCS track overview](./) and scheduling a timed retake based on your debrief.
+This is the final module in the LFCS sequence; continue by returning to the [LFCS track overview](/k8s/lfcs/) and scheduling a timed retake based on your debrief.
 
 ## Sources
 

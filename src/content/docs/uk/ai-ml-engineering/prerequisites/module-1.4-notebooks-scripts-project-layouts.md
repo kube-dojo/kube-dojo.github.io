@@ -1050,11 +1050,11 @@ find src data outputs notebooks tests -maxdepth 3 -type f | sort
 
 ## Наступний модуль
 
-- [Розробка, нативна для ШІ](../ai-native-development/) — наступна фаза типового маршруту: внесіть локальні моделі й кодування з допомогою ШІ у щоденний робочий процес.
+- [Розробка, нативна для ШІ](/uk/ai-ml-engineering/ai-native-development/) — наступна фаза типового маршруту: внесіть локальні моделі й кодування з допомогою ШІ у щоденний робочий процес.
 
 Необов’язкові пізніші заглиблення (після фаз 1–4):
-- [Домашні RAG-системи](../vector-rag/module-1.6-home-scale-rag-systems/)
-- [Від ноутбуків до продакшену для МН/ВММ](../mlops/module-1.11-notebooks-to-production-for-ml-llms/)
+- [Домашні RAG-системи](/uk/ai-ml-engineering/vector-rag/module-1.6-home-scale-rag-systems/)
+- [Від ноутбуків до продакшену для МН/ВММ](/uk/ai-ml-engineering/mlops/module-1.11-notebooks-to-production-for-ml-llms/)
 
 ## Джерела
 

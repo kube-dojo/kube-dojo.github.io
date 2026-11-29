@@ -506,4 +506,4 @@ Rewrite the PR outcome in safer terms. You might replace automatic setup with ma
 
 ## Next Module
 
-You have completed the DevSecOps discipline sequence. Continue by exploring the [Security Tools toolkit](../../../toolkits/security-quality/security-tools/) or return to the [DevSecOps index](../) to review earlier modules.
+You have completed the DevSecOps discipline sequence. Continue by exploring the [Security Tools toolkit](/platform/toolkits/security-quality/security-tools/) or return to the [DevSecOps index](../) to review earlier modules.

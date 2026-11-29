@@ -10,7 +10,7 @@ sidebar:
 >
 > **Time to Complete**: 3-4 hours
 >
-> **Prerequisites**: [Home AI Operations and Cost Model](module-1.5-home-ai-operations-cost-model/), basic matrix multiplication, and familiarity with LLM prefill and decode phases
+> **Prerequisites**: [Home AI Operations and Cost Model](/ai-ml-engineering/ai-infrastructure/module-1.5-home-ai-operations-cost-model/), basic matrix multiplication, and familiarity with LLM prefill and decode phases
 
 ---
 
@@ -580,7 +580,7 @@ Success criteria:
 
 ## Next Module
 
-Continue to [High-Performance LLM Inference: vLLM and sglang](module-1.3-vllm-sglang-inference/) to apply bandwidth math to concrete inference-engine behavior, batching, and KV-cache management. See also [Production Inference Engines](module-1.7-production-inference-engines/) for engine decision frameworks across vLLM, SGLang, TensorRT-LLM, and others.
+Continue to [High-Performance LLM Inference: vLLM and sglang](/ai-ml-engineering/ai-infrastructure/module-1.3-vllm-sglang-inference/) to apply bandwidth math to concrete inference-engine behavior, batching, and KV-cache management. See also [Production Inference Engines](/ai-ml-engineering/ai-infrastructure/module-1.7-production-inference-engines/) for engine decision frameworks across vLLM, SGLang, TensorRT-LLM, and others.
 
 ## Sources
 

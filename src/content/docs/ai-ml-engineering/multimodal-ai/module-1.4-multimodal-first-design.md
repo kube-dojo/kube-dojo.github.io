@@ -367,7 +367,7 @@ Now modify the script in three small ways. First, add a second image event after
 
 ## Next Module
 
-Multimodal AI is the last module in Phase 9. Continue to the next AI/ML Engineering section with [Deep Learning Foundations: NumPy, Pandas, and Data Tooling](../deep-learning/module-1.1-numpy-pandas-data-tooling/), where you will strengthen the model-building fundamentals that sit underneath many of the architectures discussed here.
+Multimodal AI is the last module in Phase 9. Continue to the next AI/ML Engineering section with [Deep Learning Foundations: NumPy, Pandas, and Data Tooling](/ai-ml-engineering/deep-learning/module-1.1-numpy-pandas-data-tooling/), where you will strengthen the model-building fundamentals that sit underneath many of the architectures discussed here.
 
 ## Sources
 

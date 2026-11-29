@@ -1,6 +1,6 @@
 ---
 title: "Module 9.10: BentoML — Python-First Model Packaging and Serving"
-slug: module-9.10-bentoml
+slug: platform/toolkits/data-ai-platforms/ml-platforms/module-9.10-bentoml
 revision_pending: false
 sidebar:
   order: 11

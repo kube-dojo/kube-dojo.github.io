@@ -272,7 +272,7 @@ COMPLETE PLATFORM ARCHITECTURE
 - **Related**: [GitOps & Deployments](../../cicd-delivery/gitops-deployments/) — Deploy platform resources
 - **Related**: [Security Tools](../../security-quality/security-tools/) — Secure the platform
 - **Related**: [IaC Tools](../iac-tools/) — Terraform, OpenTofu, Pulumi hands-on
-- **After**: [Developer Experience](../../developer-experience/) — Day-to-day tools
+- **After**: [Developer Experience](/platform/toolkits/developer-experience/devex-tools/) — Day-to-day tools
 
 ---
 

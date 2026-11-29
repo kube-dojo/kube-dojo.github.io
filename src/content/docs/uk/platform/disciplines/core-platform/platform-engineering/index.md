@@ -25,10 +25,10 @@ Platform Engineering — це не просто "DevOps під іншою наз
 |---|--------|------|-------------|
 | 2.1 | [Що таке Platform Engineering?](module-2.1-what-is-platform-engineering/) | 30-35 хв | Походження, місія, Платформа як Продукт, IDP |
 | 2.2 | [Золоті шляхи та когнітивне навантаження](/uk/linux/foundations/container-primitives/module-2.2-cgroups/) | 35-40 хв | Дизайн самообслуговування, абстракція vs контроль |
-| 2.3 | [Компоненти IDP](module-2.3-idp-components/) | 35-40 хв | Портали, оркестратори, IaC, реєстри, спостережуваність |
+| 2.3 | [Компоненти IDP](/uk/platform/disciplines/core-platform/platform-engineering/module-2.3-internal-developer-platforms/) | 35-40 хв | Портали, оркестратори, IaC, реєстри, спостережуваність |
 | 2.4 | [Платформа як Продукт](/uk/cloud/aks-deep-dive/module-7.4-aks-production/) | 35-40 хв | Дослідження користувачів, дорожні карти, метрики успіху |
-| 2.5 | [Забезпечення самообслуговування](module-2.5-self-service/) | 40-45 хв | Шаблони, API платформи, інтеграція з GitOps |
-| 2.6 | [Вимірювання успіху платформи](module-2.6-measuring-success/) | 30-35 хв | Швидкість розробки, час виходу на ринок, SPACE метрики |
+| 2.5 | [Забезпечення самообслуговування](/uk/platform/disciplines/core-platform/platform-engineering/module-2.5-self-service-infrastructure/) | 40-45 хв | Шаблони, API платформи, інтеграція з GitOps |
+| 2.6 | [Вимірювання успіху платформи](/uk/platform/disciplines/core-platform/platform-engineering/module-2.6-platform-maturity/) | 30-35 хв | Швидкість розробки, час виходу на ринок, SPACE метрики |
 
 ---
 

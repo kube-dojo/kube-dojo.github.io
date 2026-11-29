@@ -23,7 +23,7 @@ calque_review:
 >
 > **Час на проходження**: 25-30 хвилин
 >
-> **Передумови**: [Модуль 1.1 (Поди)](../part1-design-build/module-1.3-multi-container-pods/), базове розуміння stdout/stderr
+> **Передумови**: [Модуль 1.1 (Поди)](/uk/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/), базове розуміння stdout/stderr
 
 ---
 

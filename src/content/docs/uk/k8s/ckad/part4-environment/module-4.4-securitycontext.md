@@ -23,7 +23,7 @@ calque_review:
 >
 > **Час на проходження**: 40-50 хвилин.
 >
-> **Передумови**: базові поняття користувачів і груп у Linux, [Модуль 1.1 (Поди)](../part1-design-build/module-1.3-multi-container-pods/).
+> **Передумови**: базові поняття користувачів і груп у Linux, [Модуль 1.1 (Поди)](/uk/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/).
 
 ---
 

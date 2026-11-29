@@ -10,7 +10,7 @@ sidebar:
 >
 > **Time to Complete**: 3-4 hours
 >
-> **Prerequisites**: [GPU Memory Hierarchy and Bandwidth Math for LLM Inference](module-1.6-memory-bandwidth-math/), [Production Inference Engines](module-1.7-production-inference-engines/), and the prefill/decode overview in [High-Performance LLM Inference: vLLM and sglang](module-1.3-vllm-sglang-inference/)
+> **Prerequisites**: [GPU Memory Hierarchy and Bandwidth Math for LLM Inference](/ai-ml-engineering/ai-infrastructure/module-1.6-memory-bandwidth-math/), [Production Inference Engines](/ai-ml-engineering/ai-infrastructure/module-1.7-production-inference-engines/), and the prefill/decode overview in [High-Performance LLM Inference: vLLM and sglang](/ai-ml-engineering/ai-infrastructure/module-1.3-vllm-sglang-inference/)
 
 ---
 
@@ -567,4 +567,4 @@ If you raise `max-num-seqs`, expect possible aggregate throughput improvement wi
 
 ## Next Module
 
-Next, revisit [High-Performance LLM Inference: vLLM and sglang](module-1.3-vllm-sglang-inference/) with the benchmarking lens you now have, so engine features become measurable tradeoffs instead of abstract claims.
+Next, revisit [High-Performance LLM Inference: vLLM and sglang](/ai-ml-engineering/ai-infrastructure/module-1.3-vllm-sglang-inference/) with the benchmarking lens you now have, so engine features become measurable tradeoffs instead of abstract claims.

@@ -2066,4 +2066,4 @@ information, and the runner terminates after the idle timeout.
 
 ## Next Module
 
-[Track Complete: ML Platforms Toolkit](../../../toolkits/data-ai-platforms/ml-platforms/) continues from MLOps discipline into hands-on platform implementations for Kubeflow, MLflow, KServe, Seldon, BentoML, and bare-metal AI infrastructure.
+[Track Complete: ML Platforms Toolkit](/platform/toolkits/data-ai-platforms/ml-platforms/) continues from MLOps discipline into hands-on platform implementations for Kubeflow, MLflow, KServe, Seldon, BentoML, and bare-metal AI infrastructure.

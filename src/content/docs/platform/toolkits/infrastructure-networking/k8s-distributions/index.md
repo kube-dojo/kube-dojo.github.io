@@ -291,7 +291,7 @@ CPU                2 cores     2 cores     2 cores     4 cores     2 cores
 ## Related Tracks
 
 - **Before**: [Container Registries Toolkit](../../cicd-delivery/container-registries/) — Store images for your cluster
-- **Related**: [Developer Experience Toolkit](../../developer-experience/) — Local K8s options
+- **Related**: [Developer Experience Toolkit](/platform/toolkits/developer-experience/devex-tools/) — Local K8s options
 - **Related**: [IaC Tools Toolkit](../iac-tools/) — Automate cluster provisioning
 - **After**: [CI/CD Pipelines Toolkit](../../cicd-delivery/ci-cd-pipelines/) — Deploy to your clusters
 

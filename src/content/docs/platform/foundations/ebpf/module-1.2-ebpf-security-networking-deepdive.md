@@ -10,7 +10,7 @@ sidebar:
 >
 > **Time to Complete**: 70-85 minutes
 >
-> **Prerequisites**: [eBPF Fundamentals](module-1.1-ebpf-fundamentals/) (hooks, maps, verifier — assumed, not re-taught). For tool context, skim [Cilium overview](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) and [Tetragon overview](/platform/toolkits/security-quality/security-tools/module-4.5-tetragon/) first; this module covers what those overviews skip: kernel datapath mechanics.
+> **Prerequisites**: [eBPF Fundamentals](/platform/foundations/ebpf/module-1.1-ebpf-fundamentals/) (hooks, maps, verifier — assumed, not re-taught). For tool context, skim [Cilium overview](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) and [Tetragon overview](/platform/toolkits/security-quality/security-tools/module-4.5-tetragon/) first; this module covers what those overviews skip: kernel datapath mechanics.
 >
 > **Track**: Foundations
 
@@ -31,7 +31,7 @@ After completing this module, you will be able to:
 
 [Module 5.1: Cilium](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) teaches you to *operate* Cilium: install with Helm, write `CiliumNetworkPolicy`, debug drops with Hubble, and flip `kubeProxyReplacement=true`. [Module 4.5: Tetragon](/platform/toolkits/security-quality/security-tools/module-4.5-tetragon/) teaches you to *deploy* runtime security: install the DaemonSet, author `TracingPolicy` YAML, and observe `Sigkill` in action. Neither module is written to answer the question an on-call platform engineer asks at 3 AM when packets vanish but `kubectl get pods` is green: **which BPF program on which hook made this verdict, and what map entry did it read?**
 
-That question is the gap this module fills. [eBPF Fundamentals](module-1.1-ebpf-fundamentals/) already gave you the generic hook table (XDP, tc, cgroup, LSM) and the program/map/helper lifecycle. Here you apply that vocabulary to the two production stacks most teams deploy together: **Cilium's networking datapath** and **Tetragon's enforcement datapath**. You will not learn another `cilium install` flag parade; you will learn what the agent compiles into the kernel and why that design differs from iptables kube-proxy and from Falco-style userspace detection. The module is intentionally cross-linked to toolkit overviews so you can descend from operations to mechanisms in one sitting without duplicating install guides or CRD field references that drift with product releases.
+That question is the gap this module fills. [eBPF Fundamentals](/platform/foundations/ebpf/module-1.1-ebpf-fundamentals/) already gave you the generic hook table (XDP, tc, cgroup, LSM) and the program/map/helper lifecycle. Here you apply that vocabulary to the two production stacks most teams deploy together: **Cilium's networking datapath** and **Tetragon's enforcement datapath**. You will not learn another `cilium install` flag parade; you will learn what the agent compiles into the kernel and why that design differs from iptables kube-proxy and from Falco-style userspace detection. The module is intentionally cross-linked to toolkit overviews so you can descend from operations to mechanisms in one sitting without duplicating install guides or CRD field references that drift with product releases.
 
 > **The Datapath vs Dashboard Analogy**
 >
@@ -47,7 +47,7 @@ That question is the gap this module fills. [eBPF Fundamentals](module-1.1-ebpf-
 | kube-proxy pain, `kubeProxyReplacement` Helm value | 5.1 Part 7 | BPF `lb` service map lookup model; coexistence/rollback hazards per Cilium docs |
 | L7 HTTP policies, Envoy | 5.1 policy sections | Layer split: BPF denies L3/L4 early; Envoy parses L7 when redirected |
 | TracingPolicy YAML, `Sigkill` demos | [4.5 Tetragon](/platform/toolkits/security-quality/security-tools/module-4.5-tetragon/) | kprobe vs tracepoint vs `lsmhooks`; TOCTOU; kernel kill vs userspace alert |
-| Verifier, maps, hook families | [1.1 eBPF Fundamentals](module-1.1-ebpf-fundamentals/) | Assumed prerequisite — not repeated |
+| Verifier, maps, hook families | [1.1 eBPF Fundamentals](/platform/foundations/ebpf/module-1.1-ebpf-fundamentals/) | Assumed prerequisite — not repeated |
 
 Read the table as a routing guide: if your question is "how do I install," open 5.1 or 4.5; if your question is "what did the kernel do to this packet or syscall," stay in this module. The split mirrors how platform teams staff ownership — network engineering for Cilium values and datapath health, security engineering for Tetragon policies — while kernel/datapath literacy is shared foundation work both groups need after 1.1.
 
@@ -578,7 +578,7 @@ Mark the lab complete when all of the following are true:
 
 ## Next Module
 
-Continue to toolkit operations: [Cilium 5.1](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) for Hubble-first debugging and policy authoring, [Tetragon 4.5](/platform/toolkits/security-quality/security-tools/module-4.5-tetragon/) for TracingPolicy catalogs, [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) for certification-depth topics, and [Hubble](/platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) for flow observability. Revisit [eBPF Fundamentals](module-1.1-ebpf-fundamentals/) when you need verifier, CO-RE, or map-pressure vocabulary that applies to any BPF workload, not only Cilium and Tetragon.
+Continue to toolkit operations: [Cilium 5.1](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) for Hubble-first debugging and policy authoring, [Tetragon 4.5](/platform/toolkits/security-quality/security-tools/module-4.5-tetragon/) for TracingPolicy catalogs, [Advanced Cilium](/k8s/cca/module-1.1-advanced-cilium/) for certification-depth topics, and [Hubble](/platform/toolkits/observability-intelligence/observability/module-1.7-hubble/) for flow observability. Revisit [eBPF Fundamentals](/platform/foundations/ebpf/module-1.1-ebpf-fundamentals/) when you need verifier, CO-RE, or map-pressure vocabulary that applies to any BPF workload, not only Cilium and Tetragon.
 
 ---
 

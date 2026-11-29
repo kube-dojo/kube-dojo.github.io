@@ -25,12 +25,12 @@ DevSecOps — це практика інтеграції безпеки на к�
 
 | # | Модуль | Складність | Час |
 |---|--------|------------|------|
-| 4.1 | [Основи DevSecOps та «Shift Left»](module-4.1-shift-left/) | `[MEDIUM]` | 35-40 хв |
-| 4.2 | [Безпека коду (SAST/DAST)](module-4.2-code-security/) | `[COMPLEX]` | 40-45 хв |
-| 4.3 | [Безпека контейнерів та образів](module-4.3-container-security/) | `[COMPLEX]` | 40-45 хв |
+| 4.1 | [Основи DevSecOps та «Shift Left»](/uk/platform/disciplines/reliability-security/devsecops/module-4.2-shift-left-security/) | `[MEDIUM]` | 35-40 хв |
+| 4.2 | [Безпека коду (SAST/DAST)](/uk/platform/disciplines/reliability-security/devsecops/module-4.2-shift-left-security/) | `[COMPLEX]` | 40-45 хв |
+| 4.3 | Безпека контейнерів та образів | `[COMPLEX]` | 40-45 хв |
 | 4.4 | [Безпека ланцюжка поставок (SCS)](/uk/k8s/kcsa/part4-threat-model/module-4.4-supply-chain/) | `[COMPLEX]` | 45-50 хв |
-| 4.5 | [Політика як код (PaC)](module-4.5-policy-as-code/) | `[COMPLEX]` | 40-45 хв |
-| 4.6 | [Захист середовища виконання](module-4.6-runtime-protection/) | `[COMPLEX]` | 45-50 хв |
+| 4.5 | Політика як код (PaC) | `[COMPLEX]` | 40-45 хв |
+| 4.6 | [Захист середовища виконання](/uk/platform/disciplines/reliability-security/devsecops/module-4.5-runtime-security/) | `[COMPLEX]` | 45-50 хв |
 
 ## Результати навчання
 

@@ -320,11 +320,11 @@ Self-reported rotation quality closes a gap that paging data alone cannot see. A
 
 ## Connecting On-Call to Incident Command and Learning Loops
 
-On-call is the front door to incident response, not a separate discipline. When a page arrives, the responder performs triage: Is this customer-impacting? What severity applies? Should an Incident Commander be declared? The practices from [Module 1.1: Incident Command](module-1.1-incident-command/) apply the moment a page escalates beyond a five-minute fix. Carrying the pager without understanding severity classification means every alert feels like a crisis, which is another path to burnout.
+On-call is the front door to incident response, not a separate discipline. When a page arrives, the responder performs triage: Is this customer-impacting? What severity applies? Should an Incident Commander be declared? The practices from [Module 1.1: Incident Command](/platform/foundations/engineering-leadership/module-1.1-incident-command/) apply the moment a page escalates beyond a five-minute fix. Carrying the pager without understanding severity classification means every alert feels like a crisis, which is another path to burnout.
 
 The handoff between on-call and incident command matters during long incidents. If a Sev-1 spans a rotation boundary, the outgoing engineer briefs the incoming engineer as if handing off command: current customer impact, active mitigations, open hypotheses, and stakeholder communications already sent. Treating a major incident as "someone else's problem after my shift ends" leaves customers in limbo and duplicates work. The IC role may transfer, but continuity of command must not.
 
-After mitigation, on-call work feeds postmortems described in [Module 1.2: Blameless Postmortems](module-1.2-postmortems/). Every actionable page should produce either a postmortem (for customer-impacting or novel failures) or a tracked alert-tuning ticket (for false positives and self-healing noise). Without that loop, the same alert wakes the same engineer weekly until they leave. Google's SRE practice expects postmortem follow-up work to be counted in the six-hour-per-incident budget that justifies the two-pages-per-shift cap — on-call is not only the night of the page but the week after when someone fixes the root cause.
+After mitigation, on-call work feeds postmortems described in [Module 1.2: Blameless Postmortems](/platform/foundations/engineering-leadership/module-1.2-postmortems/). Every actionable page should produce either a postmortem (for customer-impacting or novel failures) or a tracked alert-tuning ticket (for false positives and self-healing noise). Without that loop, the same alert wakes the same engineer weekly until they leave. Google's SRE practice expects postmortem follow-up work to be counted in the six-hour-per-incident budget that justifies the two-pages-per-shift cap — on-call is not only the night of the page but the week after when someone fixes the root cause.
 
 Product teams that "hand back the pager" when error budgets burn learn faster than teams that treat pages as operations magic. When developers experience their own alert thresholds at 2 AM, threshold debates change character: "Do we really need to page on this?" becomes a question developers ask themselves, not a lecture from SRE. That feedback loop is how operational load becomes a design constraint rather than an afterthought.
 
@@ -581,7 +581,7 @@ Metrics make burnout visible early when MTTA, MTTR, pages-per-shift, and SNR app
 
 ## Next Module
 
-[Module 1.4: Architecture Decision Records & Technical Writing](module-1.4-adrs/) — Learn how to capture the reasoning behind technical choices so on-call engineers and future teammates understand *why* systems behave the way they do. Good ADRs reduce 3 AM guesswork; good on-call hygiene ensures someone is awake to read them.
+[Module 1.4: Architecture Decision Records & Technical Writing](/platform/foundations/engineering-leadership/module-1.4-adrs/) — Learn how to capture the reasoning behind technical choices so on-call engineers and future teammates understand *why* systems behave the way they do. Good ADRs reduce 3 AM guesswork; good on-call hygiene ensures someone is awake to read them.
 
 ---
 

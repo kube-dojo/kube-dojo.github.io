@@ -1411,4 +1411,4 @@ Before you consider the exercise finished, verify all of the following:
 
 ## Next Module
 
-Continue to [Module 1.3: Model Evaluation, Validation, Leakage & Calibration](module-1.3-model-evaluation-validation-leakage-and-calibration/).
+Continue to [Module 1.3: Model Evaluation, Validation, Leakage & Calibration](/ai-ml-engineering/machine-learning/module-1.3-model-evaluation-validation-leakage-and-calibration/).

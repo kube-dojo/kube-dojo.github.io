@@ -28,7 +28,7 @@ A strong AI product is designed around that mismatch, and the builder chooses a 
 
 It then introduces structured output because software needs contracts, and it finishes with the validation layer because structured output without validation is just a better-looking failure.
 
-> **Go deeper:** For end-to-end context engineering (budgets, retrieval boundaries, and orchestration), see [Context Engineering Fundamentals](../ai-engineering-foundations/module-2.1-context-fundamentals/).
+> **Go deeper:** For end-to-end context engineering (budgets, retrieval boundaries, and orchestration), see [Context Engineering Fundamentals](/ai/ai-engineering-foundations/module-2.1-context-fundamentals/).
 
 ## Model Choice Is Product Design
 

@@ -12,7 +12,7 @@ sidebar:
 
 ## Prerequisites
 
-Before starting this module, you should have completed [Module 12.1: SonarQube](../module-12.1-sonarqube/) so the basic vocabulary of code quality gates, rule severity, and developer feedback loops is already familiar. You should also understand the [DevSecOps fundamentals](../../../disciplines/reliability-security/devsecops/module-4.1-devsecops-fundamentals/) because static analysis is one tool class inside a larger delivery practice, not a replacement for threat modeling, dependency review, runtime controls, or secure design. Basic programming experience in one language is enough; the lesson focuses on how scanners reason about code rather than on a specific framework.
+Before starting this module, you should have completed [Module 12.1: SonarQube](../module-12.1-sonarqube/) so the basic vocabulary of code quality gates, rule severity, and developer feedback loops is already familiar. You should also understand the [DevSecOps fundamentals](/platform/disciplines/reliability-security/devsecops/module-4.1-devsecops-fundamentals/) because static analysis is one tool class inside a larger delivery practice, not a replacement for threat modeling, dependency review, runtime controls, or secure design. Basic programming experience in one language is enough; the lesson focuses on how scanners reason about code rather than on a specific framework.
 
 ---
 

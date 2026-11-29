@@ -83,7 +83,7 @@ calque_review:
 
 ### Кут промпт-інженерії
 
-Нещодавно об'єднаний модуль [Reasoning-Model RL: GRPO, RLVR та DeepSeek-R1](../../ai-ml-engineering/advanced-genai/module-1.12-reasoning-models-and-grpo/) пояснює, як поведінку міркування можна тренувати, винагороджувати й оцінювати всередині розробки моделей.
+Нещодавно об'єднаний модуль [Reasoning-Model RL: GRPO, RLVR та DeepSeek-R1](/uk/ai-ml-engineering/advanced-genai/module-1.12-reasoning-models-and-grpo/) пояснює, як поведінку міркування можна тренувати, винагороджувати й оцінювати всередині розробки моделей.
 Цей модуль залишається на етапі інференсу.
 Ви тут не обираєте PPO, GRPO чи тренувальний цикл із верифікатором.
 

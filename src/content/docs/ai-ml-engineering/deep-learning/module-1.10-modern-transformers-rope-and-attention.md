@@ -8,7 +8,7 @@ citations_verified: true
 ---
 
 > **AI/ML Engineering Track** | Complexity: `[COMPLEX]` | Time: 8-10 hours
-> Prerequisites: [Module 1.9: Graph Neural Networks](module-1.9-graph-neural-networks/), [Module 1.4.4: The Transformer Block from Scratch](module-1.4.4-transformer-block-from-scratch/), [Module 1.8: Self-Supervised Learning](module-1.8-self-supervised-learning/)
+> Prerequisites: [Module 1.9: Graph Neural Networks](/ai-ml-engineering/deep-learning/module-1.9-graph-neural-networks/), [Module 1.4.4: The Transformer Block from Scratch](/ai-ml-engineering/deep-learning/module-1.4.4-transformer-block-from-scratch/), [Module 1.8: Self-Supervised Learning](/ai-ml-engineering/deep-learning/module-1.8-self-supervised-learning/)
 
 ## Learning Outcomes
 
@@ -394,12 +394,12 @@ If the implementation falls back to non-optimized paths, the curve can invert an
 
 Two deep connections matter.
 
-First, every KV optimization changes the bandwidth problem described in [Memory Bandwidth Math](../ai-infrastructure/module-1.6-memory-bandwidth-math/).
+First, every KV optimization changes the bandwidth problem described in [Memory Bandwidth Math](/ai-ml-engineering/ai-infrastructure/module-1.6-memory-bandwidth-math/).
 A wrong estimate there leads to wrong architecture decisions here.
 If your model appears to have a bandwidth floor, changing from MHA to GQA or MLA changes the floor shape.
 
 Second, every architecture decision is multiplied by serving behavior covered in
-[Production Inference Engines](../ai-infrastructure/module-1.7-production-inference-engines/).
+[Production Inference Engines](/ai-ml-engineering/ai-infrastructure/module-1.7-production-inference-engines/).
 A fast attention variant with weak observability is still a production risk.
 For example, if your scheduler cannot expose cache residency, TTFT variance, and queue depth, quality regressions can arrive as silent user-facing incidents.
 
@@ -838,7 +838,7 @@ Success criteria:
 
 ## Next Module
 
-Continue to [Machine Learning](../machine-learning/) to apply these foundations to tabular ML — the sklearn API, regression, trees, and evaluation.
+Continue to [Machine Learning](/ai-ml-engineering/machine-learning/) to apply these foundations to tabular ML — the sklearn API, regression, trees, and evaluation.
 
 ## Sources
 

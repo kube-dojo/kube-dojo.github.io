@@ -720,4 +720,4 @@ kind delete cluster --name tekton-lab
 
 ## Next Module
 
-Continue to [Module 3.3: Argo Workflows](module-3.3-argo-workflows/) to compare Tekton's CI/CD-focused primitives with a general Kubernetes-native workflow engine for DAGs, batch orchestration, and fan-out workloads.
+Continue to [Module 3.3: Argo Workflows](/platform/toolkits/cicd-delivery/ci-cd-pipelines/module-3.3-argo-workflows/) to compare Tekton's CI/CD-focused primitives with a general Kubernetes-native workflow engine for DAGs, batch orchestration, and fan-out workloads.

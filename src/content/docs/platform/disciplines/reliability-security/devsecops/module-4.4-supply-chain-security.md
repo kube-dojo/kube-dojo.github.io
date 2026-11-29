@@ -824,7 +824,7 @@ The 2026 npm-worm wave should leave you with a practical instinct: install-time 
 
 ## Did You Know?
 
-1. [The SolarWinds compromise](https://www.cisa.gov/news-events/alerts/2021/01/07/supply-chain-compromise) <!-- incident-xref: solarwinds-2020 --> showed that a trusted software update mechanism can become the delivery path for malicious code when the build process itself is compromised. For the full case study, see [CI/CD Pipelines](../../../../prerequisites/modern-devops/module-1.3-cicd-pipelines/).
+1. [The SolarWinds compromise](https://www.cisa.gov/news-events/alerts/2021/01/07/supply-chain-compromise) <!-- incident-xref: solarwinds-2020 --> showed that a trusted software update mechanism can become the delivery path for malicious code when the build process itself is compromised. For the full case study, see [CI/CD Pipelines](/prerequisites/modern-devops/module-1.3-cicd-pipelines/).
 
 2. SBOMs are most useful when they are generated for released artifacts, because source-only inventories can miss base image packages and build-time additions.
 

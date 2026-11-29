@@ -7,7 +7,7 @@ sidebar:
 ---
 
 > Track: AI/ML Engineering | Complexity: `[MEDIUM]` | Time: 90-120 minutes
-> Prerequisites: [Module 1.3.1: Initialization & Signal Propagation](module-1.3.1-initialization-signal-propagation/), [Module 1.4.4: The Transformer Block from Scratch](module-1.4.4-transformer-block-from-scratch/), and [Module 1.3: Model Evaluation, Validation, Leakage & Calibration](../../machine-learning/module-1.3-model-evaluation-validation-leakage-and-calibration/).
+> Prerequisites: [Module 1.3.1: Initialization & Signal Propagation](/ai-ml-engineering/deep-learning/module-1.3.1-initialization-signal-propagation/), [Module 1.4.4: The Transformer Block from Scratch](/ai-ml-engineering/deep-learning/module-1.4.4-transformer-block-from-scratch/), and [Module 1.3: Model Evaluation, Validation, Leakage & Calibration](../../machine-learning/module-1.3-model-evaluation-validation-leakage-and-calibration/).
 Self-supervised learning, usually shortened to SSL, is the part of deep learning
 where you pretrain a model without human labels by forcing it to predict structure
 that already exists inside the data.
@@ -901,4 +901,4 @@ class LinearProbe(nn.Module):
 - [DINOv2 reference implementation](https://github.com/facebookresearch/dinov2): official codebase for DINOv2, including reproduction details beyond the high-level paper summary.
 
 ## Next Module
-[Module 1.9: Graph Neural Networks](module-1.9-graph-neural-networks/)
+[Module 1.9: Graph Neural Networks](/ai-ml-engineering/deep-learning/module-1.9-graph-neural-networks/)

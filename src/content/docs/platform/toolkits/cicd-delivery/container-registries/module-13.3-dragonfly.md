@@ -616,6 +616,6 @@ kind delete cluster --name dragonfly-lab
 
 ## Next Module
 
-Continue to [Module 14.1: k3s](../../infrastructure-networking/k8s-distributions/module-14.1-k3s/) in the Kubernetes Distributions toolkit to study lightweight cluster provisioning patterns that often pair with edge registry and distribution designs.
+Continue to [Module 14.1: k3s](/platform/toolkits/infrastructure-networking/k8s-distributions/module-14.1-k3s/) in the Kubernetes Distributions toolkit to study lightweight cluster provisioning patterns that often pair with edge registry and distribution designs.
 
 Lightweight distributions and P2P acceleration frequently appear together at edge sites where bandwidth and operational headcount are both constrained.

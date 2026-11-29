@@ -727,7 +727,7 @@ python3.12 -m venv .venv
 ## Наступний модуль
 
 - [Ноутбуки, скрипти та макети проєктів](../module-1.4-notebooks-scripts-project-layouts/)
-- [Основи PyTorch](../deep-learning/module-1.2-pytorch-fundamentals/)
+- [Основи PyTorch](/uk/ai-ml-engineering/deep-learning/module-1.2-pytorch-fundamentals/)
 - [Основи домашньої ШІ-станції](../module-1.2-home-ai-workstation-fundamentals/)
 
 ## Джерела

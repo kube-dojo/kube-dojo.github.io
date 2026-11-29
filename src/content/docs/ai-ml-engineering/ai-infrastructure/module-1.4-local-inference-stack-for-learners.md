@@ -762,9 +762,9 @@ Success criteria:
 
 ## Next Module
 
-- [Home-Scale RAG Systems](../vector-rag/module-1.6-home-scale-rag-systems/)
-- [Single-GPU Local Fine-Tuning](../advanced-genai/module-1.10-single-gpu-local-fine-tuning/)
-- [Private LLM Serving](../../on-premises/ai-ml-infrastructure/module-9.3-private-llm-serving/)
+- [Home-Scale RAG Systems](/ai-ml-engineering/vector-rag/module-1.6-home-scale-rag-systems/)
+- [Single-GPU Local Fine-Tuning](/ai-ml-engineering/advanced-genai/module-1.10-single-gpu-local-fine-tuning/)
+- [Private LLM Serving](/on-premises/ai-ml-infrastructure/module-9.3-private-llm-serving/)
 
 ## Sources
 

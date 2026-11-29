@@ -725,7 +725,7 @@ Success criteria:
 ## Next Module
 
 - [Notebooks, Scripts, and Project Layouts](../module-1.4-notebooks-scripts-project-layouts/)
-- [PyTorch Fundamentals](../deep-learning/module-1.2-pytorch-fundamentals/)
+- [PyTorch Fundamentals](/ai-ml-engineering/deep-learning/module-1.2-pytorch-fundamentals/)
 - [Home AI Workstation Fundamentals](../module-1.2-home-ai-workstation-fundamentals/)
 
 ## Sources

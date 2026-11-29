@@ -577,4 +577,4 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
 
 ## Next Module
 
-[Module 8.4: DevPod -- Open Source Dev Environments](module-8.4-devpod/)
+[Module 8.4: DevPod -- Open Source Dev Environments](/platform/toolkits/developer-experience/devex-tools/module-8.4-devpod/)

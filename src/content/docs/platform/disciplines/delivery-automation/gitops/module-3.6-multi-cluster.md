@@ -1419,7 +1419,7 @@ echo "cluster inventory identity check passed"
 
 ## Next Module
 
-[Module 4.1: DevSecOps Fundamentals](../../reliability-security/devsecops/module-4.1-devsecops-fundamentals/)
+[Module 4.1: DevSecOps Fundamentals](/platform/disciplines/reliability-security/devsecops/module-4.1-devsecops-fundamentals/)
 
 ## Sources
 

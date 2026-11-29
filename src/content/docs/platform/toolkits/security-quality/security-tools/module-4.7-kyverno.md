@@ -1057,7 +1057,7 @@ Write a namespaced `Policy` for a namespace called `development` that adds `envi
 
 ## Next Module
 
-Continue to the [Security Tools README](./) to review the rest of the security toolkit modules and choose the next control to practice.
+Continue to the [Security Tools overview](/platform/toolkits/security-quality/security-tools/) to review the rest of the security toolkit modules and choose the next control to practice.
 
 ## Sources
 

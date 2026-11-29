@@ -1105,4 +1105,4 @@ kind delete cluster --name kyverno-lab
 
 ## Next Module
 
-Ready to tackle enterprise-grade scaling? Continue to **[Module 1.2: Kyverno Operations & CLI](module-1.2-kyverno-operations-cli/)** where you will practice `kyverno apply`, `kyverno test`, policy exceptions, metrics, and high-availability operations for production policy management.
+Ready to tackle enterprise-grade scaling? Continue to **[Module 1.2: Kyverno Operations & CLI](/k8s/kca/module-1.2-kyverno-operations-cli/)** where you will practice `kyverno apply`, `kyverno test`, policy exceptions, metrics, and high-availability operations for production policy management.

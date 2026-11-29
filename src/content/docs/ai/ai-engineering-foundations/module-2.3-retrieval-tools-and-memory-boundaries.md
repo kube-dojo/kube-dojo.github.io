@@ -41,8 +41,8 @@ Tools decide what the model may request at runtime.
 Memory decides what state can survive the current turn or session.
 If those three layers blur together, the system can become harder to debug than a plain prompt because wrong answers now have the authority of stored evidence, tool output, and remembered facts.
 
-In [Context Engineering Fundamentals](module-2.1-context-fundamentals/), you learned that the model window is an engineered working set rather than a passive bucket.
-In [Repository Engineering for Agents](module-2.2-repository-engineering-for-agents/), you learned how durable repository contracts make agents discover rules consistently.
+In [Context Engineering Fundamentals](/ai/ai-engineering-foundations/module-2.1-context-fundamentals/), you learned that the model window is an engineered working set rather than a passive bucket.
+In [Repository Engineering for Agents](/ai/ai-engineering-foundations/module-2.2-repository-engineering-for-agents/), you learned how durable repository contracts make agents discover rules consistently.
 This module extends that context layer into runtime sources: search indexes, APIs, tool schemas, memory stores, privacy boundaries, and the arithmetic that keeps them from crowding each other out.
 
 ## The Runtime Context Triangle

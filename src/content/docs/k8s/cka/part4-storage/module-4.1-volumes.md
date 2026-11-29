@@ -10,7 +10,7 @@ revision_pending: false
 >
 > **Time to Complete**: 35-45 minutes
 >
-> **Prerequisites**: [Module 2.1 (Pods)](../part2-workloads-scheduling/module-2.1-pods/), [Module 2.7 (ConfigMaps & Secrets)](../part2-workloads-scheduling/module-2.7-configmaps-secrets/)
+> **Prerequisites**: [Module 2.1 (Pods)](/k8s/cka/part2-workloads-scheduling/module-2.1-pods/), [Module 2.7 (ConfigMaps & Secrets)](/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets/)
 
 ## What You'll Be Able to Do
 

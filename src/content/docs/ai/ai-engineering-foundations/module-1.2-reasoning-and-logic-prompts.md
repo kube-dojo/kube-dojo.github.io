@@ -75,7 +75,7 @@ When the model family changes, reasoning prompts must be revalidated like any ot
 
 ### The Prompt-Engineering Angle
 
-The newly merged [Reasoning-Model RL: GRPO, RLVR, and DeepSeek-R1](../../ai-ml-engineering/advanced-genai/module-1.12-reasoning-models-and-grpo/) module explains how reasoning behavior can be trained, rewarded, and evaluated inside model development.
+The newly merged [Reasoning-Model RL: GRPO, RLVR, and DeepSeek-R1](/ai-ml-engineering/advanced-genai/module-1.12-reasoning-models-and-grpo/) module explains how reasoning behavior can be trained, rewarded, and evaluated inside model development.
 This module stays at inference time.
 You are not choosing PPO, GRPO, or a verifier-backed training loop here.
 

@@ -16,6 +16,13 @@ hero:
 pagefind: false
 sidebar:
   hidden: true
+# GitHub Pages serves this page for every missing URL, and its canonical link is
+# /404/, which /count.js would report. Count the requested path instead so
+# GoatCounter shows which URLs are missing (#3952). count.js reads
+# goatcounter.path when it counts, after this inline script has run.
+head:
+  - tag: script
+    content: "window.goatcounter = window.goatcounter || {}; window.goatcounter.path = function () { return location.pathname + location.search; };"
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';

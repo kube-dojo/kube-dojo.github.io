@@ -642,7 +642,7 @@ Mental models are the hidden accelerant in incident response. The goal is not to
 
 ## Next Module
 
-This is the capstone of the Observability Theory sub-track. To continue through Platform Foundations, move to [Security Principles](../security-principles/). If you want to apply these concepts operationally, continue with the [SRE Discipline](/platform/disciplines/core-platform/sre/) or the [Observability Toolkit](/platform/toolkits/observability-intelligence/observability/).
+This is the capstone of the Observability Theory sub-track. To continue through Platform Foundations, move to [Security Principles](/platform/foundations/security-principles/). If you want to apply these concepts operationally, continue with the [SRE Discipline](/platform/disciplines/core-platform/sre/) or the [Observability Toolkit](/platform/toolkits/observability-intelligence/observability/).
 
 ---
 

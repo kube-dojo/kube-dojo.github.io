@@ -19,7 +19,7 @@ calque_review:
 >
 > **Час на виконання**: ~55 хвилин
 >
-> **Передумови**: [Основи обв'язки — рівні та система записів](module-3.1-harness-fundamentals-layers-and-system-of-record/); впевнене читання YAML-маніфестів, словника JSON Schema та базових кодів виходу оболонки.
+> **Передумови**: [Основи обв'язки — рівні та система записів](/uk/ai/ai-engineering-foundations/module-3.1-harness-fundamentals-layers-and-system-of-record/); впевнене читання YAML-маніфестів, словника JSON Schema та базових кодів виходу оболонки.
 
 ---
 

@@ -9,7 +9,7 @@ sidebar:
 >
 > **Time to Complete**: 3 hours
 >
-> **Prerequisites**: [Module 1.7: IPv6 Fundamentals](module-1.7-ipv6-fundamentals/), [Module 1.8: Dual-Stack Kubernetes Setup & Operations](module-1.8-dual-stack-k8s/), comfort with CNI configuration, and familiarity with NAT concepts
+> **Prerequisites**: [Module 1.7: IPv6 Fundamentals](/platform/foundations/advanced-networking/module-1.7-ipv6-fundamentals/), [Module 1.8: Dual-Stack Kubernetes Setup & Operations](/platform/foundations/advanced-networking/module-1.8-dual-stack-k8s/), comfort with CNI configuration, and familiarity with NAT concepts
 >
 > **Track**: Foundations — Advanced Networking
 

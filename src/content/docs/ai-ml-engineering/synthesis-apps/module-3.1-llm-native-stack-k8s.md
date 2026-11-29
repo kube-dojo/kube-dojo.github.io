@@ -8,7 +8,7 @@ sidebar:
 >
 > **Time to Complete**: 90-120 min
 >
-> **Prerequisites**: [High-Performance LLM Inference: vLLM and sglang](../ai-infrastructure/module-1.3-vllm-sglang-inference/), [Vector Databases Deep Dive](../vector-rag/module-1.1-vector-databases-deep-dive/), [GPU Scheduling](../../platform/toolkits/data-ai-platforms/ml-platforms/module-9.7-gpu-scheduling/)
+> **Prerequisites**: [High-Performance LLM Inference: vLLM and sglang](/ai-ml-engineering/ai-infrastructure/module-1.3-vllm-sglang-inference/), [Vector Databases Deep Dive](/ai-ml-engineering/vector-rag/module-1.1-vector-databases-deep-dive/), [GPU Scheduling](/platform/toolkits/data-ai-platforms/ml-platforms/module-9.7-gpu-scheduling/)
 
 ---
 

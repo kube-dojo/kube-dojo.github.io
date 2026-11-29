@@ -781,7 +781,7 @@ You have completed the ShopFast exercise successfully when you can defend your S
 
 ## Next Module
 
-[Module 3.1: What Is Observability?](../observability-theory/module-3.1-what-is-observability/) — You cannot improve or defend SLOs without seeing user-impacting behavior in production. This module introduces observability theory: the difference between monitoring and understanding, and why SLIs depend on the right signals.
+[Module 3.1: What Is Observability?](/platform/foundations/observability-theory/module-3.1-what-is-observability/) — You cannot improve or defend SLOs without seeing user-impacting behavior in production. This module introduces observability theory: the difference between monitoring and understanding, and why SLIs depend on the right signals.
 
 ---
 

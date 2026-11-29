@@ -58,7 +58,7 @@ If you are unsure where to begin, use one of these entry routes:
 |---|---|---|
 | Build AI apps with strong engineering habits | [Prerequisites](prerequisites/) | [AI-Native Development](ai-native-development/) -> [Generative AI](generative-ai/) -> [Vector Search & RAG](vector-rag/) |
 | Learn local-first AI from a laptop or workstation | [Prerequisites](prerequisites/) | [AI-Native Development](ai-native-development/) -> [AI Infrastructure](ai-infrastructure/) -> [Advanced GenAI & Safety](advanced-genai/) |
-| Move into MLOps / AI platform work | [Prerequisites](prerequisites/) | [MLOps & LLMOps](mlops/) -> [AI Infrastructure](ai-infrastructure/) -> [Platform Engineering: Data & AI](../platform/disciplines/data-ai/) |
+| Move into MLOps / AI platform work | [Prerequisites](prerequisites/) | [MLOps & LLMOps](mlops/) -> [AI Infrastructure](ai-infrastructure/) -> [Platform Engineering: Data & AI](/platform/disciplines/) |
 | Build LLM-native apps on Kubernetes | [Vector Search & RAG](vector-rag/) + [AI Infrastructure](ai-infrastructure/) | [Synthesis Apps](synthesis-apps/) -> [Advanced GenAI & Safety](advanced-genai/) |
 | Understand model training and tuning deeply | [Generative AI](generative-ai/) | [Deep Learning Foundations](deep-learning/) -> [Advanced GenAI & Safety](advanced-genai/) |
 
@@ -115,7 +115,7 @@ Synthesis Apps
 After that, branch based on interest:
 - go to [Advanced GenAI & Safety](advanced-genai/) if you want tuning, evaluation, and alignment depth
 - go to [Deep Learning Foundations](deep-learning/) if you want stronger model-building fundamentals
-- go to [Platform Engineering: Data & AI](../platform/disciplines/data-ai/) if your focus is operating AI systems at scale
+- go to [Platform Engineering: Data & AI](/platform/disciplines/) if your focus is operating AI systems at scale
 
 ## Common Persona Routes
 
@@ -150,7 +150,7 @@ After that, branch based on interest:
 
 ## Related Tracks
 
-- **[Platform Engineering: Data & AI](../platform/disciplines/data-ai/)** — production deployment of ML systems
+- **[Platform Engineering: Data & AI](/platform/disciplines/)** — production deployment of ML systems
 - **[CKA / CKAD](../k8s/)** — Kubernetes fundamentals for the MLOps phases
 - **[On-Premises](../on-premises/)** — running ML infrastructure on bare metal
 

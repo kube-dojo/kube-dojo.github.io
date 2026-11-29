@@ -595,7 +595,7 @@ Write down what you observed in the change-set output before execution and in th
 
 ## Next Module
 
-Continue to [Module 7.6: Azure Bicep](../module-7.6-bicep/) for the Azure-native IaC comparison point, and keep the discipline-level concepts from [IaC Discipline](../../../disciplines/delivery-automation/iac/) in mind as you compare cloud-specific tooling across provider-specific deployment systems.
+Continue to [Module 7.6: Azure Bicep](../module-7.6-bicep/) for the Azure-native IaC comparison point, and keep the discipline-level concepts from [IaC Discipline](/platform/disciplines/delivery-automation/iac/) in mind as you compare cloud-specific tooling across provider-specific deployment systems.
 
 ## Sources
 

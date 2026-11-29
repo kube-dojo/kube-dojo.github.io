@@ -10,7 +10,7 @@ sidebar:
 >
 > **Time to Complete**: 55 minutes
 >
-> **Prerequisites**: Kubernetes basics, [Module 5.10: Edge Fleet Patterns](../module-5.10-edge-fleet-patterns/), and on-prem track foundations from [Planning](../planning/) through [Operations](../operations/)
+> **Prerequisites**: Kubernetes basics, [Module 5.10: Edge Fleet Patterns](../module-5.10-edge-fleet-patterns/), and on-prem track foundations from [Planning](/on-premises/planning/) through [Operations](/on-premises/operations/)
 
 ---
 
@@ -195,7 +195,7 @@ configs:
 
 The remaining restriction is network policy outside Kubernetes. A container runtime mirror configuration is necessary, but a node with unrestricted egress may still reach upstream endpoints in unexpected ways through other tools or future configuration changes. Production designs pair runtime mirror configuration with firewall rules, DNS policy, and egress monitoring. In a lab, you can test the same principle by trying a known missing image and confirming that the failure is local and explicit. In production, you also test packet logs to prove the node did not attempt direct internet pulls.
 
-This architecture intentionally cross-links the neighboring modules instead of replacing them. [Module 5.10: Edge Fleet Patterns](../module-5.10-edge-fleet-patterns/) explains rollout rings, local overrides, and fleet-level GitOps design. [Module 7.7: Self-Hosted Container Registry](../operations/module-7.7-self-hosted-registry/) goes deeper on registry platform operation, storage, scanning, and signing. [Module 6.1: Physical Security & Air-Gapped Environments](../security/module-6.1-air-gapped/) covers the physical and approval side of air-gapped security. This module ties those pieces together around the connectivity axis: what must continue working when the edge cannot depend on the core.
+This architecture intentionally cross-links the neighboring modules instead of replacing them. [Module 5.10: Edge Fleet Patterns](../module-5.10-edge-fleet-patterns/) explains rollout rings, local overrides, and fleet-level GitOps design. [Module 7.7: Self-Hosted Container Registry](/on-premises/operations/module-7.7-self-hosted-registry/) goes deeper on registry platform operation, storage, scanning, and signing. [Module 6.1: Physical Security & Air-Gapped Environments](/on-premises/security/module-6.1-air-gapped/) covers the physical and approval side of air-gapped security. This module ties those pieces together around the connectivity axis: what must continue working when the edge cannot depend on the core.
 
 ## 6. Verification, Drills, and Day-Two Runbooks
 
@@ -474,4 +474,4 @@ The task is complete when the manifest lists both active and rollback artifacts 
 
 ## Next Module
 
-Next, continue to [Module 6.1: Physical Security & Air-Gapped Environments](../security/module-6.1-air-gapped/) to connect disconnected operations with the physical controls, transfer procedures, and approval boundaries that protect high-assurance sites.
+Next, continue to [Module 6.1: Physical Security & Air-Gapped Environments](/on-premises/security/module-6.1-air-gapped/) to connect disconnected operations with the physical controls, transfer procedures, and approval boundaries that protect high-assurance sites.

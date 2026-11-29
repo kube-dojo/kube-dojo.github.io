@@ -40,7 +40,7 @@ That means not every module should be read in pure numeric order if your immedia
 
 - [Cloud AI Services](module-1.1-cloud-ai-services/)
 - [High-Performance LLM Inference: vLLM and sglang](module-1.3-vllm-sglang-inference/)
-- then continue into [Platform Engineering: Data & AI](../../platform/disciplines/data-ai/) or [On-Premises AI/ML Infrastructure](../../on-premises/ai-ml-infrastructure/)
+- then continue into [Platform Engineering: Data & AI](/platform/disciplines/) or [On-Premises AI/ML Infrastructure](../../on-premises/ai-ml-infrastructure/)
 
 ## Key Distinction
 

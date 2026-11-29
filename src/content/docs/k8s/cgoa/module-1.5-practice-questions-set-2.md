@@ -483,4 +483,4 @@ The goal is to produce a compact error log. If you missed the Flux question, the
 
 ## Next Module
 
-Return to the [CGOA track overview](./) to choose the next review topic or repeat the practice sets under exam conditions.
+Return to the [CGOA track overview](/k8s/cgoa/) to choose the next review topic or repeat the practice sets under exam conditions.

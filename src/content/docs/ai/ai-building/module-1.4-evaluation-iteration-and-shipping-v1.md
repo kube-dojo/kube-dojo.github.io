@@ -674,5 +674,5 @@ Ship only to the internal triage team if the eval set shows reliable queue sugge
 
 From here, continue to:
 
-- [AI/ML Engineering: AI-Native Development](../../ai-ml-engineering/ai-native-development/)
-- or [AI/ML Engineering: Generative AI](../../ai-ml-engineering/generative-ai/)
+- [AI/ML Engineering: AI-Native Development](/ai-ml-engineering/ai-native-development/)
+- or [AI/ML Engineering: Generative AI](/ai-ml-engineering/generative-ai/)
