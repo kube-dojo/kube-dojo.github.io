@@ -126,4 +126,4 @@ jobs:
             echo "| Runner image | ${ImageOS:-unknown} ${ImageVersion:-unknown} |"
             echo "| Queue time | $queue |"
             echo "| Execution time | $execution |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
