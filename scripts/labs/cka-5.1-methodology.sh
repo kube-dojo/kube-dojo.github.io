@@ -258,7 +258,8 @@ last_line() { awk 'NF { l = $0 } END { print l }' "$BLOCK_LOG"; }
 begin_step Preflight
 kind_version=$(kind version 2>&1)
 [[ $kind_version == "kind ${VAL[P-1]} "* ]]; s=$?; verdict P-1 "$s" "$kind_version"
-PRE_CLUSTERS=$(kind get clusters 2>/dev/null | sort)
+PRE_CLUSTERS_RAW=$(kind get clusters 2>/dev/null); PRE_KIND_RC=$?
+PRE_CLUSTERS=$(sort <<<"$PRE_CLUSTERS_RAW")
 kubeconfig_state() { if [[ -e $HOME/.kube/config ]]; then sha256sum <"$HOME/.kube/config" | cut -d' ' -f1; else echo absent; fi; }
 PRE_KUBECONFIG=$(kubeconfig_state)
 NODE_IMAGE_USED=unknown
@@ -309,10 +310,11 @@ step_task1() {
   s=$?; verdict T1-2 "$s" "not Ready as the scenario predicts: $(oneline <<<"$states")"
   slice_exists() { probe get endpointslices -l kubernetes.io/service-name=broken-app -o name | grep -q .; }
   await 60 slice_exists; local have_slice=$?
-  local eps
+  local eps eps_rc
   eps=$(probe get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}{"\n"}{end}{end}')
-  [[ $have_slice == 0 && -z $eps ]]
-  s=$?; verdict T1-3 "$s" "EndpointSlice present=$([[ $have_slice == 0 ]] && echo yes || echo no); endpoints: ${eps:-none}"
+  eps_rc=$?
+  [[ $have_slice == 0 && $eps_rc == 0 && -z $eps ]]
+  s=$?; verdict T1-3 "$s" "EndpointSlice present=$([[ $have_slice == 0 ]] && echo yes || echo no); endpoints: ${eps:-none} (read exit $eps_rc)"
   pod_warnings() { probe get events --field-selector type=Warning -o jsonpath='{range .items[*]}{.involvedObject.name} {.reason}{"\n"}{end}' | grep '^broken-app-'; }
   await 90 pod_warnings >/dev/null
   local warn_rc=$? gen
@@ -366,10 +368,12 @@ step_task4() {
   local b; block_ok; b=$?
   local sel wrong right
   sel=$(probe get svc broken-app -o jsonpath='{.spec.selector.app}')
-  wrong=$(probe get pods -l "app=${VAL[T4-1]}" -o name | grep -c .)
+  local wrong_list wrong_rc
+  wrong_list=$(probe get pods -l "app=${VAL[T4-1]}" -o name); wrong_rc=$?
+  wrong=$(grep -c . <<<"$wrong_list")
   right=$(probe get pods -l app=broken-app -o name | grep -c .)
-  [[ $b == 0 && $sel == "${VAL[T4-1]}" && $wrong == 0 && $right -gt 0 ]]
-  s=$?; verdict T4-1 "$s" "original selector app=$sel matches $wrong pods; app=broken-app pods: $right; inspect block: $(block_summary)"
+  [[ $b == 0 && $sel == "${VAL[T4-1]}" && $wrong_rc == 0 && $wrong == 0 && $right -gt 0 ]]
+  s=$?; verdict T4-1 "$s" "original selector app=$sel matches $wrong pods (read exit $wrong_rc); app=broken-app pods: $right; inspect block: $(block_summary)"
   end_step || return 1
   run_block "Task 4: Validate the Service Path|2" "Task 4: patch selector and request through the Service"
   local b2; block_ok; b2=$?
@@ -436,19 +440,21 @@ step_cleanup() {
   local b; block_ok; b=$?
   [[ $b == 0 ]] && grep -qxF -- "${VAL[C-1]} $SAVED_CLUSTER and $SAVED_DIR." "$BLOCK_LOG"
   s=$?; verdict C-1 "$s" "$(last_line); $(block_summary)"
-  local listed containers
-  listed=$(kind get clusters 2>/dev/null | grep -cx -- "$SAVED_CLUSTER")
-  containers=$(docker ps -a --filter "label=io.x-k8s.kind.cluster=$SAVED_CLUSTER" --format '{{.Names}}' | grep -c .)
-  [[ $listed == 0 && $containers == 0 ]]
-  s=$?; verdict C-2 "$s" "kind lists $SAVED_CLUSTER: $listed; its containers left: $containers"
+  local clusters_now kind_rc listed ctr_names docker_rc containers
+  clusters_now=$(kind get clusters 2>/dev/null); kind_rc=$?
+  listed=$(grep -cx -- "$SAVED_CLUSTER" <<<"$clusters_now")
+  ctr_names=$(docker ps -a --filter "label=io.x-k8s.kind.cluster=$SAVED_CLUSTER" --format '{{.Names}}'); docker_rc=$?
+  containers=$(grep -c . <<<"$ctr_names")
+  [[ $kind_rc == 0 && $docker_rc == 0 && $listed == 0 && $containers == 0 ]]
+  s=$?; verdict C-2 "$s" "kind lists $SAVED_CLUSTER: $listed; its containers left: $containers (kind exit $kind_rc, docker exit $docker_rc)"
   [[ -n $SAVED_DIR && ! -e $SAVED_DIR ]] && ! declare -F lab >/dev/null &&
     [[ -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_CREATED+x} ]]
   s=$?; verdict C-3 "$s" "run directory $SAVED_DIR exists: $([[ -e $SAVED_DIR ]] && echo yes || echo no); lab helper defined: $(declare -F lab >/dev/null && echo yes || echo no); LAB_* unset: $([[ -z ${LAB_DIR+x}${LAB_CLUSTER+x}${LAB_CREATED+x} ]] && echo yes || echo no)"
   local post_clusters post_kubeconfig
-  post_clusters=$(kind get clusters 2>/dev/null | sort)
+  post_clusters=$(sort <<<"$clusters_now")
   post_kubeconfig=$(kubeconfig_state)
-  [[ $post_clusters == "$PRE_CLUSTERS" && $post_kubeconfig == "$PRE_KUBECONFIG" ]]
-  s=$?; verdict C-4 "$s" "kind clusters before='${PRE_CLUSTERS:-none}' after='${post_clusters:-none}'; ~/.kube/config before=$PRE_KUBECONFIG after=$post_kubeconfig"
+  [[ $PRE_KIND_RC == 0 && $kind_rc == 0 && $post_clusters == "$PRE_CLUSTERS" && $post_kubeconfig == "$PRE_KUBECONFIG" ]]
+  s=$?; verdict C-4 "$s" "kind clusters before='${PRE_CLUSTERS:-none}' after='${post_clusters:-none}' (kind exit $PRE_KIND_RC/$kind_rc); ~/.kube/config before=$PRE_KUBECONFIG after=$post_kubeconfig"
   end_step
 }
 
