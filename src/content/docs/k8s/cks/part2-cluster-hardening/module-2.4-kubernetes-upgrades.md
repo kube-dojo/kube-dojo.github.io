@@ -189,8 +189,24 @@ kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | 
 # Services that still set the deprecated .spec.externalIPs field
 kubectl get svc -A -o jsonpath='{range .items[?(@.spec.externalIPs)]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'
 # Static Pod API references start here: for every node, read that kubelet's
-# effective manifest source, staticPodPath (a directory or one file) and staticPodURL
-kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz" | grep -oE '"staticPod(Path|URL)": *"[^"]*"'
+# effective manifest source from .kubeletconfig (staticPodPath and staticPodURL).
+# Parse as JSON (not grep) so escapes such as \u0026 are decoded and an empty,
+# null, or malformed kubeletconfig fails loudly as INCOMPLETE (requires jq).
+if CONFIGZ=$(kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz"); then
+  jq -rs '
+    if (length == 1) and ((.[0] | type) == "object") and ((.[0].kubeletconfig | type) == "object")
+       and (.[0].kubeletconfig | ((has("staticPodPath") | not) or ((.staticPodPath | type) == "string")))
+       and (.[0].kubeletconfig | ((has("staticPodURL") | not) or ((.staticPodURL | type) == "string")))
+    then
+      "staticPodPath=\(.[0].kubeletconfig.staticPodPath // "")",
+      "staticPodURL=\(.[0].kubeletconfig.staticPodURL // "")"
+    else
+      error("invalid or missing kubeletconfig")
+    end
+  ' <<<"$CONFIGZ" || echo "INCOMPLETE: could not parse .kubeletconfig from configz (requires jq)"
+else
+  echo "INCOMPLETE: could not read kubelet configz"
+fi
 ```
 
 ```bash
@@ -214,16 +230,94 @@ ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \
 
 ```bash
 # 5, continued: in a shell on EVERY node (not on your workstation)
-# Static Pod references: a screen, then a review by hand. Use the staticPodPath
-# the admin-host block printed for this node; the kubelet skips only names that
-# start with a dot and does not filter by extension. A staticPodURL source is not
-# on disk: fetch that manifest and review it too, or record the node as not scanned.
-# The files to review by hand against the field list after this checklist:
-sudo find <staticPodPath> -type f ! -name '.*' -print
-# The screen: lines that set one of those fields. Hits are leads, and no hits
-# is not proof, because a text search cannot parse YAML or JSON
+# Static Pod references: a screen, then a review by hand. Set SP_PATH to the
+# staticPodPath the admin-host block printed for this node. A directly configured
+# regular file (or symlink to one) is read directly, even if its name starts with
+# a dot. For a directory, the kubelet reads one level of non-dot entries that
+# stat to regular files (following symlinks, without recursing into subdirectories
+# or filtering by extension). A staticPodURL source is not on disk: fetch that
+# manifest and review it too, or record the node as not scanned.
+# Hits are leads, and no hits is not proof, because a text search cannot parse YAML or JSON.
+SP_PATH='<staticPodPath>'
 PATTERN="(^|[[:space:]{,\"'])(serviceAccountName|serviceAccount|imagePullSecrets|resourceClaims|secretRef|secretKeyRef|secretName|nodePublishSecretRef|secret|configMapRef|configMapKeyRef|configMap|persistentVolumeClaim|ephemeral|csi|glusterfs|azureFile|serviceAccountToken|clusterTrustBundle|podCertificate)[\"']?[[:space:]]*:"
-sudo find <staticPodPath> -type f ! -name '.*' -exec grep -nHE "$PATTERN" {} +
+if [ -z "$SP_PATH" ] || [ "$SP_PATH" = '<staticPodPath>' ]; then
+  echo "INCOMPLETE: set SP_PATH to this node's staticPodPath from the admin-host block"
+else
+  sudo bash -s -- "" "$SP_PATH" "$PATTERN" <<'EOF' || echo "INCOMPLETE: static Pod scan failed"
+PREFIX=$1
+RAW_SP_PATH=$2
+PATTERN=$3
+INCOMPLETE=0
+FILES=()
+
+# Match kubelet NewSourceFile: strings.TrimRight(path, "/")
+SP_PATH=$RAW_SP_PATH
+while [[ "$SP_PATH" == */ ]]; do
+  SP_PATH=${SP_PATH%/}
+done
+
+if [ -z "$SP_PATH" ] || ! stat -L -- "$SP_PATH" >/dev/null 2>&1; then
+  echo "${PREFIX}INCOMPLETE: cannot stat $RAW_SP_PATH"
+  exit 0
+fi
+
+if [ -f "$SP_PATH" ]; then
+  if [ -r "$SP_PATH" ]; then
+    FILES=("$SP_PATH")
+  else
+    echo "${PREFIX}INCOMPLETE: cannot read $SP_PATH"
+    INCOMPLETE=1
+  fi
+elif [ -d "$SP_PATH" ]; then
+  if [[ "/$SP_PATH/" == *"/../"* ]] ||
+     [[ "$SP_PATH" == *'*'* || "$SP_PATH" == *'?'* || "$SP_PATH" == *'['* || "$SP_PATH" == *"\\"* ]]; then
+    echo "${PREFIX}INCOMPLETE: $RAW_SP_PATH contains '..' or glob metacharacters (* ? [ \\); kubelet cleans paths and runs filepath.Glob, so verify the effective manifest source manually"
+    exit 0
+  fi
+  if [ ! -r "$SP_PATH" ] || [ ! -x "$SP_PATH" ] || ! ls -A -- "${SP_PATH}/" >/dev/null 2>&1; then
+    echo "${PREFIX}INCOMPLETE: cannot read directory $SP_PATH"
+    exit 0
+  fi
+  shopt -s nullglob
+  shopt -u dotglob
+  for entry in "$SP_PATH"/[!.]*; do
+    if ! stat -L -- "$entry" >/dev/null 2>&1; then
+      echo "${PREFIX}INCOMPLETE: cannot stat $entry (broken link or unreadable target)"
+      INCOMPLETE=1
+    elif [ -f "$entry" ]; then
+      if [ -r "$entry" ]; then
+        FILES+=("$entry")
+      else
+        echo "${PREFIX}INCOMPLETE: cannot read $entry"
+        INCOMPLETE=1
+      fi
+    fi
+  done
+else
+  echo "${PREFIX}INCOMPLETE: $SP_PATH is neither a regular file nor a directory"
+  exit 0
+fi
+
+if [ "${#FILES[@]}" -eq 0 ]; then
+  if [ "$INCOMPLETE" -eq 0 ]; then
+    echo "${PREFIX}no static Pod manifest files in $SP_PATH"
+  fi
+else
+  rc=0
+  HITS=$(grep -nHE -e "$PATTERN" -- "${FILES[@]}") || rc=$?
+  case $rc in
+    0) printf '%s\n' "$HITS" ;;
+    1) echo "${PREFIX}no screen hits in $SP_PATH (a screen, not proof)" ;;
+    *)
+      [ -n "$HITS" ] && printf '%s\n' "$HITS"
+      echo "${PREFIX}INCOMPLETE: grep could not read one or more files in $SP_PATH"
+      ;;
+  esac
+  printf '%sREVIEW by hand against the field list:\n' "$PREFIX"
+  printf '%s\n' "${FILES[@]}"
+fi
+EOF
+fi
 # cgroup version, where cgroup2fs means v2 and tmpfs means v1
 stat -fc %T /sys/fs/cgroup/
 ```
@@ -238,7 +332,7 @@ The static Pod check is a screen followed by a review, because the kubelet does 
 - a `secret`, `configMap`, `persistentVolumeClaim`, `ephemeral`, `csi`, `glusterfs`, or `azureFile` volume, or a `secretRef` inside another volume type
 - a projected volume source other than `downwardAPI`, that is `secret`, `configMap`, `serviceAccountToken`, `clusterTrustBundle`, or `podCertificate`
 
-It also rejects a volume type it does not recognize. The grep pattern looks for those field names, quoted or not, with or without spaces before the colon. It still cannot parse YAML or JSON: it can miss a field written in a form it does not expect, such as through a YAML merge key, and it also matches comments and unrelated keys. Treat its hits as leads, and read every file the `find -print` line listed against the list above before you call a node clean.
+It also rejects a volume type it does not recognize. The grep pattern looks for those field names, quoted or not, with or without spaces before the colon. It still cannot parse YAML or JSON: it can miss a field written in a form it does not expect, such as through a YAML merge key, and it also matches comments and unrelated keys. Treat its hits as leads, and read every file the `REVIEW` list printed against the list above—with no `INCOMPLETE` lines—before you call a node clean.
 
 When choosing between fixed releases, evaluate both exposure and blast radius. A same-minor patch usually has the smallest behavioral surface, while a minor upgrade may include API removals, feature-gate changes, default changes, and new benchmark expectations. The security answer is not always "latest immediately"; the security answer is "fixed, supported, compatible, and verifiable within the shortest responsible window."
 
@@ -759,7 +853,7 @@ EOF
   PSA_REJECT=$(grep -v '^Warning: ' <<<"$PSA_ERR")
   PSA_EXPECTED='Error from server (Forbidden): error when creating "STDIN": pods "psa-probe" is forbidden: violates PodSecurity "restricted:'
   if [ "$PSA_RC" -eq 0 ]; then
-    echo "FAIL: the API server would admit the privileged Pod, so Restricted is not enforced (dry run: nothing was stored)"
+    echo "FAIL: the request was admitted without a Restricted PSA rejection (dry run: nothing was stored)"
     FAILED=$((FAILED + 1))
   elif [ "$(grep -c . <<<"$PSA_REJECT")" -eq 1 ] && [[ "$PSA_REJECT" == "$PSA_EXPECTED"* ]]; then
     echo "PASS: Pod Security Admission enforcement rejected the privileged Pod"
@@ -807,11 +901,11 @@ EOF
 upgrade_probe
 ```
 
-The kube-bench step records the benchmark it ran on purpose, because kube-bench chooses its benchmark from a version table. As of 2026-11, its latest release, v0.16.0, maps Kubernetes versions only up to 1.34, and when a version is missing it walks back one minor at a time until it finds an entry. A detected 1.36 or 1.37 therefore runs `cis-1.12`, the benchmark mapped to 1.32 through 1.34. Before you attribute any finding to the upgrade, write down the node the report came from and the report's `detected_version`, `version`, and `node_type` values. kube-bench picks its targets from the components it detects on that node, so two reports from different nodes can run different checks. For each new failure, also record its check ID (`test_number`) and its `reason`: when kube-bench cannot run a scored check it reports FAIL, and the error goes into `reason`. Check the [release list](https://github.com/aquasecurity/kube-bench/releases) for a newer kube-bench before relying on that mapping. <!-- exam-version-literal: example 1.32 1.34 1.36 1.37 -->
+The kube-bench step records the benchmark it ran on purpose, because kube-bench chooses its benchmark from a version table. As of 2026-11, its latest release, v0.16.0, ships a default `version_mapping` in its bundled `cfg/config.yaml` that maps Kubernetes versions only up to 1.34, and when a version is missing it walks back one minor at a time until it finds an entry. With that bundled configuration, a detected 1.36 or 1.37 runs `cis-1.12`, the benchmark mapped to 1.32 through 1.34 (a custom or edited `config.yaml` or controls directory can change both the mapping and the checks). Before you attribute any finding to the upgrade, write down the node the report came from and the report's `detected_version`, `version`, and `node_type` values. kube-bench picks its targets from the components it detects on that node, so two reports from different nodes can run different checks. For each new failure, also record its check ID (`test_number`), `actual_value`, and `reason`: when kube-bench cannot run a scored check it reports FAIL and records the error in `reason`, except that it can suppress a missing-config-file error when alternate audit output exists, leaving `reason` empty. Check the [release list](https://github.com/aquasecurity/kube-bench/releases) for a newer kube-bench before relying on that mapping. <!-- exam-version-literal: example 1.32 1.34 1.36 1.37 -->
 
 The RBAC check should include both allowed and denied expectations. A single `can-i` result can be misleading if you ask only for a permission the user is supposed to have. For security validation, test a representative normal action and a representative forbidden action with a ServiceAccount you created in the lab, because an upgrade that accidentally broadens permissions can be more dangerous than one that blocks too much. The probe asks with a SelfSubjectAccessReview, the API that `kubectl auth can-i` calls, and reads the review's status fields instead of the printed answer: `can-i` prints `no` followed by any reason and any `evaluationError` the authorization check returned, so an answer that starts with `no` is not a verified denial. The RBAC step passes only when list returns `allowed=true` and create returns `allowed=false`, both with an empty `evaluationError`. It reports a failed setup, an evaluation error, or an empty answer, which means the review request failed, as a failure, never as a pass.
 
-Admission validation should also include a negative test. Listing webhook configurations is an inventory: it shows what is registered, not that the API server called any webhook. The Pod Security Admission probe in a restricted namespace is the actual test. It sends the privileged Pod as a server-side dry run, which takes the request through the admission chain but never stores the Pod, so the probe cannot leave a privileged Pod running on a cluster where Restricted is not enforced. It passes only when, apart from `Warning:` lines, the one error the API server returns is Pod Security's enforcement rejection, `pods "psa-probe" is forbidden: violates PodSecurity "restricted:...`. It reports a Pod the server would admit, or an error for any other reason, as a failure, because then Pod Security enforcement was not tested. That includes the error the API server returns instead of calling a matching webhook that does not declare it is safe to call in dry run. Do not run destructive probes against production workloads, but do prove that the policy path still exists. A successful upgrade should preserve both the ability to run valid workloads and the ability to block invalid ones.
+Admission validation should also include a negative test. Listing webhook configurations is an inventory: it shows what is registered, not that the API server called any webhook. The Pod Security Admission probe in a restricted namespace is the actual test. It sends the privileged Pod as a server-side dry run, which takes the request through the admission chain but never stores the Pod, so the probe cannot leave a privileged Pod running on a cluster where Restricted is not enforced. It passes only when, apart from `Warning:` lines, the one error the API server returns is Pod Security's enforcement rejection, `pods "psa-probe" is forbidden: violates PodSecurity "restricted:...`. It reports an admitted dry run (which does not by itself prove Restricted is disabled, because a mutating admission webhook runs before validating admission and could make the Pod compliant), or an error for any other reason, as a failure, because then Restricted enforcement against a privileged Pod was not observed. That includes the error the API server returns instead of calling a matching webhook that does not declare it is safe to call in dry run. Do not run destructive probes against production workloads, but do prove that the policy path still exists. A successful upgrade should preserve both the ability to run valid workloads and the ability to block invalid ones.
 
 ```bash
 # Practice prompt (illustrative, not a published exam task):
@@ -828,9 +922,9 @@ sudo kubeadm upgrade plan | grep -E "v1\.[0-9]+\.[0-9]+"
 # 4. Execute upgrade to fixed version
 ```
 
-Pause and predict: after upgrading from 1.36 to 1.37, you run kube-bench and see three new failed checks that did not appear before the upgrade. Before anything else, compare the two reports: the node each came from, `version`, `node_type`, the check IDs (`test_number`) and the `reason` of each new failure. With kube-bench v0.16.0 both runs use `cis-1.12`, so the benchmark profile cannot explain the difference unless the kube-bench release or its `--benchmark` and `--version` flags changed between runs. A different node or target set can, and so can a check that kube-bench could not run, which a scored check reports as FAIL with the error in `reason`. Only when node, targets and check IDs match and the new failures carry no such error is a real change on the node or control plane, such as a default or a flag that moved in 1.37, the remaining explanation. Map each finding to the benchmark guidance before deciding whether it is a real regression. <!-- exam-version-literal: example 1.36 1.37 -->
+Pause and predict: after upgrading from 1.36 to 1.37, you run kube-bench and see three new failed checks that did not appear before the upgrade. Before anything else, compare the two reports: the node each came from, `version`, `node_type`, the check IDs (`test_number`) and the `reason` of each new failure. With kube-bench v0.16.0's bundled default `version_mapping`, both 1.36 and 1.37 resolve to `cis-1.12`, but kube-bench loads its mapping and check definitions from the effective configuration files—editing `config.yaml` or the controls files at the same path can change the benchmark or check logic even when the binary release and flags (`--benchmark`, `--version`, `--config-dir`) stayed the same. A different node or target set can also explain new failures, and so can a check that kube-bench could not run, which a scored check reports as FAIL with the error in `reason`. Even when node, targets, and check IDs match and `reason` is empty, that does not isolate the cause: kube-bench can suppress a missing-config-file error when alternate audit output exists, leaving `reason` blank. Treat a node or control-plane change (such as a default or a flag that moved in 1.37) as a hypothesis, then compare the effective benchmark configuration (effective `version_mapping`, controls files, and flags) and the observed values (`actual_value` and live node settings) between runs, and map each finding to the benchmark guidance before deciding whether it is a real regression. <!-- exam-version-literal: example 1.36 1.37 -->
 
-Managed Kubernetes changes the mechanics, not the security reasoning. EKS, GKE, and AKS separate control-plane upgrades from node upgrades, and each provider controls which versions are available at a given moment. You still need to identify the fixed version, understand provider maintenance windows, upgrade nodes or node images, validate policy behavior, and watch for add-on compatibility such as CNI, CSI, DNS, ingress, and admission webhooks.
+Managed Kubernetes changes the mechanics, not the security reasoning. EKS, GKE, and manual AKS upgrades can separate control-plane upgrades from node upgrades (AKS cluster autoupgrade upgrades both together and disallows control-plane-only upgrades), and each provider controls which versions are available at a given moment. You still need to identify the fixed version, understand provider maintenance windows, upgrade nodes or node images, validate policy behavior, and watch for add-on compatibility such as CNI, CSI, DNS, ingress, and admission webhooks.
 
 ```text
 +-------------------------------------------------------------+
@@ -839,7 +933,9 @@ Managed Kubernetes changes the mechanics, not the security reasoning. EKS, GKE, 
 |                                                             |
 |  EKS (AWS):                                                 |
 |  - Control plane upgraded separately from nodes             |
-|  - Nodes must match its minor before its next upgrade       |
+|  - Prep guide advises matching managed/Fargate minors first |
+|    (recommended for self-managed/hybrid); up to 3 minors    |
+|    of managed/Fargate kubelet skew is supported             |
 |  - Managed node group update runs when you start it         |
 |  - eksctl upgrade cluster                                   |
 |                                                             |
@@ -849,7 +945,8 @@ Managed Kubernetes changes the mechanics, not the security reasoning. EKS, GKE, 
 |  - gcloud container clusters upgrade                        |
 |                                                             |
 |  AKS (Azure):                                               |
-|  - Auto-upgrade channel available                           |
+|  - Cluster autoupgrade upgrades control plane and node      |
+|    pools together (disallows control-plane-only upgrades)   |
 |  - Node image upgrades separate from control plane upgrade  |
 |  - az aks upgrade                                           |
 |                                                             |
@@ -941,7 +1038,7 @@ Security upgrade failures usually come from missing evidence rather than missing
 | Not checking deprecations before the change | Operators focus on the CVE and forget workload API compatibility. | Review release notes, scan manifests, and inspect deprecated API metrics. |
 | Taking no etcd backup before kubeadm apply | The cluster looks healthy, so the backup feels like delay. | Capture and test an etcd snapshot before changing self-managed control planes. |
 | Running unsupported versions in non-production | Development clusters are treated as disposable even when they hold credentials. | Keep all connected environments inside the supported patch window. |
-| Trusting benchmark failures without triage | New benchmark versions can add or reinterpret checks, and two runs can check different nodes or targets. | Compare the benchmark, node, targets, check IDs and execution errors of both reports, then classify each finding. |
+| Trusting benchmark failures without triage | New benchmark versions can add or reinterpret checks, and two runs can check different nodes, targets, or effective configs. | Compare the benchmark, effective configuration, node, targets, check IDs, observed values, and execution errors of both reports, then classify each finding. |
 | Assuming managed service upgrades finish the job | Provider-owned and customer-owned responsibilities blur during incidents. | Verify node pools, add-ons, workloads, policies, and identity bindings separately. |
 
 ## Learner check
@@ -969,7 +1066,7 @@ An unsupported development cluster is still a security problem if it connects to
 </details>
 
 <details><summary>Question 5: After moving from 1.36 to 1.37, kube-bench reports three new failed checks, but no manifest changed. How do you diagnose the result?</summary> <!-- exam-version-literal: example 1.36 1.37 -->
-Compare the benchmark version, benchmark target profile, and Kubernetes target version before assuming the upgrade introduced a regression. Read them from the reports: kube-bench's JSON output records `detected_version` and the benchmark `version` it ran. With kube-bench v0.16.0, both 1.36 and 1.37 resolve to `cis-1.12`, because its version table ends at 1.34 and the lookup walks back to the nearest entry. Next, check that both reports come from the same node and ran the same targets (`node_type`) and check IDs (`test_number`), and read the `reason` of each new failure, because kube-bench reports a scored check it could not run as FAIL and puts the error there. If both reports show the same benchmark from the same kube-bench release, on the same node and targets, with no execution error, the profile did not change, so look for what changed on the cluster. If the release or the benchmark differs, a new failed check may reflect a new recommendation or a stricter interpretation rather than a changed control-plane flag. Then inspect the actual control referenced by each finding, such as API server flags, kubelet configuration, or file permissions. Fix true regressions, document accepted exceptions, and avoid rollback unless the finding maps to a serious operational or security failure. <!-- exam-version-literal: example 1.34 1.36 1.37 -->
+Compare the benchmark version, benchmark target profile, and Kubernetes target version before assuming the upgrade introduced a regression. Read them from the reports: kube-bench's JSON output records `detected_version` and the benchmark `version` it ran. With kube-bench v0.16.0's bundled default `version_mapping`, both 1.36 and 1.37 resolve to `cis-1.12`, because that table ends at 1.34 and the lookup walks back to the nearest entry (custom or edited `config.yaml` or controls files can override that mapping or alter checks under the same benchmark version). Next, check that both reports come from the same node and ran the same targets (`node_type`) and check IDs (`test_number`), and read the `reason` of each new failure, because kube-bench reports a scored check it could not run as FAIL and puts the error there (though it can suppress a missing-config-file error when alternate audit output exists, leaving `reason` empty). Even if both reports show the same benchmark from the same kube-bench release and flags, on the same node and targets, with no recorded error, treat a node or control-plane change as a hypothesis rather than a proven cause: compare the effective benchmark configuration (effective `version_mapping` and controls files) and the observed values (`actual_value`) between runs, and inspect the actual control referenced by each finding, such as API server flags, kubelet configuration, or file permissions. If the release or the benchmark differs, a new failed check may reflect a new recommendation or a stricter interpretation rather than a changed control-plane flag. Fix true regressions, document accepted exceptions, and avoid rollback unless the finding maps to a serious operational or security failure. <!-- exam-version-literal: example 1.34 1.36 1.37 -->
 </details>
 
 <details><summary>Question 6: Your managed cluster provider patched the hosted control plane, but node pools remain on the previous minor version and the CNI add-on is behind. What is your completion decision?</summary>
@@ -1121,37 +1218,116 @@ fi
 # Static Pods that reference API objects (prohibited in 1.37), node by node.
 # Read each kubelet's effective manifest source from the API (staticPodPath is a
 # directory or one file; staticPodURL is a web source), then screen that path on
-# the node and list its files for your review by hand. The kubelet reads every
-# file there except names that start with a dot.
+# the node and list its files for your review by hand. Matches kubelet's
+# listConfig/extractFromDir behavior: a directly configured regular file (or link
+# to one) is read directly even if dot-prefixed; a directory is enumerated one
+# level deep for non-dot entries that stat to regular files (following symlinks,
+# not recursing into subdirectories, not filtering by extension).
 # kind lab: the node is a container with the node's name (use podman exec instead
-# of docker exec if kind runs on podman). kubeadm lab: run the commands on each node.
+# of docker exec if kind runs on podman). kubeadm lab: run the on-node block from
+# the pre-upgrade checklist on each node.
 PATTERN="(^|[[:space:]{,\"'])(serviceAccountName|serviceAccount|imagePullSecrets|resourceClaims|secretRef|secretKeyRef|secretName|nodePublishSecretRef|secret|configMapRef|configMapKeyRef|configMap|persistentVolumeClaim|ephemeral|csi|glusterfs|azureFile|serviceAccountToken|clusterTrustBundle|podCertificate)[\"']?[[:space:]]*:"
 if NODES=$(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); then
   for node in $NODES; do
     if ! CONFIGZ=$(kubectl get --raw "/api/v1/nodes/$node/proxy/configz"); then
       echo "$node: INCOMPLETE: could not read the kubelet configuration"; continue
     fi
-    SP_URL=$(grep -o '"staticPodURL": *"[^"]*"' <<<"$CONFIGZ" | cut -d'"' -f4)
-    SP_PATH=$(grep -o '"staticPodPath": *"[^"]*"' <<<"$CONFIGZ" | cut -d'"' -f4)
+    if ! { IFS= read -r -d '' SP_URL && IFS= read -r -d '' SP_PATH; } < <(
+      jq -js '
+        if (length == 1) and ((.[0] | type) == "object") and ((.[0].kubeletconfig | type) == "object")
+           and (.[0].kubeletconfig | ((has("staticPodPath") | not) or ((.staticPodPath | type) == "string" and (.staticPodPath | contains("\u0000") | not))))
+           and (.[0].kubeletconfig | ((has("staticPodURL") | not) or ((.staticPodURL | type) == "string" and (.staticPodURL | contains("\u0000") | not))))
+        then
+          (.[0].kubeletconfig.staticPodURL // ""), "\u0000", (.[0].kubeletconfig.staticPodPath // ""), "\u0000"
+        else
+          error("invalid or missing kubeletconfig")
+        end
+      ' <<<"$CONFIGZ" 2>/dev/null
+    ); then
+      echo "$node: INCOMPLETE: could not parse .kubeletconfig.staticPodPath/.staticPodURL from configz (requires jq)"; continue
+    fi
     if [ -n "$SP_URL" ]; then
       echo "$node: INCOMPLETE: staticPodURL $SP_URL is not scanned here; fetch and scan that manifest"
     fi
     if [ -z "$SP_PATH" ]; then
       echo "$node: no staticPodPath configured"; continue
     fi
-    if ! docker exec "$node" test -e "$SP_PATH"; then
-      echo "$node: INCOMPLETE: $SP_PATH not readable here (not a kind node, or another provider)"; continue
+    if ! docker exec -i "$node" bash -s -- "$node: " "$SP_PATH" "$PATTERN" <<'EOF'
+PREFIX=$1
+RAW_SP_PATH=$2
+PATTERN=$3
+INCOMPLETE=0
+FILES=()
+
+# Match kubelet NewSourceFile: strings.TrimRight(path, "/")
+SP_PATH=$RAW_SP_PATH
+while [[ "$SP_PATH" == */ ]]; do
+  SP_PATH=${SP_PATH%/}
+done
+
+if [ -z "$SP_PATH" ] || ! stat -L -- "$SP_PATH" >/dev/null 2>&1; then
+  echo "${PREFIX}INCOMPLETE: cannot stat $RAW_SP_PATH"
+  exit 0
+fi
+
+if [ -f "$SP_PATH" ]; then
+  if [ -r "$SP_PATH" ]; then
+    FILES=("$SP_PATH")
+  else
+    echo "${PREFIX}INCOMPLETE: cannot read $SP_PATH"
+    INCOMPLETE=1
+  fi
+elif [ -d "$SP_PATH" ]; then
+  if [[ "/$SP_PATH/" == *"/../"* ]] ||
+     [[ "$SP_PATH" == *'*'* || "$SP_PATH" == *'?'* || "$SP_PATH" == *'['* || "$SP_PATH" == *"\\"* ]]; then
+    echo "${PREFIX}INCOMPLETE: $RAW_SP_PATH contains '..' or glob metacharacters (* ? [ \\); kubelet cleans paths and runs filepath.Glob, so verify the effective manifest source manually"
+    exit 0
+  fi
+  if [ ! -r "$SP_PATH" ] || [ ! -x "$SP_PATH" ] || ! ls -A -- "${SP_PATH}/" >/dev/null 2>&1; then
+    echo "${PREFIX}INCOMPLETE: cannot read directory $SP_PATH"
+    exit 0
+  fi
+  shopt -s nullglob
+  shopt -u dotglob
+  for entry in "$SP_PATH"/[!.]*; do
+    if ! stat -L -- "$entry" >/dev/null 2>&1; then
+      echo "${PREFIX}INCOMPLETE: cannot stat $entry (broken link or unreadable target)"
+      INCOMPLETE=1
+    elif [ -f "$entry" ]; then
+      if [ -r "$entry" ]; then
+        FILES+=("$entry")
+      else
+        echo "${PREFIX}INCOMPLETE: cannot read $entry"
+        INCOMPLETE=1
+      fi
     fi
-    HITS=$(docker exec "$node" grep -rnHE --exclude='.*' "$PATTERN" "$SP_PATH"); rc=$?
-    case $rc in
-      0) printf '%s\n' "$HITS" ;;
-      1) echo "$node: no screen hits in $SP_PATH (a screen, not proof)" ;;
-      *) echo "$node: INCOMPLETE: grep could not read $SP_PATH"; continue ;;
-    esac
-    if FILES=$(docker exec "$node" find "$SP_PATH" -type f ! -name '.*'); then
-      printf '%s: REVIEW by hand against the field list:\n%s\n' "$node" "$FILES"
-    else
-      echo "$node: INCOMPLETE: could not list the files in $SP_PATH for review"
+  done
+else
+  echo "${PREFIX}INCOMPLETE: $SP_PATH is neither a regular file nor a directory"
+  exit 0
+fi
+
+if [ "${#FILES[@]}" -eq 0 ]; then
+  if [ "$INCOMPLETE" -eq 0 ]; then
+    echo "${PREFIX}no static Pod manifest files in $SP_PATH"
+  fi
+else
+  rc=0
+  HITS=$(grep -nHE -e "$PATTERN" -- "${FILES[@]}") || rc=$?
+  case $rc in
+    0) printf '%s\n' "$HITS" ;;
+    1) echo "${PREFIX}no screen hits in $SP_PATH (a screen, not proof)" ;;
+    *)
+      [ -n "$HITS" ] && printf '%s\n' "$HITS"
+      echo "${PREFIX}INCOMPLETE: grep could not read one or more files in $SP_PATH"
+      ;;
+  esac
+  printf '%sREVIEW by hand against the field list:\n' "$PREFIX"
+  printf '%s\n' "${FILES[@]}"
+fi
+EOF
+    then
+      echo "$node: INCOMPLETE: could not scan $SP_PATH on $node (not a kind node, or another provider)"
     fi
   done
 else
@@ -1263,7 +1439,8 @@ Verify that NetworkPolicy resources are still accepted by the API server and sel
 
 ```bash
 echo "=== Testing NetworkPolicy Support ==="
-cat <<EOF | kubectl apply -f -
+EXPECTED_SELECTOR='{"matchLabels":{"app":"security-test"}}'
+if kubectl apply -f - <<EOF
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -1277,11 +1454,19 @@ spec:
   - Ingress
   - Egress
 EOF
-
-if [ "$(kubectl get networkpolicy test-policy -n "$NS" -o jsonpath='{.spec.podSelector.matchLabels.app}')" = security-test ]; then
-  echo "PASS: the API server holds the policy and it selects the rehearsal Pod (enforcement not tested)"
+then
+  POD_SELECTOR=""
+  MATCHED_POD=""
+  if POD_SELECTOR=$(kubectl get networkpolicy test-policy -n "$NS" -o jsonpath='{.spec.podSelector}') &&
+     MATCHED_POD=$(kubectl get pods -n "$NS" -l app=security-test --field-selector=metadata.name=security-test -o jsonpath='{.items[*].metadata.name}') &&
+     [ "$POD_SELECTOR" = "$EXPECTED_SELECTOR" ] &&
+     [ "$MATCHED_POD" = security-test ]; then
+    echo "PASS: NetworkPolicy applied and its full stored podSelector matches pod/security-test (enforcement not tested)"
+  else
+    echo "FAIL: stored podSelector '$POD_SELECTOR' and matched pod '$MATCHED_POD'; expected '$EXPECTED_SELECTOR' matching pod/security-test"
+  fi
 else
-  echo "FAIL: the policy is missing or does not select app=security-test"
+  echo "FAIL: kubectl apply failed, so NetworkPolicy acceptance was not verified"
 fi
 ```
 
@@ -1370,6 +1555,8 @@ Success criteria:
 - https://manpages.debian.org/bookworm/apt/apt-get.8.en.html
 - https://kubernetes.io/docs/reference/access-authn-authz/rbac/
 - https://kubernetes.io/docs/concepts/services-networking/network-policies/
+- https://kubernetes.io/docs/reference/kubernetes-api/networking/network-policy-v1/
+- https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/label-selector/
 - https://github.com/aquasecurity/kube-bench
 - https://github.com/aquasecurity/kube-bench/releases
 - https://raw.githubusercontent.com/aquasecurity/kube-bench/v0.16.0/job.yaml
@@ -1381,7 +1568,11 @@ Success criteria:
 - https://github.com/cncf/curriculum
 - https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubeconfig/kubeconfig.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubelet/app/server.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-base/configz/configz.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/common.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/pod/util.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go
@@ -1391,12 +1582,14 @@ Success criteria:
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/authorization/v1/types.go
 - https://kubernetes.io/docs/reference/using-api/api-concepts/
 - https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/
+- https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
 - https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/response.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go
 - https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/
 - https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
 - https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html
+- https://docs.aws.amazon.com/eks/latest/best-practices/cluster-upgrades.html
 - https://docs.aws.amazon.com/eks/latest/userguide/update-managed-node-group.html
 - https://cloud.google.com/kubernetes-engine/docs/concepts/release-channels
 - https://cloud.google.com/kubernetes-engine/docs/concepts/maintenance-windows-and-exclusions
