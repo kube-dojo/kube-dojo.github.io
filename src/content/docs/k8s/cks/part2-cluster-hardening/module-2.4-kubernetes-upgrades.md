@@ -189,8 +189,24 @@ kubectl get pods,deployments,statefulsets,daemonsets,jobs,cronjobs -A -o yaml | 
 # Services that still set the deprecated .spec.externalIPs field
 kubectl get svc -A -o jsonpath='{range .items[?(@.spec.externalIPs)]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}'
 # Static Pod API references start here: for every node, read that kubelet's
-# effective manifest source, staticPodPath (a directory or one file) and staticPodURL
-kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz" | grep -oE '"staticPod(Path|URL)": *"[^"]*"'
+# effective manifest source from .kubeletconfig (staticPodPath and staticPodURL).
+# Parse as JSON (not grep) so escapes such as \u0026 are decoded and an empty,
+# null, or malformed kubeletconfig fails loudly as INCOMPLETE (requires jq).
+if CONFIGZ=$(kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz"); then
+  jq -rs '
+    if (length == 1) and ((.[0] | type) == "object") and ((.[0].kubeletconfig | type) == "object")
+       and (.[0].kubeletconfig | ((has("staticPodPath") | not) or ((.staticPodPath | type) == "string")))
+       and (.[0].kubeletconfig | ((has("staticPodURL") | not) or ((.staticPodURL | type) == "string")))
+    then
+      "staticPodPath=\(.[0].kubeletconfig.staticPodPath // "")",
+      "staticPodURL=\(.[0].kubeletconfig.staticPodURL // "")"
+    else
+      error("invalid or missing kubeletconfig")
+    end
+  ' <<<"$CONFIGZ" || echo "INCOMPLETE: could not parse .kubeletconfig from configz (requires jq)"
+else
+  echo "INCOMPLETE: could not read kubelet configz"
+fi
 ```
 
 ```bash
@@ -229,13 +245,19 @@ if [ -z "$SP_PATH" ] || [ "$SP_PATH" = '<staticPodPath>' ]; then
 else
   sudo bash -s -- "" "$SP_PATH" "$PATTERN" <<'EOF' || echo "INCOMPLETE: static Pod scan failed"
 PREFIX=$1
-SP_PATH=$2
+RAW_SP_PATH=$2
 PATTERN=$3
 INCOMPLETE=0
 FILES=()
 
-if ! stat -L -- "$SP_PATH" >/dev/null 2>&1; then
-  echo "${PREFIX}INCOMPLETE: cannot stat $SP_PATH"
+# Match kubelet NewSourceFile: strings.TrimRight(path, "/")
+SP_PATH=$RAW_SP_PATH
+while [[ "$SP_PATH" == */ ]]; do
+  SP_PATH=${SP_PATH%/}
+done
+
+if [ -z "$SP_PATH" ] || ! stat -L -- "$SP_PATH" >/dev/null 2>&1; then
+  echo "${PREFIX}INCOMPLETE: cannot stat $RAW_SP_PATH"
   exit 0
 fi
 
@@ -247,13 +269,18 @@ if [ -f "$SP_PATH" ]; then
     INCOMPLETE=1
   fi
 elif [ -d "$SP_PATH" ]; then
-  if [ ! -r "$SP_PATH" ] || [ ! -x "$SP_PATH" ] || ! ls -A -- "${SP_PATH%/}/" >/dev/null 2>&1; then
+  if [[ "/$SP_PATH/" == *"/../"* ]] ||
+     [[ "$SP_PATH" == *'*'* || "$SP_PATH" == *'?'* || "$SP_PATH" == *'['* || "$SP_PATH" == *"\\"* ]]; then
+    echo "${PREFIX}INCOMPLETE: $RAW_SP_PATH contains '..' or glob metacharacters (* ? [ \\); kubelet cleans paths and runs filepath.Glob, so verify the effective manifest source manually"
+    exit 0
+  fi
+  if [ ! -r "$SP_PATH" ] || [ ! -x "$SP_PATH" ] || ! ls -A -- "${SP_PATH}/" >/dev/null 2>&1; then
     echo "${PREFIX}INCOMPLETE: cannot read directory $SP_PATH"
     exit 0
   fi
   shopt -s nullglob
   shopt -u dotglob
-  for entry in "${SP_PATH%/}"/[!.]*; do
+  for entry in "$SP_PATH"/[!.]*; do
     if ! stat -L -- "$entry" >/dev/null 2>&1; then
       echo "${PREFIX}INCOMPLETE: cannot stat $entry (broken link or unreadable target)"
       INCOMPLETE=1
@@ -874,7 +901,7 @@ EOF
 upgrade_probe
 ```
 
-The kube-bench step records the benchmark it ran on purpose, because kube-bench chooses its benchmark from a version table. As of 2026-11, its latest release, v0.16.0, maps Kubernetes versions only up to 1.34, and when a version is missing it walks back one minor at a time until it finds an entry. A detected 1.36 or 1.37 therefore runs `cis-1.12`, the benchmark mapped to 1.32 through 1.34. Before you attribute any finding to the upgrade, write down the node the report came from and the report's `detected_version`, `version`, and `node_type` values. kube-bench picks its targets from the components it detects on that node, so two reports from different nodes can run different checks. For each new failure, also record its check ID (`test_number`), `actual_value`, and `reason`: when kube-bench cannot run a scored check it reports FAIL and records the error in `reason`, except that it can suppress a missing-config-file error when alternate audit output exists, leaving `reason` empty. Check the [release list](https://github.com/aquasecurity/kube-bench/releases) for a newer kube-bench before relying on that mapping. <!-- exam-version-literal: example 1.32 1.34 1.36 1.37 -->
+The kube-bench step records the benchmark it ran on purpose, because kube-bench chooses its benchmark from a version table. As of 2026-11, its latest release, v0.16.0, ships a default `version_mapping` in its bundled `cfg/config.yaml` that maps Kubernetes versions only up to 1.34, and when a version is missing it walks back one minor at a time until it finds an entry. With that bundled configuration, a detected 1.36 or 1.37 runs `cis-1.12`, the benchmark mapped to 1.32 through 1.34 (a custom or edited `config.yaml` or controls directory can change both the mapping and the checks). Before you attribute any finding to the upgrade, write down the node the report came from and the report's `detected_version`, `version`, and `node_type` values. kube-bench picks its targets from the components it detects on that node, so two reports from different nodes can run different checks. For each new failure, also record its check ID (`test_number`), `actual_value`, and `reason`: when kube-bench cannot run a scored check it reports FAIL and records the error in `reason`, except that it can suppress a missing-config-file error when alternate audit output exists, leaving `reason` empty. Check the [release list](https://github.com/aquasecurity/kube-bench/releases) for a newer kube-bench before relying on that mapping. <!-- exam-version-literal: example 1.32 1.34 1.36 1.37 -->
 
 The RBAC check should include both allowed and denied expectations. A single `can-i` result can be misleading if you ask only for a permission the user is supposed to have. For security validation, test a representative normal action and a representative forbidden action with a ServiceAccount you created in the lab, because an upgrade that accidentally broadens permissions can be more dangerous than one that blocks too much. The probe asks with a SelfSubjectAccessReview, the API that `kubectl auth can-i` calls, and reads the review's status fields instead of the printed answer: `can-i` prints `no` followed by any reason and any `evaluationError` the authorization check returned, so an answer that starts with `no` is not a verified denial. The RBAC step passes only when list returns `allowed=true` and create returns `allowed=false`, both with an empty `evaluationError`. It reports a failed setup, an evaluation error, or an empty answer, which means the review request failed, as a failure, never as a pass.
 
@@ -895,7 +922,7 @@ sudo kubeadm upgrade plan | grep -E "v1\.[0-9]+\.[0-9]+"
 # 4. Execute upgrade to fixed version
 ```
 
-Pause and predict: after upgrading from 1.36 to 1.37, you run kube-bench and see three new failed checks that did not appear before the upgrade. Before anything else, compare the two reports: the node each came from, `version`, `node_type`, the check IDs (`test_number`) and the `reason` of each new failure. With kube-bench v0.16.0 both runs use `cis-1.12`, so the benchmark profile cannot explain the difference unless the kube-bench release or its `--benchmark` and `--version` flags changed between runs. A different node or target set can, and so can a check that kube-bench could not run, which a scored check reports as FAIL with the error in `reason`. Even when node, targets and check IDs match and `reason` is empty, that does not isolate the cause: kube-bench can suppress a missing-config-file error when alternate audit output exists, leaving `reason` blank. Treat a node or control-plane change (such as a default or a flag that moved in 1.37) as a hypothesis, then compare the effective benchmark configuration (config files and flags) and the observed values (`actual_value` and live node settings) between runs, and map each finding to the benchmark guidance before deciding whether it is a real regression. <!-- exam-version-literal: example 1.36 1.37 -->
+Pause and predict: after upgrading from 1.36 to 1.37, you run kube-bench and see three new failed checks that did not appear before the upgrade. Before anything else, compare the two reports: the node each came from, `version`, `node_type`, the check IDs (`test_number`) and the `reason` of each new failure. With kube-bench v0.16.0's bundled default `version_mapping`, both 1.36 and 1.37 resolve to `cis-1.12`, but kube-bench loads its mapping and check definitions from the effective configuration files—editing `config.yaml` or the controls files at the same path can change the benchmark or check logic even when the binary release and flags (`--benchmark`, `--version`, `--config-dir`) stayed the same. A different node or target set can also explain new failures, and so can a check that kube-bench could not run, which a scored check reports as FAIL with the error in `reason`. Even when node, targets, and check IDs match and `reason` is empty, that does not isolate the cause: kube-bench can suppress a missing-config-file error when alternate audit output exists, leaving `reason` blank. Treat a node or control-plane change (such as a default or a flag that moved in 1.37) as a hypothesis, then compare the effective benchmark configuration (effective `version_mapping`, controls files, and flags) and the observed values (`actual_value` and live node settings) between runs, and map each finding to the benchmark guidance before deciding whether it is a real regression. <!-- exam-version-literal: example 1.36 1.37 -->
 
 Managed Kubernetes changes the mechanics, not the security reasoning. EKS, GKE, and manual AKS upgrades can separate control-plane upgrades from node upgrades (AKS cluster autoupgrade upgrades both together and disallows control-plane-only upgrades), and each provider controls which versions are available at a given moment. You still need to identify the fixed version, understand provider maintenance windows, upgrade nodes or node images, validate policy behavior, and watch for add-on compatibility such as CNI, CSI, DNS, ingress, and admission webhooks.
 
@@ -906,8 +933,9 @@ Managed Kubernetes changes the mechanics, not the security reasoning. EKS, GKE, 
 |                                                             |
 |  EKS (AWS):                                                 |
 |  - Control plane upgraded separately from nodes             |
-|  - Managed and Fargate nodes must match its minor before    |
-|    its next upgrade (recommended for self-managed/hybrid)   |
+|  - Prep guide advises matching managed/Fargate minors first |
+|    (recommended for self-managed/hybrid); up to 3 minors    |
+|    of managed/Fargate kubelet skew is supported             |
 |  - Managed node group update runs when you start it         |
 |  - eksctl upgrade cluster                                   |
 |                                                             |
@@ -1038,7 +1066,7 @@ An unsupported development cluster is still a security problem if it connects to
 </details>
 
 <details><summary>Question 5: After moving from 1.36 to 1.37, kube-bench reports three new failed checks, but no manifest changed. How do you diagnose the result?</summary> <!-- exam-version-literal: example 1.36 1.37 -->
-Compare the benchmark version, benchmark target profile, and Kubernetes target version before assuming the upgrade introduced a regression. Read them from the reports: kube-bench's JSON output records `detected_version` and the benchmark `version` it ran. With kube-bench v0.16.0, both 1.36 and 1.37 resolve to `cis-1.12`, because its version table ends at 1.34 and the lookup walks back to the nearest entry. Next, check that both reports come from the same node and ran the same targets (`node_type`) and check IDs (`test_number`), and read the `reason` of each new failure, because kube-bench reports a scored check it could not run as FAIL and puts the error there (though it can suppress a missing-config-file error when alternate audit output exists, leaving `reason` empty). Even if both reports show the same benchmark from the same kube-bench release, on the same node and targets, with no recorded error, treat a node or control-plane change as a hypothesis rather than a proven cause: compare the effective benchmark configuration and the observed values (`actual_value`) between runs, and inspect the actual control referenced by each finding, such as API server flags, kubelet configuration, or file permissions. If the release or the benchmark differs, a new failed check may reflect a new recommendation or a stricter interpretation rather than a changed control-plane flag. Fix true regressions, document accepted exceptions, and avoid rollback unless the finding maps to a serious operational or security failure. <!-- exam-version-literal: example 1.34 1.36 1.37 -->
+Compare the benchmark version, benchmark target profile, and Kubernetes target version before assuming the upgrade introduced a regression. Read them from the reports: kube-bench's JSON output records `detected_version` and the benchmark `version` it ran. With kube-bench v0.16.0's bundled default `version_mapping`, both 1.36 and 1.37 resolve to `cis-1.12`, because that table ends at 1.34 and the lookup walks back to the nearest entry (custom or edited `config.yaml` or controls files can override that mapping or alter checks under the same benchmark version). Next, check that both reports come from the same node and ran the same targets (`node_type`) and check IDs (`test_number`), and read the `reason` of each new failure, because kube-bench reports a scored check it could not run as FAIL and puts the error there (though it can suppress a missing-config-file error when alternate audit output exists, leaving `reason` empty). Even if both reports show the same benchmark from the same kube-bench release and flags, on the same node and targets, with no recorded error, treat a node or control-plane change as a hypothesis rather than a proven cause: compare the effective benchmark configuration (effective `version_mapping` and controls files) and the observed values (`actual_value`) between runs, and inspect the actual control referenced by each finding, such as API server flags, kubelet configuration, or file permissions. If the release or the benchmark differs, a new failed check may reflect a new recommendation or a stricter interpretation rather than a changed control-plane flag. Fix true regressions, document accepted exceptions, and avoid rollback unless the finding maps to a serious operational or security failure. <!-- exam-version-literal: example 1.34 1.36 1.37 -->
 </details>
 
 <details><summary>Question 6: Your managed cluster provider patched the hosted control plane, but node pools remain on the previous minor version and the CNI add-on is behind. What is your completion decision?</summary>
@@ -1204,8 +1232,20 @@ if NODES=$(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); then
     if ! CONFIGZ=$(kubectl get --raw "/api/v1/nodes/$node/proxy/configz"); then
       echo "$node: INCOMPLETE: could not read the kubelet configuration"; continue
     fi
-    SP_URL=$(grep -o '"staticPodURL": *"[^"]*"' <<<"$CONFIGZ" | cut -d'"' -f4)
-    SP_PATH=$(grep -o '"staticPodPath": *"[^"]*"' <<<"$CONFIGZ" | cut -d'"' -f4)
+    if ! { IFS= read -r -d '' SP_URL && IFS= read -r -d '' SP_PATH; } < <(
+      jq -js '
+        if (length == 1) and ((.[0] | type) == "object") and ((.[0].kubeletconfig | type) == "object")
+           and (.[0].kubeletconfig | ((has("staticPodPath") | not) or ((.staticPodPath | type) == "string" and (.staticPodPath | contains("\u0000") | not))))
+           and (.[0].kubeletconfig | ((has("staticPodURL") | not) or ((.staticPodURL | type) == "string" and (.staticPodURL | contains("\u0000") | not))))
+        then
+          (.[0].kubeletconfig.staticPodURL // ""), "\u0000", (.[0].kubeletconfig.staticPodPath // ""), "\u0000"
+        else
+          error("invalid or missing kubeletconfig")
+        end
+      ' <<<"$CONFIGZ" 2>/dev/null
+    ); then
+      echo "$node: INCOMPLETE: could not parse .kubeletconfig.staticPodPath/.staticPodURL from configz (requires jq)"; continue
+    fi
     if [ -n "$SP_URL" ]; then
       echo "$node: INCOMPLETE: staticPodURL $SP_URL is not scanned here; fetch and scan that manifest"
     fi
@@ -1214,13 +1254,19 @@ if NODES=$(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); then
     fi
     if ! docker exec -i "$node" bash -s -- "$node: " "$SP_PATH" "$PATTERN" <<'EOF'
 PREFIX=$1
-SP_PATH=$2
+RAW_SP_PATH=$2
 PATTERN=$3
 INCOMPLETE=0
 FILES=()
 
-if ! stat -L -- "$SP_PATH" >/dev/null 2>&1; then
-  echo "${PREFIX}INCOMPLETE: cannot stat $SP_PATH"
+# Match kubelet NewSourceFile: strings.TrimRight(path, "/")
+SP_PATH=$RAW_SP_PATH
+while [[ "$SP_PATH" == */ ]]; do
+  SP_PATH=${SP_PATH%/}
+done
+
+if [ -z "$SP_PATH" ] || ! stat -L -- "$SP_PATH" >/dev/null 2>&1; then
+  echo "${PREFIX}INCOMPLETE: cannot stat $RAW_SP_PATH"
   exit 0
 fi
 
@@ -1232,13 +1278,18 @@ if [ -f "$SP_PATH" ]; then
     INCOMPLETE=1
   fi
 elif [ -d "$SP_PATH" ]; then
-  if [ ! -r "$SP_PATH" ] || [ ! -x "$SP_PATH" ] || ! ls -A -- "${SP_PATH%/}/" >/dev/null 2>&1; then
+  if [[ "/$SP_PATH/" == *"/../"* ]] ||
+     [[ "$SP_PATH" == *'*'* || "$SP_PATH" == *'?'* || "$SP_PATH" == *'['* || "$SP_PATH" == *"\\"* ]]; then
+    echo "${PREFIX}INCOMPLETE: $RAW_SP_PATH contains '..' or glob metacharacters (* ? [ \\); kubelet cleans paths and runs filepath.Glob, so verify the effective manifest source manually"
+    exit 0
+  fi
+  if [ ! -r "$SP_PATH" ] || [ ! -x "$SP_PATH" ] || ! ls -A -- "${SP_PATH}/" >/dev/null 2>&1; then
     echo "${PREFIX}INCOMPLETE: cannot read directory $SP_PATH"
     exit 0
   fi
   shopt -s nullglob
   shopt -u dotglob
-  for entry in "${SP_PATH%/}"/[!.]*; do
+  for entry in "$SP_PATH"/[!.]*; do
     if ! stat -L -- "$entry" >/dev/null 2>&1; then
       echo "${PREFIX}INCOMPLETE: cannot stat $entry (broken link or unreadable target)"
       INCOMPLETE=1
@@ -1517,6 +1568,9 @@ Success criteria:
 - https://github.com/cncf/curriculum
 - https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubeconfig/kubeconfig.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubelet/app/server.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-base/configz/configz.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/common.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/pod/util.go
@@ -1535,6 +1589,7 @@ Success criteria:
 - https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/
 - https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
 - https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html
+- https://docs.aws.amazon.com/eks/latest/best-practices/cluster-upgrades.html
 - https://docs.aws.amazon.com/eks/latest/userguide/update-managed-node-group.html
 - https://cloud.google.com/kubernetes-engine/docs/concepts/release-channels
 - https://cloud.google.com/kubernetes-engine/docs/concepts/maintenance-windows-and-exclusions
