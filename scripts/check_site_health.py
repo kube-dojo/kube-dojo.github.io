@@ -16,6 +16,7 @@ Checks:
   12. No orphaned modules (every module dir has index.md)
   13. Title matches filename numbering
   14. Published routes removed since the base ref have a redirect
+  15. No link carries userinfo (user@ before the domain), also inside an embedded URL
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -440,6 +441,25 @@ def resolve_internal_href(href: str, page_route: str, origin: str) -> str | None
         normalized = posixpath.normpath(path)
         path = normalized + "/" if path.endswith("/") and normalized != "/" else normalized
     return path
+
+
+# The authority of every URL in a link: the link's own and any URL embedded in it,
+# as an archive snapshot (/web/<timestamp>/https://...) or a redirect parameter does.
+URL_AUTHORITY_RE = re.compile(r"(?:^|[a-z0-9+.-]:)//([^/?#\s]*)", re.IGNORECASE)
+
+
+def link_userinfo(href: str) -> tuple[str, str] | None:
+    """Return (userinfo, domain) for the first URL in ``href`` that carries ``user@``.
+
+    The link is percent-decoded first, so an encoded embedded URL cannot hide it.
+    A password in the userinfo is returned as ``***``.
+    """
+    for match in URL_AUTHORITY_RE.finditer(unquote(href.strip())):
+        userinfo, at, domain = match.group(1).rpartition("@")
+        if at:
+            user, colon, _ = userinfo.partition(":")
+            return (f"{user}:***" if colon else user), domain
+    return None
 
 
 def _is_relative_href(href: str) -> bool:
@@ -903,13 +923,40 @@ def check_removed_routes(model: RouteModel, base_ref: str | None) -> None:
         print(f"    All {len(base.published)} routes published at {commit[:12]} still resolve")
 
 
+# ── Check 15: Links carry no userinfo ────────────────────────────────────────
+
+def find_userinfo_links(docs: Mapping[str, str]) -> list[str]:
+    """One message per clickable link whose URL, or a URL embedded in it, carries ``user@``."""
+    problems: list[str] = []
+    for rel in sorted(docs):
+        for line_no, href in extract_links(docs[rel]):
+            found = link_userinfo(href)
+            if found:
+                userinfo, domain = found
+                problems.append(f"{DOCS_PREFIX}{rel}:{line_no} -> '{userinfo}@' before {domain}")
+    return problems
+
+
+def check_link_userinfo(docs: Mapping[str, str]) -> None:
+    """No link may put userinfo before a domain: it is never needed, and spam and phishing use it."""
+    print("\n15. Links carry no userinfo (user@ before the domain)...")
+    problems = find_userinfo_links(docs)
+    for problem in problems:
+        error(f"Link with userinfo: {problem}")
+        print(f"    ✗ {problem}")
+    if problems:
+        print(f"    {len(problems)} links carry userinfo; link the page directly, without 'user@'")
+    else:
+        print("    No link carries userinfo")
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Validate KubeDojo content integrity: frontmatter, internal links on every built "
-            "route (EN and fallback/UK), and redirects for removed routes.\n"
+            "route (EN and fallback/UK), redirects for removed routes, and no userinfo in links.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -921,8 +968,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "\n"
             "Outputs: a report on stdout; writes no files.\n"
             "Exit codes: 0 = no errors (warnings are non-blocking); 1 = at least one error, "
-            "including a link that 404s, a removed route without a redirect, or a check that "
-            "could not run.\n"
+            "including a link that 404s, a removed route without a redirect, a link with "
+            "userinfo (user@), or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
             "astro.config.mjs redirects, issue #3952."
         ),
@@ -972,6 +1019,7 @@ def main(argv: list[str] | None = None):
     check_title_numbering()
     if model is not None:
         check_removed_routes(model, args.base_ref)
+        check_link_userinfo(docs)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)
