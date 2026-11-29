@@ -143,9 +143,40 @@ def test_unsupported_site_config_fails_closed():
     """The route model refuses settings it does not model instead of passing every link."""
     with pytest.raises(csh.RouteModelError, match="trailingSlash"):
         csh.parse_site_config(_config().replace("'always'", "'ignore'"))
-    with pytest.raises(csh.RouteModelError, match="cannot read: /object/"):
-        csh.parse_site_config(_config().replace("%s", "").replace(
-            "  redirects: {\n", "  redirects: {\n    '/object/': { status: 302, destination: '/x/' },\n"))
+    with pytest.raises(csh.RouteModelError, match="cannot read: \"/object/\""):
+        csh.parse_site_config(_config().replace(
+            "  redirects: {\n", '  redirects: {\n    "/object/": { status: 302, destination: "/x/" },\n'))
+
+
+def test_config_comments_and_double_quotes_are_read_as_astro_reads_them():
+    """A commented-out redirect is not live, and a double-quoted one is (else a 404 passes or a valid tree fails)."""
+    config = csh.parse_site_config(_config().replace(
+        "  redirects: {\n",
+        '  redirects: {\n'
+        "    // '/commented/': '/new/',\n"
+        "    /* '/blocked/': '/new/', */\n"
+        '    "/double/": "/new/",\n',
+    ))
+    assert config.redirects == {"/double/": "/new/"}
+    assert config.locales == ("uk",)
+
+
+def test_links_on_the_root_404_page_are_checked():
+    """GitHub Pages serves 404.html at every missing URL: its links must resolve and be root-absolute."""
+    docs = {
+        "404.mdx": _page(body='[ok](/guide/) <a href="/gone/">x</a> [relative](guide/)'),
+        "uk/404.mdx": _page(),
+        "guide.md": _page(),
+    }
+    model = _model(docs)
+    assert model.page_routes["404.mdx"] == ["/404.html"]
+    problems, checked = csh.find_broken_links(model, docs)
+    assert checked == 3
+    assert [p.split(" -> ")[0] for p in problems] == [
+        "src/content/docs/404.mdx:5 /gone/",
+        "src/content/docs/404.mdx:5 guide/",
+    ]
+    assert "relative link on the 404 page" in problems[1]
 
 
 def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):

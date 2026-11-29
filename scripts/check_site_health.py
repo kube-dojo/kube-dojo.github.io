@@ -106,13 +106,14 @@ def _read_frontmatter(content: str) -> str | None:
 DOCS_EXTENSIONS = (".markdown", ".mdown", ".mkdn", ".mkd", ".mdwn", ".md", ".mdx")
 ENDPOINT_EXTENSIONS = (".js", ".ts", ".mjs", ".mts")
 SLUG_RE = re.compile(r"^slug:\s*(.+?)\s*$", re.MULTILINE)
-SITE_RE = re.compile(r"^\s*site:\s*['\"]([^'\"]+)['\"]", re.MULTILINE)
-TRAILING_SLASH_RE = re.compile(r"^\s*trailingSlash:\s*['\"](\w+)['\"]", re.MULTILINE)
-DEFAULT_LOCALE_RE = re.compile(r"^\s*defaultLocale:\s*['\"](\w+)['\"]", re.MULTILINE)
+SITE_RE = re.compile(r"^\s*site:\s*(['\"])([^'\"\n]+)\1", re.MULTILINE)
+TRAILING_SLASH_RE = re.compile(r"^\s*trailingSlash:\s*(['\"])(\w+)\1", re.MULTILINE)
+DEFAULT_LOCALE_RE = re.compile(r"^\s*defaultLocale:\s*(['\"])(\w+)\1", re.MULTILINE)
 LOCALES_BLOCK_RE = re.compile(r"^\s*locales:\s*\{(.*?)^\s*\},", re.MULTILINE | re.DOTALL)
-LOCALE_KEY_RE = re.compile(r"^\s*([\w-]+):\s*\{", re.MULTILINE)
+LOCALE_KEY_RE = re.compile(r"^\s*(?:(['\"])([\w-]+)\1|([\w-]+))\s*:\s*\{", re.MULTILINE)
 REDIRECTS_BLOCK_RE = re.compile(r"^\s*redirects:\s*\{(.*?)^\s*\},", re.MULTILINE | re.DOTALL)
-REDIRECT_PAIR_RE = re.compile(r"'(/[^']*)'\s*:\s*'(/[^']*)'")
+REDIRECT_PAIR_RE = re.compile(r"(['\"])(/[^'\"\n]*)\1\s*:\s*(['\"])(/[^'\"\n]*)\3\s*,?")
+NOT_FOUND_PAGE = "/404.html"
 
 
 class RouteModelError(ValueError):
@@ -154,24 +155,65 @@ def _normalize_site_path(path: str) -> str:
     return f"/{clean}/" if clean else "/"
 
 
+def strip_js_comments(text: str) -> str:
+    """Blank `//` and `/* */` comments outside string literals, keeping every newline.
+
+    The config parser reads settings with line-anchored patterns, so a
+    commented-out redirect or setting must not count as live configuration.
+    Regex literals are not modelled; astro.config.mjs uses none.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    quote: str | None = None
+    while i < n:
+        ch = text[i]
+        if quote is not None:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+        elif ch in "'\"`":
+            quote = ch
+            out.append(ch)
+            i += 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                raise RouteModelError(f"{CONFIG_PATH} has an unterminated /* comment")
+            out.append("\n" * text.count("\n", i, end))
+            i = end + 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
 def parse_site_config(config_text: str) -> SiteConfig:
     """Read the settings the route model depends on from astro.config.mjs."""
+    config_text = strip_js_comments(config_text)
     site = SITE_RE.search(config_text)
     if not site:
         raise RouteModelError(f"{CONFIG_PATH} has no `site:` URL; links cannot be resolved")
-    origin = urlsplit(site.group(1))
+    origin = urlsplit(site.group(2))
     if origin.scheme not in ("http", "https") or not origin.netloc:
-        raise RouteModelError(f"{CONFIG_PATH} `site:` is not an http(s) URL: {site.group(1)}")
+        raise RouteModelError(f"{CONFIG_PATH} `site:` is not an http(s) URL: {site.group(2)}")
     trailing = TRAILING_SLASH_RE.search(config_text)
-    if not trailing or trailing.group(1) != "always":
-        found = trailing.group(1) if trailing else "unset"
+    if not trailing or trailing.group(2) != "always":
+        found = trailing.group(2) if trailing else "unset"
         raise RouteModelError(
             f"{CONFIG_PATH} trailingSlash is {found!r}; the route model supports only 'always'"
         )
     default_locale = DEFAULT_LOCALE_RE.search(config_text)
-    if default_locale and default_locale.group(1) != "root":
+    if default_locale and default_locale.group(2) != "root":
         raise RouteModelError(
-            f"{CONFIG_PATH} defaultLocale is {default_locale.group(1)!r}; "
+            f"{CONFIG_PATH} defaultLocale is {default_locale.group(2)!r}; "
             "the route model supports only 'root'"
         )
     locales: tuple[str, ...] = ()
@@ -179,24 +221,22 @@ def parse_site_config(config_text: str) -> SiteConfig:
         locales_block = LOCALES_BLOCK_RE.search(config_text)
         if not locales_block:
             raise RouteModelError(f"{CONFIG_PATH} `locales:` block could not be read")
-        locales = tuple(
-            key for key in LOCALE_KEY_RE.findall(locales_block.group(1)) if key != "root"
-        )
+        keys = (quoted or bare for _, quoted, bare in LOCALE_KEY_RE.findall(locales_block.group(1)))
+        locales = tuple(key for key in keys if key != "root")
     redirects: dict[str, str] = {}
     if re.search(r"^\s*redirects:", config_text, re.MULTILINE):
         redirects_block = REDIRECTS_BLOCK_RE.search(config_text)
         if not redirects_block:
             raise RouteModelError(f"{CONFIG_PATH} `redirects:` block could not be read")
         body = redirects_block.group(1)
-        pairs = REDIRECT_PAIR_RE.findall(body)
-        sources = re.findall(r"'(/[^']*)'\s*:", body)
-        if len(pairs) != len(sources):
-            unread = sorted(set(sources) - {source for source, _ in pairs})
+        unread = [line.strip() for line in REDIRECT_PAIR_RE.sub("", body).splitlines()]
+        unread = [line for line in unread if line.strip(",")]
+        if unread:
             raise RouteModelError(
                 f"{CONFIG_PATH} redirects must map a '/path/' string to a '/path/' string; "
-                f"cannot read: {', '.join(unread)}"
+                f"cannot read: {unread[0]}"
             )
-        for source, target in pairs:
+        for _, source, _, target in REDIRECT_PAIR_RE.findall(body):
             redirects[_normalize_site_path(source)] = _normalize_site_path(target)
     return SiteConfig(origin=f"{origin.scheme}://{origin.netloc}", locales=locales, redirects=redirects)
 
@@ -270,7 +310,7 @@ def build_route_model(
         first = entry_id.split("/", 1)[0]
         # Astro writes the root 404 entry to /404.html, which GitHub Pages serves
         # for every missing path; /404/ itself is not a page.
-        routes = [] if entry_id == "404" else [_page_route(entry_id)]
+        routes = [NOT_FOUND_PAGE] if entry_id == "404" else [_page_route(entry_id)]
         if first not in config.locales:
             for locale in config.locales:
                 localized = f"{locale}/{entry_id}" if entry_id else locale
@@ -402,6 +442,12 @@ def resolve_internal_href(href: str, page_route: str, origin: str) -> str | None
     return path
 
 
+def _is_relative_href(href: str) -> bool:
+    """True for a path-relative href (``x/``, ``../x/``), whose target depends on the page URL."""
+    href = href.strip()
+    return bool(href) and not href.startswith(("/", "#")) and not urlsplit(href).scheme and "{{" not in href
+
+
 def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[str], int]:
     """Return one message per link that 404s on a route its page renders at, and the link count."""
     problems: list[str] = []
@@ -409,9 +455,14 @@ def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[
     origin = model.config.origin
     for rel in sorted(model.page_routes):
         routes = model.page_routes[rel]
-        if not routes:
-            continue
         for line_no, href in extract_links(docs[rel]):
+            if NOT_FOUND_PAGE in routes and _is_relative_href(href):
+                checked += 1
+                problems.append(
+                    f"{DOCS_PREFIX}{rel}:{line_no} {href} -> relative link on the 404 page, which "
+                    "GitHub Pages serves at every missing URL; use a root-absolute path"
+                )
+                continue
             missing: dict[str, str] = {}  # resolved path -> first route it 404s on
             internal = False
             for route in routes:

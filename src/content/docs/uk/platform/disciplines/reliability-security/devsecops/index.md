@@ -25,7 +25,7 @@ DevSecOps — це практика інтеграції безпеки на к�
 
 | # | Модуль | Складність | Час |
 |---|--------|------------|------|
-| 4.1 | [Основи DevSecOps та «Shift Left»](/uk/platform/disciplines/reliability-security/devsecops/module-4.2-shift-left-security/) | `[MEDIUM]` | 35-40 хв |
+| 4.1 | [Основи DevSecOps та «Shift Left»](/uk/platform/disciplines/reliability-security/devsecops/module-4.1-devsecops-fundamentals/) | `[MEDIUM]` | 35-40 хв |
 | 4.2 | [Безпека коду (SAST/DAST)](/uk/platform/disciplines/reliability-security/devsecops/module-4.2-shift-left-security/) | `[COMPLEX]` | 40-45 хв |
 | 4.3 | Безпека контейнерів та образів | `[COMPLEX]` | 40-45 хв |
 | 4.4 | [Безпека ланцюжка поставок (SCS)](/uk/k8s/kcsa/part4-threat-model/module-4.4-supply-chain/) | `[COMPLEX]` | 45-50 хв |
