@@ -1245,7 +1245,7 @@ spec:
     command:
     - sh
     - -c
-    - echo "booting"; sleep 2; echo "configured failure"; exit 1
+    - echo "booting"; sleep 30; echo "configured failure"; exit 1
 EOF
 ```
 

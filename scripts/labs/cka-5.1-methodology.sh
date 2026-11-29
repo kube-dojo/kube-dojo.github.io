@@ -101,7 +101,7 @@ def T4-2 "Task 4" "Patched the service selector to \`app: broken-app\`." "broken
 def T4-3 "Task 4" "Confirmed the service has endpoints after the patch, and that their \`Ready\` condition is \`true\`." "true"
 def T4-4 "Task 4" "The configured response is \`ok\` from nginx through the Service." "ok"
 def T5-1 "Task 5" "Recorded actual Pod/container state and a previous termination with exit code \`1\`" "1"
-def T5-2 "Task 5" "echo \"booting\"; sleep 2; echo \"configured failure\"; exit 1" "configured failure"
+def T5-2 "Task 5" "echo \"booting\"; sleep 30; echo \"configured failure\"; exit 1" "configured failure"
 def T5-3 "Task 5" "Retrieved the last exit code with JSONPath." "-"
 def C-1 Cleanup "echo \"Removed kind cluster \$LAB_CLUSTER and \$LAB_DIR.\"" "Removed kind cluster"
 def C-2 Cleanup "confirms that kind no longer lists it" "-"
