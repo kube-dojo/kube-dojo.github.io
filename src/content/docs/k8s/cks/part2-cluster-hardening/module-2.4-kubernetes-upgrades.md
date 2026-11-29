@@ -662,6 +662,21 @@ metadata:
 EOF
 }
 
+access_review() {
+  # $1 = verb on pods, $2 = namespace. Asks as probe-sa with a SelfSubjectAccessReview,
+  # the API that kubectl auth can-i calls, and prints the review's status fields
+  kubectl create --as="system:serviceaccount:$2:probe-sa" -f - \
+    -o jsonpath='allowed={.status.allowed} evaluationError={.status.evaluationError}' <<EOF
+apiVersion: authorization.k8s.io/v1
+kind: SelfSubjectAccessReview
+spec:
+  resourceAttributes:
+    namespace: $2
+    verb: $1
+    resource: pods
+EOF
+}
+
 upgrade_probe() {
   FAILED=0
   # 1. Inventory, not a test: the kube-apiserver Pods (kubeadm labels its static
@@ -673,8 +688,9 @@ upgrade_probe() {
     { echo "STOP: could not create a probe namespace; nothing was changed"; return 1; }
   echo "Probe namespace for this run: $PROBE_NS"
 
-  # 3. RBAC allow + deny with a lab ServiceAccount, Role and RoleBinding.
-  #    can-i prints "yes" or "no" on stdout; on an API error it prints nothing there
+  # 3. RBAC allow + deny with a lab ServiceAccount, Role and RoleBinding. The check
+  #    reads the review's status fields, not can-i's printed text: can-i prints "no"
+  #    followed by any evaluation error, so an answer starting "no" is not a denial
   if kubectl create serviceaccount probe-sa -n "$PROBE_NS" &&
      kubectl apply -f - <<EOF
 apiVersion: rbac.authorization.k8s.io/v1
@@ -702,12 +718,13 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 EOF
   then
-    LIST=$(kubectl auth can-i list pods -n "$PROBE_NS" --as="system:serviceaccount:$PROBE_NS:probe-sa")
-    CREATE=$(kubectl auth can-i create pods -n "$PROBE_NS" --as="system:serviceaccount:$PROBE_NS:probe-sa")
-    if [ "$LIST" = yes ] && [ "${CREATE%% *}" = no ]; then
-      echo "PASS: RBAC allows list and denies create for probe-sa"
+    LIST=$(access_review list "$PROBE_NS")
+    CREATE=$(access_review create "$PROBE_NS")
+    if [ "$LIST" = 'allowed=true evaluationError=' ] &&
+       [ "$CREATE" = 'allowed=false evaluationError=' ]; then
+      echo "PASS: RBAC allows list and denies create for probe-sa, with no evaluation error"
     else
-      echo "FAIL: RBAC answered list='$LIST' create='$CREATE'; expected yes and no (empty means an API error)"
+      echo "FAIL: list answered '$LIST' and create '$CREATE'; expected allowed=true and allowed=false, both with an empty evaluationError (an empty answer means the review request failed)"
       FAILED=$((FAILED + 1))
     fi
   else
@@ -719,9 +736,11 @@ EOF
   #    cannot show that a webhook was called; compare it with your pre-upgrade list
   kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration
 
-  # 5. Negative Pod Security Admission test in the Restricted namespace. It passes
-  #    only if the API server rejects the privileged Pod with a PodSecurity error
-  if PSA_OUT=$(kubectl apply -f - 2>&1 <<EOF
+  # 5. Negative Pod Security Admission test in the Restricted namespace. The Pod
+  #    goes in as a server-side dry run: it passes through admission, Pod Security
+  #    included, but is never stored, so it cannot run even if Restricted is not
+  #    enforced. Only stderr is kept, and its Warning: lines never count as a pass
+  PSA_ERR=$(kubectl create --dry-run=server -f - 2>&1 >/dev/null <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
@@ -735,13 +754,17 @@ spec:
     securityContext:
       privileged: true
 EOF
-  ); then
-    echo "FAIL: the privileged Pod was admitted, so Restricted is not enforced; step 7 deletes it with the namespace"
+  )
+  PSA_RC=$?
+  PSA_REJECT=$(grep -v '^Warning: ' <<<"$PSA_ERR")
+  PSA_EXPECTED='Error from server (Forbidden): error when creating "STDIN": pods "psa-probe" is forbidden: violates PodSecurity "restricted:'
+  if [ "$PSA_RC" -eq 0 ]; then
+    echo "FAIL: the API server would admit the privileged Pod, so Restricted is not enforced (dry run: nothing was stored)"
     FAILED=$((FAILED + 1))
-  elif grep -qF 'violates PodSecurity "restricted:' <<<"$PSA_OUT"; then
-    echo "PASS: Pod Security Admission rejected the privileged Pod"
+  elif [ "$(grep -c . <<<"$PSA_REJECT")" -eq 1 ] && [[ "$PSA_REJECT" == "$PSA_EXPECTED"* ]]; then
+    echo "PASS: Pod Security Admission enforcement rejected the privileged Pod"
   else
-    echo "FAIL: the request failed for another reason, so Pod Security was not tested: $PSA_OUT"
+    echo "FAIL: the request failed for another reason, so Pod Security enforcement was not tested: $PSA_ERR"
     FAILED=$((FAILED + 1))
   fi
 
@@ -786,9 +809,9 @@ upgrade_probe
 
 The kube-bench step records the benchmark it ran on purpose, because kube-bench chooses its benchmark from a version table. As of 2026-11, its latest release, v0.16.0, maps Kubernetes versions only up to 1.34, and when a version is missing it walks back one minor at a time until it finds an entry. A detected 1.36 or 1.37 therefore runs `cis-1.12`, the benchmark mapped to 1.32 through 1.34. Before you attribute any finding to the upgrade, write down the node the report came from and the report's `detected_version`, `version`, and `node_type` values. kube-bench picks its targets from the components it detects on that node, so two reports from different nodes can run different checks. For each new failure, also record its check ID (`test_number`) and its `reason`: when kube-bench cannot run a scored check it reports FAIL, and the error goes into `reason`. Check the [release list](https://github.com/aquasecurity/kube-bench/releases) for a newer kube-bench before relying on that mapping. <!-- exam-version-literal: example 1.32 1.34 1.36 1.37 -->
 
-The RBAC check should include both allowed and denied expectations. A single `can-i` result can be misleading if you ask only for a permission the user is supposed to have. For security validation, test a representative normal action and a representative forbidden action with a ServiceAccount you created in the lab, because an upgrade that accidentally broadens permissions can be more dangerous than one that blocks too much. The probe passes the RBAC step only when the answers are exactly `yes` for list and `no` for create. It reports a failed setup or an empty answer, which means the API call failed, as a failure, never as a pass.
+The RBAC check should include both allowed and denied expectations. A single `can-i` result can be misleading if you ask only for a permission the user is supposed to have. For security validation, test a representative normal action and a representative forbidden action with a ServiceAccount you created in the lab, because an upgrade that accidentally broadens permissions can be more dangerous than one that blocks too much. The probe asks with a SelfSubjectAccessReview, the API that `kubectl auth can-i` calls, and reads the review's status fields instead of the printed answer: `can-i` prints `no` followed by any reason and any `evaluationError` the authorization check returned, so an answer that starts with `no` is not a verified denial. The RBAC step passes only when list returns `allowed=true` and create returns `allowed=false`, both with an empty `evaluationError`. It reports a failed setup, an evaluation error, or an empty answer, which means the review request failed, as a failure, never as a pass.
 
-Admission validation should also include a negative test. Listing webhook configurations is an inventory: it shows what is registered, not that the API server called any webhook. The Pod Security Admission probe in a restricted namespace is the actual test. It passes only when the API server rejects the privileged Pod with a `violates PodSecurity "restricted:...` error, and it reports an admitted Pod or an error for any other reason as a failure. Do not run destructive probes against production workloads, but do prove that the policy path still exists. A successful upgrade should preserve both the ability to run valid workloads and the ability to block invalid ones.
+Admission validation should also include a negative test. Listing webhook configurations is an inventory: it shows what is registered, not that the API server called any webhook. The Pod Security Admission probe in a restricted namespace is the actual test. It sends the privileged Pod as a server-side dry run, which takes the request through the admission chain but never stores the Pod, so the probe cannot leave a privileged Pod running on a cluster where Restricted is not enforced. It passes only when, apart from `Warning:` lines, the one error the API server returns is Pod Security's enforcement rejection, `pods "psa-probe" is forbidden: violates PodSecurity "restricted:...`. It reports a Pod the server would admit, or an error for any other reason, as a failure, because then Pod Security enforcement was not tested. That includes the error the API server returns instead of calling a matching webhook that does not declare it is safe to call in dry run. Do not run destructive probes against production workloads, but do prove that the policy path still exists. A successful upgrade should preserve both the ability to run valid workloads and the ability to block invalid ones.
 
 ```bash
 # Practice prompt (illustrative, not a published exam task):
@@ -1157,7 +1180,21 @@ After the upgrade or simulated validation point, verify that Role-Based Access C
 
 ```bash
 echo "=== RBAC Verification ==="
-# can-i prints "yes" or "no" on stdout; on an API error it prints nothing there
+# The check reads a SelfSubjectAccessReview's status fields, not can-i's printed
+# text: can-i prints "no" followed by any evaluation error, so "no" is not a denial
+access_review() {
+  # $1 = verb on pods, $2 = namespace; asks as probe-sa and prints the status fields
+  kubectl create --as="system:serviceaccount:$2:probe-sa" -f - \
+    -o jsonpath='allowed={.status.allowed} evaluationError={.status.evaluationError}' <<EOF
+apiVersion: authorization.k8s.io/v1
+kind: SelfSubjectAccessReview
+spec:
+  resourceAttributes:
+    namespace: $2
+    verb: $1
+    resource: pods
+EOF
+}
 if kubectl create serviceaccount probe-sa -n "$NS" --dry-run=client -o yaml | kubectl apply -f - &&
    kubectl apply -f - <<EOF
 apiVersion: rbac.authorization.k8s.io/v1
@@ -1185,12 +1222,13 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 EOF
 then
-  LIST=$(kubectl auth can-i list pods -n "$NS" --as="system:serviceaccount:$NS:probe-sa")
-  CREATE=$(kubectl auth can-i create pods -n "$NS" --as="system:serviceaccount:$NS:probe-sa")
-  if [ "$LIST" = yes ] && [ "${CREATE%% *}" = no ]; then
-    echo "PASS: RBAC allows list and denies create for probe-sa"
+  LIST=$(access_review list "$NS")
+  CREATE=$(access_review create "$NS")
+  if [ "$LIST" = 'allowed=true evaluationError=' ] &&
+     [ "$CREATE" = 'allowed=false evaluationError=' ]; then
+    echo "PASS: RBAC allows list and denies create for probe-sa, with no evaluation error"
   else
-    echo "FAIL: RBAC answered list='$LIST' create='$CREATE'; expected yes and no (empty means an API error)"
+    echo "FAIL: list answered '$LIST' and create '$CREATE'; expected allowed=true and allowed=false, both with an empty evaluationError (an empty answer means the review request failed)"
   fi
 else
   echo "FAIL: the RBAC setup failed, so RBAC was not tested"
@@ -1349,6 +1387,13 @@ Success criteria:
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go
 - https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go
 - https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
+- https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/authorization/v1/types.go
+- https://kubernetes.io/docs/reference/using-api/api-concepts/
+- https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/
+- https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/response.go
+- https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go
 - https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/
 - https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
 - https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html
