@@ -1,11 +1,10 @@
 ---
 import DailyDojoLayout from '../../layouts/DailyDojo.astro';
-import {
-  CKA_MODULE_5_1_PACK,
-  DAILY_FEATURE_NAME,
-} from '../../data/daily/cka-module-5.1';
+import { DAILY_PACKS } from '../../data/daily/packs';
+import { DAILY_FEATURE_NAME } from '../../data/daily/types';
 
-const pack = CKA_MODULE_5_1_PACK;
+// The first pack is the no-JavaScript fallback; the player switches packs from /daily/#<pack-id>.
+const pack = DAILY_PACKS[0];
 const firstUnit = pack.units[0];
 const pageTitle = `${DAILY_FEATURE_NAME} — ${pack.title} | KubeDojo`;
 const pageDescription =
@@ -16,8 +15,8 @@ const pageDescription =
   <section class="dd-hero">
     <div class="dd-hero-inner">
       <span class="dd-kicker">{DAILY_FEATURE_NAME} · Pilot</span>
-      <h1>{pack.title}</h1>
-      <p class="dd-hero-sub">{pack.subtitle}</p>
+      <h1 data-daily-pack-title>{pack.title}</h1>
+      <p class="dd-hero-sub" data-daily-pack-subtitle>{pack.subtitle}</p>
       <p class="dd-privacy-note">
         Browser-only progress in <code>localStorage</code> — no account, no cookies, no analytics. Clearing site data resets local progress.
       </p>
@@ -25,6 +24,8 @@ const pageDescription =
   </section>
 
   <main class="dd-main" data-daily-root>
+    <nav class="dd-packs" data-daily-packs aria-label={`${DAILY_FEATURE_NAME} packs`} hidden></nav>
+
     <div class="dd-stats" data-daily-stats aria-label="Daily progress summary">
       <div class="dd-stat" data-stat="completed">
         <span class="dd-stat-value">0 / {pack.units.length}</span>

@@ -1,68 +1,15 @@
 /**
- * Daily Dojo — Slice 1 pilot units derived from CKA Module 5.1 (Troubleshooting Methodology).
- * Single source of truth for the feature name constant and the ten version-neutral units.
+ * Daily Dojo pack: ten units derived from CKA Module 5.1 (Troubleshooting Methodology),
+ * refreshed with the module's Kubernetes 1.37 renewal (#2280). Registered in registry.ts.
+ * Unit ids are saved-progress keys: keep them stable.
  */
 
-export const DAILY_FEATURE_NAME = 'Daily Dojo';
-export const DAILY_ROUTE = '/daily/';
-export const DAILY_MAX_UNIT_WORDS = 450;
+import type { DailyPack, DailyUnit } from './types';
 
 export const PARENT_MODULE_PATH = '/k8s/cka/part5-troubleshooting/module-5.1-methodology/';
 export const PARENT_MODULE_TITLE = 'Module 5.1: Troubleshooting Methodology';
 export const PARENT_LAB_ID = 'cka-5.1-methodology';
 export const PARENT_LAB_URL = 'https://killercoda.com/kubedojo/scenario/cka-5.1-methodology';
-
-export interface DailySource {
-  title: string;
-  url: string;
-}
-
-export interface DailyCheckOption {
-  id: string;
-  label: string;
-  correct: boolean;
-  explanation: string;
-}
-
-export interface DailyCheck {
-  id: string;
-  prompt: string;
-  options: readonly DailyCheckOption[];
-}
-
-export interface DailyWorkedExample {
-  title: string;
-  language: 'bash' | 'yaml' | 'text';
-  code: string;
-  takeaway: string;
-}
-
-export interface DailyUnit {
-  id: string;
-  number: number;
-  title: string;
-  estimatedMinutes: number;
-  reviewMinutes: number;
-  idea: string;
-  workedExample: DailyWorkedExample;
-  checks: readonly DailyCheck[];
-  parentAnchor: string;
-  parentSectionTitle: string;
-  labId: string;
-  labUrl: string;
-  sources: readonly DailySource[];
-}
-
-export interface DailyPack {
-  id: string;
-  title: string;
-  subtitle: string;
-  parentModulePath: string;
-  parentModuleTitle: string;
-  labId: string;
-  labUrl: string;
-  units: readonly DailyUnit[];
-}
 
 export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
   {
@@ -191,17 +138,21 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'A Pod progresses through distinct stages: API admission, scheduling to a node, preparing volumes and pulling images, starting container processes, and passing readiness probes. Reading evidence in that same order prevents wasted guesses—never debug a process crash before confirming the Pod scheduled and mounted its volumes.',
+      'A Pod progresses through distinct stages: API admission, scheduling to a node, mounting volumes, creating the pod sandbox and network, pulling images, starting container processes, and passing readiness probes. Reading evidence in that same order prevents wasted guesses—never debug a process crash before confirming the Pod scheduled and mounted its volumes. The PodReadyToStartContainers condition, stable in Kubernetes 1.37, marks the sandbox-and-network stage and carries a message when it is False.',
     workedExample: {
       title: 'Checking Pod conditions in lifecycle order',
       language: 'bash',
       code: [
-        "kubectl get pod billing-7d -n prod -o jsonpath='{.status.conditions[*].type}{\"\\n\"}{.status.conditions[*].status}{\"\\n\"}'",
-        '# PodScheduled  Initialized  ContainersReady  Ready',
-        '# True          True         False            False',
+        "kubectl get pod billing-7d -n prod -o jsonpath='{range .status.conditions[*]}{.type}={.status}{\"\\n\"}{end}'",
+        '# Illustrative output (the order of the lines can differ):',
+        '# PodScheduled=True',
+        '# PodReadyToStartContainers=True',
+        '# Initialized=True',
+        '# ContainersReady=False',
+        '# Ready=False',
       ].join('\n'),
       takeaway:
-        'PodScheduled=True rules out the scheduler and narrows the investigation to kubelet setup, container startup, or probes.',
+        'PodScheduled=True rules out the scheduler; PodReadyToStartContainers=True rules out the sandbox and network. The investigation narrows to image pulls, container startup, or probes.',
     },
     checks: [
       {
@@ -218,10 +169,10 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'kubelet setup on the assigned node (volume mount, Secret/ConfigMap, image pull, or CNI).',
+            label: 'kubelet setup on the assigned node (volume mount, Secret/ConfigMap, sandbox or CNI, or image pull).',
             correct: true,
             explanation:
-              'Correct. ContainerCreating happens after scheduling while kubelet prepares volumes, networking, and container images.',
+              'Correct. ContainerCreating happens after scheduling while kubelet mounts volumes, creates the sandbox and network, and pulls images; PodReadyToStartContainers shows whether the sandbox stage finished.',
           },
           {
             id: 'c',
@@ -251,7 +202,7 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'kubectl describe pod gathers Kubernetes-level facts in one view: assigned node, conditions, image name, container state, last termination reason, probe settings, and recent Events. Container logs only show stdout and stderr after a process starts, so describe is almost always the stronger first deep inspection.',
+      'kubectl describe pod gathers Kubernetes-level facts in one view: assigned node, conditions, image name, container state, last termination reason, probe settings, and recent Events. Container logs only show stdout and stderr after a process starts, so describe is almost always the stronger first deep inspection. Describe one named Pod: since Kubernetes 1.36, a describe that matches several objects omits Events unless you add --show-events.',
     workedExample: {
       title: 'Spotting a missing ConfigMap in Events',
       language: 'bash',
@@ -303,6 +254,10 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
         title: 'Kubernetes Docs: Debug Running Pods',
         url: 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/',
       },
+      {
+        title: 'Kubernetes Docs: kubectl describe Reference',
+        url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/',
+      },
     ],
   },
   {
@@ -312,7 +267,7 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Once describe confirms a container started and exited, inspect its logs carefully. When restartCount is greater than zero, the live container may have just booted, hiding the crash line—add --previous to read the terminated instance. In multi-container Pods, bare kubectl logs uses a valid default-container annotation or else falls back to the first regular container in spec.containers (printing a default-container notice), which may be a healthy sidecar—list container names first and pass -c.',
+      'Once describe confirms a container started and exited, inspect its logs carefully. When restartCount is greater than zero, the live container may have just booted, hiding the crash line—add --previous to read the terminated instance. In multi-container Pods, bare kubectl logs uses a valid default-container annotation or else falls back to the first regular container in spec.containers (printing a default-container notice), which may be a healthy sidecar—list container names first and pass -c. Native sidecars are init containers, so they are never the default.',
     workedExample: {
       title: 'Targeting the crashed container in a multi-container Pod',
       language: 'bash',
@@ -436,7 +391,7 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Pod phase Running only means the Pod is bound to a node, all containers are created, and at least one container is running, starting, or restarting. It does not guarantee the Pod receives Service traffic. If the readiness probe fails, Kubernetes keeps the container running while marking Ready=False and excluding the Pod IP from ready EndpointSlices.',
+      'Pod phase Running only means the Pod is bound to a node, all containers are created, and at least one container is running, starting, or restarting. It does not guarantee the Pod receives Service traffic. If the readiness probe fails, Kubernetes keeps the container running while marking Ready=False; the Pod address stays in the EndpointSlices of its Service with its ready condition false, so Services stop sending it new traffic.',
     workedExample: {
       title: 'Checking readiness probe failures on a Running Pod',
       language: 'bash',
@@ -460,14 +415,14 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
             label: 'Routing traffic anyway because the Pod phase is Running.',
             correct: false,
             explanation:
-              'Standard Services exclude unready Pods from active routing until readiness probes succeed.',
+              'Standard Services route only to ready endpoints; unready Pods stay listed but receive no new traffic until readiness probes succeed.',
           },
           {
             id: 'b',
-            label: 'Keeping the containers alive while withholding them from ready Service endpoints because readiness fails.',
+            label: 'Keeping the containers alive while marking their Service endpoints not ready because readiness fails.',
             correct: true,
             explanation:
-              'Correct. A failing readiness probe protects callers by keeping Running Pods out of ready endpoints without restarting them.',
+              'Correct. A failing readiness probe protects callers by marking Running Pods not ready in EndpointSlices, without restarting them.',
           },
           {
             id: 'c',
@@ -492,6 +447,10 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
         title: 'Kubernetes Docs: Configure Liveness, Readiness and Startup Probes',
         url: 'https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/',
       },
+      {
+        title: 'Kubernetes Docs: EndpointSlices',
+        url: 'https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/',
+      },
     ],
   },
   {
@@ -501,13 +460,13 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Cluster DNS resolves a ClusterIP Service name to its virtual IP even when zero backend Pods match it. When in-cluster requests fail or time out, inspect EndpointSlices first. Empty endpoints point to a selector mismatch, wrong namespace, or unready Pods; populated endpoints shift focus to targetPort, container listening port, or NetworkPolicy.',
+      'Cluster DNS resolves a ClusterIP Service name to its virtual IP even when zero backend Pods match it. When in-cluster requests fail or time out, inspect EndpointSlices first. They list every selected Pod that has an IP, ready or not, and record readiness in each endpoint\'s conditions, which the get table hides. No addresses point to a selector mismatch or wrong namespace; addresses with Ready false point to readiness; ready addresses shift focus to targetPort, the container listening port, or NetworkPolicy.',
     workedExample: {
       title: 'Tracing an empty Service back to a label typo',
       language: 'bash',
       code: [
         'kubectl get endpointslices -n prod -l kubernetes.io/service-name=checkout',
-        '# PORTS   ENDPOINTS   AGE -> <unset>',
+        '# Illustrative: ENDPOINTS shows <unset> when no Pod matches',
         'kubectl get svc checkout -n prod -o jsonpath=\'{.spec.selector}{"\\n"}\'',
         'kubectl get pods -n prod --show-labels',
       ].join('\n'),
@@ -529,10 +488,10 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Service selector labels, Pod labels in the same namespace, and Pod readiness.',
+            label: 'Service selector labels and Pod labels in the same namespace.',
             correct: true,
             explanation:
-              'Correct. Empty EndpointSlices mean no ready Pods match the Service selector in that namespace.',
+              'Correct. Empty EndpointSlices mean no Pod with an IP matches the Service selector in that namespace; unready Pods would still be listed.',
           },
           {
             id: 'c',
@@ -546,7 +505,7 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
       {
         id: 'svc-q2',
         prompt:
-          'If EndpointSlices DO list ready backend Pod IPs, what is the next most useful check?',
+          'If kubectl describe endpointslices shows backend Pod IPs with Ready: true, what is the next most useful check?',
         options: [
           {
             id: 'a',
@@ -578,6 +537,10 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
         title: 'Kubernetes Docs: DNS for Services and Pods',
         url: 'https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/',
       },
+      {
+        title: 'Kubernetes Docs: EndpointSlices',
+        url: 'https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/',
+      },
     ],
   },
   {
@@ -587,7 +550,7 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Storage failures split into two distinct stages: binding and mounting. A PersistentVolumeClaim stuck in Pending cannot bind to a PersistentVolume because of StorageClass, access mode, capacity, or dynamic provisioning errors. A Bound PVC paired with Pod event FailedMount means the volume exists, but the node cannot attach or mount it.',
+      'Storage failures split into two distinct stages: binding and mounting. A PersistentVolumeClaim stuck in Pending cannot bind to a PersistentVolume because of StorageClass, access mode, capacity, or dynamic provisioning errors—unless its StorageClass uses volumeBindingMode WaitForFirstConsumer, which keeps it Pending by design until a Pod uses it. A Bound PVC paired with Pod event FailedMount means the volume exists, but the node cannot attach or mount it.',
     workedExample: {
       title: 'Distinguishing bind failures from mount failures',
       language: 'bash',
@@ -596,9 +559,10 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
         '# NAME      STATUS    VOLUME   STORAGECLASS',
         '# pg-data   Pending            fast-ssd',
         'kubectl describe pvc pg-data -n db',
+        "kubectl get storageclass fast-ssd -o jsonpath='{.volumeBindingMode}{\"\\n\"}'",
       ].join('\n'),
       takeaway:
-        'Check PVC status first: Pending directs you to PVC events and StorageClass; Bound with FailedMount directs you to Pod events and CSI node setup.',
+        'Check PVC status first: Pending directs you to PVC events and the StorageClass binding mode; Bound with FailedMount directs you to Pod events and CSI node setup.',
     },
     checks: [
       {
@@ -639,6 +603,10 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
         title: 'Kubernetes Docs: Persistent Volumes',
         url: 'https://kubernetes.io/docs/concepts/storage/persistent-volumes/',
       },
+      {
+        title: 'Kubernetes Docs: Storage Classes (volume binding mode)',
+        url: 'https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode',
+      },
     ],
   },
   {
@@ -648,14 +616,14 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Apply the smallest fix that matches your confirmed evidence—one change at a time so cause and effect stay clear. Then validate the user-facing symptom, not just Pod phase. If the incident was "frontend cannot reach backend," confirm rollout convergence, ready EndpointSlices, and an actual in-cluster request through the Service.',
+      'Apply the smallest fix that matches your confirmed evidence—one change at a time so cause and effect stay clear. Then validate the user-facing symptom, not just Pod phase. If the incident was "frontend cannot reach backend," confirm rollout convergence, EndpointSlice addresses with Ready true, and an actual in-cluster request through the Service.',
     workedExample: {
       title: 'Targeted patch followed by end-to-end validation',
       language: 'bash',
       code: [
         'kubectl patch svc backend -n prod --type=merge -p \'{"spec":{"selector":{"app":"backend"}}}\'',
         'kubectl rollout status deployment/backend -n prod --timeout=90s',
-        'kubectl get endpointslices -n prod -l kubernetes.io/service-name=backend',
+        'kubectl describe endpointslices -n prod -l kubernetes.io/service-name=backend',
         'kubectl exec -n prod deploy/frontend -- wget -qO- http://backend:8080/healthz',
       ].join('\n'),
       takeaway:
@@ -676,7 +644,7 @@ export const CKA_MODULE_5_1_UNITS: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'No—verify rollout status, confirm Service EndpointSlices, and send a test request through http://web:8080 from inside the cluster.',
+            label: 'No—verify rollout status, confirm the EndpointSlice addresses are Ready, and send a test request through http://web:8080 from inside the cluster.',
             correct: true,
             explanation:
               'Correct. Validation must prove the actual requested caller path, not only Pod status.',
@@ -718,29 +686,3 @@ export const CKA_MODULE_5_1_PACK: DailyPack = {
   labUrl: PARENT_LAB_URL,
   units: CKA_MODULE_5_1_UNITS,
 };
-
-/**
- * Count all learner-visible prose/example/check words in a unit.
- * Used by tests to enforce the 450-word cap (AC-03).
- */
-export function countUnitWords(unit: DailyUnit): number {
-  const parts: string[] = [
-    unit.title,
-    unit.idea,
-    unit.workedExample.title,
-    unit.workedExample.code,
-    unit.workedExample.takeaway,
-  ];
-  for (const check of unit.checks) {
-    parts.push(check.prompt);
-    for (const option of check.options) {
-      parts.push(option.label, option.explanation);
-    }
-  }
-  const tokens = parts
-    .join(' ')
-    .trim()
-    .split(/\s+/)
-    .filter((token) => token.length > 0);
-  return tokens.length;
-}
