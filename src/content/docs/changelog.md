@@ -10,7 +10,7 @@ sidebar:
 
 Explore recent improvements to practice and troubleshooting:
 
-- **Practice Ingress routing with a maintained controller.** The CKAD [Ingress](/k8s/ckad/part5-networking/module-5.2-ingress/) module covers the Ingress NGINX retirement and the frozen Ingress API, and its lab uses Traefik as a worked example on a dedicated kind cluster. Every lab command names that cluster's context, so it cannot act on another cluster by accident.
+- **Practice Ingress routing with a maintained controller.** The CKAD [Ingress](/k8s/ckad/part5-networking/module-5.2-ingress/) module covers the Ingress NGINX retirement and the frozen Ingress API, and its lab uses Traefik as a worked example on a dedicated kind cluster. Its `kubectl` and Helm commands that change cluster state name that cluster's context, so they cannot change another cluster by accident.
 
 - **Edit, verify, and run a small script.** [Editing Files](/prerequisites/zero-to-terminal/module-0.5-editing-files/) uses an Ubuntu playground for Nano practice and separates saved text, execute permissions, and script errors.
 

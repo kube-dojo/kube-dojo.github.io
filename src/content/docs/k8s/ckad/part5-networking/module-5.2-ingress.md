@@ -604,7 +604,7 @@ INGRESS_LAB_DIR=$(mktemp -d /tmp/ckad-ingress.XXXXXXXX) &&
 
 `mktemp -d` creates a new, empty directory, gives it permissions for your user only (none for group or others), and prints its path. The name is the template with its trailing `X`s replaced by random letters and digits, for example `/tmp/ckad-ingress.Ab3dE5fG`. That path is always absolute and never contains a space, a quote, or a `:`, which `KUBECONFIG` would read as a separator between several files. `INGRESS_LAB_CLUSTER` lowercases that random suffix into a per-run cluster name such as `ckad-ingress-ab3de5fg`, matching kind's cluster-name rule (`^[a-z0-9.-]+$`). The kubeconfig path inside the new directory therefore cannot name an existing file, and kind creates that file for this cluster alone. The `&&` chain stops at the first command that fails, so kind never runs unless the fresh directory, cluster name, and `export` succeeded. The `export` makes kind, kubectl, and Helm in this terminal use only the new file, so no other cluster is reachable from here and a context switch in another kubeconfig cannot redirect the lab's commands.
 
-Use this terminal for the rest of the exercise. Any other terminal you use, including the port-forward terminal below, first needs both printed lines (`INGRESS_LAB_DIR=...` and `INGRESS_LAB_CLUSTER=...`), pasted as printed. A terminal without them does not see the lab cluster. Every `kubectl` command in this exercise that talks to a cluster names the lab context with `--context "kind-$INGRESS_LAB_CLUSTER"`, so none of them depends on which context is current. In a terminal where `INGRESS_LAB_CLUSTER` is not set, that name becomes just `kind-`; in a terminal without this run's `KUBECONFIG`, your usual kubeconfig does not hold the lab context, because kind wrote it only to the lab's own file. Either way kubectl stops with an error such as `error: context "kind-" does not exist` and contacts no cluster. `helm install` refuses to run when `INGRESS_LAB_CLUSTER` is not set; the port-forward block and the final cleanup refuse to run when `INGRESS_LAB_DIR` or `INGRESS_LAB_CLUSTER` is not set; and the three Drill 6 commands that use the lab directory refuse to run when `INGRESS_LAB_DIR` is not set. Bash prints `INGRESS_LAB_DIR: set by the Setup block` or `INGRESS_LAB_CLUSTER: set by the Setup block` and skips that command.
+Use this terminal for the rest of the exercise. Any other terminal you use, including the port-forward terminal below, first needs both printed lines (`INGRESS_LAB_DIR=...` and `INGRESS_LAB_CLUSTER=...`), pasted as printed. A terminal without them does not see the lab cluster. Every `kubectl` command in this exercise that talks to a cluster names the lab context with `--context`, so none of them depends on which context is current. After Setup, every command in the code blocks that uses a lab variable also refuses to run when that variable is not set: Bash prints the variable's name with a short message, such as `INGRESS_LAB_CLUSTER: parameter null or not set` or `INGRESS_LAB_DIR: set by the Setup block`, and skips that command. `helm install` and every `kubectl` command after Setup use `INGRESS_LAB_CLUSTER`; the port-forward block and the final cleanup use both variables; and the three Drill 6 commands that use the lab directory use `INGRESS_LAB_DIR`. A terminal that has both variables but not this run's `KUBECONFIG` still cannot reach another cluster: your usual kubeconfig does not hold the lab context, because kind wrote it only to the lab's own file, so kubectl stops with an error such as `error: context "kind-ckad-ingress-ab3de5fg" does not exist`.
 
 Stop if `kind create cluster` fails. kind checks the cluster name first and refuses a name that is already in use ("node(s) already exist for a cluster with the name ..."). That existing cluster may hold an earlier run or someone else's work, so do not reuse it or run the cleanup block on it; remove only the empty directory with `rmdir "$INGRESS_LAB_DIR"`, run `unset KUBECONFIG INGRESS_LAB_DIR INGRESS_LAB_CLUSTER`, and run Setup again for a fresh directory and name. For any other `kind create cluster` failure—including a kubeconfig export error that leaves this run's nodes behind before or after writing the file—run the block in "Remove the lab cluster" at the end of this exercise to delete this run's cluster and directory, then start again. kind names the context `kind-` followed by the cluster name and makes it the current kubectl context, so for this run it is `kind-$INGRESS_LAB_CLUSTER` (for example `kind-ckad-ingress-ab3de5fg`). Continue only when `kubectl config current-context` prints that exact name.
 
@@ -619,8 +619,8 @@ helm install traefik traefik/traefik --version 43.0.0 \
   --kube-context "kind-${INGRESS_LAB_CLUSTER:?set by the Setup block}" \
   --namespace traefik --create-namespace \
   --set providers.kubernetesIngress.strictPrefixMatching=true
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" -n traefik rollout status deployment/traefik --timeout=120s
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" get ingressclass
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" -n traefik rollout status deployment/traefik --timeout=120s
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" get ingressclass
 ```
 
 The `strictPrefixMatching=true` setting matters for this module. Without it, Traefik matches prefixes character by character, so a `/api` rule would also catch `/apix`. With it, Traefik follows the element-by-element `Prefix` matching that Kubernetes defines and that this module teaches: `/api` matches `/api`, `/api/`, and `/api/users`, but not `/apix`.
@@ -641,19 +641,19 @@ Then create the application backends:
 
 ```bash
 # Create two deployments
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment web --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment api --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment web --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment api --image=nginx
 
 # Create services
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment web --port=80
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment api --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment web --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment api --port=80
 
 # Wait for Deployments (avoids racing pod scheduling)
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" wait --for=condition=Available deployment/web deployment/api --timeout=60s
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" wait --for=condition=Available deployment/web deployment/api --timeout=60s
 
 # Give each backend a one-word home page so curl shows which Service answered
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" exec deploy/web -- sh -c 'echo web > /usr/share/nginx/html/index.html'
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" exec deploy/api -- sh -c 'echo api > /usr/share/nginx/html/index.html'
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" exec deploy/web -- sh -c 'echo web > /usr/share/nginx/html/index.html'
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" exec deploy/api -- sh -c 'echo api > /usr/share/nginx/html/index.html'
 ```
 
 The nginx image serves static files from `/usr/share/nginx/html` and answers `/` with `index.html`, so after these two commands a request routed to `web` returns `web` and one routed to `api` returns `api`. Files written inside a container are ephemeral: if a Pod is replaced, run its command again.
@@ -681,7 +681,7 @@ It prints `OK: <name> answered` only when one request completed successfully and
 This first Ingress sends all HTTP traffic that reaches the controller for this namespace and rule set to the `web` Service. It is intentionally minimal, so it is useful for proving that the controller can claim an Ingress and that the Service backend is healthy before adding host or path complexity.
 
 ```bash
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -700,9 +700,9 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" get ingress simple-ingress
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe ingress simple-ingress
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe endpointslices -l kubernetes.io/service-name=web
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" get ingress simple-ingress
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress simple-ingress
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe endpointslices -l kubernetes.io/service-name=web
 
 # With the port-forward running, send requests through the controller
 expect_backend web http://127.0.0.1:8080/
@@ -718,7 +718,7 @@ The describe output should show a `/` prefix rule pointing to `web:80`, and the 
 The second Ingress splits one entry point by URL prefix. Requests under `/web` should select the `web` Service, while requests under `/api` should select the `api` Service. This is the lab version of a shared hostname design, and it is where prefix behavior becomes visible.
 
 ```bash
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -744,7 +744,7 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe ingress path-ingress
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress path-ingress
 ```
 
 <details>
@@ -759,9 +759,9 @@ The third Ingress uses hostnames instead of path prefixes. In a real cluster you
 Part 1's `simple-ingress` and Part 2's `path-ingress` both have rules without a host. The Ingress documentation says such a rule "applies to all inbound HTTP traffic", so while they exist they also match some requests for `web.local` and `api.local`. Remove both first so that only the host rules can match the requests below.
 
 ```bash
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress simple-ingress path-ingress
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress simple-ingress path-ingress
 
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -791,7 +791,7 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe ingress host-ingress
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress host-ingress
 
 # With the port-forward running, choose the virtual host with the Host header
 expect_backend api -H 'Host: api.local' http://127.0.0.1:8080/
@@ -806,22 +806,22 @@ The describe output should show two host sections, and the checks should print `
 ### Cleanup
 
 ```bash
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress simple-ingress path-ingress host-ingress --ignore-not-found
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete deployment web api
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete svc web api
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress simple-ingress path-ingress host-ingress --ignore-not-found
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete deployment web api
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete svc web api
 ```
 
 ### Practice Drills
 
-The drills below preserve the original timed practice assets with runnable commands corrected. Treat the target times as a pressure exercise after you understand the routing model, not as the first pass through the material. If a drill fails, write down which layer failed before trying again: controller ownership, route match, Service port, endpoints, or TLS material. Run the drills in the Setup terminal. Like every `kubectl` command in this exercise, the drill commands name the lab context with `--context "kind-$INGRESS_LAB_CLUSTER"`, so in a terminal without this run's variables they stop with a context error instead of acting on another cluster.
+The drills below preserve the original timed practice assets with runnable commands corrected. Treat the target times as a pressure exercise after you understand the routing model, not as the first pass through the material. If a drill fails, write down which layer failed before trying again: controller ownership, route match, Service port, endpoints, or TLS material. Run the drills in the Setup terminal. Every drill command uses this run's variables and every drill `kubectl` command names the lab context, so in a terminal without this run's variables or kubeconfig none of them can act on another cluster; Setup describes how each one refuses.
 
 #### Drill 1: Simple Ingress (Target: 2 minutes)
 
 ```bash
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment drill1 --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment drill1 --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment drill1 --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment drill1 --port=80
 
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -840,21 +840,21 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" get ingress drill1
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress drill1
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete deployment drill1
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete svc drill1
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" get ingress drill1
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress drill1
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete deployment drill1
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete svc drill1
 ```
 
 #### Drill 2: Host-Based Routing (Target: 3 minutes)
 
 ```bash
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment app1 --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment app2 --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment app1 --port=80
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment app2 --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment app1 --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment app2 --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment app1 --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment app2 --port=80
 
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -884,21 +884,21 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe ingress drill2
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress drill2
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete deployment app1 app2
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete svc app1 app2
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress drill2
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress drill2
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete deployment app1 app2
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete svc app1 app2
 ```
 
 #### Drill 3: Path-Based Routing (Target: 3 minutes)
 
 ```bash
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment frontend --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment backend --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment frontend --port=80
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment backend --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment frontend --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment backend --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment frontend --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment backend --port=80
 
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -925,21 +925,21 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" get ingress drill3
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress drill3
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete deployment frontend backend
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete svc frontend backend
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" get ingress drill3
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress drill3
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete deployment frontend backend
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete svc frontend backend
 ```
 
 #### Drill 4: Ingress with Default Backend (Target: 3 minutes)
 
 ```bash
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment default-app --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment api-app --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment default-app --port=80
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment api-app --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment default-app --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment api-app --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment default-app --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment api-app --port=80
 
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -963,27 +963,27 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe ingress drill4
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress drill4
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete deployment default-app api-app
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete svc default-app api-app
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress drill4
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress drill4
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete deployment default-app api-app
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete svc default-app api-app
 ```
 
 #### Drill 5: Create Ingress Imperatively (Target: 2 minutes)
 
 ```bash
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment drill5 --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment drill5 --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment drill5 --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment drill5 --port=80
 
 # Create ingress imperatively
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create ingress drill5 --class=traefik --rule="drill5.local/=drill5:80"
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create ingress drill5 --class=traefik --rule="drill5.local/=drill5:80"
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" get ingress drill5
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe ingress drill5
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" get ingress drill5
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress drill5
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress drill5
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete deployment drill5
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete svc drill5
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress drill5
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete deployment drill5
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete svc drill5
 ```
 
 #### Drill 6: Ingress with TLS (Target: 4 minutes)
@@ -997,14 +997,14 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -subj "/CN=secure.local" 2>/dev/null
 
 # Create TLS secret
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create secret tls drill6-tls \
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create secret tls drill6-tls \
   --cert="${INGRESS_LAB_DIR:?set by the Setup block}/tls.crt" \
   --key="$INGRESS_LAB_DIR/tls.key"
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" create deployment drill6 --image=nginx
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" expose deployment drill6 --port=80
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" create deployment drill6 --image=nginx
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" expose deployment drill6 --port=80
 
-cat << 'EOF' | kubectl --context "kind-$INGRESS_LAB_CLUSTER" apply -f -
+cat << 'EOF' | kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1028,12 +1028,12 @@ spec:
               number: 80
 EOF
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" describe ingress drill6
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress drill6
 
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete ingress drill6
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete secret drill6-tls
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete deployment drill6
-kubectl --context "kind-$INGRESS_LAB_CLUSTER" delete svc drill6
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete ingress drill6
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete secret drill6-tls
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete deployment drill6
+kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" delete svc drill6
 rm "${INGRESS_LAB_DIR:?set by the Setup block}/tls.key" "$INGRESS_LAB_DIR/tls.crt"
 ```
 
