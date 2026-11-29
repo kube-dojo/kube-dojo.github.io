@@ -18,7 +18,7 @@ lab:
 >
 > **Prerequisites**: [Module 5.1 (Methodology)](../module-5.1-methodology/), [Module 1.1 (Control Plane Deep-Dive)](../../part1-cluster-architecture/module-1.1-control-plane/)
 
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/) (8 units, browser-only progress, no analytics).
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-5.3) (8 units, browser-only progress, no analytics).
 
 The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson's component facts were checked against Kubernetes 1.37 and its kubeadm defaults; its labs name their own environment, so a lab version is never implied by the exam version. <!-- exam-version-literal: example 1.37 -->
 

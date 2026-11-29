@@ -3,7 +3,7 @@
  * Facts here must stay consistent with the parent module; each unit's parentAnchor is a heading id there.
  */
 
-import type { DailyPack, DailyUnit } from './cka-module-5.1';
+import type { DailyPack, DailyUnit } from './types';
 
 export const CKA_5_3_PARENT_MODULE_PATH = '/k8s/cka/part5-troubleshooting/module-5.3-control-plane/';
 export const CKA_5_3_PARENT_MODULE_TITLE = 'Module 5.3: Control Plane Failures';
@@ -506,10 +506,6 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
       {
         title: 'Kubernetes Docs: Operating etcd clusters for Kubernetes',
         url: 'https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/',
-      },
-      {
-        title: 'etcd Docs: Disaster recovery (v3.7)',
-        url: 'https://etcd.io/docs/v3.7/op-guide/recovery/',
       },
     ],
   },
