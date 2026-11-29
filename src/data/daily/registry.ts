@@ -1,0 +1,15 @@
+/**
+ * Daily Dojo pack registry: the only place a pack is registered.
+ *
+ * To add a pack:
+ *   1. Create src/data/daily/<pack-id>.ts exporting one `DailyPack` constant (copy the shape of
+ *      cka-module-5.1.ts; import types from './types'). Every unit id must be unique across all
+ *      packs, because saved progress is keyed by unit id.
+ *   2. Add ONE line below, for example:
+ *        export { CKA_MODULE_5_2_PACK } from './cka-module-5.2';
+ *   3. Link the parent module's Daily Dojo banner to /daily/#<pack-id>.
+ *
+ * Nothing else changes: /daily/, the player and tests/daily-state.test.ts read DAILY_PACKS
+ * (packs.ts). Packs appear in pack-id order. Export only DailyPack constants from this file.
+ */
+export { CKA_MODULE_5_1_PACK } from './cka-module-5.1';

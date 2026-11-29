@@ -9,7 +9,7 @@ import ThemeProvider from '@astrojs/starlight/components/ThemeProvider.astro';
 import '~starlight-style/layers.css';
 import '~starlight-style/props.css';
 import '~starlight-style/util.css';
-import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/cka-module-5.1';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
 
 interface Props {
   title: string;
@@ -272,6 +272,28 @@ const {
     .dd-pill-badge { font-size: 0.72rem; color: var(--g500); font-family: var(--mono); }
     .dd-unit-pill.is-due .dd-pill-badge { color: var(--warning-amber-dark); font-weight: 700; }
 
+    /* Pack picker: shown by the player only when more than one pack is registered. */
+    .dd-packs { margin-bottom: 1rem; }
+    .dd-pack-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .dd-pack-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      text-align: left;
+      background: white;
+      border: 1px solid var(--g200);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.75rem;
+      cursor: pointer;
+      color: var(--g900);
+    }
+    .dd-pack-pill:hover,
+    .dd-pack-pill.is-active { border-color: var(--kube-blue); }
+    .dd-pack-pill.is-active { background: var(--kube-blue-light); }
+    .dd-pack-title { font-size: 0.85rem; font-weight: 600; }
+    html[data-theme='dark'] .dd-pack-pill { background: var(--g800); border-color: var(--g700); color: var(--g100); }
+    html[data-theme='dark'] .dd-pack-pill.is-active { background: rgba(50, 108, 229, 0.18); border-color: var(--kube-blue); }
+
     .dd-lesson {
       background: white;
       border: 1px solid var(--g200);
@@ -496,8 +518,7 @@ const {
     <div class="dd-footer-inner">
       <p>
         {DAILY_FEATURE_NAME} · Progress is stored only in your browser (<code class="dd-inline-code">localStorage</code>) with zero analytics. ·
-        <a href="/">Home</a> ·
-        <a href="/k8s/cka/part5-troubleshooting/module-5.1-methodology/">Full CKA Module 5.1</a>
+        <a href="/">Home</a>
       </p>
     </div>
   </footer>

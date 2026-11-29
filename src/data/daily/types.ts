@@ -1,0 +1,89 @@
+/**
+ * Daily Dojo shared types and constants (one source of truth for every pack).
+ * A pack file (for example cka-module-5.1.ts) exports one DailyPack built from these types;
+ * registry.ts registers it. The feature name lives only here.
+ */
+
+export const DAILY_FEATURE_NAME = 'Daily Dojo';
+export const DAILY_ROUTE = '/daily/';
+export const DAILY_MAX_UNIT_WORDS = 450;
+
+export interface DailySource {
+  title: string;
+  url: string;
+}
+
+export interface DailyCheckOption {
+  id: string;
+  label: string;
+  correct: boolean;
+  explanation: string;
+}
+
+export interface DailyCheck {
+  id: string;
+  prompt: string;
+  options: readonly DailyCheckOption[];
+}
+
+export interface DailyWorkedExample {
+  title: string;
+  language: 'bash' | 'yaml' | 'text';
+  code: string;
+  takeaway: string;
+}
+
+export interface DailyUnit {
+  /** Progress key in localStorage: never rename a published id, and keep it unique across all packs. */
+  id: string;
+  number: number;
+  title: string;
+  estimatedMinutes: number;
+  reviewMinutes: number;
+  idea: string;
+  workedExample: DailyWorkedExample;
+  checks: readonly DailyCheck[];
+  parentAnchor: string;
+  parentSectionTitle: string;
+  labId: string;
+  labUrl: string;
+  sources: readonly DailySource[];
+}
+
+export interface DailyPack {
+  /** Unique pack id; /daily/#<id> opens this pack. */
+  id: string;
+  title: string;
+  subtitle: string;
+  parentModulePath: string;
+  parentModuleTitle: string;
+  labId: string;
+  labUrl: string;
+  units: readonly DailyUnit[];
+}
+
+/**
+ * Count all learner-visible prose/example/check words in a unit.
+ * Used by tests to enforce the 450-word cap.
+ */
+export function countUnitWords(unit: DailyUnit): number {
+  const parts: string[] = [
+    unit.title,
+    unit.idea,
+    unit.workedExample.title,
+    unit.workedExample.code,
+    unit.workedExample.takeaway,
+  ];
+  for (const check of unit.checks) {
+    parts.push(check.prompt);
+    for (const option of check.options) {
+      parts.push(option.label, option.explanation);
+    }
+  }
+  const tokens = parts
+    .join(' ')
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token.length > 0);
+  return tokens.length;
+}
