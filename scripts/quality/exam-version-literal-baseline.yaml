@@ -254,9 +254,6 @@ files:
   "src/content/docs/k8s/cka/part5-troubleshooting/cumulative-quiz.md":
     - {literal: "1.35", context: "Cluster Target: Kubernetes 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md":
-    - {literal: "1.35", context: "isioned disposable Kubernetes 1.35 fixture. Before running setup", kind: claim}
-
   "src/content/docs/k8s/cka/part5-troubleshooting/module-5.3-control-plane.md":
     - {literal: "1.35", context: ", a Kubernetes-matched crictl 1.35 client and the known local CR", kind: claim}
     - {literal: "1.35", context: "Kubernetes 1.35 certificate management distin", kind: claim}
