@@ -287,7 +287,7 @@ Your recommendation should be specific enough for another engineer to reproduce 
 - [Hugging Face Hub model cards](https://huggingface.co/docs/hub/model-cards)
 - [Hugging Face Hub model repositories](https://huggingface.co/docs/hub/en/models-the-hub)
 - [Hugging Face gated models](https://huggingface.co/docs/hub/en/models-gated)
-- [Hugging Face Safetensors security audit](https://huggingface.co/docs/safetensors/audit)
+- Hugging Face Safetensors security audit
 - [Safetensors documentation](https://huggingface.co/docs/safetensors/index)
 - [Meta Llama license](https://www.llama.com/llama3/license/)
 - [Meta Llama acceptable use policy](https://www.llama.com/llama3/use-policy/)

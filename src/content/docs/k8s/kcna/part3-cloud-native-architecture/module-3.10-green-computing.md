@@ -94,7 +94,7 @@ There is also a boundary around what Kubernetes can solve. Kubernetes can improv
 
 ## The CNCF Sustainability Context
 
-The CNCF community treats environmental sustainability as a cloud native concern because cloud native tools decide where workloads run, how many replicas exist, how much infrastructure is reserved, and what telemetry operators can see. [The CNCF TAG Environmental Sustainability supports initiatives related to building, deploying, managing, and operating cloud native applications with lower environmental impact.](https://tag-env-sustainability.cncf.io/about/) It is a community group, not a magic product, and its value comes from shared guidance, working groups, landscapes, and project collaboration.
+The CNCF community treats environmental sustainability as a cloud native concern because cloud native tools decide where workloads run, how many replicas exist, how much infrastructure is reserved, and what telemetry operators can see. [The CNCF TAG Environmental Sustainability supports initiatives related to building, deploying, managing, and operating cloud native applications with lower environmental impact.](https://web.archive.org/web/20260107032201/https://tag-env-sustainability.cncf.io/about/) It is a community group, not a magic product, and its value comes from shared guidance, working groups, landscapes, and project collaboration.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
@@ -836,7 +836,7 @@ When you finish, ask whether your plan saves carbon by removing actual waste or 
 - [Green Software Foundation: Software Carbon Intensity specification](https://sci.greensoftware.foundation/)
 - [kubernetes.io: pods](https://kubernetes.io/docs/concepts/workloads/pods/) — The Pods documentation explicitly says the kube-scheduler uses resource requests to decide node placement.
 - [kubernetes.io: node autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/) — The Node Autoscaling docs cover provisioning for unschedulable Pods, consolidation, and the fact that consolidation decisions use requests rather than actual usage.
-- [tag-env-sustainability.cncf.io: about](https://tag-env-sustainability.cncf.io/about/) — The TAG's official About page directly describes its purpose and scope.
+- [tag-env-sustainability.cncf.io: about](https://web.archive.org/web/20260107032201/https://tag-env-sustainability.cncf.io/about/) — The TAG's official About page directly describes its purpose and scope.
 - [github.com: kepler](https://github.com/sustainable-computing-io/kepler) — The Kepler repository README describes it as a Prometheus exporter that measures energy consumption metrics for Kubernetes workloads.
 - [github.com: quickstart.md](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/quickstart.md) — The VPA quickstart says VPA is ready to recommend and set resource requests for Pods.
 - [github.com: keda](https://github.com/kedacore/keda) — The KEDA README describes KEDA as event-driven autoscaling for Kubernetes and explicitly mentions scaling including to and from zero.

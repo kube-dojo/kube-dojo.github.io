@@ -612,7 +612,7 @@ cleanest tools in modern ML practice. When it does not, the disciplined move is 
 ## Did You Know?
 
 - MAPIE v1, released in 2025, renamed its public entry points around explicit conformal workflows. `MapieRegressor` is gone; split regression now centers on `SplitConformalRegressor`, with the `fit()` -> `conformalize()`
-  -> `predict_interval()` pattern and `confidence_level` replacing `alpha`. Source: https://contrib.scikit-learn.org/MAPIE/stable/getting-started/v1-release-notes/
+  -> `predict_interval()` pattern and `confidence_level` replacing `alpha`. Source: https://mapie.readthedocs.io/en/stable/content/getting-started/v1-release-notes/
 - A standard introduction to conformal prediction emphasizes that exchangeability, rather than a parametric residual model, is the key premise behind distribution-free coverage around arbitrary black-box estimators.
   Source: https://arxiv.org/abs/2107.07511
 - Conformalized quantile regression combines lower and upper quantile models with conformal calibration so interval width can adapt to heteroskedastic structure without giving up marginal coverage. Source:
@@ -873,17 +873,17 @@ for size, count in zip(*np.unique(set_sizes, return_counts=True)):
 
 ## Sources
 
-- https://contrib.scikit-learn.org/MAPIE/stable/
-- https://contrib.scikit-learn.org/MAPIE/stable/getting-started/quick-start/
-- https://contrib.scikit-learn.org/MAPIE/stable/getting-started/split-cross-conformal/
-- https://contrib.scikit-learn.org/MAPIE/stable/getting-started/choosing-algorithm/
-- https://contrib.scikit-learn.org/MAPIE/stable/getting-started/v1-release-notes/
-- https://contrib.scikit-learn.org/MAPIE/stable/theory/regression/
-- https://contrib.scikit-learn.org/MAPIE/stable/theory/classification/
-- https://contrib.scikit-learn.org/MAPIE/stable/theory/conformity-scores/
-- https://contrib.scikit-learn.org/MAPIE/stable/api/regression/
-- https://contrib.scikit-learn.org/MAPIE/stable/api/classification/
-- https://contrib.scikit-learn.org/MAPIE/stable/all-examples/
+- https://mapie.readthedocs.io/en/stable/
+- https://mapie.readthedocs.io/en/stable/content/getting-started/quick-start/
+- https://mapie.readthedocs.io/en/stable/content/conformal-prediction/split-cross-conformal/
+- https://mapie.readthedocs.io/en/stable/content/getting-started/choosing-algorithm/
+- https://mapie.readthedocs.io/en/stable/content/getting-started/v1-release-notes/
+- https://mapie.readthedocs.io/en/stable/content/conformal-prediction/regression/
+- https://mapie.readthedocs.io/en/stable/content/conformal-prediction/classification/
+- https://mapie.readthedocs.io/en/stable/content/conformal-prediction/conformity-scores/
+- https://mapie.readthedocs.io/en/stable/api/regression/
+- https://mapie.readthedocs.io/en/stable/api/classification/
+- https://mapie.readthedocs.io/en/stable/content/all-examples/
 - https://github.com/scikit-learn-contrib/MAPIE
 - https://scikit-learn.org/stable/modules/calibration.html
 - https://arxiv.org/abs/2107.07511

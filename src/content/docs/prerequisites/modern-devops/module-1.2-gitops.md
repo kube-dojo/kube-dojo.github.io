@@ -759,7 +759,7 @@ Failure layer: a one-shot apply versus a pulling agent. Next action: require a c
 
 - [Cloudflare outage on June 21, 2022](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)
 - [OpenGitOps Principles](https://opengitops.dev/)
-- [CNCF GitOps microsurvey and project landscape](https://www.cncf.io/blog/2022/02/17/cncf-gitops-microsurvey/)
+- CNCF GitOps microsurvey and project landscape
 - [Argo CD documentation](https://argo-cd.readthedocs.io/en/stable/)
 - [Argo CD Application specification](https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/)
 - [Argo CD automated sync policy](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)

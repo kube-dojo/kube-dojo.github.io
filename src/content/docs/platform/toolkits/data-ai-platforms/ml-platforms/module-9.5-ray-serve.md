@@ -89,7 +89,7 @@ The practical lesson is that platform debugging follows the same layers. If the 
 
 ## Ray Architecture and KubeRay Resources
 
-[A Ray cluster has one head node and zero or more worker nodes](https://raw.githubusercontent.com/ray-project/ray/master/doc/source/cluster/key-concepts.rst). The head node runs coordination components, including the Global Control Store, the dashboard, and often the Serve controller. Worker nodes run Ray workers that execute tasks and actors. In Kubernetes, these nodes are represented by pods managed by KubeRay custom resources.
+A Ray cluster has one head node and zero or more worker nodes. The head node runs coordination components, including the Global Control Store, the dashboard, and often the Serve controller. Worker nodes run Ray workers that execute tasks and actors. In Kubernetes, these nodes are represented by pods managed by KubeRay custom resources.
 
 The head node should be treated as control-plane-like infrastructure for the Ray cluster. It is not the place to pack all expensive inference work unless the deployment is tiny. For production serving, the head pod normally exposes dashboard, client, and Serve ports while worker pods provide the CPU and GPU capacity for model replicas. This separation makes failures easier to reason about and keeps model resource pressure away from coordination.
 
@@ -650,7 +650,7 @@ A reliable tuning process changes one lever at a time. Start with a fixed small 
 
 Monitoring Ray Serve requires three views. Kubernetes tells you whether pods and services exist. The Ray dashboard tells you whether Ray resources, actors, and Serve deployments are healthy. Application metrics and logs tell you whether model behavior is correct. Senior platform engineers move across all three instead of treating one dashboard as the whole truth.
 
-Forward the dashboard when debugging a lab cluster. In production, access should go through your organization's secure access path rather than an unauthenticated local tunnel. [The dashboard is useful for seeing cluster resources, actor placement, Serve deployment health, and logs](https://raw.githubusercontent.com/ray-project/ray/master/doc/source/ray-observability/getting-started.rst).
+Forward the dashboard when debugging a lab cluster. In production, access should go through your organization's secure access path rather than an unauthenticated local tunnel. The dashboard is useful for seeing cluster resources, actor placement, Serve deployment health, and logs.
 
 ```bash
 k port-forward svc/ray-demo-cluster-head-svc 8265:8265 -n ray-serving
@@ -1062,8 +1062,8 @@ Continue to [Module 9.6: LangChain & LlamaIndex](../module-9.6-langchain-llamain
 - [raw.githubusercontent.com: rayservice.md](https://raw.githubusercontent.com/ray-project/ray/ray-2.9.0/doc/source/cluster/kubernetes/user-guides/rayservice.md) — The RayService guide directly documents `serveConfigV2`, `import_path`, `route_prefix`, runtime environment, deployments, and KubeRay's submission flow.
 - [Schedule GPUs](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/) — Backs Kubernetes GPU scheduling semantics, including vendor device plugin prerequisites, extended GPU resources, and how pods request GPU resources via limits.
 - [Device Plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/) — Backs the Kubernetes device plugin architecture, including kubelet registration, gRPC interfaces, ListAndWatch/Allocate behavior, and vendor-specific hardware exposure.
-- [raw.githubusercontent.com: key concepts.rst](https://raw.githubusercontent.com/ray-project/ray/master/doc/source/cluster/key-concepts.rst) — The Ray cluster key concepts page directly describes head nodes, worker nodes, GCS, autoscaler, and user task/actor execution.
-- [raw.githubusercontent.com: getting started.rst](https://raw.githubusercontent.com/ray-project/ray/master/doc/source/ray-observability/getting-started.rst) — The Ray observability guide documents the dashboard views for tasks, actors, logs, Serve applications, cluster resources, and GPU assignment.
+- raw.githubusercontent.com: key concepts.rst — The Ray cluster key concepts page directly describes head nodes, worker nodes, GCS, autoscaler, and user task/actor execution.
+- raw.githubusercontent.com: getting started.rst — The Ray observability guide documents the dashboard views for tasks, actors, logs, Serve applications, cluster resources, and GPU assignment.
 - [github.com: server](https://github.com/triton-inference-server/server) — The Triton upstream repository describes its inference-server role, supported frameworks, model repository workflow, and ensemble/model-configuration features.
 - [github.com: kserve](https://github.com/kserve/kserve) — The KServe upstream repository describes KServe as a Kubernetes inference platform and documents InferenceService and Knative installation integration.
 - [github.com: seldon core](https://github.com/SeldonIO/seldon-core) — The Seldon Core upstream repository describes it as an MLOps and LLMOps framework for deploying, managing, and scaling AI systems in Kubernetes.

@@ -784,7 +784,7 @@ kubectl get nodes
 - https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
 - https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/
 - https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/
-- https://kubernetes.io/docs/tasks/administer-cluster/kubelet-tls-bootstrapping/
+- https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/
 - https://etcd.io/docs/v3.6/op-guide/security/
 
 ## Наступний модуль

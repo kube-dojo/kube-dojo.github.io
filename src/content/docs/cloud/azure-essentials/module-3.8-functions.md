@@ -1156,8 +1156,8 @@ After cleanup, capture one lesson in your runbook: which trigger type you used, 
 - [Azure Functions triggers and bindings](https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings) — Trigger/binding programming model, extension concepts, and supported integrations.
 - [Azure Functions best practices](https://learn.microsoft.com/en-us/azure/azure-functions/functions-best-practices) — Cold-start mitigation, plan selection, deployment, and operational guidance.
 - [Durable Functions overview](https://learn.microsoft.com/en-us/azure/azure-functions/durable-functions/durable-functions-overview) — Orchestrator, activity, and entity concepts with checkpoint/replay semantics.
-- [Durable Functions patterns and technical overview](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-orchestration) — Function chaining, fan-out/fan-in, async HTTP, human interaction, and monitor patterns.
+- Durable Functions patterns and technical overview — Function chaining, fan-out/fan-in, async HTTP, human interaction, and monitor patterns.
 - [Guide for running C# Functions in the isolated worker process](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide) — Isolated worker benefits, package model, and migration path from in-process.
 - [Differences between in-process and isolated worker .NET Functions](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-in-process-differences) — Feature matrix including Flex Consumption support and binding package naming.
-- [Azure Event Grid trigger for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-event-grid-trigger) — Event-driven blob and resource notifications as an alternative to polling Blob triggers.
+- Azure Event Grid trigger for Azure Functions — Event-driven blob and resource notifications as an alternative to polling Blob triggers.
 - [host.json reference for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-host-json) — Concurrency, queue/Service Bus retry settings, and extension configuration.

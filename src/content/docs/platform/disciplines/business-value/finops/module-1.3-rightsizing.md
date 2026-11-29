@@ -1097,7 +1097,7 @@ You have completed this hands-on exercise when you have achieved all of the foll
 - [Kubernetes: Production-Grade Container Orchestration — Autoscaling Overview](https://kubernetes.io/docs/concepts/workloads/autoscaling/) — Overview of all Kubernetes autoscaling mechanisms and their interactions
 - [OpenCost: Open Source Kubernetes Cost Monitoring](https://www.opencost.io/docs/) — Vendor-neutral cost allocation specification and reference implementation
 - [Karpenter: Just-in-Time Node Autoscaler](https://karpenter.sh/docs/) — Node-level optimization through consolidation, drift detection, and instance selection
-- [FinOps Foundation: Optimize Capability](https://www.finops.org/framework/capabilities/optimize-cloud-usage/) — The FinOps Foundation's definition of the optimize capability within the FinOps lifecycle
+- FinOps Foundation: Optimize Capability — The FinOps Foundation's definition of the optimize capability within the FinOps lifecycle
 - [CNCF TAG Environmental Sustainability: Cloud Native Sustainability](https://tag-env-sustainability.cncf.io/) — CNCF Technical Advisory Group on the intersection of cloud efficiency and environmental sustainability
 - [Infracost: Cloud Cost Estimates for Terraform](https://www.infracost.io/docs/) — Pre-deployment cost estimation for infrastructure-as-code
 

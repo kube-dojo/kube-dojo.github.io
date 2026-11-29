@@ -1588,10 +1588,10 @@ For further learning, explore the [Platform Engineering Track](/platform/) to de
 - [Customize scraping of Prometheus metrics in Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/containers/prometheus-metrics-scrape-configuration) — Pod annotation scraping with `podannotationnamespaceregex` in `ama-metrics-settings-configmap`.
 - [Microsoft.AlertsManagement/prometheusRuleGroups](https://learn.microsoft.com/en-us/azure/templates/microsoft.alertsmanagement/prometheusrulegroups) — ARM/Bicep resource schema for Managed Prometheus rule groups.
 - [Kubernetes Event-driven Autoscaling (KEDA) add-on](https://learn.microsoft.com/en-us/azure/aks/keda-about) — Architecture, workload identity auth, and HPA interaction constraints.
-- [Deploy and manage KEDA on AKS](https://learn.microsoft.com/en-us/azure/aks/keda-deploy) — Enable add-on via Azure CLI and operational guidance.
+- Deploy and manage KEDA on AKS — Enable add-on via Azure CLI and operational guidance.
 - [ScaledObject specification](https://keda.sh/docs/latest/reference/scaledobject-spec/) — KEDA `scalingModifiers.formula`, `target`, `activationTarget`, and trigger naming requirements.
 - [Use the Vertical Pod Autoscaler in AKS](https://learn.microsoft.com/en-us/azure/aks/use-vertical-pod-autoscaler) — Managed AKS VPA add-on and `az aks update --enable-vpa`.
 - [AKS cost analysis](https://learn.microsoft.com/en-us/azure/aks/cost-analysis) — OpenCost-based add-on, namespace showback, and `--enable-cost-analysis`.
 - [Understand AKS usage and costs](https://learn.microsoft.com/en-us/azure/aks/understand-aks-costs) — Idle/system/unallocated charge definitions and Cost Management integration.
 - [Use spot VMs on AKS](https://learn.microsoft.com/en-us/azure/aks/spot-node-pool) — Spot node pools, eviction policy, taints, and workload suitability.
-- [Scale application workloads with KEDA (tutorial)](https://learn.microsoft.com/en-us/azure/aks/tutorial-keda-scaling) — Service Bus scaler with managed identity patterns aligned to this module's lab.
+- Scale application workloads with KEDA (tutorial) — Service Bus scaler with managed identity patterns aligned to this module's lab.

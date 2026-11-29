@@ -1854,7 +1854,7 @@ rm -f calico-kind-config.yaml
 
 - [Calico Documentation](https://docs.tigera.io/calico/latest/) - Official docs (comprehensive and well-maintained)
 - [Calico GitHub Repository](https://github.com/projectcalico/calico) - Source code, issues, and releases
-- [BGP Explained for Kubernetes Engineers](https://www.tigera.io/blog/what-is-bgp/) - Tigera blog post on BGP fundamentals
+- BGP Explained for Kubernetes Engineers - Tigera blog post on BGP fundamentals
 - [Calico eBPF Dataplane](https://docs.tigera.io/calico/latest/operations/ebpf/) - Full guide to enabling and operating eBPF mode
 - [calicoctl Reference](https://docs.tigera.io/calico/latest/reference/calicoctl/) - CLI command reference
 - [Calico Network Policy Guide](https://docs.tigera.io/calico/latest/network-policy/) - Comprehensive policy documentation

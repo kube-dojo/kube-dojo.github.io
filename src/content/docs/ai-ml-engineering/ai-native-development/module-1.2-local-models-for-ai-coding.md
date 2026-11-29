@@ -804,5 +804,5 @@ In the next module, you will learn how to write prompts that produce better code
 - [Gemma 2 model card](https://huggingface.co/google/gemma-2-9b-it) — Illustrative balanced-tier open weights from another major family.
 - [Aider README](https://github.com/Aider-AI/aider) — Primary upstream reference for using Aider with cloud and local models.
 - [Aider Ollama configuration](https://aider.chat/docs/llms/ollama.html) — Official BYO path for `ollama/...` model strings in terminal pair programming.
-- [Continue model setup](https://docs.continue.dev/setup/select-model) — Editor-side provider and `apiBase` configuration for local endpoints.
+- Continue model setup — Editor-side provider and `apiBase` configuration for local endpoints.
 - [DeepSeek-R1 model card](https://huggingface.co/deepseek-ai/DeepSeek-R1) — Useful primary source for current open reasoning-model capabilities and distilled local variants.

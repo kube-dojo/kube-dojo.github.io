@@ -1375,7 +1375,7 @@ kubectl delete namespace secure
 - [Kubernetes Labels and Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
 - [Kubernetes Namespaces](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/)
 - [Cilium Network Policy](https://docs.cilium.io/en/stable/network/kubernetes/policy/)
-- [Calico NetworkPolicy](https://docs.tigera.io/calico/latest/network-policy/get-started/kubernetes-policy/kubernetes-policy)
+- [Calico NetworkPolicy](https://docs.tigera.io/calico/latest/network-policy/get-started/kubernetes-policy/)
 - [Weave Net Network Policy](https://rajch.github.io/weave/kubernetes/kube-addon.html#npc)
 
 ## Next Module

@@ -535,9 +535,9 @@ Next, continue with [Observability at Scale](/on-premises/operations/module-7.8-
 
 ## Sources
 
-* [Harbor Architecture Overview (Official Docs)](https://goharbor.io/docs/edge/architecture/) explains Harbor's component model and is useful when mapping the diagram in this module to a real deployment.
+* Harbor Architecture Overview (Official Docs) explains Harbor's component model and is useful when mapping the diagram in this module to a real deployment.
 * [Zot Project GitHub Repository](https://github.com/project-zot/zot) is the upstream project home for the lightweight OCI-native registry discussed in the platform comparison.
-* [Sigstore Cosign Documentation](https://docs.sigstore.dev/cosign/system_config/overview/) provides the broader Cosign configuration context beyond the local keypair used in the lab.
+* Sigstore Cosign Documentation provides the broader Cosign configuration context beyond the local keypair used in the lab.
 * [Trivy Vulnerability Scanner (Aqua Security)](https://aquasecurity.github.io/trivy/) links to the scanner documentation and project material behind Harbor's common scanning workflow.
 * [OCI Distribution Specification](https://github.com/opencontainers/distribution-spec) is the upstream specification repository for the API behavior used by OCI registries.
 
@@ -565,7 +565,7 @@ Next, continue with [Observability at Scale](/on-premises/operations/module-7.8-
 - [Ceph Object Gateway S3 API](https://docs.ceph.com/en/latest/radosgw/s3/) — Verifies that Ceph RGW exposes an S3-compatible API for object-storage-backed registry designs.
 - [Cosign signing containers documentation](https://docs.sigstore.dev/cosign/signing/signing_with_containers/) — Verifies keyless signing, key-based signing, registry requirements, annotations, attestations, and signature location behavior.
 - [Cosign verifying signatures documentation](https://docs.sigstore.dev/cosign/verifying/verify/) — Verifies Cosign verification command patterns and key-based verification flow.
-- [Sigstore Cosign system configuration overview](https://docs.sigstore.dev/cosign/system_config/overview/) — Preserves the existing Cosign documentation source link for broader system configuration context.
+- Sigstore Cosign system configuration overview — Preserves the existing Cosign documentation source link for broader system configuration context.
 - [Trivy container-image target documentation](https://trivy.dev/docs/latest/guide/target/container_image/) — Verifies Trivy container image scanning behavior and SBOM-aware scanning notes.
 - [Trivy database documentation](https://trivy.dev/docs/latest/configuration/db/) — Verifies Trivy vulnerability database behavior and why scanner data freshness matters.
 - [Aqua Security Trivy documentation](https://aquasecurity.github.io/trivy/) — Preserves the existing Trivy documentation source link.

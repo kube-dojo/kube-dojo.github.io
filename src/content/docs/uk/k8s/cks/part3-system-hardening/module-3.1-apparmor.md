@@ -903,7 +903,6 @@ sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-network
 - https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/
 - https://apparmor-documentation-c38b15.gitlab.io/documentation/getting-started/profiles-basics/
 - https://apparmor-documentation-c38b15.gitlab.io/documentation/in-depth/profiles/core-policy-reference/
-- https://apparmor-documentation-c38b15.gitlab.io/documentation/getting-started/complain-mode/
 - https://manpages.ubuntu.com/manpages/noble/en/man8/aa-status.8.html
 - https://manpages.ubuntu.com/manpages/noble/en/man8/apparmor_parser.8.html
 - https://docs.docker.com/engine/security/apparmor/

@@ -908,7 +908,7 @@ Next up: [Module 4.2: AppArmor Profiles](/linux/security/hardening/module-4.2-ap
 ## Sources
 
 - [Linux Kernel sysctl Documentation](https://www.kernel.org/doc/Documentation/admin-guide/sysctl/)
-- [CIS Benchmark for Linux](https://www.cisecurity.org/benchmark/distribution_independent_linux)
+- CIS Benchmark for Linux
 - [NSA Linux Hardening Guide](https://media.defense.gov/2020/Aug/18/2002479461/-1/-1/0/HARDENING_YOUR_SYSTEMS.PDF)
 - [Red Hat Security Hardening](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/8/html/security_hardening/)
 - [Linux kernel IP sysctl documentation](https://docs.kernel.org/networking/ip-sysctl.html)

@@ -609,7 +609,7 @@ k describe serviceaccount frontend -n payments
 - [Kubernetes Documentation: Configure a Security Context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
 - [Kubernetes Documentation: Seccomp](https://kubernetes.io/docs/tutorials/security/seccomp/)
 - [Kubernetes Documentation: Good Practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)
-- [CNCF Cloud Native Security Whitepaper](https://github.com/cncf/tag-security/blob/main/security-whitepaper/v2/CNCF_cloud-native-security-whitepaper-May2022-v2.pdf)
+- CNCF Cloud Native Security Whitepaper
 - [cloud.google.com: shared responsibility](https://cloud.google.com/kubernetes-engine/docs/concepts/shared-responsibility) — Сторінка спільної відповідальності GKE явно розділяє відповідальність провайдера за базові компоненти й компоненти площини управління від відповідальності клієнта за робочі навантаження й політику RBAC/IAM.
 - [v1-35.docs.kubernetes.io: network policies](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) — Документація NetworkPolicy у Kubernetes v1.35 зазначає, що NetworkPolicy реалізується мережевим плагіном і не має ефекту без підтримки застосування.
 - [v1-35.docs.kubernetes.io: pod security standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/) — Сторінка Pod Security Standards v1.35 явно перелічує `RuntimeDefault` та `Localhost` як дозволені значення seccomp для політики Restricted.

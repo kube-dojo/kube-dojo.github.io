@@ -549,7 +549,7 @@ Use this as a starting point. Not everything applies to every project, but most 
 - [SLSA Framework](https://slsa.dev/) -- Supply chain Levels for Software Artifacts
 - [OpenSSF Scorecard](https://securityscorecards.dev/) -- Automated security health checks for open source
 - [Sigstore](https://sigstore.dev/) -- Keyless signing for software artifacts
-- [CNCF Supply Chain Security Best Practices](https://github.com/cncf/tag-security/tree/main/supply-chain-security)
+- CNCF Supply Chain Security Best Practices
 - [Snyk: Poisoned Security Scanner Backdooring LiteLLM](https://snyk.io/articles/poisoned-security-scanner-backdooring-litellm/) -- Full analysis of the March 2026 incident
 
 ---

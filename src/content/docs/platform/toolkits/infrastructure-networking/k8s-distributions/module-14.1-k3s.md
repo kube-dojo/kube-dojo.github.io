@@ -999,7 +999,7 @@ Treat this checklist as a pre-production review, not a post-install afterthought
 - [docs.k3s.io: Air-Gap Install](https://docs.k3s.io/installation/airgap) — Offline image loading, `INSTALL_K3S_SKIP_DOWNLOAD`, and default-route requirements.
 - [docs.k3s.io: Known Issues](https://docs.k3s.io/known-issues) — kine schema migration guidance, iptables caveats, and rootless experimental status.
 - [docs.k3s.io: Automated Upgrades](https://docs.k3s.io/upgrades/automated) — system-upgrade-controller Plans and channel-based k3s upgrades.
-- [docs.k3s.io: Network Policies](https://docs.k3s.io/networking/network-policies) — kube-router network policy controller bundled with k3s.
+- docs.k3s.io: Network Policies — kube-router network policy controller bundled with k3s.
 - [github.com: k3s-io/k3s](https://github.com/k3s-io/k3s) — Upstream source repository, issue tracker, and release artifacts.
 - [github.com: k3s-io/k3s releases](https://github.com/k3s-io/k3s/releases) — Published binaries and `k3s-airgap-images` tarballs per version.
 - [cncf.io: k3s project](https://www.cncf.io/projects/k3s/) — CNCF Sandbox acceptance date and project metadata.

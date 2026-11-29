@@ -404,8 +404,8 @@ CoreDNS знає, як розв'язувати імена Сервісів Kuber
 - [CNCF projects](https://www.cncf.io/projects/)
 - [CNCF project metrics](https://www.cncf.io/project-metrics/)
 - [CNCF Landscape](https://landscape.cncf.io/)
-- [CNCF project proposal process](https://github.com/cncf/toc/blob/main/process/project_proposals.adoc)
-- [CNCF graduation criteria](https://github.com/cncf/toc/blob/main/process/graduation_criteria.adoc)
+- CNCF project proposal process
+- [CNCF graduation criteria](https://github.com/cncf/toc/blob/main/process/graduation_criteria.md)
 - [Kubernetes overview](https://kubernetes.io/docs/concepts/overview/)
 - [Prometheus overview](https://prometheus.io/docs/introduction/overview/)
 - [OpenTelemetry documentation](https://opentelemetry.io/docs/what-is-opentelemetry/)

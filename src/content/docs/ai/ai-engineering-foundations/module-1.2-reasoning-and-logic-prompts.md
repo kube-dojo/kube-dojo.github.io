@@ -1083,7 +1083,7 @@ The workflow is slower, but the extra pass may be justified for support prompts 
 - [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) - verified background source for reasoning-model training, cross-linked here only to distinguish inference-time prompting from model training.
 - [Anthropic extended thinking docs](https://platform.claude.com/docs/en/build-with-claude/extended-thinking) - verified vendor documentation for Claude thinking modes and token budgets.
 - [Anthropic Claude prompting best practices: thinking capabilities](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#leverage-thinking-and-interleaved-thinking-capabilities) - verified vendor guidance on thinking prompts and adaptive thinking behavior.
-- [OpenAI reasoning models docs](https://platform.openai.com/docs/guides/Reasoning?api-mode=response) - verified vendor documentation for reasoning models and reasoning effort.
+- OpenAI reasoning models docs - verified vendor documentation for reasoning models and reasoning effort.
 - [OpenAI latest model guidance: using reasoning models](https://developers.openai.com/api/docs/guides/latest-model#using-reasoning-models) - verified vendor guidance for current reasoning controls and routing considerations.
 - [Gemini thinking docs](https://ai.google.dev/gemini-api/docs/thinking) - verified vendor documentation for `thinkingBudget`, dynamic thinking, and Gemini thinking controls.
 

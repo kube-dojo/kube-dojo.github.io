@@ -444,8 +444,8 @@ By the end of the lab, your notes should prove that you can explain the contract
 - https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
 - https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/
 - https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
-- https://docs.crossplane.io/latest/concepts/claims/
-- https://docs.crossplane.io/latest/concepts/composite-resources/
+- https://web.archive.org/web/20250720195429/https://docs.crossplane.io/latest/concepts/claims/
+- https://docs.crossplane.io/latest/composition/composite-resources/
 - https://backstage.io/docs/features/software-templates/
 - https://book.kubebuilder.io/introduction
 - https://www.vcluster.com/docs/vcluster

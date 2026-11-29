@@ -1240,8 +1240,8 @@ The key learning goal is that the validation template is a required upstream tas
 - [Create an Expectation](https://docs.greatexpectations.io/docs/core/define_expectations/create_an_expectation/) — authoring individual assertions that become suite contracts.
 - [Run a Checkpoint](https://docs.greatexpectations.io/docs/core/trigger_actions_based_on_results/run_a_checkpoint/) — executable validation jobs that gate downstream pipeline steps.
 - [Configure Data Docs](https://docs.greatexpectations.io/docs/core/configure_project_settings/configure_data_docs/) — generating static HTML evidence for failed gates and incident response.
-- [Expectations API reference](https://docs.greatexpectations.io/docs/reference/api/expectations/) — canonical expectation class names and parameters for GX Core `1.16.1`.
-- [DataContext API reference](https://docs.greatexpectations.io/docs/reference/api/data_context/) — file-backed project layout, suites, checkpoints, and validation definitions.
+- Expectations API reference — canonical expectation class names and parameters for GX Core `1.16.1`.
+- DataContext API reference — file-backed project layout, suites, checkpoints, and validation definitions.
 - [DVC data versioning](https://dvc.org/doc/start/data-management/data-versioning) — tracking dataset snapshots that expectation suites should bind to as reviewed baselines.
 - [Pandera documentation](https://pandera.readthedocs.io/en/stable/) — schema-first DataFrame validation that complements expectation suites in Python pipelines.
 - [Evidently documentation](https://docs.evidentlyai.com/) — drift reports and monitoring views that extend static checkpoint evidence over time.

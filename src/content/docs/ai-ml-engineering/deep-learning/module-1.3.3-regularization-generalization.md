@@ -560,7 +560,7 @@ print(f"best val_acc={val_acc:.3f}")
 - Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., & Salakhutdinov, R. (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. *Journal of Machine Learning Research, 15*(1), 1929–1958. https://jmlr.org/papers/v15/srivastava14a.html
 - Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J., & Wojna, Z. (2016). Rethinking the Inception Architecture for Computer Vision. *arXiv:1512.00567*. https://arxiv.org/abs/1512.00567
 - Huang, G., Sun, Y., Liu, Z., Sedra, D., & Weinberger, K. Q. (2016). Deep Networks with Stochastic Depth. *arXiv:1603.09382*. https://arxiv.org/abs/1603.09382
-- Goodfellow, I., Bengio, Y., & Courville, A. (2016). *Deep Learning*. MIT Press. Chapter 7: Regularization. https://www.deeplearningbook.org/contents/regul.html
+- Goodfellow, I., Bengio, Y., & Courville, A. (2016). *Deep Learning*. MIT Press. Chapter 7: Regularization.
 - Zhang, A., Lipton, Z. C., Li, M., & Smola, A. J. (2023). *Dive into Deep Learning* — Weight Decay. https://d2l.ai/chapter_linear-regression/weight-decay.html (see also Chapter 5 Dropout: https://d2l.ai/chapter_multilayer-perceptrons/dropout.html)
 - PyTorch 2.12 `nn.Dropout` documentation. https://pytorch.org/docs/stable/generated/torch.nn.Dropout.html
 - PyTorch 2.12 `CrossEntropyLoss` documentation. https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html

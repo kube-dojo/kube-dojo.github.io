@@ -412,8 +412,8 @@ If only the client command works, your result is still valid because the exercis
 - [CNCF Projects](https://www.cncf.io/projects/)
 - [CNCF Landscape](https://landscape.cncf.io/)
 - [CNCF TOC Repository](https://github.com/cncf/toc)
-- [CNCF Project Proposal Process](https://github.com/cncf/toc/blob/main/process/project_proposals.adoc)
-- [CNCF Graduation Criteria](https://github.com/cncf/toc/blob/main/process/graduation_criteria.adoc)
+- CNCF Project Proposal Process
+- [CNCF Graduation Criteria](https://github.com/cncf/toc/blob/main/process/graduation_criteria.md)
 - [Kubernetes Community Repository](https://github.com/kubernetes/community)
 - [Kubernetes SIG List](https://github.com/kubernetes/community/tree/master/sig-list.md)
 - [Kubernetes Contributor Guide](https://github.com/kubernetes/community/blob/master/contributors/guide/README.md)

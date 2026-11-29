@@ -1033,7 +1033,7 @@ kubectl delete ns drill6
 - [Kubernetes DNS for Services and Pods](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [Kubernetes Labels and Selectors](https://v1-35.docs.kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
 - [Kubernetes Namespaces](https://v1-35.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/)
-- [Calico Kubernetes NetworkPolicy documentation](https://docs.tigera.io/calico/latest/network-policy/get-started/kubernetes-policy/kubernetes-policy)
+- [Calico Kubernetes NetworkPolicy documentation](https://docs.tigera.io/calico/latest/network-policy/get-started/kubernetes-policy/)
 - [Cilium Kubernetes Network Policy documentation](https://docs.cilium.io/en/stable/network/kubernetes/policy/)
 - [Amazon EKS CNI Network Policy](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy.html)
 

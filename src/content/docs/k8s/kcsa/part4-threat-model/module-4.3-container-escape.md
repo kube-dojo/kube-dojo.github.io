@@ -655,7 +655,7 @@ Do not relax a shared application namespace for a node agent. Create a dedicated
 - [Kubernetes: Seccomp reference](https://kubernetes.io/docs/reference/node/seccomp/)
 - [Kubernetes: Linux kernel security constraints for Pods and containers](https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/)
 - [gVisor documentation](https://gvisor.dev/docs/)
-- [Kata Containers documentation](https://katacontainers.io/docs/)
+- [Kata Containers documentation](https://web.archive.org/web/20260616074739/https://katacontainers.io/docs/)
 - [Falco documentation](https://falco.org/docs/)
 - [Docker: Protect the Docker daemon socket](https://docs.docker.com/engine/security/protect-access/)
 

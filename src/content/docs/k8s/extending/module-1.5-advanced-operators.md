@@ -957,7 +957,7 @@ KUBEBUILDER_ASSETS=$($ENVTEST use --print-path latest) \
 
 ### Operator Capability Levels
 
-The [Operator Capability Model](https://github.com/operator-framework/operator-sdk/blob/master/doc/images/operator-capability-model.svg) describes how mature an operator is across five levels. Use it to set expectations with users and to plan incremental investment:
+The Operator Capability Model describes how mature an operator is across five levels. Use it to set expectations with users and to plan incremental investment:
 
 - **Level 1 — Basic Install:** automated install and configuration of the operand.
 - **Level 2 — Seamless Upgrades:** operator manages patch and minor version upgrades of the operand.

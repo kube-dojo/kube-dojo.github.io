@@ -1204,7 +1204,6 @@ Success criteria:
 - https://www.promptfoo.dev/docs/usage/command-line/
 - https://www.promptfoo.dev/docs/integrations/github-action/
 - https://github.com/promptfoo/promptfoo
-- https://docs.ragas.io/en/stable/getstarted/evaluation/
 - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/
 - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
 - https://deepeval.com/docs/metrics-introduction

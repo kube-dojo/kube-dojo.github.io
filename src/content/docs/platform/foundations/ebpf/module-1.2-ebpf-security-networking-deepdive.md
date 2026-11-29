@@ -108,7 +108,7 @@ When debugging, combine Hubble (flow + policy verdict) with agent map dumps. Hub
 
 ### Endpoint, identity, and policy map choreography
 
-On each node, the Cilium agent maintains an **endpoint** object per local pod with a numeric **security identity** derived from Kubernetes labels. Policy is not stored as thousands of iptables tuples; it is compiled into BPF maps that answer a compact question at hook time: given source identity S, destination identity D, protocol, and port, is this flow allowed, denied, or redirected? The [Cilium terminology guide](https://docs.cilium.io/en/stable/overview/intro/terminology/) describes identities as cluster-wide numeric identifiers shared by all pods with the same label set, which is why scaling replicas does not multiply policy rows the way per-IP rules would.
+On each node, the Cilium agent maintains an **endpoint** object per local pod with a numeric **security identity** derived from Kubernetes labels. Policy is not stored as thousands of iptables tuples; it is compiled into BPF maps that answer a compact question at hook time: given source identity S, destination identity D, protocol, and port, is this flow allowed, denied, or redirected? The Cilium terminology guide describes identities as cluster-wide numeric identifiers shared by all pods with the same label set, which is why scaling replicas does not multiply policy rows the way per-IP rules would.
 
 The agent watches Kubernetes and atomically updates maps when Pods, Services, or policies change. From an operator's perspective the update is closer to editing a routing table than rewriting a script; from the kernel's perspective each packet still pays only the cost of map lookup and BPF execution at the hook. When Hubble prints `policy-verdict:none DROPPED`, the teaching moment is that the verdict name refers to a BPF policy map miss or explicit deny bit, not an iptables chain name you can grep in `iptables-save`.
 
@@ -585,7 +585,7 @@ Continue to toolkit operations: [Cilium 5.1](/platform/toolkits/infrastructure-n
 ## Sources
 
 - [Cilium BPF architecture](https://docs.cilium.io/en/stable/reference-guides/bpf/architecture/) — tc/XDP roles, maps, tail calls
-- [Cilium terminology](https://docs.cilium.io/en/stable/overview/intro/terminology/) — security identity model
+- Cilium terminology — security identity model
 - [Kubernetes without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) — socket LB, migration warnings, Maglev/DSR, validation commands
 - [Cilium Layer 7 policy](https://docs.cilium.io/en/stable/security/policy/layer7/) — Envoy redirection for HTTP policy
 - [Cilium component overview](https://docs.cilium.io/en/stable/overview/component-overview/) — agent, operator, datapath division

@@ -1097,7 +1097,7 @@ if __name__ == '__main__':
 - [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) — верифіковане фонове джерело для тренування моделей міркувань, перехресно пов'язане тут лише для розрізнення промптингу на етапі інференсу від тренування моделей.
 - [Документація Anthropic щодо розширеного обдумування](https://platform.claude.com/docs/en/build-with-claude/extended-thinking) — верифікована документація виробника для режимів обдумування Claude і бюджетів токенів.
 - [Найкращі практики промптингу Anthropic Claude: можливості обдумування](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#leverage-thinking-and-interleaved-thinking-capabilities) — верифіковані настанови виробника щодо промптів обдумування та адаптивної поведінки обдумування.
-- [Документація OpenAI щодо моделей міркувань](https://platform.openai.com/docs/guides/Reasoning?api-mode=response) — верифікована документація виробника для моделей міркувань і зусилля міркування.
+- Документація OpenAI щодо моделей міркувань — верифікована документація виробника для моделей міркувань і зусилля міркування.
 - [Настанови OpenAI щодо останніх моделей: використання моделей міркувань](https://developers.openai.com/api/docs/guides/latest-model#using-reasoning-models) — верифіковані настанови виробника для поточних засобів контролю міркувань і міркувань щодо маршрутизації.
 - [Документація Gemini щодо обдумування](https://ai.google.dev/gemini-api/docs/thinking) — верифікована документація виробника для `thinkingBudget`, динамічного обдумування та засобів контролю обдумування Gemini.
 

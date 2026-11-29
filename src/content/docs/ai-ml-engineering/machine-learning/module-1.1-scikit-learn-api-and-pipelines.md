@@ -417,7 +417,7 @@ This compiles, runs, and slots into a `Pipeline`. It also illustrates a real con
 
 ### Saving and Loading Fitted Estimators
 
-The official guidance lives in the [joblib persistence docs](https://joblib.readthedocs.io/en/stable/persistence.html). For typical sklearn workflows:
+The official guidance lives in the joblib persistence docs. For typical sklearn workflows:
 
 ```python
 import joblib
@@ -710,7 +710,7 @@ When all six checkboxes are green, you have internalized the contract this modul
 - [`sklearn.pipeline` API reference (`Pipeline`, `FeatureUnion`, `make_pipeline`)](https://scikit-learn.org/stable/api/sklearn.pipeline.html)
 - [`sklearn.compose` API reference (`ColumnTransformer`, `make_column_selector`)](https://scikit-learn.org/stable/api/sklearn.compose.html)
 - [`sklearn.model_selection` API reference (splitters, `GridSearchCV`, `RandomizedSearchCV`)](https://scikit-learn.org/stable/api/sklearn.model_selection.html)
-- [Joblib persistence guide](https://joblib.readthedocs.io/en/stable/persistence.html)
+- Joblib persistence guide
 
 ## Next Module
 

@@ -333,7 +333,7 @@ LCEL, the LangChain Expression Language, is the composition layer that connects 
 User Input → Prompt Template → LLM → Output Parser → Structured Result
 ```
 
-In older LangChain tutorials, you will often see class-heavy examples using `LLMChain` and `SequentialChain`. Those examples teach the history, but [modern code should prefer LCEL for simple composition](https://github.com/langchain-ai/langchain/discussions/24298) because the same runnable interface supports invocation, async invocation, batching, and streaming.
+In older LangChain tutorials, you will often see class-heavy examples using `LLMChain` and `SequentialChain`. Those examples teach the history, but modern code should prefer LCEL for simple composition because the same runnable interface supports invocation, async invocation, batching, and streaming.
 
 Here is the modern shape:
 

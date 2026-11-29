@@ -772,7 +772,7 @@ k delete pod gpu-test-pod
 - [Документація NVIDIA GPU Operator](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html)
 - [Документація плагіна пристрою Kubernetes від NVIDIA](https://github.com/NVIDIA/k8s-device-plugin)
 - [Документація Kubeflow](https://www.kubeflow.org/docs/)
-- [Документація KServe](https://kserve.github.io/website/latest/)
+- [Документація KServe](https://web.archive.org/web/20250520035923/https://kserve.github.io/website/latest/)
 - [Документація Ray: Ray on Kubernetes](https://docs.ray.io/en/latest/cluster/kubernetes/index.html)
 - [Документація vLLM](https://docs.vllm.ai/en/latest/)
 - [Документація Volcano](https://volcano.sh/en/docs/)

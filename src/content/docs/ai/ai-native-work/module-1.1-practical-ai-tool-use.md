@@ -403,7 +403,7 @@ The exercise is complete when the checklist below shows a balanced decision log,
 - [Anthropic evaluation tool guide](https://docs.anthropic.com/en/docs/test-and-evaluate/eval-tool)
 - [Google Gemini function calling documentation](https://ai.google.dev/gemini-api/docs/function-calling)
 - [Google Vertex AI grounding overview](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/overview)
-- [Microsoft responsible AI overview](https://learn.microsoft.com/en-us/azure/ai-foundry/responsible-ai/overview)
+- Microsoft responsible AI overview
 - [Kubernetes debugging tasks](https://kubernetes.io/docs/tasks/debug/)
 - [kubectl diff reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/)
 

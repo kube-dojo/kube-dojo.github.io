@@ -1433,7 +1433,7 @@ Next: Module 9.9: Seldon Core will compare another Kubernetes-native inference p
 - https://kserve.github.io/website/docs/model-serving/predictive-inference/autoscaling/kpa-autoscaler
 - https://kserve.github.io/website/docs/model-serving/predictive-inference/rollout-strategies/canary-example
 - https://kserve.github.io/website/docs/concepts/resources/inferencegraph
-- https://kserve.github.io/website/docs/admin-guide/modelmesh
+- https://web.archive.org/web/20260328105712/https://kserve.github.io/website/docs/admin-guide/modelmesh
 - https://kserve.github.io/website/docs/model-serving/predictive-inference/explainers/overview
 - https://kserve.github.io/website/docs/model-serving/predictive-inference/explainers/alibi/tabular-explainer
 - https://kserve.github.io/website/docs/admin-guide/serverless

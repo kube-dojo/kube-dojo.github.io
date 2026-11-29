@@ -602,7 +602,7 @@ Immediate containment should narrow the service account, restrict namespace egre
 - [Kubernetes Documentation: Configure a Security Context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
 - [Kubernetes Documentation: Seccomp](https://kubernetes.io/docs/tutorials/security/seccomp/)
 - [Kubernetes Documentation: Good Practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)
-- [CNCF Cloud Native Security Whitepaper](https://github.com/cncf/tag-security/blob/main/security-whitepaper/v2/CNCF_cloud-native-security-whitepaper-May2022-v2.pdf)
+- CNCF Cloud Native Security Whitepaper
 - [cloud.google.com: shared responsibility](https://cloud.google.com/kubernetes-engine/docs/concepts/shared-responsibility) — The GKE shared-responsibility page explicitly splits provider responsibilities for underlying and control-plane components from customer responsibilities for workloads and RBAC/IAM policy.
 - [v1-35.docs.kubernetes.io: network policies](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) — The Kubernetes v1.35 NetworkPolicy docs state that NetworkPolicy is implemented by the network plugin and has no effect without supporting enforcement.
 - [v1-35.docs.kubernetes.io: pod security standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/) — The v1.35 Pod Security Standards page explicitly lists `RuntimeDefault` and `Localhost` as the allowed seccomp values for the Restricted policy.

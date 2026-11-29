@@ -524,7 +524,7 @@ online_features = store.get_online_features(
 
 ### Did You Know? The Origin of Feature Stores
 
-Feature stores emerged from Uber's Michelangelo platform in 2017, where feature inconsistency and training-serving skew showed up repeatedly at scale. Willem Pienaar, who worked on Michelangelo, later created Feast at Gojek and contributed it to the Linux Foundation AI & Data. Hyperscale vendors also offer managed feature-store products (for example [Amazon SageMaker Feature Store](https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html), [Vertex AI Feature Store](https://cloud.google.com/vertex-ai/docs/featurestore), and [Azure Machine Learning managed features](https://learn.microsoft.com/en-us/azure/machine-learning/concept-asset-management)) alongside open-source options such as Feast, which supports multiple offline and online backends when you need hybrid deployment patterns.
+Feature stores emerged from Uber's Michelangelo platform in 2017, where feature inconsistency and training-serving skew showed up repeatedly at scale. Willem Pienaar, who worked on Michelangelo, later created Feast at Gojek and contributed it to the Linux Foundation AI & Data. Hyperscale vendors also offer managed feature-store products (for example [Amazon SageMaker Feature Store](https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html), [Vertex AI Feature Store](https://cloud.google.com/vertex-ai/docs/featurestore), and Azure Machine Learning managed features) alongside open-source options such as Feast, which supports multiple offline and online backends when you need hybrid deployment patterns.
 
 ---
 

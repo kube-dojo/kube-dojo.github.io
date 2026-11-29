@@ -244,7 +244,7 @@ Prompt contracts are one specialized gate inside that larger control plane.
 >
 > OpenAI **deprecated reusable prompt objects on 2026-06-03**; the `v1/prompts` API is scheduled to **shut down 2026-11-30**.
 > New work should use **code-managed, versioned prompts** passed via the Responses API `input`/`instructions` fields.
-> See OpenAI's official [Migrate from prompt objects](https://platform.openai.com/docs/guides/migrate-to-prompts-api) guide for the current migration path.
+> See OpenAI's official Migrate from prompt objects guide for the current migration path.
 
 The prompt-library market is moving quickly, so you should treat vendor features as current implementation choices rather than permanent curriculum facts.
 The durable design question is not "which product is best", but which system owns prompt source-of-truth, release labels, trace linkage, eval evidence, and rollback.

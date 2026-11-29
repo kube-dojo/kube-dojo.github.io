@@ -1289,7 +1289,7 @@ With multi-cloud infrastructure provisioning fully automated and declaratively m
 
 - [The Cluster API Book: Introduction](https://cluster-api.sigs.k8s.io/) — Official project overview describing Cluster API as a Kubernetes sub-project from SIG Cluster Lifecycle for declarative multi-cluster lifecycle management.
 - [Kubernetes SIG Cluster Lifecycle](https://www.kubernetes.dev/community/community-groups/sigs/cluster-lifecycle/) — Official Kubernetes community page listing Cluster API as a SIG Cluster Lifecycle subproject.
-- [Cluster API v1.10 to v1.11 migration notes](https://cluster-api.sigs.k8s.io/developer/providers/migrations/v1.10-to-v1.11) — Official migration guidance for the `v1beta2` contract and the temporary `v1beta1` compatibility period.
+- [Cluster API v1.10 to v1.11 migration notes](https://web.archive.org/web/20260618023552/https://cluster-api.sigs.k8s.io/developer/providers/migrations/v1.10-to-v1.11) — Official migration guidance for the `v1beta2` contract and the temporary `v1beta1` compatibility period.
 - [ClusterClass: Writing a ClusterClass](https://cluster-api.sigs.k8s.io/tasks/experimental-features/cluster-class/write-clusterclass) — Official ClusterClass documentation for templates, variables, patches, and worker definitions.
 - [ClusterClass: Operating a managed Cluster](https://cluster-api.sigs.k8s.io/tasks/experimental-features/cluster-class/operate-cluster) — Official guidance for topology-driven upgrades, scaling, variables, and class rebasing.
 - [ClusterTopology controller](https://cluster-api.sigs.k8s.io/developer/core/controllers/cluster-topology) — Official controller documentation for reconciling ClusterClass-managed topologies.

@@ -442,7 +442,7 @@ Transformers дає чудовий контроль, але прямоліній
 - [MLX LM README](https://github.com/ml-explore/mlx-lm)
 - [Transformers Quickstart](https://huggingface.co/docs/transformers/en/quicktour)
 - [Документація Ollama REST API](https://github.com/ollama/ollama/blob/main/docs/api.md)
-- [Документація бібліотеки моделей Ollama](https://github.com/ollama/ollama/blob/main/docs/modelfile.md)
+- [Документація бібліотеки моделей Ollama](https://github.com/ollama/ollama/blob/main/docs/modelfile.mdx)
 - [Репозиторій llama.cpp](https://github.com/ggerganov/llama.cpp)
 - [Репозиторій Apple MLX](https://github.com/ml-explore/mlx)
 - [Стратегії генерації Hugging Face Transformers](https://huggingface.co/docs/transformers/en/generation_strategies)

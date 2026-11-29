@@ -515,7 +515,7 @@ cat ~/cloud-notes.txt
 - [Поширені запитання про безкоштовний обліковий запис Azure](https://azure.microsoft.com/en-us/free/free-account-faq/)
 - [Модель спільної відповідальності AWS](https://docs.aws.amazon.com/whitepapers/latest/aws-risk-and-compliance/shared-responsibility-model.html)
 - [Спільна відповідальність у хмарі Microsoft Azure](https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility)
-- [Модель спільної долі Google Cloud](https://cloud.google.com/architecture/framework/security/shared-fate)
+- Модель спільної долі Google Cloud
 - [AWS: Що таке хмарні обчислення?](https://aws.amazon.com/what-is-cloud-computing/)
 - [Google Cloud: Що таке хмарні обчислення?](https://cloud.google.com/learn/what-is-cloud-computing)
 

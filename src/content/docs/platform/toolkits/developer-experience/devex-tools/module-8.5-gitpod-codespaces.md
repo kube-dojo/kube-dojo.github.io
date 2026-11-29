@@ -584,7 +584,7 @@ secrets:
 
 ```bash
 # Gitpod Flex installation (Kubernetes)
-# https://www.gitpod.io/docs/flex/getting-started
+# https://ona.com/docs/ona/getting-started
 
 # Prerequisites:
 # - Kubernetes cluster (EKS, GKE, AKS, or bare metal)
@@ -1122,7 +1122,7 @@ Then create a *fresh* workspace on each platform and time the cold start again. 
 - [GitHub Codespaces Documentation](https://docs.github.com/en/codespaces)
 - [Gitpod Documentation](https://www.gitpod.io/docs)
 - [Dev Containers Specification](https://containers.dev/)
-- [Gitpod Flex (Self-Hosted)](https://www.gitpod.io/docs/flex)
+- Gitpod Flex (Self-Hosted)
 - [Codespaces Pricing Calculator](https://github.com/pricing/calculator)
 
 ---

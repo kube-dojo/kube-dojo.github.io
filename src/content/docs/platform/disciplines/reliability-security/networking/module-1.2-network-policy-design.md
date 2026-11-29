@@ -1050,7 +1050,7 @@ go build -o cyclonus cmd/cyclonus/main.go
 - [Network Policies — Kubernetes Concepts](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 - [Declare Network Policy — Kubernetes Tasks](https://kubernetes.io/docs/tasks/administer-cluster/declare-network-policy/)
 - [NetworkPolicy v1 API Reference](https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/network-policy-v1/)
-- [AdminNetworkPolicy — SIG-Network Policy API](https://network-policy-api.sigs.k8s.io/api-types/admin-network-policy/)
+- AdminNetworkPolicy — SIG-Network Policy API
 - [Kubernetes SIG-Network Policy API (GitHub)](https://github.com/kubernetes-sigs/network-policy-api)
 - [Kubernetes Network Policy Recipes — Ahmet Alp Balkan](https://github.com/ahmetb/kubernetes-network-policy-recipes)
 - [Cilium Network Policy Documentation](https://docs.cilium.io/en/stable/security/policy/)

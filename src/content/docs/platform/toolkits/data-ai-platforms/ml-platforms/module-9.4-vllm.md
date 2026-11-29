@@ -167,7 +167,7 @@ The platform takeaway is that PagedAttention improves the memory allocator, whil
 
 ### 3. vLLM Architecture on Kubernetes
 
-A vLLM server looks simple from the outside because it can expose [OpenAI-compatible HTTP endpoints](https://raw.githubusercontent.com/vllm-project/vllm/main/docs/serving/openai_compatible_server.md). Inside the pod, the request path crosses an API layer, scheduler, cache manager, and model executor. Kubernetes adds another set of concerns around GPU placement, model cache storage, shared memory, rollout behavior, and network routing.
+A vLLM server looks simple from the outside because it can expose OpenAI-compatible HTTP endpoints. Inside the pod, the request path crosses an API layer, scheduler, cache manager, and model executor. Kubernetes adds another set of concerns around GPU placement, model cache storage, shared memory, rollout behavior, and network routing.
 
 ```ascii
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -432,7 +432,7 @@ You should also avoid tuning solely from averages. Average latency can look acce
 
 vLLM's OpenAI-compatible API is a major adoption advantage because many applications can change the base URL without rewriting their client logic. That compatibility should not make the platform careless. Authentication, rate limits, request validation, model naming, and streaming behavior still belong in the platform contract, especially if multiple teams share the endpoint.
 
-The following example uses the OpenAI Python client against a port-forwarded vLLM Service. It keeps the base URL explicit, uses a placeholder API key because local vLLM does not require one by default, and shows the normal chat completion shape that many applications already use. In production, place authentication and authorization in front of the endpoint instead of relying on the [default open behavior](https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/openai/cli_args.py).
+The following example uses the OpenAI Python client against a port-forwarded vLLM Service. It keeps the base URL explicit, uses a placeholder API key because local vLLM does not require one by default, and shows the normal chat completion shape that many applications already use. In production, place authentication and authorization in front of the endpoint instead of relying on the default open behavior.
 
 ```python
 from openai import OpenAI
@@ -1156,7 +1156,7 @@ Continue to [Module 9.5: Ray Serve](../module-9.5-ray-serve/) to learn about dis
 ## Sources
 
 - [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180) — Primary research source for PagedAttention, KV-cache sharing, and the paper's reported throughput gains.
-- [vLLM OpenAI-Compatible Server](https://raw.githubusercontent.com/vllm-project/vllm/main/docs/serving/openai_compatible_server.md) — Upstream documentation for vLLM's OpenAI-compatible APIs, including completions, chat, and embeddings endpoints.
+- vLLM OpenAI-Compatible Server — Upstream documentation for vLLM's OpenAI-compatible APIs, including completions, chat, and embeddings endpoints.
 - [vLLM Parallelism and Scaling](https://github.com/vllm-project/vllm/blob/main/docs/serving/parallelism_scaling.md) — Upstream guidance on tensor parallelism, multi-GPU deployment, and `/dev/shm` considerations for serving.
 - [Schedule GPUs](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/) — Authoritative Kubernetes documentation for requesting GPU resources in Pods and deployments.
 - [raw.githubusercontent.com: README.md](https://raw.githubusercontent.com/vllm-project/vllm/main/README.md) — The upstream README lists continuous batching among vLLM's serving features.
@@ -1164,4 +1164,4 @@ Continue to [Module 9.5: Ray Serve](../module-9.5-ray-serve/) to learn about dis
 - [raw.githubusercontent.com: metrics.md](https://raw.githubusercontent.com/vllm-project/vllm/main/docs/design/metrics.md) — The upstream metrics design document lists the v1 Prometheus metrics and their meanings.
 - [raw.githubusercontent.com: parallelism scaling.md](https://raw.githubusercontent.com/vllm-project/vllm/main/docs/serving/parallelism_scaling.md) — The upstream parallelism and scaling guide explicitly shows a Kubernetes /dev/shm emptyDir mount for vLLM shared memory and IPC.
 - [raw.githubusercontent.com: arg utils.py](https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/engine/arg_utils.py) — The upstream argument parser defines these vLLM CLI arguments.
-- [raw.githubusercontent.com: cli args.py](https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/openai/cli_args.py) — The upstream OpenAI server CLI arguments define api_key as optional and say provided keys are then required in headers.
+- raw.githubusercontent.com: cli args.py — The upstream OpenAI server CLI arguments define api_key as optional and say provided keys are then required in headers.

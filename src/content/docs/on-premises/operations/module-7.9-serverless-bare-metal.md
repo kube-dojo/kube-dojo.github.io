@@ -101,7 +101,7 @@ Knative Serving requires an ingress networking layer to manage traffic routing, 
 | Networking Layer | Footprint | Primary Use Case | Bare Metal Considerations |
 | :--- | :--- | :--- | :--- |
 | **Kourier** | Very Low | Pure Knative ingress | Ideal for strict FaaS environments. Uses Envoy. Exposes `LoadBalancer` Services directly. |
-| **Contour** | Low | General Ingress + Knative | Strong choice if Contour already terminates cluster ingress; [Contour's Knative guide](https://projectcontour.io/docs/main/guides/knative/) documents integration patterns. |
+| **Contour** | Low | General Ingress + Knative | Strong choice if Contour already terminates cluster ingress; Contour's Knative guide documents integration patterns. |
 | **Istio** | High | Advanced traffic management | Required when mTLS, fine-grained traffic policies, or service-mesh observability are mandatory. |
 
 ```mermaid
@@ -131,7 +131,7 @@ This is the fundamental on-prem difference: in AWS, creating a `LoadBalancer` Se
 
 ### DNS: sslip.io for Labs, Wildcard Records for Production
 
-Knative assigns each Service a hostname derived from its name, namespace, and ingress domain—commonly `hello.default.<ingress-ip>.sslip.io` when using the [magic-DNS pattern](https://knative.dev/docs/install/install-yaml/#deploying-knative-serving) for labs. The `sslip.io` service resolves hostnames embedding IPv4 addresses, which removes manual DNS during testing. Production bare-metal clusters should **not** rely on sslip.io; instead, configure a private wildcard (`*.knative.internal.example.com`) pointing at the MetalLB VIP and set `domainTemplate` in `config-network` or use `DomainMapping` resources for explicit hostnames.
+Knative assigns each Service a hostname derived from its name, namespace, and ingress domain—commonly `hello.default.<ingress-ip>.sslip.io` when using the [magic-DNS pattern](https://knative.dev/docs/install/yaml-install/) for labs. The `sslip.io` service resolves hostnames embedding IPv4 addresses, which removes manual DNS during testing. Production bare-metal clusters should **not** rely on sslip.io; instead, configure a private wildcard (`*.knative.internal.example.com`) pointing at the MetalLB VIP and set `domainTemplate` in `config-network` or use `DomainMapping` resources for explicit hostnames.
 
 Split-horizon DNS matters when workers run inside the cluster but callers sit on corporate laptops. The ingress VIP must resolve identically from both vantage points, or you will debug phantom "cold start" failures that are actually DNS NXDOMAIN errors. Cross-reference [Module 3.4: DNS & Certificate Infrastructure](/on-premises/networking/module-3.4-dns-certs/) when wiring cert-manager certificates for Knative routes.
 
@@ -608,7 +608,7 @@ This concludes the Day-2 Operations section. Continue to [Module 8.1: Multi-Site
 - [Knative Eventing Documentation](https://knative.dev/docs/eventing/) — Brokers, Triggers, and event sources.
 - [Knative Concurrency and Autoscaling](https://knative.dev/docs/serving/autoscaling/concurrency/) — Soft/hard concurrency limits and target utilization.
 - [Knative net-kourier Repository](https://github.com/knative/net-kourier) — Lightweight ingress implementation for bare-metal clusters.
-- [Contour Knative Integration Guide](https://projectcontour.io/docs/main/guides/knative/) — Alternative ingress when Contour already exists.
+- Contour Knative Integration Guide — Alternative ingress when Contour already exists.
 - [KEDA Documentation](https://keda.sh/docs/) — ScaledObject, ScaledJob, and scaler catalog.
 - [KEDA Prometheus Scaler](https://keda.sh/docs/2.20/scalers/prometheus/) — Verified PromQL trigger metadata for external metrics.
 - [MetalLB Project Site](https://metallb.io/) — Bare-metal LoadBalancer implementation required for Knative VIPs.

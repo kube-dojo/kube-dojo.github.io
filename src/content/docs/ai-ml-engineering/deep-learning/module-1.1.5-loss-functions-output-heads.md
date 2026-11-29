@@ -532,7 +532,7 @@ The cumulative `nn.py` file should now contain `numerical_grad` from A1, `Layer`
 - [CS231n: Linear Classification — softmax and cross-entropy](https://cs231n.github.io/linear-classify/) — softmax scores, cross-entropy loss, gradient intuition.
 - [CS231n: Neural Networks Part 1](https://cs231n.github.io/neural-networks-1/) — activation and output layers in MLP context.
 - [d2l.ai: Softmax regression](https://d2l.ai/chapter_linear-classification/softmax-regression.html) — softmax, CE, stable implementation patterns.
-- [d2l.ai: Loss functions](https://d2l.ai/chapter_multilayer-perceptrons/loss-functions.html) — regression and classification losses.
+- d2l.ai: Loss functions — regression and classification losses.
 - [Goodfellow, Bengio & Courville — Ch. 6: Deep Feedforward Networks](https://www.deeplearningbook.org/contents/mlp.html) — cross-entropy and output units.
 - [Lin et al. (2017) — Focal Loss for Dense Object Detection](https://arxiv.org/abs/1708.02002) — focal loss definition and motivation.
 - [Guo et al. (2017) — On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599) — reliability diagrams, ECE, temperature scaling.

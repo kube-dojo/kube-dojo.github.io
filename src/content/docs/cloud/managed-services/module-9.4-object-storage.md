@@ -847,7 +847,7 @@ CORS configuration on buckets matters when browsers upload directly via pre-sign
 
 ```bash
 # Example: Azure Blob CSI driver install context (AKS)
-# See https://learn.microsoft.com/en-us/azure/aks/azure-blob-csi-driver
+# See https://learn.microsoft.com/en-us/azure/aks/csi-storage-drivers
 az aks update -g myRG -n myAKSCluster --enable-blob-driver
 ```
 
@@ -1496,4 +1496,4 @@ kind delete cluster --name storage-lab
 - [Kubernetes Volumes concept](https://kubernetes.io/docs/concepts/storage/volumes/) — Clarifies when block/file PVCs apply versus API-backed object access.
 - [Velero documentation](https://velero.io/docs/) — Backup storage locations targeting object buckets.
 - [Mountpoint for Amazon S3 CSI on EKS](https://docs.aws.amazon.com/eks/latest/userguide/s3-csi-driver.html) — Add-on installation and IAM boundaries.
-- [Azure Blob CSI driver on AKS](https://learn.microsoft.com/en-us/azure/aks/azure-blob-csi-driver) — Enabling Blob CSI for AKS workloads.
+- [Azure Blob CSI driver on AKS](https://learn.microsoft.com/en-us/azure/aks/csi-storage-drivers) — Enabling Blob CSI for AKS workloads.

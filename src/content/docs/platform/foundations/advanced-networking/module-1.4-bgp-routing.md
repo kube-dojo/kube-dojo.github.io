@@ -1514,7 +1514,7 @@ docker network rm link-as1-as2 link-as1-as3 link-as2-as3
 - [IETF SIDROPS Draft — ASPA Object Profile](https://datatracker.ietf.org/doc/draft-ietf-sidrops-aspa-profile/)
 - [IETF SIDROPS Draft — ASPA-based AS_PATH Verification](https://datatracker.ietf.org/doc/draft-ietf-sidrops-aspa-verification/)
 - [RFC 8205 — BGPsec Protocol Specification](https://www.rfc-editor.org/rfc/rfc8205)
-- [Cloudflare Blog — Today's outage and what happened (July 17, 2020)](https://blog.cloudflare.com/todays-outage/)
+- Cloudflare Blog — Today's outage and what happened (July 17, 2020)
 - [MANRS — Mutually Agreed Norms for Routing Security](https://www.manrs.org/)
 - [ThousandEyes — Anatomy of a BGP Hijack on Amazon's Route 53 DNS Service](https://www.thousandeyes.com/blog/amazon-route-53-dns-and-bgp-hijack)
 - [CyberScoop — Internet infrastructure server hijacked for $152,000 Ether theft](https://cyberscoop.com/ether-dns-bgp-amazon-route-53-heist/)

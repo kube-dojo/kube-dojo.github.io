@@ -732,7 +732,7 @@ rm -r "$DEMO_DIR"
 
 - [Збій у Cloudflare 21 червня 2022 року](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)
 - [Принципи OpenGitOps](https://opengitops.dev/)
-- [Мікроопитування та ландшафт проєктів GitOps від CNCF](https://www.cncf.io/blog/2022/02/17/cncf-gitops-microsurvey/)
+- Мікроопитування та ландшафт проєктів GitOps від CNCF
 - [Документація Argo CD](https://argo-cd.readthedocs.io/en/stable/)
 - [Специфікація Application в Argo CD](https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/)
 - [Політика автоматичної синхронізації Argo CD](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)

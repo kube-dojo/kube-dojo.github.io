@@ -161,7 +161,7 @@ Rate optimization pays for **predictable** baseline capacity; usage optimization
 | :--- | :--- | :--- | :--- | :--- |
 | **AWS** | [Compute Savings Plans](https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html) (1–3 yr, $/hr commit) | [Reserved Instances](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html) (Standard = deepest discount, specific family/AZ) | [Spot Instances](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html) | [Enterprise Discount Program](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/use-edp.html) on eligible spend |
 | **GCP** | [Committed use discounts (CUDs)](https://cloud.google.com/compute/docs/instances/committed-use-discounts-overview) — resource-based or spend-based | Sustained use discounts (automatic for eligible Compute Engine) | [Spot VMs](https://cloud.google.com/compute/docs/instances/spot) / preemptible | Negotiated CUDs + enterprise agreements |
-| **Azure** | [Azure savings plan for compute](https://learn.microsoft.com/en-us/azure/cost-management-billing/savings-plan/savings-plan-compute-overview) | [Azure Reservations](https://learn.microsoft.com/en-us/azure/cost-management-billing/reservations/save-compute-costs-reservations) | [Azure Spot Virtual Machines](https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms) | [Enterprise Agreement](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/understand-ea) consumption discounts |
+| **Azure** | [Azure savings plan for compute](https://learn.microsoft.com/en-us/azure/cost-management-billing/savings-plan/savings-plan-compute-overview) | [Azure Reservations](https://learn.microsoft.com/en-us/azure/cost-management-billing/reservations/save-compute-costs-reservations) | [Azure Spot Virtual Machines](https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms) | Enterprise Agreement consumption discounts |
 
 **Coverage vs utilization:** commitment savings only materialize when consumed hours match what you bought. FinOps teams track **coverage** (what share of eligible usage is covered by SP/RI/CUD) separately from **utilization** (what share of purchased commitment is actually used). Low utilization after a rightsizing program is a classic failure mode — finance sees savings on paper while engineering shrinks the fleet.
 
@@ -559,7 +559,7 @@ Karpenter (and similar provisioners) improve **bin-packing** by selecting instan
 
 ### In-place pod resize (Kubernetes 1.33+)
 
-For supported workloads, [in-place pod resize](https://kubernetes.io/docs/concepts/workloads/pods/pod-resize/) (beta in 1.33, evolving in 1.35) adjusts CPU/memory limits without recreating pods — reducing disruption compared to traditional VPA eviction cycles. Use it only where your CRI and workload controllers support resize; stateful systems may still prefer rolling updates with staged request changes.
+For supported workloads, [in-place pod resize](https://kubernetes.io/docs/tasks/configure-pod-container/resize-pod-resources/) (beta in 1.33, evolving in 1.35) adjusts CPU/memory limits without recreating pods — reducing disruption compared to traditional VPA eviction cycles. Use it only where your CRI and workload controllers support resize; stateful systems may still prefer rolling updates with staged request changes.
 
 ### Anomaly detection tied to optimization
 
@@ -1524,5 +1524,5 @@ You have covered FinOps at enterprise scale — discounts, forecasting, chargeba
 - [Azure Reservations](https://learn.microsoft.com/en-us/azure/cost-management-billing/reservations/save-compute-costs-reservations) — VM reservation discounts for stable Azure node pools.
 - [Azure Savings Plan for Compute](https://learn.microsoft.com/en-us/azure/cost-management-billing/savings-plan/savings-plan-compute-overview) — Flexible compute commitment across VM families.
 - [Kubernetes Topology Aware Routing](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/) — Reducing cross-zone traffic costs for microservices.
-- [Kubernetes In-Place Pod Resize](https://kubernetes.io/docs/concepts/workloads/pods/pod-resize/) — Adjusting pod resources without full recreation (verify feature gates for your version).
+- [Kubernetes In-Place Pod Resize](https://kubernetes.io/docs/tasks/configure-pod-container/resize-pod-resources/) — Adjusting pod resources without full recreation (verify feature gates for your version).
 - [Vertical Pod Autoscaler](https://github.com/kubernetes/autoscaler/tree/master/vertical-pod-autoscaler) — Recommendation and auto modes for workload right-sizing.

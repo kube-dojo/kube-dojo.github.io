@@ -723,4 +723,4 @@ For broader LLM evaluation patterns, see [LLM Evaluation](/ai-ml-engineering/adv
 - Promptfoo, "Assertions & metrics": [https://www.promptfoo.dev/docs/configuration/expected-outputs/](https://www.promptfoo.dev/docs/configuration/expected-outputs/)
 - Promptfoo, "Red team Configuration": [https://www.promptfoo.dev/docs/red-team/configuration/](https://www.promptfoo.dev/docs/red-team/configuration/)
 - LangChain, "LangSmith Evaluation": [https://docs.langchain.com/langsmith/evaluation](https://docs.langchain.com/langsmith/evaluation)
-- Helicone, "Prompt Management": [https://docs.helicone.ai/features/prompt-management](https://docs.helicone.ai/features/prompt-management)
+- Helicone, "Prompt Management"

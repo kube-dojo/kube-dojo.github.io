@@ -844,7 +844,7 @@ docker exec -it bg-curl bash
 
 ## Джерела
 
-- [Огляд Docker](https://docs.docker.com/get-started/docker-overview/)
+- [Огляд Docker](https://web.archive.org/web/20261116001432/https://docs.docker.com/get-started/docker-overview/)
 - [Сторінка продукту Docker Desktop](https://docker.com/products/docker-desktop)
 - [Довідник CLI для docker run](https://docs.docker.com/reference/cli/docker/container/run/)
 - [Довідник Dockerfile](https://docs.docker.com/reference/dockerfile/)

@@ -1404,7 +1404,7 @@ Next: [Kubernetes Fundamentals for ML](../module-1.4-kubernetes-for-ml/) - learn
 - [TensorFlow Data Validation getting started](https://www.tensorflow.org/tfx/data_validation/get_started/) - Reference for schema and statistics checks that inform the data-quality gate discussion.
 - [Evidently data drift documentation](https://docs.evidentlyai.com/metrics/preset_data_drift) - Reference for data drift analysis and why drift signals should feed retraining decisions carefully.
 - [Dagger documentation](https://docs.dagger.io/) - Reference for portable pipeline execution and Dagger's local/CI workflow model.
-- [Dagger GitHub Actions integration](https://docs.dagger.io/ci/integrations/github-actions/) - Reference for using Dagger from GitHub Actions workflows.
+- [Dagger GitHub Actions integration](https://web.archive.org/web/20250510044525/https://docs.dagger.io/ci/integrations/github-actions/) - Reference for using Dagger from GitHub Actions workflows.
 - [Dagger upstream repository](https://github.com/dagger/dagger) - Upstream project reference for SDK-based pipeline definitions.
 - [Dagger for GitHub upstream action](https://github.com/dagger/dagger-for-github) - Upstream action reference used to verify the example major version.
 - [MLflow model registry documentation](https://mlflow.org/docs/latest/ml/model-registry/) - Reference for model registration and artifact lifecycle concepts used in the release discussion.

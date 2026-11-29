@@ -272,7 +272,7 @@ YAML
 
 ### Multi-Architecture Images and Helm Charts
 
-Modern deployment targets rarely standardize on a single CPU architecture. GKE clusters may mix x86 nodes with [Tau T2A ARM instances](https://cloud.google.com/compute/docs/tau-arm-vms) for cost optimization, and developer laptops on Apple Silicon build `linux/arm64` images locally. Artifact Registry supports [manifest lists and OCI image indexes](https://cloud.google.com/artifact-registry/docs/supported-formats) that let you push both `linux/amd64` and `linux/arm64` variants under a single tag; the container runtime selects the correct architecture automatically at pull time.
+Modern deployment targets rarely standardize on a single CPU architecture. GKE clusters may mix x86 nodes with [Tau T2A ARM instances](https://docs.cloud.google.com/compute/docs/instances/arm-on-compute) for cost optimization, and developer laptops on Apple Silicon build `linux/arm64` images locally. Artifact Registry supports [manifest lists and OCI image indexes](https://cloud.google.com/artifact-registry/docs/supported-formats) that let you push both `linux/amd64` and `linux/arm64` variants under a single tag; the container runtime selects the correct architecture automatically at pull time.
 
 Build multi-arch images with Docker Buildx and push them in one command. The example below tags both architectures under a single version label so GKE nodes pull the correct variant automatically without separate deployment manifests per architecture family.
 
@@ -455,7 +455,7 @@ substitutions:
 
 Cloud Build's service account needs `roles/artifactregistry.writer` on the target repository. If builds pull base images through a remote Docker Hub cache, the build service account also needs reader access on the remote repository. Separating build-time permissions (writer on staging repo) from deploy-time permissions (reader on production repo, attestation signer) enforces the same promotion workflow that Binary Authorization expects downstream.
 
-When Cloud Build runs inside a private pool or VPC-SC perimeter, verify that Artifact Registry endpoints are allowed through your service perimeter. [VPC Service Controls documentation for Artifact Registry](https://cloud.google.com/artifact-registry/docs/securing-artifacts) covers restricted-network access from perimeters, which matters for regulated industries that cannot reach Google APIs over the public internet without explicit perimeter configuration.
+When Cloud Build runs inside a private pool or VPC-SC perimeter, verify that Artifact Registry endpoints are allowed through your service perimeter. VPC Service Controls documentation for Artifact Registry covers restricted-network access from perimeters, which matters for regulated industries that cannot reach Google APIs over the public internet without explicit perimeter configuration.
 
 ---
 

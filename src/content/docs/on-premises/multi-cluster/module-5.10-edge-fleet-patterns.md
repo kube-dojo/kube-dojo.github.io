@@ -766,7 +766,7 @@ Continue to [Module 5.11: Disconnected & Air-gapped K8s Ops](../module-5.11-disc
 - [Flux Multi-Tenancy](https://fluxcd.io/flux/installation/configuration/multitenancy/) - Verifies lockdown and service-account scoping patterns for tenant isolation.
 - [Cluster API Introduction](https://cluster-api.sigs.k8s.io/) - Verifies the declarative multi-cluster lifecycle management framing.
 - [Cluster API Concepts](https://cluster-api.sigs.k8s.io/user/concepts) - Verifies management cluster and workload cluster concepts.
-- [Cluster API Workload Bootstrap Using GitOps](https://main.cluster-api.sigs.k8s.io/tasks/workload-bootstrap-gitops) - Verifies the CAPI plus GitOps-agent bootstrap pattern.
+- Cluster API Workload Bootstrap Using GitOps - Verifies the CAPI plus GitOps-agent bootstrap pattern.
 - [CNCF retail edge Kubernetes challenges](https://www.cncf.io/blog/2022/09/08/4-challenges-retailers-face-when-adopting-kubernetes-at-the-edge/) - Verifies public discussion of retailers managing hundreds or thousands of edge stores with GitOps and Kubernetes.
-- [SUSE Fleet scaling experiment](https://www.suse.com/c/rancher_blog/scaling-kubernetes-gitops-with-fleet-experiment-results-and-lessons-learnt/) - Verifies public Fleet scaling experiment context and best-practice discussion.
+- SUSE Fleet scaling experiment - Verifies public Fleet scaling experiment context and best-practice discussion.
 - [Docker Hub registry mirror documentation](https://docs.docker.com/docker-hub/image-library/mirror/) - Verifies registry mirror mechanics used to discuss local or regional image distribution.

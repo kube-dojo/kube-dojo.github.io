@@ -705,7 +705,7 @@ Failure layer: startup checks versus a slice of real traffic. Next action: use a
 - [Flux documentation](https://fluxcd.io/flux/)
 - [Trivy documentation](https://aquasecurity.github.io/trivy/)
 - [Syft SBOM tool documentation](https://github.com/anchore/syft)
-- [Sigstore Cosign documentation](https://docs.sigstore.dev/cosign/overview/)
+- [Sigstore Cosign documentation](https://docs.sigstore.dev/cosign/signing/overview/)
 - [SLSA specification](https://slsa.dev/spec/v1.0/)
 
 ## Next Module

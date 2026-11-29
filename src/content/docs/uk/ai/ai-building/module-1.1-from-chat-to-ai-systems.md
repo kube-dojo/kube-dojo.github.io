@@ -413,7 +413,7 @@ calque_review:
 - [OpenAI Production Best Practices](https://platform.openai.com/docs/guides/production-best-practices) — Надає операційні настанови для продакшен-інтеграцій моделей.
 - [Anthropic Prompt Engineering Overview](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview) — Надає вендорські настанови щодо формулювання завдань і дизайну промптів.
 - [Anthropic Evaluation Tool Documentation](https://docs.anthropic.com/en/docs/test-and-evaluate/eval-tool) — Охоплює визначення та запуск оцінювань для поведінки моделі.
-- [Google Cloud Responsible AI Guidance](https://cloud.google.com/architecture/framework/perspectives/responsible-ai) — Надає хмарні вендорські настанови для відповідального дизайну ШІ-систем.
+- Google Cloud Responsible AI Guidance — Надає хмарні вендорські настанови для відповідального дизайну ШІ-систем.
 
 ## Наступний модуль
 

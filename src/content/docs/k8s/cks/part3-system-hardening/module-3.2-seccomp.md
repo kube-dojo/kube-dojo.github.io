@@ -825,7 +825,7 @@ Create the profile under `/var/lib/kubelet/seccomp/profiles/no-ptrace.json`, the
 - <https://kubernetes.io/docs/tasks/configure-pod-container/security-context/>
 - <https://kubernetes.io/docs/concepts/security/pod-security-standards/>
 - <https://kubernetes.io/docs/concepts/security/pod-security-admission/>
-- <https://github.com/moby/moby/blob/master/profiles/seccomp/default.json>
+- <https://github.com/moby/profiles/blob/main/seccomp/default.json>
 - <https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md#seccomp>
 - <https://docs.kernel.org/userspace-api/seccomp_filter.html>
 - <https://man7.org/linux/man-pages/man2/seccomp.2.html>

@@ -104,7 +104,7 @@ flowchart LR
 
 Ingestion charges apply when log entries are **stored in a log bucket**, not when they merely pass through the Log Router. The `_Default` bucket in each project receives most platform and application logs; the `_Required` bucket stores Admin Activity and System Event logs that Google manages with fixed retention and **no storage charge** for the bucket itself. You can create **user-defined log buckets** with custom retention (for example 90 days for security review) and **log views** that restrict which entries analysts in a given role may read—useful when a central security team owns long-retention buckets but application teams need read-only access to their service logs.
 
-[Log Analytics](https://cloud.google.com/logging/docs/analyze/query-link) lets you run SQL against linked log buckets through BigQuery's engine without exporting every line to a dataset first. That matters for ad hoc investigations ("show me distinct `error_type` values last Tuesday") where Log Explorer's line-by-line UI becomes tedious. Queries issued through Log Explorer and Log Analytics are not separately billed by Cloud Logging; you pay for the underlying log storage that makes the data available. When compliance requires multi-year retention, the usual pattern is a **sink to Cloud Storage** or BigQuery with lifecycle rules, not an infinitely growing `_Default` bucket—object storage and BigQuery long-term tiers are typically cheaper than retaining high-volume DEBUG traffic in Logging past 30 days.
+Log Analytics lets you run SQL against linked log buckets through BigQuery's engine without exporting every line to a dataset first. That matters for ad hoc investigations ("show me distinct `error_type` values last Tuesday") where Log Explorer's line-by-line UI becomes tedious. Queries issued through Log Explorer and Log Analytics are not separately billed by Cloud Logging; you pay for the underlying log storage that makes the data available. When compliance requires multi-year retention, the usual pattern is a **sink to Cloud Storage** or BigQuery with lifecycle rules, not an infinitely growing `_Default` bucket—object storage and BigQuery long-term tiers are typically cheaper than retaining high-volume DEBUG traffic in Logging past 30 days.
 
 ```bash
 # Create a user-defined log bucket with 90-day retention and Log Analytics enabled
@@ -1366,7 +1366,7 @@ Next up: **[Module 2.11: Cloud Build & CI/CD](../module-2.11-cloud-build/)** ---
 
 - [Route Log Entries](https://cloud.google.com/logging/docs/routing/overview) — Best primary reference for the Log Router, sinks, exclusions, and routing behavior.
 - [Log-Based Metrics Overview](https://cloud.google.com/logging/docs/logs-based-metrics) — Explains counter and distribution metrics, alerting integration, and non-retroactive behavior.
-- [Log Analytics](https://cloud.google.com/logging/docs/analyze/query-link) — SQL analysis over linked log buckets without full BigQuery export.
+- Log Analytics — SQL analysis over linked log buckets without full BigQuery export.
 - [Google Cloud Observability Pricing](https://cloud.google.com/products/observability/pricing) — Logging ingestion ($/GiB), retention, custom metrics, GMP samples, uptime checks.
 - [Ops Agent Overview](https://cloud.google.com/monitoring/agent/ops-agent) — Unified logging, metrics, Prometheus scrape, and OTLP on Compute Engine.
 - [Managed Service for Prometheus](https://cloud.google.com/managed-prometheus) — PromQL-compatible managed backend, GKE collection, sample-based metering.

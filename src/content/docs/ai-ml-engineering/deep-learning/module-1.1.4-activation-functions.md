@@ -477,7 +477,7 @@ print(f"Backward Output: {grad}")
 - [Ramachandran et al. (2017) — Swish](https://arxiv.org/abs/1710.05941)
 - [Goodfellow, Bengio & Courville — MLP chapter (Deep Learning Book)](https://www.deeplearningbook.org/contents/mlp.html)
 - [Stanford CS231n — Neural Networks Part 1](https://cs231n.github.io/neural-networks-1/)
-- [Dive into Deep Learning — Activation functions](https://d2l.ai/chapter_multilayer-perceptrons/activation-functions.html)
+- Dive into Deep Learning — Activation functions
 - [PyTorch — Non-linear activations (`torch.nn`)](https://pytorch.org/docs/stable/nn.html#non-linear-activations-weighted-sum-nonlinearity)
 
 ## Learner check

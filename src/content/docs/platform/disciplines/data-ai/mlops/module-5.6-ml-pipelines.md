@@ -168,7 +168,7 @@ Modern orchestrators also support step caching or memoization: when inputs and c
 Resource isolation per step is another reason to prefer a DAG engine over shared cron scripts on one VM. Kubernetes-backed orchestrators run each task in its own Pod with declared CPU, memory, and accelerator requests, so a runaway training job cannot starve a lightweight validation step on the same host. Retry policies attach at the task level: transient object-storage timeouts may warrant two retries with exponential backoff, while schema validation failures should fail fast and surface the contract break to data engineering instead of burning cluster budget on doomed retrains.
 
 ## 3. Building Kubeflow Pipelines Correctly
-[Kubeflow Pipelines components are Python functions wrapped with the `@component` decorator.](https://kubeflow-pipelines.readthedocs.io/en/latest/source/dsl.html) The decorator must be valid Python. It should look like `@component(...)`. It must not be replaced with a local file path. A broken decorator such as `@src/content/docs/k8s/kcna/...` is not Python syntax, is not a Kubeflow component, and will fail before the pipeline can even compile. The corrected pattern is:
+[Kubeflow Pipelines components are Python functions wrapped with the `@component` decorator.](https://web.archive.org/web/20260922232638/https://kubeflow-pipelines.readthedocs.io/en/latest/source/dsl.html) The decorator must be valid Python. It should look like `@component(...)`. It must not be replaced with a local file path. A broken decorator such as `@src/content/docs/k8s/kcna/...` is not Python syntax, is not a Kubeflow component, and will fail before the pipeline can even compile. The corrected pattern is:
 
 ```python
 from kfp.dsl import component
@@ -1474,7 +1474,7 @@ You have completed this exercise when you can verify every item in the checklist
 Continue to [Module 5.7: Data Versioning with DVC](../module-5.7-dvc-data-versioning/) to version datasets and tie data changes to pipeline reproducibility.
 
 ## Sources
-- [kubeflow-pipelines.readthedocs.io: dsl.html](https://kubeflow-pipelines.readthedocs.io/en/latest/source/dsl.html) — The KFP DSL reference directly documents `kfp.dsl.component` as the decorator for Python-function-based components.
+- [kubeflow-pipelines.readthedocs.io: dsl.html](https://web.archive.org/web/20260922232638/https://kubeflow-pipelines.readthedocs.io/en/latest/source/dsl.html) — The KFP DSL reference directly documents `kfp.dsl.component` as the decorator for Python-function-based components.
 - [kfp.readthedocs.io: kfp.compiler.html](https://kfp.readthedocs.io/en/latest/source/kfp.compiler.html) — The KFP compiler reference explicitly states that `Compiler().compile(...)` compiles a pipeline function into workflow YAML.
 - [kubeflow-pipelines.readthedocs.io: kfp.client.html](https://kubeflow-pipelines.readthedocs.io/en/1.8.13/source/kfp.client.html) — The KFP client reference directly documents both methods as running pipelines on a KFP-enabled Kubernetes cluster.
 - [airflow.apache.org: dags.html](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html) — The Airflow DAGs reference explicitly describes schedules, tasks, and task dependencies as core DAG attributes.
