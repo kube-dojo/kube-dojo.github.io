@@ -1,8 +1,8 @@
 """Site health link checks (#3952): every test names the defect it must catch.
 
 Defect classes: an internal link, or a renamed or removed slug, that resolves to a
-404 on the built site even though the markdown target exists on disk; and a link
-that carries userinfo (user@ before the domain).
+404 on the built site even though the markdown target exists on disk; and a URL
+outside code that carries userinfo (user@ before the domain).
 """
 
 import importlib.util
@@ -180,25 +180,34 @@ def test_links_on_the_root_404_page_are_checked():
     assert "relative link on the 404 page" in problems[1]
 
 
-def test_link_with_userinfo_is_refused_even_inside_an_archive_url():
-    """Defect class: a link whose URL, or a URL embedded in it, puts userinfo (user@) before the domain.
+def test_url_with_userinfo_is_refused_in_every_link_form_even_inside_an_archive_url():
+    """Defect class: a URL outside code that puts userinfo (user@) before the domain, which renders as a link.
 
     An archive snapshot once linked https://<handle>@gateway-api.sigs.k8s.io/faq/ from a lesson;
-    its outer domain was clean, so only reading embedded URLs catches it.
+    its outer domain was clean, so only reading embedded URLs catches it. Character references,
+    percent-escapes, autolinks, bare URLs and backslashes in raw HTML hide it the same way.
     """
     docs = {
         "faq.md": _page(body=(
             "[archived](https://web.archive.org/web/20260513062249/https://Spam-Handle@gateway-api.sigs.k8s.io/faq/)\n"
             "[direct](https://reader:pw@example.org/docs/)\n"
             "[encoded](https://example.org/go?to=https%3A%2F%2Fspam%40example.net%2F)\n"
-            "[profile](https://medium.com/@author/post) [mail](mailto:team@example.org)\n"
-            "```\npostgres://app:secret@db:5432/orders\n```\n"
+            "[entity](https://entity&#64;example.net/)\n"
+            "<https://angle@example.com/>\n"
+            "bare https://bare@example.edu/ text\n"
+            '<a href="https:\\\\raw@example.com/">raw</a>\n'
+            "[profile](https://medium.com/@author/post) [mail](mailto:team@example.org) `postgres://app@db/x`\n"
+            "```\npostgres://app@db:5432/orders\n```\n"
         )),
     }
-    assert csh.find_userinfo_links(docs) == [
+    assert csh.find_userinfo_urls(docs) == [
         "src/content/docs/faq.md:5 -> 'Spam-Handle@' before gateway-api.sigs.k8s.io",
         "src/content/docs/faq.md:6 -> 'reader:***@' before example.org",
         "src/content/docs/faq.md:7 -> 'spam@' before example.net",
+        "src/content/docs/faq.md:8 -> 'entity@' before example.net",
+        "src/content/docs/faq.md:9 -> 'angle@' before example.com",
+        "src/content/docs/faq.md:10 -> 'bare@' before example.edu",
+        "src/content/docs/faq.md:11 -> 'raw@' before example.com",
     ]
 
 

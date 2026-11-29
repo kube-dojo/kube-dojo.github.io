@@ -16,7 +16,7 @@ Checks:
   12. No orphaned modules (every module dir has index.md)
   13. Title matches filename numbering
   14. Published routes removed since the base ref have a redirect
-  15. No link carries userinfo (user@ before the domain), also inside an embedded URL
+  15. No URL outside code carries userinfo (user@ before the domain), also when embedded or encoded
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -25,6 +25,7 @@ the merge base with ``origin/main``).
 """
 
 import argparse
+import html
 import posixpath
 import re
 import subprocess
@@ -362,27 +363,20 @@ HTML_HREF_RE = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']")
 FRONTMATTER_LINK_RE = re.compile(r"^\s*(?:-\s*)?link:\s*['\"]?([^'\"\s#]+)")
 
 
-def extract_links(content: str) -> list[tuple[int, str]]:
-    """Return (line, href) for every link a reader can click in a docs file.
+def _code_blanked_lines(content: str) -> tuple[list[str], int]:
+    """Return the file's lines with fenced and inline code blanked after the frontmatter.
 
-    Covers markdown links (not images, which Astro resolves file-relative at
-    build time), HTML/JSX ``href`` attributes and frontmatter ``link:`` values
-    (hero actions, prev/next). Fenced code and inline code are skipped.
+    The frontmatter lines are kept as they are, and line numbers do not change.
+    Also returns the index of the first body line (0 when there is no frontmatter).
     """
-    links: list[tuple[int, str]] = []
     lines = content.split("\n")
     start = 0
     if lines and lines[0].strip() == "---":
         for index in range(1, len(lines)):
             if lines[index].strip() == "---":
-                for line_no in range(1, index):
-                    match = FRONTMATTER_LINK_RE.match(lines[line_no])
-                    if match:
-                        links.append((line_no + 1, match.group(1)))
                 start = index + 1
                 break
-    # Blank fenced code (keeping line numbers) so link text may wrap across lines.
-    prose: list[str] = [""] * start
+    blanked = lines[:start]
     fence: str | None = None
     for line in lines[start:]:
         marker = FENCE_RE.match(line)
@@ -395,14 +389,31 @@ def extract_links(content: str) -> list[tuple[int, str]]:
             )
             if closes:
                 fence = None
-            prose.append("")
+            blanked.append("")
             continue
         if marker:
             fence = marker.group(1)
-            prose.append("")
+            blanked.append("")
             continue
-        prose.append(INLINE_CODE_RE.sub("", line))
-    text = "\n".join(prose)
+        blanked.append(INLINE_CODE_RE.sub("", line))
+    return blanked, start
+
+
+def extract_links(content: str) -> list[tuple[int, str]]:
+    """Return (line, href) for every link a reader can click in a docs file.
+
+    Covers markdown links (not images, which Astro resolves file-relative at
+    build time), HTML/JSX ``href`` attributes and frontmatter ``link:`` values
+    (hero actions, prev/next). Fenced code and inline code are skipped.
+    """
+    links: list[tuple[int, str]] = []
+    lines, start = _code_blanked_lines(content)
+    for line_no in range(1, start - 1):
+        match = FRONTMATTER_LINK_RE.match(lines[line_no])
+        if match:
+            links.append((line_no + 1, match.group(1)))
+    # Join the body without the frontmatter, keeping line numbers, so link text may wrap.
+    text = "\n".join([""] * start + lines[start:])
 
     def line_of(offset: int) -> int:
         return text.count("\n", 0, offset) + 1
@@ -443,23 +454,30 @@ def resolve_internal_href(href: str, page_route: str, origin: str) -> str | None
     return path
 
 
-# The authority of every URL in a link: the link's own and any URL embedded in it,
-# as an archive snapshot (/web/<timestamp>/https://...) or a redirect parameter does.
-URL_AUTHORITY_RE = re.compile(r"(?:^|[a-z0-9+.-]:)//([^/?#\s]*)", re.IGNORECASE)
+# The authority of every URL in a text, including a URL embedded in another (an
+# archive snapshot's /web/<timestamp>/https://..., a redirect parameter). Browsers
+# read http(s)/ws(s)/ftp with any number of slashes, others only after "//".
+URL_AUTHORITY_RE = re.compile(
+    r"(?:\b(?:https?|wss?|ftp):/*|(?:^|[a-z0-9+.-]:)//)([^/?#\s<>\"'()\[\]`]*)", re.IGNORECASE
+)
 
 
-def link_userinfo(href: str) -> tuple[str, str] | None:
-    """Return (userinfo, domain) for the first URL in ``href`` that carries ``user@``.
+def url_userinfo(text: str) -> list[tuple[str, str]]:
+    """Return (userinfo, domain) for every URL in ``text`` that puts ``user@`` before its domain.
 
-    The link is percent-decoded first, so an encoded embedded URL cannot hide it.
-    A password in the userinfo is returned as ``***``.
+    Reads ``text`` as the Markdown renderer and the browser do: character
+    references (``&#64;``) and percent-escapes are decoded, and backslashes
+    (Markdown escapes, or ``\\`` read as ``/``) are dropped. Anything after a colon
+    in the userinfo is returned as ``***``.
     """
-    for match in URL_AUTHORITY_RE.finditer(unquote(href.strip())):
+    decoded = unquote(html.unescape(text)).replace("\\", "")
+    found: list[tuple[str, str]] = []
+    for match in URL_AUTHORITY_RE.finditer(decoded):
         userinfo, at, domain = match.group(1).rpartition("@")
         if at:
             user, colon, _ = userinfo.partition(":")
-            return (f"{user}:***" if colon else user), domain
-    return None
+            found.append(((f"{user}:***" if colon else user), domain))
+    return found
 
 
 def _is_relative_href(href: str) -> bool:
@@ -923,31 +941,38 @@ def check_removed_routes(model: RouteModel, base_ref: str | None) -> None:
         print(f"    All {len(base.published)} routes published at {commit[:12]} still resolve")
 
 
-# ── Check 15: Links carry no userinfo ────────────────────────────────────────
+# ── Check 15: No URL outside code carries userinfo ───────────────────────────
 
-def find_userinfo_links(docs: Mapping[str, str]) -> list[str]:
-    """One message per clickable link whose URL, or a URL embedded in it, carries ``user@``."""
+def find_userinfo_urls(docs: Mapping[str, str]) -> list[str]:
+    """One message per URL outside code that puts ``user@`` before its domain.
+
+    Every such URL renders as a link: a Markdown or HTML link, an autolink
+    (``<https://...>``) or a bare URL. Fenced and inline code may show example
+    connection strings.
+    """
     problems: list[str] = []
     for rel in sorted(docs):
-        for line_no, href in extract_links(docs[rel]):
-            found = link_userinfo(href)
-            if found:
-                userinfo, domain = found
+        lines, _ = _code_blanked_lines(docs[rel])
+        for line_no, line in enumerate(lines, 1):
+            for userinfo, domain in url_userinfo(line):
                 problems.append(f"{DOCS_PREFIX}{rel}:{line_no} -> '{userinfo}@' before {domain}")
     return problems
 
 
-def check_link_userinfo(docs: Mapping[str, str]) -> None:
-    """No link may put userinfo before a domain: it is never needed, and spam and phishing use it."""
-    print("\n15. Links carry no userinfo (user@ before the domain)...")
-    problems = find_userinfo_links(docs)
+def check_url_userinfo(docs: Mapping[str, str]) -> None:
+    """No URL may put userinfo before a domain: links never need it, and spam and phishing use it."""
+    print("\n15. No URL outside code carries userinfo (user@ before the domain)...")
+    problems = find_userinfo_urls(docs)
     for problem in problems:
-        error(f"Link with userinfo: {problem}")
+        error(f"URL with userinfo: {problem}")
         print(f"    ✗ {problem}")
     if problems:
-        print(f"    {len(problems)} links carry userinfo; link the page directly, without 'user@'")
+        print(
+            f"    {len(problems)} URLs carry userinfo; link the page without 'user@', "
+            "and keep example connection strings in code"
+        )
     else:
-        print("    No link carries userinfo")
+        print("    No URL outside code carries userinfo")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -956,7 +981,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Validate KubeDojo content integrity: frontmatter, internal links on every built "
-            "route (EN and fallback/UK), redirects for removed routes, and no userinfo in links.\n"
+            "route (EN and fallback/UK), redirects for removed routes, and no userinfo in URLs.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -968,8 +993,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "\n"
             "Outputs: a report on stdout; writes no files.\n"
             "Exit codes: 0 = no errors (warnings are non-blocking); 1 = at least one error, "
-            "including a link that 404s, a removed route without a redirect, a link with "
-            "userinfo (user@), or a check that could not run.\n"
+            "including a link that 404s, a removed route without a redirect, a URL with "
+            "userinfo (user@) outside code, or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
             "astro.config.mjs redirects, issue #3952."
         ),
@@ -1019,7 +1044,7 @@ def main(argv: list[str] | None = None):
     check_title_numbering()
     if model is not None:
         check_removed_routes(model, args.base_ref)
-        check_link_userinfo(docs)
+        check_url_userinfo(docs)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)
