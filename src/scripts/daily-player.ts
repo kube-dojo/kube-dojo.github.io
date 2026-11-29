@@ -107,8 +107,9 @@ export function mountDailyPlayer(
   const now = options.now ?? (() => new Date());
   const requestedPackId = options.initialPackId !== undefined ? options.initialPackId : packIdFromHash();
   const requestedPack = requestedPackId ? packs.find((p) => p.id === requestedPackId) : undefined;
-  // An unknown requested id is reported in the notice area, never silently swapped.
-  const unknownPackId = requestedPackId && !requestedPack ? requestedPackId : null;
+  // An unknown requested id is reported in the notice area, never silently swapped;
+  // selecting a registered pack resolves it.
+  let unknownPackId = requestedPackId && !requestedPack ? requestedPackId : null;
   let pack: DailyPack = requestedPack ?? packs[0];
   let validUnitIds = new Set(pack.units.map((unit) => unit.id));
 
@@ -158,7 +159,12 @@ export function mountDailyPlayer(
 
   function selectPack(packId: string): void {
     const next = packs.find((p) => p.id === packId);
-    if (!next || next.id === pack.id) return;
+    if (!next) return;
+    unknownPackId = null;
+    if (next.id === pack.id) {
+      render();
+      return;
+    }
     pack = next;
     validUnitIds = new Set(pack.units.map((unit) => unit.id));
     if (typeof window !== 'undefined' && window.history?.replaceState) {
@@ -233,7 +239,9 @@ export function mountDailyPlayer(
         el(
           'p',
           'dd-alert-text',
-          `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${packs[0].title}; pick another pack above.`,
+          packs.length > 1
+            ? `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}; pick a pack above.`
+            : `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}.`,
         ),
       );
       noticeEl!.appendChild(packBanner);
