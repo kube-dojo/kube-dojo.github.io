@@ -58,7 +58,7 @@ Outside the guided exercise, Bash blocks and practice drills are reference templ
 
 Kubernetes surfaces application failures as status words, but those words are shorthand for checkpoints in a longer path. A Pod starts with scheduling, then kubelet preparation, then image pulls and volume setup, then init containers, then app containers, then readiness gates. Treating those checkpoints as a timeline prevents a common beginner mistake: looking at container logs when the container has never started, or editing a Deployment image when the scheduler never found a node.
 
-The startup sequence below is the first protected diagnostic asset from the original lesson. Keep it in mind as a map rather than as a list of commands. When the Pod is `Pending`, the scheduler and cluster capacity are the likely focus. When the Pod is stuck during creation, kubelet preparation, image pulling, volume mounting, ConfigMaps, Secrets, or CNI setup become more likely. When the Pod has a restart count, the application process or a liveness probe has entered the story.
+The startup sequence below is the first protected diagnostic asset from the original lesson. Keep it in mind as a map rather than as a list of commands. When the Pod has no node yet, the scheduler and cluster capacity are the likely focus. When the Pod has a node but is stuck during creation, kubelet preparation, image pulling, volume mounting, ConfigMaps, Secrets, or CNI setup become more likely. When the Pod has a restart count, the application process or a liveness probe has entered the story.
 
 This timeline also helps you interpret missing evidence. Empty application logs are meaningful only if the container actually started. No restart count is meaningful only if the Pod reached the stage where a process could restart. A Deployment with unavailable replicas is meaningful only after you connect it to the Pods created by the newest ReplicaSet. Absence of evidence is not the same thing as evidence of absence; it often means you are asking the wrong layer for information.
 
@@ -85,27 +85,32 @@ This timeline also helps you interpret missing evidence. Empty application logs 
 │        │                   │                                 │
 │        ▼                   ▼                                 │
 │   • Start all         • Pod marked Ready                    │
-│   • Run probes        • Added to Service                    │
+│   • Run probes        • Endpoint ready                      │
 │                                                               │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 Step 3 has two kinds of init container. A regular init container must run to completion and exit `0` before the next one starts. A [native sidecar](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) is an init container with `restartPolicy: Always`: it keeps running for the life of the Pod, and the kubelet starts the next init container once the sidecar has started, which means after its startup probe succeeds if it has one. A sidecar that is running normally is therefore never the init container the Pod is waiting for to exit.
 
-The fastest first command is usually `kubectl describe pod`, not because it is elegant, but because it joins several sources of truth in one place. It shows scheduling decisions, volume mount failures, image pull messages, probe failures, restart reasons, and recent Events. If the Pod is Pending, this command tells you whether the scheduler rejected every node because of requests, taints, selectors, affinity, or persistent volume constraints.
+The fastest first command is usually `kubectl describe pod`, not because it is elegant, but because it joins several sources of truth in one place. It shows scheduling decisions, volume mount failures, image pull messages, probe failures, restart reasons, and recent Events. If the Pod has not been scheduled, this command tells you whether the scheduler rejected every node because of requests, taints, selectors, affinity, or persistent volume constraints.
 
 On the Kubernetes {{exam-version cka}} exam cluster, as on any current cluster, Events remain one of the highest-signal sources for startup failures because they are emitted by the components attempting the work. The scheduler explains why placement failed. Kubelet explains why preparation failed. The container runtime reports pull and start problems through kubelet. Controllers explain rollout progress at a higher level. Reading Events is not a beginner shortcut; it is how you ask the responsible component to describe what it just tried.
 
-Name the Pod exactly when you describe it. Since kubectl 1.36, `kubectl describe` lists related Events only when it describes one object found by its exact name. Describing several objects, such as `kubectl describe pods -l app=web`, or a name prefix that kubectl expands to matching Pods, omits the Events section unless you add `--show-events=true`. An Events section that is missing for that reason is not evidence that nothing happened. <!-- exam-version-literal: historical 1.36 -->
+Since kubectl 1.36, `kubectl describe` prints related Events by default only when the request resolves to exactly one object. A selector or list that matches several objects, such as `kubectl describe pods -l app=web` on a three-replica Deployment, omits the Events section. So does a name that matches no object exactly, which kubectl then treats as a prefix and expands to matching Pods, even when only one Pod matches. Add `--show-events=true` whenever you cannot be sure the request resolves to one object, or describe a Pod by its full name. An Events section that is missing for that reason is not evidence that nothing happened. <!-- exam-version-literal: historical 1.36 -->
+
+Phase `Pending` is not the same as unscheduled. A Pod's phase stays `Pending` until it is bound to a node and its containers have been created, so a Pod that already has a node and waits for an image pull or a volume mount is also `Pending`. kubectl's STATUS column then shows the more specific waiting reason, such as `ContainerCreating` or `ErrImagePull`. Check whether the scheduler has placed the Pod before you choose a layer: an empty `.spec.nodeName` and a `PodScheduled` condition of `False` mean the scheduler has not placed it.
 
 ```bash
-# Check why pod is pending
+# Has the scheduler placed the Pod? (node name, then PodScheduled status)
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.nodeName}{"\t"}{.status.conditions[?(@.type=="PodScheduled")].status}{"\n"}'
+
+# Check why an unscheduled pod is pending
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <pod> | grep -A 10 Events
 ```
 
-Pending is a scheduling problem until evidence proves otherwise. The scheduler does not ask whether a node has free memory in the casual sense; it evaluates declared requests, taints, affinity, selectors, and volume rules. That is why a node may have unused physical memory while the scheduler still reports `Insufficient memory`: previously scheduled Pods have already reserved the allocatable budget through their requests.
+An unscheduled Pod is a scheduling problem until evidence proves otherwise. The scheduler does not ask whether a node has free memory in the casual sense; it evaluates declared requests, taints, affinity, selectors, and volume rules. That is why a node may have unused physical memory while the scheduler still reports `Insufficient memory`: previously scheduled Pods have already reserved the allocatable budget through their requests.
 
-The practical trap is to treat Pending as a reason to change container internals. An image tag, command, environment variable, or liveness probe does not matter until a node has accepted the Pod. If Events mention requests, the repair belongs to resource requests or cluster capacity. If Events mention taints, the repair belongs to tolerations or node selection. If Events mention PVC binding, the repair belongs to storage. This keeps the fix close to the layer that rejected the Pod.
+The practical trap is to treat an unscheduled Pod as a reason to change container internals. An image tag, command, environment variable, or liveness probe does not matter until a node has accepted the Pod. If Events mention requests, the repair belongs to resource requests or cluster capacity. If Events mention taints, the repair belongs to tolerations or node selection. If Events mention PVC binding, the repair belongs to storage. This keeps the fix close to the layer that rejected the Pod.
 
 | Message | Cause | Solution |
 |---------|-------|----------|
@@ -166,9 +171,9 @@ The table below preserves the original preparation-failure map, but the importan
 | `ErrImagePull`, then `ImagePullBackOff` | Pull failed: bad name or tag, auth, reachability, rate limit | Read the `Failed` Event text, then fix the image reference or pull Secret |
 | `InvalidImageName` | Image reference cannot be parsed | Fix the image string in the owning template |
 | `FailedMount` / `MountVolume.SetUp failed` | Volume source missing or not mountable | Check the PVC, ConfigMap or Secret it names |
-| `configmap "<name>" not found` | Missing ConfigMap | Create the ConfigMap in the Pod's namespace |
-| `secret "<name>" not found` | Missing Secret | Create the Secret in the Pod's namespace |
-| `CreateContainerConfigError` | A required env source (ConfigMap, Secret or key) is missing | Create the object or key, or fix the reference |
+| `configmap "<name>" not found` | Missing ConfigMap that the Pod requires (not marked `optional: true`) | Create the ConfigMap in the Pod's namespace |
+| `secret "<name>" not found` | Missing Secret that the Pod requires (not marked `optional: true`) | Create the Secret in the Pod's namespace |
+| `CreateContainerConfigError` | The kubelet could not build the container's configuration: for example a required env source (ConfigMap, Secret or key) is missing, or `runAsNonRoot` is set and the image runs as root | Read the waiting message and Events, then fix what they name |
 | `network not ready` | CNI issues | Check CNI pods |
 
 The next commands verify the dependency named by the Event instead of guessing. Namespaces matter here: a ConfigMap or Secret with the same name in another namespace is invisible to the Pod. In the exam, this detail often separates a quick fix from a long detour, because `kubectl get configmap <name>` without `-n` may query the wrong namespace and create a false negative.
@@ -192,7 +197,7 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pv
 
 A useful mental model is to separate "Kubernetes could not start the process" from "Kubernetes started the process and the process did not stay alive." `ImagePullBackOff`, missing volumes, and missing required Secrets usually sit in the first category. `CrashLoopBackOff` usually sits in the second category, though probes can blur the line by killing a process Kubernetes already started. That distinction tells you whether to inspect dependency Events or process evidence first.
 
-The protected cycle diagram is worth reading slowly. The backoff starts small, doubles after each crash, and by default caps at 300 seconds (five minutes) between restart attempts. After a container runs for ten minutes without problems, the kubelet resets the restart backoff, which is why a newly fixed configuration may still appear delayed if the Pod has been failing for a long time.
+The protected cycle diagram is worth reading slowly. After the first exit the kubelet restarts the container at once and starts a back-off record for it. From the second exit on it waits before each restart: 10 seconds by default, doubling after each further exit, capped at 300 seconds (five minutes). After a container runs for ten minutes without problems, the kubelet resets the restart backoff, which is why a newly fixed configuration may still appear delayed if the Pod has been failing for a long time.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -202,25 +207,29 @@ The protected cycle diagram is worth reading slowly. The backoff starts small, d
 │         ▲                                         │           │
 │         └─────────────────────────────────────────┘           │
 │                                                               │
-│   Default backoff times:                                      │
-│   1st crash: wait 10s                                         │
-│   2nd crash: wait 20s                                         │
-│   3rd crash: wait 40s                                         │
-│   4th crash: wait 80s                                         │
-│   5th crash: wait 160s                                        │
-│   6th+ crash: wait 300s (default cap; a node may set less)    │
+│   Default delay before each restart:                          │
+│   1st exit: restart at once                                   │
+│   2nd exit: wait 10s                                          │
+│   3rd exit: wait 20s                                          │
+│   4th exit: wait 40s                                          │
+│   5th exit: wait 80s                                          │
+│   6th exit: wait 160s                                         │
+│   7th+ exit: wait 300s (default cap; a node may set less)     │
 │                                                               │
 │   After 10 minutes of running successfully, timer resets     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Two node-level settings can change those numbers, so read them as defaults, not constants. A kubelet configuration can lower the cap with `crashLoopBackOff.maxContainerRestartPeriod`, between `1s` and `300s`; that setting is beta and on by default since Kubernetes 1.35, and if it is below 10 seconds every delay equals it. The alpha `ReduceDefaultCrashLoopBackOffDecay` feature gate, still off by default in 1.37, would change the defaults to a 1-second start and a 60-second cap. Different nodes can therefore show different delays for the same crashing image. <!-- exam-version-literal: historical 1.35 1.37 -->
+Two node-level settings can change those numbers, so read them as defaults, not constants. A kubelet configuration can lower the cap with `crashLoopBackOff.maxContainerRestartPeriod`, between `1s` and `300s`; that setting is beta and on by default since Kubernetes 1.35, and if it is below 10 seconds every delay equals it. The reset window follows the cap: the kubelet treats a container as stable once it has run for twice the cap, which is the ten minutes above only when the cap is the default 300 seconds. The alpha `ReduceDefaultCrashLoopBackOffDecay` feature gate, still off by default in 1.37, would change the defaults to a 1-second start and a 60-second cap. Different nodes can therefore show different delays for the same crashing image. <!-- exam-version-literal: historical 1.35 1.37 -->
 
-Restart behaviour is no longer only a Pod-level choice. With container restart rules, beta and on by default since Kubernetes 1.35, a container can set its own `restartPolicy` (`Always`, `OnFailure` or `Never`) and `restartPolicyRules` that restart it only for listed exit codes. From 1.36 a rule can also use the beta `RestartAllContainers` action, which restarts the whole Pod in place, init containers included, while it keeps its UID and IP address. When a container stays `Terminated` instead of entering `CrashLoopBackOff`, or restarts differently from the Pod's `restartPolicy`, read that container's own `restartPolicy` and `restartPolicyRules` before you look for a fault elsewhere. <!-- exam-version-literal: historical 1.35 1.36 -->
+Restart behaviour is no longer only a Pod-level choice. With container restart rules, beta and on by default since Kubernetes 1.35, an app container or a regular init container can set its own `restartPolicy` (`Always`, `OnFailure` or `Never`), and a container with its own policy can add `restartPolicyRules`. Each rule matches the exit code with the operator `In` or `NotIn` against a list of values, so a `NotIn` rule matches every code it does not list. The kubelet applies the first rule that matches; when none matches, the container's own `restartPolicy` decides, and only a container without one follows the Pod's `restartPolicy`. From 1.36 a rule can also use the beta `RestartAllContainers` action, which restarts the whole Pod in place, init containers included, while it keeps its UID and IP address. Any container with a rule can trigger it, including a native sidecar, and during the restart the Pod carries a `PodRestartInPlace` condition set to `True`. When a container stays `Terminated` instead of entering `CrashLoopBackOff`, restarts differently from the Pod's `restartPolicy`, or restarts together with every other container, read the restart settings of every app and init container before you look for a fault elsewhere. <!-- exam-version-literal: historical 1.35 1.36 -->
 
 ```bash
-# Show the container-level restart settings next to the Pod-level policy
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.restartPolicy}{"\n"}{range .spec.containers[*]}{.name}{"\t"}{.restartPolicy}{"\t"}{.restartPolicyRules}{"\n"}{end}'
+# Show the Pod-level policy, then each init and app container's own policy and rules
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.restartPolicy}{"\n"}{range .spec.initContainers[*]}init {.name}{"\t"}{.restartPolicy}{"\t"}{.restartPolicyRules}{"\n"}{end}{range .spec.containers[*]}app {.name}{"\t"}{.restartPolicy}{"\t"}{.restartPolicyRules}{"\n"}{end}'
+
+# Shows True while a RestartAllContainers restart is in progress
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.status.conditions[?(@.type=="PodRestartInPlace")].status}'
 ```
 
 The practical sequence is status, Events, current state, previous logs, and exit code. Status tells you whether a restart loop exists. Events often show probe kills, OOM kills, and image or mount messages. Current state tells you whether the container is waiting, running, or terminated now. Previous logs and `lastState` tell you what happened to the last process instance, which is usually the one that contains the real failure.
@@ -258,9 +267,9 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> logs <pod> 
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
 ```
 
-Exit codes are compact evidence, not magic answers. Code `1` usually means the application chose to exit with a generic error, so logs and configuration become important. Code `127` points toward a command or entrypoint that does not exist in the image. Code `137` means SIGKILL, which may be an OOM kill or another forced termination, so you must check the termination reason rather than assuming every `137` is a memory leak.
+Exit codes are compact evidence, not proof. The values in the table are common shell and runtime conventions: a process can exit with any code, so a script that runs `exit 137` looks exactly like a SIGKILL. Read the code together with the termination `reason`, the `signal` field when the runtime reports one, the previous logs and the Events. Code `1` usually means the application chose to exit with a generic error, so logs and configuration become important. Code `127` usually means a shell could not find a command; an entrypoint that does not exist in the image can instead fail before any process runs, which the kubelet reports as `RunContainerError` with the runtime's message. Code `137` usually means SIGKILL, which may be an OOM kill or another forced termination, so you must check the termination reason rather than assuming every `137` is a memory leak.
 
-| Exit Code | Signal | Meaning | Common Cause |
+| Exit Code | Usual signal | Conventional meaning | Common Cause |
 |-----------|--------|---------|--------------|
 | 0 | - | Success | Normal exit; under `restartPolicy: Always` the kubelet still restarts it, so repeated clean exits also end in CrashLoopBackOff |
 | 1 | - | Application error | App logic error, missing config |
@@ -268,12 +277,14 @@ Exit codes are compact evidence, not magic answers. Code `1` usually means the a
 | 126 | - | Command not executable | Permission issue |
 | 127 | - | Command not found | Wrong entrypoint/command |
 | 128+N | Signal N | Killed by signal | Fatal error raised by OS |
-| 137 | SIGKILL (9) | Force killed | OOMKilled, or `kill -9` |
+| 137 | SIGKILL (9) | Force killed | OOMKilled (check `reason`), a stop that outlasted its grace period, or `kill -9` |
 | 139 | SIGSEGV (11) | Segmentation fault | Application bug |
-| 143 | SIGTERM (15) | Graceful termination | Normal shutdown, or a liveness-probe restart that the process handled (the kubelet sends SIGTERM first) |
+| 143 | SIGTERM (15) | Terminated by the stop signal | Normal shutdown, or a liveness- or startup-probe restart that the process handled. SIGTERM is the default stop signal of containerd and CRI-O; an image's `STOPSIGNAL` can change it |
 | 255 | - | Unknown/Custom error | Application specific fatal error |
 
 OOMKilled is especially easy to misread because the visible symptom may look like an application crash. Kubernetes enforces the container memory limit through the node's container runtime and kernel memory controls; when the process exceeds that limit, it can be killed even if the node still has memory available. The fix might be increasing the limit, lowering the application baseline, changing startup behavior, or splitting a heavy workload from the request-serving container.
+
+The budget that ran out is not always the container's own limit. With Pod-level resources, beta and on by default since Kubernetes 1.34, `spec.resources.limits.memory` caps all of a Pod's containers together, and a container without its own memory limit gets the Pod-level limit. Raising one container's limit then leaves the Pod-level cap unchanged. The node can also run out of memory as a whole before the kubelet can evict anything; the kernel OOM killer then picks processes by an `oom_score_adj` that follows each Pod's QoS class. So read the container's limit, the Pod-level limit and the node's memory state before you decide which budget the termination reason points to. <!-- exam-version-literal: historical 1.34 -->
 
 The CKA exam usually rewards the direct correction, but production work requires one more question: why was this limit wrong for this workload? A startup spike may call for a higher limit or smaller preload. A true leak may require rollback or code repair. A batch task placed in a request-serving Deployment may need a Job or separate worker. The Kubernetes symptom tells you the enforcement event; it does not automatically choose the long-term capacity design.
 
@@ -281,8 +292,8 @@ The CKA exam usually rewards the direct correction, but production work requires
 # Check for OOMKilled status
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <pod> | grep -i oom
 
-# Check memory limits
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.containers[0].resources.limits.memory}'
+# Check memory limits: Pod-level first, then each container's own
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='pod {.spec.resources.limits.memory}{"\n"}{range .spec.containers[*]}{.name} {.resources.limits.memory}{"\n"}{end}'
 
 # Check actual memory usage (if pod is running)
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> top pod <pod>
@@ -290,6 +301,8 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> top pod <po
 # Fix: Increase memory limit
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch deployment <name> -p '{"spec":{"template":{"spec":{"containers":[{"name":"<container>","resources":{"limits":{"memory":"512Mi"}}}]}}}}'
 ```
+
+For a Pod that a controller owns, the template is the durable fix: a patched Pod is replaced from the old template on its next recreation. A running Pod can also be resized in place through its `resize` subresource (`kubectl patch pod <pod> --subresource resize ...`): stable since Kubernetes 1.35 for container resources, beta and on by default since 1.36 for Pod-level resources, and stable in 1.37 for init containers. A resize cannot change the Pod's QoS class, so a Guaranteed Pod needs its memory request and limit raised together. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
 
 The most useful CrashLoop diagnosis combines three views: what the process logged, why Kubernetes says it terminated, and what the Pod spec asked Kubernetes to run. If the logs say a file is missing and the spec mounts that file from a ConfigMap key, you have a configuration dependency failure. If the exit code says command not found and the spec overrides `command`, you probably replaced the image entrypoint incorrectly.
 
@@ -305,11 +318,11 @@ The most useful CrashLoop diagnosis combines three views: what the process logge
 
 Multi-container Pods add one more layer: the failing container may not be the first container in the spec. Sidecars, init containers, and helper containers all have separate logs and restart counts. Before you run `kubectl logs`, list the container statuses and choose the container whose restart count or waiting reason matches the symptom. This avoids the misleading experience of reading healthy sidecar logs while the app container is failing beside it.
 
-Two kubectl 1.36 changes help here. If the name you pass to `-c` does not exist in the Pod, `kubectl logs` and `kubectl exec` now list the container names you could use. And `kubectl logs -f` on a Pod in `ContainerCreating` or `PodInitializing` waits for the container to start instead of failing at once, so a follow command left running during a fix shows the first output of the new process. <!-- exam-version-literal: historical 1.36 -->
+Two kubectl 1.36 changes help here. If the name you pass to `-c` does not exist in the Pod, `kubectl logs` and `kubectl exec` now list the container names you could use. And `kubectl logs -f` on a Pod in `ContainerCreating` or `PodInitializing` now waits for the container to start instead of failing at once. It waits only as long as `--pod-running-timeout`, 20 seconds by default, so a slow image pull or a longer repair can still end the command before the new process prints anything; raise the timeout or run the command again. <!-- exam-version-literal: historical 1.36 -->
 
 ## Fixing Image and Registry Failures
 
-Image pull failures happen before the application process exists, so they leave evidence in Events rather than in application logs. Kubernetes first reports an immediate pull failure, commonly `ErrImagePull`, and then moves to `ImagePullBackOff` after repeated failures, raising the delay between pull attempts up to a compiled-in limit of 300 seconds. The same status can come from a typoed tag, a private registry without credentials, a registry outage, or a rate limit, so the Event message is more important than the short Pod status.
+Image pull failures happen before the application process exists, so they leave evidence in Events rather than in application logs. Kubernetes first reports the failed pull, commonly as `ErrImagePull`, and then shows `ImagePullBackOff` while the kubelet waits before it tries again. One failed pull is enough for that second status, and each further failure lengthens the wait, up to a compiled-in limit of 300 seconds. The same status can come from a typoed tag, a private registry without credentials, a registry outage, or a rate limit, so the Event message is more important than the short Pod status.
 
 This is also why deleting the Pod is rarely the first useful action. If the owning template still contains the same bad image reference or missing pull Secret, a new Pod repeats the same failure and may even reset the evidence you were about to read. Fix the reference, credentials, or registry path on the controller template, then let the controller create a new Pod from corrected desired state. The controller is the source of recurrence, so it is usually the source of repair.
 
@@ -320,7 +333,7 @@ This is also why deleting the Pod is rarely the first useful action. If the owni
 │   Attempt Pull ──▶ ErrImagePull ──▶ ImagePullBackOff         │
 │        │              │                    │                  │
 │        │              │                    │                  │
-│   (Success)      (First failure)    (Repeated failures)      │
+│   (Success)      (Failed pull)      (Waiting to retry)       │
 │                                                               │
 │   ErrImagePull causes:                                        │
 │   • Image doesn't exist                                       │
@@ -361,7 +374,7 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> edit deploy
 
 Private registry failures require matching the Secret, namespace, ServiceAccount, and Pod template. A Docker registry Secret in the wrong namespace is invisible to the Pod. A Secret that exists but is not referenced through `imagePullSecrets` is also invisible during the pull. Patching the default ServiceAccount can be a good namespace-level fix in a lab, while production teams often make that choice explicitly through workload-specific ServiceAccounts.
 
-A private image already cached on the node no longer rescues a Pod that lacks valid credentials. Since Kubernetes 1.35 the `KubeletEnsureSecretPulledImages` feature is beta and on by default: for an image that needed credentials to pull, the kubelet checks that the new Pod's credentials are the ones that pulled it before it reuses the cached copy, and otherwise pulls from the registry again. The kubelet setting `imagePullCredentialsVerificationPolicy` decides which images are checked; its default, `NeverVerifyPreloadedImages`, skips only images that were placed on the node outside the kubelet. So, unless the node has registry credentials of its own, a second Deployment that reuses a private image without the pull Secret now fails with a pull error even on a node that already has the image. When a Pod names a pull Secret that the kubelet cannot read, for example one in another namespace, the Warning Event `FailedToRetrieveImagePullSecret` names the missing Secret. Since Kubernetes 1.37 the kubelet emits that Event only when an image pull has failed, so when you see it, it belongs to a real pull failure. <!-- exam-version-literal: historical 1.35 1.37 -->
+A private image already cached on the node no longer rescues a Pod that lacks valid credentials, in the usual case. Since Kubernetes 1.35 the `KubeletEnsureSecretPulledImages` feature is beta and on by default. When the kubelet pulled an image with credentials and recorded that pull, it reuses the cached copy for another Pod only if that Pod presents credentials that pulled it before. Otherwise, with `imagePullPolicy: IfNotPresent` it pulls from the registry again, and with `imagePullPolicy: Never` it fails with `ErrImageNeverPull` without contacting the registry. The kubelet setting `imagePullCredentialsVerificationPolicy` decides which images are checked. Its default, `NeverVerifyPreloadedImages`, does not check images placed on the node outside the kubelet, and images already on a node when the feature was first enabled count as preloaded. So take the default policy, an image the kubelet pulled with one Deployment's pull Secret, and a node without registry credentials of its own: a second Deployment that uses that image with `IfNotPresent` but without the Secret now fails with a pull error, even though the image is cached. When a Pod names a pull Secret that the kubelet cannot read, for example one in another namespace, the Warning Event `FailedToRetrieveImagePullSecret` names the missing Secret. Since Kubernetes 1.37 the kubelet emits that Event only when an image pull has failed, so when you see it, it belongs to a real pull failure. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 ```bash
 # Create registry secret
@@ -395,7 +408,7 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create secr
 
 Configuration failures sit on the boundary between Kubernetes and the application. Kubernetes can detect missing ConfigMaps, missing Secrets, missing volume sources, and invalid references before the container starts. It cannot always detect a wrong key name, an unexpected value, or an application-specific environment variable requirement; those may appear only after the process begins and exits with an application error.
 
-That boundary is the reason configuration problems can produce different visible states. A missing mounted ConfigMap can leave the Pod stuck during container creation, while a present ConfigMap with a missing application key can let the container start and crash. An optional key reference might allow startup with an empty or absent value, shifting the failure into application behavior. Good debugging asks whether Kubernetes rejected the dependency or the application rejected the data.
+That boundary is the reason configuration problems can produce different visible states. A missing ConfigMap that a volume requires can leave the Pod stuck during container creation, while the same volume marked `optional: true` mounts empty and lets the container start, while a present ConfigMap with a missing application key can let the container start and crash. An optional key reference might allow startup with an empty or absent value, shifting the failure into application behavior. Good debugging asks whether Kubernetes rejected the dependency or the application rejected the data.
 
 **Pause and predict:** what Pod status would you expect if a Pod references a Secret that does not exist in the namespace?
 
@@ -408,7 +421,7 @@ The usual sign is a container-creation failure whose Events say the Secret could
 
 Hold the status you expect while you read how declared inputs are checked in the same namespace. The commands that follow list those objects, and the paragraphs after them explain why two similar configuration mistakes can surface in different visible states.
 
-The diagnosis begins by reading the Pod spec for declared inputs and then checking whether those objects exist in the same namespace. For mounted ConfigMaps and Secrets, the failure may appear as a volume setup error. For environment variables sourced through `valueFrom`, Kubernetes may block startup if a required key reference cannot be resolved unless the reference is optional.
+The diagnosis begins by reading the Pod spec for declared inputs and then checking whether those objects exist in the same namespace. For mounted ConfigMaps and Secrets, the failure may appear as a volume setup error. For environment variables sourced through `valueFrom`, Kubernetes blocks startup with `CreateContainerConfigError` when a required reference cannot be resolved, and skips it when the reference is marked `optional: true`. The same waiting reason also covers settings that have nothing to do with ConfigMaps, such as `runAsNonRoot: true` on an image that runs as root, so read the waiting message and Events before you create anything. Since Kubernetes 1.37 the kubelet also recovers a corrupted `subPath` mount point (for example a stale NFS file handle) when it restarts the container, where earlier versions left the Pod stuck in `CreateContainerConfigError`. <!-- exam-version-literal: historical 1.37 -->
 
 ```bash
 # Check what ConfigMaps/Secrets the pod needs
@@ -450,7 +463,7 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <po
 # Compare expected vs actual
 ```
 
-Patching a ConfigMap changes the object, but it does not always update a running application immediately. Environment variables are captured when the container starts, so a Pod must be recreated to see changed values. Projected volumes can update on the node, but many applications read configuration only at startup. A good troubleshooting fix includes both correcting the data and ensuring the workload consumes the corrected data.
+Patching a ConfigMap changes the object, but it does not always update a running application immediately. The kubelet resolves environment variables when it creates a container, so a running process keeps its old values, while any new container gets the new ones: a restart of a crashing container inside the same Pod, a replacement Pod, or a rollout. Files from a ConfigMap volume are updated in place eventually, after up to the kubelet sync period plus its ConfigMap cache TTL (about one minute each by default), except for a `subPath` mount, which never receives updates. Many applications still read configuration only at startup. A good troubleshooting fix includes both correcting the data and ensuring the workload consumes the corrected data: wait for the next crash-restart or the projection, reload the application, or start a rollout to refresh healthy replicas.
 
 ```bash
 # Add missing key to ConfigMap
@@ -496,11 +509,11 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get rs -l a
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pods -l app=<name>
 ```
 
-The rollout-state diagram from the original module captures the operational risk. A rollout can be partially successful, with old Pods still carrying traffic while new Pods fail. That is a safer failure mode than replacing everything at once, but it can still leave you under capacity. Your decision is whether to fix forward quickly, rollback, or pause and investigate while the previous version remains available.
+The rollout-state diagram from the original module shows the default `RollingUpdate` strategy, which is what captures the operational risk. Under `Recreate` the controller removes the old Pods before it creates new ones, so a failed release leaves nothing serving, and even a rolling update can reduce old capacity by up to `maxUnavailable`. Check the strategy and the available replica count before you assume old Pods are still serving. A rolling update can be partially successful, with old Pods still carrying traffic while new Pods fail. That is a safer failure mode than replacing everything at once, but it can still leave you under capacity. Your decision is whether to fix forward quickly, rollback, or pause and investigate while the previous version remains available.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│                  DEPLOYMENT ROLLOUT STATES                    │
+│            DEPLOYMENT ROLLOUT STATES (RollingUpdate)          │
 │                                                               │
 │   Progressing                 Stuck                           │
 │   ┌──────────────┐           ┌──────────────┐                │
@@ -533,7 +546,7 @@ NEW_RS=$(kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> ge
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe "$NEW_RS"
 
 # Check why pods aren't ready
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pods -l app=<name> | grep -v Running
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pods -l app=<name> -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\tReady="}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <failing-pod>
 ```
 
@@ -576,9 +589,9 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> scale deplo
 
 Probes are health contracts between Kubernetes and your container, and a wrong contract can create a failure that looks like an application bug. Liveness answers, "Should kubelet restart this container?" Readiness answers, "Should Services send traffic to this Pod?" Startup probes answer, "Should liveness wait while this slow-starting process becomes alive enough to evaluate?" Mixing these meanings is one of the fastest ways to create self-inflicted outages.
 
-Health endpoints should be designed with their Kubernetes action in mind. A liveness endpoint should fail only when restarting the container is likely to improve the situation. A readiness endpoint can be stricter because its failure merely removes the Pod from traffic. A startup probe can be patient because its purpose is to give slow initialization a fair chance. When all three endpoints point to the same expensive dependency check, a dependency outage can trigger restarts instead of graceful traffic removal.
+Health endpoints should be designed with their Kubernetes action in mind. A liveness endpoint should fail only when restarting the container is likely to improve the situation. A readiness endpoint can be stricter because its failure only takes the Pod out of normal Service traffic. A startup probe can be patient because its purpose is to give slow initialization a fair chance. When all three endpoints point to the same expensive dependency check, a dependency outage can trigger restarts instead of graceful traffic removal.
 
-The preserved probe diagram shows the two most common probe consequences. A failed liveness probe restarts the container, which can cause CrashLoopBackOff when the probe is too aggressive. A failed readiness probe removes the Pod from Service endpoints, which can make the application appear down even though the process is running and logs look healthy.
+The preserved probe diagram shows the two most common probe consequences. A probe counts as failed only after `failureThreshold` consecutive failed attempts, 3 by default; single failed attempts appear as `Unhealthy` Events before that. A failed liveness or startup probe makes the kubelet stop the container, honouring its termination grace period, and the container's restart policy then decides whether it starts again, which can cause CrashLoopBackOff when the probe is too aggressive. A failed readiness probe sets the Pod's `Ready` condition to `False` without stopping anything. The Pod's EndpointSlice entries then report `ready: false`, so Services stop sending it normal traffic, although the address stays listed. That can make the application appear down even though the process is running and logs look healthy. A Service with `publishNotReadyAddresses: true` is the exception: it keeps publishing such endpoints as ready.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -588,7 +601,7 @@ The preserved probe diagram shows the two most common probe consequences. A fail
 │   Is container alive?           Is container ready?           │
 │                                                               │
 │   Failure action:               Failure action:               │
-│   RESTART container             REMOVE from service           │
+│   STOP, then restart policy     NOT READY for Service         │
 │                                                               │
 │   Use for:                      Use for:                      │
 │   • Deadlock detection          • Startup dependencies        │
@@ -600,13 +613,16 @@ The preserved probe diagram shows the two most common probe consequences. A fail
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Probe diagnosis starts with the configured path, port, command, timing, and Events. If Events show repeated liveness failures followed by restarts, the probe may be killing the container before the application is actually broken. If readiness fails without restarts, traffic may be blocked because the readiness endpoint returns an error, the port is wrong, or the app depends on a backend that is not ready yet.
+Probe diagnosis starts with the configured path, port, command, timing, and Events. If Events show repeated liveness failures followed by restarts, the probe may be killing the container before the application is actually broken. Liveness failures with no restart yet can mean the failures have not reached `failureThreshold`, the stop is still inside its grace period, or the container's restart policy does not restart it. If readiness fails without restarts, traffic may be blocked because the readiness endpoint returns an error, the port is wrong, or the app depends on a backend that is not ready yet.
 
 A container-local loopback request is supplementary evidence about its listener, not an equivalent kubelet probe. [Kubelet makes the HTTP probe request](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-a-liveness-http-request), and [HTTPGetAction defaults the connection host to the Pod IP](https://github.com/kubernetes/api/blob/v0.37.0/core/v1/types.go). Compare the actual configured host, scheme, resolved port, path, headers and timing with Events. A successful loopback request does not prove kubelet-to-Pod reachability or reproduce those settings.
 
 A bounded inspection recorded on a Kubernetes 1.35 arm64 fixture, before this lesson's Kubernetes 1.37 update and not repeated for it, examined `nginx:1.25`, pulled as `docker.io/library/nginx@sha256:a484819eb60211f5299034ac80f6a681b06f89e65866ce91f356ed7c72af059c`. It found `sh`, `cat` and `curl` on PATH, but no `wget`. Curl returned HTTP 200 from that image's default listener at `127.0.0.1:80/`. The tool inventory belongs to the image digest, not to the cluster version, but this is not a universal nginx tool inventory or proof of a configured probe. <!-- exam-version-literal: historical 1.35 1.37 --> Confirm tools in the actual selected image; use its configured port and path below, with the path's leading `/`. The file read applies only when that file is relevant to the configured check; no `/tmp/healthy` file is assumed.
 
 ```bash
+# Is the Pod's address marked ready in its Service's EndpointSlices?
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get endpointslices -l kubernetes.io/service-name=<service> -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{"\tready="}{.conditions.ready}{"\n"}{end}'
+
 # Check probe configuration
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o yaml | grep -A 10 "livenessProbe\|readinessProbe"
 
@@ -618,7 +634,7 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> exec <pod> 
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> exec <pod> -c <container> -- cat <configured-file-path>
 ```
 
-Probe timing is where many otherwise correct configurations fail. A Java service, database migration, cache warmup, or model-loading application may need time before it can answer `/health`. If liveness begins too early, Kubernetes restarts the container during normal startup and guarantees it never reaches readiness. A startup probe or a longer initial delay allows slow startup without weakening the long-term liveness contract.
+Probe timing is where many otherwise correct configurations fail. A Java service, database migration, cache warmup, or model-loading application may need time before it can answer `/health`. If liveness begins too early, its failures can reach `failureThreshold` during normal startup, so the kubelet stops the container before it ever reaches readiness, and the restart policy starts the same cycle again. A startup probe or a longer initial delay allows slow startup without weakening the long-term liveness contract.
 
 | Issue | Symptom | Fix |
 |-------|---------|-----|
@@ -671,7 +687,7 @@ Use the framework as a loop rather than a one-time flowchart. After you make a f
 
 | Visible Symptom | First Evidence Source | Likely Root Cause Family | Safer First Action |
 |-----------------|-----------------------|--------------------------|--------------------|
-| `Pending` | `kubectl describe pod` Events | Requests, taints, selectors, affinity, PVC binding | Inspect scheduler message before changing the workload |
+| `Pending` with no node (`PodScheduled` is `False`) | `kubectl describe pod` Events | Requests, taints, selectors, affinity, PVC binding | Inspect scheduler message before changing the workload |
 | `ContainerCreating` | Pod Events and referenced objects | Image pull, volume mount, ConfigMap, Secret, CNI | Verify the named dependency in the same namespace |
 | `ImagePullBackOff` | Failed pull Event text | Bad tag, auth, reachability, rate limit | Correct image or pull secret on the owning controller |
 | `CrashLoopBackOff` | Previous logs and `lastState` | App error, command error, OOM, probe kill | Capture previous logs before deleting the Pod |
@@ -682,7 +698,7 @@ Use this framework during an exam by speaking the path to yourself: "phase, Even
 
 ## Did You Know?
 
-- **CrashLoopBackOff has exponential backoff**: by default the kubelet waits 10 seconds, then 20, then 40, doubling up to a 300-second cap; a node's kubelet configuration can set a lower cap, so delays can differ between nodes.
+- **CrashLoopBackOff has exponential backoff**: the first restart after an exit is immediate; after that the kubelet waits 10 seconds by default, then 20, then 40, doubling up to a 300-second cap. A node's kubelet configuration can set a lower cap, so delays can differ between nodes.
 - **Init containers run before app containers**: if an init container fails, the main container never starts, so ordinary `kubectl logs <pod>` output can be empty until you select the init container explicitly.
 - **Image pull failure statuses change over time**: a Pod can show `ErrImagePull` after an immediate pull failure and later show `ImagePullBackOff` as kubelet spaces out repeated attempts.
 - **OOMKilled does not always mean a memory leak**: a container can exceed a limit during normal startup if its baseline memory requirement is higher than the configured limit.
@@ -697,7 +713,7 @@ Use this framework during an exam by speaking the path to yourself: "phase, Even
 | Using wrong resource units | CPU and memory units are easy to mistype, causing unexpected scheduling or OOM behavior | Use `m` for millicores and `Mi` or `Gi` for memory, then verify requests and limits |
 | Making liveness probes too aggressive | Teams reuse readiness checks and accidentally restart slow-starting healthy containers | Add startup protection and tune delay, timeout, period, and failure threshold |
 | Forgetting imagePullSecrets | Private images fail even though the Secret exists somewhere in the cluster | Put the Secret in the workload namespace and reference it from the Pod or ServiceAccount |
-| Using `restartPolicy: Never` for Deployments | Run-once semantics are confused with long-running workload semantics | Use Deployments with `Always`; use Jobs for run-to-completion tasks |
+| Using `restartPolicy: Never` for Deployments | Run-once semantics are confused with long-running workload semantics | A Deployment's Pod template must use the Pod-level `restartPolicy: Always`; use Jobs for run-to-completion tasks. A container-level `restartPolicy` or `restartPolicyRules` changes only that container's effective behaviour, so read both levels |
 | Overlooking namespace context | Commands query the default namespace and report objects missing incorrectly | Add `-n <namespace>` or set a deliberate namespace context before debugging |
 
 ## Quiz
@@ -721,9 +737,9 @@ The scheduler is evaluating allocatable capacity against declared memory request
 </details>
 
 <details>
-<summary>Question 4: A Pod has been crashing for hours, you correct the ConfigMap it depends on, and nothing restarts immediately. How long might Kubernetes wait, and what can you do if you need a faster retry?</summary>
+<summary>Question 4: A Pod has been crashing for hours because an environment variable it reads from a ConfigMap (`configMapKeyRef`) had a wrong value. You correct the ConfigMap, and nothing restarts immediately. How long might Kubernetes wait, and what can you do if you need a faster retry?</summary>
 
-The restart backoff may already be at its cap, 300 seconds by default or less if the node's kubelet configuration sets a lower `maxContainerRestartPeriod`, so kubelet might not start the container again until the next scheduled retry. That delay protects the node from tight restart loops, but it can make a successful fix look ineffective for a short time. If an immediate retry is safe, delete the Pod and let the owning controller recreate it from the corrected template or dependency. Preserve logs first if you still need evidence from the failed instance.
+The restart backoff may already be at its cap, 300 seconds by default or less if the node's kubelet configuration sets a lower `maxContainerRestartPeriod`, so kubelet might not start the container again until the next scheduled retry. When it does, the new container resolves its environment from the corrected ConfigMap, so the retry itself can pick up the fix. That delay protects the node from tight restart loops, but it can make a successful fix look ineffective for a short time. If an immediate retry is safe, delete the Pod and let the owning controller recreate it from the corrected template or dependency. Preserve logs first if you still need evidence from the failed instance.
 </details>
 
 <details>
@@ -751,9 +767,9 @@ Identify the failing container first, then read its logs with `-c`. Run `kubectl
 </details>
 
 <details>
-<summary>Question 9: Deployment `api` runs a private image with `imagePullSecrets: [{name: regcred}]`. A new Deployment `worker` in the same namespace uses the same image without a pull Secret. Its Pods land on nodes that already hold the image, yet they show `ErrImagePull` and the `Failed` Event says `unauthorized`. Why does the cached image not help, and what is the fix?</summary>
+<summary>Question 9: Deployment `api` runs a private image with `imagePullSecrets: [{name: regcred}]`. The kubelet pulled that image for `api` with `regcred`. A new Deployment `worker` in the same namespace uses the same image with `imagePullPolicy: IfNotPresent` and no pull Secret. Its Pods land on nodes that already hold the image and have no registry credentials of their own, yet they show `ErrImagePull` and the `Failed` Event says `unauthorized`. Why does the cached image not help, and what is the fix?</summary>
 
-On a Kubernetes 1.37 cluster the kubelet's image pull credential verification (`KubeletEnsureSecretPulledImages`, beta and on by default since 1.35) checks credentials for images that needed them, even when the image is already on the node. Because `worker` offers no credentials that previously pulled the image, and the node has no registry credentials of its own, the kubelet pulls from the registry again and the registry refuses the anonymous pull. Add `regcred` to the `worker` Pod template, which rolls out new Pods. If you add it to the ServiceAccount the Pods use instead, existing Pods keep their old spec, so delete the failing Pods and let their replacements pick it up. Deleting the failing Pods without either change only repeats the failure. <!-- exam-version-literal: historical 1.35 1.37 -->
+On a Kubernetes 1.37 cluster the kubelet's image pull credential verification (`KubeletEnsureSecretPulledImages`, beta and on by default since 1.35) checks credentials for images the kubelet pulled with credentials, even when the image is already on the node. Because `worker` offers no credentials that previously pulled the image, and the node has no registry credentials of its own, `IfNotPresent` makes the kubelet pull from the registry again, and the registry refuses the anonymous pull. With `imagePullPolicy: Never` the same Pods would fail with `ErrImageNeverPull` instead, without a registry call; an image preloaded outside the kubelet would not be checked under the default policy. Add `regcred` to the `worker` Pod template, which rolls out new Pods. If you add it to the ServiceAccount the Pods use instead, existing Pods keep their old spec, so delete the failing Pods and let their replacements pick it up. Deleting the failing Pods without either change only repeats the failure. <!-- exam-version-literal: historical 1.35 1.37 -->
 </details>
 
 ## Hands-On Exercise: Application Failure Scenarios
@@ -769,30 +785,38 @@ The crash and OOM comparisons create separately named corrected Pods and retain 
 The lab runs on a dedicated kind cluster that you create for this run and delete at the end, so the scenarios and their cleanups touch only what this run created. You need Bash, `jq`, `kind` with a container engine it supports, such as a running Docker, and a `kubectl` client from 1.36, 1.37 or 1.38. kubectl is supported within one minor version of the API server, and the cluster runs Kubernetes 1.37 from the kind node image this lesson pins, `kindest/node:v1.37.0`. The image is pinned by its `@sha256` digest as well as its tag, because the kind v0.33.0 release notes, which publish that digest, say you must use the digest to guarantee an image built for that release. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 ```bash
-# Create a private directory and a unique cluster name for this run, then the cluster
-CKA52_LAB_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX) &&
+# Refuse a second Setup while an earlier run is still recorded in this shell
+[[ -z ${CKA52_LAB_DIR:-} && -z ${_APP_LAB_NS+x} && -z ${_APP_LAB_RECEIPT+x} ]] ||
+  { echo 'An earlier lab run is still recorded in this shell; remove it first.' >&2; false; } &&
+  unset CKA52_LAB_CREATED CKA52_LAB_UID APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID \
+    KUBEDOJO_LAB_KUBECONFIG KUBEDOJO_LAB_CONTEXT KUBEDOJO_LAB_NAMESPACE KUBEDOJO_LAB_NS_UID &&
+  CKA52_LAB_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX) &&
   CKA52_LAB_CLUSTER=cka52-$(printf %s "${CKA52_LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-  export KUBECONFIG="$CKA52_LAB_DIR/kubeconfig" &&
   printf 'CKA52_LAB_DIR=%s\nCKA52_LAB_CLUSTER=%s\n' "$CKA52_LAB_DIR" "$CKA52_LAB_CLUSTER" &&
-  kind create cluster --name "$CKA52_LAB_CLUSTER" \
+  kind create cluster --name "$CKA52_LAB_CLUSTER" --kubeconfig "$CKA52_LAB_DIR/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-  kubectl --context "kind-$CKA52_LAB_CLUSTER" version -o json |
+  CKA52_LAB_CREATED=$CKA52_LAB_CLUSTER &&
+  CKA52_LAB_UID=$(kubectl --kubeconfig "$CKA52_LAB_DIR/kubeconfig" --context "kind-$CKA52_LAB_CLUSTER" \
+    get namespace kube-system -o jsonpath='{.metadata.uid}') &&
+  [[ $CKA52_LAB_UID =~ ^[0-9a-fA-F-]{36}$ ]] &&
+  kubectl --kubeconfig "$CKA52_LAB_DIR/kubeconfig" --context "kind-$CKA52_LAB_CLUSTER" version -o json |
     jq -e '.serverVersion.major == "1" and .serverVersion.minor == "37"
       and .clientVersion.major == "1"
       and ((.clientVersion.minor | rtrimstr("+") | tonumber) as $m | $m >= 36 and $m <= 38)' >/dev/null &&
-  APP_LAB_KUBECONFIG=$KUBECONFIG &&
+  APP_LAB_KUBECONFIG="$CKA52_LAB_DIR/kubeconfig" &&
   APP_LAB_CONTEXT="kind-$CKA52_LAB_CLUSTER" &&
-  APP_LAB_CLUSTER_UID=$(kubectl --context "$APP_LAB_CONTEXT" get namespace kube-system -o jsonpath='{.metadata.uid}') &&
+  APP_LAB_CLUSTER_UID=$CKA52_LAB_UID &&
+  KUBEDOJO_LAB_KUBECONFIG=$APP_LAB_KUBECONFIG &&
   KUBEDOJO_LAB_CONTEXT=$APP_LAB_CONTEXT &&
   KUBEDOJO_LAB_NAMESPACE=cka52-rollout &&
   printf 'Lab cluster ready: context %s, kube-system UID %s\n' "$APP_LAB_CONTEXT" "$APP_LAB_CLUSTER_UID"
 ```
 
-`mktemp -d` creates a new, empty directory that only your user can read, with the template's trailing `X`s replaced by random letters and digits, for example `/tmp/cka52-lab.Ab3dE5fG`. `CKA52_LAB_CLUSTER` lowercases that suffix into a cluster name such as `cka52-ab3de5fg`, which matches kind's cluster-name rule (`^[a-z0-9.-]+$`), so each run gets its own name. The `export` points kind and kubectl in this terminal at a kubeconfig file inside the new directory, which kind creates for this cluster alone, so your usual kubeconfig and its clusters are out of reach from here. kind names the context `kind-` followed by the cluster name. The `jq` check stops the chain unless the server reports Kubernetes 1.37 and your client is 1.36, 1.37 or 1.38. The `&&` chain stops at the first command that fails, and the last line prints the context and the `kube-system` UID only when every step succeeded. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+The first line refuses to start while this shell still records an earlier run, either this block's directory or the helpers' namespace state, so a second Setup can never mix its values with a first run's. Remove the earlier run first. `mktemp -d` creates a new, empty directory that only your user can read, with the template's trailing `X`s replaced by random letters and digits, for example `/tmp/cka52-lab.Ab3dE5fG`. `CKA52_LAB_CLUSTER` lowercases that suffix into a cluster name such as `cka52-ab3de5fg`, which matches kind's cluster-name rule (`^[a-z0-9.-]+$`), so each run gets its own name. `--kubeconfig` makes kind write this cluster's credentials to a file inside the new directory, and every later command in the exercise passes that file explicitly. Your own `KUBECONFIG` and its clusters are left alone. kind names the context `kind-` followed by the cluster name. kind refuses a name that already has nodes, and it deletes the nodes of a creation that fails part-way. So `CKA52_LAB_CREATED`, which is set only after `kind create cluster` succeeds, is this run's proof that it created the cluster; `CKA52_LAB_UID` records the new cluster's `kube-system` UID right after that. The `jq` check stops the chain unless the server reports Kubernetes 1.37 and your client is 1.36, 1.37 or 1.38. The `&&` chain stops at the first command that fails, and the last line prints the context and UID only when every step succeeded. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Stop if any step fails. If `kind create cluster` refuses the name because "node(s) already exist for a cluster with the name ...", that cluster belongs to someone else or to an earlier run, so do not touch it: run `rmdir "$CKA52_LAB_DIR"`, then `unset KUBECONFIG CKA52_LAB_DIR CKA52_LAB_CLUSTER`, and run the block again for a fresh name. For any other failure, including a failed version check, run the block in "Remove the lab cluster" at the end of this exercise, which deletes only this run's cluster and directory, and start again with a client in the supported range.
+Stop if any step fails, and run the block in "Remove the lab cluster" at the end of this exercise before you start again. That block deletes a cluster only when `CKA52_LAB_CREATED` names it and, when a UID was recorded, the cluster still has that `kube-system` UID. After a failed `kind create cluster`, including a name clash or a failed node lookup, it deletes nothing and only removes this run's empty directory. If you interrupted `kind create cluster` itself, run `kind get clusters` before you start again; a leftover cluster with this run's name is yours to delete only if you are sure this run created it. After a failed version check, the block deletes the cluster this run created; then start again with a client in the supported range.
 
-Use this one terminal for the whole exercise. The block set the inputs both helper sets need: `APP_LAB_KUBECONFIG`, `APP_LAB_CONTEXT` and `APP_LAB_CLUSTER_UID` for Scenarios 1, 2 and 4, and `KUBEDOJO_LAB_CONTEXT` and `KUBEDOJO_LAB_NAMESPACE` for Scenario 3. It records the `kube-system` UID once, right after kind created the cluster; that recording is the trusted provisioning step. Do not fetch a current UID later and treat it as the expected identity. Keep the lab kubeconfig unchanged; identity alone does not prove disposability.
+Use this one terminal for the whole exercise. The block set the inputs both helper sets need: `APP_LAB_KUBECONFIG`, `APP_LAB_CONTEXT` and `APP_LAB_CLUSTER_UID` for Scenarios 1, 2 and 4, and `KUBEDOJO_LAB_KUBECONFIG`, `KUBEDOJO_LAB_CONTEXT` and `KUBEDOJO_LAB_NAMESPACE` for Scenario 3. It sets them only after every earlier step succeeded, and clears them first, so they never hold another run's values. It records the `kube-system` UID once, right after kind created the cluster; that recording is the trusted provisioning step. Do not fetch a current UID later and treat it as the expected identity. Keep the lab kubeconfig unchanged; identity alone does not prove disposability.
 
 The helpers use [explicit kubectl targeting](https://kubernetes.io/docs/reference/kubectl/generated/kubectl/) to bind those fences to the lab cluster and a newly created namespace; they are not a sandbox for arbitrary commands or manifests. Keep the private creation receipt. Failed or interrupted creation preserves the candidate for fixture-owner reconciliation, never adoption by later lookup; here you are the fixture owner, and the cluster removal at the end reconciles everything this run created. Continue only after setup succeeds.
 
@@ -962,17 +986,35 @@ Hypothetical scenario: a new image tag breaks a release. This controlled
 exercise uses its own fresh namespace, separate from `app-debug-lab`, so you
 can inspect a failed revision while the healthy revision remains available.
 
-Prerequisites: the lab cluster from Setup, which set `KUBEDOJO_LAB_CONTEXT`
-to its context and `KUBEDOJO_LAB_NAMESPACE` to a fresh namespace name. Every
-call names that context explicitly, and the commands outside the two
-subshell blocks refuse to run when either variable is unset. The namespace is constrained to a DNS-1123 label
+Prerequisites: the lab cluster from Setup, which set `KUBEDOJO_LAB_KUBECONFIG`
+to its private kubeconfig, `KUBEDOJO_LAB_CONTEXT` to its context and
+`KUBEDOJO_LAB_NAMESPACE` to a fresh namespace name. Every call passes that
+kubeconfig and context explicitly. The setup block records the namespace UID
+it created as `KUBEDOJO_LAB_NS_UID`, and every command outside the two
+subshell blocks goes through `rollout_lab`, which refuses to run unless that
+UID is recorded and the namespace still has it. The namespace is constrained to a DNS-1123 label
 before any mutation. Context strings remain quoted command arguments and are
 serialized with `jq --arg`, so arbitrary context text is never interpolated
 into YAML.
 
 ```bash
+rollout_lab() {
+  local actual
+  [[ -n ${KUBEDOJO_LAB_KUBECONFIG:-} && -n ${KUBEDOJO_LAB_CONTEXT:-} && -n ${KUBEDOJO_LAB_NAMESPACE:-} && ${KUBEDOJO_LAB_NS_UID:-} =~ ^[0-9a-fA-F-]{36}$ ]] || {
+    echo 'Scenario 3 setup has not recorded its namespace in this shell; stop.' >&2; return 1;
+  }
+  actual=$(command kubectl --kubeconfig="$KUBEDOJO_LAB_KUBECONFIG" --context="$KUBEDOJO_LAB_CONTEXT" \
+    get namespace "$KUBEDOJO_LAB_NAMESPACE" -o jsonpath='{.metadata.uid}' </dev/null) || return
+  [[ "$actual" == "$KUBEDOJO_LAB_NS_UID" ]] || { echo 'Namespace identity mismatch; stop.' >&2; return 1; }
+  command kubectl --kubeconfig="$KUBEDOJO_LAB_KUBECONFIG" --context="$KUBEDOJO_LAB_CONTEXT" \
+    --namespace="$KUBEDOJO_LAB_NAMESPACE" "$@"
+}
+```
+
+```bash
 (
   set -euo pipefail
+  : "${KUBEDOJO_LAB_KUBECONFIG:?Set by the lab Setup block}"
   : "${KUBEDOJO_LAB_CONTEXT:?Set a dedicated disposable context}"
   : "${KUBEDOJO_LAB_NAMESPACE:?Set a fresh namespace name}"
   if (( ${#KUBEDOJO_LAB_NAMESPACE} > 63 )) || [[ ! "$KUBEDOJO_LAB_NAMESPACE" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]; then
@@ -980,7 +1022,7 @@ into YAML.
     exit 1
   fi
   KUBEDOJO_LAB_OWNER=cka52-2337
-  if existing_namespace=$(kubectl --context "$KUBEDOJO_LAB_CONTEXT" get namespace "$KUBEDOJO_LAB_NAMESPACE" -o json --ignore-not-found); then
+  if existing_namespace=$(kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --context "$KUBEDOJO_LAB_CONTEXT" get namespace "$KUBEDOJO_LAB_NAMESPACE" -o json --ignore-not-found); then
     if [ -n "$existing_namespace" ]; then
       echo "Refusing an existing namespace; choose a fresh lab namespace" >&2
       exit 1
@@ -995,8 +1037,8 @@ into YAML.
     --arg owner "$KUBEDOJO_LAB_OWNER" \
     --arg context "$KUBEDOJO_LAB_CONTEXT" \
     '{apiVersion:"v1",kind:"Namespace",metadata:{name:$name,labels:{"kubedojo.io/lab-owner":$owner},annotations:{"kubedojo.io/lab-context":$context}}}' |
-    kubectl --context "$KUBEDOJO_LAB_CONTEXT" create -f -
-  cat <<EOF | kubectl --context "$KUBEDOJO_LAB_CONTEXT" apply -f -
+    kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --context "$KUBEDOJO_LAB_CONTEXT" create -f -
+  cat <<EOF | kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --context "$KUBEDOJO_LAB_CONTEXT" apply -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1017,23 +1059,30 @@ spec:
       - name: app
         image: nginx:1.25
 EOF
-  kubectl --context "$KUBEDOJO_LAB_CONTEXT" -n "$KUBEDOJO_LAB_NAMESPACE" rollout status deployment/image-rollout --timeout=90s
-)
+  kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --context "$KUBEDOJO_LAB_CONTEXT" -n "$KUBEDOJO_LAB_NAMESPACE" rollout status deployment/image-rollout --timeout=90s
+) &&
+  KUBEDOJO_LAB_NS_UID=$(kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --context "$KUBEDOJO_LAB_CONTEXT" \
+    get namespace "$KUBEDOJO_LAB_NAMESPACE" -o jsonpath='{.metadata.uid}') &&
+  printf 'Scenario 3 namespace %s, UID %s\n' "$KUBEDOJO_LAB_NAMESPACE" "$KUBEDOJO_LAB_NS_UID"
 ```
+
+If this block fails after it created the namespace, for example because the
+rollout timed out, the UID is not recorded: run the Scenario 3 cleanup below,
+then this block again.
 
 Record the successful baseline:
 
 ```bash
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" get deployment image-rollout
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" get pods -l app=image-rollout
+rollout_lab get deployment image-rollout
+rollout_lab get pods -l app=image-rollout
 ```
 
 Before the change, predict what will happen to the two ready Pods if the new
 image cannot be pulled. Induce failure without deleting the healthy revision:
 
 ```bash
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" set image deployment/image-rollout app=nginx:tag-does-not-exist
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" rollout status deployment/image-rollout --timeout=45s
+rollout_lab set image deployment/image-rollout app=nginx:tag-does-not-exist
+rollout_lab rollout status deployment/image-rollout --timeout=45s
 ```
 
 A progress-deadline error or command timeout prompts inspection; a non-zero
@@ -1041,10 +1090,10 @@ status alone is not proof. Inspect
 Deployment conditions, ReplicaSets/Pods, and namespaced Events before repair:
 
 ```bash
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" get deployment image-rollout
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" describe deployment image-rollout
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" get pods -l app=image-rollout -o wide
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" get events --sort-by=.lastTimestamp
+rollout_lab get deployment image-rollout
+rollout_lab describe deployment image-rollout
+rollout_lab get pods -l app=image-rollout -o wide
+rollout_lab get events --sort-by=.lastTimestamp
 ```
 
 Accept only actual output tying the new ReplicaSet/Pod to the bad image and an
@@ -1060,10 +1109,10 @@ would not correct its controller's image template.
 Repair the owning Deployment and verify readiness:
 
 ```bash
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" rollout undo deployment/image-rollout
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" rollout status deployment/image-rollout --timeout=90s
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" get deployment image-rollout
-kubectl --context "${KUBEDOJO_LAB_CONTEXT:?set by the Setup block}" -n "${KUBEDOJO_LAB_NAMESPACE:?set by the Setup block}" get pods -l app=image-rollout
+rollout_lab rollout undo deployment/image-rollout
+rollout_lab rollout status deployment/image-rollout --timeout=90s
+rollout_lab get deployment image-rollout
+rollout_lab get pods -l app=image-rollout
 ```
 
 Success requires 2 ready baseline replicas, observed failed-image evidence,
@@ -1081,11 +1130,15 @@ image came from `kubectl set image`, not from the applied manifest. <!-- exam-ve
 </details>
 
 Cleanup must be independently runnable after interruption, use the same
-explicit dedicated context, and avoid resetting the user's global context:
+explicit kubeconfig and context, and avoid resetting the user's global
+context. It reads the namespace's UID, owner label and context annotation in
+one request, checks them, and sends a DELETE with that UID as a precondition,
+so it can delete only the namespace it checked:
 
 ```bash
 (
   set -euo pipefail
+  : "${KUBEDOJO_LAB_KUBECONFIG:?Set by the lab Setup block}"
   : "${KUBEDOJO_LAB_CONTEXT:?Set the dedicated disposable context}"
   : "${KUBEDOJO_LAB_NAMESPACE:?Set the lab namespace}"
   if (( ${#KUBEDOJO_LAB_NAMESPACE} > 63 )) || [[ ! "$KUBEDOJO_LAB_NAMESPACE" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]; then
@@ -1093,28 +1146,27 @@ explicit dedicated context, and avoid resetting the user's global context:
     exit 1
   fi
   KUBEDOJO_LAB_OWNER=cka52-2337
-  if namespace_name=$(kubectl --context "$KUBEDOJO_LAB_CONTEXT" get namespace "$KUBEDOJO_LAB_NAMESPACE" -o jsonpath='{.metadata.name}' --ignore-not-found); then :; else
+  lab_kubectl() { kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --context "$KUBEDOJO_LAB_CONTEXT" "$@"; }
+  if namespace_record=$(lab_kubectl get namespace "$KUBEDOJO_LAB_NAMESPACE" --ignore-not-found -o jsonpath="{.metadata.uid}{\"|\"}{.metadata.labels['kubedojo\.io/lab-owner']}{\"|\"}{.metadata.annotations['kubedojo\.io/lab-context']}"); then :; else
     status=$?
     echo "Namespace lookup failed; refusing cleanup (kubectl status $status)" >&2
     exit "$status"
   fi
-  [ -z "$namespace_name" ] && { echo "Lab namespace is already absent"; exit 0; }
-  if namespace_owner=$(kubectl --context "$KUBEDOJO_LAB_CONTEXT" get namespace "$KUBEDOJO_LAB_NAMESPACE" -o jsonpath="{.metadata.labels['kubedojo\.io/lab-owner']}" --ignore-not-found); then :; else
-    status=$?
-    echo "Owner lookup failed; refusing cleanup (kubectl status $status)" >&2
-    exit "$status"
-  fi
-  if namespace_context=$(kubectl --context "$KUBEDOJO_LAB_CONTEXT" get namespace "$KUBEDOJO_LAB_NAMESPACE" -o jsonpath="{.metadata.annotations['kubedojo\.io/lab-context']}" --ignore-not-found); then :; else
-    status=$?
-    echo "Context lookup failed; refusing cleanup (kubectl status $status)" >&2
-    exit "$status"
-  fi
+  [ -z "$namespace_record" ] && { echo "Lab namespace is already absent"; exit 0; }
+  IFS='|' read -r namespace_uid namespace_owner namespace_context <<< "$namespace_record"
   if [ "$namespace_owner" != "$KUBEDOJO_LAB_OWNER" ] || [ "$namespace_context" != "$KUBEDOJO_LAB_CONTEXT" ]; then
     echo "Refusing cleanup: namespace ownership or context marker does not match" >&2
     exit 1
   fi
-  kubectl --context "$KUBEDOJO_LAB_CONTEXT" delete namespace "$KUBEDOJO_LAB_NAMESPACE" --wait=true
-)
+  if [[ ! "$namespace_uid" =~ ^[0-9a-fA-F-]{36}$ ]] || { [ -n "${KUBEDOJO_LAB_NS_UID:-}" ] && [ "$namespace_uid" != "$KUBEDOJO_LAB_NS_UID" ]; }; then
+    echo "Refusing cleanup: namespace UID is missing or is not the one Scenario 3 recorded" >&2
+    exit 1
+  fi
+  printf '{"apiVersion":"v1","kind":"DeleteOptions","preconditions":{"uid":"%s"}}' "$namespace_uid" |
+    lab_kubectl delete --raw "/api/v1/namespaces/$KUBEDOJO_LAB_NAMESPACE" -f -
+  lab_kubectl wait --for=delete "namespace/$KUBEDOJO_LAB_NAMESPACE" --timeout=120s
+) &&
+  unset KUBEDOJO_LAB_NS_UID
 ```
 
 [Deployment progress and rollback](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/):
@@ -1273,7 +1325,7 @@ The verifier requires the exact allocation marker, then compares Pod UID, contai
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False.** Failure layer: a missing Secret does not always leave the pod Running with empty environment variables. The usual sign is a container-creation failure whose Events say the Secret could not be found, because kubelet cannot materialize the environment or mounted volume promised by the Pod spec. The STATUS column is CreateContainerConfigError for a required env reference and ContainerCreating with FailedMount for a volume mount. Next action: confirm the named object exists in the same namespace before you change the application.
+**False.** Failure layer: a missing Secret does not always leave the pod Running with empty environment variables. The usual sign is a container-creation failure whose Events say the Secret could not be found, because kubelet cannot materialize the environment or mounted volume promised by the Pod spec. The STATUS column is CreateContainerConfigError for a required env reference and ContainerCreating with FailedMount for a volume mount. Only a reference marked `optional: true` lets the container start without the Secret. Next action: read the waiting message and Events, then confirm the named object exists in the same namespace before you change the application.
 
 </details>
 
@@ -1282,7 +1334,7 @@ The verifier requires the exact allocation marker, then compares Pod UID, contai
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False.** Failure layer: when the Pod spec does not name the key, a present ConfigMap lets the container start, and the application may then exit because it rejects the input. A missing ConfigMap is different, and so is a required key the spec does name: kubelet blocks startup. Next action: if the spec names the key, read the events for that missing key; if only the application expects it, compare the input the process reads.
+**False.** Failure layer: when the Pod spec does not name the key, a present ConfigMap lets the container start, and the application may then exit because it rejects the input. A missing ConfigMap that the spec requires is different, and so is a required key the spec does name: kubelet blocks startup. A reference marked `optional: true` does not block it. Next action: if the spec names the key, read the events for that missing key; if only the application expects it, compare the input the process reads.
 
 </details>
 
@@ -1329,18 +1381,28 @@ There is no automatic EXIT cleanup when an interactive command is interrupted. I
 
 ### Remove the lab cluster
 
-Run this last, from the Setup terminal, after both scenario cleanups or whenever Setup failed after creating the directory. It deletes this run's cluster, which also removes every namespace and Pod the scenarios created, then the lab kubeconfig and directory, and clears the variables. If you want to practise the drills below on the lab cluster, do it before this block.
+Run this last, from the Setup terminal, after both scenario cleanups or whenever Setup failed after creating the directory. When this run created the cluster, it deletes it, which also removes every namespace and Pod the scenarios created, then the lab kubeconfig and directory, and clears the lab's variables and the helpers' state. It leaves your own `KUBECONFIG` as it was. If you want to practise the drills below on the lab cluster, do it before this block.
 
 ```bash
 # Only for the cluster and directory created by this run's Setup block
 : "${CKA52_LAB_DIR:?set by the Setup block}" "${CKA52_LAB_CLUSTER:?set by the Setup block}" &&
+  if [[ ${CKA52_LAB_CREATED:-} == "$CKA52_LAB_CLUSTER" ]]; then
+    { [[ -z ${CKA52_LAB_UID:-} ]] ||
+      [[ $(kubectl --kubeconfig "$CKA52_LAB_DIR/kubeconfig" --context "kind-$CKA52_LAB_CLUSTER" \
+        get namespace kube-system -o jsonpath='{.metadata.uid}') == "$CKA52_LAB_UID" ]] ||
+      { echo 'This cluster is not the one this run created; nothing deleted.' >&2; false; }; } &&
+    kind delete cluster --name "$CKA52_LAB_CLUSTER" --kubeconfig "$CKA52_LAB_DIR/kubeconfig"
+  fi &&
   rm -f "$CKA52_LAB_DIR/kubeconfig" &&
-  KUBECONFIG="$CKA52_LAB_DIR/kubeconfig" kind delete cluster --name "$CKA52_LAB_CLUSTER" &&
   rmdir "$CKA52_LAB_DIR" &&
-  unset KUBECONFIG CKA52_LAB_DIR CKA52_LAB_CLUSTER APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID KUBEDOJO_LAB_CONTEXT KUBEDOJO_LAB_NAMESPACE
+  unset CKA52_LAB_DIR CKA52_LAB_CLUSTER CKA52_LAB_CREATED CKA52_LAB_UID \
+    APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID \
+    KUBEDOJO_LAB_KUBECONFIG KUBEDOJO_LAB_CONTEXT KUBEDOJO_LAB_NAMESPACE KUBEDOJO_LAB_NS_UID \
+    _APP_LAB_CONFIG _APP_LAB_CONTEXT _APP_LAB_CLUSTER_UID _APP_LAB_NS _APP_LAB_UID \
+    _APP_LAB_DELETE_SENT _APP_LAB_RECEIPT _APP_LAB_RECEIPT_OK
 ```
 
-The first line stops the block before anything is deleted if either variable is unset. Each Setup run generates its own cluster name, so this block deletes only this run's cluster and directory. Removing the kubeconfig first handles both a missing file and a partial one, and passing `KUBECONFIG` keeps `kind delete cluster` away from your default kubeconfig. If `kind delete cluster` fails, for example because Docker is stopped, fix the cause and run the same block again. `rmdir` removes the directory only when it is empty. After the cluster is gone, the namespace receipt printed by `app_lab_setup` refers to nothing that still exists, and you may delete that file.
+The first line stops the block before anything is deleted if either variable is unset. kind deletes a cluster by name, so the block asks for proof first: `CKA52_LAB_CREATED` must name this run's cluster, which only a successful `kind create cluster` in this run sets, and when Setup recorded a `kube-system` UID the cluster must still report it. Without that proof the block deletes no cluster and stops, or, when creation never succeeded, only removes the directory. Passing `--kubeconfig` keeps `kind delete cluster` away from your default kubeconfig. If the identity check or `kind delete cluster` fails, for example because Docker is stopped, nothing else is removed: fix the cause and run the same block again. `rmdir` removes the directory only when it is empty; if a failed `kind create cluster` left a `kubeconfig.lock` file there, remove that file and run the block again. After the cluster is gone, the namespace receipt printed by `app_lab_setup` refers to nothing that still exists, and you may delete that file.
 
 ### Practice Drills
 
@@ -1421,16 +1483,22 @@ The 600Mi comparison Pod is Ready, but its allocation marker is absent. Can you 
 The kubernetes.io pages below were checked on 2026-11-29, when kubernetes.io served the Kubernetes 1.37 documentation. Feature stages come from the feature-gate table in the Kubernetes v1.37.0 source, and kubectl behaviour from the v1.37.0 kubectl source and the 1.36 and 1.37 changelogs. <!-- exam-version-literal: historical 1.36 1.37 -->
 
 - [Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — Backs pod phases, container states, restart behavior, CrashLoopBackOff semantics, init-container sequencing, readiness-related lifecycle concepts, and general pod-state troubleshooting vocabulary. Its "Container restarts", "Reduced container restart delay" and "Configurable container restart delay" sections give the default 10-second start, doubling, 300-second cap and 10-minute reset, the per-node `crashLoopBackOff.maxContainerRestartPeriod` range of `1s` to `300s`, the alpha `ReduceDefaultCrashLoopBackOffDecay` defaults of 1 and 60 seconds, container `restartPolicy` and `restartPolicyRules`, and the `RestartAllContainers` action. Its "Pod readiness to start containers" section says the condition becomes `True` after sandbox creation, network configuration and volume mounting, before image pulls.
-- [Kubernetes v1.37.0 feature gates (`pkg/features/kube_features.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) — At the v1.37.0 tag: `KubeletCrashLoopBackOffMax` beta and on since 1.35; `ReduceDefaultCrashLoopBackOffDecay` alpha and off; `ContainerRestartRules` beta and on since 1.35; `RestartAllContainersOnContainerExits` beta and on since 1.36; `KubeletEnsureSecretPulledImages` beta and on since 1.35; `PodReadyToStartContainersCondition` GA in 1.37. The kubelet's compiled-in defaults are `backOffPeriod` of 10 seconds in [`pkg/kubelet/kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go) and `MaxContainerBackOff` of 300 seconds in [`pkg/kubelet/apis/config/v1beta1/defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go). <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
-- [Kubernetes 1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — v1.36.0 entries: `kubectl describe` shows related Events only for a single object (kubernetes/kubernetes#137145); `kubectl rollout undo` warns on apply-managed resources (#137064); `kubectl logs -f` waits in `ContainerCreating` and `PodInitializing` (#136411); `kubectl logs` and `kubectl exec` list valid container names for an unknown `-c` (#136973); `RestartAllContainersOnContainerExits` promoted to beta (#136681). The exact rules are in the v1.37.0 sources for [`kubectl describe`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/describe/describe.go), which turns Events off when more than one object matches or the exact name is not found, and [`kubectl rollout undo`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_undo.go), which prints the warning when the `kubectl.kubernetes.io/last-applied-configuration` annotation is present. <!-- exam-version-literal: historical 1.36 1.37 -->
-- [Kubernetes 1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — v1.37.0 entries: `PodReadyToStartContainers` condition promoted to GA (#140488) and given a diagnostic message when `False` (#135300); `FailedToRetrieveImagePullSecret` Events emitted only when an image pull has failed (#138432). The 1.37 `httpGet` probe `protocol` field (H2C) is alpha and off by default, so this lesson does not teach it. <!-- exam-version-literal: historical 1.37 -->
+- [Kubernetes v1.37.0 feature gates (`pkg/features/kube_features.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) — At the v1.37.0 tag: `KubeletCrashLoopBackOffMax` beta and on since 1.35; `ReduceDefaultCrashLoopBackOffDecay` alpha and off; `ContainerRestartRules` beta and on since 1.35; `RestartAllContainersOnContainerExits` beta and on since 1.36; `KubeletEnsureSecretPulledImages` beta and on since 1.35; `PodReadyToStartContainersCondition` GA in 1.37. The kubelet's compiled-in defaults are `initialCrashLoopBackOff` of 10 seconds and the cap selection in `newCrashLoopBackOff` in [`pkg/kubelet/kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go), and `MaxContainerBackOff` of 300 seconds in [`pkg/kubelet/apis/config/v1beta1/defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go). `doBackOff` in [`pkg/kubelet/kuberuntime/kuberuntime_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go) restarts a container with no back-off record at once, and `hasExpired` in [`client-go/util/flowcontrol/backoff.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/util/flowcontrol/backoff.go) resets the record after twice the cap. `PodLevelResources` is beta and on since 1.34 and `InPlacePodLevelResourcesVerticalScaling` beta and on since 1.36 (#137684); `InPlacePodVerticalScalingInitContainers` is GA in 1.37 (#140728). Restart-rule matching (`In`/`NotIn`, first match, fallback to the container's then the Pod's policy) is `ContainerShouldRestart` in [`pkg/api/v1/pod/util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/v1/pod/util.go). <!-- exam-version-literal: historical 1.34 1.35 1.36 1.37 -->
+- [Kubernetes 1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — v1.36.0 entries: `kubectl describe` shows related Events by default only when the request resolves to exactly one object (kubernetes/kubernetes#137145); `kubectl rollout undo` warns on apply-managed resources (#137064); `kubectl logs -f` waits in `ContainerCreating` and `PodInitializing`, up to `--pod-running-timeout` (20 seconds by default, `defaultPodLogsTimeout` in the v1.37.0 [`kubectl logs` source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/logs/logs.go)) (#136411); `kubectl logs` and `kubectl exec` list valid container names for an unknown `-c` (#136973); `RestartAllContainersOnContainerExits` promoted to beta (#136681). The exact rules are in the v1.37.0 sources for [`kubectl describe`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/describe/describe.go), which turns Events off when more than one object matches or the exact name is not found (the prefix fallback), and [`kubectl rollout undo`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_undo.go), which prints the warning when the `kubectl.kubernetes.io/last-applied-configuration` annotation is present. <!-- exam-version-literal: historical 1.36 1.37 -->
+- [Kubernetes 1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — v1.37.0 entries: `PodReadyToStartContainers` condition promoted to GA (#140488) and given a diagnostic message when `False` (#135300); `FailedToRetrieveImagePullSecret` Events emitted only when an image pull has failed (#138432); the kubelet recovers corrupted `subPath` mount points on container restart instead of leaving `CreateContainerConfigError` (#138856). The v1.37.0 [image manager](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/image_manager.go) starts the pull back-off on the first failed pull and returns `ErrImageNeverPull` for a cached image that fails the credential check under `imagePullPolicy: Never`. The 1.37 `httpGet` probe `protocol` field (H2C) is alpha and off by default, so this lesson does not teach it. <!-- exam-version-literal: historical 1.37 -->
 - [kubernetes.io: sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) — A sidecar is an init container with `restartPolicy: Always`; the kubelet starts the next init container after the sidecar has started, or after its startup probe succeeds.
 - [kubernetes.io: version skew policy, kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version, older or newer, of `kube-apiserver`; this sets the lab's client range.
+- [kubernetes.io: probes, configuration fields](https://kubernetes.io/docs/concepts/workloads/pods/probes/#configure-probes) — `failureThreshold` consecutive failures make a check fail; a failed startup or liveness probe stops the container within its grace period; a failed readiness probe sets `Ready` to `False` and keeps the container running.
+- [kubernetes.io: EndpointSlices, conditions](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions) — `ready` is `serving` and not `terminating`, and always `true` for Services with `publishNotReadyAddresses: true`.
+- [kubernetes.io: Pod termination, stop signals](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-stop-signals) — The image's `STOPSIGNAL` or the runtime default (SIGTERM for containerd and CRI-O) stops the container.
+- [kubernetes.io: resource management, Pod-level resources](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification) and [node out-of-memory behaviour](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#node-out-of-memory-behavior) — A container without its own limit gets the Pod-level limit; the kernel OOM killer uses `oom_score_adj` derived from QoS.
+- [kubernetes.io: resize container resources, limitations](https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/#limitations) — A resize cannot change the Pod's QoS class.
+- [kubernetes.io: mounted ConfigMaps are updated automatically](https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#mounted-configmaps-are-updated-automatically) — Projected files update after the sync period plus cache TTL; `subPath` mounts never update.
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — Publish the `kindest/node:v1.37.0` digest the lab pins and say the `@sha256` digest must be used to guarantee an image built for that release.
 - [kubernetes.io: init containers](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/) — The official Init Containers concept page states that init containers run before app containers, sequentially, and gate app-container startup.
 - [kubernetes.io: assign memory resource](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/) — The official memory-resource task shows a container being OOMKilled because its memory use exceeds the configured limit, which supports the operational point.
 - [kubectl logs](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) — Backs exact kubectl logs behavior and flags such as container selection, follow mode, timestamps, tail, since, previous logs, and all-containers retrieval.
-- [kubernetes.io: deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) — The Deployment concept documentation explicitly states that only `restartPolicy: Always` is allowed in a Deployment pod template.
+- [kubernetes.io: deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) — The Deployment concept documentation explicitly states that only a Pod-level `.spec.template.spec.restartPolicy` of `Always` is allowed in a Deployment pod template, and that `Recreate` kills all existing Pods before new ones are created.
 - [kubernetes.io: job](https://kubernetes.io/docs/concepts/workloads/controllers/job/) — The Job concept documentation explicitly defines Jobs as one-off tasks that run to completion.
 - [kubernetes.io: update deployment rolling](https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/) — The rolling-update task says stalled rollouts usually indicate new Pods are failing to start and recommends checking Deployment conditions and events.
 - [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — Covers the core troubleshooting workflow for describe, logs, events, exec, and pod inspection.

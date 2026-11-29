@@ -35,12 +35,13 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'A Pod status word tells you how far startup got. Pending means the scheduler has not placed the Pod, so check requests, taints, selectors and volume binding. ContainerCreating means the Pod has a node and the kubelet is still preparing it: images, volumes, ConfigMaps, Secrets, network. A restart count means a process started and stopped. Ask the component that owns that checkpoint before you touch the YAML.',
+      'A Pod status tells you how far startup got, once you know whether it has a node. An empty .spec.nodeName and a PodScheduled condition of False mean the scheduler has not placed it: check requests, taints, selectors and volume binding. Phase Pending alone is not enough, because a placed Pod waiting for an image or a volume is Pending too; kubectl then shows ContainerCreating or a pull error, and the kubelet owns the problem. A restart count means a process started and stopped.',
     workedExample: {
-      title: 'Let the scheduler explain a Pending Pod',
+      title: 'Let the scheduler explain an unscheduled Pod',
       language: 'bash',
       code: [
-        'kubectl -n shop get pod web-5d8f7 -o wide',
+        "kubectl -n shop get pod web-5d8f7 -o jsonpath='{.spec.nodeName}{\" \"}{.status.conditions[?(@.type==\"PodScheduled\")].status}'",
+        '#  False   (no node name yet)',
         'kubectl -n shop describe pod web-5d8f7 | grep -A 10 Events',
         '# Warning  FailedScheduling  0/3 nodes are available: 3 Insufficient memory.',
       ].join('\n'),
@@ -50,28 +51,29 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     checks: [
       {
         id: 'cka-5-2-startup-q1',
-        prompt: 'A Pod is Pending and kubectl logs prints nothing. What should you inspect first?',
+        prompt:
+          'A Pod shows STATUS Pending, its .spec.nodeName is empty, its PodScheduled condition is False, and kubectl logs prints nothing. What should you inspect first?',
         options: [
           {
             id: 'a',
             label: 'The container image tag, because an empty log means the image is wrong.',
             correct: false,
             explanation:
-              'A Pending Pod has no node yet, so no image has been pulled and no process has run. The image is not the next question.',
+              'This Pod has no node yet, so no image has been pulled and no process has run. The image is not the next question.',
           },
           {
             id: 'b',
             label: 'The scheduler message in the Pod\'s Events.',
             correct: true,
             explanation:
-              'Correct. Pending is a scheduling problem until evidence proves otherwise, and the FailedScheduling Event names what blocked placement.',
+              'Correct. An unscheduled Pod is a scheduling problem until evidence proves otherwise, and the FailedScheduling Event names what blocked placement.',
           },
           {
             id: 'c',
             label: 'The liveness probe, because it may be killing the container.',
             correct: false,
             explanation:
-              'Probes run only in a started container. A Pending Pod has not reached that point.',
+              'Probes run only in a started container. An unscheduled Pod has not reached that point.',
           },
         ],
       },
@@ -89,7 +91,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'In ContainerCreating the main process does not exist yet, so empty logs are expected. Two kinds of evidence tell you what the kubelet is waiting for. The PodReadyToStartContainers condition, stable since Kubernetes 1.37, turns True after sandbox, network and volume setup; while False its message says why. The Pod\'s Events name a failed mount or pull. Describe the Pod by its exact name: since kubectl 1.36, describing several objects or a name prefix omits Events unless you add --show-events=true.',
+      'In ContainerCreating the main process does not exist yet, so empty logs are expected. Two kinds of evidence tell you what the kubelet is waiting for. The PodReadyToStartContainers condition, stable since Kubernetes 1.37, turns True after sandbox, network and volume setup; while False its message says why. The Pod\'s Events name a failed mount or pull. Since kubectl 1.36, describe prints Events by default only when the request resolves to exactly one object; a selector matching several Pods, or a name kubectl has to expand as a prefix, omits them unless you add --show-events=true.',
     workedExample: {
       title: 'Condition first, then Events',
       language: 'bash',
@@ -105,14 +107,14 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-5-2-prep-q1',
         prompt:
-          'You run kubectl describe pods -l app=web on a kubectl 1.37 client and see no Events section. What does that tell you?',
+          'Deployment web has three Pods. You run kubectl describe pods -l app=web on a kubectl 1.37 client and see no Events sections. What does that tell you?',
         options: [
           {
             id: 'a',
-            label: 'Nothing about the Pods: describing several objects omits Events unless you pass --show-events=true.',
+            label: 'Nothing about the Pods: the selector matched three objects, so Events are omitted unless you pass --show-events=true.',
             correct: true,
             explanation:
-              'Correct. Since kubectl 1.36, Events are shown by default only for one object found by its exact name.',
+              'Correct. Since kubectl 1.36, Events are shown by default only when the request resolves to exactly one object. Add --show-events=true or describe one Pod by its full name.',
           },
           {
             id: 'b',
@@ -144,7 +146,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'CrashLoopBackOff is not a cause. The container started, exited, and the kubelet is waiting before it tries again: by default 10 seconds, then doubling up to a 300-second cap, reset after the container runs for 10 minutes without problems. A node\'s kubelet configuration can lower that cap with crashLoopBackOff.maxContainerRestartPeriod, so delays can differ between nodes. The cause is in the last terminated state and the previous instance\'s logs.',
+      'CrashLoopBackOff is not a cause. The container started, exited, and the kubelet is waiting before it tries again. The first restart after an exit is immediate; later ones wait 10 seconds by default, doubling up to a 300-second cap, and the record resets after the container runs for twice the cap, ten minutes by default. A node\'s kubelet configuration can lower the cap with crashLoopBackOff.maxContainerRestartPeriod. The cause is in the last terminated state and the previous instance\'s logs.',
     workedExample: {
       title: 'Read the instance that died',
       language: 'bash',
@@ -160,7 +162,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-5-2-backoff-q1',
         prompt:
-          'A Pod has crashed for hours. You fix its ConfigMap and nothing restarts for several minutes. What is the most likely reason?',
+          'A Pod has crashed for hours because an environment variable it reads from a ConfigMap was wrong. You fix the ConfigMap and nothing restarts for several minutes. What is the most likely reason?',
         options: [
           {
             id: 'a',
@@ -174,7 +176,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
             label: 'The restart backoff is at its cap, 300 seconds by default or less if the node sets a lower cap.',
             correct: true,
             explanation:
-              'Correct. After many crashes the kubelet waits the full capped delay between attempts.',
+              'Correct. After many crashes the kubelet waits the full capped delay; the next container then reads the corrected value.',
           },
           {
             id: 'c',
@@ -199,7 +201,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'An exit code narrows the cause without proving it. 1 is a generic application error, 127 means the command was not found in the image, 137 is SIGKILL and 143 is SIGTERM. Exit 0 is success, yet under restartPolicy Always the kubelet restarts the container anyway, so a command that finishes at once also ends in CrashLoopBackOff. For 137, read the termination reason: OOMKilled means the memory limit was enforced; anything else needs another explanation.',
+      'An exit code narrows the cause without proving it: a process can exit with any code. By convention 1 is a generic application error, 127 is a command a shell could not find, 137 is SIGKILL and 143 is SIGTERM, the usual stop signal. Exit 0 is success, yet a container whose effective restart policy is Always restarts anyway, so a command that finishes at once ends in CrashLoopBackOff. For 137, read the termination reason: OOMKilled means a memory limit was enforced.',
     workedExample: {
       title: 'Separate OOM from other kills',
       language: 'bash',
@@ -210,13 +212,13 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
         '#     Exit Code: 137',
       ].join('\n'),
       takeaway:
-        'Reason OOMKilled with exit code 137 says the container exceeded its memory limit; exit code 137 alone would not.',
+        'Reason OOMKilled says a memory limit was enforced; check the container and Pod-level limits to see which. Exit code 137 alone would not say even that.',
     },
     checks: [
       {
         id: 'cka-5-2-exit-q1',
         prompt:
-          'A Deployment container runs echo done and exits 0 every time. Its Pod shows CrashLoopBackOff. Why?',
+          'A Deployment container with no restartPolicy of its own runs echo done and exits 0 every time. Its Pod shows CrashLoopBackOff. Why?',
         options: [
           {
             id: 'a',
@@ -227,7 +229,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'A Deployment requires restartPolicy Always, so the kubelet restarts the finished container with backoff.',
+            label: 'The Pod template must use restartPolicy Always, and this container inherits it, so the kubelet restarts the finished container with backoff.',
             correct: true,
             explanation:
               'Correct. A long-running workload needs a foreground process; run-to-completion work belongs in a Job.',
@@ -237,7 +239,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
             label: 'The image is missing its entrypoint.',
             correct: false,
             explanation:
-              'A missing command gives exit code 127. This container ran its command and finished cleanly.',
+              'A missing command usually gives 127, or fails before the process starts. This container ran its command and finished cleanly.',
           },
         ],
       },
@@ -261,7 +263,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'ErrImagePull is the immediate failure and ImagePullBackOff is the kubelet waiting before it tries again, up to 300 seconds between attempts. Neither status names the cause: a wrong tag, missing credentials, an unreachable registry and a rate limit all produce them. The Failed Event text tells them apart. Fix the image or pull Secret on the owning controller; deleting the Pod only recreates it from the same broken template.',
+      'ErrImagePull reports a failed pull and ImagePullBackOff is the kubelet waiting before it tries again; one failed pull is enough to reach it, and repeated failures stretch the wait up to 300 seconds. Neither status names the cause: a wrong tag, missing credentials, an unreachable registry and a rate limit all produce them. The Failed Event text tells them apart. Fix the image or pull Secret on the owning controller; deleting the Pod only recreates it from the same broken template.',
     workedExample: {
       title: 'Find and fix a bad tag',
       language: 'bash',
@@ -316,7 +318,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Since Kubernetes 1.35, image pull credential verification (KubeletEnsureSecretPulledImages) is beta and on by default. For an image that needed credentials, the kubelet reuses the cached copy only for a Pod whose credentials previously pulled it; otherwise it pulls from the registry again. The default policy, NeverVerifyPreloadedImages, exempts only images placed on the node outside the kubelet. So a Pod without the pull Secret fails even where the image is cached, unless the node has registry credentials of its own.',
+      'Since Kubernetes 1.35, image pull credential verification (KubeletEnsureSecretPulledImages) is beta and on by default. For an image the kubelet pulled with credentials, it reuses the cached copy only for a Pod whose credentials pulled it before. Otherwise IfNotPresent pulls again and Never fails with ErrImageNeverPull. The default policy, NeverVerifyPreloadedImages, skips images placed on the node outside the kubelet, including images present when the feature was first enabled.',
     workedExample: {
       title: 'Give the second workload its own credentials',
       language: 'bash',
@@ -332,7 +334,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-5-2-cached-q1',
         prompt:
-          'Deployment api pulls a private image with regcred. Deployment worker uses the same image with no pull Secret, on nodes that already have the image. What happens on a Kubernetes 1.37 cluster with default kubelet settings and no node-level registry credentials?',
+          'The kubelet pulled a private image for Deployment api with regcred. Deployment worker uses the same image with imagePullPolicy IfNotPresent and no pull Secret, on the same nodes. What happens on a Kubernetes 1.37 cluster with default kubelet settings and no node-level registry credentials?',
         options: [
           {
             id: 'a',
@@ -346,7 +348,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
             label: 'worker fails to pull, because the kubelet re-pulls without credentials and the registry refuses.',
             correct: true,
             explanation:
-              'Correct. Add regcred to the worker Pod template, or to its ServiceAccount and then recreate the Pods.',
+              'Correct. With imagePullPolicy Never it would fail with ErrImageNeverPull instead. Add regcred to the worker Pod template, or to its ServiceAccount and then recreate the Pods.',
           },
           {
             id: 'c',
@@ -371,7 +373,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Ask whether Kubernetes rejected the dependency or the application rejected the data. A missing ConfigMap or Secret mounted as a volume leaves the Pod in ContainerCreating with a FailedMount Event. A required environment reference to a missing object or key shows CreateContainerConfigError. A present ConfigMap that lacks a key only the application expects lets the container start; the application then exits, often with code 1 and a log line naming the input.',
+      'Ask whether Kubernetes rejected the dependency or the application rejected the data. A missing ConfigMap or Secret mounted as a volume leaves the Pod in ContainerCreating with a FailedMount Event. A required environment reference to a missing object or key shows CreateContainerConfigError, a reason that also covers other settings such as runAsNonRoot, so read its message. A reference marked optional: true does not block startup, and neither does a key only the application expects; the application may then exit with a log line naming the input.',
     workedExample: {
       title: 'Create the missing object in the right namespace',
       language: 'bash',
@@ -395,14 +397,14 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
             label: 'CreateContainerConfigError, with the Pod phase still Pending.',
             correct: true,
             explanation:
-              'Correct. The kubelet cannot build the container\'s environment, so it never starts the process.',
+              'Correct. The kubelet cannot build the container\'s environment, so it never starts the process; the waiting message names the Secret.',
           },
           {
             id: 'b',
             label: 'Running, with DB_PASSWORD set to an empty string.',
             correct: false,
             explanation:
-              'Only an optional reference is skipped when missing. A required reference blocks startup.',
+              'Only a reference marked optional: true is skipped when missing. This required reference blocks startup.',
           },
           {
             id: 'c',
@@ -436,7 +438,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'A stalled rollout keeps the old ReplicaSet serving while the newest ReplicaSet\'s Pods fail, and the Deployment does not roll back on its own. kubectl rollout undo restores the previous Pod template. Since kubectl 1.36 it warns when the Deployment carries the last-applied-configuration annotation that kubectl apply writes: the rollback does not update it. If the bad revision came from apply, fix the manifest and apply it, or the next apply brings the failure back.',
+      'A stalled rolling update can leave old Pods serving while the newest ReplicaSet\'s Pods fail, within maxUnavailable; Recreate removes them first. Check the strategy and available replicas. The Deployment does not roll back on its own. kubectl rollout undo restores the previous Pod template. Since kubectl 1.36 it warns when the Deployment carries the last-applied-configuration annotation that kubectl apply writes: the rollback does not update it. If the bad revision came from apply, fix the manifest and apply it, or the next apply brings the failure back.',
     workedExample: {
       title: 'Trace, roll back, verify',
       language: 'bash',
@@ -499,7 +501,7 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'A failing liveness probe restarts the container. A failing readiness probe removes the Pod from Service endpoints without restarting it. A startup probe holds liveness and readiness back until slow initialisation finishes. Mixing these up creates self-inflicted outages: a liveness check that runs during a 30-second warmup restarts the container before it can ever become ready, which looks like CrashLoopBackOff.',
+      'A probe fails only after failureThreshold consecutive failures. A failed liveness or startup probe makes the kubelet stop the container; its restart policy decides whether it restarts. A failed readiness probe sets Ready to False: the EndpointSlice marks the address not ready and Services stop sending it normal traffic. A startup probe holds the other two back until slow initialisation finishes. A liveness check during a 30-second warmup can restart the container repeatedly, which looks like CrashLoopBackOff.',
     workedExample: {
       title: 'Protect a slow start',
       language: 'yaml',
@@ -521,27 +523,28 @@ export const CKA_MODULE_5_2_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-5-2-probe-q1',
         prompt:
-          'A Pod is Running with zero restarts, its logs look healthy, but its Service sends it no traffic. Which probe is most likely failing?',
+          'A Pod has been Running for ten minutes with zero restarts and healthy logs. Its startup probe succeeded long ago, its Ready condition is False, and its Service sends it no traffic. Which probe is failing?',
         options: [
           {
             id: 'a',
             label: 'Liveness.',
             correct: false,
-            explanation: 'A failing liveness probe restarts the container, and this Pod has zero restarts.',
+            explanation:
+              'A liveness probe that kept failing past its threshold would have stopped the container, and Ready False is readiness evidence.',
           },
           {
             id: 'b',
             label: 'Readiness.',
             correct: true,
             explanation:
-              'Correct. Readiness failures remove the Pod from endpoints without a restart; read the Unhealthy Events and the configured path and port.',
+              'Correct. Readiness failures mark the endpoint not ready without a restart; read the Unhealthy Events and the configured path and port.',
           },
           {
             id: 'c',
             label: 'Startup.',
             correct: false,
             explanation:
-              'Too many startup probe failures cause a restart, and this Pod has zero restarts.',
+              'The startup probe already succeeded, so it no longer runs.',
           },
         ],
       },
