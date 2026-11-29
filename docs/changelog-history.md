@@ -6,6 +6,8 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## November 2026
 
+- **2026-11-29 — Practice Ingress routing with a maintained controller.** The CKAD [Ingress](https://kube-dojo.github.io/k8s/ckad/part5-networking/module-5.2-ingress/) module is renewed for the current CKAD exam environment. It explains the Ingress NGINX retirement and what the frozen Ingress API means for Gateway API, covers IngressClass defaults and EndpointSlice backend checks, and replaces the retired controller in its lab with Traefik as a worked example. The lab runs on its own kind cluster, created from a digest-pinned node image under a per-run name, and every lab command names that cluster's context, so it cannot act on another cluster by accident.
+
 - **2026-11-01 — Choose an interface and check its feedback.** [What is a Terminal?](https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal/) replaces repeated encouragement with concrete GUI/terminal comparisons, qualifies command resolution and timestamp interpretation, and retains its shell-specific quoting, cancellation practice and simulated diagnoses.
 
 - **2026-11-01 — Check the evidence before recommending an upgrade.** [What is a Computer?](https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/) removes repeated explanations, clarifies how programs use RAM and how storage lifetime differs from capacity, and distinguishes Windows-reported memory from installed RAM. Its exercise adds graduated diagnosis hints and asks what observation would change a hypothesis.
