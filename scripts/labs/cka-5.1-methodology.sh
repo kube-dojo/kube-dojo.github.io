@@ -392,12 +392,18 @@ step_task5() {
       echo "${BASH_REMATCH[1]}"
     fi
   }
-  local attempt unavailable=0
-  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  # The module: when that happens, "repeat these observations while
+  # `lab get pod crash-pod` shows `STATUS` `Running`". After the first
+  # observation each repeat waits (bounded) for a restarted, running instance.
+  restarted_running() {
+    [[ $(lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]
+  }
+  local attempt unavailable=0 waited=ok
+  for attempt in 1 2 3 4; do
+    if (( attempt > 1 )) && ! await 150 restarted_running; then waited="no restarted Running instance within 150s"; break; fi
     run_block "Task 5: Diagnose a Repeated Container Exit|2" "Task 5: observe crash-pod (attempt $attempt)"
     grep -q 'unable to retrieve container logs' "$BLOCK_LOG" && unavailable=$((unavailable + 1))
     block_ok && previous_shown && [[ -n $(jsonpath_value) ]] && break
-    (( attempt < 12 )) && sleep 10
   done
   local ec restarts
   ec=$(lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}')
@@ -405,7 +411,7 @@ step_task5() {
   [[ $applied == 0 && $ec == "${VAL[T5-1]}" && ${restarts:-0} -ge 1 ]]
   s=$?; verdict T5-1 "$s" "lastState.terminated.exitCode=$ec restartCount=$restarts after $attempt observation round(s); state $(lab get pod crash-pod --no-headers 2>&1 | oneline)"
   block_ok && previous_shown
-  s=$?; verdict T5-2 "$s" "kubectl logs --previous: '$(grep -xE 'booting|configured failure' "$BLOCK_LOG" | oneline)'; it printed 'unable to retrieve container logs' in $unavailable of $attempt round(s); final round: $(block_summary)"
+  s=$?; verdict T5-2 "$s" "kubectl logs --previous: '$(grep -xE 'booting|configured failure' "$BLOCK_LOG" | oneline)'; it printed 'unable to retrieve container logs' in $unavailable of $attempt round(s); wait for Running: $waited; final round: $(block_summary)"
   [[ $(jsonpath_value) == "${VAL[T5-1]}" ]]
   s=$?; verdict T5-3 "$s" "JSONPath printed '$(jsonpath_value)' (last output line: $(last_line | cut -c1-120))"
   end_step
