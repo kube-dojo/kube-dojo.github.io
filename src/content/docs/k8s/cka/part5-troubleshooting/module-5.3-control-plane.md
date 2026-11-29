@@ -18,6 +18,10 @@ lab:
 >
 > **Prerequisites**: [Module 5.1 (Methodology)](../module-5.1-methodology/), [Module 1.1 (Control Plane Deep-Dive)](../../part1-cluster-architecture/module-1.1-control-plane/)
 
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/) (8 units, browser-only progress, no analytics).
+
+The CKA exam environment runs Kubernetes {{exam-version cka}}. This lesson's component facts were checked against Kubernetes 1.37 and its kubeadm defaults; its labs name their own environment, so a lab version is never implied by the exam version. <!-- exam-version-literal: example 1.37 -->
+
 ---
 
 ## What You'll Be Able to Do
@@ -108,23 +112,27 @@ When you interview the cluster during an outage, ask questions in dependency ord
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Static pod supervision is the practical bridge between architecture and recovery. The kubelet watches a configured directory, reads pod manifests from disk, and asks the local container runtime to create the control plane containers. If a manifest is moved away, the kubelet stops the static pod; if a corrected manifest returns, the kubelet starts it again. That behavior is useful, but it is unforgiving: a YAML indentation error, wrong certificate path, or misspelled flag can keep the component in a crash loop until the file is corrected.
+Static pod supervision is the practical bridge between architecture and recovery. The kubelet watches a configured directory (`staticPodPath` in its configuration file), reads pod manifests from disk, and asks the local container runtime to create the control plane containers. If a manifest is moved out of the directory, the kubelet stops the static pod; if a corrected manifest returns, the kubelet starts it again. That behavior is useful, but it is unforgiving: a YAML indentation error, wrong certificate path, or misspelled flag can keep the component in a crash loop until the file is corrected.
 
-Static pods also create a useful mental boundary between "Kubernetes object" and "node-local instruction." The mirrored pod object shown by the API is a report from the kubelet, not the primary configuration. If you delete that mirrored pod, kubelet notices that its local manifest still exists and asks the runtime to create the pod again. If you edit the disk manifest, kubelet changes the real instruction. That is why control plane repair usually involves SSH, root privileges, and disciplined file handling rather than only API operations.
+Static pods also create a useful mental boundary between "Kubernetes object" and "node-local instruction." The mirrored pod object shown by the API is a report from the kubelet, not the primary configuration: the static Pod documentation says these Pods are visible on the API server but cannot be controlled from there. If you delete that mirrored pod, the kubelet does not remove the static Pod, and the mirror reappears. If you edit the disk manifest, the kubelet changes the real instruction. That is why control plane repair usually involves SSH, root privileges, and disciplined file handling rather than only API operations.
 
-```bash
-# Static pod manifest location
+The kubelet reads **every file in that directory whose name does not start with a dot**; it does not filter by extension. A copy such as `kube-apiserver.yaml.bak` left beside the original is loaded as a second Pod with the same name, and the static Pod documentation warns that the outdated backup's spec can silently take effect. Keep backups outside the watched directory, for example under `/etc/kubernetes/backup/`. In the kubelet 1.37 source the directory scan is the glob `[^.]*`, which is exactly this rule. <!-- exam-version-literal: example 1.37 -->
+
+```text
+# Static pod manifest location (kubeadm default staticPodPath)
 /etc/kubernetes/manifests/
 ├── etcd.yaml
 ├── kube-apiserver.yaml
 ├── kube-controller-manager.yaml
 └── kube-scheduler.yaml
 
-# kubelet watches this directory
-# Changes to these files = automatic restart of component
+# The kubelet loads every file here whose name does not start with a dot.
+# Adding, changing or removing a file creates, restarts or stops that Pod.
 ```
 
-Establish API health before choosing the local runtime route. [`/livez` and `/readyz`](https://v1-35.docs.kubernetes.io/docs/reference/using-api/health-checks/#api-endpoints-for-health) answer different questions: liveness and readiness to accept traffic. HTTP 200 is success for the requested endpoint; a readiness failure can reflect initialization or an unavailable dependency. A connection, authentication or TLS error is not a returned failing health check, and API readiness does not prove scheduling or reconciliation.
+kubeadm also gives each control-plane static Pod its own health probes, which tell you what the kubelet itself is testing before it restarts a container. In the kubeadm 1.37 manifests, the API server is probed on `/livez` and `/readyz` (its bind port, 6443 by default), the scheduler on `/livez` and `/readyz` (port 10259), the controller manager on `/healthz` (port 10257), and local etcd on `/livez` and `/readyz` through its plain-HTTP metrics listener on `127.0.0.1:2381`. A probe failure in the kubelet journal names one of these paths, which narrows the failing component quickly. <!-- exam-version-literal: example 1.37 -->
+
+Establish API health before choosing the local runtime route. [`/livez` and `/readyz`](https://kubernetes.io/docs/reference/using-api/health-checks/#api-endpoints-for-health) answer different questions: whether the API server should be restarted, and whether it is ready to accept traffic. HTTP 200 is success for the requested endpoint; a readiness failure can reflect initialization or an unavailable dependency such as etcd. `/healthz` has been deprecated since Kubernetes v1.16 in favour of these two. A connection, authentication or TLS error is not a returned failing health check, and API readiness does not prove scheduling or reconciliation. <!-- exam-version-literal: historical 1.16 -->
 
 Run this Bash block from your diagnostic workstation with an explicitly identified disposable kubeconfig and context. Set `API_KUBECONFIG` to its absolute path and `API_CONTEXT` to that context; do not guess a host or switch global context. Verbose check details are for human interpretation, not a stable machine-parsing contract. Record the actual result and error; stop rather than assuming API failure means the process is absent.
 
@@ -181,9 +189,9 @@ The most common mistake in this phase is treating all connection failures as equ
 
 ### Select an API server container explicitly
 
-The following route runs in a root Bash shell on the independently identified disposable Linux control-plane node, not on the workstation. Require `jq`, a Kubernetes-matched crictl 1.35 client and the known local CRI endpoint. Set `CRI_RUNTIME_ENDPOINT` from fixture provisioning; `unix:///run/containerd/containerd.sock` is a containerd example, not automatic discovery. `CRICTL_BIN` may name the version-matched executable; otherwise the block uses `crictl` on PATH. A known endpoint and client version are prerequisites, not proof that a connection will work.
+The following route runs in a root Bash shell on the independently identified disposable Linux control-plane node, not on the workstation. Require `jq`, a crictl client from the cri-tools minor that matches the cluster (v1.37.x for a 1.37 node; the cri-tools project recommends using the same cri-tools and Kubernetes minor) and the known local CRI endpoint. Set `CRI_RUNTIME_ENDPOINT` from fixture provisioning; `unix:///run/containerd/containerd.sock` is a containerd example, not automatic discovery. `CRICTL_BIN` may name the version-matched executable; otherwise the block uses `crictl` on PATH. A known endpoint and client version are prerequisites, not proof that a connection will work. <!-- exam-version-literal: example 1.37 -->
 
-The [CRI guide](https://v1-35.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) supports listing containers and requesting a selected container's logs. This helper validates one component-specific listing and displays full IDs, state and raw creation timestamps. Select the relevant attempt using incident evidence; neither first nor last row is assumed newest. It conservatively accepts only nonempty IDs using letters, digits, `_`, `.`, `:` or `-`, and digit-string timestamps; these are this helper's validation rules, not a universal CRI format claim. It does not convert nanosecond strings to jq numbers.
+The [CRI guide](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) supports listing containers and requesting a selected container's logs. This helper validates one component-specific listing and displays full IDs, state and raw creation timestamps. Select the relevant attempt using incident evidence; neither first nor last row is assumed newest. It conservatively accepts only nonempty IDs using letters, digits, `_`, `.`, `:` or `-`, and digit-string timestamps; these are this helper's validation rules, not a universal CRI format claim. It does not convert nanosecond strings to jq numbers.
 
 ```bash
 (
@@ -193,8 +201,8 @@ The [CRI guide](https://v1-35.docs.kubernetes.io/docs/tasks/debug/debug-cluster/
   cri=${CRICTL_BIN:-crictl}
   command -v "$cri" >/dev/null && command -v jq >/dev/null || exit 1
   client_version=$("$cri" --version) || exit 1
-  [[ "$client_version" =~ ^crictl\ version\ v?1\.35\.[0-9]+$ ]] || {
-    echo 'This route requires a version-matched crictl 1.35 client.' >&2; exit 1;
+  [[ "$client_version" =~ ^crictl\ version\ v?1\.37\.[0-9]+$ ]] || {
+    echo 'This route requires a crictl client from cri-tools 1.37 for a 1.37 node.' >&2; exit 1;
   }
   containers=$("$cri" --runtime-endpoint "$CRI_RUNTIME_ENDPOINT" --timeout=10s ps -a --name kube-apiserver -o json) || exit 1
   jq -e -s '
@@ -241,6 +249,10 @@ Certificates deserve special attention because kubeadm-managed non-CA control pl
 
 Certificate failures often feel mysterious because they can appear suddenly after months of normal operation. Nothing changed in Git, no one edited a manifest, and the same automation that worked yesterday now fails with `x509` errors. That is exactly why expiration checks belong in routine maintenance rather than only in incident response. During an outage, the certificate dates help you decide whether the failure is time-driven or whether the TLS error is caused by wrong file paths, wrong certificate authorities, or a component presenting the wrong identity.
 
+Three kubeadm facts explain the usual timing. Client certificates that kubeadm generates expire after one year by default, and CA certificates after ten; both periods are configurable through `certificateValidityPeriod` and `caCertificateValidityPeriod` in the kubeadm `ClusterConfiguration`. `kubeadm upgrade` renews all the certificates it manages, so a cluster upgraded at least once a year rarely meets expiry, while a cluster that skipped upgrades for a year is the classic candidate. And `kubeadm certs renew` only writes new files: the kubeadm documentation says to restart the control plane Pods afterwards, because dynamic certificate reload is not supported for every component and certificate, and that static Pods cannot be restarted with `kubectl`.
+
+The API server also holds one certificate that is not under `/etc/kubernetes/pki`: a self-signed loopback client certificate it generates in memory at startup, valid for about three years, for calls it makes to itself. Since Kubernetes v1.36 its expiry makes the API server's liveness check fail, so the kubelet restarts the container and a fresh certificate is generated. A long-running API server that restarts with liveness failures and no file-based certificate near expiry is one case where this applies. <!-- exam-version-literal: historical 1.36 -->
+
 Run these read-only inspections from an explicitly identified disposable kubeadm node's root shell with `openssl` and `kubeadm` installed. Do not infer that the current terminal is on that node or that the fixture has an expired certificate. Record tool failures and missing files as missing evidence.
 
 ```bash
@@ -265,7 +277,7 @@ Before opening the explanation, write a decision note:
 <details>
 <summary>Compare your certificate recovery decision</summary>
 
-[Kubernetes 1.35 certificate management](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/#manual-certificate-renewal) distinguishes kubeadm-managed and externally managed certificates. Identify the manager before proposing a renewal. A consuming control-plane Pod must reload renewed files; deleting its API mirror Pod is not the static Pod restart mechanism. A separate execution contract must preserve original credentials and manifests, identify the one certificate and consumer, and handle interruptions before any renewal or reload is attempted. This exercise does not supply or execute those mutations.
+[Certificate Management with kubeadm](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/#manual-certificate-renewal) distinguishes kubeadm-managed and externally managed certificates (the `EXTERNALLY MANAGED` column of `kubeadm certs check-expiration`). Identify the manager before proposing a renewal. A consuming control-plane Pod must reload renewed files; deleting its API mirror Pod is not the static Pod restart mechanism. The documented restart is to move the manifest out of `/etc/kubernetes/manifests/`, wait for the kubelet's `fileCheckFrequency` (20 seconds by default) until the Pod stops, then move it back. A separate execution contract must preserve original credentials and manifests, identify the one certificate and consumer, and handle interruptions before any renewal or reload is attempted. This exercise does not supply or execute those mutations.
 
 Owned disposable-fixture work for that contract (issue [#2478](https://github.com/kube-dojo/kube-dojo.github.io/issues/2478)) validated **apiserver serving-certificate only**: private backup custody, stop consumer → renew → return unchanged manifest, rollback to baseline fingerprint, and labelled interrupt → continue to verified rollback. Accept recovery claims only when public evidence shows a new (or restored) fingerprint, a returned kube-apiserver consumer, trusted served TLS, and an authenticated existing marker read/write — not because a renew command exited zero.
 
@@ -279,7 +291,7 @@ Manifest damage is another hypothesis: compare the observed component error with
 grep -E -- '--(etcd-servers|client-ca-file|tls-cert-file|tls-private-key-file)=' /etc/kubernetes/manifests/kube-apiserver.yaml
 ```
 
-Record the suspect flag or path, a competing dependency failure, and the observation that distinguishes them. Propose how an owned recovery fixture would preserve the original manifest, refuse destination collisions, restore it after interruption, and verify component function. The schematic YAML below is an inspection aid, not a replacement manifest to apply.
+Record the suspect flag or path, a competing dependency failure, and the observation that distinguishes them. Propose how an owned recovery fixture would preserve the original manifest, refuse destination collisions, restore it after interruption, and verify component function. The schematic YAML below is an inspection aid, not a replacement manifest to apply; kubeadm tags the control-plane images with the cluster version, so a 1.37 cluster shows a `v1.37.x` tag. <!-- exam-version-literal: example 1.37 -->
 
 ```yaml
 apiVersion: v1
@@ -293,7 +305,15 @@ spec:
     - kube-apiserver
     - --advertise-address=10.0.0.10
     - --etcd-servers=https://127.0.0.1:2379
-    image: registry.k8s.io/kube-apiserver:v1.35.0
+    image: registry.k8s.io/kube-apiserver:v1.37.0
+```
+
+The manifest says what the kubelet was asked to run; it does not prove which flags the running process started with, for example after someone edited the file and the Pod has not been recreated yet. When the API answers, the `/flagz` endpoint shows the command-line flags the running API server was started with, and `/statusz` shows its binary version and start time. Both endpoints are beta and enabled by default since Kubernetes v1.36 (feature gates `ComponentFlagz` and `ComponentStatusz`), are meant for human reading only, and need a credential allowed to read non-resource URLs, such as the sandbox administrator's. A start time older than your manifest edit means the edit has not taken effect. <!-- exam-version-literal: historical 1.36 -->
+
+```bash
+# Run from the diagnostic workstation with the sandbox kubeconfig and context set earlier.
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" get --raw /statusz
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" get --raw /flagz | grep -E '^(etcd-servers|tls-cert-file|client-ca-file)='
 ```
 
 | Issue | Symptom | Fix |
@@ -303,7 +323,8 @@ spec:
 | Wrong etcd endpoints | Startup failure or repeated backend errors | Check `--etcd-servers` in the API server manifest |
 | Port conflict | `bind: address already in use` | Identify the process holding TCP 6443 before restarting services |
 | Out of memory | OOMKilled or very slow responses | Preserve logs, check node pressure, then increase resources or reduce load |
-| Incorrect flags | Component exits immediately | Compare manifest flags with the Kubernetes 1.35 component reference |
+| Incorrect flags | Component exits immediately | Compare manifest flags with the `kube-apiserver` reference for the cluster's minor; once the API answers, compare `/flagz` with the manifest |
+| Backup copy in the manifest directory | Old flags keep coming back after a fix | Move every copy out of `/etc/kubernetes/manifests/`; the kubelet loads all non-dot files there |
 
 Before proposing renewal or manifest editing, state what evidence would reject your hypothesis. A valid certificate window with an etcd connection error points toward dependency inspection; it does not justify blanket certificate renewal.
 
@@ -332,18 +353,20 @@ Scheduler investigation should start with pending pods and events because the sc
 
 The word Pending is therefore not a diagnosis. A pod can be Pending because the scheduler never saw it, because the scheduler saw it and rejected every node, because the pod references an unavailable volume, or because admission allowed a spec that cannot be satisfied by current nodes. Your job is to distinguish "no scheduling decision happened" from "a scheduling decision failed for known reasons." Events are the cheapest way to make that distinction when the API is available, and scheduler logs are the next layer when events stop updating or look inconsistent.
 
+The API-side commands in this module name the sandbox kubeconfig and context on every line, using the `API_KUBECONFIG` and `API_CONTEXT` values from the API health block, so none of them depends on which context happens to be current. Three more values stand in for names you read from the cluster: `CP_NODE_NAME` is the control-plane Node object name (static Pod mirrors are named `<component>-<node name>`), and `POD_NS` and `POD` name the Pod you are investigating. Each command stops with a short message if a value it needs is unset. In the exam, each task tells you which context to use; the habit is the same.
+
 ```bash
 # Check scheduler pod status.
-kubectl -n kube-system get pod -l component=kube-scheduler
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pod -l component=kube-scheduler
 
-# Check scheduler logs.
-kubectl -n kube-system logs kube-scheduler-<node>
+# Check scheduler logs; CP_NODE_NAME is the control-plane Node object name.
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system logs "kube-scheduler-${CP_NODE_NAME:?}"
 
 # Check for scheduling events.
-kubectl get events -A --field-selector reason=FailedScheduling
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" get events -A --field-selector reason=FailedScheduling
 
 # Describe a pending pod for the specific scheduling reason.
-kubectl describe pod <pending-pod> | grep -A 10 Events
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n "${POD_NS:?}" describe pod "${POD:?}" | grep -A 10 Events
 ```
 
 | Issue | Symptom | Fix |
@@ -356,6 +379,15 @@ kubectl describe pod <pending-pod> | grep -A 10 Events
 The scheduler static pod has fewer moving parts than the API server, but a wrong kubeconfig path or broken YAML file is enough to stop it. Use the manifest and kubeconfig as your source of truth, then validate with logs and a small test workload. Avoid treating every pending pod as a scheduler crash; the event stream tells you whether Kubernetes made a placement decision and rejected all nodes for understandable reasons.
 
 Leader election adds one more wrinkle in highly available control planes. Multiple scheduler instances may run, but only the active leader should bind pods. If leader election fails, you may see a healthy-looking container that is not actually doing useful scheduling work. Check whether the scheduler can read and update its Lease object, whether clocks are sane, and whether API connectivity is stable enough for lease renewal. A process can be alive and still fail its responsibility.
+
+The scheduler and the controller manager each keep their leader election state in a Lease in `kube-system`, named after the component. `holderIdentity` names the current leader and `renewTime` shows when it last renewed; a renew time that stops moving while the container still runs is the "alive but not leading" signature.
+
+```bash
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get lease kube-scheduler kube-controller-manager \
+  -o custom-columns=NAME:.metadata.name,HOLDER:.spec.holderIdentity,RENEWED:.spec.renewTime
+```
+
+On the control-plane node itself, check the scheduler's manifest and kubeconfig without relying on the API:
 
 ```bash
 # Check manifest exists.
@@ -372,14 +404,16 @@ sudo grep -n -- "--kubeconfig\\|--leader-elect" /etc/kubernetes/manifests/kube-s
 sudo ls -la /etc/kubernetes/scheduler.conf
 ```
 
-Hypothetical scenario: the scheduler pod is crash-looping during a lab, and one critical pod already exists in the API but has no `nodeName`. Manual scheduling by patching `spec.nodeName` can be used as an emergency exercise to demonstrate what the scheduler normally writes, but it is not a routine production fix. You bypass filtering and scoring when you do this, so you must be certain the target node can run the pod and that you are not hiding the real scheduler failure.
+Hypothetical scenario: the scheduler pod is crash-looping during a lab, and one critical pod already exists in the API but has no `nodeName`. You cannot fix that by patching `spec.nodeName` on the existing Pod: Pod update validation allows only a short list of spec changes (container images, `activeDeadlineSeconds`, added tolerations and a few others), and the API server rejects the patch with `pod updates may not change fields other than ...`. The scheduler itself binds through the Pod's `binding` subresource. In a lab, the manual equivalent is to recreate the Pod with `spec.nodeName` already set. That only helps a bare Pod; deleting a controller-owned Pod just makes its controller create another unscheduled one. It bypasses filtering and scoring, so you must be certain the target node can run the pod and that you are not hiding the real scheduler failure. It is an exercise that shows what the scheduler normally writes, not a routine production fix.
 
 ```bash
-# If the scheduler is down in a controlled lab, you can manually bind a pod.
-kubectl patch pod <pod> -p '{"spec":{"nodeName":"worker-1"}}'
+# Controlled lab only: recreate a bare pending Pod already assigned to a node you chose.
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n "${POD_NS:?}" get pod "${POD:?}" -o yaml > "/tmp/${POD}.yaml"
+# Edit /tmp/$POD.yaml: add `nodeName: <target-node>` under spec, and remove status and metadata.resourceVersion and metadata.uid.
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" replace --force -f "/tmp/${POD}.yaml"
 ```
 
-Controller manager failures have a different signature. The API may accept a Deployment object, but the ReplicaSet or Pods may not appear. A Node may remain NotReady without normal eviction behavior. A Service may lack endpoints even though matching pods exist. These symptoms mean the watchers and reconciliation loops that continuously repair the cluster have stopped making progress.
+Controller manager failures have a different signature. The API may accept a Deployment object, but the ReplicaSet or Pods may not appear. A Node may remain NotReady without normal eviction behavior. A Service may lack EndpointSlices even though matching ready pods exist; EndpointSlices are what kube-proxy and most consumers read, and the older Endpoints API has been deprecated since Kubernetes v1.33. <!-- exam-version-literal: historical 1.33 --> These symptoms mean the watchers and reconciliation loops that continuously repair the cluster have stopped making progress.
 
 The controller manager is easy to underestimate because it is a single pod name hiding many separate controllers. ReplicaSets, Jobs, Nodes, endpoints, service accounts, certificates, garbage collection, and other cluster behaviors depend on loops inside that binary. A failure may be broad, where the whole component cannot authenticate to the API, or narrow, where one controller lacks a key file or permission it needs. Broad failures usually produce many stale resources at once; narrow failures require matching a symptom to the specific controller responsible for that resource family.
 
@@ -392,7 +426,7 @@ The controller manager is easy to underestimate because it is a single pod name 
 │   Pods not created from Deployment  ReplicaSet controller    │
 │   Deleted pods not replaced         ReplicaSet controller    │
 │   PVCs stay Pending                 PV controller            │
-│   Services have no endpoints        Endpoints controller     │
+│   Services have no endpoints        EndpointSlice controller │
 │   Nodes stay NotReady forever       Node controller          │
 │   Jobs don't complete               Job controller           │
 │   No automatic cleanup              GC controller            │
@@ -408,18 +442,23 @@ For example, if Deployments create ReplicaSets but Services do not receive endpo
 
 ```bash
 # Check controller manager pod.
-kubectl -n kube-system get pod -l component=kube-controller-manager
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pod -l component=kube-controller-manager
 
-# Check logs.
-kubectl -n kube-system logs kube-controller-manager-<node>
+# Check logs; CP_NODE_NAME is the control-plane Node object name.
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system logs "kube-controller-manager-${CP_NODE_NAME:?}"
 
 # Check for specific controller issues.
-kubectl -n kube-system logs kube-controller-manager-<node> | grep -i error
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system logs "kube-controller-manager-${CP_NODE_NAME:?}" | grep -i error
 
-# Verify a reconciliation loop after API and scheduler health are known.
-kubectl create deployment test --image=nginx
-kubectl get rs | grep test
-kubectl delete deployment test --ignore-not-found
+# Verify a reconciliation loop after API and scheduler health are known,
+# in a uniquely named namespace that only this probe creates and removes.
+PROBE_NS="cm-probe-$(date -u +%Y%m%d%H%M%S)-$$"
+if kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" create namespace "$PROBE_NS"; then
+  kubectl --kubeconfig "$API_KUBECONFIG" --context "$API_CONTEXT" -n "$PROBE_NS" create deployment test --image=registry.k8s.io/pause:3.10.2
+  sleep 5
+  kubectl --kubeconfig "$API_KUBECONFIG" --context "$API_CONTEXT" -n "$PROBE_NS" get rs -l app=test
+  kubectl --kubeconfig "$API_KUBECONFIG" --context "$API_CONTEXT" delete namespace "$PROBE_NS"
+fi
 ```
 
 | Issue | Symptom | Fix |
@@ -501,10 +540,10 @@ Quorum is the core concept behind etcd recovery decisions. In a multi-member clu
 
 ```bash
 # Check etcd pod status through the API if the API is reachable.
-kubectl -n kube-system get pod -l component=etcd
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pod -l component=etcd
 
 # Check etcd logs through the API if available.
-kubectl -n kube-system logs etcd-<node>
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system logs "etcd-${CP_NODE_NAME:?}"
 
 # Check etcd health with etcdctl from the control plane node.
 sudo ETCDCTL_API=3 etcdctl \
@@ -523,7 +562,14 @@ sudo ETCDCTL_API=3 etcdctl \
   member list
 ```
 
-The endpoint health command is worth drilling because it bypasses the API and asks the storage layer to prove it can serve a serialized write. In multi-member clusters, pair it with endpoint status and member list so you can distinguish a local endpoint issue from a quorum problem. etcd also has health endpoint support in modern releases, but the authenticated command remains a practical CKA-grade tool because it exercises the same certificates used by Kubernetes.
+The endpoint health command is worth drilling because it bypasses the API and asks etcd directly. In the etcd 3.7 source, `endpoint health` reads a key named `health` through the normal client path, which goes through consensus, and then reports the endpoint unhealthy if any alarm such as `NOSPACE` or `CORRUPT` is active. A healthy answer therefore says that this endpoint could serve a quorum read with your certificates and had no active alarm; it says nothing about whether the data is the data you expect. In multi-member clusters, pair it with endpoint status and member list so you can distinguish a local endpoint issue from a quorum problem.
+
+kubeadm's own liveness and readiness probes for local etcd use a different, unauthenticated route: `/livez` and `/readyz` on the metrics listener at `http://127.0.0.1:2381`, reachable only from the control-plane node. That cheap check is useful when you suspect etcd but have not yet confirmed the certificate paths. The authenticated command remains the practical CKA-grade tool because it exercises the same certificates used by Kubernetes.
+
+```bash
+# On the control-plane node: the same endpoint the kubelet probes for local etcd.
+curl -sS http://127.0.0.1:2381/readyz; echo
+```
 
 A healthy response from one local endpoint is encouraging, but it is not the whole story in a distributed etcd topology. You still need to know whether the member list matches the intended cluster, whether peer URLs are reachable, and whether any alarms indicate backend quota or corruption risk. During practice, run health, status, and member list together so you build the habit of seeing both liveness and membership. During production response, record the exact endpoint set you queried so other responders do not confuse a local check with a full quorum assessment.
 
@@ -561,7 +607,7 @@ Snapshot discipline includes verification, storage, and rehearsal. A backup file
 
 ### Inspect a supplied snapshot; assess a recovery plan
 
-Do not create or restore a snapshot in this exercise. Use only a snapshot supplied by the disposable fixture owner with recorded provenance, expected contents and compatible tool version. [The etcd 3.6 recovery guide](https://etcd.io/docs/v3.6/op-guide/recovery/) uses `etcdutl snapshot status`; that documentation does not establish which etcd version or tool is installed on your node.
+Do not create or restore a snapshot in this exercise. Use only a snapshot supplied by the disposable fixture owner with recorded provenance, expected contents and compatible tool version. kubeadm 1.37 deploys etcd 3.7.0 by default, and the tool split matters: etcd 3.6 removed `etcdctl snapshot status` and `etcdctl snapshot restore`, so with current etcd `etcdctl snapshot save` takes a snapshot from a live member while `etcdutl snapshot status` and `etcdutl snapshot restore` work on the file. Older guides that restore with `etcdctl` no longer match the tools. [The etcd 3.7 recovery guide](https://etcd.io/docs/v3.7/op-guide/recovery/) documents that split; it does not establish which etcd version or tool is installed on your node. <!-- exam-version-literal: example 1.37 -->
 
 Use owner-supplied metadata evidence with recorded provenance and tool version; do not generate a snapshot or assume etcd tools are installed on the node. If no compatible metadata inspection evidence exists, mark that part of the plan unverified. Do not copy production state to fill the gap.
 
@@ -577,7 +623,7 @@ Before opening the explanation, prepare an etcd recovery decision:
 <details>
 <summary>Compare your etcd recovery decision</summary>
 
-Restore creates a new logical etcd cluster. A safe execution plan must name the topology and compatible tools, coordinate writers, preserve the original data, refuse existing restore destinations, and define interruption and rollback behavior. For Kubernetes, revisions moving backward can leave controller caches inconsistent; the etcd guide's revision-bump and compaction options therefore belong in the plan. Do not invent values without the fixture's revision history and contract.
+Restore creates a new logical etcd cluster. A safe execution plan must name the topology and compatible tools, coordinate writers, preserve the original data, refuse existing restore destinations, and define interruption and rollback behavior. For Kubernetes, revisions moving backward can leave controller caches inconsistent; the etcd guide's `etcdutl snapshot restore --bump-revision` and `--mark-compacted` options therefore belong in the plan, because marking the revisions compacted terminates existing watches so controllers re-list instead of trusting stale caches. Do not invent values without the fixture's revision history and contract.
 
 A successful endpoint health response does not prove the intended Kubernetes contents were recovered. Require the expected marker state and subsequent API/controller behavior in a separate owned restore experiment. This module's scheduler fixture proves neither snapshot integrity nor certificate/etcd recovery.
 
@@ -627,13 +673,13 @@ sequenceDiagram
 <details>
 <summary>Reveal the prediction</summary>
 
-The kubelet recreates the pod from the file on disk, so the API-side edit disappears because the manifest, not the mirrored object, is the durable source of truth.
+The edit never controlled the running Pod: the static Pod documentation says mirror Pods are visible on the API server but cannot be controlled from there, and most spec fields of any Pod cannot be updated at all. After the restart the kubelet starts the Pod from the file on disk, so whatever the API object said is gone; the manifest, not the mirrored object, is the durable source of truth.
 
 </details>
 
 Keep that prediction in mind for the related puzzle below, where a change that looks correct produces no visible effect on the running component.
 
-If a manifest sits in the watch directory and nothing changes, inspect the kubelet itself. The kubelet may be watching a different `staticPodPath`, rejecting the YAML before it reaches the runtime, lacking permission to read a mounted host path, or failing because the container runtime is unhealthy. This is why control plane recovery crosses Kubernetes, Linux service management, and container runtime inspection rather than staying inside `kubectl`.
+If a manifest sits in the watch directory and nothing changes, inspect the kubelet itself. The kubelet may be watching a different `staticPodPath`, rejecting the YAML before it reaches the runtime, reading a second copy of the same Pod from a backup file in the directory, lacking permission to read a mounted host path, or failing because the container runtime is unhealthy. This is why control plane recovery crosses Kubernetes, Linux service management, and container runtime inspection rather than staying inside `kubectl`.
 
 Kubelet logs are especially useful because they connect the file world to the runtime world. They can tell you that the kubelet noticed a manifest update, rejected a pod spec, failed to mount a host path, or asked the runtime to start a container that then exited. That sequence matters. If kubelet never notices the file, check configuration and file naming. If kubelet notices the file but the runtime cannot start the container, read container logs and runtime status. If the container starts and the process exits, inspect component arguments and dependencies.
 
@@ -641,12 +687,16 @@ Kubelet logs are especially useful because they connect the file world to the ru
 # Check kubelet is configured to watch the expected manifests directory.
 sudo grep staticPodPath /var/lib/kubelet/config.yaml
 
+# List every file the kubelet will load: all names not starting with a dot.
+sudo ls -la /etc/kubernetes/manifests/
+
 # Inspect the first lines of the API server manifest for obvious damage.
 sudo head -20 /etc/kubernetes/manifests/kube-apiserver.yaml
 
 # Common issues:
 # - YAML syntax errors, especially tabs instead of spaces.
-# - Wrong file extension, because manifests must be .yaml or .yml.
+# - A backup such as kube-apiserver.yaml.bak left in the directory: the kubelet
+#   loads it too (there is no extension filter), so an old spec can win.
 # - Wrong file permissions, because kubelet must read the file.
 # - Missing required pod fields or broken hostPath mounts.
 ```
@@ -679,7 +729,8 @@ Another anti-pattern is skipping cleanup after a successful recovery. Temporary 
 |--------------|-----------------|--------------------|
 | Deleting mirrored static pods repeatedly | Kubelet recreates the same broken pod from disk, and older logs may become harder to find | Fix the manifest or dependency that the kubelet is using |
 | Restarting API server for every storage error | Stateless restart does not repair lost quorum, disk exhaustion, or corrupt etcd data | Run authenticated `etcdctl endpoint health` and inspect etcd logs |
-| Editing live pod objects for static pod fixes | Changes are lost when kubelet reconciles from the local file | Edit `/etc/kubernetes/manifests/*.yaml` after taking a backup copy |
+| Editing live pod objects for static pod fixes | Mirror Pods cannot control the static Pod, and the kubelet runs what the local file says | Edit `/etc/kubernetes/manifests/*.yaml` after copying the original to a backup directory outside the watched directory |
+| Backing up a manifest beside the original | The kubelet loads `kube-scheduler.yaml.bak` too, and the old spec can take effect | Keep backups outside `/etc/kubernetes/manifests/`, for example in `/etc/kubernetes/backup/` |
 | Hiding critical command context behind aliases | Runbooks become hard to audit and copy-paste behavior differs across shells | Use explicit `kubectl`, `etcdctl`, certificates, endpoints, and file paths |
 
 ## Decision Framework
@@ -719,10 +770,11 @@ Use the framework as a loop, not a one-time checklist. After each action, retest
 
 ## Did You Know?
 
-- **Kubernetes Version Strategy:** Kubernetes 1.35 is the version target for this curriculum, so troubleshooting examples should use current APIs and avoid relying on deprecated health checks as the primary signal.
-- **Certificate Default Lifespans:** Control plane client certificates generated by `kubeadm`, excluding CA certificates, expire after one year by default, while kubeadm-generated CA certificates default to ten years.
-- **Port Allocations:** The `kube-apiserver` listens on TCP port 6443 by default, while etcd commonly uses TCP port 2379 for client traffic and TCP port 2380 for peer traffic.
-- **API Deprecations:** The `v1 ComponentStatus` API was deprecated in Kubernetes v1.19, so `kubectl get componentstatuses` should be treated as a legacy clue rather than a modern health strategy.
+- **Exam Version:** The CKA exam environment runs Kubernetes {{exam-version cka}}, so prefer the current health endpoints (`/livez`, `/readyz`) over deprecated signals such as `/healthz` and `kubectl get componentstatuses`.
+- **Certificate Default Lifespans:** Client certificates generated by `kubeadm` expire after one year by default, while kubeadm-generated CA certificates default to ten years; `certificateValidityPeriod` and `caCertificateValidityPeriod` change both.
+- **Port Allocations:** The `kube-apiserver` listens on TCP port 6443 by default, etcd uses TCP 2379 for client traffic and 2380 for peer traffic, `kube-scheduler` serves on 10259 and `kube-controller-manager` on 10257.
+- **API Deprecations:** The `v1 ComponentStatus` API was deprecated in Kubernetes v1.19, so `kubectl get componentstatuses` should be treated as a legacy clue rather than a modern health strategy. <!-- exam-version-literal: historical 1.19 -->
+- **etcd Tool Split:** kubeadm 1.37 deploys etcd 3.7.0 by default, and since etcd 3.6 snapshot status and restore live only in `etcdutl`; `etcdctl` keeps `snapshot save`. <!-- exam-version-literal: example 1.37 -->
 
 ## Common Mistakes
 
@@ -735,6 +787,8 @@ Use the framework as a loop, not a one-time checklist. After each action, retest
 | Ignoring etcd until the end | API server errors can distract responders from the storage dependency | Check authenticated etcd health when API logs mention storage or writes fail broadly |
 | Forgetting certificate dependencies | TLS failures look like generic connectivity or authorization failures | Run `kubeadm certs check-expiration` and inspect component-specific certificate paths |
 | Assuming the API server stores state | The API server is prominent, so it feels like the database | Back up and restore etcd for cluster state; treat the API server as stateless gateway logic |
+| Leaving `kube-apiserver.yaml.bak` in the manifest directory | A backup beside the file feels safe, and an extension looks like it would hide it | Store backups outside `/etc/kubernetes/manifests/`; the kubelet loads every file whose name does not start with a dot |
+| Patching `spec.nodeName` on a pending Pod | It looks like what the scheduler writes | Pod updates cannot change `nodeName`; recreate a bare Pod with `nodeName` set, or fix the scheduler |
 
 ## Quiz
 
@@ -782,40 +836,59 @@ Deleting the mirrored pod object does not change the local file that kubelet wat
 Establish that data replacement is warranted rather than a TLS, disk-pressure or connectivity repair. The plan must identify topology, compatible tools, snapshot provenance and integrity, preserved original data, unused destinations, writer coordination, revision/compaction handling and interruption recovery. Define the expected restored marker and subsequent API/controller checks; endpoint health alone does not prove correct Kubernetes state.
 </details>
 
+<details>
+<summary>Question 8: You saved `kube-scheduler.yaml.bak` next to `kube-scheduler.yaml` in `/etc/kubernetes/manifests/`, fixed a flag in the original, and the scheduler still behaves as before. What is going on, and what do you do?</summary>
+
+The kubelet loads every file in the static Pod directory whose name does not start with a dot; there is no filtering by extension. It is reading both files, which define a Pod with the same name, and the static Pod documentation warns that the outdated backup's spec can silently take effect. Move the backup out of the directory (for example to `/etc/kubernetes/backup/`), then confirm with `crictl` that a new scheduler container started and that its logs no longer show the old problem.
+</details>
+
+<details>
+<summary>Question 9: A runbook says to restore etcd with `etcdctl snapshot restore`, and on a kubeadm 1.37 node `etcdctl` does not accept that subcommand. Is the node broken?</summary> <!-- exam-version-literal: example 1.37 -->
+
+No. kubeadm 1.37 deploys etcd 3.7.0 by default, and etcd 3.6 removed `etcdctl snapshot status` and `etcdctl snapshot restore`. `etcdctl snapshot save` still takes a snapshot from a live member; `etcdutl snapshot status` and `etcdutl snapshot restore` work on the file. Update the runbook to the current tool, and keep the rest of the restore plan (provenance, preserved data, unused destination, revision bump and compaction, marker checks) unchanged. <!-- exam-version-literal: example 1.37 -->
+</details>
+
 ## Hands-On Exercise: Control Plane Troubleshooting
 
 Tasks 1–3 cover inspection, health diagnostics and recovery planning for an identified kubeadm sandbox; they do not renew certificates or restore etcd. Run inspection only on the appropriate disposable fixture and record failures as missing evidence; follow its change policy for any etcd health action. Task 4 is a separate, optional, explicitly destructive local Docker/kind fixture: it does not run in the hosted Killercoda scenario and it does not touch a host scheduler manifest. Do not run the destructive portions of either path on a shared or production cluster.
 
 ### Setup
 
-Log in to the primary control plane node and confirm that this is a kubeadm-style environment. If the manifest directory does not exist, stop and adapt the exercise to your distribution's control plane management model rather than inventing paths.
+Tasks 1–3 need a disposable kubeadm cluster that you own, created with `kubernetesVersion: v1.37.x` (any 1.37 patch) in its kubeadm `ClusterConfiguration`, and a kubectl client within one minor of it (1.36 to 1.38, per the [version-skew policy](https://kubernetes.io/releases/version-skew-policy/#kubectl)). Record three values when you provision it: the sandbox kubeconfig path and context (`API_KUBECONFIG` and `API_CONTEXT`, as in the API health block) and the control-plane node's SSH name (`CP_NODE`). Every `kubectl` command below names that kubeconfig and context. Tasks 1–3 only read, so they create nothing and leave nothing to clean up. If the manifest directory does not exist, stop and adapt the exercise to your distribution's control plane management model rather than inventing paths. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 <details>
 <summary>View Setup Instructions</summary>
 
 ```bash
-# Verify you have control plane access.
-ssh <control-plane-node>
+# On the diagnostic workstation: name the sandbox and confirm both versions.
+: "${API_KUBECONFIG:?Set the sandbox kubeconfig path}" "${API_CONTEXT:?Set the sandbox context}" "${CP_NODE:?Set the control-plane node SSH name}"
+kubectl --kubeconfig "$API_KUBECONFIG" --context "$API_CONTEXT" version -o json \
+  | jq -r '"client \(.clientVersion.gitVersion)  server \(.serverVersion.gitVersion)"'
+# Continue only with a v1.37.x server and a v1.36.x-v1.38.x client.
+
+# Then open a root-capable shell on the control-plane node and confirm the kubeadm layout.
+ssh "$CP_NODE"
+sudo kubeadm version -o short
 sudo ls /etc/kubernetes/manifests/
 ```
 </details>
 
 ### Task 1: Diagnose API server and static pod files
 
-Examine the physical files on disk that dictate the control plane's existence and configuration, then compare those files with the mirrored pods reported through the API.
+Examine the physical files on disk that dictate the control plane's existence and configuration, then compare those files with the mirrored pods reported through the API. Check that the directory holds exactly one manifest per component and no backup copies.
 
 <details>
 <summary>View Solution</summary>
 
 ```bash
-# List all static pod manifests.
+# On the control-plane node: list every file the kubelet will load.
 sudo ls -la /etc/kubernetes/manifests/
 
-# Check current control plane pod status.
-kubectl -n kube-system get pods | grep -E 'etcd|api|scheduler|controller'
-
-# View API server configuration.
+# On the control-plane node: view the API server command line.
 sudo grep -A 5 "command:" /etc/kubernetes/manifests/kube-apiserver.yaml
+
+# On the workstation: compare with the mirror Pods the API reports.
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pods | grep -E 'etcd|api|scheduler|controller'
 ```
 </details>
 
@@ -827,11 +900,11 @@ From the identified disposable node's root shell, record the observed expiration
 <summary>View Solution</summary>
 
 ```bash
-# Use kubeadm to check all certificates.
-kubeadm certs check-expiration
+# On the control-plane node: use kubeadm to check all certificates.
+sudo kubeadm certs check-expiration
 
 # Manually check a specific certificate.
-openssl x509 -in /etc/kubernetes/pki/apiserver.crt -text -noout | grep -A 2 Validity
+sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -text -noout | grep -A 2 Validity
 ```
 </details>
 
@@ -871,7 +944,9 @@ sudo ETCDCTL_API=3 etcdctl \
 
 ### Task 4: Design recovery workflows in an owned local kind fixture
 
-The hosted Killercoda lab does not execute this local experiment. Use it only when Docker, kind, kubectl, and jq are installed, a Docker daemon is available, the cached `kindest/node:v1.35.0` image is present, and the kubectl client is 1.34–1.36 ([version-skew policy](https://kubernetes.io/releases/version-skew-policy/#kubectl)). The fixture pins the Docker provider and that image, creates a unique cluster and private kubeconfig, and changes a scheduler manifest only inside that fixture's verified control-plane container. It never changes the user's kubeconfig or a host path. Run the complete Bash block as one script so its interruption trap remains active. The Pod checks test scheduling: `PodScheduled` and `spec.nodeName` are the signals; the Pod need not become `Ready` and its `pause` image is configured not to pull.
+The hosted Killercoda lab does not execute this local experiment. Use it only when Docker, kind, kubectl, and jq are installed, a Docker daemon is available, and the kubectl client is 1.36 to 1.38 ([version-skew policy](https://kubernetes.io/releases/version-skew-policy/#kubectl)). The fixture's node image is the Kubernetes 1.37 kind image from `docs/pins/kubernetes.yaml`, pinned by tag and digest: `kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`. That digest is the one the [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) publish for this image, so use kind v0.33.0, and pull the image once beforehand with `docker pull kindest/node@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`; the script refuses to start without it and checks that the new cluster's server is 1.37. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+
+The fixture pins the Docker provider and that image, creates a uniquely named cluster with a private kubeconfig, names that cluster's context (`kind-<cluster>`) on every `kubectl` call, and changes a scheduler manifest only inside that fixture's verified control-plane container. It never changes the user's kubeconfig or a host path, and its cleanup removes only the namespace, cluster and kubeconfig it created. Run the complete Bash block as one script so its interruption trap remains active. Moving the manifest out of the watched directory and back is the static Pod restart method the kubeadm documentation describes. The Pod checks test scheduling: `PodScheduled` and `spec.nodeName` are the signals. The Pod need not become `Ready`: its `pause` image (`registry.k8s.io/pause:3.10.2`, the kubeadm 1.37 default) is configured not to pull, and if the node image does not hold that tag the container reports an image error while the Pod stays scheduled. <!-- exam-version-literal: example 1.37 -->
 
 <details>
 <summary>View Solution</summary>
@@ -880,6 +955,9 @@ The hosted Killercoda lab does not execute this local experiment. Use it only wh
 set -Eeuo pipefail
 RUN_ID="$(date -u +%Y%m%d%H%M%S)-$$"
 CLUSTER="cka53-scheduler-${RUN_ID}"
+KUBE_CONTEXT="kind-${CLUSTER}"
+NODE_IMAGE_DIGEST="sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
+NODE_IMAGE="kindest/node:v1.37.0@${NODE_IMAGE_DIGEST}"
 NAMESPACE="cka53-${RUN_ID}"
 KUBECONFIG_PATH="$PWD/.cka53-${RUN_ID}.kubeconfig"
 CONTROL_PLANE=""
@@ -943,10 +1021,10 @@ wait_scheduler() {
   done
   return 1
 }
-api_ready() { kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s get --raw=/readyz >/dev/null; }
+api_ready() { kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get --raw=/readyz >/dev/null; }
 create_probe_pod() {
   local name=$1
-  kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s create -f - >/dev/null <<EOF
+  kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s create -f - >/dev/null <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
@@ -956,7 +1034,7 @@ spec:
   restartPolicy: Never
   containers:
   - name: probe
-    image: registry.k8s.io/pause:3.10
+    image: registry.k8s.io/pause:3.10.2
     imagePullPolicy: Never
 EOF
 }
@@ -970,7 +1048,7 @@ cleanup() {
     exit 1
   fi
   if [[ "$NAMESPACE_ATTEMPTED" -eq 1 ]]; then
-    if ! kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s delete namespace "$NAMESPACE" --wait=true --timeout=30s >/dev/null; then
+    if ! kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s delete namespace "$NAMESPACE" --wait=true --timeout=30s >/dev/null; then
       printf 'Cleanup failed for owned namespace %s; preserving the named cluster/config boundary.\n' "$NAMESPACE" >&2
       cleanup_rc=1
       namespace_cleanup_ok=0
@@ -1008,45 +1086,46 @@ cleanup() {
 trap 'exit 130' INT TERM
 trap cleanup EXIT
 for tool in kind docker kubectl jq; do command -v "$tool" >/dev/null || die "missing required command: $tool"; done
-kubectl version --client=true -o json | jq -e '(.clientVersion.major == "1") and ((.clientVersion.minor | sub("[^0-9].*";"") | tonumber) >= 34) and ((.clientVersion.minor | sub("[^0-9].*";"") | tonumber) <= 36)' >/dev/null || die 'kubectl client 1.34-1.36 required for v1.35 fixture'
+kubectl version --client=true -o json | jq -e '(.clientVersion.major == "1") and ((.clientVersion.minor | sub("[^0-9].*";"") | tonumber) >= 36) and ((.clientVersion.minor | sub("[^0-9].*";"") | tonumber) <= 38)' >/dev/null || die 'kubectl client 1.36-1.38 required for the v1.37 fixture'
 docker info >/dev/null || die 'Docker daemon is unavailable'
-docker image inspect kindest/node:v1.35.0 >/dev/null || die 'kindest/node:v1.35.0 is not available locally'
+docker image inspect "kindest/node@${NODE_IMAGE_DIGEST}" >/dev/null || die "pinned node image kindest/node@${NODE_IMAGE_DIGEST} is not available locally"
 [[ ! -e "$KUBECONFIG_PATH" ]] || die "refusing existing kubeconfig path: $KUBECONFIG_PATH"
 if ! existing_clusters="$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null)"; then die 'cannot inspect existing kind clusters'; fi
 if printf '%s\n' "$existing_clusters" | grep -Fxq "$CLUSTER"; then die "refusing existing cluster: $CLUSTER"; fi
 CONFIG_OWNED=1
 CLUSTER_ATTEMPTED=1
-KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CLUSTER" --image kindest/node:v1.35.0 --kubeconfig "$KUBECONFIG_PATH" --wait 120s >/dev/null
+KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CLUSTER" --image "$NODE_IMAGE" --kubeconfig "$KUBECONFIG_PATH" --wait 120s >/dev/null
 nodes="$(docker ps --filter "label=io.x-k8s.kind.cluster=$CLUSTER" --format '{{.Names}}')"
 [[ "$(printf '%s\n' "$nodes" | sed '/^$/d' | wc -l | tr -d '[:space:]')" == 1 ]] || die 'expected exactly one running owned control-plane container'
 CONTROL_PLANE="$(printf '%s\n' "$nodes" | sed -n '1p')"
 [[ "$(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.cluster" }}' "$CONTROL_PLANE")" == "$CLUSTER" ]] || die 'control-plane cluster label mismatch'
 [[ "$(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.role" }}' "$CONTROL_PLANE")" == control-plane ]] || die 'control-plane role label mismatch'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s config current-context | grep -Fxq "kind-$CLUSTER" || die 'private kubeconfig context mismatch'
+kubectl --kubeconfig "$KUBECONFIG_PATH" config current-context | grep -Fxq "$KUBE_CONTEXT" || die 'private kubeconfig context mismatch'
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s version -o json | jq -e '.serverVersion.major == "1" and .serverVersion.minor == "37"' >/dev/null || die 'fixture server is not Kubernetes 1.37'
 docker exec "$CONTROL_PLANE" sh -c 'command -v crictl >/dev/null && test -f /etc/kubernetes/manifests/kube-scheduler.yaml' || die 'fixture lacks crictl or scheduler manifest'
 docker exec "$CONTROL_PLANE" sh -c 'mkdir -p "$1" && test ! -e "$2"' sh "$HOLD_DIR" "$HOLD" || die 'owned hold path is not clean'
 [[ "$(file_state)" == present ]] || die 'scheduler manifest state is not unambiguous'
 scheduler_present || die 'scheduler presence is unknown before the experiment'
-NAMESPACE_ATTEMPTED=1; kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s create namespace "$NAMESPACE" >/dev/null
+NAMESPACE_ATTEMPTED=1; kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s create namespace "$NAMESPACE" >/dev/null
 create_probe_pod "$BASE_POD"
 api_ready || die 'API readiness failed before scheduler test'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BASE_POD" --timeout=30s >/dev/null
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BASE_POD" --timeout=30s >/dev/null
 MANIFEST_MOVE_ATTEMPTED=1; docker exec "$CONTROL_PLANE" sh -c 'manifest=$1; hold=$2; test -f "$manifest" && test ! -e "$hold" && mv "$manifest" "$hold"' sh "$MANIFEST" "$HOLD"
 wait_scheduler absent || die 'scheduler absence was not proven by valid empty crictl JSON'
 create_probe_pod "$BLOCKED_POD"
 api_pending=0
 for _ in {1..30}; do
-  phase="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.status.phase}')" || die 'could not read blocked Pod'
-  node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not read Pod assignment'
+  phase="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.status.phase}')" || die 'could not read blocked Pod'
+  node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not read Pod assignment'
   if api_ready && [[ "$phase" == Pending && -z "$node" ]]; then api_pending=1; break; fi
   sleep 1
 done
 [[ "$api_pending" -eq 1 ]] || die 'blocked Pod did not demonstrate an API-ready unassigned Pending state'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s describe pod "$BLOCKED_POD" -n "$NAMESPACE"
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s describe pod "$BLOCKED_POD" -n "$NAMESPACE"
 restore_manifest || die 'scheduler manifest restoration failed'
 wait_scheduler present || die 'scheduler recovery was not proven by valid crictl JSON'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BLOCKED_POD" --timeout=60s >/dev/null
-node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not verify recovered Pod assignment'
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BLOCKED_POD" --timeout=60s >/dev/null
+node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not verify recovered Pod assignment'
 [[ -n "$node" ]] || die 'scheduler recovered without a node assignment'
 printf 'Scheduler failure/recovery observation complete in owned cluster %s; cleanup follows on exit.\n' "$CLUSTER"
 ```
@@ -1070,7 +1149,7 @@ Use these drills to build command fluency after you finish the main exercise. Th
 
 ```bash
 # Task: Show all control plane pods status.
-kubectl -n kube-system get pods | grep -E 'etcd|api|scheduler|controller'
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pods | grep -E 'etcd|api|scheduler|controller'
 ```
 </details>
 
@@ -1079,7 +1158,7 @@ kubectl -n kube-system get pods | grep -E 'etcd|api|scheduler|controller'
 
 ```bash
 # Task: View last 50 lines of API server logs.
-kubectl -n kube-system logs kube-apiserver-<node> --tail=50
+kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system logs "kube-apiserver-${CP_NODE_NAME:?}" --tail=50
 ```
 </details>
 
@@ -1184,19 +1263,35 @@ A proposed etcd restore makes its endpoint healthy, but the expected marker obje
 
 ## Sources
 
-- [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/) and [kind configuration](https://kind.sigs.k8s.io/docs/user/configuration/) — Backs the local Docker/kind fixture's provider, image, unique name, wait, and kubeconfig options.
-- [Certificate Management with kubeadm](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/)
-- [Kubernetes ports and protocols](https://kubernetes.io/docs/reference/networking/ports-and-protocols/)
-- [ComponentStatus v1 API reference](https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/component-status-v1/)
-- [Kubernetes API deprecation policy](https://kubernetes.io/docs/reference/using-api/deprecation-policy/)
-- [Cloud controller manager architecture](https://kubernetes.io/docs/concepts/architecture/cloud-controller/)
-- [kubeadm implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/)
-- [Debugging Kubernetes nodes with crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/)
-- [kube-scheduler command reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler)
-- [Operating etcd clusters for Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/)
-- [Static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/)
-- [Debug clusters](https://kubernetes.io/docs/tasks/debug/debug-cluster/)
-- [etcd disaster recovery](https://etcd.io/docs/v3.6/op-guide/recovery/)
+Each entry names what it backs. Kubernetes behaviour was checked against Kubernetes 1.37 sources on 2026-11-29: the current kubernetes.io pages (which document 1.37), the v1.37.0 source tag, and the 1.36 and 1.37 changelogs. <!-- exam-version-literal: example 1.36 1.37 -->
+
+- [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/) and [kind configuration](https://kind.sigs.k8s.io/docs/user/configuration/) — the local Docker/kind fixture's provider, image, unique name, wait, and kubeconfig options.
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest pinned in Task 4 (also recorded in the repository's `docs/pins/kubernetes.yaml`).
+- [Kubernetes version skew policy, kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor of the API server, so 1.36 to 1.38 for a 1.37 cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+- [Static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/) — `staticPodPath`; the kubelet processes all files not starting with a dot, with no extension filter, and a backup beside the original can take effect; mirror Pods are visible but cannot be controlled from the API.
+- [kubelet file source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file.go) — `extractFromDir` globs `[^.]*` in the static Pod directory. <!-- exam-version-literal: example 1.37 -->
+- [kubeadm control-plane manifests, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go), [kubeadm local etcd manifest, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/etcd/local.go) and [kubeadm static Pod utilities, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/util/staticpod/utils.go) — probe paths and ports for each component, and etcd probes on the plain-HTTP metrics listener. <!-- exam-version-literal: example 1.37 -->
+- [kubeadm constants, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go) — default etcd `3.7.0-0`, pause `3.10.2`, ports 6443, 10257, 10259, 2379, 2380, 2381, and the one-year and ten-year certificate periods. <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — "Updated the default etcd version to `v3.7.0`" (#140333). <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — `ComponentStatusz` and `ComponentFlagz` graduated to beta (#137384, #137386); kube-apiserver liveness fails when the loopback client certificate expires (#136477). <!-- exam-version-literal: example 1.36 -->
+- [API server loopback serving options, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/server/options/serving_with_loopback.go) — the in-memory self-signed loopback certificate and its roughly three-year validity. <!-- exam-version-literal: example 1.37 -->
+- [Pod validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go) — `updatablePodSpecFields`, which does not include `nodeName`. <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes API health endpoints](https://kubernetes.io/docs/reference/using-api/health-checks/) — `/livez`, `/readyz`, `verbose`, individual checks, and `/healthz` deprecated since v1.16. <!-- exam-version-literal: historical 1.16 -->
+- [Kubernetes z-pages](https://kubernetes.io/docs/reference/instrumentation/zpages/) — `/statusz` and `/flagz`, beta and for human inspection only.
+- [Certificate Management with kubeadm](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/) — default lifetimes, `certificateValidityPeriod`, renewal during upgrade, `check-expiration`, restarting static Pods after manual renewal.
+- [Leases](https://kubernetes.io/docs/concepts/architecture/leases/) — leader election Leases for `kube-scheduler` and `kube-controller-manager`.
+- [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — the Endpoints API is deprecated since v1.33 and kube-proxy watches EndpointSlices. <!-- exam-version-literal: historical 1.33 -->
+- [Kubernetes ports and protocols](https://kubernetes.io/docs/reference/networking/ports-and-protocols/) — control-plane ports.
+- [ComponentStatus v1 API reference](https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/component-status-v1/) and [Kubernetes API deprecation policy](https://kubernetes.io/docs/reference/using-api/deprecation-policy/) — the deprecated ComponentStatus signal.
+- [Cloud controller manager architecture](https://kubernetes.io/docs/concepts/architecture/cloud-controller/) — the cloud controller in the dependency map.
+- [kubeadm implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/) — the kubeadm static Pod layout.
+- [Debugging Kubernetes nodes with crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) and the [cri-tools README](https://github.com/kubernetes-sigs/cri-tools#compatibility-matrix-cri-tools--kubernetes) — `crictl ps` and `crictl logs`, and the recommendation to use the same cri-tools and Kubernetes minor.
+- [kube-scheduler command reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler) — scheduler flags such as `--kubeconfig` and `--leader-elect`.
+- [Operating etcd clusters for Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/) — authenticated `etcdctl` access from the control plane.
+- [etcdctl endpoint health, etcd v3.7.0](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/ctlv3/command/ep_command.go) — reads the key `health`, then marks the endpoint unhealthy on active `NOSPACE` or `CORRUPT` alarms.
+- [etcd v3.6 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.6.md) — removed `etcdctl snapshot status` and `etcdctl snapshot restore`.
+- [etcd 3.7 disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/) — `etcdctl snapshot save`, `etcdutl snapshot status` and `restore`, `--bump-revision` and `--mark-compacted`.
+- [Debug clusters](https://kubernetes.io/docs/tasks/debug/debug-cluster/) — the general cluster troubleshooting entry point.
 
 ## Next Module
 
