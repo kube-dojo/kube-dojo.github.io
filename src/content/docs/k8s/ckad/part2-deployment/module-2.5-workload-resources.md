@@ -230,8 +230,8 @@ Four StatefulSet knobs appear frequently in practitioner work and exam troublesh
 
 - **`podManagementPolicy`**: defaults to `OrderedReady`. Setting `Parallel` launches or terminates all Pods simultaneously without waiting for predecessors to become `Running` and `Ready`, while still preserving unique ordinals, stable DNS names, and per-Pod PVCs.
 - **`updateStrategy`**: defaults to `RollingUpdate` (reverse ordinal order). Setting `updateStrategy.rollingUpdate.partition: N` updates only Pods with ordinal `>= spec.ordinals.start + N` and leaves lower ordinals untouched (with the default `start: 0`, that simplifies to ordinals `>= N`, so `partition: 2` on a 3-replica set updates only `cache-2`; with `start: 5`, `replicas: 3`, and `partition: 2`, only ordinal `7` updates). Setting `updateStrategy.type: OnDelete` preserves existing Pods when `spec.template` changes instead of automatically recreating them; ordinary replica reconciliation still creates missing replicas and replaces deleted or terminated Pods, and those replacement Pods use the updated template. Note that a third `Recreate` strategy for StatefulSets was introduced as **Alpha** (`StatefulSetRecreateStrategy`, disabled by default) in Kubernetes 1.37, so do not rely on it unless a cluster explicitly enables that feature gate. <!-- exam-version-literal: historical 1.37 -->
-- **`updateStrategy.rollingUpdate.maxUnavailable`**: defaults to `1`. The `MaxUnavailableStatefulSet` feature gate is **Beta and re-enabled by default in Kubernetes 1.37** (it first defaulted on in 1.35.0–1.35.3, was disabled by default in 1.35.4–1.36, and was re-enabled by default in 1.37). Distinguish this **unavailability budget** from **`podManagementPolicy`**: setting `maxUnavailable > 1` (an integer or percentage rounded up, never `0`) lets the controller delete a batch of up to `maxUnavailable` Pods during a `RollingUpdate`, yet under `podManagementPolicy: OrderedReady` recreating replacement Pods still runs through ordered reconciliation (each recreated Pod waits for its predecessor to become `Running` and `Ready` before the next replacement is created). Pair `maxUnavailable > 1` with `podManagementPolicy: Parallel` when your application tolerates concurrent Pod recreation and out-of-order readiness during updates. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
-- **`persistentVolumeClaimRetentionPolicy`** (Stable since Kubernetes 1.32): by default (`whenDeleted: Retain`, `whenScaled: Retain`), scaling down or deleting a StatefulSet leaves PVCs intact to protect data. Setting `whenDeleted: Delete` or `whenScaled: Delete` instructs the controller to remove those PVCs automatically. In Kubernetes 1.37, `kubectl describe statefulset` displays `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly in its summary output, making verification faster. <!-- exam-version-literal: historical 1.32 1.37 -->
+- **`updateStrategy.rollingUpdate.maxUnavailable`**: defaults to `1`. The `MaxUnavailableStatefulSet` feature gate is **Beta and re-enabled by default in Kubernetes 1.37** (it first defaulted on in 1.35.0–1.35.3, was disabled by default in 1.35.4–1.36, and was re-enabled by default in 1.37). Distinguish this **unavailability budget** from **`podManagementPolicy`**: setting `maxUnavailable > 1` (an integer or percentage, never `0`) lets the controller delete a batch of up to `maxUnavailable` Pods during a `RollingUpdate`, yet under `podManagementPolicy: OrderedReady` recreating replacement Pods still runs through ordered reconciliation (each recreated Pod waits for its predecessor to become `Running` and `Ready` before the next replacement is created). Note an upstream rounding discrepancy for percentages: although the Kubernetes API type comment and concept guide describe StatefulSet `maxUnavailable` percentages as "rounding up", the shipped v1.37.0 controller (`getStatefulSetMaxUnavailable`) calls `GetScaledValueFromIntOrPercent(..., false)`—rounding **down** and clamping the result to at least `1` (for example, `50%` on 3 replicas yields an unavailability budget of `1`). Pair `maxUnavailable > 1` with `podManagementPolicy: Parallel` when your application tolerates concurrent Pod recreation and out-of-order readiness during updates. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
+- **`persistentVolumeClaimRetentionPolicy`** (Stable since Kubernetes 1.32): by default (`whenDeleted: Retain`, `whenScaled: Retain`), scaling down or deleting a StatefulSet leaves PVCs intact to protect data. Setting `whenDeleted: Delete` or `whenScaled: Delete` instructs the controller to remove those PVCs automatically. With a Kubernetes 1.37 `kubectl` client, `kubectl describe statefulset` displays `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly in its summary output, making verification faster (on an older `kubectl` client, inspect those fields with `kubectl get statefulset <name> -o yaml`). <!-- exam-version-literal: historical 1.32 1.37 -->
 
 Pause and predict: a 3-replica StatefulSet uses `podManagementPolicy: OrderedReady` and `updateStrategy.type: RollingUpdate`. You push a broken image tag that fails to pull, and `cache-2` enters `ImagePullBackOff`. What happens to `cache-1` and `cache-0`? The controller stops and refuses to update `cache-1` or `cache-0` because `cache-2` never reaches `Running` and `Ready`. Worse, even after you revert the image in the StatefulSet spec, a broken Pod in `OrderedReady` mode can require manually deleting the wedged Pod (`kubectl delete pod cache-2`) so the controller recreates it from the corrected template.
 
@@ -239,13 +239,13 @@ Pause and predict: a 3-replica StatefulSet uses `podManagementPolicy: OrderedRea
 
 ## DaemonSet: One Pod per Matching Node
 
-A **DaemonSet** (`apps/v1`) ensures that every eligible node in the cluster runs a copy of a Pod. When an eligible node joins the cluster, the DaemonSet controller **creates** a Pod targeting that host via `spec.affinity.nodeAffinity`, and the **default scheduler** typically binds the Pod to the target node by setting `spec.nodeName`; when a node is removed, its DaemonSet Pod is garbage-collected. Because binding still passes through the default scheduler, a DaemonSet Pod on an eligible node can remain `Pending` if it cannot fit on the target host (for example, due to insufficient node resources and a priority too low to preempt existing Pods). Deleting the DaemonSet removes all Pods it created unless you pass `--cascade=orphan` to `kubectl delete`, in which case a newly created DaemonSet with the same selector can adopt those orphaned Pods.
+A **DaemonSet** (`apps/v1`) ensures that every eligible node in the cluster runs a copy of a Pod. When an eligible node joins the cluster, the DaemonSet controller **creates** a Pod targeting that host via `spec.affinity.nodeAffinity`, and the **default scheduler** typically binds the Pod to the target node by setting `spec.nodeName`; when a node is removed, its DaemonSet Pod is garbage-collected. Because binding still passes through the default scheduler, a DaemonSet Pod on an eligible node can remain `Pending` if it cannot fit on the target host (for example, due to insufficient node resources when preemption is disallowed or evicting lower-priority Pods cannot make the Pod feasible). Deleting the DaemonSet removes all Pods it created unless you pass `--cascade=orphan` to `kubectl delete`, in which case a newly created DaemonSet with the same selector can adopt those orphaned Pods.
 
 Typical DaemonSet workloads provide node-local infrastructure: log shippers reading `/var/log`, node metrics exporters, storage node plugins, or CNI networking helpers. Because a DaemonSet binds Pods to nodes rather than serving a desired replica count, its `spec` has **no `replicas` field**, and `kubectl scale` cannot scale a DaemonSet. Like Deployments and StatefulSets, its Pod template must use `restartPolicy: Always` (or omit it, which defaults to `Always`), and `spec.selector` is immutable after creation and must match `spec.template.metadata.labels`.
 
 ### Targeting a Subset of Nodes and Handling Taints
 
-DaemonSet placement happens in two stages: first, **node eligibility** (determined jointly by `nodeSelector`/`nodeAffinity` and untolerated taints) controls which nodes the DaemonSet controller creates Pods for (each pinned to its target host via `spec.affinity.nodeAffinity`); second, the **default scheduler** binds each created Pod to its target node. Therefore, an eligible node guarantees the controller creates a Pod (`DESIRED`), not that the Pod immediately becomes `Running` and `Ready`—it can remain `Pending` if the host lacks resources unless you assign a high `spec.template.spec.priorityClassName` so the scheduler can preempt lower-priority Pods. The DaemonSet controller automatically adds tolerations for built-in node-condition taints (such as `node.kubernetes.io/not-ready`, `node.kubernetes.io/unreachable`, `node.kubernetes.io/disk-pressure`, `node.kubernetes.io/memory-pressure`, `node.kubernetes.io/pid-pressure`, and `node.kubernetes.io/unschedulable`), while still respecting custom taints and the control-plane `NoSchedule` taint unless explicitly tolerated. Two mechanisms refine placement:
+DaemonSet placement happens in two stages: first, **node eligibility** (determined jointly by `nodeSelector`/`nodeAffinity` and untolerated taints) controls which nodes the DaemonSet controller targets (creating Pods pinned to each target host via `spec.affinity.nodeAffinity`); second, the **default scheduler** binds each created Pod to its target node. Distinguish the three DaemonSet status counters accordingly: **`DESIRED`** (`status.desiredNumberScheduled`) counts eligible nodes that *should* run a DaemonSet Pod—incremented even when no Pod is currently mapped to that node; **`CURRENT`** (`status.currentNumberScheduled`) counts eligible nodes with at least one DaemonSet Pod mapped to them (including a `Pending` Pod targeted to that node via `spec.affinity.nodeAffinity`); and **`READY`** (`status.numberReady`) counts eligible nodes whose mapped DaemonSet Pod is running with a `Ready` condition. Therefore, an eligible node neither proves that a Pod has been mapped nor that it is `Running` and `Ready`—a mapped Pod can stay `Pending` if the host lacks resources. Assigning a higher-priority `spec.template.spec.priorityClassName` resolves resource contention only when preemption is allowed (the `PriorityClass` does not set `preemptionPolicy: Never`) and evicting lower-priority Pods on that node makes scheduling the DaemonSet Pod feasible. The DaemonSet controller automatically adds tolerations for built-in node-condition taints (such as `node.kubernetes.io/not-ready`, `node.kubernetes.io/unreachable`, `node.kubernetes.io/disk-pressure`, `node.kubernetes.io/memory-pressure`, `node.kubernetes.io/pid-pressure`, and `node.kubernetes.io/unschedulable`), while still respecting custom taints and the control-plane `NoSchedule` taint unless explicitly tolerated. Two mechanisms refine placement:
 
 1. **Subset placement**: set `spec.template.spec.nodeSelector` or `spec.template.spec.affinity.nodeAffinity` to restrict the DaemonSet to nodes carrying specific labels (such as `disktype=ssd` or `accelerator=gpu`). When you add or remove that label on an eligible node, the DaemonSet controller adds or deletes the Pod on that node automatically.
 2. **Control-plane and custom tainted nodes**: control-plane nodes typically carry the `node-role.kubernetes.io/control-plane:NoSchedule` taint. If a DaemonSet must also run on control-plane nodes, add a matching toleration inside `spec.template.spec.tolerations`.
@@ -379,10 +379,16 @@ kubectl create service clusterip cache-headless --clusterip=None --tcp=80:80 \
 # Update selector in cache-svc.yaml to match the StatefulSet or DaemonSet Pod labels, then apply:
 kubectl apply -f cache-svc.yaml
 
-# Verify endpoint addresses, readiness conditions, and hostnames using EndpointSlices
+# Verify endpoint addresses and readiness conditions for an ordinary Deployment Service using EndpointSlices
 # (preferred over core/v1 Endpoints, deprecated since Kubernetes 1.33; the default table
 # prints addresses and omits conditions.ready and hostname, so use -o yaml or explicit jsonpath)
 kubectl get endpointslices -l kubernetes.io/service-name=web-svc -o yaml
+
+# Verify per-Pod endpoint hostnames against a StatefulSet's governing Headless Service
+# (the EndpointSlice controller sets .endpoints[].hostname only when the Pod sets spec.hostname
+# and its spec.subdomain matches the Service name—true for StatefulSet Pods under spec.serviceName,
+# not for ordinary Deployment Pods under web-svc)
+kubectl get endpointslices -l kubernetes.io/service-name=cache-headless -o yaml
 ```
 
 Do not memorize obscure YAML indentation under exam stress. Use `kubectl explain statefulset.spec --recursive | head -n 40` or `kubectl explain daemonset.spec.updateStrategy` whenever you need to confirm a field's exact spelling or nesting.
@@ -446,7 +452,7 @@ Which approach would you choose here and why: a team wants a stateless metrics s
 ## Did You Know?
 
 - **StatefulSet `maxUnavailable` rolling updates are Beta and re-enabled by default in Kubernetes 1.37 (`MaxUnavailableStatefulSet`).** The feature gate first defaulted on in Kubernetes 1.35.0–1.35.3, was disabled by default in 1.35.4–1.36, and was re-enabled by default in 1.37. Raising `updateStrategy.rollingUpdate.maxUnavailable` above `1` increases the unavailability/deletion budget so the controller can delete a batch of Pods, while `podManagementPolicy: Parallel` is still required for concurrent Pod recreation and out-of-order readiness (under `OrderedReady`, replacement Pods are still recreated sequentially). <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
-- **In Kubernetes 1.37, `kubectl describe statefulset` prints `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly.** Previously you had to inspect raw YAML (`-o yaml`) to verify those three settings during troubleshooting. <!-- exam-version-literal: historical 1.37 -->
+- **With a Kubernetes 1.37 `kubectl` client, `kubectl describe statefulset` prints `Service Name`, `Pod Management Policy`, and `Persistent Volume Claim Retention Policy` directly.** On older `kubectl` clients (even against a 1.37 cluster), inspect raw YAML (`kubectl get statefulset <name> -o yaml`) to verify those three settings during troubleshooting. <!-- exam-version-literal: historical 1.37 -->
 - **DaemonSets have no `spec.replicas` field and cannot be scaled with `kubectl scale`.** The controller computes `status.desiredNumberScheduled` dynamically from the nodes matching `nodeSelector`, `nodeAffinity`, and `tolerations`.
 - **`kubectl create service clusterip` sets the default selector to `app=<service-name>`**, not the selector of your StatefulSet or DaemonSet unless their names happen to match. Always generate YAML with `--dry-run=client -o yaml` and verify `spec.selector` before applying.
 
@@ -521,22 +527,36 @@ A ReplicaSet reconciles Pod count, not Pod template revisions; existing Pods are
 
 ## Hands-On Exercise
 
-Exercise scenario: practice choosing, authoring, exposing, and verifying workload resources on a **disposable** Kubernetes cluster. By default, `kind create cluster` updates `~/.kube/config` and selects its new context; to keep your existing kubeconfig and active context completely untouched, create the disposable `kind` cluster with a separate `--kubeconfig` file and export `KUBECONFIG` for this lab shell, then create a fresh unique namespace and pass `-n "$NS"` explicitly on every command so pre-existing namespaces also remain untouched.
+Exercise scenario: practice choosing, authoring, exposing, and verifying workload resources on a **disposable** Kubernetes cluster. Without `--kubeconfig`, `kind create cluster` follows `kubectl` kubeconfig resolution rules—merging into the kubeconfig selected by `$KUBECONFIG` when set, or `~/.kube/config` otherwise—and selects its new context. To keep your existing kubeconfig files and active context untouched, create the disposable `kind` cluster with a per-run unique name and a dedicated `--kubeconfig` file, export `KUBECONFIG` only after creation succeeds, and then create a fresh unique namespace and pass `-n "$NS"` explicitly on every command so pre-existing namespaces also remain untouched.
 
 > **Verification note**: All outputs shown in the solution notes below are **expected/illustrative** based on the Kubernetes 1.37 API and `kubectl` references; verify live output against your own cluster. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup: Isolate Kubeconfig (Optional `kind` Cluster) and Create a Unique Namespace
 
-If you are creating a fresh disposable `kind` cluster for this lab, isolate its kubeconfig in a temporary file (`LAB_KUBECONFIG`) and export `KUBECONFIG` so every `kubectl` command in Tasks 1–5 targets that file without modifying `~/.kube/config`. If you are using an existing disposable cluster instead, skip the `kind create cluster` block and run only the namespace setup. Proceed to Task 1 **only** if `kubectl create namespace "$NS"` succeeds (ensuring this run owns the namespace before later cleanup).
+If you are creating a fresh disposable `kind` cluster for this lab (Option A), generate a per-run cluster name (`LAB_CLUSTER`) and isolate its kubeconfig in a temporary file (`LAB_KUBECONFIG`). Because `kind` refuses an already-existing cluster name and `kind delete cluster --name ... --kubeconfig ...` deletes the cluster matched by `--name` (the `--kubeconfig` flag does not establish cluster ownership), **stop setup if `kind create cluster` fails**—export `KUBECONFIG` and mark cleanup enabled (`LAB_CLUSTER_CREATED=1`) only after creation succeeds. If you are using an existing disposable cluster instead, skip Option A and run only the namespace setup. Proceed to Task 1 **only** if `kubectl create namespace "$NS"` succeeds (ensuring this run owns the namespace before later cleanup).
 
 ```bash
-# Option A (disposable kind cluster): keep ~/.kube/config untouched via a dedicated --kubeconfig file
+# Option A (disposable kind cluster): per-run cluster name + dedicated --kubeconfig file
+# Stops setup on failure; exports KUBECONFIG and enables cleanup only after creation succeeds.
+export LAB_CLUSTER="ckad-workloads-$(date +%s)-$$"
 export LAB_KUBECONFIG="$(mktemp "${TMPDIR:-/tmp}/ckad-workloads-kubeconfig.XXXXXX")"
-kind create cluster --name ckad-workloads \
+export LAB_CLUSTER_CREATED=0
+if kind create cluster --name "$LAB_CLUSTER" \
   --image kindest/node:v1.37.0 \
-  --kubeconfig "$LAB_KUBECONFIG"
-export KUBECONFIG="$LAB_KUBECONFIG"
+  --kubeconfig "$LAB_KUBECONFIG"; then
+  export KUBECONFIG="$LAB_KUBECONFIG"
+  export LAB_CLUSTER_CREATED=1
+else
+  rm -f "$LAB_KUBECONFIG"
+  unset LAB_KUBECONFIG LAB_CLUSTER
+  echo "ERROR: kind create cluster failed; stop setup and resolve the error before continuing." >&2
+  false
+fi
+```
 
+Run the namespace setup only after Option A succeeds (or directly when using an existing disposable cluster):
+
+```bash
 # Create a fresh unique namespace for this run (explicit -n "$NS" avoids mutating any kubeconfig context)
 export NS="ckad-workloads-$(date +%s)"
 kubectl create namespace "$NS"
@@ -600,7 +620,7 @@ kubectl get daemonset disk-watcher -n "$NS"
 kubectl get pods -n "$NS" -l app=disk-watcher -o wide
 ```
 
-Expected/illustrative result: `DESIRED` and `CURRENT` equal the number of **eligible** nodes for which the DaemonSet controller created Pods (matching `ckad-workloads-lab=true` and without untolerated taints—`1` when you labeled one eligible node). Once the default scheduler binds that Pod to `"$TARGET_NODE"` and the container starts cleanly without resource or image errors, `READY` reaches the same count and `NODE` matches `"$TARGET_NODE"` (eligibility alone is not a readiness guarantee: if `"$TARGET_NODE"` lacks capacity, the Pod can remain `Pending` even though `DESIRED` is `1`). If you labeled a node carrying an untolerated `NoSchedule` taint, `DESIRED` stays `0` until you add a matching toleration or choose an eligible node.
+Expected/illustrative result: `DESIRED` (`desiredNumberScheduled`) equals the number of **eligible** nodes that should run a DaemonSet Pod (matching `ckad-workloads-lab=true` and without untolerated taints—`1` when you labeled one eligible node), incremented even if no Pod is mapped to that node yet. `CURRENT` (`currentNumberScheduled`) reaches the same count once a DaemonSet Pod is mapped to each eligible node (which includes a `Pending` Pod targeted to the node via `spec.affinity.nodeAffinity`). Once the default scheduler binds that Pod to `"$TARGET_NODE"` and the container starts cleanly without resource or image errors, `READY` (`numberReady`) reaches the same count and `NODE` matches `"$TARGET_NODE"` (eligibility alone does not guarantee scheduling or readiness: if `"$TARGET_NODE"` lacks capacity and preemption is disallowed or cannot make the Pod feasible, `DESIRED` and `CURRENT` can both be `1` while the Pod stays `Pending` and `READY` remains `0`). If you labeled a node carrying an untolerated `NoSchedule` taint, `DESIRED` stays `0` until you add a matching toleration or choose an eligible node.
 
 </details>
 
@@ -610,7 +630,7 @@ Expected/illustrative result: `DESIRED` and `CURRENT` equal the number of **elig
 
 **Storage prerequisite**: Task 2 omits `storageClassName` in `volumeClaimTemplates` so it uses the cluster's default dynamic `StorageClass` provisioner (included by default in `kind`). For static storage instead of dynamic provisioning, you need two pre-provisioned **compatible** `ReadWriteOnce` PersistentVolumes of at least `100Mi` whose `storageClassName` matches the claim template: if the cluster has a default `StorageClass` (`DefaultStorageClass` admission plugin enabled), omitting `storageClassName` causes Kubernetes to assign that default class and prevents binding to classless PVs. For static PVs, either set `storageClassName: "<pv-class>"` to match the PVs' class or set `storageClassName: ""` explicitly for classless PVs.
 
-Create a Headless Service named `state-svc` (port `80`) and a 2-replica StatefulSet named `state-app` in `"$NS"` running `nginx:1.27` with `serviceName: state-svc`. Mount a `100Mi` `ReadWriteOnce` PVC template named `www` at `/usr/share/nginx/html`, and set `persistentVolumeClaimRetentionPolicy` to `whenDeleted: Delete` and `whenScaled: Retain`. Wait for rollout completion, then verify ordered Pod creation (`state-app-0`, `state-app-1`), PVC naming, EndpointSlices, and the Kubernetes 1.37 `kubectl describe statefulset` summary headings. <!-- exam-version-literal: historical 1.37 -->
+Create a Headless Service named `state-svc` (port `80`) and a 2-replica StatefulSet named `state-app` in `"$NS"` running `nginx:1.27` with `serviceName: state-svc`. Mount a `100Mi` `ReadWriteOnce` PVC template named `www` at `/usr/share/nginx/html`, and set `persistentVolumeClaimRetentionPolicy` to `whenDeleted: Delete` and `whenScaled: Retain`. Wait for rollout completion, then verify ordered Pod creation (`state-app-0`, `state-app-1`), PVC naming, EndpointSlices, and the Kubernetes 1.37 `kubectl describe statefulset` summary headings (requires a v1.37 `kubectl` client; use `-o yaml` on older clients). <!-- exam-version-literal: historical 1.37 -->
 
 <details>
 <summary>Solution and Verification for Task 2</summary>
@@ -671,31 +691,44 @@ spec:
 EOF
 ```
 
-Wait for ordered rollout completion, allow a bounded wait for EndpointSlice controller convergence (since `kubectl rollout status` tracks StatefulSet Pods, not EndpointSlice reconciliation), and inspect Pods, PVCs, EndpointSlice fields (`.hostname`, `.conditions.ready`, `.addresses`), and describe output:
+Wait for ordered rollout completion, allow a bounded wait for EndpointSlice controller convergence (since `kubectl rollout status` tracks StatefulSet Pods, not EndpointSlice reconciliation; stop Task 2 if the API query fails or the deadline expires before two distinct ready Pods appear), and inspect Pods, PVCs, EndpointSlice fields (`.hostname`, `.conditions.ready`, `.addresses`), and describe output:
 
 ```bash
 kubectl rollout status statefulset/state-app -n "$NS" --timeout=120s
 kubectl get pods -n "$NS" -l app=state-app
 kubectl get pvc -n "$NS"
 
-# Bounded wait for EndpointSlice reconciliation (2 ready endpoints)
+# Bounded wait for EndpointSlice reconciliation (2 distinct ready Pods by targetRef.uid;
+# checks kubectl exit status separately and stops Task 2 on API error or timeout)
+CONVERGED=0
+API_ERR=0
 for _ in $(seq 1 15); do
-  READY_COUNT=$(kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=state-svc \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' \
-    | awk '$0=="true"{c++} END{print c+0}')
-  [ "$READY_COUNT" -ge 2 ] && break
+  if ! EP_OUT=$(kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=state-svc \
+    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\t"}{.targetRef.uid}{"\n"}{end}'); then
+    API_ERR=1
+    echo "ERROR: kubectl get endpointslices failed; stop Task 2 and check cluster access." >&2
+    break
+  fi
+  READY_PODS=$(printf '%s\n' "$EP_OUT" | awk '$1=="true" && $2!="" && !seen[$2]++ {c++} END {print c+0}')
+  if [ "$READY_PODS" -ge 2 ]; then
+    CONVERGED=1
+    break
+  fi
   sleep 2
 done
-
-# Inspect hostname, readiness condition, and addresses (default table omits hostname and ready)
-kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=state-svc \
-  -o jsonpath='{range .items[*].endpoints[*]}hostname={.hostname} ready={.conditions.ready} addresses={.addresses[*]}{"\n"}{end}'
-# Or inspect the full manifest with: kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=state-svc -o yaml
-
-kubectl describe statefulset state-app -n "$NS"
+if [ "$CONVERGED" -eq 1 ]; then
+  # Inspect hostname, readiness condition, and addresses (default table omits hostname and ready)
+  kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=state-svc \
+    -o jsonpath='{range .items[*].endpoints[*]}hostname={.hostname} ready={.conditions.ready} addresses={.addresses[*]}{"\n"}{end}'
+  # Or inspect the full manifest with: kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=state-svc -o yaml
+  kubectl describe statefulset state-app -n "$NS"
+else
+  [ "$API_ERR" -eq 0 ] && echo "ERROR: Timed out waiting for 2 distinct ready Pods in EndpointSlices; stop Task 2 and inspect the Service and Pods." >&2
+  false
+fi
 ```
 
-Expected/illustrative result: Pods are named `state-app-0` and `state-app-1`; PVCs are named `www-state-app-0` and `www-state-app-1`; `kubectl describe statefulset state-app -n "$NS"` displays `Service Name: state-svc`, `Pod Management Policy: OrderedReady`, and `Persistent Volume Claim Retention Policy:` (`WhenDeleted: Delete`, `WhenScaled: Retain`); and the EndpointSlice `jsonpath` (or `-o yaml`) output shows both endpoints with `ready=true`, their Pod IPs in `addresses`, and `hostname=state-app-0` / `hostname=state-app-1`.
+Expected/illustrative result: Pods are named `state-app-0` and `state-app-1`; PVCs are named `www-state-app-0` and `www-state-app-1`; with a **v1.37 `kubectl` client** (remember `kindest/node:v1.37.0` pins the cluster server version only), `kubectl describe statefulset state-app -n "$NS"` displays `Service Name: state-svc`, `Pod Management Policy: OrderedReady`, and `Persistent Volume Claim Retention Policy:` (`WhenDeleted: Delete`, `WhenScaled: Retain`)—on an older `kubectl` client, verify those fields with `kubectl get statefulset state-app -n "$NS" -o yaml`; and the EndpointSlice `jsonpath` (or `-o yaml`) output shows both endpoints with `ready=true`, their Pod IPs in `addresses`, and `hostname=state-app-0` / `hostname=state-app-1` (populated because `state-svc` is the StatefulSet's governing Headless Service). <!-- exam-version-literal: historical 1.37 -->
 
 </details>
 
@@ -749,28 +782,46 @@ Without writing YAML from scratch (inside `"$NS"`):
 <details>
 <summary>Solution and Verification for Task 4</summary>
 
+1. Stateless Deployment + Service via imperative commands (stop Task 4 if the EndpointSlice API query fails or the convergence deadline expires before two distinct ready Pods appear):
+
 ```bash
-# 1. Stateless Deployment + Service via imperative commands
 kubectl create deployment web-stateless -n "$NS" --image=nginx:1.27 --replicas=2 --port=80
 kubectl expose deployment web-stateless -n "$NS" --name=web-stateless-svc --port=80 --target-port=80
 kubectl rollout status deployment/web-stateless -n "$NS" --timeout=60s
 kubectl get deploy web-stateless -n "$NS"
 
-# Bounded wait for EndpointSlice convergence (Deployment rollout status does not wait for EndpointSlice reconciliation)
+# Bounded wait for EndpointSlice convergence (2 distinct ready Pods by targetRef.uid;
+# Deployment rollout status does not wait for EndpointSlice reconciliation; stops on API error or timeout)
+CONVERGED=0
+API_ERR=0
 for _ in $(seq 1 15); do
-  READY_COUNT=$(kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=web-stateless-svc \
-    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' \
-    | awk '$0=="true"{c++} END{print c+0}')
-  [ "$READY_COUNT" -ge 2 ] && break
+  if ! EP_OUT=$(kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=web-stateless-svc \
+    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\t"}{.targetRef.uid}{"\n"}{end}'); then
+    API_ERR=1
+    echo "ERROR: kubectl get endpointslices failed; stop Task 4 and check cluster access." >&2
+    break
+  fi
+  READY_PODS=$(printf '%s\n' "$EP_OUT" | awk '$1=="true" && $2!="" && !seen[$2]++ {c++} END {print c+0}')
+  if [ "$READY_PODS" -ge 2 ]; then
+    CONVERGED=1
+    break
+  fi
   sleep 2
 done
+if [ "$CONVERGED" -eq 1 ]; then
+  # Inspect endpoint addresses and readiness explicitly (default table omits conditions.ready)
+  kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=web-stateless-svc \
+    -o jsonpath='{range .items[*].endpoints[*]}ready={.conditions.ready} addresses={.addresses[*]}{"\n"}{end}'
+  # Or inspect the full manifest with: kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=web-stateless-svc -o yaml
+else
+  [ "$API_ERR" -eq 0 ] && echo "ERROR: Timed out waiting for 2 distinct ready Pods in EndpointSlices; stop Task 4 and inspect the Service and Pods." >&2
+  false
+fi
+```
 
-# Inspect endpoint addresses and readiness explicitly (default table omits conditions.ready)
-kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=web-stateless-svc \
-  -o jsonpath='{range .items[*].endpoints[*]}ready={.conditions.ready} addresses={.addresses[*]}{"\n"}{end}'
-# Or inspect the full manifest with: kubectl get endpointslices -n "$NS" -l kubernetes.io/service-name=web-stateless-svc -o yaml
+2. Scheduled CronJob + immediate manual Job run:
 
-# 2. Scheduled CronJob + immediate manual Job run
+```bash
 kubectl create cronjob heartbeat -n "$NS" --image=busybox:1.37 --schedule="*/5 * * * *" --restart=OnFailure -- date
 kubectl create job heartbeat-now -n "$NS" --from=cronjob/heartbeat
 kubectl wait --for=condition=complete job/heartbeat-now -n "$NS" --timeout=60s
@@ -783,7 +834,7 @@ Expected/illustrative result: after `kubectl rollout status` completes and the E
 
 ### Task 5: Cleanup
 
-Delete only the unique namespace created in Setup and remove the lab-specific node label only if you added it in Task 1. If you created a dedicated `kind` cluster with `--kubeconfig "$LAB_KUBECONFIG"` in Setup, delete that cluster and temporary kubeconfig file as well (your default `~/.kube/config` and existing contexts were never modified).
+Delete only the unique namespace created in Setup and remove the lab-specific node label only if you added it in Task 1. If Setup Option A created a dedicated per-run `kind` cluster (`LAB_CLUSTER_CREATED=1`), delete that cluster and its temporary kubeconfig file as well—note that `kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_KUBECONFIG"` selects the cluster to delete by `--name` (`--kubeconfig` chooses which kubeconfig file has its context removed, not cluster ownership), so run cluster deletion only when Option A succeeded (your pre-existing `$KUBECONFIG` files, `~/.kube/config`, and existing contexts were never modified).
 
 ```bash
 # Remove the lab label only if Task 1 added it to TARGET_NODE
@@ -792,9 +843,11 @@ kubectl label node "$TARGET_NODE" ckad-workloads-lab-
 # Delete only the unique namespace created by Setup
 kubectl delete namespace "$NS"
 
-# Optional: if you created the isolated kind cluster in Setup, delete it and its temp kubeconfig
-# kind delete cluster --name ckad-workloads --kubeconfig "$LAB_KUBECONFIG"
-# rm -f "$LAB_KUBECONFIG"
+# Optional: delete the isolated kind cluster ONLY if Setup Option A created it successfully
+if [ "${LAB_CLUSTER_CREATED:-0}" -eq 1 ] && [ -n "${LAB_CLUSTER:-}" ]; then
+  kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_KUBECONFIG"
+  rm -f "$LAB_KUBECONFIG"
+fi
 ```
 
 ### Success Criteria
@@ -832,6 +885,7 @@ Before moving to the cumulative quiz, state in one sentence per controller what 
 - [Kubernetes Documentation: DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [Kubernetes Documentation: Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/)
 - [Kubernetes Documentation: Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
+- [Kubernetes Documentation: Pod Priority and Preemption](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/)
 - [Kubernetes API Reference: StatefulSet v1 apps](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/stateful-set-v1/)
 - [Kubernetes API Reference: DaemonSet v1 apps](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/daemon-set-v1/)
 - [Kubernetes API Reference: Job v1 batch](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/job-v1/)

@@ -132,7 +132,7 @@ grep -E 'enable-admission-plugins|disable-admission-plugins|admission-control-co
 
 Append a plugin to the existing `--enable-admission-plugins` value rather than replacing it, so entries such as `NodeRestriction` stay enabled. When you edit the manifest, keep any backup copy outside `/etc/kubernetes/manifests`: the kubelet processes every file in the static Pod directory that does not start with a dot, with no filtering by extension, so `kube-apiserver.yaml.backup` in that directory becomes a second static Pod. ([Kubernetes Static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/))
 
-Do not assume a managed cluster exposes the same admission knobs as a self-managed kubeadm cluster. Some providers own the API server flags. Some expose policy through managed Pod Security, VAP, Gatekeeper, Kyverno, or a provider policy layer. A kubeadm-style cluster, such as the kind cluster in this module's lab, exposes the API server flags and static manifest on the control plane node. In production, the correct first step is to identify which admission controls the platform owner allows you to configure and which ones are fixed by the service. ([Kubernetes Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/))
+Do not assume a managed cluster exposes the same admission knobs as a self-managed kubeadm cluster. On a managed service the provider runs the API server and sets its flags; Amazon EKS, for example, documents the admission plugins that each of its platform versions enables. A kubeadm-style cluster, such as the kind cluster in this module's lab (kind bootstraps each node with kubeadm), exposes the API server flags and static manifest on the control plane node. In production, the correct first step is to identify which admission controls the platform owner allows you to configure and which ones are fixed by the service. ([Kubernetes Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/), [Amazon EKS platform versions](https://docs.aws.amazon.com/eks/latest/userguide/platform-versions.html), [kind README, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/README.md), [kubeadm implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/))
 
 `PodSecurity` implements the built-in Pod Security Admission controller and evaluates Pods against namespace labels that select the privileged, baseline, or restricted Pod Security Standards. It is a validating admission controller, so it rejects new or updated Pods that violate the configured enforce level, while warn and audit labels can surface policy feedback without denial. In CKS practice, PodSecurity is the fastest built-in answer when the task is "prevent privileged Pods in this namespace" and the policy maps cleanly to the Pod Security Standards. ([Kubernetes PodSecurity Admission](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#podsecurity), [Kubernetes Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/))
 
@@ -152,12 +152,12 @@ The safest custom policy is the one you never had to write because a maintained 
 
 The plugin acts on Pod `CREATE` and `UPDATE` requests, including updates through the `pods/ephemeralcontainers` subresource. It skips other Pod subresources, such as `pods/status`, and all other resources. A Deployment is not reviewed; the Pods its controllers create are. For a Pod create or update, the review lists the images of `containers` and `initContainers`. For an `ephemeralcontainers` update, it lists the images of `ephemeralContainers`. Images mounted through image volumes are not in scope. The review is an `ImageReview` object (`imagepolicy.k8s.io/v1alpha1`) that also carries the namespace and any Pod annotations matching `*.image-policy.k8s.io/*`, for example a break-glass ticket; Kubernetes does not validate those annotations. ([ImagePolicyWebhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook), [ImagePolicy API v1alpha1](https://kubernetes.io/docs/reference/config-api/imagepolicy.v1alpha1/), [imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: example 1.37 -->
 
-Before it calls the backend, the plugin looks the review up in an in-memory decision cache. A cached allow is reused for `allowTTL` seconds and a cached deny for `denyTTL` seconds, so only a cache miss contacts the backend. On a miss the Pod is admitted only if the backend answers `allowed: true`. The cache starts empty each time the API server starts. ([imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: example 1.37 -->
+Before it calls the backend, the plugin looks the review up in an in-memory decision cache that each API server keeps for itself. A hit reuses the cached decision without calling the backend. A miss calls the backend, and the result takes one of two paths. If the call succeeds, the backend's answer decides: `allowed: true` admits the Pod and any other answer rejects it. The answer is then cached, an allow for at most `allowTTL` seconds and a deny for at most `denyTTL` seconds. If the call fails, `defaultAllow` decides, as described below, and nothing is cached. The cache holds 1,024 entries, and adding an entry to a full cache removes the least recently used one, so a decision can leave the cache before its TTL ends. The cache starts empty each time the API server starts. ([imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go), [LRU expire cache source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/cache/lruexpirecache.go)) <!-- exam-version-literal: example 1.37 -->
 
 Unlike webhook configurations stored in the API, this plugin is wired entirely on the control plane node. Four pieces must agree:
 
 1. **An `AdmissionConfiguration` file** (`apiserver.config.k8s.io/v1`) passed with `--admission-control-config-file`. Its `plugins` list has an entry named `ImagePolicyWebhook` that either embeds the settings under `configuration:` or points at a separate file with `path:`.
-2. **The `imagePolicy` settings**: `kubeConfigFile`, `allowTTL` and `denyTTL` (seconds to cache an approval or denial), `retryBackoff` (milliseconds between retries), and `defaultAllow`, which decides what happens when a backend call fails.
+2. **The `imagePolicy` settings**: `kubeConfigFile`, `allowTTL` and `denyTTL` (the most seconds an approval or denial stays cached), `retryBackoff` (the initial retry delay in milliseconds; the plugin retries transient backend errors with exponential backoff), and `defaultAllow`, which decides what happens when a backend call fails.
 3. **A kubeconfig-format file for the backend.** Its `cluster` entry holds the backend URL, which must use `https`, and the CA that verifies it; its `user` entry holds the client certificate and key the API server presents.
 4. **The kube-apiserver static Pod**: `ImagePolicyWebhook` added to `--enable-admission-plugins`, the `--admission-control-config-file` flag, and a `hostPath` volume plus `volumeMount` so the API server container can read the files. Without the mount, the API server container cannot read the files and does not start.
 
@@ -198,7 +198,7 @@ contexts:
 current-context: image-policy
 ```
 
-`defaultAllow` is the plugin's failure policy for backend calls. It applies when an in-scope request misses the cache and the call fails: a connection error, a timeout, a non-2xx status, or a response the plugin cannot read. Failed calls are not cached, and a decision that is already cached keeps applying until its TTL expires, whether or not the backend is up. With `defaultAllow: false`, the failed call makes the plugin reject the request with a `Forbidden` error, which is fail-closed. With `defaultAllow: true`, the Pod is admitted anyway and the plugin adds the annotation `alpha.image-policy.k8s.io/failed-open: "true"` to it, which is fail-open and leaves a trace you can search for. A task that says "deny Pods when the image policy service is unavailable" is asking for `defaultAllow: false`. ([ImagePolicyWebhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook), [imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: example 1.37 -->
+`defaultAllow` is the plugin's failure policy for backend calls. It applies when an in-scope request misses the cache and the call fails: a connection error, a timeout, a non-2xx status, or a response the plugin cannot read. Failed calls are not cached. A decision still in the cache keeps applying whether or not the backend is up, until its TTL ends or the cache evicts it. With `defaultAllow: false`, the failed call makes the plugin reject the request with a `Forbidden` error, which is fail-closed. With `defaultAllow: true`, the Pod is admitted anyway and the plugin adds the annotation `alpha.image-policy.k8s.io/failed-open: "true"` to it, which is fail-open and leaves a trace you can search for. A task that says "deny Pods when the image policy service is unavailable" is asking for `defaultAllow: false`. ([ImagePolicyWebhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook), [imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: example 1.37 -->
 
 The reference page also mentions enabling `imagepolicy.k8s.io/v1alpha1` with `--runtime-config`. The plugin's client registers the `ImageReview` types itself and sends them through the kubeconfig, so the worked solution in this module does not add that flag; add it only when a task asks for it. ([ImagePolicyWebhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook), [imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: example 1.37 -->
 
@@ -238,7 +238,7 @@ spec:
         environment: production
 ```
 
-The policy defines match constraints and CEL validations, while the binding attaches that policy to resources and chooses actions such as `Deny`, `Warn`, or `Audit`. The `pods/ephemeralcontainers` entry makes the policy also run when an ephemeral container is added to a running Pod; with only `pods`, the `ephemeralContainers` check in the expression would never see those containers. CEL expressions can access variables such as `object`, `oldObject`, `request`, `params`, and `namespaceObject`, which lets a policy compare update state, inspect request metadata, read parameter resources, or use namespace labels in an admission decision. This design is best when the rule is local to the request and the expression is short enough that a reviewer can understand the deny path without a separate policy language tutorial. ([ValidatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/))
+The policy defines match constraints and CEL validations, while the binding attaches that policy to resources and chooses actions such as `Deny`, `Warn`, or `Audit`. The `pods/ephemeralcontainers` entry makes the policy also run when an ephemeral container is added to a running Pod; with only `pods`, the policy would miss the request that adds them. CEL expressions can access variables such as `object`, `oldObject`, `request`, `params`, and `namespaceObject`, which lets a policy compare update state, inspect request metadata, read parameter resources, or use namespace labels in an admission decision. This design is best when the rule is local to the request and the expression is short enough that a reviewer can understand the deny path without a separate policy language tutorial. ([ValidatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/))
 
 Readable CEL matters more than clever CEL. Prefer several validations with focused messages over one dense expression that encodes an entire standard. Check create and update behavior separately. Remember that `oldObject` is useful on update but not on create. Decide how missing labels, missing maps, and absent security contexts should behave before the policy reaches production. A short expression with a clear message is faster to operate during an outage than a compact expression that only its author understands. ([ValidatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/))
 
@@ -316,7 +316,7 @@ plugins:
 
 The rules are strict. Every object name must end in `.static.k8s.io`, and once the feature gate is on, API clients can no longer create admission objects with that suffix. Policies cannot use `paramKind`, bindings cannot use `paramRef`, and webhooks must use `clientConfig.url`, not a Service reference. Manifest-based configurations are evaluated before API-based ones, and for the admission configuration kinds themselves only manifest-based hooks run, which is what lets a static policy protect API-based policies and webhook configurations from deletion. An invalid manifest at startup keeps the API server from starting; a bad file at runtime is logged and the previous valid configuration stays in force. Each API server loads its own files, so every control plane node needs the same directory. ([Manifest-Based Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/))
 
-Use `apiserver.config.k8s.io/v1` for every plugin configuration you write. The older `v1alpha1` `WebhookAdmissionConfiguration` was removed in 1.36. ([CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md)) <!-- exam-version-literal: historical 1.36 -->
+Write the outer `AdmissionConfiguration` as `apiserver.config.k8s.io/v1`. The four manifest-based plugins each take a typed `apiserver.config.k8s.io/v1` configuration: `WebhookAdmissionConfiguration` for the two webhook plugins, and `ValidatingAdmissionPolicyConfiguration` or `MutatingAdmissionPolicyConfiguration` for the two policy plugins. `ImagePolicyWebhook` is different: its `configuration` holds the unversioned `imagePolicy` block shown earlier, with no `apiVersion` or `kind`. The older `v1alpha1` `WebhookAdmissionConfiguration` was removed in 1.36. ([Manifest-Based Admission Control, configuration types](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/#configuration-types), [CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), [imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: example 1.37 -->
 
 ## OPA Gatekeeper
 
@@ -384,7 +384,7 @@ spec:
       - registry.example.com/
 ```
 
-Gatekeeper match rules are often where production mistakes hide. The `match` field can select kinds, API groups, namespaces, excluded namespaces, namespace selectors, label selectors, scope, and names, and the documentation states that a resource must satisfy each top-level matcher to be in scope. A policy that matches core Pods with `apiGroups: [""]` will not automatically inspect Deployments in `apps/v1` unless the policy or engine expands workload resources, so exam debugging should start with kind, API group, namespace, and `enforcementAction` before rewriting Rego. The template above reads all three container lists, but an ephemeral container reaches Gatekeeper only if its webhook matches the `pods/ephemeralcontainers` subresource. The Helm chart's default `validatingWebhookSubResources` list includes it; check the installed `gatekeeper-validating-webhook-configuration` before you rely on that path. ([Gatekeeper How To](https://open-policy-agent.github.io/gatekeeper/website/docs/howto/), [Gatekeeper Helm chart](https://github.com/open-policy-agent/gatekeeper/blob/master/charts/gatekeeper/README.md), [Gatekeeper Customizing Admission](https://open-policy-agent.github.io/gatekeeper/website/docs/customize-admission/))
+Gatekeeper match rules are often where production mistakes hide. The `match` field can select kinds, API groups, namespaces, excluded namespaces, namespace selectors, label selectors, scope, and names, and the documentation states that a resource must satisfy each top-level matcher to be in scope. A policy that matches core Pods with `apiGroups: [""]` will not automatically inspect Deployments in `apps/v1` unless the policy or engine expands workload resources, so exam debugging should start with kind, API group, namespace, and `enforcementAction` before rewriting Rego. The template above reads all three container lists, but the request that adds an ephemeral container reaches Gatekeeper only if its webhook matches the `pods/ephemeralcontainers` subresource. The Helm chart's default `validatingWebhookSubResources` list includes it; check the installed `gatekeeper-validating-webhook-configuration` before you rely on that path. ([Gatekeeper How To](https://open-policy-agent.github.io/gatekeeper/website/docs/howto/), [Gatekeeper Helm chart](https://github.com/open-policy-agent/gatekeeper/blob/master/charts/gatekeeper/README.md), [Gatekeeper Customizing Admission](https://open-policy-agent.github.io/gatekeeper/website/docs/customize-admission/))
 
 ConstraintTemplate review has two parts. First, review the Rego against the exact AdmissionReview input shape. Second, review the parameter schema that lets cluster operators instantiate the template safely. Gatekeeper `v1` ConstraintTemplates require structural schemas, including type declarations, so malformed constraints can be rejected by the API server. That is a security feature. A wrong parameter type can otherwise turn a policy into a no-op or make every request fail in a confusing way. ([Gatekeeper Constraint Templates](https://open-policy-agent.github.io/gatekeeper/website/docs/constrainttemplates/), [Gatekeeper How To](https://open-policy-agent.github.io/gatekeeper/website/docs/howto/))
 
@@ -422,7 +422,7 @@ spec:
 
 Kyverno and Gatekeeper differ most in authoring model and ecosystem fit. Gatekeeper is a strong choice when a team already uses OPA and Rego, wants portable policy logic, and values constraint templates plus the Gatekeeper policy library. Kyverno is often a stronger fit when the platform team wants policy definitions to look like Kubernetes resources, wants CEL-based validation with Kyverno extensions, or wants mutation, reporting, image verification, and exception workflows in one Kubernetes-native policy system. The correct exam answer follows the prompt: use Gatekeeper when asked for OPA, use Kyverno when asked for Kyverno, and mention VAP when the cluster can solve the validation natively. ([Gatekeeper Introduction](https://open-policy-agent.github.io/gatekeeper/website/docs/), [Kyverno ValidatingPolicy](https://kyverno.io/docs/policy-types/validating-policy/))
 
-Kyverno's `ClusterPolicy` validate rules remain common in existing clusters and training material. Older examples usually set the spec-level `validationFailureAction: Enforce|Audit`, while Kyverno 1.13+ also supports the newer per-rule `failureAction` field where `Enforce` blocks noncompliant creates or updates and `Audit` records violations in PolicyReport or ClusterPolicyReport resources. Kyverno's CEL-based `ValidatingPolicy` API was introduced in v1.14 and is marked stable in v1.18; it extends Kubernetes ValidatingAdmissionPolicy with Kyverno-specific fields for background processing, pipelines, reports, exceptions, and testing. The `ValidatingPolicy` examples in this module use `policies.kyverno.io/v1`. Kyverno v1.14 served this API only as `v1alpha1`, and its CRD serves `v1` from v1.17. Before you apply an example, run `kubectl api-versions | grep policies.kyverno.io`. If `policies.kyverno.io/v1` is not listed, use the example from the Kyverno documentation for your installed release. ([Kyverno Validate Rules](https://kyverno.io/docs/policy-types/cluster-policy/validate/), [Kyverno ValidatingPolicy](https://kyverno.io/docs/policy-types/validating-policy/), [Kyverno 1.18 policy types](https://release-1-18-0.kyverno.io/docs/policy-types/overview/)) <!-- exam-version-literal: example 1.13 1.14 1.17 1.18 -->
+Kyverno's `ClusterPolicy` validate rules remain common in existing clusters and training material, but they stop at a release boundary. Kyverno v1.20 no longer executes `ClusterPolicy`, `Policy`, or the other legacy `kyverno.io` policy types. Their APIs remain available to read, export, and delete existing resources, but those resources are not enforced, and Kyverno marks legacy `ClusterPolicy` and `Policy` resources `NotReady`. On releases before v1.20, older examples usually set the spec-level `validationFailureAction: Enforce|Audit`, while Kyverno 1.13+ also supports the newer per-rule `failureAction` field where `Enforce` blocks noncompliant creates or updates and `Audit` records violations in PolicyReport or ClusterPolicyReport resources. Kyverno's CEL-based `ValidatingPolicy` API was introduced in v1.14 and is marked stable in v1.18; it extends Kubernetes ValidatingAdmissionPolicy with Kyverno-specific fields for background processing, pipelines, reports, exceptions, and testing. The `ValidatingPolicy` examples in this module use `policies.kyverno.io/v1`. Kyverno v1.14 served this API only as `v1alpha1`, and its CRD serves `v1` from v1.17. Before you rely on an example, check that the cluster serves the policy resource at that version and that Kyverno reports the policy ready; task 8 shows both checks. ([Upgrading to Kyverno v1.20](https://kyverno.io/docs/installation/upgrading/#upgrading-to-kyverno-v120), [Kyverno Validate Rules](https://release-1-19-0.kyverno.io/docs/policy-types/cluster-policy/validate/), [Kyverno ValidatingPolicy](https://kyverno.io/docs/policy-types/validating-policy/), [Kyverno 1.18 policy types](https://release-1-18-0.kyverno.io/docs/policy-types/overview/)) <!-- exam-version-literal: example 1.13 1.14 1.17 1.18 1.20 -->
 
 ```yaml
 apiVersion: policies.kyverno.io/v1
@@ -442,7 +442,7 @@ spec:
       expression: "'team' in object.metadata.?labels.orValue({})"
 ```
 
-On clusters still running Kyverno releases before the `ValidatingPolicy` API, the same audit-only behavior is commonly expressed with `ClusterPolicy` and `validationFailureAction: Audit`:
+On Kyverno releases before v1.20, which still execute `ClusterPolicy`, the same audit-only behavior is commonly expressed with `ClusterPolicy` and `validationFailureAction: Audit`. On v1.20 and later, this example is stored but never enforced: <!-- exam-version-literal: example 1.20 -->
 
 ```yaml
 apiVersion: kyverno.io/v1
@@ -478,7 +478,7 @@ Start every incident by classifying the failure before changing configuration. A
 
 Timeouts deserve aggressive restraint. Kubernetes allows webhooks to set `timeoutSeconds`, and Kyverno exposes webhook timeout settings in its policy-specific webhook configuration, but longer timeouts mean ordinary API writes wait longer behind a slow policy path. A webhook that calls external services, performs network-heavy checks, or matches many resources can turn a small service slowdown into widespread `kubectl apply` latency. Prefer fast local evaluation, cached policy data, specific match rules, short timeouts, and clear metrics for rejection count, latency, and webhook errors. The default webhook timeout is 10 seconds and the allowed range is 1 to 30 seconds. ([Kubernetes Dynamic Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/), [Kyverno ValidatingPolicy](https://kyverno.io/docs/policy-types/validating-policy/))
 
-Some requests are too dangerous to put behind any webhook. A failing webhook that matches `subjectaccessreviews` can block the authorization checks the cluster itself depends on. Starting with 1.37, admission webhooks are no longer called for the non-persisted authentication and authorization resources (`TokenReviews`, `SelfSubjectReviews`, `LocalSubjectAccessReviews`, `SelfSubjectAccessReviews`, `SelfSubjectRulesReviews`, `SubjectAccessReviews`), matching what VAP and MAP have always done. This is a beta behavior behind the `ExcludeAdmissionWebhookVirtualResources` feature gate, enabled by default, and webhook interception of these resources is deprecated. The API server warns when a webhook rule names one of them explicitly. ([Kubernetes Dynamic Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/), [CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)) <!-- exam-version-literal: historical 1.37 -->
+Some requests are too dangerous to put behind any webhook. A failing webhook that matches `subjectaccessreviews` can block the authorization checks the cluster itself depends on. Starting with 1.37, admission webhooks are no longer called for the non-persisted authentication and authorization resources (`TokenReviews`, `SelfSubjectReviews`, `LocalSubjectAccessReviews`, `SelfSubjectAccessReviews`, `SelfSubjectRulesReviews`, `SubjectAccessReviews`), matching what VAP and MAP have always done. This is a beta behavior behind the `ExcludeAdmissionWebhookVirtualResources` feature gate, enabled by default. Webhook interception of these resources is deprecated. As a temporary opt-out, setting that feature gate to `false` restores the old behavior; the gate is planned to be locked on when the feature graduates to stable. The API server warns when a webhook rule names one of them explicitly. ([Kubernetes Dynamic Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/), [CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)) <!-- exam-version-literal: historical 1.37 -->
 
 A high-assurance cluster may configure critical webhooks to fail closed, but it must also define recovery before the outage. Gatekeeper documents failing closed as a deliberate configuration choice and separately documents emergency recovery because deleting or bypassing a webhook configuration can restore API writes at the cost of temporarily removing enforcement. A good runbook names the exact webhook configuration, owner, symptoms, rollback command, audit requirement, and re-enable checklist, and it should be tested before a policy engine upgrade. ([Gatekeeper Failing Closed](https://open-policy-agent.github.io/gatekeeper/website/docs/failing-closed/), [Gatekeeper Emergency Recovery](https://open-policy-agent.github.io/gatekeeper/website/docs/emergency/))
 
@@ -496,7 +496,7 @@ If a request is denied by a validating webhook, read the webhook name in the err
 
 If a namespace quota error appears after a manifest seemed valid, inspect the `ResourceQuota`, `LimitRange`, and the final resource requests on the object. LimitRanger may have defaulted requests that were absent in the submitted YAML, and ResourceQuota may reject the final object because the namespace would exceed CPU, memory, storage, object-count, or other quota constraints. The useful exam habit is to compare the submitted manifest, the namespace defaults, and the quota status rather than assuming the scheduler or kubelet caused the failure. ([Kubernetes ResourceQuota Admission](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#resourcequota), [Kubernetes LimitRanger Admission](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#limitranger))
 
-If the task names `ImagePolicyWebhook`, or gives you a backend kubeconfig and asks that Pods using images from unapproved registries be rejected, the work happens on the control plane node: write or complete the `AdmissionConfiguration` and kubeconfig, set `defaultAllow` to the behavior the task asks for, add the plugin and `--admission-control-config-file` to the kube-apiserver manifest, mount the directory, and wait until a new API server container has replaced the old one and is ready before you test. If new Pods are suddenly forbidden after the change, check whether the backend is reachable before you touch the workloads. With `defaultAllow: false`, an unreachable backend denies every Pod create or update whose review is not already cached. A decision the backend returned earlier stays in force from the cache until its `allowTTL` or `denyTTL` expires. ([ImagePolicyWebhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook), [imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: example 1.37 -->
+If the task names `ImagePolicyWebhook`, or gives you a backend kubeconfig and asks that Pods using images from unapproved registries be rejected, the work happens on the control plane node: write or complete the `AdmissionConfiguration` and kubeconfig, set `defaultAllow` to the behavior the task asks for, add the plugin and `--admission-control-config-file` to the kube-apiserver manifest, mount the directory, and wait until a new API server container has replaced the old one and is ready before you test. If new Pods are suddenly forbidden after the change, check whether the backend is reachable before you touch the workloads. With `defaultAllow: false`, an unreachable backend denies every in-scope Pod create or update whose review misses the cache. A decision the backend returned earlier can still apply from that API server's cache, for at most its `allowTTL` or `denyTTL`. ([ImagePolicyWebhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook), [imagepolicy plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go)) <!-- exam-version-literal: example 1.37 -->
 
 If the task asks for a native policy, write a ValidatingAdmissionPolicy and binding when the check is request-local and CEL is readable (stable since v1.30), or a MutatingAdmissionPolicy and binding when the task asks for a native default or mutation (stable since v1.36). If the task asks for OPA or Gatekeeper, write a ConstraintTemplate and Constraint. If the task asks for Kyverno, or for YAML-native generation, policy reports, or image verification in a cluster that runs Kyverno, use Kyverno. This choice is a scope decision, not a ranking: the best control is the one that the cluster can operate safely and the policy owner can review accurately. ([ValidatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/), [MutatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/), [Gatekeeper How To](https://open-policy-agent.github.io/gatekeeper/website/docs/howto/), [Kyverno Documentation](https://kyverno.io/docs/)) <!-- exam-version-literal: historical 1.30 1.36 -->
 
@@ -573,7 +573,7 @@ Reason from authentication and authorization into mutating admission, then API v
 <details>
 <summary>You enabled `ImagePolicyWebhook` with `defaultAllow: false`, and the API server has just restarted, so the plugin's decision cache is empty. Every new Pod is now rejected with a `Forbidden` error that mentions the backend call, even though the images are from the approved registry. What is happening, and what would `defaultAllow: true` change?</summary>
 
-Each of these creates is a cache miss, so the plugin must call its backend. The call fails, and with `defaultAllow: false` a failed call rejects the request, so the control fails closed for approved and unapproved images alike. Check the `server` URL, CA, and client certificate in the kubeconfig named by `kubeConfigFile`, and whether the backend is running and reachable from the API server. Failed calls are never cached. Once the backend answers, its allow and deny decisions are cached for `allowTTL` and `denyTTL` seconds, and a cached decision keeps applying during a later outage until it expires. With `defaultAllow: true`, the same outage would admit the cache-miss Pods and annotate them with `alpha.image-policy.k8s.io/failed-open: "true"`. That keeps workloads running but removes the registry control for those Pods until the backend recovers.
+Each of these creates is a cache miss, so the plugin must call its backend. The call fails, and with `defaultAllow: false` a failed call rejects the request, so the control fails closed for approved and unapproved images alike. Check the `server` URL, CA, and client certificate in the kubeconfig named by `kubeConfigFile`, and whether the backend is running and reachable from the API server. Failed calls are never cached. Once the backend answers, the API server caches its allow and deny decisions for at most `allowTTL` and `denyTTL` seconds. A decision still in that cache keeps applying during a later outage, but the 1,024-entry cache can evict it earlier when it fills. With `defaultAllow: true`, the same outage would admit the cache-miss Pods and annotate them with `alpha.image-policy.k8s.io/failed-open: "true"`. That keeps workloads running but removes the registry control for those Pods until the backend recovers.
 </details>
 
 <details>
@@ -886,13 +886,27 @@ The Pod should be admitted with `team=unassigned`: the mutation ran first, so th
 
 If Gatekeeper is installed, apply the `K8sAllowedRepos` ConstraintTemplate and Constraint from this module with `enforcementAction: dryrun`, then inspect constraint status.
 
-If Kyverno is installed, first check which policy API versions it serves:
+If Kyverno is installed, first check which versions its `ValidatingPolicy` resource serves:
 
 ```bash
-kubectl api-versions | grep policies.kyverno.io
+kubectl get crd validatingpolicies.policies.kyverno.io \
+  -o jsonpath='{range .spec.versions[*]}{.name}{" served="}{.served}{"\n"}{end}'
 ```
 
-Apply the Audit-mode `ValidatingPolicy` from the Kyverno section only if the output lists `policies.kyverno.io/v1`. Otherwise use the audit example from the Kyverno documentation for your installed release, or the `ClusterPolicy` audit example.
+If the output shows `v1 served=true`, apply the Audit-mode `ValidatingPolicy` from the Kyverno section, then wait until Kyverno reports it ready:
+
+```bash
+kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true \
+  validatingpolicies.policies.kyverno.io/audit-team-label --timeout=60s
+```
+
+If the CRD is missing or does not serve `v1`, the installation is either a release before v1.17 or incomplete. Releases before v1.20 still execute the `ClusterPolicy` audit example, so apply that example instead and wait for it: <!-- exam-version-literal: example 1.17 1.20 -->
+
+```bash
+kubectl wait --for=condition=Ready clusterpolicies.kyverno.io/audit-team-label --timeout=60s
+```
+
+The wait fails on an incomplete installation, and a `ClusterPolicy` on v1.20 or later stays `NotReady` and records no violations. Go on only after one of these waits succeeds. <!-- exam-version-literal: example 1.20 -->
 
 Create the test Pod in a separate namespace without the `environment=production` label. Do not use `admission-lab`: there, the task 7 MAP adds `team: unassigned` during mutation, before any validating check runs. Kyverno validates in the validating phase, so it would see a labeled Pod and record no violation.
 
@@ -906,14 +920,14 @@ The Pod should be admitted with no `team` label. Then inspect the generated poli
 
 ### Task 9: Practice task: wire ImagePolicyWebhook and fail closed
 
-This task changes the API server for the whole cluster, so do it last. It is a practice exercise for the permitted-registries competency, not a copy of an exam task: the CKS curriculum names the competency, not a plugin or a task format, so on any real task use the mechanism the prompt names. Work from a root shell on the control plane node: in kind, `docker exec -it kind-control-plane bash`; on another cluster, SSH to the control plane node and become root.
+This task changes the API server for the whole cluster, so do it last. It is a practice exercise for the permitted-registries competency, not a copy of an exam task: the CKS curriculum names the competency, not a plugin or a task format, so on any real task use the mechanism the prompt names. Work from a root shell on the control plane node: in kind, `docker exec -it kind-control-plane bash`; on another cluster, SSH to the control plane node and become root. Keep that node shell open for the whole task, and run the workstation commands in a second terminal. kind names the default cluster `kind`, its node container `kind-control-plane`, and its kubeconfig context `kind-kind`, so every workstation check below passes `--context kind-kind` to reach the cluster whose node you edit. If you created the cluster with `--name`, or use another cluster, substitute its node and context names.
 
 **Task.** Configure the `ImagePolicyWebhook` admission plugin on the control plane so that:
 
 - the admission configuration file is `/etc/kubernetes/admission/admission-config.yaml`;
 - the plugin uses the backend kubeconfig `/etc/kubernetes/admission/imagepolicy-kubeconfig.yaml`, whose server is `https://127.0.0.1:1323/image_policy`;
 - Pods are denied when the backend cannot be reached;
-- approvals and denials are cached for 50 seconds, and retries back off 500 milliseconds.
+- approvals and denials are cached for at most 50 seconds, and the initial retry delay is 500 milliseconds.
 
 Then show that a new Pod is denied, restore the original API server configuration, and show that a new Pod is admitted again. This lab runs no image policy backend, so the denial you observe is the fail-closed path; when a backend is running, its answer decides by registry.
 
@@ -968,10 +982,17 @@ EOF
 3. Back up the API server manifest outside the static Pod directory, and record the ID of the API server container that is running now:
 
 ```bash
-cp /etc/kubernetes/manifests/kube-apiserver.yaml /root/kube-apiserver.yaml.orig
-OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q)
-echo "kube-apiserver container before the edit: $OLD_ID"
+if cp /etc/kubernetes/manifests/kube-apiserver.yaml /root/kube-apiserver.yaml.orig &&
+   OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
+   [ -n "$OLD_ID" ]; then
+  echo "backup saved; kube-apiserver container before the edit: $OLD_ID"
+else
+  echo "STOP: the backup failed or no running kube-apiserver container was found" >&2
+  OLD_ID=
+fi
 ```
+
+Edit the manifest only after this prints a container ID. On `STOP`, fix the cause first: an empty ID would let any later container pass the replacement check in step 4.
 
 Then edit `/etc/kubernetes/manifests/kube-apiserver.yaml` with an editor on the node. The kind node image installs no text editor, so in kind keep the node shell open and, from a second terminal on your workstation, copy the file out, edit it, and copy it back:
 
@@ -1007,52 +1028,84 @@ spec:
 4. Save the file, or copy it back in kind. The kubelet replaces the API server container. A plain `crictl ps` can still list the old container, so in the node shell wait until the container you recorded is no longer running and a different one is:
 
 ```bash
-for i in $(seq 1 90); do
-  NEW_ID=$(crictl ps --name '^kube-apiserver$' --state running -q)
-  if [ -n "$NEW_ID" ] && ! printf '%s\n' "$NEW_ID" | grep -qxF "$OLD_ID"; then
-    echo "replacement kube-apiserver container: $NEW_ID"
-    break
-  fi
-  sleep 2
-done
+NEW_ID=
+if [ -n "$OLD_ID" ]; then
+  for i in $(seq 1 90); do
+    IDS=$(crictl ps --name '^kube-apiserver$' --state running -q) || IDS=
+    if [ -n "$IDS" ] && ! printf '%s\n' "$IDS" | grep -qxF "$OLD_ID"; then
+      NEW_ID=$IDS
+      break
+    fi
+    sleep 2
+  done
+fi
+if [ -n "$NEW_ID" ]; then
+  echo "replacement kube-apiserver container: $NEW_ID"
+else
+  echo "STOP: no replacement kube-apiserver container is running" >&2
+  crictl ps -a --name '^kube-apiserver$'
+fi
 ```
 
-If the loop ends without printing a replacement, the new container is failing. List it with `crictl ps -a --name '^kube-apiserver$'`, read its log with `crictl logs <container-id>`, and check for a path that is not mounted or a YAML error in either file. When the replacement is running, leave the node with `exit`.
+On `STOP`, do not go on to step 5: the new container is failing, or step 3 recorded no ID. Read the failing container's log with `crictl logs <container-id>`, using an ID from the list, and check for a path that is not mounted or a YAML error in either file. To back out, run step 6, which also handles the case where no API server container is running. Keep the node shell open.
 
 5. From your workstation, wait until the API server is ready, then check that a new Pod is denied:
 
 ```bash
-for i in $(seq 1 60); do kubectl get --raw='/readyz' >/dev/null 2>&1 && break; sleep 2; done
-kubectl get --raw='/readyz'
-kubectl run ipw-test --image=nginx:1.27-alpine -n default
-```
-
-This kind cluster has one control plane node, and you confirmed that its old API server container is gone, so the `/readyz` answer comes from the replacement. If `/readyz` still fails, return to the node and read the container log as in step 4. The `kubectl run` should fail with a `Forbidden` error that refers to the failed call to the image policy backend: the new API server starts with an empty decision cache, the backend is unreachable, and `defaultAllow` is `false`.
-
-6. Restore the original configuration. Open a root shell on the control plane node again (`docker exec -it kind-control-plane bash` in kind), record the running container, copy the backup back, and wait for the replacement:
-
-```bash
-OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q)
-cp /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml
-for i in $(seq 1 90); do
-  NEW_ID=$(crictl ps --name '^kube-apiserver$' --state running -q)
-  if [ -n "$NEW_ID" ] && ! printf '%s\n' "$NEW_ID" | grep -qxF "$OLD_ID"; then
-    echo "replacement kube-apiserver container: $NEW_ID"
-    break
-  fi
+READY=
+for i in $(seq 1 60); do
+  if kubectl --context kind-kind get --raw='/readyz' >/dev/null 2>&1; then READY=yes; break; fi
   sleep 2
 done
-exit
+if [ "$READY" = yes ]; then
+  kubectl --context kind-kind run ipw-test --image=nginx:1.27-alpine -n default
+else
+  echo "STOP: the API server did not report ready" >&2
+fi
 ```
+
+This kind cluster has one control plane node, and you confirmed that its old API server container is gone, so the `/readyz` answer comes from the replacement. On `STOP`, return to the node shell and read the container log as in step 4. The `kubectl run` should fail with a `Forbidden` error that refers to the failed call to the image policy backend: the new API server starts with an empty decision cache, the backend is unreachable, and `defaultAllow` is `false`.
+
+6. Restore the original configuration. In the node shell, record the running container, copy the backup back, and wait for the replacement:
+
+```bash
+NEW_ID=
+if OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
+   cp /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml; then
+  for i in $(seq 1 90); do
+    IDS=$(crictl ps --name '^kube-apiserver$' --state running -q) || IDS=
+    if [ -n "$IDS" ] && { [ -z "$OLD_ID" ] || ! printf '%s\n' "$IDS" | grep -qxF "$OLD_ID"; }; then
+      NEW_ID=$IDS
+      break
+    fi
+    sleep 2
+  done
+fi
+if [ -n "$NEW_ID" ]; then
+  echo "replacement kube-apiserver container: $NEW_ID"
+else
+  echo "STOP: the restore did not produce a running kube-apiserver container" >&2
+  crictl ps -a --name '^kube-apiserver$'
+fi
+```
+
+If no API server container was running when you started, for example after a `STOP` in step 4, the loop accepts the first running container; step 7 then proves which configuration it runs. On `STOP`, read the container log as in step 4 and check that `/root/kube-apiserver.yaml.orig` was copied back before you go on.
 
 7. From your workstation, wait for readiness again and prove that admission works without the plugin:
 
 ```bash
-for i in $(seq 1 60); do kubectl get --raw='/readyz' >/dev/null 2>&1 && break; sleep 2; done
-kubectl get --raw='/readyz'
-kubectl run ipw-after-restore --image=nginx:1.27-alpine -n default
-kubectl get pod ipw-after-restore -n default
-kubectl delete pod ipw-after-restore -n default
+READY=
+for i in $(seq 1 60); do
+  if kubectl --context kind-kind get --raw='/readyz' >/dev/null 2>&1; then READY=yes; break; fi
+  sleep 2
+done
+if [ "$READY" = yes ]; then
+  kubectl --context kind-kind run ipw-after-restore --image=nginx:1.27-alpine -n default &&
+    kubectl --context kind-kind get pod ipw-after-restore -n default &&
+    kubectl --context kind-kind delete pod ipw-after-restore -n default
+else
+  echo "STOP: the API server did not report ready" >&2
+fi
 ```
 
 The create should succeed. That proves the restored API server no longer runs `ImagePolicyWebhook`: the backend is still unreachable, and failed backend calls are never cached. A successful `/readyz` alone would not prove it.
@@ -1069,7 +1122,7 @@ kubectl delete validatingadmissionpolicy require-team-label.example.com
 kubectl delete namespace admission-lab
 ```
 
-Delete optional Gatekeeper or Kyverno resources and the `policy-audit-lab` namespace if you created them in task 8. If you did task 9, run `diff /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml` in a node shell; it should print nothing.
+Delete optional Gatekeeper or Kyverno resources and the `policy-audit-lab` namespace if you created them in task 8. If you did task 9, run `diff /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml` in the node shell; it should print nothing. Then leave the node shell with `exit`.
 
 ### Success Criteria
 
@@ -1094,17 +1147,22 @@ Before moving on, explain why a mutating webhook that adds a sidecar can cause a
 - [kube-apiserver reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) - documents `--enable-admission-plugins`, `--disable-admission-plugins`, and `--admission-control-config-file`.
 - [AdmissionConfiguration (apiserver.config.k8s.io/v1)](https://kubernetes.io/docs/reference/config-api/apiserver-config.v1/) - documents the `plugins` list with `name`, `path`, and embedded `configuration`.
 - [ImagePolicy API v1alpha1](https://kubernetes.io/docs/reference/config-api/imagepolicy.v1alpha1/) - documents the `ImageReview` request and status sent to an ImagePolicyWebhook backend.
-- [imagepolicy admission plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go) - shows which requests and subresources are reviewed, the container fields sent for each, the decision cache, `defaultAllow` handling, and the failed-open annotation. <!-- exam-version-literal: example 1.37 -->
+- [imagepolicy admission plugin source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/imagepolicy/admission.go) - shows which requests and subresources are reviewed, the container fields sent for each, the decision cache, the initial retry delay, `defaultAllow` handling, and the failed-open annotation. <!-- exam-version-literal: example 1.37 -->
+- [LRU expire cache source, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/cache/lruexpirecache.go) - shows that a cache entry expires at its TTL and that adding to a full cache evicts the least recently used entry. <!-- exam-version-literal: example 1.37 -->
 - [Pod API](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/) - documents the `containers`, `initContainers`, and `ephemeralContainers` fields, the `pods/ephemeralcontainers` subresource, and image volumes.
 - [Kubernetes Static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/) - documents how the kubelet reads every non-dot file in the static Pod directory.
 - [Debugging Kubernetes nodes with crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) and [crictl `ps` flags, cri-tools v1.36.0](https://github.com/kubernetes-sigs/cri-tools/blob/v1.36.0/cmd/crictl/container.go) - document listing containers and the `--name`, `--state`, and `-q` filters used in task 9 (v1.36.0 is the crictl release the kind v0.33.0 node image builds). <!-- exam-version-literal: example 1.36 -->
 - [Kubernetes API health endpoints](https://kubernetes.io/docs/reference/using-api/health-checks/) - documents `/readyz` and its status-code contract.
 - [kind base image Dockerfile, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile) - lists the packages installed in the kind node image.
+- [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/) and [kind README, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/README.md) - document the default cluster name, the `kind-kind` context, the `kind-control-plane` node container, and that kind bootstraps nodes with kubeadm.
+- [kubeadm implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/) - documents `/etc/kubernetes/manifests` as the kubelet's static Pod path on kubeadm nodes.
+- [kubectl wait](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) - documents `--for=condition=...`, `--for=jsonpath=...`, and `--timeout`.
+- [Amazon EKS platform versions](https://docs.aws.amazon.com/eks/latest/userguide/platform-versions.html) - an example of a managed service that sets the API server flags and lists the admission plugins it enables.
 - [docker container cp](https://docs.docker.com/reference/cli/docker/container/cp/) - documents copying a file out of a container and overwriting a file inside it.
 - [Kubernetes MutatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/) - documents CEL mutation with apply configurations and JSON Patch, bindings, parameters, and exempt kinds.
 - [MutatingAdmissionPolicy API](https://kubernetes.io/docs/reference/kubernetes-api/admissionregistration/mutating-admission-policy-v1/) and [MutatingAdmissionPolicyBinding API](https://kubernetes.io/docs/reference/kubernetes-api/admissionregistration/mutating-admission-policy-binding-v1/) - field reference for `admissionregistration.k8s.io/v1`.
 - [KEP-3962: Mutating Admission Policies](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/3962-mutating-admission-policies) - enhancement record for MutatingAdmissionPolicy.
-- [Kubernetes Manifest-Based Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/) - documents `staticManifestsDir`, naming rules, restrictions, evaluation order, and reloading.
+- [Kubernetes Manifest-Based Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/) - documents `staticManifestsDir`, the configuration type for each plugin, naming rules, restrictions, evaluation order, and reloading.
 - [Kubernetes CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) and [CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) - release notes for MutatingAdmissionPolicy GA, manifest-based admission alpha and beta, the `v1alpha1` WebhookAdmissionConfiguration removal, and the webhook virtual-resource exclusion.
 - [CKS Curriculum v1.37](https://github.com/cncf/curriculum/blob/main/CKS_Curriculum%20v1.37.pdf) - lists "Secure your supply chain (permitted registries, sign and validate artifacts, etc.)" in the Supply Chain Security domain; it names no admission plugin or task format. <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes Dynamic Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) - documents mutating and validating admission webhooks, ordering, side effects, timeouts, reinvocation, failure policy, metrics, and audit annotations.
@@ -1126,7 +1184,9 @@ Before moving on, explain why a mutating webhook that adds a sidecar can cause a
 - [Kyverno MutatingPolicy](https://kyverno.io/docs/policy-types/mutating-policy/) - documents Kyverno mutating policy behavior.
 - [Kyverno 1.18 policy types](https://release-1-18-0.kyverno.io/docs/policy-types/overview/) - records when the CEL policy types were introduced and lists `policies.kyverno.io/v1` as stable in v1.18. <!-- exam-version-literal: example 1.18 -->
 - [Kyverno ImageValidatingPolicy](https://kyverno.io/docs/policy-types/image-validating-policy/) - documents Kyverno's policy type for verifying image signatures and attestations.
-- [Kyverno Validate Rules](https://kyverno.io/docs/policy-types/cluster-policy/validate/) - documents classic ClusterPolicy validation, `failureAction`, Audit, and Enforce behavior.
+- [Kyverno Validate Rules](https://release-1-19-0.kyverno.io/docs/policy-types/cluster-policy/validate/) - documents classic ClusterPolicy validation, `failureAction`, Audit, and Enforce behavior in the last documentation version before the release that stopped executing ClusterPolicy.
+- [Upgrading to Kyverno v1.20](https://kyverno.io/docs/installation/upgrading/#upgrading-to-kyverno-v120) - documents that v1.20 no longer executes ClusterPolicy and the other legacy policy types, keeps their APIs for reading and deletion, and marks them `NotReady`. <!-- exam-version-literal: example 1.20 -->
+- [Kyverno ValidatingPolicy CRD, v1.20.0](https://github.com/kyverno/kyverno/blob/v1.20.0/config/crds/policies.kyverno.io/policies.kyverno.io_validatingpolicies.yaml) and [Kyverno ClusterPolicy CRD, v1.19.0](https://github.com/kyverno/kyverno/blob/v1.19.0/config/crds/kyverno/kyverno.io_clusterpolicies.yaml) - show the served versions and the readiness fields that task 8 waits on. <!-- exam-version-literal: example 1.19 1.20 -->
 
 ## Next Module
 
