@@ -224,6 +224,16 @@ run_block() { # layout-key label
   source "$CUR_BLOCK" </dev/null >"$BLOCK_LOG" 2>&1
   BLOCK_RC=$?
   trap - ERR
+  # A block's status is its last command's. Bash 5.2 does not run the ERR
+  # trap inside the sourced file when that last command is a failing
+  # function call (such as `lab exec ...`), so name it here.
+  if [[ $BLOCK_RC != 0 ]]; then
+    local last end
+    last=$(awk 'NF { n = NR } END { print n }' "$CUR_BLOCK")
+    end=$((CUR_BLOCK_FIRST + last - 1))
+    [[ " ${BLOCK_FAILS[*]} " == *"module line $end:"* ]] ||
+      BLOCK_FAILS+=("exit $BLOCK_RC from the block's last command, ending at module line $end: $(sed -n "${last}p" "$CUR_BLOCK" | sed 's/^[[:space:]]*//')")
+  fi
   cat "$BLOCK_LOG"
   echo "--- exit $BLOCK_RC; failed commands: ${#BLOCK_FAILS[@]}"
   printf '  %s\n' "${BLOCK_FAILS[@]}"
