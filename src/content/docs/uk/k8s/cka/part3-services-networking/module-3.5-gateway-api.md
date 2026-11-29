@@ -1382,7 +1382,7 @@ kubectl delete svc frontend backend admin
 
 ## Джерела
 
-- [Gateway API FAQ](https://web.archive.org/web/20260513062249/https://Telegram-Parsashonam@gateway-api.sigs.k8s.io/faq/)
+- [Gateway API FAQ](https://gateway-api.sigs.k8s.io/docs/faq/)
 - [Ingress | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/)
 - [Gateway API Overview](https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/)
 - [Migrating from Ingress - Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/guides/getting-started/migrating-from-ingress/)

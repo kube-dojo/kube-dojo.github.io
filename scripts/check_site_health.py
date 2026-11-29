@@ -16,6 +16,7 @@ Checks:
   12. No orphaned modules (every module dir has index.md)
   13. Title matches filename numbering
   14. Published routes removed since the base ref have a redirect
+  15. No link carries userinfo (user@ before the domain), also inside an embedded or encoded URL
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -24,6 +25,7 @@ the merge base with ``origin/main``).
 """
 
 import argparse
+import html
 import posixpath
 import re
 import subprocess
@@ -440,6 +442,37 @@ def resolve_internal_href(href: str, page_route: str, origin: str) -> str | None
         normalized = posixpath.normpath(path)
         path = normalized + "/" if path.endswith("/") and normalized != "/" else normalized
     return path
+
+
+# Where a URL's authority starts, also for a URL embedded in another (an archive
+# snapshot's /web/<timestamp>/https://..., a redirect parameter): after http(s),
+# ws(s) or ftp and any number of slashes, after "scheme://" for other schemes, and
+# after a protocol-relative run of two or more slashes that does not continue a
+# word, scheme or path. Browsers read "\" as "/" there. The authority ends at "/",
+# "\", "?" or "#"; a link is one whole URL, so a space or quote stays inside it.
+URL_AUTHORITY_RE = re.compile(
+    r"(?:\b(?:https?|wss?|ftp):[/\\]*|[a-z0-9+.-]:[/\\]{2}|(?<![\w:/\\])[/\\]{2,})([^/\\?#]*)",
+    re.IGNORECASE,
+)
+# A Markdown backslash escape of ASCII punctuation other than "/" and "\".
+MARKDOWN_ESCAPE_RE = re.compile(r"\\([!-.:-@\[\]-`{-~])")
+
+
+def has_userinfo(href: str) -> bool:
+    """True when ``href``, or a URL embedded in it, puts ``user@`` before its domain.
+
+    Reads ``href`` as the Markdown renderer and the browser do: character references
+    (``&#64;``) and Markdown escapes are decoded first. The authority is found before
+    percent-decoding, as a browser finds it, so ``%2F@`` cannot end it early; the
+    percent-decoded link is read as well, for a URL encoded inside another
+    (``?to=https%3A%2F%2Fuser%40...``).
+    """
+    plain = MARKDOWN_ESCAPE_RE.sub(r"\1", html.unescape(href.strip()))
+    return any(
+        "@" in match.group(1)
+        for variant in (plain, unquote(plain))
+        for match in URL_AUTHORITY_RE.finditer(variant)
+    )
 
 
 def _is_relative_href(href: str) -> bool:
@@ -903,13 +936,40 @@ def check_removed_routes(model: RouteModel, base_ref: str | None) -> None:
         print(f"    All {len(base.published)} routes published at {commit[:12]} still resolve")
 
 
+# ── Check 15: Links carry no userinfo ────────────────────────────────────────
+
+def find_userinfo_links(docs: Mapping[str, str]) -> list[str]:
+    """One ``file:line`` per line where a link (as check 3 reads links) carries userinfo.
+
+    Only the file and line are reported: the userinfo may hold a credential.
+    """
+    problems: list[str] = []
+    for rel in sorted(docs):
+        lines = sorted({line_no for line_no, href in extract_links(docs[rel]) if has_userinfo(href)})
+        problems.extend(f"{DOCS_PREFIX}{rel}:{line_no}" for line_no in lines)
+    return problems
+
+
+def check_link_userinfo(docs: Mapping[str, str]) -> None:
+    """No link may put userinfo before a domain: links never need it, and spam and phishing use it."""
+    print("\n15. Links carry no userinfo (user@ before the domain)...")
+    problems = find_userinfo_links(docs)
+    for problem in problems:
+        error(f"Link with userinfo: {problem}")
+        print(f"    ✗ {problem}")
+    if problems:
+        print(f"    {len(problems)} lines link a URL with userinfo; link the page without 'user@'")
+    else:
+        print("    No link carries userinfo")
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Validate KubeDojo content integrity: frontmatter, internal links on every built "
-            "route (EN and fallback/UK), and redirects for removed routes.\n"
+            "route (EN and fallback/UK), redirects for removed routes, and no userinfo in links.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -921,8 +981,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "\n"
             "Outputs: a report on stdout; writes no files.\n"
             "Exit codes: 0 = no errors (warnings are non-blocking); 1 = at least one error, "
-            "including a link that 404s, a removed route without a redirect, or a check that "
-            "could not run.\n"
+            "including a link that 404s, a removed route without a redirect, a link with "
+            "userinfo (user@), or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
             "astro.config.mjs redirects, issue #3952."
         ),
@@ -972,6 +1032,7 @@ def main(argv: list[str] | None = None):
     check_title_numbering()
     if model is not None:
         check_removed_routes(model, args.base_ref)
+        check_link_userinfo(docs)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)

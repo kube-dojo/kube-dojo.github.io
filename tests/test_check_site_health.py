@@ -1,7 +1,8 @@
-"""Site health link checks (#3952): every test names the 404 it must catch.
+"""Site health link checks (#3952): every test names the defect it must catch.
 
-Defect class: an internal link, or a renamed or removed slug, that resolves to a
-404 on the built site even though the markdown target exists on disk.
+Defect classes: an internal link, or a renamed or removed slug, that resolves to a
+404 on the built site even though the markdown target exists on disk; and a link
+that carries userinfo (user@ before the domain).
 """
 
 import importlib.util
@@ -177,6 +178,34 @@ def test_links_on_the_root_404_page_are_checked():
         "src/content/docs/404.mdx:5 guide/",
     ]
     assert "relative link on the 404 page" in problems[1]
+
+
+def test_link_with_userinfo_is_refused_even_inside_an_archive_url():
+    """Defect class: a link whose URL, or a URL embedded in it, puts userinfo (user@) before the domain.
+
+    An archive snapshot once linked https://<handle>@gateway-api.sigs.k8s.io/faq/ from a lesson;
+    its outer domain was clean, so only reading embedded URLs catches it. Character references,
+    percent-escapes (decoded too early, %2F would end the authority), extra slashes on a
+    protocol-relative URL, and backslashes or spaces in a link hide it the same way. The report
+    names only the file and line, since the userinfo may hold a credential.
+    """
+    docs = {
+        "faq.md": _page(body=(
+            "[archived](https://web.archive.org/web/20260513062249/https://Spam-Handle@gateway-api.sigs.k8s.io/faq/)\n"
+            "[direct](https://reader:pw@example.org/docs/)\n"
+            "[encoded](https://example.org/go?to=https%3A%2F%2Fspam%40example.net%2F)\n"
+            "[entity](https://entity&#64;example.net/)\n"
+            '<a href="https:\\\\raw@example.com/">raw</a>\n'
+            "[phish](https://trusted.example%2F@phish.example/)\n"
+            "[redirect](https://example.org/go?next=//proto@example.com/)\n"
+            "[triple](///triple@example.com/)\n"
+            "[spaced](<https://user name@example.org/>)\n"
+            "[profile](https://medium.com/@author/post) [mail](mailto:team@example.org) `[c](https://app@db/)`\n"
+            "[adjacent](https://example.org)[links](mailto:team@example.org)\n"
+            "```\n[fenced](https://app@db.example/)\n```\n"
+        )),
+    }
+    assert csh.find_userinfo_links(docs) == [f"src/content/docs/faq.md:{line}" for line in range(5, 14)]
 
 
 def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):
