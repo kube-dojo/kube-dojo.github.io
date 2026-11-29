@@ -871,7 +871,7 @@ grep -R "MCP-style external tools" -n anthropic-agent-runtime-lab/README.md
 
 ## Next Module
 
-This is the last module in the AI-Native Development sub-track. Next, return to the [AI-Native Development index](./) for review, or continue onward to [Generative AI](../generative-ai/) and [Frameworks & Agents](../frameworks-agents/) when you want deeper model and agent-system architecture.
+This is the last module in the AI-Native Development sub-track. Next, return to the [AI-Native Development index](/ai-ml-engineering/ai-native-development/) for review, or continue onward to [Generative AI](/ai-ml-engineering/generative-ai/) and [Frameworks & Agents](/ai-ml-engineering/frameworks-agents/) when you want deeper model and agent-system architecture.
 
 ## Sources
 

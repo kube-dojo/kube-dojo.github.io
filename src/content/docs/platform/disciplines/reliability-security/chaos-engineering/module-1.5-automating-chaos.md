@@ -30,7 +30,7 @@ After completing this module, you will be able to:
 
 The real value of chaos engineering is not in running a single experiment — it is in making resilience verification a routine, automated practice that catches regressions before they reach production. When chaos experiments are manual, one-off events, they compete with every other engineering priority for attention. Engineers intend to run them quarterly but skip a round when a launch deadline approaches, and the discipline atrophies.
 
-In October 2021, a backbone router misconfiguration took Facebook, Instagram, and WhatsApp offline for six hours — and the engineers trying to fix it lost access to their own internal recovery tooling because it ran on the same downed infrastructure. <!-- incident-xref: facebook-2021-bgp --> For the full case study, see [Route 53 & DNS](../../../../cloud/aws-essentials/module-1.5-route53/).
+In October 2021, a backbone router misconfiguration took Facebook, Instagram, and WhatsApp offline for six hours — and the engineers trying to fix it lost access to their own internal recovery tooling because it ran on the same downed infrastructure. <!-- incident-xref: facebook-2021-bgp --> For the full case study, see [Route 53 & DNS](/cloud/aws-essentials/module-1.5-route53/).
 
 The answer: Facebook's internal tools (including the ones engineers needed to fix the problem) ran on the same infrastructure that was down. Engineers lost access to important internal recovery tooling and faced unusually difficult network and physical access during the outage. The recovery tools were victims of the same failure they were supposed to fix.
 
@@ -1336,7 +1336,7 @@ Return to the [Chaos Engineering README](../) to review the complete discipline,
 
 ## Sources
 
-- [Understanding the October 2021 Facebook Outage](https://blog.cloudflare.com/october-2021-facebook-outage) <!-- incident-xref: facebook-2021-bgp --> — Incident analysis for the module's opening example and its network-configuration root cause. For the canonical treatment, see [Route 53 & DNS](../../../../cloud/aws-essentials/module-1.5-route53/).
+- [Understanding the October 2021 Facebook Outage](https://blog.cloudflare.com/october-2021-facebook-outage) <!-- incident-xref: facebook-2021-bgp --> — Incident analysis for the module's opening example and its network-configuration root cause. For the canonical treatment, see [Route 53 & DNS](/cloud/aws-essentials/module-1.5-route53/).
 - [Chaos Mesh Documentation](https://chaos-mesh.org/docs/) — Primary documentation for CRDs, Schedule, Workflow, and experiment types referenced throughout the module.
 - [Chaos Mesh Workflow Orchestration](https://chaos-mesh.org/docs/create-chaos-mesh-workflow/) — Documentation for orchestrating multiple chaos experiments in sequence or parallel.
 - [Principles of Chaos Engineering](https://principlesofchaos.org/) — Foundational principles including "build a hypothesis around steady-state behaviour" and "minimize blast radius."

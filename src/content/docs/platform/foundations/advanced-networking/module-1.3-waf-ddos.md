@@ -24,7 +24,7 @@ After completing this module, you will be able to:
 
 ---
 
-In a defense-in-depth stack, a WAF that blocks known exploit signatures can sometimes intercept automated probes against unpatched frameworks — giving operators a window to deploy patches, though it never replaces vulnerability management or timely patching. The 2017 Equifax breach <!-- incident-xref: equifax-2017 --> (see [Docker Fundamentals](../../../prerequisites/cloud-native-101/module-1.2-docker-fundamentals/) for the full breakdown) — rooted in an unpatched Apache Struts vulnerability that exposed the personal data of 147 million Americans — is a cross-referenced reminder that primary controls are patch and asset management, not edge filtering alone.
+In a defense-in-depth stack, a WAF that blocks known exploit signatures can sometimes intercept automated probes against unpatched frameworks — giving operators a window to deploy patches, though it never replaces vulnerability management or timely patching. The 2017 Equifax breach <!-- incident-xref: equifax-2017 --> (see [Docker Fundamentals](/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/) for the full breakdown) — rooted in an unpatched Apache Struts vulnerability that exposed the personal data of 147 million Americans — is a cross-referenced reminder that primary controls are patch and asset management, not edge filtering alone.
 
 This is the core promise of WAFs and DDoS mitigation: not perfection, but defense in depth. They don't replace good application security practices, but they catch what slips through — and when the entire internet decides to attack you at once, they're often the only thing standing between your application and total darkness.
 

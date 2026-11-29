@@ -25,12 +25,12 @@ AIOps (Artificial Intelligence for IT Operations) застосовує маши�
 
 | # | Модуль | Складність | Час |
 |---|--------|------------|------|
-| 10.1 | [Основи AIOps](module-10.1-aiops-fundamentals/) | `[MEDIUM]` | 35-40 хв |
-| 10.2 | [Інтелектуальний збір та обробка даних](module-10.2-data-ingestion/) | `[COMPLEX]` | 40-45 хв |
-| 10.3 | [Детекція аномалій та передбачення](module-10.3-anomaly-detection/) | `[COMPLEX]` | 45-50 хв |
-| 10.4 | [Кореляція подій та аналіз кореневих причин](module-10.4-root-cause/) | `[COMPLEX]` | 45-50 хв |
-| 10.5 | [Автоматизоване реагування та самовідновлення](module-10.5-auto-remediation/) | `[COMPLEX]` | 40-45 хв |
-| 10.6 | [Впровадження AIOps в організації](module-10.6-implementation/) | `[MEDIUM]` | 35-40 хв |
+| 10.1 | [Основи AIOps](/uk/platform/disciplines/data-ai/aiops/module-6.1-aiops-foundations/) | `[MEDIUM]` | 35-40 хв |
+| 10.2 | Інтелектуальний збір та обробка даних | `[COMPLEX]` | 40-45 хв |
+| 10.3 | [Детекція аномалій та передбачення](/uk/platform/disciplines/data-ai/aiops/module-6.2-anomaly-detection/) | `[COMPLEX]` | 45-50 хв |
+| 10.4 | [Кореляція подій та аналіз кореневих причин](/uk/platform/disciplines/data-ai/aiops/module-6.4-root-cause-analysis/) | `[COMPLEX]` | 45-50 хв |
+| 10.5 | [Автоматизоване реагування та самовідновлення](/uk/platform/disciplines/data-ai/aiops/module-6.6-auto-remediation/) | `[COMPLEX]` | 40-45 хв |
+| 10.6 | Впровадження AIOps в організації | `[MEDIUM]` | 35-40 хв |
 
 ## Результати навчання
 

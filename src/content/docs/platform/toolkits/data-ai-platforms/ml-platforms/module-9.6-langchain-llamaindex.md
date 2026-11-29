@@ -461,4 +461,4 @@ curl -s -X POST http://127.0.0.1:8080/ask \
 
 ## Next Module
 
-Continue to [Module 9.7: GPU Scheduling & NVIDIA GPU Operator on Kubernetes](module-9.7-gpu-scheduling/) to schedule the GPU-backed inference and embedding workloads these LLM services depend on.
+Continue to [Module 9.7: GPU Scheduling & NVIDIA GPU Operator on Kubernetes](/platform/toolkits/data-ai-platforms/ml-platforms/module-9.7-gpu-scheduling/) to schedule the GPU-backed inference and embedding workloads these LLM services depend on.

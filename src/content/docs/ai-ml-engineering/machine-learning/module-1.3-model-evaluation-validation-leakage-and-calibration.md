@@ -922,4 +922,4 @@ Use `sklearn.datasets.make_classification` to create an imbalanced binary datase
 
 ## Next Module
 
-Continue to [Module 1.4: Feature Engineering & Preprocessing](module-1.4-feature-engineering-and-preprocessing/).
+Continue to [Module 1.4: Feature Engineering & Preprocessing](/ai-ml-engineering/machine-learning/module-1.4-feature-engineering-and-preprocessing/).

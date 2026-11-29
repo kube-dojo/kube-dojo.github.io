@@ -15,7 +15,7 @@ lab:
 >
 > **Time to Complete**: 45-55 minutes
 >
-> **Prerequisites**: [Module 1.1 (Pods)](../part1-design-build/module-1.3-multi-container-pods/), [Module 2.1 (Deployments)](../part2-deployment/module-2.1-deployments/), understanding of basic networking
+> **Prerequisites**: [Module 1.1 (Pods)](/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/), [Module 2.1 (Deployments)](/k8s/ckad/part2-deployment/module-2.1-deployments/), understanding of basic networking
 
 ---
 

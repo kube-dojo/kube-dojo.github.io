@@ -10,7 +10,7 @@ sidebar:
 >
 > **Time to Complete**: 55-65 minutes
 >
-> **Prerequisites**: Linux process and networking basics, Kubernetes Services and Pods, and basic observability vocabulary from [Instrumentation Principles](../observability-theory/module-3.3-instrumentation-principles/)
+> **Prerequisites**: Linux process and networking basics, Kubernetes Services and Pods, and basic observability vocabulary from [Instrumentation Principles](/platform/foundations/observability-theory/module-3.3-instrumentation-principles/)
 >
 > **Track**: Foundations
 
@@ -367,7 +367,7 @@ The refinement demonstrates the production principle from this module: filter ea
 
 ## Next Module
 
-Continue to [eBPF Security & Networking Deep-Dive](module-1.2-ebpf-security-networking-deepdive/) for Cilium datapath mechanics (XDP, tc, socket LB, kube-proxy replacement maps) and Tetragon kernel enforcement (kprobes, LSM, Sigkill). Then use [Cilium - The Kernel-Powered Network Revolution](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) for day-two operations, Hubble debugging, and policy authoring.
+Continue to [eBPF Security & Networking Deep-Dive](/platform/foundations/ebpf/module-1.2-ebpf-security-networking-deepdive/) for Cilium datapath mechanics (XDP, tc, socket LB, kube-proxy replacement maps) and Tetragon kernel enforcement (kprobes, LSM, Sigkill). Then use [Cilium - The Kernel-Powered Network Revolution](/platform/toolkits/infrastructure-networking/networking/module-5.1-cilium/) for day-two operations, Hubble debugging, and policy authoring.
 
 ---
 

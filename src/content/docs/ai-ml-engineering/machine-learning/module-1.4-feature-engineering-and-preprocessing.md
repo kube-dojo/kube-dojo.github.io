@@ -794,4 +794,4 @@ Use `sklearn.datasets.make_classification` plus a hand-built DataFrame to create
 
 ## Next Module
 
-Continue to [Module 1.5: Decision Trees & Random Forests](module-1.5-decision-trees-and-random-forests/).
+Continue to [Module 1.5: Decision Trees & Random Forests](/ai-ml-engineering/machine-learning/module-1.5-decision-trees-and-random-forests/).

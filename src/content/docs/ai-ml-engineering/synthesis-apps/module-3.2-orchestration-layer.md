@@ -8,7 +8,7 @@ sidebar:
 >
 > **Time to Complete**: 90-120 min
 >
-> **Prerequisites**: [LLM-Native Stack: Inference and Memory on Kubernetes](../module-3.1-llm-native-stack-k8s/), [High-Performance LLM Inference: vLLM and sglang](../ai-infrastructure/module-1.3-vllm-sglang-inference/)
+> **Prerequisites**: [LLM-Native Stack: Inference and Memory on Kubernetes](../module-3.1-llm-native-stack-k8s/), [High-Performance LLM Inference: vLLM and sglang](/ai-ml-engineering/ai-infrastructure/module-1.3-vllm-sglang-inference/)
 
 ---
 

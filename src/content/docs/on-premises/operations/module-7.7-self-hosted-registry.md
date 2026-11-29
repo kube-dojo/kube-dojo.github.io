@@ -531,7 +531,7 @@ Trivy operates by downloading or inspecting image contents and vulnerability dat
 
 ## Next Module
 
-Next, continue with [Observability at Scale](module-7.8-observability-at-scale/), where you will design monitoring, logging, and tracing systems that keep on-premises platforms debuggable under real operational load.
+Next, continue with [Observability at Scale](/on-premises/operations/module-7.8-observability-at-scale/), where you will design monitoring, logging, and tracing systems that keep on-premises platforms debuggable under real operational load.
 
 ## Sources
 

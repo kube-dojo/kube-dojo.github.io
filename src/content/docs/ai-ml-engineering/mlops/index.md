@@ -37,4 +37,4 @@ This phase is the bridge from experiments to systems: containers, pipelines, exp
 ## After This Phase
 
 - go to [AI Infrastructure](../ai-infrastructure/) for serving, local inference, and operational tradeoffs
-- go to [Platform Engineering: Data & AI](../../platform/disciplines/data-ai/) for the larger operational picture
+- go to [Platform Engineering: Data & AI](/platform/disciplines/) for the larger operational picture

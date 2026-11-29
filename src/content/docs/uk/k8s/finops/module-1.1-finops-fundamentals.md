@@ -104,7 +104,7 @@ Operate відповідає на питання: «Як зробити хоро
   **Optimize Usage & Cost** та **Manage the FinOps Practice**.
 - **Можливості** — це *функціональні активності* всередині кожного домену. Наприклад, Understand Usage &
   Cost включає Data Ingestion, Allocation, Reporting & Analytics та Anomaly Management. (Цей модуль
-  називає домени; можливості відпрацьовуються в [Модулі 1.2](module-1.2-finops-practice/).)
+  називає домени; можливості відпрацьовуються в [Модулі 1.2](/uk/k8s/finops/module-1.2-finops-practice/).)
 - **Сфери (Scopes)** — це технологічні області, до яких застосовується структура: Cloud, SaaS, Datacenter та інші.
 
 В один рядок: фази — це *коли*, домени — це *які результати*, можливості — це *як*, а сфери —

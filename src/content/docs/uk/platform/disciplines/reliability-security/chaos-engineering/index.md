@@ -16,10 +16,10 @@ Chaos Engineering — це не про "створення хаосу", а пр�
 | # | Модуль | Час | Що ви вивчите |
 |---|--------|------|-------------------|
 | 1.1 | [Принципи хаос-інженерії](module-1.1-chaos-principles/) | 2 год | Сталий стан, гіпотези, радіус ураження, планування експерименту |
-| 1.2 | [Хаос у Kubernetes](module-1.2-k8s-chaos/) | 2.5 год | Видалення подів, відмови вузлів, API стрес, затримки мережі |
+| 1.2 | [Хаос у Kubernetes](/uk/platform/disciplines/reliability-security/chaos-engineering/module-1.2-chaos-mesh/) | 2.5 год | Видалення подів, відмови вузлів, API стрес, затримки мережі |
 | 1.3 | [Інструменти: Chaos Mesh та Litmus](/uk/k8s/cks/part0-environment/module-0.3-security-tools/) | 3 год | Встановлення, Custom Resources для хаосу, автоматизація експериментів |
-| 1.4 | [Обсервабельність під час хаосу](module-1.4-chaos-observability/) | 2.5 год | Dashboarding під час атаки, виявлення дрейфу SLO, Game Days |
-| 1.5 | [Корпоративний хаос та Game Days](module-1.5-game-days/) | 2 год | Організація командних навчань, психологічна безпека, RCA |
+| 1.4 | Обсервабельність під час хаосу | 2.5 год | Dashboarding під час атаки, виявлення дрейфу SLO, Game Days |
+| 1.5 | [Корпоративний хаос та Game Days](/uk/platform/disciplines/reliability-security/chaos-engineering/module-1.5-automating-chaos/) | 2 год | Організація командних навчань, психологічна безпека, RCA |
 
 **Загальний час**: ~12 годин
 

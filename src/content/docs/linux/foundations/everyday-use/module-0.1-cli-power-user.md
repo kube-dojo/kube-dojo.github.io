@@ -17,7 +17,7 @@ lab:
 >
 > **Time to Complete**: 70–100 minutes (long-form read + hands-on exercise)
 >
-> **Prerequisites**: [Zero to Terminal](../../../prerequisites/zero-to-terminal/) track — Module 0.3 (First Terminal Commands) and Module 0.4 (Files and Directories) cover the shell basics this lesson builds on
+> **Prerequisites**: [Zero to Terminal](/prerequisites/zero-to-terminal/) track — Module 0.3 (First Terminal Commands) and Module 0.4 (Files and Directories) cover the shell basics this lesson builds on
 >
 > This module assumes you can open a shell, move through directories, and run basic commands, then shows how those small skills become repeatable investigation workflows.
 

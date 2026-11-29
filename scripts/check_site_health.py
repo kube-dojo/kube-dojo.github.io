@@ -4,7 +4,7 @@
 Checks:
   1. Frontmatter (title, sidebar.order)
   2. Slug fields for dotted filenames
-  3. Internal link targets exist
+  3. Internal links resolve on the built site (every locale route)
   4. No .md extension in internal links
   5. No README.md files
   6. Ukrainian file placement
@@ -15,19 +15,36 @@ Checks:
   11. Sidebar config references valid directories
   12. No orphaned modules (every module dir has index.md)
   13. Title matches filename numbering
-  14. Static absolute internal link targets
+  14. Published routes removed since the base ref have a redirect
+
+Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
+"Site route model" below) instead of reading the built site, so the job needs
+no build. Check 14 compares against a git base ref (``--base-ref``; default:
+the merge base with ``origin/main``).
 """
 
+import argparse
+import posixpath
 import re
+import subprocess
 import sys
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
 
 REPO_ROOT = Path(__file__).parent.parent
 DOCS_DIR = REPO_ROOT / "src" / "content" / "docs"
 PAGES_DIR = REPO_ROOT / "src" / "pages"
+PUBLIC_DIR = REPO_ROOT / "public"
 CONFIG_FILE = REPO_ROOT / "astro.config.mjs"
-ABSOLUTE_INTERNAL_LINK_RE = re.compile(r'\]\((/[A-Za-z0-9\-_/\.]+/?)\)')
+DOCS_PREFIX = "src/content/docs/"
+PAGES_PREFIX = "src/pages/"
+CONFIG_PATH = "astro.config.mjs"
+DEFAULT_BASE_REMOTE_REF = "origin/main"
+# A local `git cat-file --batch` over every changed docs file takes well under a
+# second; a minute means git is stuck (for example on a lock), not slow.
+GIT_TIMEOUT_SECONDS = 60
 
 
 @dataclass
@@ -74,54 +91,61 @@ def _read_frontmatter(content: str) -> str | None:
     return parts[1] if len(parts) >= 3 else None
 
 
-def _iter_static_page_paths() -> list[str]:
-    """Return normalized site paths for static Astro pages under src/pages/."""
-    if not PAGES_DIR.is_dir():
-        return []
-    paths: list[str] = []
-    for page in sorted(PAGES_DIR.rglob("*.astro")):
-        rel = page.relative_to(PAGES_DIR)
-        if any("[" in part for part in rel.parts):
-            continue
-        stem_path = str(rel.with_suffix("")).replace("\\", "/")
-        if stem_path == "index":
-            slug = ""
-        elif stem_path.endswith("/index"):
-            slug = stem_path.removesuffix("/index")
-        else:
-            slug = stem_path
-        paths.append(_normalize_site_path(slug))
-    return paths
+# ── Site route model ─────────────────────────────────────────────────────────
+#
+# Astro builds one page per docs entry. Starlight serves an entry at /<id>/
+# (trailingSlash: 'always'), where <id> is the frontmatter `slug` or the
+# slugified file path without `/index`. Every default-locale entry is also
+# rendered at /<locale>/<id>/ for each other locale that has no translation
+# with that id (Starlight fallback pages). The browser resolves a relative
+# href against that page URL, so `../x/` written in `a/b/page.md` (served at
+# /a/b/page/) points to /a/b/x/, never to the file-relative a/x.
+# Starlight: https://starlight.astro.build/guides/i18n/#fallback-content
+# Astro:     https://docs.astro.build/en/reference/configuration-reference/#trailingslash
+
+DOCS_EXTENSIONS = (".markdown", ".mdown", ".mkdn", ".mkd", ".mdwn", ".md", ".mdx")
+ENDPOINT_EXTENSIONS = (".js", ".ts", ".mjs", ".mts")
+SLUG_RE = re.compile(r"^slug:\s*(.+?)\s*$", re.MULTILINE)
+SITE_RE = re.compile(r"^\s*site:\s*(['\"])([^'\"\n]+)\1", re.MULTILINE)
+TRAILING_SLASH_RE = re.compile(r"^\s*trailingSlash:\s*(['\"])(\w+)\1", re.MULTILINE)
+DEFAULT_LOCALE_RE = re.compile(r"^\s*defaultLocale:\s*(['\"])(\w+)\1", re.MULTILINE)
+LOCALES_BLOCK_RE = re.compile(r"^\s*locales:\s*\{(.*?)^\s*\},", re.MULTILINE | re.DOTALL)
+LOCALE_KEY_RE = re.compile(r"^\s*(?:(['\"])([\w-]+)\1|([\w-]+))\s*:\s*\{", re.MULTILINE)
+REDIRECTS_BLOCK_RE = re.compile(r"^\s*redirects:\s*\{(.*?)^\s*\},", re.MULTILINE | re.DOTALL)
+REDIRECT_PAIR_RE = re.compile(r"(['\"])(/[^'\"\n]*)\1\s*:\s*(['\"])(/[^'\"\n]*)\3\s*,?")
+NOT_FOUND_PAGE = "/404.html"
 
 
-def get_all_slugs() -> set:
-    """Build a set of all known slugs/paths from content files and static pages."""
-    slugs = set()
-    for md in _iter_markdown_files():
-        rel = md.relative_to(DOCS_DIR)
-        if str(rel).startswith("uk/"):
-            continue
+class RouteModelError(ValueError):
+    """The site configuration cannot be modelled; the link checks fail closed."""
 
-        content = md.read_text(errors="replace")
-        fm = _read_frontmatter(content) or ""
 
-        slug_match = re.search(r'^slug:\s*(.+)$', fm, re.MULTILINE)
-        if slug_match:
-            slug = slug_match.group(1).strip().strip('"').strip("'")
-        else:
-            slug = str(rel.parent if md.name == "index.md" else rel.with_suffix(""))
-            slug = slug.replace("\\", "/")
+@dataclass(frozen=True)
+class SiteConfig:
+    origin: str
+    locales: tuple[str, ...]
+    redirects: dict[str, str]
 
-        slugs.add(slug.rstrip("/"))
-        slugs.add(slug.rstrip("/") + "/")
 
-    for page_path in _iter_static_page_paths():
-        trimmed = page_path.strip("/")
-        if trimmed:
-            slugs.add(trimmed)
-            slugs.add(trimmed + "/")
+@dataclass
+class RouteModel:
+    config: SiteConfig
+    page_routes: dict[str, list[str]]  # docs-relative source -> routes, primary first
+    routes: set[str]  # every page route the build emits (docs, fallbacks, src/pages)
+    files: set[str]  # site paths of files copied from public/
 
-    return slugs
+    @property
+    def published(self) -> set[str]:
+        """Every path a visitor can reach: page routes plus redirect sources."""
+        return self.routes | set(self.config.redirects)
+
+    def resolves(self, path: str) -> bool:
+        """True when GitHub Pages serves `path` without a 404."""
+        if path in self.routes or path in self.config.redirects or path in self.files:
+            return True
+        # GitHub Pages answers /dir with a 301 to /dir/ when dir/index.html exists.
+        slashed = path + "/"
+        return not path.endswith("/") and (slashed in self.routes or slashed in self.config.redirects)
 
 
 def _normalize_site_path(path: str) -> str:
@@ -131,41 +155,418 @@ def _normalize_site_path(path: str) -> str:
     return f"/{clean}/" if clean else "/"
 
 
-def _path_derived_slug(md: Path) -> str:
-    """Return the docs-relative slug Astro derives from a markdown path."""
-    slug = str(md.relative_to(DOCS_DIR).with_suffix("")).replace("\\", "/")
-    if slug == "index":
-        slug = ""
-    elif slug.endswith("/index"):
-        slug = slug.removesuffix("/index")
-    return slug
+def strip_js_comments(text: str) -> str:
+    """Blank `//` and `/* */` comments outside string literals, keeping every newline.
+
+    The config parser reads settings with line-anchored patterns, so a
+    commented-out redirect or setting must not count as live configuration.
+    Regex literals are not modelled; astro.config.mjs uses none.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    quote: str | None = None
+    while i < n:
+        ch = text[i]
+        if quote is not None:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+        elif ch in "'\"`":
+            quote = ch
+            out.append(ch)
+            i += 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                raise RouteModelError(f"{CONFIG_PATH} has an unterminated /* comment")
+            out.append("\n" * text.count("\n", i, end))
+            i = end + 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
 
 
-def _static_absolute_link_targets() -> set[str]:
-    """Build valid absolute targets from content slugs, static pages, and redirect sources."""
-    targets: set[str] = set()
+def parse_site_config(config_text: str) -> SiteConfig:
+    """Read the settings the route model depends on from astro.config.mjs."""
+    config_text = strip_js_comments(config_text)
+    site = SITE_RE.search(config_text)
+    if not site:
+        raise RouteModelError(f"{CONFIG_PATH} has no `site:` URL; links cannot be resolved")
+    origin = urlsplit(site.group(2))
+    if origin.scheme not in ("http", "https") or not origin.netloc:
+        raise RouteModelError(f"{CONFIG_PATH} `site:` is not an http(s) URL: {site.group(2)}")
+    trailing = TRAILING_SLASH_RE.search(config_text)
+    if not trailing or trailing.group(2) != "always":
+        found = trailing.group(2) if trailing else "unset"
+        raise RouteModelError(
+            f"{CONFIG_PATH} trailingSlash is {found!r}; the route model supports only 'always'"
+        )
+    default_locale = DEFAULT_LOCALE_RE.search(config_text)
+    if default_locale and default_locale.group(2) != "root":
+        raise RouteModelError(
+            f"{CONFIG_PATH} defaultLocale is {default_locale.group(2)!r}; "
+            "the route model supports only 'root'"
+        )
+    locales: tuple[str, ...] = ()
+    if re.search(r"^\s*locales:", config_text, re.MULTILINE):
+        locales_block = LOCALES_BLOCK_RE.search(config_text)
+        if not locales_block:
+            raise RouteModelError(f"{CONFIG_PATH} `locales:` block could not be read")
+        keys = (quoted or bare for _, quoted, bare in LOCALE_KEY_RE.findall(locales_block.group(1)))
+        locales = tuple(key for key in keys if key != "root")
+    redirects: dict[str, str] = {}
+    if re.search(r"^\s*redirects:", config_text, re.MULTILINE):
+        redirects_block = REDIRECTS_BLOCK_RE.search(config_text)
+        if not redirects_block:
+            raise RouteModelError(f"{CONFIG_PATH} `redirects:` block could not be read")
+        body = redirects_block.group(1)
+        unread = [line.strip() for line in REDIRECT_PAIR_RE.sub("", body).splitlines()]
+        unread = [line for line in unread if line.strip(",")]
+        if unread:
+            raise RouteModelError(
+                f"{CONFIG_PATH} redirects must map a '/path/' string to a '/path/' string; "
+                f"cannot read: {unread[0]}"
+            )
+        for _, source, _, target in REDIRECT_PAIR_RE.findall(body):
+            redirects[_normalize_site_path(source)] = _normalize_site_path(target)
+    return SiteConfig(origin=f"{origin.scheme}://{origin.netloc}", locales=locales, redirects=redirects)
 
-    for md in _iter_markdown_files():
-        fm = _read_frontmatter(md.read_text(errors="replace")) or ""
-        slug_match = re.search(r'^slug:\s*(.+)$', fm, re.MULTILINE)
-        slug = slug_match.group(1) if slug_match else _path_derived_slug(md)
-        targets.add(_normalize_site_path(slug))
 
-    for page_path in _iter_static_page_paths():
-        targets.add(page_path)
-
-    if CONFIG_FILE.exists():
-        config = CONFIG_FILE.read_text(errors="replace")
-        for redirect_source in re.findall(r"'(/[^']+)'\s*:", config):
-            targets.add(_normalize_site_path(redirect_source))
-
-    return targets
+def _slugify_segment(segment: str) -> str:
+    """Astro's path slug for one segment (github-slugger on ASCII file names)."""
+    lowered = segment.lower()
+    return re.sub(r"[^\w\- ]", "", lowered).replace(" ", "-")
 
 
-def _is_file_like_site_path(path: str) -> bool:
-    """Return True when the final URL segment looks like a file name."""
-    last_segment = path.rstrip("/").rsplit("/", 1)[-1]
-    return "." in last_segment
+def docs_entry_id(rel: str, content: str) -> str:
+    """Return the collection id Astro gives a docs file (frontmatter slug wins)."""
+    match = SLUG_RE.search(_read_frontmatter(content) or "")
+    if match:
+        entry_id = match.group(1).strip("'\"").strip("/")
+    else:
+        stem = rel.rsplit(".", 1)[0]
+        segments = [_slugify_segment(seg) for seg in stem.split("/")]
+        if segments[-1] == "index":
+            segments.pop()
+        entry_id = "/".join(segments)
+    return "" if entry_id == "index" else entry_id
+
+
+def is_docs_entry(rel: str) -> bool:
+    """Mirror the docs loader glob in src/content.config.ts."""
+    name = rel.rsplit("/", 1)[-1]
+    return (
+        name.endswith(DOCS_EXTENSIONS)
+        and not name.startswith("_")
+        and ".staging." not in name
+    )
+
+
+def static_page_route(rel: str) -> str | None:
+    """Route for a src/pages-relative file, or None when it is dynamic or not a page."""
+    if "[" in rel or rel.rsplit("/", 1)[-1].startswith("_"):
+        return None
+    if rel.endswith((".astro", ".md")):
+        stem = rel.rsplit(".", 1)[0]
+        if stem == "index":
+            return "/"
+        return _normalize_site_path(stem.removesuffix("/index"))
+    if rel.endswith(ENDPOINT_EXTENSIONS):
+        return "/" + rel.rsplit(".", 1)[0]
+    return None
+
+
+def _page_route(entry_id: str) -> str:
+    return f"/{entry_id}/" if entry_id else "/"
+
+
+def build_route_model(
+    docs: Mapping[str, str],
+    pages: Iterable[str],
+    public_files: Iterable[str],
+    config: SiteConfig,
+) -> RouteModel:
+    """Model the routes the build emits.
+
+    ``docs`` maps docs-relative paths to file text, ``pages`` lists
+    src/pages-relative paths and ``public_files`` lists public/-relative paths.
+    """
+    ids: dict[str, str] = {}
+    for rel in sorted(docs):
+        if is_docs_entry(rel):
+            ids[rel] = docs_entry_id(rel, docs[rel])
+    known_ids = set(ids.values())
+    page_routes: dict[str, list[str]] = {}
+    for rel, entry_id in ids.items():
+        first = entry_id.split("/", 1)[0]
+        # Astro writes the root 404 entry to /404.html, which GitHub Pages serves
+        # for every missing path; /404/ itself is not a page.
+        routes = [NOT_FOUND_PAGE] if entry_id == "404" else [_page_route(entry_id)]
+        if first not in config.locales:
+            for locale in config.locales:
+                localized = f"{locale}/{entry_id}" if entry_id else locale
+                if localized not in known_ids:
+                    routes.append(_page_route(localized))
+        page_routes[rel] = routes
+    routes = {route for entries in page_routes.values() for route in entries}
+    routes.update(route for rel in pages if (route := static_page_route(rel)))
+    files = {"/" + rel for rel in public_files} | {"/404.html"}
+    return RouteModel(config=config, page_routes=page_routes, routes=routes, files=files)
+
+
+def _read_tree_files(root: Path) -> dict[str, str]:
+    if not root.is_dir():
+        return {}
+    return {
+        path.relative_to(root).as_posix(): path.read_text(errors="replace")
+        for path in root.rglob("*")
+        if path.is_file()
+    }
+
+
+def load_route_model() -> tuple[RouteModel, dict[str, str]]:
+    """Route model for the working tree, with the docs texts it was built from."""
+    if not CONFIG_FILE.exists():
+        raise RouteModelError(f"{CONFIG_PATH} not found")
+    config = parse_site_config(CONFIG_FILE.read_text(errors="replace"))
+    docs = {
+        rel: text
+        for rel, text in _read_tree_files(DOCS_DIR).items()
+        if is_docs_entry(rel)
+    }
+    pages = sorted(_read_tree_files(PAGES_DIR)) if PAGES_DIR.is_dir() else []
+    public = [
+        path.relative_to(PUBLIC_DIR).as_posix() for path in PUBLIC_DIR.rglob("*") if path.is_file()
+    ] if PUBLIC_DIR.is_dir() else []
+    return build_route_model(docs, pages, public, config), docs
+
+
+# ── Link extraction and browser resolution ───────────────────────────────────
+
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+INLINE_CODE_RE = re.compile(r"(`+)(?:.+?)\1")
+MARKDOWN_LINK_RE = re.compile(
+    r"(!?)\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^\s)]+)"
+)
+HTML_HREF_RE = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']")
+FRONTMATTER_LINK_RE = re.compile(r"^\s*(?:-\s*)?link:\s*['\"]?([^'\"\s#]+)")
+
+
+def extract_links(content: str) -> list[tuple[int, str]]:
+    """Return (line, href) for every link a reader can click in a docs file.
+
+    Covers markdown links (not images, which Astro resolves file-relative at
+    build time), HTML/JSX ``href`` attributes and frontmatter ``link:`` values
+    (hero actions, prev/next). Fenced code and inline code are skipped.
+    """
+    links: list[tuple[int, str]] = []
+    lines = content.split("\n")
+    start = 0
+    if lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() == "---":
+                for line_no in range(1, index):
+                    match = FRONTMATTER_LINK_RE.match(lines[line_no])
+                    if match:
+                        links.append((line_no + 1, match.group(1)))
+                start = index + 1
+                break
+    # Blank fenced code (keeping line numbers) so link text may wrap across lines.
+    prose: list[str] = [""] * start
+    fence: str | None = None
+    for line in lines[start:]:
+        marker = FENCE_RE.match(line)
+        if fence is not None:
+            closes = (
+                marker is not None
+                and marker.group(1)[0] == fence[0]
+                and len(marker.group(1)) >= len(fence)
+                and not line.strip()[len(marker.group(1)):].strip()
+            )
+            if closes:
+                fence = None
+            prose.append("")
+            continue
+        if marker:
+            fence = marker.group(1)
+            prose.append("")
+            continue
+        prose.append(INLINE_CODE_RE.sub("", line))
+    text = "\n".join(prose)
+
+    def line_of(offset: int) -> int:
+        return text.count("\n", 0, offset) + 1
+
+    for match in MARKDOWN_LINK_RE.finditer(text):
+        if match.group(1) == "!":
+            continue
+        href = match.group(2)
+        if href.startswith("<") and href.endswith(">"):
+            href = href[1:-1]
+        links.append((line_of(match.start(2)), href))
+    for match in HTML_HREF_RE.finditer(text):
+        links.append((line_of(match.start(1)), match.group(1)))
+    links.sort()
+    return links
+
+
+def resolve_internal_href(href: str, page_route: str, origin: str) -> str | None:
+    """Resolve ``href`` as a browser does on ``page_route``.
+
+    Returns the decoded site path for a same-origin link, or None for external,
+    fragment-only, mailto/tel and other non-page links.
+    """
+    href = href.strip()
+    if not href or href.startswith("#") or "{{" in href:
+        return None
+    scheme = urlsplit(href).scheme
+    if scheme and scheme not in ("http", "https"):
+        return None
+    resolved = urlsplit(urljoin(origin + page_route, href))
+    if f"{resolved.scheme}://{resolved.netloc}" != origin:
+        return None
+    path = unquote(resolved.path) or "/"
+    # urljoin keeps dot segments it cannot apply (`/a/..`); normalize like a browser.
+    if "/." in path:
+        normalized = posixpath.normpath(path)
+        path = normalized + "/" if path.endswith("/") and normalized != "/" else normalized
+    return path
+
+
+def _is_relative_href(href: str) -> bool:
+    """True for a path-relative href (``x/``, ``../x/``), whose target depends on the page URL."""
+    href = href.strip()
+    return bool(href) and not href.startswith(("/", "#")) and not urlsplit(href).scheme and "{{" not in href
+
+
+def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[str], int]:
+    """Return one message per link that 404s on a route its page renders at, and the link count."""
+    problems: list[str] = []
+    checked = 0
+    origin = model.config.origin
+    for rel in sorted(model.page_routes):
+        routes = model.page_routes[rel]
+        for line_no, href in extract_links(docs[rel]):
+            if NOT_FOUND_PAGE in routes and _is_relative_href(href):
+                checked += 1
+                problems.append(
+                    f"{DOCS_PREFIX}{rel}:{line_no} {href} -> relative link on the 404 page, which "
+                    "GitHub Pages serves at every missing URL; use a root-absolute path"
+                )
+                continue
+            missing: dict[str, str] = {}  # resolved path -> first route it 404s on
+            internal = False
+            for route in routes:
+                path = resolve_internal_href(href, route, origin)
+                if path is None:
+                    continue
+                internal = True
+                if not model.resolves(path):
+                    missing.setdefault(path, route)
+            checked += internal
+            if missing:
+                where = "; ".join(f"{path} (on {route})" for path, route in missing.items())
+                problems.append(f"{DOCS_PREFIX}{rel}:{line_no} {href} -> {where}")
+    for source, target in sorted(model.config.redirects.items()):
+        if not model.resolves(target):
+            problems.append(f"{CONFIG_PATH} redirect {source} -> {target} points to a missing page")
+    return problems, checked
+
+
+# ── Base-ref routes (removed-route check) ────────────────────────────────────
+
+def _git(*args: str, input_bytes: bytes | None = None) -> bytes:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), *args],
+            input=input_bytes,
+            capture_output=True,
+            check=False,
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RouteModelError(f"git {' '.join(args)} timed out after {GIT_TIMEOUT_SECONDS}s") from exc
+    except OSError as exc:
+        raise RouteModelError(f"git {' '.join(args)} could not run: {exc}") from exc
+    if result.returncode != 0:
+        raise RouteModelError(
+            f"git {' '.join(args)} failed: {result.stderr.decode(errors='replace').strip()}"
+        )
+    return result.stdout
+
+
+def resolve_base_ref(base_ref: str | None) -> str:
+    """Return the commit to compare against: the given ref, or the merge base with origin/main."""
+    if base_ref:
+        return _git("rev-parse", "--verify", f"{base_ref}^{{commit}}").decode().strip()
+    try:
+        return _git("merge-base", "HEAD", DEFAULT_BASE_REMOTE_REF).decode().strip()
+    except RouteModelError as exc:
+        raise RouteModelError(
+            f"cannot find the merge base with {DEFAULT_BASE_REMOTE_REF} for the removed-route "
+            f"check ({exc}); fetch it or pass --base-ref <commit>"
+        ) from exc
+
+
+def _read_blobs(commit: str, paths: list[str]) -> dict[str, str]:
+    if not paths:
+        return {}
+    request = "".join(f"{commit}:{path}\n" for path in paths).encode()
+    out = _git("cat-file", "--batch", input_bytes=request)
+    blobs: dict[str, str] = {}
+    offset = 0
+    for path in paths:
+        header_end = out.index(b"\n", offset)
+        header = out[offset:header_end].split()
+        if len(header) != 3 or header[1] != b"blob":
+            raise RouteModelError(f"git cat-file cannot read {commit}:{path}")
+        size = int(header[2])
+        start = header_end + 1
+        blobs[path] = out[start : start + size].decode(errors="replace")
+        offset = start + size + 1
+    return blobs
+
+
+def load_base_route_model(commit: str) -> RouteModel:
+    """Route model for ``commit``; unchanged files are read from the working tree."""
+    listing = _git("ls-tree", "-r", "-z", "--name-only", commit, "--", DOCS_PREFIX, PAGES_PREFIX, CONFIG_PATH)
+    base_paths = [path for path in listing.decode().split("\0") if path]
+    changed = {
+        path
+        for path in _git("diff", "--name-only", "-z", "--no-renames", commit, "--", DOCS_PREFIX, PAGES_PREFIX, CONFIG_PATH)
+        .decode()
+        .split("\0")
+        if path
+    }
+    wanted = [
+        path
+        for path in base_paths
+        if path == CONFIG_PATH or (path.startswith(DOCS_PREFIX) and is_docs_entry(path))
+    ]
+    blobs = _read_blobs(commit, [path for path in wanted if path in changed])
+    texts: dict[str, str] = {}
+    for path in wanted:
+        texts[path] = blobs[path] if path in blobs else (REPO_ROOT / path).read_text(errors="replace")
+    if CONFIG_PATH not in texts:
+        raise RouteModelError(f"{commit} has no {CONFIG_PATH}")
+    config = parse_site_config(texts.pop(CONFIG_PATH))
+    docs = {path.removeprefix(DOCS_PREFIX): text for path, text in texts.items()}
+    pages = [path.removeprefix(PAGES_PREFIX) for path in base_paths if path.startswith(PAGES_PREFIX)]
+    return build_route_model(docs, pages, [], config)
+
+
+def find_removed_routes(base: RouteModel, head: RouteModel) -> list[str]:
+    """Published base paths that the head neither serves nor redirects."""
+    return sorted(path for path in base.published if not head.resolves(path))
 
 
 # ── Check 1: Frontmatter ─────────────────────────────────────────────────────
@@ -224,84 +625,22 @@ def check_slugs():
         print(f"    {missing} files need slug fields")
 
 
-# ── Check 3: Internal link targets exist ──────────────────────────────────────
+# ── Check 3: Internal links resolve on the built site ────────────────────────
 
-def check_link_targets():
-    """Verify internal markdown link targets resolve to existing content."""
-    print("\n 3. Internal link target resolution...")
-    all_slugs = get_all_slugs()
-    broken = 0
-    checked = 0
-
-    for md in sorted(_iter_markdown_files()):
-        rel = str(md.relative_to(DOCS_DIR))
-        if rel.startswith("uk/"):
-            continue
-
-        content = md.read_text(errors="replace")
-        content_clean = re.sub(r'```[^`]*```', '', content, flags=re.DOTALL)
-
-        for match in re.finditer(r'\[([^\]]*)\]\(([^)]+)\)', content_clean):
-            link_text, link_path = match.group(1), match.group(2)
-
-            if any(link_path.startswith(p) for p in ("http", "#", "mailto:", "/")):
-                if link_path.startswith("/") and not link_path.startswith("//"):
-                    abs_path = link_path.lstrip("/").split("#")[0].rstrip("/")
-                    checked += 1
-                    if abs_path and abs_path not in all_slugs and abs_path + "/" not in all_slugs:
-                        dir_path = DOCS_DIR / abs_path
-                        if not dir_path.exists() and not (dir_path.parent / "index.md").exists():
-                            warn(f"Possibly broken absolute link in {rel}: {link_path}")
-                            broken += 1
-                continue
-
-            checked += 1
-            target = link_path.split("#")[0].rstrip("/")
-            if not target:
-                continue
-
-            resolved = (md.parent / target).resolve()
-
-            if resolved.is_dir():
-                continue
-            if resolved.exists():
-                continue
-            if (resolved / "index.md").exists():
-                continue
-            try:
-                rel_from_docs = str(resolved.relative_to(DOCS_DIR.resolve())).replace("\\", "/")
-            except ValueError:
-                rel_from_docs = None
-            if rel_from_docs and (rel_from_docs in all_slugs or rel_from_docs + "/" in all_slugs):
-                continue
-            if rel_from_docs:
-                slug_guess = rel_from_docs.rstrip("/")
-                if any(s.endswith(slug_guess) for s in all_slugs):
-                    continue
-
-            # Starlight URL model: non-index files are served as directories
-            # (foo/bar.md → URL foo/bar/), so relative links resolve from
-            # foo/bar/ not foo/. Try this as a fallback.
-            if md.name != "index.md":
-                starlight_resolved = (md.parent / md.stem / target).resolve()
-                try:
-                    starlight_rel = str(starlight_resolved.relative_to(DOCS_DIR.resolve())).replace("\\", "/")
-                except ValueError:
-                    starlight_rel = None
-                if starlight_resolved.is_dir() or starlight_resolved.exists():
-                    continue
-                if (starlight_resolved / "index.md").exists():
-                    continue
-                if starlight_rel and (starlight_rel in all_slugs or starlight_rel + "/" in all_slugs):
-                    continue
-                if starlight_rel and any(s.endswith(starlight_rel.rstrip("/")) for s in all_slugs):
-                    continue
-
-            warn(f"Broken relative link in {rel}: [{link_text[:30]}]({link_path})")
-            broken += 1
-
+def check_internal_links(model: RouteModel, docs: Mapping[str, str]) -> None:
+    """Every internal link must reach a page on every route its page renders at."""
+    print("\n 3. Internal links resolve on the built site (all locales)...")
+    problems, checked = find_broken_links(model, docs)
     _results.links_checked = checked
-    print(f"    {checked} links checked, {broken} potentially broken")
+    for problem in problems:
+        error(f"Broken internal link: {problem}")
+        print(f"    ✗ {problem}")
+    routes = sum(len(routes) for routes in model.page_routes.values())
+    if problems:
+        print(f"    {len(problems)} of {checked} internal links 404 ({routes} page routes modelled)")
+        print("    Fix: use a root-absolute path such as /k8s/cka/part2-workloads-scheduling/module-2.1-pods/")
+    else:
+        print(f"    {checked} internal links resolve on {routes} page routes")
 
 
 # ── Check 4: No .md extension in internal links ──────────────────────────────
@@ -538,40 +877,71 @@ def check_title_numbering():
         print(f"    {mismatches} title-filename mismatches")
 
 
-# ── Check 14: Static absolute internal link targets ──────────────────────────
+# ── Check 14: Removed routes keep a redirect ─────────────────────────────────
 
-def check_static_absolute_internal_links():
-    """Verify absolute internal markdown links resolve to slugs or redirects."""
-    print("\n14. Static absolute internal link targets...")
-    targets = _static_absolute_link_targets()
-    broken = 0
-    checked = 0
-
-    for md in sorted(_iter_markdown_files()):
-        rel = f"src/content/docs/{md.relative_to(DOCS_DIR)}"
-        for line_no, line in enumerate(md.read_text(errors="replace").splitlines(), start=1):
-            for link_path in ABSOLUTE_INTERNAL_LINK_RE.findall(line):
-                if (
-                    link_path.startswith(("http://", "https://", "mailto:", "#"))
-                    or _is_file_like_site_path(link_path)
-                ):
-                    continue
-
-                checked += 1
-                target = _normalize_site_path(link_path)
-                if target not in targets:
-                    error(f"{rel}:{line_no} -> {target}")
-                    broken += 1
-
-    if broken == 0:
-        print(f"    {checked} absolute internal links resolve")
+def check_removed_routes(model: RouteModel, base_ref: str | None) -> None:
+    """A page or redirect published at the base ref must still resolve."""
+    print("\n14. Published routes removed since the base ref have a redirect...")
+    try:
+        commit = resolve_base_ref(base_ref)
+        base = load_base_route_model(commit)
+    except RouteModelError as exc:
+        error(f"Removed-route check cannot run: {exc}")
+        print(f"    ✗ {exc}")
+        return
+    removed = find_removed_routes(base, model)
+    for path in removed:
+        message = (
+            f"{path} is published at {commit[:12]} but is no longer a page or redirect; "
+            f"add a redirect for it in {CONFIG_PATH}"
+        )
+        error(f"Removed route: {message}")
+        print(f"    ✗ {message}")
+    if removed:
+        print(f"    {len(removed)} published routes would 404")
     else:
-        print(f"    {broken}/{checked} absolute internal links are unresolved")
+        print(f"    All {len(base.published)} routes published at {commit[:12]} still resolve")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def main():
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Validate KubeDojo content integrity: frontmatter, internal links on every built "
+            "route (EN and fallback/UK), and redirects for removed routes.\n"
+            "Run before pushing any content, slug or astro.config.mjs change; it reads the "
+            "working tree and git, never the network or a built dist/."
+        ),
+        epilog=(
+            "Examples:\n"
+            "  .venv/bin/python scripts/check_site_health.py\n"
+            "  .venv/bin/python scripts/check_site_health.py --base-ref HEAD^1   # CI: the PR merge commit's base\n"
+            "  .venv/bin/python scripts/check_site_health.py --base-ref origin/main\n"
+            "\n"
+            "Outputs: a report on stdout; writes no files.\n"
+            "Exit codes: 0 = no errors (warnings are non-blocking); 1 = at least one error, "
+            "including a link that 404s, a removed route without a redirect, or a check that "
+            "could not run.\n"
+            "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
+            "astro.config.mjs redirects, issue #3952."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--base-ref",
+        metavar="REF",
+        help=(
+            "commit or ref whose published routes (pages and redirect sources) must still "
+            "resolve, for check 14; e.g. HEAD^1 or origin/main. "
+            f"Default: the merge base of HEAD and {DEFAULT_BASE_REMOTE_REF}"
+        ),
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None):
+    args = _parse_args(argv)
     print("=" * 60)
     print("KubeDojo Site Health Check (Comprehensive)")
     print("=" * 60)
@@ -580,9 +950,16 @@ def main():
         print(f"\nERROR: Content directory not found: {DOCS_DIR}")
         sys.exit(1)
 
+    try:
+        model, docs = load_route_model()
+    except RouteModelError as exc:
+        model = docs = None
+        error(f"Site route model unavailable, link checks did not run: {exc}")
+
     check_frontmatter()
     check_slugs()
-    check_link_targets()
+    if model is not None:
+        check_internal_links(model, docs)
     check_no_md_links()
     check_no_readme()
     check_uk_placement()
@@ -593,7 +970,8 @@ def main():
     check_sidebar_dirs()
     check_dirs_have_index()
     check_title_numbering()
-    check_static_absolute_internal_links()
+    if model is not None:
+        check_removed_routes(model, args.base_ref)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)

@@ -38,9 +38,9 @@ not know whether a proof, program, or multi-step plan is actually correct. The r
 surface changes from "which answer would a human prefer?" to "which generated solution
 survives a verifier, stays readable, and does not learn to game the checker?"
 
-This module picks up where [RLHF & Alignment](module-1.4-rlhf-alignment/) leaves off
+This module picks up where [RLHF & Alignment](/ai-ml-engineering/advanced-genai/module-1.4-rlhf-alignment/) leaves off
 and goes underneath the model family introduced in
-[Reasoning Models: System 2 Thinking](../generative-ai/module-1.6-reasoning-models/).
+[Reasoning Models: System 2 Thinking](/ai-ml-engineering/generative-ai/module-1.6-reasoning-models/).
 You will not train a frontier model here. You will learn the engineering judgment needed
 to design the training loop: which optimizer to choose, what reward shape to use, what
 failure modes to watch, and what infrastructure must exist before the first expensive
@@ -848,4 +848,4 @@ Success criteria:
 
 ## Next Module
 
-Next, revisit [LLM Evaluation](module-1.6-llm-evaluation/) with a sharper eye for verifier quality, held-out reward checks, and reasoning-model regression gates.
+Next, revisit [LLM Evaluation](/ai-ml-engineering/advanced-genai/module-1.6-llm-evaluation/) with a sharper eye for verifier quality, held-out reward checks, and reasoning-model regression gates.

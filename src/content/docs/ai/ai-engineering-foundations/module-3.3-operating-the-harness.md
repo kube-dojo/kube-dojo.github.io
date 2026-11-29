@@ -11,7 +11,7 @@ revision_pending: false
 >
 > **Time to Complete**: ~50 minutes
 >
-> **Prerequisites**: [Guardrails, Gates, and Agent-Legible Apps](module-3.2-guardrails-gates-and-agent-legible-apps/); [Harness Fundamentals — Layers and System of Record](module-3.1-harness-fundamentals-layers-and-system-of-record/) for tier vocabulary; comfort with Git, CI labels, and scheduled maintenance jobs.
+> **Prerequisites**: [Guardrails, Gates, and Agent-Legible Apps](/ai/ai-engineering-foundations/module-3.2-guardrails-gates-and-agent-legible-apps/); [Harness Fundamentals — Layers and System of Record](/ai/ai-engineering-foundations/module-3.1-harness-fundamentals-layers-and-system-of-record/) for tier vocabulary; comfort with Git, CI labels, and scheduled maintenance jobs.
 
 ---
 
@@ -29,7 +29,7 @@ By the end of this module, you will be able to:
 
 **Hypothetical scenario:** Six months after adopting agent-assisted development, a platform team celebrates merge velocity: median time-to-merge dropped from two days to four hours, and agents now open thirty pull requests per week. Then a production incident traces to a manifest that violates a security rule everyone thought was enforced. The postmortem finds three root causes that no single bug fix addresses: an `AGENTS.md` map still points at a retired policy path, a pre-incident exception file grants a permanent waiver for a "temporary" outage, and a validation script was disabled because it conflicted with a new linter—then never re-enabled. The agents did not go rogue; the harness rotted while the team optimized for speed.
 
-This module closes the Harness triplet. [Harness Fundamentals — Layers and System of Record](module-3.1-harness-fundamentals-layers-and-system-of-record/) taught you where policy lives and how to build a system of record. [Guardrails, Gates, and Agent-Legible Apps](module-3.2-guardrails-gates-and-agent-legible-apps/) taught you how mechanical rails reject bad artifacts and return structured remediation. Operating the harness is the day-two discipline: pruning stale instructions, retiring exceptions, scheduling doc-gardening, tuning merge paths, and keeping three freshness clocks aligned so yesterday's emergency does not become tomorrow's default behavior.
+This module closes the Harness triplet. [Harness Fundamentals — Layers and System of Record](/ai/ai-engineering-foundations/module-3.1-harness-fundamentals-layers-and-system-of-record/) taught you where policy lives and how to build a system of record. [Guardrails, Gates, and Agent-Legible Apps](/ai/ai-engineering-foundations/module-3.2-guardrails-gates-and-agent-legible-apps/) taught you how mechanical rails reject bad artifacts and return structured remediation. Operating the harness is the day-two discipline: pruning stale instructions, retiring exceptions, scheduling doc-gardening, tuning merge paths, and keeping three freshness clocks aligned so yesterday's emergency does not become tomorrow's default behavior.
 
 If you arrived from [Dynamic Context Orchestration](../module-2.4-dynamic-context-orchestration/) in the Context arc, you already manage per-turn evidence and session loops. Harness operations extend that mindset to **durable** control artifacts: the files and hooks that survive session boundaries. Wave 4 assumes you accept harnesses as necessary and focuses on **lifecycle governance** instead — for example, day-two operations of doc-gardening, exception drift, and merge philosophy across an AI-native workspace.
 

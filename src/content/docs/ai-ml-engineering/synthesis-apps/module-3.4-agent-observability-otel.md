@@ -1136,5 +1136,5 @@ Success criteria:
 
 ## Next Module
 
-*[Advanced GenAI & Safety](../advanced-genai/)* — once you can see every agent
+*[Advanced GenAI & Safety](/ai-ml-engineering/advanced-genai/)* — once you can see every agent
 request as a trace, safety and quality gates have something concrete to watch.

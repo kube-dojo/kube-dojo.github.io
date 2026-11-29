@@ -23,7 +23,7 @@ calque_review:
 >
 > **Час на проходження**: 45-55 хвилин
 >
-> **Передумови**: [Модуль 1.1 (Поди)](../part1-design-build/module-1.3-multi-container-pods/), [Модуль 2.1 (Деплойменти)](../part2-deployment/module-2.1-deployments/), розуміння основ мережевих технологій
+> **Передумови**: [Модуль 1.1 (Поди)](/uk/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/), [Модуль 2.1 (Деплойменти)](/uk/k8s/ckad/part2-deployment/module-2.1-deployments/), розуміння основ мережевих технологій
 
 ---
 

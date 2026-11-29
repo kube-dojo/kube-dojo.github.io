@@ -682,5 +682,5 @@ If the ticket reports a charge, refund, invoice amount, payment failure, or dupl
 
 Звідси продовжуйте до:
 
-- [Інженерія ШІ/МН: ШІ-нативна розробка](../../ai-ml-engineering/ai-native-development/)
-- або [Інженерія ШІ/МН: Генеративний ШІ](../../ai-ml-engineering/generative-ai/)
+- [Інженерія ШІ/МН: ШІ-нативна розробка](/uk/ai-ml-engineering/ai-native-development/)
+- або [Інженерія ШІ/МН: Генеративний ШІ](/uk/ai-ml-engineering/generative-ai/)

@@ -15,7 +15,7 @@ lab:
 >
 > **Time to Complete**: 25-30 minutes
 >
-> **Prerequisites**: [Module 1.1 (Pods)](../part1-design-build/module-1.3-multi-container-pods/), basic understanding of stdout/stderr
+> **Prerequisites**: [Module 1.1 (Pods)](/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/), basic understanding of stdout/stderr
 
 ---
 

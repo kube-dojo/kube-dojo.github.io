@@ -16,7 +16,7 @@ lab:
 >
 > **Time to Complete**: 75 minutes
 >
-> **Prerequisites**: [Module 0.2 (Developer Workflow)](../part0-environment/module-0.2-developer-workflow/), basic container knowledge, and comfort reading Pod events
+> **Prerequisites**: [Module 0.2 (Developer Workflow)](/k8s/ckad/part0-environment/module-0.2-developer-workflow/), basic container knowledge, and comfort reading Pod events
 
 ---
 

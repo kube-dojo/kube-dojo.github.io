@@ -11,7 +11,7 @@ revision_pending: false
 >
 > **Time to Complete**: ~50 minutes
 >
-> **Prerequisites**: [Context Engineering Fundamentals](module-2.1-context-fundamentals/), [Repository Engineering for Agents](module-2.2-repository-engineering-for-agents/), and [Retrieval, Tools, and Memory Boundaries](module-2.3-retrieval-tools-and-memory-boundaries/); comfort reading Python traces and basic shell.
+> **Prerequisites**: [Context Engineering Fundamentals](/ai/ai-engineering-foundations/module-2.1-context-fundamentals/), [Repository Engineering for Agents](/ai/ai-engineering-foundations/module-2.2-repository-engineering-for-agents/), and [Retrieval, Tools, and Memory Boundaries](/ai/ai-engineering-foundations/module-2.3-retrieval-tools-and-memory-boundaries/); comfort reading Python traces and basic shell.
 
 ---
 

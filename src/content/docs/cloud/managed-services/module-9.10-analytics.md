@@ -1449,7 +1449,7 @@ kind delete cluster --name analytics-lab
 
 ## Next Module
 
-You have completed the Managed Services track. Continue with [Advanced Cloud Operations](../advanced-operations/) for multi-account governance, disaster recovery, active-active architectures, and cost optimization at enterprise scale.
+You have completed the Managed Services track. Continue with [Advanced Cloud Operations](/cloud/advanced-operations/) for multi-account governance, disaster recovery, active-active architectures, and cost optimization at enterprise scale.
 
 ## Sources
 

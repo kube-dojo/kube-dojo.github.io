@@ -1317,7 +1317,7 @@ ls -l .github/workflows/pr-check.yml
 ### Task 2: Implement the Data Quality Gate
 
 Write a small `pytest` script that fails if a dataset drops below a predefined sample threshold. The example deliberately fails so you can observe the gate rejecting low-quality data before it reaches training.
-The same quality-control lesson is developed in [Observability](../../prerequisites/modern-devops/module-1.4-observability/).
+The same quality-control lesson is developed in [Observability](/prerequisites/modern-devops/module-1.4-observability/).
 
 <details>
 <summary>Solution & Commands</summary>

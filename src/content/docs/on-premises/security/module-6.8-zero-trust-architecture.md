@@ -701,4 +701,4 @@ kubectl exec deploy/sleep -- curl -X POST -s -o /dev/null -w "%{http_code}" http
 
 ## Next Module
 
-Continue with [Module 7.1: Upgrades and Lifecycle Management](../operations/module-7.1-upgrades/) to connect this security architecture to upgrade sequencing, rollback planning, and long-running operations on owned hardware.
+Continue with [Module 7.1: Upgrades and Lifecycle Management](/on-premises/operations/module-7.1-upgrades/) to connect this security architecture to upgrade sequencing, rollback planning, and long-running operations on owned hardware.

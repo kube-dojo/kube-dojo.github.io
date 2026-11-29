@@ -436,7 +436,7 @@ Record baseline measurements for the stated workload, define the behavior you ex
 4. **Treat automation as an advanced practice:** Continuous automated experiments are an advanced recommendation in the Principles. Automation retains the need for containment and reassessment; it does not guarantee detection of all drift.
 5. **Use results to revise a claim:** An experiment can challenge a hypothesis or reveal a weakness. Neither repetition nor a successful run guarantees future recovery.
 
-Instance loss is one possible variable, not the definition of the discipline. The value comes from the question, observations, and resulting changes rather than from random termination itself. Continue with [Chaos Principles](../../disciplines/reliability-security/chaos-engineering/module-1.1-chaos-principles/) for the discipline in more depth.
+Instance loss is one possible variable, not the definition of the discipline. The value comes from the question, observations, and resulting changes rather than from random termination itself. Continue with [Chaos Principles](/platform/disciplines/reliability-security/chaos-engineering/module-1.1-chaos-principles/) for the discipline in more depth.
 
 **Common Chaos Experiments:**
 

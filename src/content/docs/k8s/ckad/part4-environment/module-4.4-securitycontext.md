@@ -15,7 +15,7 @@ lab:
 >
 > **Time to Complete**: 40-50 minutes
 >
-> **Prerequisites**: Basic Linux user/group concepts, [Module 1.1 (Pods)](../part1-design-build/module-1.3-multi-container-pods/)
+> **Prerequisites**: Basic Linux user/group concepts, [Module 1.1 (Pods)](/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/)
 
 ---
 

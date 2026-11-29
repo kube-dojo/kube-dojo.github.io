@@ -705,9 +705,9 @@ Success criteria:
 
 ## Next Module
 
-- [Home AI Operations and Cost Model](../ai-infrastructure/module-1.5-home-ai-operations-cost-model/) — Operational cost, cooling, and reliability trade-offs after you expand beyond a single GPU workstation.
+- [Home AI Operations and Cost Model](/ai-ml-engineering/ai-infrastructure/module-1.5-home-ai-operations-cost-model/) — Operational cost, cooling, and reliability trade-offs after you expand beyond a single GPU workstation.
 
-See also [Private AI Training Infrastructure](../../on-premises/ai-ml-infrastructure/module-9.2-private-ai-training/) and [Distributed Training Infrastructure](../../platform/disciplines/data-ai/ai-infrastructure/module-1.3-distributed-training/) for datacenter-scale patterns once the home lab outgrows casual experimentation.
+See also [Private AI Training Infrastructure](/on-premises/ai-ml-infrastructure/module-9.2-private-ai-training/) and [Distributed Training Infrastructure](/platform/disciplines/data-ai/ai-infrastructure/module-1.3-distributed-training/) for datacenter-scale patterns once the home lab outgrows casual experimentation.
 
 ## Sources
 

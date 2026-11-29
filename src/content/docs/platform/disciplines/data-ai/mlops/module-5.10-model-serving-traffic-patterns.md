@@ -14,7 +14,7 @@ Complete these prerequisites before starting this module and confirm you have ea
 
 - [Module 5.4: Model Serving & Inference](../module-5.4-model-serving/)
 - [Module 5.5: Model Monitoring & Observability](../module-5.5-model-monitoring/)
-- [Service Mesh Strategy](../../reliability-security/networking/module-1.3-service-mesh-strategy/) and [Ingress and Gateway](../../reliability-security/networking/module-1.4-ingress-gateway/) basics
+- [Service Mesh Strategy](/platform/disciplines/reliability-security/networking/module-1.3-service-mesh-strategy/) and [Ingress and Gateway](/platform/disciplines/reliability-security/networking/module-1.4-ingress-gateway/) basics
 - KServe `InferenceService` basics, including predictors, storage URIs, and ServingRuntimes
 - Comfort reading Kubernetes manifests, Istio `VirtualService` rules, and Prometheus-style rollout metrics
 

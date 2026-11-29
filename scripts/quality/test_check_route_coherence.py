@@ -46,9 +46,9 @@ def test_number_ordering_is_numeric_not_lexical():
         # sibling forward link via Starlight directory model
         ("../module-0.5-editing/", "prerequisites/zero-to-terminal/module-0.4-files",
          "prerequisites/zero-to-terminal/module-0.5-editing"),
-        # './' targets the section index (parent dir), NOT the module itself
+        # './' on a page served at /a/b/module-x/ is the page itself (browser URL semantics)
         ("./", "platform/toolkits/security-quality/security-tools/module-4.7-kyverno",
-         "platform/toolkits/security-quality/security-tools"),
+         "platform/toolkits/security-quality/security-tools/module-4.7-kyverno"),
         ("../", "a/b/module-1.1", "a/b"),
         # absolute link
         ("/k8s/kcna/part1/module-1.2-foo/", "anywhere/module-9.9-x",
@@ -60,10 +60,9 @@ def test_resolve_candidates(href, source_slug, expected_first_valid):
     assert expected_first_valid in cands
 
 
-def test_resolve_dot_prefers_parent_over_self():
-    # file-relative (parent) candidate must come before the self candidate
-    cands = rc._resolve_candidates("./", "a/b/module-x")
-    assert cands.index("a/b") < cands.index("a/b/module-x")
+def test_resolve_ignores_file_relative_reading():
+    # A browser resolves ../ against /a/b/module-x/, never against the file's folder a/.
+    assert rc._resolve_candidates("../module-y/", "a/b/module-x") == ["a/b/module-y"]
 
 
 def _next(text: str):

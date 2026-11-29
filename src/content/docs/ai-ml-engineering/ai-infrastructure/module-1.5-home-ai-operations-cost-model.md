@@ -464,9 +464,9 @@ Success criteria:
 
 ## Next Module
 
-- [Small-Team Private AI Platform](../mlops/module-1.12-small-team-private-ai-platform/)
-- [Private LLM Serving](../../on-premises/ai-ml-infrastructure/module-9.3-private-llm-serving/)
-- [Private MLOps Platform](../../on-premises/ai-ml-infrastructure/module-9.4-private-mlops-platform/)
+- [Small-Team Private AI Platform](/ai-ml-engineering/mlops/module-1.12-small-team-private-ai-platform/)
+- [Private LLM Serving](/on-premises/ai-ml-infrastructure/module-9.3-private-llm-serving/)
+- [Private MLOps Platform](/on-premises/ai-ml-infrastructure/module-9.4-private-mlops-platform/)
 
 ## Sources
 

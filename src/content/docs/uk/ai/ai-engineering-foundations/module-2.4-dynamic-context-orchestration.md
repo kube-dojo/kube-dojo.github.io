@@ -19,7 +19,7 @@ calque_review:
 >
 > **Час на виконання**: ~50 хвилин
 >
-> **Передумови**: [Основи контекстної інженерії](module-2.1-context-fundamentals/), [Репо-інженерія для агентів](module-2.2-repository-engineering-for-agents/) та [Пошук, інструменти та межі пам'яті](module-2.3-retrieval-tools-and-memory-boundaries/); впевнене читання трейсів Python і базового shell.
+> **Передумови**: [Основи контекстної інженерії](/uk/ai/ai-engineering-foundations/module-2.1-context-fundamentals/), [Репо-інженерія для агентів](/uk/ai/ai-engineering-foundations/module-2.2-repository-engineering-for-agents/) та [Пошук, інструменти та межі пам'яті](/uk/ai/ai-engineering-foundations/module-2.3-retrieval-tools-and-memory-boundaries/); впевнене читання трейсів Python і базового shell.
 
 ---
 

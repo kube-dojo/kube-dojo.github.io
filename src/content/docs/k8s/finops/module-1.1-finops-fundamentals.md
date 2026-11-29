@@ -95,7 +95,7 @@ questions. Keeping them straight is worth easy exam points.
   **Optimize Usage & Cost**, and **Manage the FinOps Practice**.
 - **Capabilities** are the *functional activities* inside each Domain. For example, Understand Usage &
   Cost includes Data Ingestion, Allocation, Reporting & Analytics, and Anomaly Management. (This module
-  names the Domains; the Capabilities are exercised in [Module 1.2](module-1.2-finops-practice/).)
+  names the Domains; the Capabilities are exercised in [Module 1.2](/k8s/finops/module-1.2-finops-practice/).)
 - **Scopes** are the technology areas the framework applies to — Cloud, SaaS, Datacenter, and beyond.
 
 In one line: Phases are *when*, Domains are *what outcomes*, Capabilities are *how*, and Scopes are

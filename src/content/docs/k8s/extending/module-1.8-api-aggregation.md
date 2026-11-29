@@ -1335,4 +1335,4 @@ kind delete cluster --name aggregation-lab
 
 ## Next Module
 
-[Extending Kubernetes Track Overview](./) - Review how CRDs, controllers, webhooks, scheduler plugins, and aggregated APIs fit together as a complete extension toolkit.
+[Extending Kubernetes Track Overview](/k8s/extending/) - Review how CRDs, controllers, webhooks, scheduler plugins, and aggregated APIs fit together as a complete extension toolkit.

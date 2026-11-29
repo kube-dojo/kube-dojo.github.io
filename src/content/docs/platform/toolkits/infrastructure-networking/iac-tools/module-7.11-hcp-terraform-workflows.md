@@ -2086,6 +2086,6 @@ not need them.
 ## Next Module
 
 The IaC Tools Toolkit is now complete. Continue with
-[GitOps & Deployments](../../cicd-delivery/gitops-deployments/) to connect
+[GitOps & Deployments](/platform/toolkits/cicd-delivery/gitops-deployments/) to connect
 infrastructure workflow operations with deployment controllers, pull request
 promotion, and production release gates.

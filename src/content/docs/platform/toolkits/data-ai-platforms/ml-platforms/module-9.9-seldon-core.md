@@ -1,7 +1,7 @@
 ---
 revision_pending: false
 title: "Module 9.9: Seldon Core — Multi-Framework Model Serving with Inference Graphs"
-slug: module-9.9-seldon-core
+slug: platform/toolkits/data-ai-platforms/ml-platforms/module-9.9-seldon-core
 sidebar:
   order: 10
 ---

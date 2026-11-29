@@ -909,7 +909,7 @@ You now know how to build an AIOps pipeline end to end — from parsing raw tele
 
 In module 1.3, you will explore how vLLM and SGLang push LLM inference to production scale -- the same class of models you've just learned to integrate into AIOps pipelines for log parsing, anomaly detection, and root cause analysis. Understanding inference infrastructure closes the loop: the AI models that power your operations platform must themselves run on infrastructure you can reason about.
 
-After completing the AI Infrastructure modules, the [History of AI/ML](../history/module-1.1-history-of-ai-machine-learning/) track provides the historical context behind the algorithms and architectures you've deployed.
+After completing the AI Infrastructure modules, the [History of AI/ML](/ai-ml-engineering/history/module-1.1-history-of-ai-machine-learning/) track provides the historical context behind the algorithms and architectures you've deployed.
 
 ---
 

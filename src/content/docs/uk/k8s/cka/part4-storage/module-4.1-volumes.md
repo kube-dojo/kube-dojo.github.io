@@ -18,7 +18,7 @@ calque_review:
 >
 > **Час на проходження**: 35-45 хвилин.
 >
-> **Передумови**: [Модуль 2.1 (Поди)](../part2-workloads-scheduling/module-2.1-pods/), [Модуль 2.7 (ConfigMaps і Secrets)](../part2-workloads-scheduling/module-2.7-configmaps-secrets/)
+> **Передумови**: [Модуль 2.1 (Поди)](/uk/k8s/cka/part2-workloads-scheduling/module-2.1-pods/), [Модуль 2.7 (ConfigMaps і Secrets)](/uk/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets/)
 
 ## Що ви зможете зробити
 

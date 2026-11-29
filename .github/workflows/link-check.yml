@@ -23,6 +23,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          # The PR merge commit and its parents: HEAD^1 is the base branch tip,
+          # which the removed-route check (site health check 14) compares against.
+          fetch-depth: 2
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -87,7 +90,10 @@ jobs:
             "$RUNNER_TEMP/locked-requirements.txt"
 
       - name: Run site health check
-        run: .venv/bin/python scripts/check_site_health.py
+        # Check 3 fails on an internal link that 404s on any built route; check 14
+        # fails when a route published on the base branch is removed without a
+        # redirect (#3952).
+        run: .venv/bin/python scripts/check_site_health.py --base-ref HEAD^1
 
       - name: Check lab URL convention
         run: .venv/bin/python scripts/ci/check_lab_urls.py

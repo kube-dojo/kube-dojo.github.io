@@ -39,7 +39,7 @@ flowchart TD
     end
 ```
 
-Company B's posture — rehearsed failover, tested fallbacks, and contained blast radius — is exactly the discipline that [chaos engineering](../../disciplines/reliability-security/chaos-engineering/module-1.1-chaos-principles/) formalizes by deliberately injecting failures before they happen for real. The lesson for this foundations module is structural: reliability is something you design before the incident, not something you negotiate during it.
+Company B's posture — rehearsed failover, tested fallbacks, and contained blast radius — is exactly the discipline that [chaos engineering](/platform/disciplines/reliability-security/chaos-engineering/module-1.1-chaos-principles/) formalizes by deliberately injecting failures before they happen for real. The lesson for this foundations module is structural: reliability is something you design before the incident, not something you negotiate during it.
 
 ---
 

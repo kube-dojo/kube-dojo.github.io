@@ -23,7 +23,7 @@ After completing this module, you will be able to:
 
 ---
 
-The 2020 <!-- incident-xref: solarwinds-2020 -->SolarWinds supply-chain compromise reached 18,000 organizations through a trusted software update, demonstrating that attackers do not need to be smarter than defenders — they only need one way in while defenders protect everything. For the full case study, see [CI/CD Pipelines](../../../prerequisites/modern-devops/module-1.3-cicd-pipelines/).
+The 2020 <!-- incident-xref: solarwinds-2020 -->SolarWinds supply-chain compromise reached 18,000 organizations through a trusted software update, demonstrating that attackers do not need to be smarter than defenders — they only need one way in while defenders protect everything. For the full case study, see [CI/CD Pipelines](/prerequisites/modern-devops/module-1.3-cicd-pipelines/).
 
 This module teaches the security mindset: thinking like an attacker to build like a defender. The goal is not paranoia for its own sake, but disciplined imagination — the habit of asking what could go wrong before an incident answers that question for you at three in the morning.
 
@@ -300,7 +300,7 @@ quadrantChart
 
 An attacker exploits a known vulnerability in a public web application — a patch was available but not applied. They never need to "break through" the firewall in a cinematic sense; they walk through an exception rule that was meant to be short-lived. Data exfiltration continues undetected for roughly two months because monitoring focused on blocked connections at the edge, not anomalous queries from an application server that was already allowed to talk to the database. The lesson: real security is configuration hygiene, ownership, and verification — not hardware presence alone.
 
-Separately, the 2017 <!-- incident-xref: equifax-2017 -->Equifax breach illustrates a different failure mode: an unpatched Apache Struts vulnerability ([CVE-2017-5638](https://struts.apache.org/docs/s2-045.html)) in a public-facing application. A patch had been available for roughly two months before exploitation. Attackers remained undetected for approximately seventy-six days and accessed sensitive data affecting roughly 147 million consumers; legal settlements and total organizational costs reached into the hundreds of millions of dollars. The root cause was not firewall rule rot but patch and asset-management breakdown — yet dashboards can stay green while either failure mode proceeds. For the full Equifax case study, see [Docker Fundamentals](../../../prerequisites/cloud-native-101/module-1.2-docker-fundamentals/).
+Separately, the 2017 <!-- incident-xref: equifax-2017 -->Equifax breach illustrates a different failure mode: an unpatched Apache Struts vulnerability ([CVE-2017-5638](https://struts.apache.org/docs/s2-045.html)) in a public-facing application. A patch had been available for roughly two months before exploitation. Attackers remained undetected for approximately seventy-six days and accessed sensitive data affecting roughly 147 million consumers; legal settlements and total organizational costs reached into the hundreds of millions of dollars. The root cause was not firewall rule rot but patch and asset-management breakdown — yet dashboards can stay green while either failure mode proceeds. For the full Equifax case study, see [Docker Fundamentals](/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/).
 
 ---
 

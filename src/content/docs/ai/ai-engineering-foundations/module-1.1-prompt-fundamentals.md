@@ -704,11 +704,11 @@ This module gives the baseline contract model for the prompt layer.
 
 Next Module: [Reasoning and Logic Prompts](../module-1.2-reasoning-and-logic-prompts/) builds on this baseline by separating task instructions from reasoning-control instructions and by deciding when the prompt should ask for explanation, hidden deliberation, direct answers, or proof-like structure.
 
-[Prompt Safety and Evaluation](module-1.3-prompt-safety-and-evaluation/) extends the same contract model into adversarial input, refusal behavior, jailbreak resistance, and evaluation suites that make prompt safety reviewable instead of anecdotal.
+[Prompt Safety and Evaluation](/ai/ai-engineering-foundations/module-1.3-prompt-safety-and-evaluation/) extends the same contract model into adversarial input, refusal behavior, jailbreak resistance, and evaluation suites that make prompt safety reviewable instead of anecdotal.
 
-[Prompt Libraries and Contracts](module-1.4-prompt-libraries-and-contracts/) turns individual prompt contracts into reusable libraries with ownership, versioning, compatibility notes, and migration policy.
+[Prompt Libraries and Contracts](/ai/ai-engineering-foundations/module-1.4-prompt-libraries-and-contracts/) turns individual prompt contracts into reusable libraries with ownership, versioning, compatibility notes, and migration policy.
 
-When prompt behavior appears correct but fresh sessions still fail, continue into [Context Engineering Fundamentals](module-2.1-context-fundamentals/).
+When prompt behavior appears correct but fresh sessions still fail, continue into [Context Engineering Fundamentals](/ai/ai-engineering-foundations/module-2.1-context-fundamentals/).
 That module shifts from instruction design to the assembled working set the model sees on each turn.
 
 ## Sources

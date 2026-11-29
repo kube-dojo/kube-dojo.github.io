@@ -201,7 +201,7 @@ The record-type decision also shapes observability. If a service fails behind an
 
 ## Part 2: Anycast DNS and Global Resilience
 
-Anycast is the practice of announcing the same IP prefix from multiple network locations so internet routing carries a client or resolver to a nearby reachable site. The DNS server IP looks singular, but the path to that IP is selected by BGP and the surrounding inter-domain routing system. That makes Anycast a routing technique, not a DNS record type, and the deeper BGP mechanics are covered in [Module 1.4: BGP & Core Routing](module-1.4-bgp-routing/).
+Anycast is the practice of announcing the same IP prefix from multiple network locations so internet routing carries a client or resolver to a nearby reachable site. The DNS server IP looks singular, but the path to that IP is selected by BGP and the surrounding inter-domain routing system. That makes Anycast a routing technique, not a DNS record type, and the deeper BGP mechanics are covered in [Module 1.4: BGP & Core Routing](/platform/foundations/advanced-networking/module-1.4-bgp-routing/).
 
 The contrast with unicast is straightforward. With unicast, one IP address normally identifies one logical network location, so a resolver far away must traverse the network to that place. With Anycast, the same service address is announced from many places, so different resolvers can reach different sites while using the same configured nameserver address. This reduces lookup latency when routing converges on a nearby healthy site.
 
@@ -569,4 +569,4 @@ Run the `dig` loop before failure, during simulated failure, and after recovery.
 
 ## Next Module
 
-Continue with [Module 1.2: CDN & Edge Computing](module-1.2-cdn-edge/) to learn how edge caches, origin shielding, cache invalidation, and edge compute build on the DNS entry path you just designed.
+Continue with [Module 1.2: CDN & Edge Computing](/platform/foundations/advanced-networking/module-1.2-cdn-edge/) to learn how edge caches, origin shielding, cache invalidation, and edge compute build on the DNS entry path you just designed.

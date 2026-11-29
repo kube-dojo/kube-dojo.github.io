@@ -11,7 +11,7 @@ revision_pending: false
 >
 > **Time to Complete**: ~55 minutes
 >
-> **Prerequisites**: [Harness Fundamentals — Layers and System of Record](module-3.1-harness-fundamentals-layers-and-system-of-record/); comfort reading YAML manifests, JSON Schema vocabulary, and basic shell exit codes.
+> **Prerequisites**: [Harness Fundamentals — Layers and System of Record](/ai/ai-engineering-foundations/module-3.1-harness-fundamentals-layers-and-system-of-record/); comfort reading YAML manifests, JSON Schema vocabulary, and basic shell exit codes.
 
 ---
 

@@ -544,7 +544,7 @@ A strong answer should say that `memory_limiter` is missing entirely, `batch` is
 
 ## Next Module
 
-Continue to the [GitOps & Deployments toolkit](../../cicd-delivery/gitops-deployments/) to learn how production delivery patterns keep platform configuration, including collector policy, reviewable and repeatable.
+Continue to the [GitOps & Deployments toolkit](/platform/toolkits/cicd-delivery/gitops-deployments/) to learn how production delivery patterns keep platform configuration, including collector policy, reviewable and repeatable.
 
 ## Sources
 

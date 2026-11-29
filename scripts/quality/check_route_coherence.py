@@ -165,27 +165,20 @@ def _apply_relative(base_parts: list[str], href: str) -> str:
 
 
 def _resolve_candidates(href: str, source_slug: str) -> list[str]:
-    """Candidate route slugs for a link href, best-first.
+    """Route slug a browser reaches from a link href (one candidate, or none).
 
-    Starlight serves `a/b/module-x.md` at URL `/a/b/module-x/`, so relative links
-    resolve treating the module's OWN slug as a directory (primary model). Some
-    authors write file-relative links (parent dir); that is the fallback. Mirrors
-    check_site_health.check_link_targets so "resolves" means the same thing here.
+    Starlight serves `a/b/module-x.md` at URL `/a/b/module-x/` (trailingSlash:
+    'always'), so a relative href resolves with the module's OWN slug as its
+    directory: `./` is the page itself and `../module-y/` is a sibling. The
+    file-relative reading (`../` from the file's folder) is what a browser does
+    NOT do; check_site_health.py check 3 reports such links as 404s.
     """
     href = href.split("#", 1)[0].split("?", 1)[0].strip()
     if not href:
         return []
     if href.startswith("/"):
         return [href.strip("/")]
-    seg = source_slug.split("/")
-    # File-relative FIRST (matches check_site_health order): a `./` link targets the
-    # section index (parent dir), not the module itself. `../module-x` links fail
-    # file-relative (they'd need a track-level module-x) and fall through to the
-    # Starlight directory model, which is correct for them.
-    return [
-        _apply_relative(seg[:-1], href),   # file-relative (source's parent dir)
-        _apply_relative(seg, href),        # Starlight directory model (slug is a dir)
-    ]
+    return [_apply_relative(source_slug.split("/"), href)]
 
 
 # ── load modules + route map ──────────────────────────────────────────────────

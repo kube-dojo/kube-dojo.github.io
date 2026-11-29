@@ -68,6 +68,15 @@ export default defineConfig({
     // Block D: old 1.5 slug was mislabeled 'rnns' but bodied CNNs; now the canonical CNN module
     '/ai-ml-engineering/deep-learning/module-1.5-rnns-sequence-models/':
       '/ai-ml-engineering/deep-learning/module-1.5-cnns-computer-vision/',
+    // #3952: these three ML-platform modules were published under a bare slug
+    // (outside their section, so missing from its sidebar) until their slugs
+    // gained the section prefix.
+    '/module-9.9-seldon-core/': '/platform/toolkits/data-ai-platforms/ml-platforms/module-9.9-seldon-core/',
+    '/module-9.10-bentoml/': '/platform/toolkits/data-ai-platforms/ml-platforms/module-9.10-bentoml/',
+    '/module-9.11-bare-metal-mlops/': '/platform/toolkits/data-ai-platforms/ml-platforms/module-9.11-bare-metal-mlops/',
+    '/uk/module-9.9-seldon-core/': '/uk/platform/toolkits/data-ai-platforms/ml-platforms/module-9.9-seldon-core/',
+    '/uk/module-9.10-bentoml/': '/uk/platform/toolkits/data-ai-platforms/ml-platforms/module-9.10-bentoml/',
+    '/uk/module-9.11-bare-metal-mlops/': '/uk/platform/toolkits/data-ai-platforms/ml-platforms/module-9.11-bare-metal-mlops/',
   },
   markdown: {
     // Astro 7 defaults to the Rust "Sätteri" markdown engine, which drops the

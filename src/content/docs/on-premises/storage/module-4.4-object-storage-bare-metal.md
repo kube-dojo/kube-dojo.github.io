@@ -10,7 +10,7 @@ sidebar:
 >
 > **Time to Complete**: 60 minutes
 >
-> **Prerequisites**: [Module 4.1: Storage Architecture Decisions](module-4.1-storage-architecture/), [Module 4.2: Software-Defined Storage with Ceph & Rook](module-4.2-ceph-rook/), [Module 4.3: Local Storage & Alternatives](module-4.3-local-storage/)
+> **Prerequisites**: [Module 4.1: Storage Architecture Decisions](/on-premises/storage/module-4.1-storage-architecture/), [Module 4.2: Software-Defined Storage with Ceph & Rook](/on-premises/storage/module-4.2-ceph-rook/), [Module 4.3: Local Storage & Alternatives](/on-premises/storage/module-4.3-local-storage/)
 
 ---
 
@@ -28,7 +28,7 @@ sidebar:
 
 Hypothetical scenario: a platform team standardizes PostgreSQL backups, CI artifact archives, and container-registry layer storage on a shared NFS filer because “we already own it.” During a quarterly release, three services spike write traffic simultaneously—database operators stream WAL segments, Harbor pushes multi-gigabyte image layers, and a data pipeline ingests millions of small JSON objects. Latency climbs, POSIX locks contend, and the filer returns `503 Slow Down` errors. Kubernetes pods restart, backup chains break, and registry pushes fail mid-upload. The outage is not a Kubernetes bug; it is a storage-class mismatch. Object workloads need a flat, key-addressed, HTTP API with horizontal scale—not a POSIX filesystem pretending to be a data lake.
 
-On bare metal, S3-compatible object storage becomes the shared “bulk tier” for everything that is not a database block device or a shared filesystem mount. [Module 4.5: Database Operators](module-4.5-database-operators/) assumes an internal endpoint for WAL archiving and base backups. [Module 7.7: Self-Hosted Container Registry](module-7.7-self-hosted-registry/) assumes durable blob storage for image layers. Log pipelines, ML feature stores, and compliance archives all converge on the same pattern: PUT an opaque blob, GET it later by key, replicate it for durability, and expire it by policy. Cloud teams buy this as Amazon S3; on-premises teams must engineer it on racks they depreciate over three to five years.
+On bare metal, S3-compatible object storage becomes the shared “bulk tier” for everything that is not a database block device or a shared filesystem mount. [Module 4.5: Database Operators](/on-premises/storage/module-4.5-database-operators/) assumes an internal endpoint for WAL archiving and base backups. [Module 7.7: Self-Hosted Container Registry](/on-premises/operations/module-7.7-self-hosted-registry/) assumes durable blob storage for image layers. Log pipelines, ML feature stores, and compliance archives all converge on the same pattern: PUT an opaque blob, GET it later by key, replicate it for durability, and expire it by policy. Cloud teams buy this as Amazon S3; on-premises teams must engineer it on racks they depreciate over three to five years.
 
 The economic stakes differ from cloud object storage in subtle ways. Managed S3 charges per gigabyte-month, per request, and—most painfully—for egress. A steady 500 TiB archive with nightly cross-site replication can look cheaper on owned JBOD once utilization stays high, but only if you account for erasure-coding overhead, spare drives, power, and the engineer who pages when a pool enters healing state. Self-hosted object storage wins when capacity is large and predictable, egress is heavy, data must stay in-country, or air-gap requirements forbid a public API. Cloud object storage often wins when volume is small, spiky, or when operational headcount to run healing, upgrades, and certificate rotation exceeds storage savings.
 
@@ -72,7 +72,7 @@ On bare metal, providing S3-compatible object storage requires deploying a distr
 
 ### The Open-Source Landscape
 
-For modern, production-grade open-source deployments, platform teams evaluate several gateways that differ in license, operational surface, and S3 fidelity. [Rook](https://github.com/rook/rook/tree/v1.19.5/Documentation) orchestrates Ceph as a CNCF Graduated project and [currently supports Kubernetes v1.30 through v1.35 in release v1.19](https://raw.githubusercontent.com/rook/rook/v1.19.5/Documentation/Getting-Started/quickstart.md). The [Ceph Tentacle release (v20.2.1, April 2026)](https://raw.githubusercontent.com/ceph/ceph/main/doc/releases/tentacle.rst) strengthens RADOS Gateway with background bucket resharding, S3 `GetObjectAttributes`, and IAM API policies—features that matter when Harbor and backup operators send diverse S3 calls against the same endpoint you already run for RBD volumes in [Module 4.2](module-4.2-ceph-rook/).
+For modern, production-grade open-source deployments, platform teams evaluate several gateways that differ in license, operational surface, and S3 fidelity. [Rook](https://github.com/rook/rook/tree/v1.19.5/Documentation) orchestrates Ceph as a CNCF Graduated project and [currently supports Kubernetes v1.30 through v1.35 in release v1.19](https://raw.githubusercontent.com/rook/rook/v1.19.5/Documentation/Getting-Started/quickstart.md). The [Ceph Tentacle release (v20.2.1, April 2026)](https://raw.githubusercontent.com/ceph/ceph/main/doc/releases/tentacle.rst) strengthens RADOS Gateway with background bucket resharding, S3 `GetObjectAttributes`, and IAM API policies—features that matter when Harbor and backup operators send diverse S3 calls against the same endpoint you already run for RBD volumes in [Module 4.2](/on-premises/storage/module-4.2-ceph-rook/).
 
 [SeaweedFS](https://github.com/seaweedfs/seaweedfs) ships under Apache 2.0 and optimizes small-file retrieval with in-memory volume maps, which can reduce seek amplification compared with naive file-backed layouts when millions of tiny JSON objects arrive from telemetry pipelines. [Garage](https://garagehq.deuxfleurs.fr/) targets geo-distributed, modest-footprint clusters with a single static binary and AGPLv3 licensing—attractive when you need three small sites without standing up full MON/OSD hierarchies. [RustFS](https://github.com/rustfs/rustfs) advertises Apache-2.0 licensing and Rust implementation for teams avoiding AGPL obligations, though you should treat performance claims as hypotheses until your workload validates them.
 
@@ -222,7 +222,7 @@ Operating object storage on owned hardware means you own failure modes cloud ven
 
 Raw JBOD capacity is never usable capacity. With EC:4 on sixteen drives, plan for roughly seventy-five percent logical data before filesystem overhead. Add hot spares, metadata reservations, and an operational buffer—many teams target **≤70% steady utilization** before procurement opens a new pool requisition. Model growth from versioned buckets explicitly in spreadsheets shared with finance: show parity overhead, expected annual drive price decline, and power draw per shelf so CapEx committees compare apples-to-apples against a cloud storage quote that hides egress.
 
-Forecast request rates separately from bytes. Small-object heavy workloads stress metadata and LIST operations; large sequential workloads stress network and disk bandwidth during healing. If [Module 7.7’s registry](module-7.7-self-hosted-registry/) and [Module 4.5’s database backups](module-4.5-database-operators/) share one cluster, simulate concurrent multipart uploads plus steady WAL PUT rates before signing the architecture diagram.
+Forecast request rates separately from bytes. Small-object heavy workloads stress metadata and LIST operations; large sequential workloads stress network and disk bandwidth during healing. If [Module 7.7’s registry](/on-premises/operations/module-7.7-self-hosted-registry/) and [Module 4.5’s database backups](/on-premises/storage/module-4.5-database-operators/) share one cluster, simulate concurrent multipart uploads plus steady WAL PUT rates before signing the architecture diagram.
 
 ### Prometheus Metrics
 
@@ -536,7 +536,7 @@ If Tenant pods remain Pending, verify your cluster exposes a default StorageClas
 
 ## Next Module
 
-Continue to [Module 4.5: Database Operators](module-4.5-database-operators/) to learn how PostgreSQL, Redis, and other data services consume the S3-compatible endpoints you provisioned here for backups and disaster recovery.
+Continue to [Module 4.5: Database Operators](/on-premises/storage/module-4.5-database-operators/) to learn how PostgreSQL, Redis, and other data services consume the S3-compatible endpoints you provisioned here for backups and disaster recovery.
 
 ---
 
