@@ -254,15 +254,6 @@ files:
   "src/content/docs/k8s/cka/part5-troubleshooting/cumulative-quiz.md":
     - {literal: "1.35", context: "Cluster Target: Kubernetes 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md":
-    - {literal: "1.35", context: "eful shutdown, and Kubernetes 1.35 behavior.", kind: claim}
-    - {literal: "v1.29", context: "From Kubernetes v1.29 onward, taint-based eviction", kind: historical}
-    - {literal: "1.35", context: "ndled by the , and Kubernetes 1.35 clusters continue to rely on", kind: claim}
-    - {literal: "1.35", context: "sholds or enable (Kubernetes 1.35+). A partial override can sil", kind: claim}
-    - {literal: "1.35", context: "sure on the other. Kubernetes 1.35 documentation also describes", kind: example}
-    - {literal: "1.35", context: "ewer releases, and Kubernetes 1.35 operators should still inspec", kind: claim}
-    - {literal: "1.35", context: "all engineer for a Kubernetes 1.35 cluster. Monitoring reports t", kind: claim}
-
   "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md":
     - {literal: "1.35", context: "eshooting loop for Kubernetes 1.35 clusters. You will keep the o", kind: claim}
     - {literal: "1.35", context: "he serving set. In Kubernetes 1.35, EndpointSlices are the scala", kind: claim}
