@@ -254,16 +254,6 @@ files:
   "src/content/docs/k8s/cka/part5-troubleshooting/cumulative-quiz.md":
     - {literal: "1.35", context: "Cluster Target: Kubernetes 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md":
-    - {literal: "1.35", context: "ucture boundaries. Kubernetes 1.35 and newer still rely on these", kind: claim}
-    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
-    - {literal: "1.35", context: "y destinations. In Kubernetes 1.35 and newer, EndpointSlices are", kind: claim}
-    - {literal: "1.33", context: "iew; prefer EndpointSlices on 1.33+)", kind: historical}
-    - {literal: "1.33", context: "iew; prefer EndpointSlices on 1.33+)", kind: historical}
-    - {literal: "1.35", context: "deprecated for the Kubernetes 1.35 target used by this curriculu", kind: historical}
-    - {literal: "1.33", context: "iew; prefer EndpointSlices on 1.33+) or EndpointSlices before ch", kind: historical}
-    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
-
   "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md":
     - {literal: "1.35", context: "eshooting loop for Kubernetes 1.35 clusters. You will keep the o", kind: claim}
     - {literal: "1.35", context: "he serving set. In Kubernetes 1.35, EndpointSlices are the scala", kind: claim}
