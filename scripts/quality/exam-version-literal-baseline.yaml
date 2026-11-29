@@ -254,15 +254,6 @@ files:
   "src/content/docs/k8s/cka/part5-troubleshooting/cumulative-quiz.md":
     - {literal: "1.35", context: "Cluster Target: Kubernetes 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md":
-    - {literal: "1.35", context: "In Kubernetes 1.35 and current exam-style cluste", kind: claim}
-    - {literal: "1.35", context: "A bounded Kubernetes 1.35 arm64 inspection of , pulled", kind: claim}
-    - {literal: "1.35", context: "dicated disposable Kubernetes 1.35 kubeconfig, to its context,", kind: claim}
-    - {literal: "1.35", context: "dicated disposable Kubernetes 1.35 context with a supported cli", kind: claim}
-    - {literal: "1.35.0", context: ": 2026-09-05, kind Kubernetes 1.35.0 on Linux/arm64 with kubectl 1", kind: example}
-    - {literal: "1.35.0", context: "0 on Linux/arm64 with kubectl 1.35.0. The six command blocks produ", kind: claim}
-    - {literal: "1.35", context: "The checked Kubernetes 1.35 arm64 fixture produced at 10", kind: claim}
-
   "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md":
     - {literal: "1.35", context: "eful shutdown, and Kubernetes 1.35 behavior.", kind: claim}
     - {literal: "v1.29", context: "From Kubernetes v1.29 onward, taint-based eviction", kind: historical}
