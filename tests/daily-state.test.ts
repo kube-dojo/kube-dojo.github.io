@@ -5,12 +5,15 @@ import { describe, expect, it } from 'vitest';
 import {
   CKA_MODULE_5_1_PACK,
   CKA_MODULE_5_1_UNITS,
+  PARENT_LAB_URL,
+} from '../src/data/daily/cka-module-5.1';
+import { DAILY_PACKS } from '../src/data/daily/packs';
+import {
   DAILY_FEATURE_NAME,
   DAILY_MAX_UNIT_WORDS,
-  PARENT_LAB_ID,
-  PARENT_LAB_URL,
   countUnitWords,
-} from '../src/data/daily/cka-module-5.1';
+  type DailyPack,
+} from '../src/data/daily/types';
 import {
   DAILY_STORAGE_KEY,
   REVIEW_INTERVALS_DAYS,
@@ -266,48 +269,73 @@ describe('Daily Dojo state transitions (AC-02)', () => {
   });
 });
 
-describe('Daily Dojo pilot content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
-  it('defines ten valid units within 450 words each with official version-neutral docs and real parent anchors', () => {
+// Starlight heading ids (github-slugger): lowercase, drop punctuation except - and _, spaces to -.
+function headingSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/ /g, '-');
+}
+
+describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
+  it('every registered pack defines valid units within 450 words each with official docs and real parent anchors', () => {
+    expect(DAILY_PACKS.length).toBeGreaterThanOrEqual(1);
+    expect(DAILY_PACKS.map((p) => p.id)).toContain(CKA_MODULE_5_1_PACK.id);
     expect(CKA_MODULE_5_1_UNITS).toHaveLength(10);
-    const parentMd = readFileSync(
-      resolve(repoRoot, 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md'),
-      'utf8',
-    );
+    const seenPackIds = new Set<string>();
+    // Unit ids key saved progress, so they must be unique across all packs, not just within one.
     const seenIds = new Set<string>();
 
-    for (const [index, unit] of CKA_MODULE_5_1_UNITS.entries()) {
-      expect(unit.number).toBe(index + 1);
-      expect(seenIds.has(unit.id)).toBe(false);
-      seenIds.add(unit.id);
-
-      const words = countUnitWords(unit);
-      expect(words, `unit ${unit.id} exceeds ${DAILY_MAX_UNIT_WORDS} words (${words})`).toBeLessThanOrEqual(
-        DAILY_MAX_UNIT_WORDS,
+    for (const pack of DAILY_PACKS) {
+      expect(seenPackIds.has(pack.id)).toBe(false);
+      seenPackIds.add(pack.id);
+      expect(pack.parentModulePath).toMatch(/^\/[a-z0-9./-]+\/$/);
+      const parentMd = readFileSync(
+        resolve(repoRoot, `src/content/docs${pack.parentModulePath.replace(/\/$/, '')}.md`),
+        'utf8',
       );
-      expect(words, `unit ${unit.id} is unexpectedly short (${words})`).toBeGreaterThanOrEqual(120);
+      const headings = parentMd
+        .split('\n')
+        .filter((line) => /^#{2,4} /.test(line))
+        .map((line) => line.replace(/^#{2,4} /, ''));
+      // The parent module carries the one-line Daily Dojo banner.
+      expect(parentMd).toMatch(/\[Daily Dojo\]\(\/daily\/(#[a-z0-9.-]+)?\)/);
 
-      expect(unit.checks.length).toBeGreaterThanOrEqual(1);
-      expect(unit.checks.length).toBeLessThanOrEqual(2);
-      for (const check of unit.checks) {
-        expect(check.options.some((o) => o.correct)).toBe(true);
-        expect(check.options.some((o) => !o.correct)).toBe(true);
-        for (const opt of check.options) {
-          expect(opt.explanation.trim().length).toBeGreaterThan(15);
+      for (const [index, unit] of pack.units.entries()) {
+        expect(unit.number).toBe(index + 1);
+        expect(seenIds.has(unit.id), `unit id ${unit.id} is not unique across packs`).toBe(false);
+        seenIds.add(unit.id);
+
+        const words = countUnitWords(unit);
+        expect(words, `unit ${unit.id} exceeds ${DAILY_MAX_UNIT_WORDS} words (${words})`).toBeLessThanOrEqual(
+          DAILY_MAX_UNIT_WORDS,
+        );
+        expect(words, `unit ${unit.id} is unexpectedly short (${words})`).toBeGreaterThanOrEqual(120);
+
+        expect(unit.checks.length).toBeGreaterThanOrEqual(1);
+        expect(unit.checks.length).toBeLessThanOrEqual(2);
+        for (const check of unit.checks) {
+          expect(check.options.some((o) => o.correct)).toBe(true);
+          expect(check.options.some((o) => !o.correct)).toBe(true);
+          for (const opt of check.options) {
+            expect(opt.explanation.trim().length).toBeGreaterThan(15);
+          }
         }
-      }
 
-      expect(unit.labId).toBe(PARENT_LAB_ID);
-      expect(unit.labUrl).toBe(PARENT_LAB_URL);
-      expect(unit.sources.length).toBeGreaterThanOrEqual(1);
-      for (const src of unit.sources) {
-        const parsed = new URL(src.url);
-        expect(parsed.protocol).toBe('https:');
-        expect(parsed.hostname).toBe('kubernetes.io');
-        expect(parsed.pathname.startsWith('/docs/')).toBe(true);
-      }
+        expect(unit.labId).toBe(pack.labId);
+        expect(unit.labUrl).toBe(pack.labUrl);
+        expect(unit.sources.length).toBeGreaterThanOrEqual(1);
+        for (const src of unit.sources) {
+          const parsed = new URL(src.url);
+          expect(parsed.protocol).toBe('https:');
+          expect(parsed.hostname).toBe('kubernetes.io');
+          expect(parsed.pathname.startsWith('/docs/')).toBe(true);
+        }
 
-      // Parent section title must exist as a heading in module-5.1-methodology.md
-      expect(parentMd).toContain(`### ${unit.parentSectionTitle}`);
+        // The parent section title must be a heading in the parent module, and the anchor must be its id.
+        expect(headings, `unit ${unit.id} parent heading`).toContain(unit.parentSectionTitle);
+        expect(unit.parentAnchor).toBe(headingSlug(unit.parentSectionTitle));
+      }
     }
   });
 
@@ -349,7 +377,7 @@ describe('Daily Dojo player DOM workflow', () => {
     }
 
     const root1 = createShell();
-    mountDailyPlayer(root1, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => currentDay });
+    mountDailyPlayer(root1, { packs: [CKA_MODULE_5_1_PACK], storage: store.storage, now: () => currentDay });
 
     // Unit 1 is active and exposes parent anchor and lab links
     expect(root1.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
@@ -371,7 +399,7 @@ describe('Daily Dojo player DOM workflow', () => {
     // Advance clock to tomorrow and remount (simulating reload the next day)
     currentDay = new Date(2026, 10, 29, 10, 0, 0);
     const root2 = createShell();
-    mountDailyPlayer(root2, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => currentDay });
+    mountDailyPlayer(root2, { packs: [CKA_MODULE_5_1_PACK], storage: store.storage, now: () => currentDay });
 
     expect(root2.querySelector('[data-stat="completed"] .dd-stat-value')?.textContent).toBe('1 / 10');
     expect(root2.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('1');
@@ -409,7 +437,7 @@ describe('Daily Dojo player DOM workflow', () => {
     const readOnlyStore = memoryStorage(null, { failWrite: true });
     let roDay = new Date(2026, 10, 29, 10, 0, 0);
     const root3 = createShell();
-    mountDailyPlayer(root3, { pack: CKA_MODULE_5_1_PACK, storage: readOnlyStore.storage, now: () => roDay });
+    mountDailyPlayer(root3, { packs: [CKA_MODULE_5_1_PACK], storage: readOnlyStore.storage, now: () => roDay });
     root3.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
     expect(root3.querySelector('.dd-result-text')?.textContent).toContain('this visit only');
     expect(root3.querySelector('.dd-result-text')?.textContent).not.toContain('Saved locally');
@@ -424,5 +452,64 @@ describe('Daily Dojo player DOM workflow', () => {
     const gentleBanner = root3.querySelector('[data-gentle-resume]')?.textContent ?? '';
     expect(gentleBanner).toContain('fresh streak started');
     expect(gentleBanner).not.toContain('remain saved');
+  });
+
+  it("Daily Dojo player switches packs from #pack-id and the pack picker, and keeps each pack's progress separate (defect class: cross-pack progress bleed or wrong-pack selection)", () => {
+    const template = CKA_MODULE_5_1_UNITS[0];
+    const secondPack: DailyPack = {
+      id: 'second-pack',
+      title: 'Second Pack',
+      subtitle: 'Two in-test units',
+      parentModulePath: '/k8s/second/',
+      parentModuleTitle: 'Second Module',
+      labId: 'second-lab',
+      labUrl: 'https://killercoda.com/kubedojo/scenario/second-lab',
+      units: [
+        { ...template, id: 'second-a', number: 1, title: 'Second A' },
+        { ...template, id: 'second-b', number: 2, title: 'Second B' },
+      ],
+    };
+    const packs = [CKA_MODULE_5_1_PACK, secondPack];
+    const store = memoryStorage(null);
+    let day = new Date(2026, 10, 28, 10, 0, 0);
+    function shell(): HTMLElement {
+      const root = document.createElement('main');
+      root.innerHTML =
+        '<nav data-daily-packs hidden></nav><div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';
+      return root;
+    }
+    const completed = (root: HTMLElement) => root.querySelector('[data-stat="completed"] .dd-stat-value')?.textContent;
+
+    // (1) A requested pack id opens that pack; an unknown id is reported and the first pack is shown.
+    const rootB = shell();
+    mountDailyPlayer(rootB, { packs, initialPackId: 'second-pack', storage: store.storage, now: () => day });
+    expect(rootB.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe('second-a');
+    expect(rootB.querySelector('[data-pack-select="second-pack"]')?.getAttribute('aria-current')).toBe('true');
+    expect(rootB.querySelector<HTMLElement>('[data-daily-packs]')?.hidden).toBe(false);
+    expect(completed(rootB)).toBe('0 / 2');
+
+    const rootUnknown = shell();
+    mountDailyPlayer(rootUnknown, { packs, initialPackId: 'no-such-pack', storage: store.storage, now: () => day });
+    expect(rootUnknown.querySelector('[data-unknown-pack]')?.getAttribute('data-unknown-pack')).toBe('no-such-pack');
+    expect(rootUnknown.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
+
+    // (2) Completing a unit in pack B leaves pack A's count unchanged while the shared streak advances.
+    rootB.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
+    expect(completed(rootB)).toBe('1 / 2');
+    expect(Object.keys(JSON.parse(store.raw()!).units)).toEqual(['second-a']);
+    rootB.querySelector<HTMLButtonElement>(`[data-pack-select="${CKA_MODULE_5_1_PACK.id}"]`)!.click();
+    expect(rootB.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
+    expect(completed(rootB)).toBe('0 / 10');
+    expect(rootB.querySelector('[data-stat="streak"] .dd-stat-value')?.textContent).toBe('1 day');
+
+    // (3) Next day, each picker badge counts only its own pack's due units.
+    day = new Date(2026, 10, 29, 10, 0, 0);
+    const rootNext = shell();
+    mountDailyPlayer(rootNext, { packs, initialPackId: null, storage: store.storage, now: () => day });
+    expect(rootNext.querySelector('[data-pack-select="second-pack"] .dd-pill-badge')?.textContent).toBe('1 due');
+    expect(rootNext.querySelector(`[data-pack-select="${CKA_MODULE_5_1_PACK.id}"] .dd-pill-badge`)?.textContent).toBe(
+      '10 units',
+    );
+    expect(rootNext.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('0');
   });
 });

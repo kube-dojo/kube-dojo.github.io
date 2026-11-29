@@ -1,19 +1,21 @@
 /**
  * Daily Dojo interactive client player.
  *
- * Renders the ten pilot units on the single /daily/ route using safe DOM APIs
+ * Renders every registered pack on the single /daily/ route using safe DOM APIs
  * (no innerHTML with dynamic content) and persists state strictly to
- * localStorage['kubedojo-daily-v1'] with zero network requests.
+ * localStorage['kubedojo-daily-v1'] with zero network requests. One pack is active at a
+ * time: /daily/#<pack-id> or the pack picker selects it. Progress is keyed by unit id, so
+ * each pack's units are tracked independently while the streak is shared.
  */
 
+import { DAILY_PACKS } from '../data/daily/packs';
 import {
-  CKA_MODULE_5_1_PACK,
   DAILY_FEATURE_NAME,
   type DailyCheck,
   type DailyCheckOption,
   type DailyPack,
   type DailyUnit,
-} from '../data/daily/cka-module-5.1';
+} from '../data/daily/types';
 import {
   DAILY_STORAGE_KEY,
   SESSION_BUDGET_MINUTES,
@@ -31,7 +33,9 @@ import {
 } from './daily-state';
 
 export interface MountDailyPlayerOptions {
-  pack?: DailyPack;
+  packs?: readonly DailyPack[];
+  /** Requested pack id; defaults to the URL hash. Omitted or empty opens the first pack. */
+  initialPackId?: string | null;
   storage?: DailyStorage;
   now?: () => Date;
 }
@@ -64,6 +68,17 @@ function defaultStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   return window.localStorage;
 }
 
+function packIdFromHash(): string | null {
+  if (typeof window === 'undefined') return null;
+  const raw = window.location.hash.replace(/^#/, '');
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 function pickInitialUnitId(pack: DailyPack, recommendation: DailyRecommendation): string {
   if (recommendation.mode === 'review' || recommendation.mode === 'both' || recommendation.mode === 'choice') {
     if (recommendation.dueUnits.length > 0) return recommendation.dueUnits[0].id;
@@ -87,11 +102,18 @@ export function mountDailyPlayer(
   root: HTMLElement,
   options: MountDailyPlayerOptions = {},
 ): { destroy: () => void } {
-  const pack = options.pack ?? CKA_MODULE_5_1_PACK;
+  const packs = options.packs ?? DAILY_PACKS;
   const storage = options.storage ?? defaultStorage;
   const now = options.now ?? (() => new Date());
-  const validUnitIds = new Set(pack.units.map((unit) => unit.id));
+  const requestedPackId = options.initialPackId !== undefined ? options.initialPackId : packIdFromHash();
+  const requestedPack = requestedPackId ? packs.find((p) => p.id === requestedPackId) : undefined;
+  // An unknown requested id is reported in the notice area, never silently swapped;
+  // selecting a registered pack resolves it.
+  let unknownPackId = requestedPackId && !requestedPack ? requestedPackId : null;
+  let pack: DailyPack = requestedPack ?? packs[0];
+  let validUnitIds = new Set(pack.units.map((unit) => unit.id));
 
+  const packsEl = root.querySelector<HTMLElement>('[data-daily-packs]');
   const statsEl = root.querySelector<HTMLElement>('[data-daily-stats]');
   const noticeEl = root.querySelector<HTMLElement>('[data-daily-notice]');
   const planEl = root.querySelector<HTMLElement>('[data-daily-plan]');
@@ -133,6 +155,23 @@ export function mountDailyPlayer(
 
   function findUnit(unitId: string): DailyUnit {
     return pack.units.find((u) => u.id === unitId) ?? pack.units[0];
+  }
+
+  function selectPack(packId: string): void {
+    const next = packs.find((p) => p.id === packId);
+    if (!next) return;
+    unknownPackId = null;
+    if (next.id === pack.id) {
+      render();
+      return;
+    }
+    pack = next;
+    validUnitIds = new Set(pack.units.map((unit) => unit.id));
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState(null, '', `#${encodeURIComponent(pack.id)}`);
+    }
+    const rec = getDailyRecommendation(pack.units, state, getToday(), SESSION_BUDGET_MINUTES);
+    selectUnit(pickInitialUnitId(pack, rec));
   }
 
   function selectUnit(unitId: string, track: 'review' | 'new' | null = null): void {
@@ -187,11 +226,27 @@ export function mountDailyPlayer(
 
   function renderNotice(): void {
     clearNode(noticeEl!);
-    if (!storageBlockedReason) {
+    if (!storageBlockedReason && !unknownPackId) {
       noticeEl!.hidden = true;
       return;
     }
     noticeEl!.hidden = false;
+    if (unknownPackId) {
+      const packBanner = el('div', 'dd-alert');
+      packBanner.setAttribute('role', 'status');
+      packBanner.dataset.unknownPack = unknownPackId;
+      packBanner.appendChild(
+        el(
+          'p',
+          'dd-alert-text',
+          packs.length > 1
+            ? `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}; pick a pack above.`
+            : `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}.`,
+        ),
+      );
+      noticeEl!.appendChild(packBanner);
+    }
+    if (!storageBlockedReason) return;
     const banner = el('div', 'dd-alert');
     banner.setAttribute('role', 'alert');
     const msg = el(
@@ -225,6 +280,35 @@ export function mountDailyPlayer(
     }
 
     noticeEl!.appendChild(banner);
+  }
+
+  function renderPacks(today: string): void {
+    const titleEl = root.ownerDocument.querySelector<HTMLElement>('[data-daily-pack-title]');
+    const subtitleEl = root.ownerDocument.querySelector<HTMLElement>('[data-daily-pack-subtitle]');
+    if (titleEl) titleEl.textContent = pack.title;
+    if (subtitleEl) subtitleEl.textContent = pack.subtitle;
+    if (!packsEl) return;
+    clearNode(packsEl);
+    packsEl.hidden = packs.length < 2;
+    if (packs.length < 2) return;
+    const list = el('ul', 'dd-pack-list');
+    for (const candidate of packs) {
+      const dueCount = getDailyRecommendation(candidate.units, state, today, SESSION_BUDGET_MINUTES).dueUnits.length;
+      const isActive = candidate.id === pack.id;
+      const li = el('li');
+      const btn = el('button', `dd-pack-pill${isActive ? ' is-active' : ''}`);
+      btn.type = 'button';
+      btn.dataset.packSelect = candidate.id;
+      if (isActive) btn.setAttribute('aria-current', 'true');
+      btn.append(
+        el('span', 'dd-pack-title', candidate.title),
+        el('span', 'dd-pill-badge', dueCount > 0 ? `${dueCount} due` : `${candidate.units.length} units`),
+      );
+      btn.addEventListener('click', () => selectPack(candidate.id));
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+    packsEl.appendChild(list);
   }
 
   function renderStats(rec: DailyRecommendation): void {
@@ -348,7 +432,7 @@ export function mountDailyPlayer(
       const heading = el('h2', 'dd-plan-title', 'All caught up for today');
       const nextText = rec.nextScheduledDate
         ? `Next scheduled review: ${rec.nextScheduledDate}. You can still revisit any unit below.`
-        : 'All ten units are complete. Revisit any unit below anytime.';
+        : `All ${pack.units.length} units in this pack are complete. Revisit any unit below anytime.`;
       const body = el('p', 'dd-plan-desc', nextText);
       box.append(heading, body);
     }
@@ -586,6 +670,7 @@ export function mountDailyPlayer(
     const today = getToday();
     const rec = getDailyRecommendation(pack.units, state, today, SESSION_BUDGET_MINUTES);
     renderNotice();
+    renderPacks(today);
     renderStats(rec);
     renderPlan(rec);
     renderNav(today);
