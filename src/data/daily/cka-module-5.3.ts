@@ -23,19 +23,19 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Every client, kubelet and controller talks to etcd only through the API server, so control plane failures look alike from a laptop. Ask questions in dependency order: can the API answer a cheap health request, are new Pods getting a node, are desired objects being reconciled, and is etcd healthy? Each answer tells you which evidence is still worth collecting. A failed API request makes scheduler events useless; a healthy API with Pending Pods makes them the next stop.',
+      'Every client, kubelet and controller talks to etcd only through the API server, so control plane failures look alike from a laptop. Ask questions in dependency order: can the API answer a cheap health request, are new Pods getting a node, are desired objects being reconciled, and is etcd healthy? Each answer tells you which evidence is still worth collecting. A failed API request makes scheduler events useless; a healthy API with unassigned Pods makes them the next stop.',
     workedExample: {
       title: 'The first two questions',
       language: 'bash',
       code: [
         '# 1. Does the API answer, and is it ready?',
-        'kubectl --context "${API_CONTEXT:?}" get --raw=\'/readyz?verbose\'',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" get --raw=\'/readyz?verbose\'',
         '',
-        '# 2. API works: are new Pods waiting for a scheduling decision?',
-        'kubectl --context "${API_CONTEXT:?}" get pods -A --field-selector status.phase=Pending',
+        '# 2. API works: are new Pods still unassigned (Pending with no node)?',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" get pods -A --field-selector status.phase=Pending,spec.nodeName=',
       ].join('\n'),
       takeaway:
-        'A connection or TLS error at step 1 sends you to the control-plane node; a ready API with Pending Pods sends you to scheduling events.',
+        'A connection or TLS error at step 1 sends you to the control-plane node; a ready API with unassigned Pods sends you to scheduling events. A Pending Pod that already has a node is starting, not waiting for the scheduler.',
     },
     checks: [
       {
@@ -98,7 +98,7 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
         'sudo ls -la /etc/kubernetes/manifests/',
         '',
         '# From the workstation: the mirror the kubelet reports.',
-        'kubectl --context "${API_CONTEXT:?}" -n kube-system get pods -o wide | grep -E \'apiserver|scheduler|controller|etcd\'',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pods -o wide | grep -E \'apiserver|scheduler|controller|etcd\'',
       ].join('\n'),
       takeaway: 'Mirror Pod names end in the node name, for example kube-scheduler-<node>, and they always follow the file.',
     },
@@ -147,13 +147,15 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
       title: 'A safe backup before editing',
       language: 'bash',
       code: [
-        'sudo mkdir -p /etc/kubernetes/backup',
-        'sudo cp /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/backup/kube-scheduler.yaml',
+        '# On a disposable lab control-plane node: a new backup directory per run.',
+        'backup_dir="/etc/kubernetes/backup/$(date -u +%Y%m%dT%H%M%SZ)"',
+        'sudo mkdir "$backup_dir"   # fails instead of reusing an existing run',
+        'sudo cp -n /etc/kubernetes/manifests/kube-scheduler.yaml "$backup_dir/"',
         '',
         '# Afterwards, confirm one file per component and no stray copies:',
         'sudo ls -la /etc/kubernetes/manifests/',
       ].join('\n'),
-      takeaway: 'Only names starting with a dot are ignored; an extension never hides a file from the kubelet.',
+      takeaway: 'Only names starting with a dot are ignored; an extension never hides a file from the kubelet. A fresh directory per run keeps an earlier backup from being overwritten.',
     },
     checks: [
       {
@@ -254,7 +256,7 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'kubeadm-generated client certificates expire after one year by default and CA certificates after ten. kubeadm upgrade renews the certificates it manages, so a cluster upgraded at least yearly rarely meets expiry, while one left alone for a year is the classic x509 outage. kubeadm certs check-expiration lists every certificate and whether it is externally managed. A manual renewal only writes new files: the control-plane static Pods must then be restarted, by moving each manifest out of the directory and back, before they use them.',
+      'kubeadm-generated client certificates expire after one year by default and CA certificates after ten. kubeadm upgrade renews the certificates it manages, so a cluster upgraded at least yearly rarely meets expiry, while one left alone for a year is the classic x509 outage. kubeadm certs check-expiration lists the certificates kubeadm manages and whether each is externally managed. A manual renewal writes new files; the kubeadm docs then say to restart the control-plane static Pods, by moving each manifest out of the directory and back, because not every component reloads every certificate on its own.',
     workedExample: {
       title: 'Reading the expiry table',
       language: 'bash',
@@ -270,26 +272,27 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
     checks: [
       {
         id: 'cka-5-3-cert-expiry-q1',
-        prompt: 'You ran kubeadm certs renew all and the API server still presents the expired certificate. Why?',
+        prompt: 'You ran kubeadm certs renew all on a lab control plane. What does the kubeadm documentation say to do next, and why?',
         options: [
           {
             id: 'a',
-            label: 'Renewal needs a new CA every time, so the command did nothing.',
+            label: 'Nothing: every control-plane component reloads renewed certificates by itself.',
             correct: false,
-            explanation: 'kubeadm certs renew signs new certificates with the existing CA; it does not need a new CA.',
+            explanation:
+              'Some consumers do reload (the API server watches its own serving pair), but the docs say dynamic reload is not supported for every component and certificate.',
           },
           {
             id: 'b',
-            label: 'The running API server still uses the old files until its static Pod is restarted.',
+            label: 'Restart the control-plane static Pods, then verify what each consumer now presents or uses.',
             correct: true,
             explanation:
-              'Correct. The kubeadm docs say to restart the control plane Pods after renewal, because dynamic reload is not supported for every component and certificate.',
+              'Correct. The kubeadm docs say to restart the control plane Pods after renewal, by moving each manifest out of the directory and back, because reload support varies.',
           },
           {
             id: 'c',
-            label: 'kubectl must be restarted so it trusts the new certificate.',
+            label: 'Create a new CA, because renewal needs one every time.',
             correct: false,
-            explanation: 'The server presents the certificate; kubectl does not cache it. The component that serves it must reload.',
+            explanation: 'kubeadm certs renew signs new certificates with the existing CA; it does not need a new CA.',
           },
         ],
       },
@@ -312,14 +315,14 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'A Pending Pod either got no scheduling decision or got a decision that rejected every node. FailedScheduling events tell you which: if they list taints, selectors or insufficient resources, the scheduler is working and the fix is in the Pod or the nodes. If all new Pods stay Pending with no such events, check the scheduler itself: its static Pod, its kubeconfig, and its leader election Lease, whose renewTime stops moving when no instance is leading.',
+      'Pending covers time before and after scheduling, so first check spec.nodeName: a Pod with a node is pulling images or starting. An unassigned Pod either got no scheduling decision or got one that rejected every node. FailedScheduling events tell you which: if they list taints, selectors or insufficient resources, the scheduler is working and the fix is in the Pod or the nodes. If all new Pods stay Pending with no such events, check the scheduler itself: its static Pod, its kubeconfig, and its leader election Lease, whose renewTime stops moving when no instance is leading.',
     workedExample: {
       title: 'Scheduler or placement?',
       language: 'bash',
       code: [
-        'kubectl --context "${API_CONTEXT:?}" get events -A --field-selector reason=FailedScheduling',
-        'kubectl --context "${API_CONTEXT:?}" -n kube-system get pod -l component=kube-scheduler',
-        'kubectl --context "${API_CONTEXT:?}" -n kube-system get lease kube-scheduler -o yaml',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" get events -A --field-selector reason=FailedScheduling',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pod -l component=kube-scheduler',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get lease kube-scheduler -o yaml',
       ].join('\n'),
       takeaway: 'Events with reasons mean the scheduler ran; silence plus a stale Lease points at the scheduler.',
     },
@@ -333,7 +336,7 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
             id: 'a',
             label: 'Yes. Any Pending Pod means the scheduler is not running.',
             correct: false,
-            explanation: 'Pending only says no node is assigned. This event was written by the scheduler after evaluating nodes.',
+            explanation: 'Pending is a phase, not proof the scheduler is down; this FailedScheduling event was written by the scheduler after it evaluated every node.',
           },
           {
             id: 'b',
@@ -390,8 +393,8 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
       title: 'Confirming the controller manager',
       language: 'bash',
       code: [
-        'kubectl --context "${API_CONTEXT:?}" -n kube-system get pod -l component=kube-controller-manager',
-        'kubectl --context "${API_CONTEXT:?}" -n kube-system logs "kube-controller-manager-${CP_NODE_NAME:?}" | grep -i error',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system get pod -l component=kube-controller-manager',
+        'kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system logs "kube-controller-manager-${CP_NODE_NAME:?}" | grep -i error',
       ].join('\n'),
       takeaway: 'No ReplicaSet for a new Deployment is a controller manager symptom; the scheduler never creates objects.',
     },
@@ -443,15 +446,15 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'etcdctl endpoint health reads a key through the normal client path, which needs quorum, and reports unhealthy if an alarm such as NOSPACE or CORRUPT is active. It needs the etcd CA, certificate and key; without them a failure only proves your command was incomplete. A healthy answer says the endpoint served a quorum read. It does not say the data is what you expect, so a restore is accepted only when a known marker is readable again through the API. Since etcd 3.6, snapshot status and restore are etcdutl commands; etcdctl keeps snapshot save.',
+      'etcdctl endpoint health tries to read a key through consensus (a permission-denied answer still counts), then reports unhealthy if the alarm list fails or shows NOSPACE or CORRUPT. It needs the etcd CA and a client pair etcd trusts, such as kubeadm\'s etcd/healthcheck-client; without them a failure only proves your command was incomplete. A healthy answer says the endpoint answered through consensus with no active alarm. It does not say the data is what you expect, so a restore is accepted only when a known marker is readable again through the API. Since etcd 3.6, snapshot status and restore are etcdutl commands; etcdctl keeps snapshot save.',
     workedExample: {
       title: 'Authenticated health on a kubeadm node',
       language: 'bash',
       code: [
         'sudo etcdctl --endpoints=https://127.0.0.1:2379 \\',
         '  --cacert=/etc/kubernetes/pki/etcd/ca.crt \\',
-        '  --cert=/etc/kubernetes/pki/etcd/server.crt \\',
-        '  --key=/etc/kubernetes/pki/etcd/server.key \\',
+        '  --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \\',
+        '  --key=/etc/kubernetes/pki/etcd/healthcheck-client.key \\',
         '  endpoint health',
       ].join('\n'),
       takeaway: 'Pair health with member list and endpoint status before judging quorum.',
@@ -465,7 +468,7 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
             id: 'a',
             label: 'Yes. A healthy endpoint means the restored data is correct.',
             correct: false,
-            explanation: 'Health shows the endpoint answered a read; it says nothing about which data came back.',
+            explanation: 'Health shows the endpoint answered through consensus with no active alarm; it says nothing about which data came back.',
           },
           {
             id: 'b',
