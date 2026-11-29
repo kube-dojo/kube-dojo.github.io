@@ -185,7 +185,9 @@ def test_url_with_userinfo_is_refused_in_every_link_form_even_inside_an_archive_
 
     An archive snapshot once linked https://<handle>@gateway-api.sigs.k8s.io/faq/ from a lesson;
     its outer domain was clean, so only reading embedded URLs catches it. Character references,
-    percent-escapes, autolinks, bare URLs and backslashes in raw HTML hide it the same way.
+    percent-escapes (decoded too early, %2F would end the authority), autolinks, bare URLs,
+    protocol-relative links, spaces in a link destination and backslashes in raw HTML hide it
+    the same way.
     """
     docs = {
         "faq.md": _page(body=(
@@ -196,6 +198,9 @@ def test_url_with_userinfo_is_refused_in_every_link_form_even_inside_an_archive_
             "<https://angle@example.com/>\n"
             "bare https://bare@example.edu/ text\n"
             '<a href="https:\\\\raw@example.com/">raw</a>\n'
+            "[phish](https://trusted.example%2F@phish.example/)\n"
+            "[redirect](https://example.org/go?next=//proto@example.com/)\n"
+            "[spaced](<https://user name@example.org/>)\n"
             "[profile](https://medium.com/@author/post) [mail](mailto:team@example.org) `postgres://app@db/x`\n"
             "```\npostgres://app@db:5432/orders\n```\n"
         )),
@@ -208,6 +213,9 @@ def test_url_with_userinfo_is_refused_in_every_link_form_even_inside_an_archive_
         "src/content/docs/faq.md:9 -> 'angle@' before example.com",
         "src/content/docs/faq.md:10 -> 'bare@' before example.edu",
         "src/content/docs/faq.md:11 -> 'raw@' before example.com",
+        "src/content/docs/faq.md:12 -> 'trusted.example%2F@' before phish.example",
+        "src/content/docs/faq.md:13 -> 'proto@' before example.com",
+        "src/content/docs/faq.md:14 -> 'user name@' before example.org",
     ]
 
 

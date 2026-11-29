@@ -454,30 +454,40 @@ def resolve_internal_href(href: str, page_route: str, origin: str) -> str | None
     return path
 
 
-# The authority of every URL in a text, including a URL embedded in another (an
-# archive snapshot's /web/<timestamp>/https://..., a redirect parameter). Browsers
-# read http(s)/ws(s)/ftp with any number of slashes, others only after "//".
-URL_AUTHORITY_RE = re.compile(
-    r"(?:\b(?:https?|wss?|ftp):/*|(?:^|[a-z0-9+.-]:)//)([^/?#\s<>\"'()\[\]`]*)", re.IGNORECASE
-)
+# Where a URL's authority starts, also for a URL embedded in another (an archive
+# snapshot's /web/<timestamp>/https://..., a redirect parameter): after http(s),
+# ws(s) or ftp and any number of slashes, after "scheme://" for other schemes, and
+# after a protocol-relative "//" that does not continue a word, scheme or path.
+# Browsers read "\" as "/" in these positions.
+_AUTHORITY_START = r"(?:\b(?:https?|wss?|ftp):[/\\]*|[a-z0-9+.-]:[/\\]{2}|(?<![\w:/\\])[/\\]{2})"
+# A browser ends the authority at "/", "\", "?" or "#". In free text a URL also
+# ends at whitespace, "<" or ">" (bare URLs and autolinks).
+TEXT_AUTHORITY_RE = re.compile(_AUTHORITY_START + r"([^/\\?#\s<>]*)", re.IGNORECASE)
+# A link destination or href is one URL, so only the browser's ends apply.
+HREF_AUTHORITY_RE = re.compile(_AUTHORITY_START + r"([^/\\?#]*)", re.IGNORECASE)
+# A Markdown backslash escape of ASCII punctuation other than "/" and "\".
+MARKDOWN_ESCAPE_RE = re.compile(r"\\([!-.:-@\[\]-`{-~])")
 
 
-def url_userinfo(text: str) -> list[tuple[str, str]]:
-    """Return (userinfo, domain) for every URL in ``text`` that puts ``user@`` before its domain.
+def url_userinfo(text: str, pattern: re.Pattern[str] = TEXT_AUTHORITY_RE) -> list[tuple[str, str]]:
+    """Return (userinfo, domain) for each domain in ``text`` that a URL puts ``user@`` before.
 
     Reads ``text`` as the Markdown renderer and the browser do: character
-    references (``&#64;``) and percent-escapes are decoded, and backslashes
-    (Markdown escapes, or ``\\`` read as ``/``) are dropped. Anything after a colon
-    in the userinfo is returned as ``***``.
+    references (``&#64;``) and Markdown escapes are decoded first. The authority is
+    found before percent-decoding, as a browser finds it, so ``%2F@`` cannot end it
+    early; the percent-decoded text is read as well, for a URL encoded inside another
+    (``?to=https%3A%2F%2Fuser%40...``). Anything after a colon in the userinfo is
+    returned as ``***``.
     """
-    decoded = unquote(html.unescape(text)).replace("\\", "")
-    found: list[tuple[str, str]] = []
-    for match in URL_AUTHORITY_RE.finditer(decoded):
-        userinfo, at, domain = match.group(1).rpartition("@")
-        if at:
-            user, colon, _ = userinfo.partition(":")
-            found.append(((f"{user}:***" if colon else user), domain))
-    return found
+    plain = MARKDOWN_ESCAPE_RE.sub(r"\1", html.unescape(text))
+    found: dict[str, str] = {}
+    for variant in (plain, unquote(plain)):
+        for match in pattern.finditer(variant):
+            userinfo, at, domain = match.group(1).rpartition("@")
+            if at and domain not in found:
+                user, colon, _ = userinfo.partition(":")
+                found[domain] = f"{user}:***" if colon else user
+    return [(userinfo, domain) for domain, userinfo in found.items()]
 
 
 def _is_relative_href(href: str) -> bool:
@@ -944,17 +954,24 @@ def check_removed_routes(model: RouteModel, base_ref: str | None) -> None:
 # ── Check 15: No URL outside code carries userinfo ───────────────────────────
 
 def find_userinfo_urls(docs: Mapping[str, str]) -> list[str]:
-    """One message per URL outside code that puts ``user@`` before its domain.
+    """One message per line and domain where a URL outside code puts ``user@`` before the domain.
 
     Every such URL renders as a link: a Markdown or HTML link, an autolink
-    (``<https://...>``) or a bare URL. Fenced and inline code may show example
-    connection strings.
+    (``<https://...>``) or a bare URL. Each line is read as free text, and each
+    link destination and href as one whole URL (it may hold spaces or quotes).
+    Fenced and inline code may show example connection strings.
     """
     problems: list[str] = []
     for rel in sorted(docs):
         lines, _ = _code_blanked_lines(docs[rel])
-        for line_no, line in enumerate(lines, 1):
-            for userinfo, domain in url_userinfo(line):
+        sources = [(line_no, line, TEXT_AUTHORITY_RE) for line_no, line in enumerate(lines, 1)]
+        sources += [(line_no, href, HREF_AUTHORITY_RE) for line_no, href in extract_links(docs[rel])]
+        found: dict[int, dict[str, str]] = {}
+        for line_no, text, pattern in sources:
+            for userinfo, domain in url_userinfo(text, pattern):
+                found.setdefault(line_no, {}).setdefault(domain, userinfo)
+        for line_no in sorted(found):
+            for domain, userinfo in found[line_no].items():
                 problems.append(f"{DOCS_PREFIX}{rel}:{line_no} -> '{userinfo}@' before {domain}")
     return problems
 
