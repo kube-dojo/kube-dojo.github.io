@@ -396,7 +396,7 @@ export const CKA_MODULE_5_4_UNITS: readonly DailyUnit[] = [
         '# [{"effect":"NoSchedule","key":"node.kubernetes.io/memory-pressure"}]',
       ].join('\n'),
       takeaway:
-        'A Ready node can still refuse new BestEffort pods and evict running ones; read the pressure conditions and taints, not only the STATUS column.',
+        'A Ready node can still keep new pods without a matching toleration off with a pressure taint, and evict running ones; read the pressure conditions and taints, not only the STATUS column.',
     },
     checks: [
       {
