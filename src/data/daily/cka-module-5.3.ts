@@ -149,8 +149,9 @@ export const CKA_MODULE_5_3_UNITS: readonly DailyUnit[] = [
       code: [
         '# On a disposable lab control-plane node: a new backup directory per run.',
         'backup_dir="/etc/kubernetes/backup/$(date -u +%Y%m%dT%H%M%SZ)"',
+        'sudo mkdir -p /etc/kubernetes/backup   # the parent, outside the manifest directory',
         'sudo mkdir "$backup_dir"   # fails instead of reusing an existing run',
-        'sudo cp -n /etc/kubernetes/manifests/kube-scheduler.yaml "$backup_dir/"',
+        'sudo cp /etc/kubernetes/manifests/kube-scheduler.yaml "$backup_dir/"   # a new directory, so nothing is overwritten',
         '',
         '# Afterwards, confirm one file per component and no stray copies:',
         'sudo ls -la /etc/kubernetes/manifests/',
