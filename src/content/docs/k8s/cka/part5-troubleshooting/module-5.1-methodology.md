@@ -530,7 +530,7 @@ spec:
     command:
     - sh
     - -c
-    - echo "starting demo"; sleep 2; echo "failing now"; exit 1
+    - echo "starting demo"; sleep 30; echo "failing now"; exit 1
 EOF
 ```
 
@@ -546,7 +546,7 @@ Now inspect Kubernetes evidence. The Events section will show the container star
 lab describe pod crash-demo
 ```
 
-Move to previous logs because the current container may already have restarted. [The `--previous` flag asks for logs from the last terminated instance](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), which is exactly where the crash message lives. A previous instance exists only after the first restart, so run it once `RESTARTS` shows at least `1`; before that, kubectl returns an error instead of logs.
+Move to previous logs because the current container may already have restarted. [The `--previous` flag asks for logs from the last terminated instance](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), which is exactly where the crash message lives. A previous instance exists only after the first restart, so run it once `RESTARTS` shows at least `1` and `STATUS` shows `Running`; before that, kubectl returns an error instead of logs. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), kubectl can print `unable to retrieve container logs for containerd://...` with exit status `0` instead of the logs; wait until `STATUS` shows `Running` again, which lasts about 30 seconds for each instance, and rerun it.
 
 ```bash
 lab logs crash-demo --previous
@@ -1249,7 +1249,7 @@ spec:
 EOF
 ```
 
-Observe status and inspect `describe` first. `logs --previous` requires a previous container instance; it may fail while the Pod is still starting or before a restart has supplied that history. If so, record the current state and repeat these observations later. Confirm the previous termination exit code when available, then propose a change and explain how you would validate it.
+Observe status and inspect `describe` first. `logs --previous` requires a previous container instance; it may fail while the Pod is still starting or before a restart has supplied that history. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), it can also print `unable to retrieve container logs for containerd://...` and still exit with status `0`; that line is not the previous instance's output, and the JSONPath exit code then appears at the end of the same line. If so, record the current state and repeat these observations while `lab get pod crash-pod` shows `STATUS` `Running`: each instance runs for about 30 seconds, which leaves time for the commands. Confirm the previous termination exit code when available, then propose a change and explain how you would validate it.
 
 ```bash
 lab get pod crash-pod
