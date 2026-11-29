@@ -79,7 +79,13 @@ latest_stable_track:
   as_of: "2026-11-28"
   source: "https://kubernetes.io/releases/"
 
+# Each image is pinned by tag and digest. The digests are the ones the kind
+# v0.33.0 release notes publish for these images, which say "You *must* use the
+# `@sha256` digest to guarantee an image built for this release":
+# https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0
+# Verified 2026-11-29; each digest also matches the Docker Hub tag digest
+# (https://hub.docker.com/r/kindest/node/tags).
 kind_node_images:
-  "1.35": "kindest/node:v1.35.8"
-  "1.36": "kindest/node:v1.36.4"
-  "1.37": "kindest/node:v1.37.0"
+  "1.35": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0"
+  "1.36": "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
+  "1.37": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
