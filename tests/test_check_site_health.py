@@ -156,6 +156,7 @@ def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):
              "-c", "user.email=t@example.org", *args],
             check=True,
             capture_output=True,
+            timeout=60,
         )
 
     docs = tmp_path / "src" / "content" / "docs"

@@ -42,6 +42,9 @@ DOCS_PREFIX = "src/content/docs/"
 PAGES_PREFIX = "src/pages/"
 CONFIG_PATH = "astro.config.mjs"
 DEFAULT_BASE_REMOTE_REF = "origin/main"
+# A local `git cat-file --batch` over every changed docs file takes well under a
+# second; a minute means git is stuck (for example on a lock), not slow.
+GIT_TIMEOUT_SECONDS = 60
 
 
 @dataclass
@@ -431,12 +434,18 @@ def find_broken_links(model: RouteModel, docs: Mapping[str, str]) -> tuple[list[
 # ── Base-ref routes (removed-route check) ────────────────────────────────────
 
 def _git(*args: str, input_bytes: bytes | None = None) -> bytes:
-    result = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), *args],
-        input=input_bytes,
-        capture_output=True,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), *args],
+            input=input_bytes,
+            capture_output=True,
+            check=False,
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RouteModelError(f"git {' '.join(args)} timed out after {GIT_TIMEOUT_SECONDS}s") from exc
+    except OSError as exc:
+        raise RouteModelError(f"git {' '.join(args)} could not run: {exc}") from exc
     if result.returncode != 0:
         raise RouteModelError(
             f"git {' '.join(args)} failed: {result.stderr.decode(errors='replace').strip()}"
