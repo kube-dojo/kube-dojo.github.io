@@ -70,9 +70,6 @@ files:
     - {literal: "1.35", context: "ction operation in Kubernetes 1.35 and newer. Listing pods still", kind: claim}
     - {literal: "v1.35", context: "assume you have a Kubernetes v1.35 or newer cluster available an", kind: claim}
 
-  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md":
-    - {literal: "1.35", context: "hing pattern for a Kubernetes 1.35 cluster. Use the commands fro", kind: claim}
-
   "src/content/docs/k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
