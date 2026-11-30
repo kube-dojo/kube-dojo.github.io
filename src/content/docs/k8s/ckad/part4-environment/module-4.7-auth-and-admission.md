@@ -631,7 +631,19 @@ D) Yes, because `ResourceQuota` only checks Pods after they are scheduled onto a
 
 ## Hands-On Exercise
 
-Simulation: run this time-boxed 15-minute drill in a disposable practice cluster (for example, `kind create cluster --image kindest/node:v1.37.0`) where you have administrative permissions to create namespaces, RBAC objects, and cluster-scoped `ValidatingAdmissionPolicy` resources. Expected outputs below are illustrative; exact timestamps and event wording vary by cluster.
+Simulation: run this time-boxed 15-minute drill in a disposable practice cluster where you have administrative permissions to create namespaces, RBAC objects, and cluster-scoped `ValidatingAdmissionPolicy` resources. Expected outputs below are illustrative; exact timestamps and event wording vary by cluster.
+
+To use a kind cluster, run the optional block below first. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`), writing the kubeconfig into that directory. Only after creation succeeds does it export `KUBECONFIG` for that kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so the drill's `kubectl` commands reach this cluster and keep their discovery and HTTP caches out of `~/.kube/cache`. If `kind create cluster` fails, remove the directory with `rm -f "$AUTHLAB_DIR/kubeconfig"; rmdir "$AUTHLAB_DIR"` and run the block again.
+
+```bash
+AUTHLAB_DIR=$(mktemp -d /tmp/ckad-authlab.XXXXXXXX) &&
+  AUTHLAB_CLUSTER=ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$AUTHLAB_CLUSTER" \
+    --kubeconfig "$AUTHLAB_DIR/kubeconfig" \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+  AUTHLAB_CREATED=true &&
+  export KUBECONFIG="$AUTHLAB_DIR/kubeconfig" KUBECACHEDIR="$AUTHLAB_DIR/cache"
+```
 
 ### Task 1: Check your identity and build least-privilege app RBAC
 
@@ -942,6 +954,21 @@ kubectl delete validatingadmissionpolicybinding max-three-replicas-staging.examp
 kubectl delete validatingadmissionpolicy max-three-replicas.example.com
 kubectl delete clusterrole deploy-viewer
 kubectl delete namespace auth-lab
+```
+
+If the optional block created this run's kind cluster, remove it last. The block deletes only that per-run cluster, with the same Docker provider, then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`.
+
+```bash
+if [[ ${AUTHLAB_CREATED:-} == true && -n ${AUTHLAB_CLUSTER:-} && -d ${AUTHLAB_DIR:-} ]]; then
+  if KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$AUTHLAB_CLUSTER" --kubeconfig "$AUTHLAB_DIR/kubeconfig" &&
+    authlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
+    ! grep -qx -- "$AUTHLAB_CLUSTER" <<<"$authlab_clusters"; then
+    rm -rf -- "$AUTHLAB_DIR/cache" && rm -f -- "$AUTHLAB_DIR/kubeconfig" && rmdir -- "$AUTHLAB_DIR" &&
+      unset KUBECONFIG KUBECACHEDIR AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_CREATED authlab_clusters
+  else
+    echo "Could not confirm that kind deleted $AUTHLAB_CLUSTER; kept $AUTHLAB_DIR. Fix the error and run this block again." >&2
+  fi
+fi
 ```
 
 ### Success Criteria

@@ -288,7 +288,7 @@ Those commands are not interchangeable with `kubectl`. [`crictl` talks to the co
 For etcd health in a kubeadm cluster, use `etcdctl` with the correct certificates. The exact certificate file names can vary by setup, but kubeadm clusters commonly use the etcd PKI directory shown below.
 
 ```bash
-sudo ETCDCTL_API=3 etcdctl endpoint health \
+sudo etcdctl endpoint health \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -890,3 +890,4 @@ Continue to [Part 6: Mock Exams](/k8s/cka/part6-mock-exams/) for timed practice 
 - [kubernetes.io: kubectl logs](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) — The kubectl logs reference documents `--previous` as printing the previous container instance logs when available.
 - [kubernetes.io: kubectl top](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/) — The kubectl top reference states that it fetches data from Metrics Server and requires that component to be installed and running.
 - [Troubleshooting Applications](https://kubernetes.io/docs/tasks/debug/debug-application/) — Covers practical debugging paths for Pods, Services, StatefulSets, and common container failure modes.
+- [etcd v3.4 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md) — "Make `ETCDCTL_API=3 etcdctl` default": since etcd 3.4 `etcdctl` uses the v3 API without `ETCDCTL_API`, so the commands here do not set it.

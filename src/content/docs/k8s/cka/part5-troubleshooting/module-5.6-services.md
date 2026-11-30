@@ -746,13 +746,14 @@ NOT EXECUTED: this exercise was not run for this revision. Each task states the 
 
 ### Setup
 
-This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker (or kind's Podman provider), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38 before it creates anything. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `service-lab` namespace, and defines `svclab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `service-lab` namespace on every call. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38 before it creates anything. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `service-lab` namespace, and defines `svclab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `service-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 svclab() {
   command kubectl --kubeconfig "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$SVCLAB_DIR/cache" \
     --context "kind-${SVCLAB_CLUSTER:?run the Setup block first}" --namespace service-lab "$@"
 }
 svclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
@@ -764,17 +765,18 @@ else
   SVCLAB_DIR=$(mktemp -d /tmp/cka-svclab.XXXXXXXX) &&
     SVCLAB_CLUSTER=cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     printf 'SVCLAB_DIR=%s\nSVCLAB_CLUSTER=%s\n' "$SVCLAB_DIR" "$SVCLAB_CLUSTER" &&
-    kind create cluster --name "$SVCLAB_CLUSTER" --kubeconfig "$SVCLAB_DIR/kubeconfig" \
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SVCLAB_CLUSTER" --kubeconfig "$SVCLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     SVCLAB_CREATED=true &&
-    SVCLAB_NODE=$(kind get nodes --name "$SVCLAB_CLUSTER") &&
+    SVCLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name "$SVCLAB_CLUSTER") &&
     [[ $SVCLAB_NODE == "$SVCLAB_CLUSTER-control-plane" ]] &&
-    kubectl --kubeconfig "$SVCLAB_DIR/kubeconfig" --context "kind-$SVCLAB_CLUSTER" create namespace service-lab &&
+    kubectl --kubeconfig "$SVCLAB_DIR/kubeconfig" --cache-dir "$SVCLAB_DIR/cache" \
+      --context "kind-$SVCLAB_CLUSTER" create namespace service-lab &&
     svclab version
 fi
 ```
 
-Continue only when the block printed the `SVCLAB_DIR=...` and `SVCLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/service-lab created` appeared, and `svclab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SVCLAB_DIR"`, run `unset SVCLAB_DIR SVCLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `kind get clusters` that the name is not listed, then run the Cleanup block only if `SVCLAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$SVCLAB_DIR/kubeconfig"; rmdir "$SVCLAB_DIR"` and `unset SVCLAB_DIR SVCLAB_CLUSTER`.
+Continue only when the block printed the `SVCLAB_DIR=...` and `SVCLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/service-lab created` appeared, and `svclab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SVCLAB_DIR"`, run `unset SVCLAB_DIR SVCLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` that the name is not listed, then run the Cleanup block only if `SVCLAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$SVCLAB_DIR/kubeconfig"; rmdir "$SVCLAB_DIR"` and `unset SVCLAB_DIR SVCLAB_CLUSTER`.
 
 `svclab` refuses to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SVCLAB_DIR: run the Setup block first` and runs nothing. Cluster-scoped reads such as `svclab get nodes` ignore the namespace but still use this run's kubeconfig and context.
 
@@ -1070,18 +1072,22 @@ curl -H "Host: <hostname>" http://<ingress-ip>
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the run's kubeconfig, confirms that kind no longer lists it, and only then removes the kubeconfig file and the empty directory. It never touches another kind cluster or your usual kubeconfig.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 svclab_cleanup() {
+  local clusters
   [[ ${SVCLAB_CREATED:-} == true && -n ${SVCLAB_CLUSTER:-} && -d ${SVCLAB_DIR:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
-  kind delete cluster --name "$SVCLAB_CLUSTER" --kubeconfig "$SVCLAB_DIR/kubeconfig" || return
-  if kind get clusters 2>/dev/null | grep -qx -- "$SVCLAB_CLUSTER"; then
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SVCLAB_CLUSTER" --kubeconfig "$SVCLAB_DIR/kubeconfig" || return
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || {
+    echo "Cannot list kind clusters; kept $SVCLAB_DIR until deletion of $SVCLAB_CLUSTER is confirmed." >&2; return 1;
+  }
+  if grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $SVCLAB_CLUSTER; run svclab_cleanup again." >&2; return 1
   fi
-  rm -f -- "$SVCLAB_DIR/kubeconfig" && rmdir -- "$SVCLAB_DIR" || return
+  rm -rf -- "$SVCLAB_DIR/cache" && rm -f -- "$SVCLAB_DIR/kubeconfig" && rmdir -- "$SVCLAB_DIR" || return
   echo "Removed kind cluster $SVCLAB_CLUSTER and $SVCLAB_DIR."
   unset SVCLAB_CREATED SVCLAB_CLUSTER SVCLAB_DIR SVCLAB_NODE SVCLAB_NODE_IP SVCLAB_NODEPORT \
     SVCLAB_LB_NODEPORT SVCLAB_POD_IP svclab_minor
@@ -1090,7 +1096,7 @@ svclab_cleanup() {
 svclab_cleanup
 ```
 
-Expected: kind prints `Deleting cluster "cka-svclab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$SVCLAB_DIR"` yourself rather than deleting them. If you lose the Bash session, `kind get clusters` lists leftover `cka-svclab-` clusters; delete one with `kind delete cluster --name <name>` only when you know this exercise created it.
+Expected: kind prints `Deleting cluster "cka-svclab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$SVCLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If you lose the Bash session, `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists leftover `cka-svclab-` clusters; delete one with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name <name>` only when you know this exercise created it.
 
 ## Learner check
 

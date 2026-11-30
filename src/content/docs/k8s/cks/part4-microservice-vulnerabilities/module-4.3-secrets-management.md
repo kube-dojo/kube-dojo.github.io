@@ -190,7 +190,7 @@ kubectl get secrets --all-namespaces -o json | kubectl replace -f -
 Verification should prove both configuration and data transformation. The API server flag proves the process knows where the provider file is, but it does not prove older records were rewritten. A storage-level sample should show the encrypted storage prefix for a newly written Secret, while ordinary `kubectl get secret` should still return a usable object because decryption happens transparently on API reads. If a compliance check only asks whether the flag exists, it is checking intent rather than outcome. If it only checks one newly created Secret, it may miss historical plaintext data.
 
 ```bash
-ETCDCTL_API=3 etcdctl \
+etcdctl \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key \
@@ -677,7 +677,7 @@ sudo cp /tmp/cks-4-3/encryption-config.yaml /etc/kubernetes/enc/encryption-confi
 # Only run after the apiserver flag, mount, and volume are verified healthy:
 kubectl get secrets --all-namespaces -o json | kubectl replace -f -
 
-ETCDCTL_API=3 etcdctl \
+etcdctl \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key \
@@ -835,6 +835,7 @@ Before you move on, explain what happens when `--encryption-provider-config` is 
 - [Vault Agent Injector](https://developer.hashicorp.com/vault/docs/deploy/kubernetes/injector)
 - [Secrets Store CSI Driver](https://github.com/kubernetes-sigs/secrets-store-csi-driver)
 - [Secrets Store CSI Driver documentation](https://secrets-store-csi-driver.sigs.k8s.io/)
+- [etcd v3.4 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md) — "Make `ETCDCTL_API=3 etcdctl` default": since etcd 3.4 `etcdctl` uses the v3 API without `ETCDCTL_API`, so the commands here do not set it.
 
 ## Next Module
 

@@ -633,13 +633,14 @@ This exercise was NOT EXECUTED for this revision of the lesson. Each task states
 
 ### Setup
 
-You need Docker with a running daemon (node-level tasks run commands inside the kind node container with `docker exec`, never on your own machine; with kind's Podman provider use `podman exec` instead), kind v0.33.0, a host with cgroup v2 (the 1.37 kubelet does not start on cgroup v1 by default), and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider, and node-level tasks run commands inside the kind node container with `docker exec`, never on your own machine), kind v0.33.0, a host with cgroup v2 (the 1.37 kubelet does not start on cgroup v1 by default), and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `ext-lab` namespace, and defines `extlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `ext-lab` namespace on every call. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `ext-lab` namespace, and defines `extlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `ext-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 extlab() {
   command kubectl --kubeconfig "${EXTLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$EXTLAB_DIR/cache" \
     --context "kind-${EXTLAB_CLUSTER:?run the Setup block first}" --namespace ext-lab "$@"
 }
 extlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
@@ -651,17 +652,18 @@ else
   EXTLAB_DIR=$(mktemp -d /tmp/cka-extlab.XXXXXXXX) &&
     EXTLAB_CLUSTER=cka-extlab-$(printf %s "${EXTLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     printf 'EXTLAB_DIR=%s\nEXTLAB_CLUSTER=%s\n' "$EXTLAB_DIR" "$EXTLAB_CLUSTER" &&
-    kind create cluster --name "$EXTLAB_CLUSTER" --kubeconfig "$EXTLAB_DIR/kubeconfig" \
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$EXTLAB_CLUSTER" --kubeconfig "$EXTLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     EXTLAB_CREATED=true &&
-    EXTLAB_NODE=$(kind get nodes --name "$EXTLAB_CLUSTER") &&
+    EXTLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name "$EXTLAB_CLUSTER") &&
     [[ $EXTLAB_NODE == "$EXTLAB_CLUSTER-control-plane" ]] &&
-    kubectl --kubeconfig "$EXTLAB_DIR/kubeconfig" --context "kind-$EXTLAB_CLUSTER" create namespace ext-lab &&
+    kubectl --kubeconfig "$EXTLAB_DIR/kubeconfig" --cache-dir "$EXTLAB_DIR/cache" \
+      --context "kind-$EXTLAB_CLUSTER" create namespace ext-lab &&
     extlab version
 fi
 ```
 
-Continue only when the block printed the `EXTLAB_DIR=...` and `EXTLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/ext-lab created` appeared, and `extlab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$EXTLAB_DIR"`, run `unset EXTLAB_DIR EXTLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `kind get clusters` that the name is not listed, then run the Cleanup block only if `EXTLAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$EXTLAB_DIR/kubeconfig"; rmdir "$EXTLAB_DIR"` and `unset EXTLAB_DIR EXTLAB_CLUSTER`.
+Continue only when the block printed the `EXTLAB_DIR=...` and `EXTLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/ext-lab created` appeared, and `extlab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$EXTLAB_DIR"`, run `unset EXTLAB_DIR EXTLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` that the name is not listed, then run the Cleanup block only if `EXTLAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$EXTLAB_DIR/kubeconfig"; rmdir "$EXTLAB_DIR"` and `unset EXTLAB_DIR EXTLAB_CLUSTER`.
 
 `extlab` refuses to run when `EXTLAB_DIR` or `EXTLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `EXTLAB_DIR: run the Setup block first` and runs nothing. A later `-n kube-system` on an `extlab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster. Every `docker exec` below names `$EXTLAB_NODE`, this run's node container.
 
@@ -1011,18 +1013,22 @@ kubectl get csidrivers && kubectl get sc      # CSI: drivers and provisioners
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object, including the PV's data inside the node container) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the run's kubeconfig, confirms that kind no longer lists it, and only then removes the kubeconfig file and the empty directory. It never touches another kind cluster or your usual kubeconfig.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object, including the PV's data inside the node container) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 extlab_cleanup() {
+  local clusters
   [[ ${EXTLAB_CREATED:-} == true && -n ${EXTLAB_CLUSTER:-} && -d ${EXTLAB_DIR:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
-  kind delete cluster --name "$EXTLAB_CLUSTER" --kubeconfig "$EXTLAB_DIR/kubeconfig" || return
-  if kind get clusters 2>/dev/null | grep -qx -- "$EXTLAB_CLUSTER"; then
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$EXTLAB_CLUSTER" --kubeconfig "$EXTLAB_DIR/kubeconfig" || return
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || {
+    echo "Cannot list kind clusters; kept $EXTLAB_DIR until deletion of $EXTLAB_CLUSTER is confirmed." >&2; return 1;
+  }
+  if grep -qx -- "$EXTLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $EXTLAB_CLUSTER; run extlab_cleanup again." >&2; return 1
   fi
-  rm -f -- "$EXTLAB_DIR/kubeconfig" && rmdir -- "$EXTLAB_DIR" || return
+  rm -rf -- "$EXTLAB_DIR/cache" && rm -f -- "$EXTLAB_DIR/kubeconfig" && rmdir -- "$EXTLAB_DIR" || return
   echo "Removed kind cluster $EXTLAB_CLUSTER and $EXTLAB_DIR."
   unset EXTLAB_CREATED EXTLAB_CLUSTER EXTLAB_DIR EXTLAB_NODE TEST2_IP PV extlab_minor
   unset -f extlab
@@ -1030,7 +1036,7 @@ extlab_cleanup() {
 extlab_cleanup
 ```
 
-Expected: kind prints `Deleting cluster "cka-extlab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If you stopped in the middle of Task 6, deleting the cluster is the restore, because the broken configuration exists only inside this run's node container. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$EXTLAB_DIR"` yourself rather than deleting them. If you lose the Bash session, `kind get clusters` lists leftover `cka-extlab-` clusters; delete one with `kind delete cluster --name <name>` only when you know this exercise created it.
+Expected: kind prints `Deleting cluster "cka-extlab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If you stopped in the middle of Task 6, deleting the cluster is the restore, because the broken configuration exists only inside this run's node container. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$EXTLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If you lose the Bash session, `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists leftover `cka-extlab-` clusters; delete one with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name <name>` only when you know this exercise created it.
 
 ---
 
