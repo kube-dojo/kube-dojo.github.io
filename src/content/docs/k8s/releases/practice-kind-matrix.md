@@ -43,6 +43,8 @@ kd_create 137 kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a2659
 
 The first lines make a private run directory with `mktemp -d` and derive a per-run suffix from its random name, so the clusters are named `kd-135-<suffix>`, `kd-136-<suffix>` and `kd-137-<suffix>` and never collide with a cluster you already have. Every `kind` command selects kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`) whatever your shell sets. kind writes each cluster's kubeconfig into the run directory, so your usual kubeconfig is not changed, and `KD_CREATED` records only the clusters this run created. Run `kubectl` against one minor with `kd`, for example `kd 137 get nodes`: it passes that cluster's kubeconfig and context and a `kubectl` cache directory inside the run directory, so discovery and HTTP caches never land in `~/.kube/cache`. Use one Bash session for the whole matrix.
 
+If a `kd_create` fails, its name stays out of `KD_CREATED`, so `kd_cleanup` would not delete that cluster even if it survived. If kind reports that nodes already exist for a cluster with that name, that cluster is not this run's, so do not use or delete it. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for the name, for example `kd-137-<suffix>`. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the run as it is and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: record it with `KD_CREATED+=("kd-137-$KD_RUN")`, using the minor that failed, so `kd_cleanup` deletes it. If the listing succeeds and does not show the name, no cluster of that minor is left to delete.
+
 ## Diff-only lab pattern
 
 1. Apply a baseline manifest on **1.35**.
@@ -58,7 +60,7 @@ Good first drills:
 
 ## Cleanup
 
-Delete only the clusters this run created. The function deletes each name in `KD_CREATED` with the Docker provider, stores the output of `kind get clusters`, and removes the run's kubeconfigs, `kubectl` cache and directory only when kind can list clusters and lists none of those names; otherwise it stops and keeps the directory so you can run it again.
+Delete only the clusters this run created. The function deletes each name in `KD_CREATED` with the Docker provider, stores the output of `kind get clusters`, and removes the run's kubeconfigs, `kubectl` cache and directory only when kind can list clusters and lists none of those names; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock that cluster's kubeconfig, for example after a `kd_create` whose kubeconfig export failed part-way, and the function stopped before it checked anything: remove that file and its lock, for example `rm -f "$KD_DIR/kd-137.kubeconfig" "$KD_DIR/kd-137.kubeconfig.lock"` for the cluster kind named, and run `kd_cleanup` again. kind reads a missing kubeconfig as empty, deleting a cluster that is already gone succeeds, and the function still confirms that kind lists none of the names before it removes anything else.
 
 ```bash
 kd_cleanup() {
