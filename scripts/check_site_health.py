@@ -1002,6 +1002,12 @@ _THEMATIC_BREAK_RE = re.compile(r" {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 _SETEXT_RE = re.compile(r" {0,3}(?:=+|-+)[ \t]*$")
 _ATX_RE = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
 _TABLE_ROW_RE = re.compile(r" {0,3}\|.*\|[ \t]*$")
+# Element structure is read from a view of the block in which comments and
+# quoted attribute values are blanked, so "<code>" in a comment or in
+# title="..." opens nothing. A tag token reads quotes: title="x < y" stays in it.
+_COMMENT_TO_END_RE = re.compile(r"<!--(?:(?!-->)[\s\S])*(?:-->|$)")
+_TAG_TOKEN_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\"[^\"]*\"|'[^']*'|[^<>\"'])*>")
+_QUOTED_RE = re.compile(r"\"[^\"]*\"|'[^']*'")
 # Elements that may span lines of a block; one left open runs to the block's end.
 _SUMMARY_SPAN_RE = re.compile(
     r"<summary\b[^<>]*>((?:(?!</summary)[\s\S])*)(?:</summary\s*>|$)", re.IGNORECASE
@@ -1063,6 +1069,20 @@ def _blank(chars: list[str], start: int, end: int) -> None:
     for index in range(start, end):
         if chars[index] != "\n":
             chars[index] = " "
+
+
+def _structure_view(text: str) -> str:
+    """The text with HTML comments and quoted attribute values blanked, offsets kept.
+
+    A comment left open runs to the end, as the HTML parser reads it.
+    """
+    chars = list(text)
+    for match in _COMMENT_TO_END_RE.finditer(text):
+        _blank(chars, match.start(), match.end())
+    for tag in _TAG_TOKEN_RE.finditer("".join(chars)):
+        for quoted in _QUOTED_RE.finditer(tag.group(0)):
+            _blank(chars, tag.start() + quoted.start(), tag.start() + quoted.end())
+    return "".join(chars)
 
 
 def _mask_html(text: str) -> str:
@@ -1318,20 +1338,22 @@ def find_quiz_html_markdown(content: str) -> list[tuple[int, str]]:
         line_starts = [0]
         for line in block[:-1]:
             line_starts.append(line_starts[-1] + len(line[1]) + 1)
-        # A summary is judged once, as a whole, at its opening line; then it and
-        # every <pre>/<code> element (all may span lines) are blanked, so only
-        # answer text is judged below.
-        answer = list(text)
-        for match in _SUMMARY_SPAN_RE.finditer(text):
+        # Structure comes from the view without comments and quoted attribute
+        # values. A summary is judged once, as a whole, at its opening line;
+        # then it and every <pre>/<code> element (all may span lines) are
+        # blanked, so only answer text is judged below.
+        view = _structure_view(text)
+        answer = list(view)
+        for match in _SUMMARY_SPAN_RE.finditer(view):
             opening_line = block[bisect.bisect_right(line_starts, match.start()) - 1][0]
             problems.extend((opening_line, kind) for kind in sorted(inline_markdown_kinds(match.group(1))))
             _blank(answer, match.start(), match.end())
-        for match in _CODE_ELEMENT_SPAN_RE.finditer(text):
+        for match in _CODE_ELEMENT_SPAN_RE.finditer(view):
             _blank(answer, match.start(), match.end())
-        for (number, line), rest in zip(block, "".join(answer).split("\n")):
+        for (number, _line), rest, viewed in zip(block, "".join(answer).split("\n"), view.split("\n")):
             if not rest.strip() or _STRUCTURE_RE.match(rest):
                 continue
-            if re.search(r"</?(?:details|summary)\b", line, re.IGNORECASE):
+            if re.search(r"</?(?:details|summary)\b", viewed, re.IGNORECASE):
                 if inline_markdown_kinds(rest):
                     problems.append((number, "c-tag-line"))
             elif inline_markdown_kinds(rest) or _block_markdown(rest):
