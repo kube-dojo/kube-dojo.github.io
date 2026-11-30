@@ -68,9 +68,6 @@ files:
     - {literal: "v1.14", context: "built into since Kubernetes v1.14: That makes it practical in e", kind: historical}
     - {literal: "1.14", context: "ted kustomization files since 1.14 and shows the exact commands.", kind: historical}
 
-  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md":
-    - {literal: "1.35", context: "better errors. In Kubernetes 1.35 and later, structural schemas", kind: claim}
-
   "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md":
     - {literal: "1.35", context: "Kubernetes 1.35 and newer deserve special att", kind: claim}
     - {literal: "v1.35", context: "le exec into pods. Kubernetes v1.35 closes that gap (feature gate", kind: claim}
