@@ -75,7 +75,7 @@ export const CKA_MODULE_1_2_UNITS: readonly DailyUnit[] = [
       code: [
         'Node NotReady: "container runtime network not ready"  -> CNI on that node',
         'Pod ContainerCreating: FailedCreatePodSandBox         -> CNI plugin chain or CRI runtime',
-        'Pod Running, then FailedMount on one node             -> CSI node plugin on that node',
+        'Pod ContainerCreating: FailedMount on one node        -> CSI node plugin on that node',
       ].join('\n'),
       takeaway:
         'Write the missing transition in one sentence before running commands: it names the interface and the logs to open.',
@@ -302,7 +302,7 @@ export const CKA_MODULE_1_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Kubernetes records CSI state in built-in storage.k8s.io/v1 objects, not CRDs. CSIDriver says how to treat a driver: whether it needs an attach step, whether it wants Pod information on mount, and, beta and on by default in 1.37, preventPodSchedulingIfMissing, which keeps Pods off nodes where the driver is missing. CSINode, named after its node, lists the drivers registered there through the node-driver-registrar sidecar; the kubelet creates it even with no drivers, so DRIVERS 0 is normal on a lab cluster. VolumeAttachment records each attach for drivers that need one. The controller side, a Deployment or StatefulSet with sidecars such as external-provisioner and external-attacher, provisions and attaches. The node plugin DaemonSet mounts. A crashed controller blocks new claims and attaches; already mounted volumes keep working.',
+      'Kubernetes records CSI state in built-in storage.k8s.io/v1 objects, not CRDs. CSIDriver says how to treat a driver: whether it needs an attach step, whether it wants Pod information on mount, and whether to keep Pods off nodes where the driver is missing (preventPodSchedulingIfMissing, opt-in and false by default; alpha in 1.35, beta in 1.37 behind the default-on VolumeLimitScaling gate). CSINode, named after its node, lists the drivers registered there through the node-driver-registrar sidecar; the kubelet creates it even with no drivers, so DRIVERS 0 is normal on a lab cluster. VolumeAttachment records each attach for drivers that need one. The controller side, a Deployment or StatefulSet with sidecars such as external-provisioner and external-attacher, provisions and attaches. The node plugin DaemonSet mounts. A crashed controller blocks new claims and attaches; already mounted volumes keep working.',
     workedExample: {
       title: 'Registration evidence for a mount failure on one node',
       language: 'bash',
