@@ -19,3 +19,4 @@ export { CKA_MODULE_5_2_PACK } from './cka-module-5.2';
 export { CKA_MODULE_5_3_PACK } from './cka-module-5.3';
 export { CKA_MODULE_5_4_PACK } from './cka-module-5.4';
 export { CKA_MODULE_5_5_PACK } from './cka-module-5.5';
+export { CKA_MODULE_5_6_PACK } from './cka-module-5.6';

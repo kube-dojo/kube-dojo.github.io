@@ -240,11 +240,6 @@ files:
   "src/content/docs/k8s/cka/part5-troubleshooting/cumulative-quiz.md":
     - {literal: "1.35", context: "Cluster Target: Kubernetes 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md":
-    - {literal: "1.35", context: "eshooting loop for Kubernetes 1.35 clusters. You will keep the o", kind: claim}
-    - {literal: "1.35", context: "he serving set. In Kubernetes 1.35, EndpointSlices are the scala", kind: claim}
-    - {literal: "1.35", context: "ll the common default on many 1.35 clusters. Do not edit all aff", kind: claim}
-
   "src/content/docs/k8s/ckad/index.md":
     - {literal: "1.37", context: "The exam now runs Kubernetes 1.37. These lessons were written f", kind: claim}
     - {literal: "1.35", context: "s were written for Kubernetes 1.35 and are being updated module", kind: claim}
