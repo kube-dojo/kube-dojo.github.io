@@ -1003,6 +1003,8 @@ Continue only when the block printed the `KZLAB_DIR=...` and `KZLAB_CLUSTER=...`
 
 `kzlab` refuses to run when `KZLAB_DIR` or `KZLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `KZLAB_DIR: run the Setup block first` and runs nothing. `kzlab kustomize` is `kubectl kustomize` with this run's kubeconfig and context; rendering never contacts the cluster, so in the exam you type `kubectl kustomize` the same way. `kzlab` sets no default namespace: `apply -k` takes each object's namespace from the rendered output, and the `get` commands name their namespace with `-n`. Stay in the run's directory: the steps use relative paths such as `webapp/overlays/prod/`, exactly as an exam task would.
 
+Steps 1 to 4, 6, and 8 to 10 only write files. Expected for each of them: no output and a zero exit status; the render step that follows each group (Steps 5, 7, and 11) shows what the files produce.
+
 ### Step 1: Create the directory structure
 
 ```bash
