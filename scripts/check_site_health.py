@@ -17,6 +17,8 @@ Checks:
   13. Title matches filename numbering
   14. Published routes removed since the base ref have a redirect
   15. No link carries userinfo (user@ before the domain), also inside an embedded or encoded URL
+  16. No Markdown inside a raw-HTML <details>/<summary> block (code spans, emphasis or
+      links in a summary; a Markdown answer with no blank line after the summary)
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -30,6 +32,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -963,13 +966,396 @@ def check_link_userinfo(docs: Mapping[str, str]) -> None:
         print("    No link carries userinfo")
 
 
+# ── Check 16: No Markdown inside raw-HTML quiz blocks ────────────────────────
+#
+# A line that starts with a <details> or <summary> tag opens a CommonMark raw
+# HTML block (type 6), which runs to the next blank line. Nothing in it is
+# parsed as Markdown: a `code span` keeps its backticks and a <placeholder>
+# inside it is eaten as an unknown tag, **bold** shows its asterisks, and an
+# answer written right under the <summary> line shows as raw text. The scanner
+# below follows the CommonMark block rules the site's renderer (micromark)
+# applies: blockquote and list-item containers, fenced and indented code, and
+# HTML block types 1-7, so it judges only lines that really sit in such a block.
+# CommonMark HTML blocks: https://spec.commonmark.org/0.31.2/#html-blocks
+
+QUIZ_HTML_TAGS = frozenset({"details", "summary"})
+# micromark-util-html-tag-name htmlBlockNames: the type 6 tag names.
+HTML_BLOCK_TAGS = frozenset({
+    "address", "article", "aside", "base", "basefont", "blockquote", "body", "caption", "center",
+    "col", "colgroup", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset",
+    "figcaption", "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5",
+    "h6", "head", "header", "hr", "html", "iframe", "legend", "li", "link", "main", "menu",
+    "menuitem", "nav", "noframes", "ol", "optgroup", "option", "p", "param", "search", "section",
+    "summary", "table", "tbody", "td", "tfoot", "th", "thead", "title", "tr", "track", "ul",
+})
+HTML_RAW_TAGS = ("pre", "script", "style", "textarea")  # type 1, ends at the closing tag
+_TAG_NAME = r"[A-Za-z][A-Za-z0-9-]*"
+_ATTRIBUTE = r"""\s+[A-Za-z_:][\w.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?"""
+_HTML6_START_RE = re.compile(rf"</?({_TAG_NAME})(?=[\s>]|/>|$)")
+_HTML7_START_RE = re.compile(rf"(?:<{_TAG_NAME}(?:{_ATTRIBUTE})*\s*/?>|</{_TAG_NAME}\s*>)\s*$")
+_BLOCKQUOTE_RE = re.compile(r" {0,3}> ?")
+_LIST_MARKER_RE = re.compile(r"( {0,3})([-+*]|\d{1,9}[.)])(?=[ \t]|$)")
+_FENCE_OPEN_RE = re.compile(r" {0,3}(`{3,}(?!.*`)|~{3,})")
+_DIRECTIVE_FENCE_RE = re.compile(r" {0,3}:{3,}")
+_THEMATIC_BREAK_RE = re.compile(r" {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
+_SETEXT_RE = re.compile(r" {0,3}(?:=+|-+)[ \t]*$")
+_ATX_RE = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
+_TABLE_ROW_RE = re.compile(r" {0,3}\|.*\|[ \t]*$")
+_SUMMARY_RE = re.compile(r"<summary\b[^>]*>(.*?)</summary\s*>", re.IGNORECASE)
+_STRUCTURE_RE = re.compile(
+    r"(?:\s|</?details\b[^>]*>|<summary\b[^>]*>.*?</summary\s*>|<!--.*?-->)*$", re.IGNORECASE
+)
+_HTML_CODE_RE = re.compile(r"(<(code|pre)\b[^>]*>)(.*?)(</\2\s*>)", re.IGNORECASE | re.DOTALL)
+_HTML_TAG_OR_COMMENT_RE = re.compile(r"<!--.*?-->|</?[A-Za-z][^>]*>", re.DOTALL)
+_LINK_RE = re.compile(r"!?\[[^\]\n]+\]\([^)\s]*(?:\s+(?:\"[^\"]*\"|'[^']*'))?\)")
+_BACKTICK_RUN_RE = re.compile(r"`+")
+
+QUIZ_HTML_FIXES = {
+    "a": (
+        (
+            "code span in a <summary>, which raw HTML shows with its backticks (a <placeholder> "
+            "in it disappears)"
+        ),
+        "write <code>...</code> and escape <, > and & inside it as &lt; &gt; &amp;",
+    ),
+    "b": (
+        "Markdown emphasis or link in a <summary>, which raw HTML shows as typed",
+        "write <strong>, <em> or <a href=\"...\"> instead",
+    ),
+    "c": (
+        "Markdown answer text inside the raw HTML block, which shows as typed",
+        (
+            "put a blank line after the <summary>...</summary> line and before </details>, so the "
+            "answer is parsed as Markdown"
+        ),
+    ),
+    "c-tag-line": (
+        "Markdown answer text on a <details>/<summary> tag line, which shows as typed",
+        (
+            "move the answer to its own lines with a blank line before and after it, or write "
+            "HTML inline markup (<code>, <strong>, <em>)"
+        ),
+    ),
+}
+
+
+def _expand_tabs(line: str) -> str:
+    return line.expandtabs(4)
+
+
+def _indent(text: str) -> int:
+    return len(text) - len(text.lstrip(" "))
+
+
+def _mask_html(text: str) -> str:
+    """Blank HTML tags, comments and the content of <code>/<pre> elements (literal in raw HTML)."""
+    text = _HTML_CODE_RE.sub(lambda m: m.group(1) + " " * len(m.group(3)) + m.group(4), text)
+    return _HTML_TAG_OR_COMMENT_RE.sub(lambda m: " " * len(m.group(0)), text)
+
+
+def _code_span_ranges(text: str) -> list[tuple[int, int]]:
+    """CommonMark code spans: a backtick run closed by the next run of the same length."""
+    runs = [m for m in _BACKTICK_RUN_RE.finditer(text) if not _escaped(text, m.start())]
+    spans: list[tuple[int, int]] = []
+    i = 0
+    while i < len(runs):
+        opener = runs[i]
+        for j in range(i + 1, len(runs)):
+            if len(runs[j].group(0)) == len(opener.group(0)):
+                spans.append((opener.start(), runs[j].end()))
+                i = j
+                break
+        i += 1
+    return spans
+
+
+def _escaped(text: str, index: int) -> bool:
+    backslashes = len(text[:index]) - len(text[:index].rstrip("\\"))
+    return backslashes % 2 == 1
+
+
+def _char_class(ch: str) -> str:
+    if not ch or ch.isspace():
+        return "space"
+    category = unicodedata.category(ch)
+    return "punct" if category.startswith(("P", "S")) else "other"
+
+
+def _has_emphasis(text: str) -> bool:
+    """True when a */_/~~ delimiter run can open and a later one of the same kind can close."""
+    openers: dict[str, bool] = {}
+    for m in re.finditer(r"\*+|_+|~~", text):
+        if _escaped(text, m.start()):
+            continue
+        char = m.group(0)[0]
+        before = _char_class(text[m.start() - 1] if m.start() else "")
+        after = _char_class(text[m.end()] if m.end() < len(text) else "")
+        left = after != "space" and (after != "punct" or before in ("space", "punct"))
+        right = before != "space" and (before != "punct" or after in ("space", "punct"))
+        if char == "_":
+            can_open = left and (not right or before == "punct")
+            can_close = right and (not left or after == "punct")
+        else:
+            can_open, can_close = left, right
+        if can_close and openers.get(char):
+            return True
+        if can_open:
+            openers[char] = True
+    return False
+
+
+def inline_markdown_kinds(text: str) -> set[str]:
+    """Inline Markdown that raw HTML would show as typed: 'a' (code span), 'b' (emphasis, link)."""
+    masked = _mask_html(text)
+    spans = _code_span_ranges(masked)
+    kinds = {"a"} if spans else set()
+    rest = list(masked)
+    for start, end in spans:
+        rest[start:end] = " " * (end - start)
+    rest_text = "".join(rest)
+    if _has_emphasis(rest_text) or _LINK_RE.search(rest_text):
+        kinds.add("b")
+    return kinds
+
+
+def _block_markdown(line: str) -> bool:
+    """A line that would start a Markdown block (heading, list, quote, fence, rule, table row)."""
+    return bool(
+        _ATX_RE.match(line)
+        or _LIST_MARKER_RE.match(line)
+        or _BLOCKQUOTE_RE.match(line)
+        or _FENCE_OPEN_RE.match(line)
+        or _THEMATIC_BREAK_RE.match(line)
+        or _TABLE_ROW_RE.match(line)
+    )
+
+
+def _html_block_start(text: str, in_paragraph: bool) -> tuple[int, str | None] | None:
+    """Return (type, tag) when `text` (container prefixes removed) opens a raw HTML block."""
+    if _indent(text) > 3:
+        return None
+    body = text.lstrip(" ")
+    if not body.startswith("<"):
+        return None
+    lowered = body.lower()
+    for tag in HTML_RAW_TAGS:
+        if re.match(rf"<{tag}(?:[\s>]|$)", lowered):
+            return 1, tag
+    if lowered.startswith("<!--"):
+        return 2, None
+    if lowered.startswith("<?"):
+        return 3, None
+    if lowered.startswith("<![cdata["):
+        return 5, None
+    if re.match(r"<![a-z]", lowered):
+        return 4, None
+    match = _HTML6_START_RE.match(body)
+    if match and match.group(1).lower() in HTML_BLOCK_TAGS:
+        return 6, match.group(1).lower()
+    if not in_paragraph and _HTML7_START_RE.match(body):
+        return 7, None
+    return None
+
+
+def _html_block_ends(kind: int, tag: str | None, text: str) -> bool:
+    lowered = text.lower()
+    if kind == 1:
+        return f"</{tag}>" in lowered
+    return {2: "-->", 3: "?>", 4: ">", 5: "]]>"}.get(kind, "\0") in lowered
+
+
+def quiz_html_blocks(content: str) -> list[list[tuple[int, str]]]:
+    """Return the raw HTML blocks a <details>/<summary> tag line opens.
+
+    Each block is its ``(line number, text)`` pairs, with blockquote and list
+    container prefixes removed, as CommonMark (micromark) parses them.
+    Frontmatter, fenced code and indented code are skipped.
+    """
+    lines = [_expand_tabs(line) for line in content.split("\n")]
+    start = 0
+    if lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() == "---":
+                start = index + 1
+                break
+    blocks: list[list[tuple[int, str]]] = []
+    containers: list[tuple[str, int]] = []  # ("bq", 0) or ("li", content indent)
+    fence: tuple[str, int, int] | None = None  # (char, length, depth)
+    html: dict | None = None
+    paragraph = False
+
+    def close_html() -> None:
+        nonlocal html
+        if html is not None and html["quiz"]:
+            blocks.append(html["lines"])
+        html = None
+
+    for number in range(start + 1, len(lines) + 1):
+        rest = lines[number - 1]
+        matched = 0
+        for kind, width in containers:
+            if kind == "bq":
+                m = _BLOCKQUOTE_RE.match(rest)
+                if not m:
+                    break
+                rest = rest[m.end():]
+            else:
+                if rest.strip() and _indent(rest) < width:
+                    break
+                rest = rest[width:] if rest.strip() else ""
+            matched += 1
+        blank = not rest.strip()
+        if matched < len(containers):
+            lazy = (
+                paragraph
+                and html is None
+                and fence is None
+                and not blank
+                and not _block_markdown(rest)
+                and _html_block_start(rest, True) is None
+            )
+            if lazy:
+                continue
+            close_html()
+            if fence is not None and fence[2] > matched:
+                fence = None
+            del containers[matched:]
+            paragraph = False
+        if fence is not None:
+            m = _FENCE_OPEN_RE.match(rest)
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not rest.strip()[len(m.group(1)):].strip():
+                fence = None
+            continue
+        if html is not None:
+            if html["kind"] in (6, 7) and blank:
+                close_html()
+                continue
+            if _DIRECTIVE_FENCE_RE.match(rest) and html["kind"] in (6, 7):
+                close_html()
+            else:
+                html["lines"].append((number, rest))
+                if html["kind"] not in (6, 7) and _html_block_ends(html["kind"], html["tag"], rest):
+                    close_html()
+                continue
+        # Open new containers on this line.
+        while True:
+            if _indent(rest) > 3 and not paragraph:
+                break
+            m = _BLOCKQUOTE_RE.match(rest)
+            if m:
+                containers.append(("bq", 0))
+                rest = rest[m.end():]
+                paragraph = False
+                continue
+            m = _LIST_MARKER_RE.match(rest)
+            if m and not _THEMATIC_BREAK_RE.match(rest) and not (paragraph and _SETEXT_RE.match(rest)):
+                after = rest[m.end():]
+                spaces = _indent(after)
+                if not after.strip() or spaces > 4:
+                    spaces = 1
+                containers.append(("li", len(m.group(0)) + spaces))
+                rest = rest[m.end() + spaces:] if after.strip() else ""
+                paragraph = False
+                continue
+            break
+        if not rest.strip():
+            paragraph = False
+            continue
+        if _indent(rest) > 3 and not paragraph:
+            continue  # indented code
+        m = _FENCE_OPEN_RE.match(rest)
+        if m:
+            fence = (m.group(1)[0], len(m.group(1)), len(containers))
+            paragraph = False
+            continue
+        opened = _html_block_start(rest, paragraph)
+        if opened:
+            kind, tag = opened
+            html = {"kind": kind, "tag": tag, "quiz": tag in QUIZ_HTML_TAGS, "lines": [(number, rest)]}
+            paragraph = False
+            if kind not in (6, 7) and _html_block_ends(kind, tag, rest[rest.index("<") + 1:]):
+                close_html()
+            continue
+        # A heading, rule, directive fence or setext underline ends the paragraph.
+        paragraph = not (
+            _ATX_RE.match(rest)
+            or _THEMATIC_BREAK_RE.match(rest)
+            or _DIRECTIVE_FENCE_RE.match(rest)
+            or (paragraph and _SETEXT_RE.match(rest))
+        )
+    close_html()
+    return blocks
+
+
+def find_quiz_html_markdown(content: str) -> list[tuple[int, str]]:
+    """Return ``(line, kind)`` for every Markdown member inside a raw-HTML quiz block.
+
+    Kinds: 'a' code span in a summary; 'b' emphasis or link in a summary; 'c'
+    Markdown in an answer-body line; 'c-tag-line' Markdown answer text that
+    shares its line with a details/summary tag.
+    """
+    problems: list[tuple[int, str]] = []
+    for block in quiz_html_blocks(content):
+        roles = []
+        for _number, text in block:
+            if _STRUCTURE_RE.match(text):
+                roles.append("structure")
+            elif re.search(r"</?(?:details|summary)\b", text, re.IGNORECASE):
+                roles.append("tag-line")
+            else:
+                roles.append("body")
+        in_summary = False
+        for (number, text), role in zip(block, roles):
+            summaries = [m.group(1) for m in _SUMMARY_RE.finditer(text)]
+            opens = re.search(r"<summary\b[^>]*>(?!.*</summary)(.*)$", text, re.IGNORECASE)
+            if in_summary:
+                summaries.append(re.split(r"</summary", text, flags=re.IGNORECASE)[0])
+            if opens:
+                summaries.append(opens.group(1))
+            in_summary = bool(opens) or (in_summary and not re.search(r"</summary", text, re.IGNORECASE))
+            kinds: set[str] = set()
+            for summary in summaries:
+                kinds |= inline_markdown_kinds(summary)
+            problems.extend((number, kind) for kind in sorted(kinds))
+            if role == "tag-line":
+                answer = _SUMMARY_RE.sub(" ", text)
+                if inline_markdown_kinds(answer):
+                    problems.append((number, "c-tag-line"))
+            elif role == "body" and (inline_markdown_kinds(text) or _block_markdown(text)):
+                problems.append((number, "c"))
+    return problems
+
+
+def check_quiz_html_markdown() -> None:
+    """Quiz and prediction <details> blocks show their Markdown as Markdown, never as typed."""
+    print("\n16. No Markdown inside raw-HTML <details>/<summary> blocks...")
+    count = 0
+    for md in sorted(_iter_markdown_files()):
+        rel = md.relative_to(REPO_ROOT).as_posix()
+        try:
+            content = md.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            error(f"{rel}: could not read, raw-HTML quiz check did not run on it: {exc}")
+            continue
+        for number, kind in find_quiz_html_markdown(content):
+            what, fix = QUIZ_HTML_FIXES[kind]
+            error(f"{rel}:{number}: {what}; fix: {fix}")
+            print(f"    ✗ {rel}:{number}: {what}; fix: {fix}")
+            count += 1
+    if count:
+        print(f"    {count} lines put Markdown inside a raw-HTML quiz block")
+    else:
+        print("    No Markdown inside raw-HTML quiz blocks")
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Validate KubeDojo content integrity: frontmatter, internal links on every built "
-            "route (EN and fallback/UK), redirects for removed routes, and no userinfo in links.\n"
+            "route (EN and fallback/UK), redirects for removed routes, no userinfo in links, and "
+            "no Markdown inside raw-HTML <details>/<summary> quiz blocks.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -982,7 +1368,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "Outputs: a report on stdout; writes no files.\n"
             "Exit codes: 0 = no errors (warnings are non-blocking); 1 = at least one error, "
             "including a link that 404s, a removed route without a redirect, a link with "
-            "userinfo (user@), or a check that could not run.\n"
+            "userinfo (user@), Markdown inside a raw-HTML quiz block (each error names "
+            "file:line and the fix), or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
             "astro.config.mjs redirects, issue #3952."
         ),
@@ -1030,6 +1417,7 @@ def main(argv: list[str] | None = None):
     check_sidebar_dirs()
     check_dirs_have_index()
     check_title_numbering()
+    check_quiz_html_markdown()
     if model is not None:
         check_removed_routes(model, args.base_ref)
         check_link_userinfo(docs)

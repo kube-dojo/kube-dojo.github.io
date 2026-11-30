@@ -1,8 +1,9 @@
-"""Site health link checks (#3952): every test names the defect it must catch.
+"""Site health checks (#3952, #2280): every test names the defect it must catch.
 
 Defect classes: an internal link, or a renamed or removed slug, that resolves to a
-404 on the built site even though the markdown target exists on disk; and a link
-that carries userinfo (user@ before the domain).
+404 on the built site even though the markdown target exists on disk; a link
+that carries userinfo (user@ before the domain); and Markdown inside a raw-HTML
+<details>/<summary> quiz block, which the site shows as typed.
 """
 
 import importlib.util
@@ -239,3 +240,39 @@ def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):
     base = csh.load_base_route_model(csh.resolve_base_ref("HEAD"))
     head, _ = csh.load_route_model()
     assert csh.find_removed_routes(base, head) == ["/uk/v1.36/", "/v1.36/"]
+
+
+@pytest.mark.parametrize(
+    ("markdown", "expected"),
+    [
+        pytest.param(
+            "<details>\n<summary>Why does `kubectl describe pvc <name>` help?</summary>\n\nAnswer.\n\n</details>\n",
+            [(2, "a")],
+            id="code-span-in-summary",
+        ),
+        pytest.param(
+            "<details>\n<summary>**Scenario:** a node is NotReady.</summary>\n\nAnswer.\n\n</details>\n",
+            [(2, "b")],
+            id="emphasis-in-summary",
+        ),
+        pytest.param(
+            "1. Question?\n   <details>\n   <summary>Answer</summary>\n   Run `kubectl get pods`.\n   </details>\n",
+            [(4, "c")],
+            id="answer-body-without-blank-line",
+        ),
+        pytest.param(
+            "```markdown\n<details>\n<summary>Why does `kubectl get` help?</summary>\nRun `kubectl get pods`.\n</details>\n```\n",
+            [],
+            id="fenced-example-passes",
+        ),
+        pytest.param(
+            "<details>\n<summary>Why does <code>kubectl describe pvc &lt;name&gt;</code> help? <strong>Scenario</strong></summary>\n\n"
+            "Run `kubectl get pods`.\n\n</details>\n",
+            [],
+            id="fixed-form-passes",
+        ),
+    ],
+)
+def test_quiz_html_markdown_is_refused_until_fixed(markdown, expected):
+    """Raw-HTML Markdown regressions slipping past site health: code spans, emphasis and unseparated answers."""
+    assert csh.find_quiz_html_markdown(_page(body=markdown)) == [(line + 4, kind) for line, kind in expected]
