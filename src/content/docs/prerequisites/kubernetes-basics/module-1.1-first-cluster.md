@@ -274,7 +274,7 @@ printf '%s\n' "$client_version" | grep -Eq '^  gitVersion: v1[.]35[.]' || { echo
 
 Require a successful Docker **Server** response, not just a Client version, and check which local engine the context selects. If the daemon is unavailable, start your chosen engine and retry before creating clusters. These checks establish tool access, not ownership of existing resources. Keep this dedicated Bash shell for the lesson rather than assuming the default terminal shell supports every helper.
 
-Use only an authorized local Docker endpoint under your exclusive control, with no concurrent cluster creators. After installing the tools, open a dedicated Bash terminal and run this setup once. It points `KUBECONFIG` at a private file for this shell; your default file stays unchanged. The helpers refuse existing names and record successful creation, including a Docker object ID. These receipts are scoped evidence, not general ownership proof: stop if the shell, runtime endpoint, or ownership becomes uncertain. Failed partial creations require inspection with the lab owner, not automatic deletion. The other tools compared above are alternatives, not extra lab steps.
+Use only an authorized local Docker endpoint under your exclusive control, with no concurrent cluster creators. After installing the tools, open a dedicated Bash terminal and run this setup once. It points `KUBECONFIG` at a private file for this shell; your default file stays unchanged. The helpers refuse existing names and record successful creation, including a Docker object ID. These receipts are scoped evidence, not general ownership proof: stop if the shell, runtime endpoint, or ownership becomes uncertain. A failed creation gets no receipt and is never deleted automatically; the steps after the block show how to find and remove a cluster it left behind. The other tools compared above are alternatives, not extra lab steps.
 
 ```bash
 umask 077
@@ -314,6 +314,8 @@ lesson_fail() {
 ```
 
 The setup exits the dedicated shell if workspace creation or navigation fails. Keep the printed directory and protect its kubeconfig as a credential. Stop after any failed command; do not continue to dependent steps. `kubectl` is the real client: its context commands now edit only this private file. Close the lesson shell when finished to discard its environment and functions. Substitute an unused name consistently on collision; never remove the conflicting cluster to make an example work.
+
+If `kind create cluster` inside `lesson_create` fails, or the receipt step after it fails, no receipt is saved, so `lesson_delete` refuses the name, yet the cluster can survive: when a creation step fails, kind tries to delete the nodes but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. Keep the lesson shell open and run `kind get clusters`. If that command fails, for example because Docker stopped, it lists nothing and proves nothing: run it again once Docker answers. If it lists the name you gave `lesson_create`, the cluster is this run's, because `lesson_create` found the name unused just before it ran kind and nothing else creates clusters on your Docker endpoint: delete it through the lesson kubeconfig with `kind delete cluster --name NAME --kubeconfig "$lesson_dir/config"` and run `kind get clusters` again to confirm that it is gone. If the listing succeeds without the name, nothing was left behind; fix the cause and run `lesson_create` again.
 
 Treat the helper block as lesson setup; you do not need to memorize its Bash syntax. `lesson_create` runs `kind` and saves a creation receipt, `lesson_delete` checks for that receipt before cleanup, and `lesson_fail` targets the recorded container for the failure exercise. You will still use normal `kubectl` commands to inspect the cluster and switch contexts.
 
@@ -487,7 +489,7 @@ Reliable local Kubernetes work depends less on one clever command and more on re
 | Treating a local cluster as durable infrastructure | Manual changes disappear or become impossible to reproduce after deletion | Store manifests and `kind` configs, then recreate the cluster to prove repeatability. |
 | Applying manifests without checking context | Workloads land in the wrong cluster, sometimes a costly shared environment | Run `kubectl config current-context` or inspect contexts before risky actions. |
 | Expecting LoadBalancer Services to work like cloud providers | `EXTERNAL-IP` remains pending because no cloud controller provisions hardware | Use port-forwarding, mapped ingress, or a local load balancer implementation. |
-| Leaving many clusters idle | CPU, memory, ports, and disk are consumed | Inspect with `kind get clusters`; delete only successfully created lesson clusters through the guarded helper. |
+| Leaving many clusters idle | CPU, memory, ports, and disk are consumed | Inspect with `kind get clusters`; delete only this run's lesson clusters, through the guarded helper or, after a failed creation, as the setup notes describe. |
 
 ## Decision Framework
 
@@ -754,7 +756,7 @@ lesson_delete broken-dojo
 
 ### Success Criteria
 
-At the end, inspect the remaining `*.owned` receipts in the printed workspace and run `lesson_delete NAME` for each cluster from this run that you no longer need. Keep receipts if cleanup fails and ask the lab owner for recovery. Do not delete unrelated clusters, prune shared Docker state, or print the private kubeconfig. Run `lesson_finish` to restore the previous `KUBECONFIG` value (including unset or empty), then close the lesson shell. The default file and its stored context were never changed.
+At the end, inspect the remaining `*.owned` receipts in the printed workspace and run `lesson_delete NAME` for each cluster from this run that you no longer need. If `lesson_delete` fails, its receipt stays, so you can run it again once the cause is fixed. If kind reports `failed to update kubeconfig`, it could not read or lock the lesson kubeconfig: remove that file and its lock with `rm -f "$lesson_dir/config" "$lesson_dir/config.lock"` and run `lesson_delete NAME` again, because kind reads a missing kubeconfig as empty. The file also held the entries of this run's other clusters; restore each one you still need with `kind export kubeconfig --name OTHER --kubeconfig "$lesson_dir/config"`. Do not delete unrelated clusters, prune shared Docker state, or print the private kubeconfig. Run `lesson_finish` to restore the previous `KUBECONFIG` value (including unset or empty), then close the lesson shell. The default file and its stored context were never changed.
 
 - [ ] You successfully provisioned and ran multiple distinct, isolated Kubernetes clusters on your host machine simultaneously.
 - [ ] You identified and explained the structural components of the `kubeconfig` file.
