@@ -19,6 +19,7 @@ Checks:
   15. No link carries userinfo (user@ before the domain), also inside an embedded or encoded URL
   16. No Markdown inside a raw-HTML <details>/<summary> block (code spans, emphasis or
       links in a summary; a Markdown answer with no blank line after the summary)
+  17. A lab that creates its kind cluster with --kubeconfig also deletes it with --kubeconfig
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -339,16 +340,17 @@ def _read_tree_files(root: Path) -> dict[str, str]:
     }
 
 
+def read_docs() -> dict[str, str]:
+    """Text of every docs entry in the working tree, keyed by its docs-relative path."""
+    return {rel: text for rel, text in _read_tree_files(DOCS_DIR).items() if is_docs_entry(rel)}
+
+
 def load_route_model() -> tuple[RouteModel, dict[str, str]]:
     """Route model for the working tree, with the docs texts it was built from."""
     if not CONFIG_FILE.exists():
         raise RouteModelError(f"{CONFIG_PATH} not found")
     config = parse_site_config(CONFIG_FILE.read_text(errors="replace"))
-    docs = {
-        rel: text
-        for rel, text in _read_tree_files(DOCS_DIR).items()
-        if is_docs_entry(rel)
-    }
+    docs = read_docs()
     pages = sorted(_read_tree_files(PAGES_DIR)) if PAGES_DIR.is_dir() else []
     public = [
         path.relative_to(PUBLIC_DIR).as_posix() for path in PUBLIC_DIR.rglob("*") if path.is_file()
@@ -365,6 +367,33 @@ MARKDOWN_LINK_RE = re.compile(
 )
 HTML_HREF_RE = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']")
 FRONTMATTER_LINK_RE = re.compile(r"^\s*(?:-\s*)?link:\s*['\"]?([^'\"\s#]+)")
+
+
+def fenced_lines(lines: list[str]) -> list[bool]:
+    """Per line, whether it belongs to fenced code (its opening and closing fence included).
+
+    A fence closes on a line holding only the same character, at least as many times.
+    """
+    flags: list[bool] = []
+    fence: str | None = None
+    for line in lines:
+        marker = FENCE_RE.match(line)
+        if fence is not None:
+            closes = (
+                marker is not None
+                and marker.group(1)[0] == fence[0]
+                and len(marker.group(1)) >= len(fence)
+                and not line.strip()[len(marker.group(1)):].strip()
+            )
+            if closes:
+                fence = None
+            flags.append(True)
+        elif marker:
+            fence = marker.group(1)
+            flags.append(True)
+        else:
+            flags.append(False)
+    return flags
 
 
 def extract_links(content: str) -> list[tuple[int, str]]:
@@ -387,26 +416,11 @@ def extract_links(content: str) -> list[tuple[int, str]]:
                 start = index + 1
                 break
     # Blank fenced code (keeping line numbers) so link text may wrap across lines.
-    prose: list[str] = [""] * start
-    fence: str | None = None
-    for line in lines[start:]:
-        marker = FENCE_RE.match(line)
-        if fence is not None:
-            closes = (
-                marker is not None
-                and marker.group(1)[0] == fence[0]
-                and len(marker.group(1)) >= len(fence)
-                and not line.strip()[len(marker.group(1)):].strip()
-            )
-            if closes:
-                fence = None
-            prose.append("")
-            continue
-        if marker:
-            fence = marker.group(1)
-            prose.append("")
-            continue
-        prose.append(INLINE_CODE_RE.sub("", line))
+    body = lines[start:]
+    prose = [""] * start + [
+        "" if fenced else INLINE_CODE_RE.sub("", line)
+        for line, fenced in zip(body, fenced_lines(body))
+    ]
     text = "\n".join(prose)
 
     def line_of(offset: int) -> int:
@@ -1552,6 +1566,87 @@ def check_quiz_html_markdown() -> None:
         print("    No Markdown inside raw-HTML quiz blocks")
 
 
+# ── Check 17: A lab deletes its kind cluster through the run's kubeconfig ────
+#
+# `kind create cluster --kubeconfig FILE` writes the cluster's credentials only to
+# FILE. `kind delete cluster` without --kubeconfig instead locks and rewrites every
+# file in $KUBECONFIG, or ~/.kube/config (kind v0.33.0
+# pkg/cluster/internal/kubeconfig/internal/kubeconfig: paths.go, remove.go, lock.go),
+# so a lab that keeps its kubeconfig in a run file must delete through that file.
+# Labs that create the cluster in the default kubeconfig delete through it too and
+# are not checked.
+
+KIND_CLUSTER_COMMAND_RE = re.compile(r"\bkind\s+(create|delete)\s+clusters?\b((?:(?!&&)[^;|\n])*)")
+
+
+def kind_cluster_commands(content: str) -> list[tuple[int, str, str]]:
+    """(line, verb, arguments) for each `kind create|delete cluster` a reader is told to run.
+
+    Commands are read from fenced code, where a trailing backslash continues the command on
+    the next line, and from inline code in prose. An inline span with no arguments, such as
+    `kind delete cluster` in a sentence, names the command rather than running it. Arguments
+    end at a shell list operator (;, &&, ||, |), the end of the command or the end of the span.
+    """
+    lines = content.split("\n")
+    fenced = fenced_lines(lines)
+    commands: list[tuple[int, str, str]] = []
+    index = 0
+    while index < len(lines):
+        first = index
+        if fenced[index]:
+            command = lines[index]
+            while command.endswith("\\") and index + 1 < len(lines) and fenced[index + 1]:
+                index += 1
+                command = command[:-1] + " " + lines[index]
+            commands.extend(
+                (first + 1, match.group(1), match.group(2))
+                for match in KIND_CLUSTER_COMMAND_RE.finditer(command)
+            )
+        else:
+            for span in INLINE_CODE_RE.finditer(lines[index]):
+                ticks = len(span.group(1))
+                commands.extend(
+                    (first + 1, match.group(1), match.group(2))
+                    for match in KIND_CLUSTER_COMMAND_RE.finditer(span.group(0)[ticks:-ticks])
+                    if match.group(2).strip()
+                )
+        index += 1
+    return commands
+
+
+def find_kind_deletes_without_run_kubeconfig(docs: Mapping[str, str]) -> list[str]:
+    """One ``file:line`` per `kind delete cluster` without --kubeconfig in a file whose lab
+    creates its kind cluster with --kubeconfig."""
+    problems: list[str] = []
+    for rel in sorted(docs):
+        commands = kind_cluster_commands(docs[rel])
+        if not any(verb == "create" and "--kubeconfig" in args for _, verb, args in commands):
+            continue
+        problems.extend(
+            f"{DOCS_PREFIX}{rel}:{line}"
+            for line, verb, args in commands
+            if verb == "delete" and "--kubeconfig" not in args
+        )
+    return problems
+
+
+def check_kind_cleanup_kubeconfig(docs: Mapping[str, str]) -> None:
+    """A lab that creates its kind cluster with --kubeconfig also deletes it with --kubeconfig."""
+    print("\n17. Labs delete a kind cluster through the run's kubeconfig...")
+    problems = find_kind_deletes_without_run_kubeconfig(docs)
+    for problem in problems:
+        error(f"kind delete cluster without --kubeconfig: {problem}")
+        print(f"    ✗ {problem}")
+    if problems:
+        print(
+            f"    {len(problems)} kind deletes in labs that create the cluster with --kubeconfig "
+            "omit it, so kind would lock and rewrite the learner's default kubeconfig; "
+            "pass the run's kubeconfig"
+        )
+    else:
+        print("    Every lab that creates a kind cluster with --kubeconfig deletes it with --kubeconfig")
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -1559,7 +1654,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         description=(
             "Validate KubeDojo content integrity: frontmatter, internal links on every built "
             "route (EN and fallback/UK), redirects for removed routes, no userinfo in links, and "
-            "no Markdown inside raw-HTML <details>/<summary> quiz blocks.\n"
+            "no Markdown inside raw-HTML <details>/<summary> quiz blocks, and kind labs that "
+            "delete their cluster through the run's kubeconfig.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -1573,9 +1669,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "Exit codes: 0 = no errors (warnings are non-blocking); 1 = at least one error, "
             "including a link that 404s, a removed route without a redirect, a link with "
             "userinfo (user@), Markdown inside a raw-HTML quiz block (each error names "
-            "file:line and the fix), or a check that could not run.\n"
+            "file:line and the fix), a 'kind delete cluster' without --kubeconfig in a lab "
+            "that creates its cluster with --kubeconfig, or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
-            "astro.config.mjs redirects, issue #3952."
+            "astro.config.mjs redirects, issues #3952 and #2280."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1625,6 +1722,7 @@ def main(argv: list[str] | None = None):
     if model is not None:
         check_removed_routes(model, args.base_ref)
         check_link_userinfo(docs)
+    check_kind_cleanup_kubeconfig(docs if docs is not None else read_docs())
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)
