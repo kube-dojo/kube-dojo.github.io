@@ -596,49 +596,49 @@ You can also use checkpoints to avoid accidental writes. Before creating a file 
 ## Quiz
 
 <details>
-<summary>Question 1: You are reading documentation that tells you to inspect `~/.kube/config`, but your terminal is currently in `/var/log/pods/`. Where does `~` point, and why is it useful here?</summary>
+<summary>Question 1: You are reading documentation that tells you to inspect <code>~/.kube/config</code>, but your terminal is currently in <code>/var/log/pods/</code>. Where does <code>~</code> point, and why is it useful here?</summary>
 
 `~` points to the current user's home directory, such as `/home/yourname` on many Linux systems or `/Users/yourname` on macOS. The current working directory does not change that expansion, so the shell does not look under `/var/log/pods/`. This shortcut is useful because documentation can refer to a user's personal Kubernetes configuration without knowing the user's exact account name. It also keeps the command portable across machines where home directories have different prefixes.
 
 </details>
 
 <details>
-<summary>Question 2: A deployment script works only when launched from the project root because it uses `cd config/`. What path problem is the script relying on, and what would make it safer?</summary>
+<summary>Question 2: A deployment script works only when launched from the project root because it uses <code>cd config/</code>. What path problem is the script relying on, and what would make it safer?</summary>
 
 The script relies on a relative path, so `config/` is resolved from whatever directory the caller happens to be in. When the script starts somewhere else, the shell looks for a different `config` directory and the command fails. A safer script would use an absolute path or derive the path from the script's own location before changing directories. The key diagnosis is that relative paths are context-dependent, while absolute paths start from `/`.
 
 </details>
 
 <details>
-<summary>Question 3: You downloaded a project that includes `.env`, but plain `ls` does not show it. What should you run, and what security assumption should you avoid?</summary>
+<summary>Question 3: You downloaded a project that includes <code>.env</code>, but plain <code>ls</code> does not show it. What should you run, and what security assumption should you avoid?</summary>
 
 Run `ls -a` to include names that start with a dot. The leading dot hides the name from default listings; it does not protect the contents. If `.env` contains credentials, permissions and careful handling matter more than the leading dot.
 
 </details>
 
 <details>
-<summary>Question 4: You are in `/home/user/projects/app/src` and need to read `/home/user/projects/app/README.md`. What relative command would work, and why might it be preferable interactively?</summary>
+<summary>Question 4: You are in <code>/home/user/projects/app/src</code> and need to read <code>/home/user/projects/app/README.md</code>. What relative command would work, and why might it be preferable interactively?</summary>
 
 `cat ../README.md` would work because `..` moves from `src` to its parent directory, `app`, and then names the `README.md` file. In an interactive session, the relative path is shorter and easier to type than the full absolute path. It is also clear because you already know your current location inside the project. In a script, you would be more cautious because the starting directory may not be stable.
 
 </details>
 
 <details>
-<summary>Question 5: A sensitive file has permissions `-rw-r-----`, is owned by `admin`, and belongs to group `support`. What do the ordinary mode bits grant a non-owner user in `support`?</summary>
+<summary>Question 5: A sensitive file has permissions <code>-rw-r-----</code>, is owned by <code>admin</code>, and belongs to group <code>support</code>. What do the ordinary mode bits grant a non-owner user in <code>support</code>?</summary>
 
 The group bits grant read but not write. The owner bits grant `admin` read and write; they do not automatically apply to other group members. Actual access also depends on search permission on parent directories and any additional access rules or privileges.
 
 </details>
 
 <details>
-<summary>Question 6: A node log has grown very large, and you need the newest errors from the bottom. Which command shape should you choose, and why is `cat` a poor first choice?</summary>
+<summary>Question 6: A node log has grown very large, and you need the newest errors from the bottom. Which command shape should you choose, and why is <code>cat</code> a poor first choice?</summary>
 
 Use a command such as `tail -n 20 /var/log/syslog` so the terminal prints only the newest lines. `cat /var/log/syslog` is a poor first choice because it prints the whole file, which can flood the terminal and bury the recent error you were looking for. `tail` matches the structure of append-style logs, where new entries are written at the end. You can increase the number after `-n` if the first view is too small.
 
 </details>
 
 <details>
-<summary>Question 7: You run `ls -l recipes` and see the files inside the directory, but you wanted the permissions on the `recipes` directory itself. What command should you use, and what does it change?</summary>
+<summary>Question 7: You run <code>ls -l recipes</code> and see the files inside the directory, but you wanted the permissions on the <code>recipes</code> directory itself. What command should you use, and what does it change?</summary>
 
 Use `ls -ld recipes`. The `-l` option asks for long format, while `-d` tells `ls` to show the directory entry itself instead of listing its contents. This matters when diagnosing whether you can enter, list, or write inside the directory. Without `-d`, you may accidentally inspect the children and miss the permission problem on the parent.
 

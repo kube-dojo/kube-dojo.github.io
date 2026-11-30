@@ -325,6 +325,7 @@ Infrastructure AI use becomes safe when trust boundaries are explicit. Use AI to
 
 <details>
 <summary>Answer</summary>
+
 The lower-risk advisory tasks are explaining the existing `Deployment`, summarizing Events, and comparing read-only manifests. They stay in Zone 1 because the assistant is helping the team understand evidence rather than designing or executing a live change.
 
 Those tasks still need verification against the source evidence. The team should compare the assistant's claims with the actual YAML, Events, logs, or documentation. Drafting a new `NetworkPolicy` moves into Zone 2 because it shapes a possible action, and applying a rollback is Zone 3 because it changes live state.

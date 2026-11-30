@@ -726,7 +726,7 @@ The first change should address the small-random-read pattern rather than the to
 </details>
 
 <details>
-<summary>Question 2: A platform engineer creates a local NVMe StorageClass but leaves `volumeBindingMode` at the default. Some GPU jobs remain pending even though nodes have free GPUs and free local disk. What is the likely storage scheduling mistake?</summary>
+<summary>Question 2: A platform engineer creates a local NVMe StorageClass but leaves <code>volumeBindingMode</code> at the default. Some GPU jobs remain pending even though nodes have free GPUs and free local disk. What is the likely storage scheduling mistake?</summary>
 
 The likely mistake is binding the PVC before Kubernetes knows which pod will consume it. For local storage, early binding can attach the claim to a volume on a node that does not match the eventual GPU placement, leaving the scheduler with incompatible requirements. `WaitForFirstConsumer` delays binding until pod scheduling, which lets Kubernetes consider local disk topology and GPU availability together. The fix is to update the StorageClass and recreate affected PVCs because existing claims may already be bound.
 </details>

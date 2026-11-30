@@ -371,7 +371,7 @@ The in-cluster agent pulling reviewed Kubernetes manifests is closest to GitOps 
 </details>
 
 <details>
-<summary>2. Your team stores Kubernetes manifests in Git, and a Jenkins job runs `kubectl apply` against production after every merge. The cluster is never checked again unless a human opens the dashboard. Which GitOps principle is missing, and why does that matter during drift?</summary>
+<summary>2. Your team stores Kubernetes manifests in Git, and a Jenkins job runs <code>kubectl apply</code> against production after every merge. The cluster is never checked again unless a human opens the dashboard. Which GitOps principle is missing, and why does that matter during drift?</summary>
 
 The workflow is missing pull-based automatic reconciliation and continuous drift handling. The manifests may be declarative and versioned, but the external pipeline pushes changes into production and then stops. If someone changes a live object later, no environment-side agent keeps comparing actual state with the Git source of truth, so drift can remain invisible or unresolved until a person notices the mismatch.
 </details>

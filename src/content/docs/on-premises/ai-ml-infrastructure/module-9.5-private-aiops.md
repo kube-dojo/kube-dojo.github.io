@@ -595,7 +595,7 @@ You should reduce the enrichment blast radius; group alerts before enrichment; r
 </details>
 
 <details>
-<summary>5. Your team wants the local LLM to execute `kubectl rollout undo` automatically whenever it sees a high error rate after a Deployment change. What safer design should you propose?</summary>
+<summary>5. Your team wants the local LLM to execute <code>kubectl rollout undo</code> automatically whenever it sees a high error rate after a Deployment change. What safer design should you propose?</summary>
 
 You should propose a human-in-the-loop approval path; the LLM-facing component should remain read-only; it may suggest a rollback and include the evidence, such as a recent rollout, rising error rate, and affected Deployment. An approval service should validate the namespace, workload, alert, actor, and allowed action before using a separate write-capable service account; the action should be audited and rate-limited. This design preserves speed while preventing hallucinated or overly broad write actions.
 

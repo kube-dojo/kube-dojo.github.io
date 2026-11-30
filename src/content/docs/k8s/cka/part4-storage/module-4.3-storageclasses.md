@@ -692,42 +692,42 @@ The framework also helps during failure analysis. If a PVC is pending, classify 
 ## Quiz
 
 <details>
-<summary>Q1: A developer creates a PVC in a cluster with a default StorageClass named `gp3-standard`, but they expected it to bind to a manually created PV. A new dynamic PV appears instead. What happened, and how should the claim be written?</summary>
+<summary>Q1: A developer creates a PVC in a cluster with a default StorageClass named <code>gp3-standard</code>, but they expected it to bind to a manually created PV. A new dynamic PV appears instead. What happened, and how should the claim be written?</summary>
 
 When `storageClassName` is omitted, Kubernetes can apply the default StorageClass, so the PVC requested dynamic provisioning through `gp3-standard`. The manual PV was not ignored randomly; the claim asked for the default class by omission. To bind only to a classless static PV, set `storageClassName: ""` on the PVC and ensure the PV also has no class. This distinction is why omitted and empty are different in PVC specs.
 
 </details>
 
 <details>
-<summary>Q2: A multi-zone AWS workload uses a class with `volumeBindingMode: Immediate`, then the pod lands in a different zone from the new EBS volume. What caused the attach failure, and what class setting prevents it?</summary>
+<summary>Q2: A multi-zone AWS workload uses a class with <code>volumeBindingMode: Immediate</code>, then the pod lands in a different zone from the new EBS volume. What caused the attach failure, and what class setting prevents it?</summary>
 
 `Immediate` allowed the provisioner to create the volume before the scheduler chose a node for the pod. EBS volumes are zonal, so a volume in one zone cannot attach to a node in another zone. `WaitForFirstConsumer` prevents the mismatch by delaying provisioning until the pod has a scheduling decision. Network storage such as NFS is different because it is not attached to one zone-specific node in the same way.
 
 </details>
 
 <details>
-<summary>Q3: A database PVC is patched from `50Gi` to `100Gi`, and `kubectl describe` shows `FileSystemResizePending`. Should the operator recreate the PVC?</summary>
+<summary>Q3: A database PVC is patched from <code>50Gi</code> to <code>100Gi</code>, and <code>kubectl describe</code> shows <code>FileSystemResizePending</code>. Should the operator recreate the PVC?</summary>
 
 Recreating the PVC is the wrong first reaction because `FileSystemResizePending` can be part of a normal expansion flow. It means the backend capacity has been handled, but the filesystem inside the mounted volume still needs to grow. The operator should check whether the pod is running, whether the driver supports online filesystem expansion, and whether a remount or restart is needed. Recreate or migrate only if the driver cannot complete expansion or the class never allowed it.
 
 </details>
 
 <details>
-<summary>Q4: An administrator finds two classes annotated as default, `gp3-fast` and `standard-hdd`. A PVC without `storageClassName` used the slower class. How should the admin fix the cluster policy?</summary>
+<summary>Q4: An administrator finds two classes annotated as default, <code>gp3-fast</code> and <code>standard-hdd</code>. A PVC without <code>storageClassName</code> used the slower class. How should the admin fix the cluster policy?</summary>
 
 Kubernetes resolves multiple defaults by choosing the most recently created default class, but that behavior is confusing for users. The admin should remove the default annotation from the unintended class and verify that only one class shows as default. Existing PVs already provisioned from the wrong class will not change just because the annotation is fixed. Workloads that need the other backend should receive new PVCs using the intended class.
 
 </details>
 
 <details>
-<summary>Q5: A production StorageClass used `reclaimPolicy: Delete`, and several PVs were already created from it. Can recreating the StorageClass protect those existing PVs?</summary>
+<summary>Q5: A production StorageClass used <code>reclaimPolicy: Delete</code>, and several PVs were already created from it. Can recreating the StorageClass protect those existing PVs?</summary>
 
 Recreating the StorageClass only changes behavior for future dynamically created PVs. Existing PVs keep the reclaim policy they received when they were created. To protect those volumes, the admin must inspect and patch the PVs directly if the organization decides they should be retained. This is why reclaim policy is a high-impact setting even though it is only one line in the class.
 
 </details>
 
 <details>
-<summary>Q6: A PVC is pending, the class uses `WaitForFirstConsumer`, and no pod currently references the claim. Is the pending state a failure?</summary>
+<summary>Q6: A PVC is pending, the class uses <code>WaitForFirstConsumer</code>, and no pod currently references the claim. Is the pending state a failure?</summary>
 
 Not necessarily. With `WaitForFirstConsumer`, provisioning and binding can be intentionally delayed until a pod uses the claim. The next step is to create or inspect the consuming pod and read its scheduling events. If the pod exists and scheduling still cannot proceed, then investigate topology constraints, provisioner logs, and StorageClass parameters. Treating every pending PVC as a provisioner failure can lead to unnecessary class changes.
 

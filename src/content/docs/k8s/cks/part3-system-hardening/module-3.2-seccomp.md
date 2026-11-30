@@ -667,14 +667,14 @@ Start by assuming the strict profile missed a syscall used outside the startup p
 </details>
 
 <details>
-<summary>2. During a CKS task, you create `/var/lib/kubelet/seccomp/profiles/block-mount.json`, but the Pod references `localhostProfile: block-mount.json` and fails to start. What is wrong?</summary>
+<summary>2. During a CKS task, you create <code>/var/lib/kubelet/seccomp/profiles/block-mount.json</code>, but the Pod references <code>localhostProfile: block-mount.json</code> and fails to start. What is wrong?</summary>
 
 The profile reference is relative to `/var/lib/kubelet/seccomp/`, so Kubernetes is looking for `/var/lib/kubelet/seccomp/block-mount.json`. Your file is actually under the `profiles/` subdirectory. The correct value is `localhostProfile: profiles/block-mount.json`. This is a path resolution problem, not a syscall policy problem, so changing the profile contents would not fix the startup failure.
 
 </details>
 
 <details>
-<summary>3. A platform team wants a namespace-wide baseline for ordinary workloads and does not have per-application syscall inventories. Should it require custom allowlists immediately or start with `RuntimeDefault`?</summary>
+<summary>3. A platform team wants a namespace-wide baseline for ordinary workloads and does not have per-application syscall inventories. Should it require custom allowlists immediately or start with <code>RuntimeDefault</code>?</summary>
 
 It should start with explicit `RuntimeDefault` and admission policy that prevents `Unconfined` workloads. Custom allowlists require representative tracing, release testing, node distribution, and ongoing ownership, so forcing them before that workflow exists creates brittle deployments. `RuntimeDefault` gives broad protection quickly while the platform builds the evidence and automation needed for narrower profiles. For the most sensitive stable workloads, the team can then add custom profiles deliberately.
 
@@ -695,14 +695,14 @@ The proposal confuses two security layers. AppArmor controls resource access suc
 </details>
 
 <details>
-<summary>6. You test a custom denylist profile that should block `chmod`, but `kubectl exec` still changes permissions successfully. What configuration errors are most likely?</summary>
+<summary>6. You test a custom denylist profile that should block <code>chmod</code>, but <code>kubectl exec</code> still changes permissions successfully. What configuration errors are most likely?</summary>
 
 First confirm the Pod is actually using the intended `Localhost` profile and that the profile loaded from the node path you expect. Then inspect the JSON rule to make sure `chmod`, `fchmod`, and `fchmodat` are listed under an enforcing action such as `SCMP_ACT_ERRNO`, not just logged or omitted under `SCMP_ACT_ALLOW`. Also verify the test ran in the container with the profile, because container-level overrides can change which profile applies. If the container is privileged, review whether that setting is bypassing the seccomp behavior you intended to test.
 
 </details>
 
 <details>
-<summary>7. A custom profile works on one worker node but replicas fail on another with `CreateContainerError`. What does that tell you about the likely root cause?</summary>
+<summary>7. A custom profile works on one worker node but replicas fail on another with <code>CreateContainerError</code>. What does that tell you about the likely root cause?</summary>
 
 That pattern points to profile distribution drift rather than application incompatibility. A `Localhost` profile must exist on the node where kubelet creates the container, so one node can succeed while another fails if the JSON file is missing or different. Check Pod events, confirm the profile path under `/var/lib/kubelet/seccomp/` on the failing node, and replace manual copying with a DaemonSet, operator, or node image process. Once distribution is consistent, rerun the workload tests to separate file placement from syscall enforcement.
 

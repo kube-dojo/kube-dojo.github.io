@@ -584,31 +584,31 @@ Use process termination when a specific process is confirmed harmful and gracefu
 
 ## Quiz
 
-<details><summary>Question 1: Your monitoring script must diagnose whether an application process is running every minute. Should it use `ps`, `pgrep`, `top`, or `htop`, and why?</summary>
+<details><summary>Question 1: Your monitoring script must diagnose whether an application process is running every minute. Should it use <code>ps</code>, <code>pgrep</code>, <code>top</code>, or <code>htop</code>, and why?</summary>
 
 Use `pgrep -a` or a precise `ps` command because the script needs a snapshot that exits cleanly. `top` and `htop` are interactive dashboards, so they are better for a human watching live behavior and worse for simple automation. A snapshot command also makes it easier to capture exit codes and avoid terminal formatting. If the script later needs resource numbers, use explicit `ps` output columns rather than scraping an interactive screen.
 
 </details>
 
-<details><summary>Question 2: You evaluate a runaway Python process, confirm the PID, send `kill 5678`, and the process remains after a short wait. What happened, and what is the safe next step?</summary>
+<details><summary>Question 2: You evaluate a runaway Python process, confirm the PID, send <code>kill 5678</code>, and the process remains after a short wait. What happened, and what is the safe next step?</summary>
 
 The first `kill` sent SIGTERM, which asks the process to exit gracefully but can be delayed, ignored, or blocked. Your safe next step is to confirm that PID 5678 still belongs to the same Python command with `ps -p 5678 -o pid,user,stat,cmd`. If it is still the target and business risk favors stopping it, escalate with `kill -9 5678`. The confirmation protects you from PID reuse between the first signal and the escalation.
 
 </details>
 
-<details><summary>Question 3: A database migration was started with `./migrate-db.sh &` over SSH, then failed when the laptop disconnected. Why did backgrounding not protect it?</summary>
+<details><summary>Question 3: A database migration was started with <code>./migrate-db.sh &amp;</code> over SSH, then failed when the laptop disconnected. Why did backgrounding not protect it?</summary>
 
 The ampersand moved the command to the background of the current shell, but it did not detach the command from the SSH session. When the terminal disconnected, the session could send SIGHUP to child processes, and the migration was still part of that process tree. For work that must survive disconnects, use `nohup`, a terminal multiplexer, a systemd unit, or a job runner. Backgrounding is a prompt-management tool, not a reliability boundary.
 
 </details>
 
-<details><summary>Question 4: An alert says a Kubernetes node has disk pressure, `df -h` shows `/var` at 95 percent, and `top` shows high I/O wait. How do you implement the investigation?</summary>
+<details><summary>Question 4: An alert says a Kubernetes node has disk pressure, <code>df -h</code> shows <code>/var</code> at 95 percent, and <code>top</code> shows high I/O wait. How do you implement the investigation?</summary>
 
 Start with the full filesystem because `df` has already identified `/var` as the pressured mount. Run `du -sh /var/* 2>/dev/null | sort -rh | head -10`, then repeat the same pattern inside the largest directory until you isolate the path or file. Check whether the culprit is logs, container runtime data, or another service before deleting anything. This preserves the link between node disk pressure and the Linux path that is actually consuming space.
 
 </details>
 
-<details><summary>Question 5: You compare `free -h` and see low `free` memory but high `available` memory with no swap usage. Should you diagnose memory pressure?</summary>
+<details><summary>Question 5: You compare <code>free -h</code> and see low <code>free</code> memory but high <code>available</code> memory with no swap usage. Should you diagnose memory pressure?</summary>
 
 Not yet. Low `free` memory alone is normal on Linux because the kernel uses spare RAM for filesystem cache. High `available` memory means the kernel expects it can give memory to applications without heavy swapping. You should continue watching if the workload is changing, but this output by itself does not prove memory pressure. Real pressure would show low available memory, growing swap, OOM events, or application-level allocation failures.
 
@@ -620,7 +620,7 @@ The application or its entrypoint needs to handle SIGTERM correctly and exit wit
 
 </details>
 
-<details><summary>Question 7: `top` shows load far above CPU count, but `%Cpu` is mostly idle and `wa` is high. Which resource should you diagnose before killing application processes?</summary>
+<details><summary>Question 7: <code>top</code> shows load far above CPU count, but <code>%Cpu</code> is mostly idle and <code>wa</code> is high. Which resource should you diagnose before killing application processes?</summary>
 
 High I/O wait means tasks are waiting on storage, so disk or storage-backed network I/O should be investigated first. Killing application processes may reduce pressure temporarily, but it does not explain why reads or writes are blocked. Check `df -h`, use `du` on pressured mounts, inspect logs, and consider storage health or remote volume latency. The load average is high because tasks are queued or blocked, not necessarily because CPU is saturated.
 

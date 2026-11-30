@@ -719,31 +719,31 @@ Use this framework during an exam by speaking the path to yourself: "phase, Even
 ## Quiz
 
 <details>
-<summary>Question 1: A new Deployment enters CrashLoopBackOff, the previous logs end with `Error: REDIS_HOST not set`, and the last exit code is `1`. What exactly failed, and where should you fix it?</summary>
+<summary>Question 1: A new Deployment enters CrashLoopBackOff, the previous logs end with <code>Error: REDIS_HOST not set</code>, and the last exit code is <code>1</code>. What exactly failed, and where should you fix it?</summary>
 
 The container process started successfully enough to run application code, then the application exited because a required runtime input was missing. Exit code `1` is generic, so the decisive evidence is the log message naming `REDIS_HOST`. Fix the Deployment template or the referenced ConfigMap or Secret so the environment variable exists, then restart or roll out the workload so the new container receives the corrected environment. This is not an image pull issue or a scheduler issue because the process reached application startup.
 </details>
 
 <details>
-<summary>Question 2: A developer updates a Deployment image to `nginx:1.255`, and the Pod first shows `ErrImagePull` and later `ImagePullBackOff`. What should you inspect before changing anything?</summary>
+<summary>Question 2: A developer updates a Deployment image to <code>nginx:1.255</code>, and the Pod first shows <code>ErrImagePull</code> and later <code>ImagePullBackOff</code>. What should you inspect before changing anything?</summary>
 
 Inspect the Pod Events for the exact failed pull message, because the short status does not distinguish a nonexistent tag from registry authentication, reachability, or rate limiting. If the Event says the manifest is unknown, fix the image tag on the Deployment with a valid nginx tag. If it says unauthorized, verify the image pull Secret and its namespace. The key is that no application logs exist yet, because the container image was never pulled and the process never started.
 </details>
 
 <details>
-<summary>Question 3: A Pod remains Pending and Events say `0/3 nodes are available: 3 Insufficient memory`, but the nodes appear to have physical memory free. What is blocking scheduling?</summary>
+<summary>Question 3: A Pod remains Pending and Events say <code>0/3 nodes are available: 3 Insufficient memory</code>, but the nodes appear to have physical memory free. What is blocking scheduling?</summary>
 
 The scheduler is evaluating allocatable capacity against declared memory requests, not casual free memory observed from the operating system. Existing Pods may have reserved enough memory through requests that no node has sufficient unallocated requested capacity for the new Pod. Reduce the pending Pod's request if it is too high, move or remove other workloads, or add capacity. Do not treat this as an OOMKilled problem because the container has not run yet.
 </details>
 
 <details>
-<summary>Question 4: A Pod has been crashing for hours because an environment variable it reads from a ConfigMap (`configMapKeyRef`) had a wrong value. You correct the ConfigMap, and nothing restarts immediately. How long might Kubernetes wait, and what can you do if you need a faster retry?</summary>
+<summary>Question 4: A Pod has been crashing for hours because an environment variable it reads from a ConfigMap (<code>configMapKeyRef</code>) had a wrong value. You correct the ConfigMap, and nothing restarts immediately. How long might Kubernetes wait, and what can you do if you need a faster retry?</summary>
 
 The restart backoff may already be at its cap, 300 seconds by default or less if the node's kubelet configuration sets a lower `maxContainerRestartPeriod`, so kubelet might not start the container again until the next scheduled retry. When it does, the new container resolves its environment from the corrected ConfigMap, so the retry itself can pick up the fix. That delay protects the node from tight restart loops, but it can make a successful fix look ineffective for a short time. If an immediate retry is safe, delete the Pod and let the owning controller recreate it from the corrected template or dependency. Preserve logs first if you still need evidence from the failed instance.
 </details>
 
 <details>
-<summary>Question 5: A Deployment creates a Pod, but the main container never starts and `kubectl logs <pod>` is empty. What hidden component should you investigate?</summary>
+<summary>Question 5: A Deployment creates a Pod, but the main container never starts and <code>kubectl logs &lt;pod&gt;</code> is empty. What hidden component should you investigate?</summary>
 
 Investigate init containers first, because Kubernetes runs them sequentially before app containers. If an init container fails or hangs, the app container process is never launched, so ordinary app logs are empty by design. Describe the Pod to see init container state, then run `kubectl logs <pod> -c <init-container-name>` for the failing init container. Fixing the main container image or command would miss the actual gate.
 </details>
@@ -755,19 +755,19 @@ If the service is at risk and the old revision is known good, `kubectl rollout u
 </details>
 
 <details>
-<summary>Question 7: A Java service needs thirty seconds to warm caches, but liveness checks `/health` immediately and restarts the container repeatedly. Which probe design should replace that setup?</summary>
+<summary>Question 7: A Java service needs thirty seconds to warm caches, but liveness checks <code>/health</code> immediately and restarts the container repeatedly. Which probe design should replace that setup?</summary>
 
 Use a startup probe to protect the warmup period, readiness to keep traffic away until the service can answer real requests, and liveness only after startup has completed. The current liveness probe is acting too early, so Kubernetes interrupts normal initialization and creates a CrashLoopBackOff. An `initialDelaySeconds` can help, but startup probes express the intent more clearly for slow-starting containers. Readiness alone would not restart the container, and liveness alone cannot distinguish warmup from a dead process.
 </details>
 
 <details>
-<summary>Question 8: A Pod named `checkout` runs two containers — `app` and `log-shipper`. The Pod shows CrashLoopBackOff, `kubectl logs checkout` prints healthy sidecar startup lines, and `kubectl get pod checkout -o jsonpath='{range .status.containerStatuses[*]}{.name}{"\t"}{.restartCount}{"\n"}{end}'` shows `app` with restart count 4 and `log-shipper` with 0. What command finds the application crash message?</summary>
+<summary>Question 8: A Pod named <code>checkout</code> runs two containers — <code>app</code> and <code>log-shipper</code>. The Pod shows CrashLoopBackOff, <code>kubectl logs checkout</code> prints healthy sidecar startup lines, and <code>kubectl get pod checkout -o jsonpath='{range .status.containerStatuses[*]}{.name}{"\t"}{.restartCount}{"\n"}{end}'</code> shows <code>app</code> with restart count 4 and <code>log-shipper</code> with 0. What command finds the application crash message?</summary>
 
 Identify the failing container first, then read its logs with `-c`. Run `kubectl describe pod checkout | grep -A5 "Last State"` to confirm which container owns the restarts, then `kubectl logs checkout -c app --previous` for the crash output. Without `-c app`, you may read the sidecar's healthy logs while the application container beside it keeps failing. If `--previous` returns no logs because the container exits instantly, rely on `describe` and the jsonpath exit code before retrying `--previous`.
 </details>
 
 <details>
-<summary>Question 9: Deployment `api` runs a private image with `imagePullSecrets: [{name: regcred}]`. The kubelet pulled that image for `api` with `regcred`. A new Deployment `worker` in the same namespace uses the same image with `imagePullPolicy: IfNotPresent` and no pull Secret. Its Pods land on nodes that already hold the image and have no registry credentials of their own, yet they show `ErrImagePull` and the `Failed` Event says `unauthorized`. Why does the cached image not help, and what is the fix?</summary>
+<summary>Question 9: Deployment <code>api</code> runs a private image with <code>imagePullSecrets: [{name: regcred}]</code>. The kubelet pulled that image for <code>api</code> with <code>regcred</code>. A new Deployment <code>worker</code> in the same namespace uses the same image with <code>imagePullPolicy: IfNotPresent</code> and no pull Secret. Its Pods land on nodes that already hold the image and have no registry credentials of their own, yet they show <code>ErrImagePull</code> and the <code>Failed</code> Event says <code>unauthorized</code>. Why does the cached image not help, and what is the fix?</summary>
 
 On a Kubernetes 1.37 cluster the kubelet's image pull credential verification (`KubeletEnsureSecretPulledImages`, beta and on by default since 1.35) checks credentials for images the kubelet pulled with credentials, even when the image is already on the node. Because `worker` offers no credentials that previously pulled the image, and the node has no registry credentials of its own, `IfNotPresent` makes the kubelet pull from the registry again, and the registry refuses the anonymous pull. With `imagePullPolicy: Never` the same Pods would fail with `ErrImageNeverPull` instead, without a registry call; an image preloaded outside the kubelet would not be checked under the default policy. Add `regcred` to the `worker` Pod template, which rolls out new Pods. If you add it to the ServiceAccount the Pods use instead, existing Pods keep their old spec, so delete the failing Pods and let their replacements pick it up. Deleting the failing Pods without either change only repeats the failure. <!-- exam-version-literal: historical 1.35 1.37 -->
 </details>

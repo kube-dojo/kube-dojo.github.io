@@ -534,7 +534,9 @@ The shape across all four is that "imbalance" is one of several diagnoses. Get t
 1. A team applies SMOTE to the full dataset, then runs `cross_val_score` with `StratifiedKFold(n_splits=5)`, and reports the mean F1 as the model's expected performance. The number is dramatically higher than what they see in production. Where is the leakage, and what is the structural fix?
 
 <details><summary>Answer</summary>
+
 SMOTE generated synthetic minority samples by interpolating between minority neighbors before the cross-validation split. Each fold's validation rows can therefore contain synthetic rows whose neighbors are training rows, or original minority rows whose synthetic descendants are in training. The validation score is no longer an estimate of held-out performance. The fix is to wrap the resampler and classifier in `imblearn.pipeline.Pipeline` and pass that pipeline to `cross_val_score`, so each fold's training rows are SMOTE'd separately and the validation fold sees only honest prevalence. `sklearn.pipeline.Pipeline` will not work for this — it does not understand resampler steps — so the choice of pipeline class is part of the fix.
+
 </details>
 
 2. A practitioner has a 1:200 imbalanced fraud problem and reports that ROC-AUC is 0.93. The analyst team complains that the alert queue is full of noise. PR-AUC turns out to be 0.21. Which metric is telling the truth about the deployment, and why are both numbers consistent with the same model?
@@ -546,37 +548,49 @@ PR-AUC is the metric that matches the deployment. The analyst team's workflow is
 3. A team has a 1:50 imbalanced classifier where `class_weight="balanced"` gave PR-AUC 0.61. They are debating whether to add SMOTE. What single move should they try first, and why is it likely to be more decisive than SMOTE for most precision-bound deployments?
 
 <details><summary>Answer</summary>
+
 Tune the decision threshold on validation data. The classifier already produces a probability surface that ranks positives above negatives reasonably well — `class_weight="balanced"` and a 0.61 PR-AUC suggest the ranking is workable. What the deployment likely needs is the right operating point on that surface for its specific cost ratio or review capacity, which is a threshold question, not a model question. SMOTE will produce a slightly different probability surface but it cannot improve precision at a chosen operating point beyond what the existing rank order supports. Threshold tuning is cheaper, has no leakage risk, and addresses the actual deployment need directly.
+
 </details>
 
 4. A teammate proposes wrapping a SMOTE-plus-RandomForest pipeline in `CalibratedClassifierCV(method="sigmoid")`. Why is this often the right move when the deployment consumes probabilities directly, and what would happen without it?
 
 <details><summary>Answer</summary>
+
 SMOTE shifts the training prevalence away from the natural class distribution. The classifier learns probabilities that are calibrated for the resampled world, not the deployed world. Without calibration, downstream code that interprets the model's probabilities as "actual probability of class 1" — for expected-value computations, risk-tier assignment, or abstention thresholds — will systematically over-predict the minority class because the training distribution made it look more common than it actually is. `CalibratedClassifierCV` fits a calibrator under cross-validation against the original distribution, restoring the probabilities-mean-what-they-say interpretation. Without it, the rank order is fine but the probability values are wrong by an amount proportional to the resampling ratio.
+
 </details>
 
 5. A practitioner has a binary classification problem with 30 minority examples in a feature space of 200 dimensions. They are about to apply SMOTE with `k_neighbors=5`. What is the structural problem with this plan, and what is the better framing?
 
 <details><summary>Answer</summary>
+
 SMOTE with `k_neighbors=5` requires each minority point to have five minority neighbors close enough that interpolation between them produces a sensible synthetic sample. With 30 points in 200 dimensions, the minority class is very sparse — most pairs of minority points are far apart, the nearest neighbors are not necessarily close in any meaningful sense, and synthetic samples on the line segments between distant points may not represent any real pattern. The better framing at this regime is anomaly detection: learn what normal looks like across the (much larger) majority class and flag rows that deviate. Cross-link to Module 1.9. This is the canonical "extreme imbalance is actually an anomaly detection problem" case.
+
 </details>
 
 6. A team is choosing between F1, F2, and F0.5 for a model that flags suspicious transactions for analyst review. The cost of missing a true positive is roughly five times the cost of a false alarm. Which F-beta is appropriate, and what is the role of the `beta` parameter in the formula?
 
 <details><summary>Answer</summary>
+
 F2 is appropriate. The F-beta formula is `(1 + beta**2) * P * R / (beta**2 * P + R)`, and `beta` controls how much weight recall gets relative to precision. `beta=1` weights them equally; `beta=2` weights recall four times more (because the formula uses `beta**2`); `beta=0.5` weights precision four times more. With a five-to-one cost ratio in favor of catching positives, F2 is closer than F1 or F0.5, and an explicit cost dictionary passed via `class_weight={0: 1.0, 1: 5.0}` plus threshold tuning to maximize a recall-conditioned objective is even more direct. The point is that "the right F-beta" is the one whose weighting matches the actual cost asymmetry.
+
 </details>
 
 7. Why does using `class_weight="balanced"` not require any change to the cross-validation protocol, while adding SMOTE does?
 
 <details><summary>Answer</summary>
+
 `class_weight="balanced"` is just an estimator argument. It changes the loss function the classifier optimizes during fitting, but it does not change the training data — there are no new rows, no synthetic samples, no transformations applied to `X` or `y` that need to be confined to a single fold's training portion. A standard `sklearn.pipeline.Pipeline` plus `cross_val_score` is sufficient, and there is no leakage risk. SMOTE, by contrast, generates new rows by interpolating between existing rows, and those new rows must come from training data only — otherwise the validation fold contains rows generated from training rows, and the held-out evaluation is contaminated. Confining SMOTE to each fold's training portion requires the resampler-aware `imblearn.pipeline.Pipeline`. The difference is structural: class weights are an estimator-argument intervention, while resampling is a data-generation intervention.
+
 </details>
 
 8. A team has a 1:5,000 imbalanced sepsis-prediction problem. `class_weight="balanced"` produces a model that is technically correct but the PR-AUC is 0.04. SMOTE produces a model with PR-AUC 0.06 but probabilities calibrated to a 1:1 world. The clinical workflow needs both useful retrieval and probabilities that match clinical priors. What is the right framing change?
 
 <details><summary>Answer</summary>
+
 The framing change is to treat this as an anomaly detection problem rather than a binary classification problem. At 1:5,000 prevalence, the minority class is too sparse for either class weights or SMOTE to give the classifier enough signal — both numbers are essentially "barely better than random". The clinical workflow needs a score that says "how unusual is this patient's pattern relative to baseline", which is exactly what anomaly detection produces. Cross-link to Module 1.9: `IsolationForest` or `LocalOutlierFactor` trained on the majority distribution gives a continuous score that can be thresholded against review capacity. The probability-calibration question dissolves because the score is no longer claiming to be a probability. The threshold-tuning workflow from Section 7 still applies, just on the anomaly score instead of the classifier output.
+
 </details>
 
 ## Hands-On Exercise

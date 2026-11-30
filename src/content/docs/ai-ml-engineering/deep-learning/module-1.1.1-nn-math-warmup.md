@@ -362,37 +362,49 @@ Keep the API boring on purpose. Karpathy’s teaching stacks work because each l
 1. **You have `X` with shape `(32, 10)` and `W` with shape `(10, 4)`. What is the shape of `X @ W + b` if `b` has shape `(4,)`?**
    <details>
    <summary>Answer</summary>
+
    The product `X @ W` has shape `(32, 4)`. Adding `b` broadcasts across the batch dimension, yielding `(32, 4)`. If `b` were shape `(32, 1)`, you would be adding a per-row scalar across four features—usually wrong for a standard dense layer bias.
+
    </details>
 
 2. **Why do we prefer centered differences `(f(x+ε)-f(x-ε))/(2ε)` over forward differences `(f(x+ε)-f(x))/ε`?**
    <details>
    <summary>Answer</summary>
+
    Centered formulas cancel first-order bias terms in the Taylor expansion, giving \(O(\varepsilon^2)\) error instead of \(O(\varepsilon)\) for smooth functions. That means you can pick a moderate `ε` without systematically over- or under-estimating the slope.
+
    </details>
 
 3. **For `y = (2x+1)^3` at `x=1`, what is `dy/dx` using the chain rule?**
    <details>
    <summary>Answer</summary>
+
    Here `g=3`, `dy/dg=3g^2=27`, `dg/dx=2`, so `dy/dx=54`. A quick numeric check with `ε=1e-5` should match within ~1e-4.
+
    </details>
 
 4. **A student writes `relu(z) = z * (z > 0)` using `*` between two vectors. Is that correct?**
    <details>
    <summary>Answer</summary>
+
    Yes for element-wise ReLU when `z` is an ndarray: `*` is element-wise multiplication and `(z > 0)` broadcasts a boolean mask converted to 0/1. They must not use `@`, which would interpret the operation as a dot product.
+
    </details>
 
 5. **Gradient of `f(x,y)=x^2+y^2` at `(3, 4)` points which direction for ascent?**
    <details>
    <summary>Answer</summary>
+
    Partial derivatives are `(2x, 2y) = (6, 8)`, pointing uphill. Descent would move in direction `(-6, -8)` scaled by a learning rate.
+
    </details>
 
 6. **You finite-check a layer and see error `1e-2` with `eps=1e-8` in float32. What should you try first?**
    <details>
    <summary>Answer</summary>
+
    Increase `eps` toward `1e-3` or `1e-4`. Tiny `eps` with float32 rounding often dominates the difference quotient; also verify `f` is deterministic and returns a true scalar loss.
+
    </details>
 
 ---

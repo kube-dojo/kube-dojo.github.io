@@ -673,35 +673,35 @@ Choose `Recreate` unless the schema migration plan has been redesigned for mixed
 </details>
 
 <details>
-<summary>You switch a Service from `version: blue` to `version: green`, and users immediately report errors. What is the fastest Kubernetes-native recovery action, and what should your postmortem inspect?</summary>
+<summary>You switch a Service from <code>version: blue</code> to <code>version: green</code>, and users immediately report errors. What is the fastest Kubernetes-native recovery action, and what should your postmortem inspect?</summary>
 
 Patch the Service selector back to `version: blue` if blue still represents the last known-good environment. That is the operational value of blue/green: rollback can be a selector change instead of a rebuilt Deployment. The postmortem should inspect whether green pods were Ready, whether a direct smoke test was performed before the switch, and whether the database or external dependencies changed in a way that selector rollback cannot undo. If the selector patch points to no endpoints, inspect pod template labels before changing images again.
 
 </details>
 
 <details>
-<summary>Your team wants roughly 10% of real traffic to reach `myapp:2.0` while 90% remains on `myapp:1.0`, using only Deployments and a Service. How would you implement it, and what limitation would you explain?</summary>
+<summary>Your team wants roughly 10% of real traffic to reach <code>myapp:2.0</code> while 90% remains on <code>myapp:1.0</code>, using only Deployments and a Service. How would you implement it, and what limitation would you explain?</summary>
 
 Create a stable Deployment with nine replicas running `myapp:1.0` and a canary Deployment with one replica running `myapp:2.0`. Give both pod templates a shared label such as `app: myapp`, and configure the Service selector to match that shared label. Keep separate labels such as `track: stable` and `track: canary` so you can scale and inspect each Deployment independently. The limitation is that Kubernetes Services provide approximate endpoint balancing, not exact weighted routing by percentage.
 
 </details>
 
 <details>
-<summary>A Deployment has `replicas: 6`, `maxSurge: 50%`, and `maxUnavailable: 0`. Three new pods are Pending because the cluster lacks resources, while six old pods still run. Why is the rollout stuck?</summary>
+<summary>A Deployment has <code>replicas: 6</code>, <code>maxSurge: 50%</code>, and <code>maxUnavailable: 0</code>. Three new pods are Pending because the cluster lacks resources, while six old pods still run. Why is the rollout stuck?</summary>
 
 The rollout is stuck because the controller has reached the surge allowance and cannot remove old pods without violating `maxUnavailable: 0`. With six desired replicas, `maxSurge: 50%` permits three extra pods, giving nine total pods during the attempted rollout. Because the three new pods are Pending, none of them become available, so the controller has no permission to reduce the old set. The fix is to add capacity, reduce the surge requirement, or allow a small unavailability budget if the service can tolerate it.
 
 </details>
 
 <details>
-<summary>You update a rolling Deployment and `kubectl rollout status` eventually succeeds, but users saw failures for the first 30 seconds of each new pod. Which missing mechanism best explains the failure?</summary>
+<summary>You update a rolling Deployment and <code>kubectl rollout status</code> eventually succeeds, but users saw failures for the first 30 seconds of each new pod. Which missing mechanism best explains the failure?</summary>
 
 A missing or ineffective readiness probe best explains the symptom. Kubernetes may mark a running container as ready before the application is actually able to serve requests, especially when the process starts quickly but performs initialization afterward. A correct readiness probe keeps the pod out of Service endpoints until the application reports real serving readiness. `minReadySeconds` can add another buffer after the first successful readiness state, which helps catch early crashes.
 
 </details>
 
 <details>
-<summary>In a blue/green setup, `kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'` succeeds, but `kubectl get endpoints myapp` shows no addresses. What should you inspect first?</summary>
+<summary>In a blue/green setup, <code>kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'</code> succeeds, but <code>kubectl get endpoints myapp</code> shows no addresses. What should you inspect first?</summary>
 
 Inspect the labels on the green pods, not only the labels on the Deployment object. Services select pods through pod labels, and a label placed only on the Deployment metadata does not automatically become a pod template label. Check `spec.template.metadata.labels` on the green Deployment and compare it with the Service selector. Once the labels match and pods are Ready, the endpoint list should populate without recreating the Service.
 

@@ -1150,7 +1150,7 @@ failures, startup timing, and the configured health path.
 </details>
 
 <details>
-<summary>A learner can reach vLLM from `outside-llm-test`, even though the NetworkPolicy only allows `llm-apps`. What is the likely failure class?</summary>
+<summary>A learner can reach vLLM from <code>outside-llm-test</code>, even though the NetworkPolicy only allows <code>llm-apps</code>. What is the likely failure class?</summary>
 
 The likely failure class is policy enforcement or selector mismatch, not an
 inference problem. Confirm the `llm-apps` namespace label, inspect the

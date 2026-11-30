@@ -969,7 +969,7 @@ Both mechanisms read another deployment's exported values instead of duplicating
 </details>
 
 <details>
-<summary>5. An engineer stores database passwords with `pulumi config set` but without `--secret`. What risk remains even if the repository is private?</summary>
+<summary>5. An engineer stores database passwords with <code>pulumi config set</code> but without <code>--secret</code>. What risk remains even if the repository is private?</summary>
 
 The value is stored in plaintext stack configuration and may appear in diffs, logs, or backups readable by anyone with repository or backend access. `--secret` encrypts the value at rest in the backend, but logs and exported outputs can still leak secrets if the program prints them. Prefer secret configuration, minimize exposure in outputs, and integrate vault systems when policies require it.
 </details>

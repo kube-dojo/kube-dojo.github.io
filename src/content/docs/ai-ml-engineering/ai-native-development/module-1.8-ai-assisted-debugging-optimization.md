@@ -1040,7 +1040,9 @@ This prompt is different from a normal debugging prompt because it prioritizes s
 6. Your AI-native application calls a `scale_deployment` tool with `{"ns":"payments","deployment":"checkout","replicas":"3"}`. The executor silently converts the fields and scales production. What design flaw allowed this failure?
    <details>
    <summary>Answer</summary>
+
    The executor accepted ambiguous and incorrectly typed arguments instead of enforcing a strict schema. It should reject unknown field names such as `ns`, require `namespace`, require `replicas` to be an integer, and apply authorization checks before mutation. The model’s variability must be constrained at tool boundaries.
+
    </details>
 
 7. A race condition appears only during high concurrency, and you are comparing debugging strategies across different bug categories. The AI correctly identifies an unprotected read-modify-write sequence and suggests adding a lock. What should your verification include?
@@ -1052,7 +1054,9 @@ This prompt is different from a normal debugging prompt because it prioritizes s
 8. A developer runs `kubectl top pod` immediately after creating a Pod and receives no metrics. The AI says the Pod is not consuming CPU. How should you correct that conclusion?
    <details>
    <summary>Answer</summary>
+
    Missing `kubectl top` output does not prove the Pod is idle. The command depends on Metrics Server, and metrics may be delayed shortly after Pod creation. Check Metrics Server health, wait for the metrics pipeline when appropriate, and use application logs or direct profiling if you need immediate evidence.
+
    </details>
 
 ## Hands-On Exercise

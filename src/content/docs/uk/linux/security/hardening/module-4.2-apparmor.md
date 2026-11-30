@@ -118,7 +118,9 @@ spec:
 3. **Де в Ubuntu зазвичай лежать файли профілів AppArmor?**
    <details>
    <summary>Відповідь</summary>
+
    У директорії `/etc/apparmor.d/`.
+
    </details>
 
 4. **Чи може один под у Kubernetes мати різні профілі AppArmor для різних контейнерів?**

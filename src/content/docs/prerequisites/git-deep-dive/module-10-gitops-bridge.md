@@ -407,7 +407,7 @@ Use GitOps when your team needs reviewable infrastructure changes, repeatable en
 ## Quiz
 
 <details>
-<summary>1. A developer builds `frontend:v3.0.0` and pushes it to the registry, but production does not update. In a strict GitOps architecture, what missing action should you look for?</summary>
+<summary>1. A developer builds <code>frontend:v3.0.0</code> and pushes it to the registry, but production does not update. In a strict GitOps architecture, what missing action should you look for?</summary>
 
 The missing action is a reviewed change to the infrastructure repository that references the new image tag or digest. A registry push creates an available artifact, but it does not change the desired state the cluster operator is watching. The operator reconciles Git, not developer intent in a chat message or the newest registry object. This protects production from accidental image pushes and gives the team an auditable deployment event.
 
@@ -428,21 +428,21 @@ The change belongs in a staging overlay patch referenced by the staging `kustomi
 </details>
 
 <details>
-<summary>4. Production is pinned to `v1.5.0`, while `main` contains an unvalidated database migration. How would you implement a Git tag-based promotion workflow to transition configurations reliably from staging to production during this hotfix?</summary>
+<summary>4. Production is pinned to <code>v1.5.0</code>, while <code>main</code> contains an unvalidated database migration. How would you implement a Git tag-based promotion workflow to transition configurations reliably from staging to production during this hotfix?</summary>
 
 Branch from the commit behind the current production tag, apply only the hotfix, create a new reviewed tag, and point production to that tag. That implements Git tag-based promotion without pretending the unvalidated staging work is ready for production. Tagging current `main` would bundle the unrelated database migration into the emergency release. The purpose of immutable production tags is to give you a known-good baseline for isolated fixes while preserving a clear audit trail.
 
 </details>
 
 <details>
-<summary>5. A production Application is `OutOfSync` for two hours, and the live ConfigMap still has old values. What diagnostic sequence should you follow before pressing any manual sync button?</summary>
+<summary>5. A production Application is <code>OutOfSync</code> for two hours, and the live ConfigMap still has old values. What diagnostic sequence should you follow before pressing any manual sync button?</summary>
 
 First confirm that the tracked repository revision contains the expected ConfigMap change and that the correct overlay renders successfully. Then inspect the GitOps Application or Kustomization status, events, and controller logs to identify rendering, permission, policy, or apply errors. Only after that should you compare the live ConfigMap to the rendered desired object. Pressing sync repeatedly before finding the failed step creates noise and may hide the actual cause.
 
 </details>
 
 <details>
-<summary>6. The HPA scales a Deployment from 5 replicas to 50 during a campaign, but Git still says `replicas: 5`. Why might a healthy GitOps operator avoid changing it back?</summary>
+<summary>6. The HPA scales a Deployment from 5 replicas to 50 during a campaign, but Git still says <code>replicas: 5</code>. Why might a healthy GitOps operator avoid changing it back?</summary>
 
 A healthy operator may be configured to ignore the replica field when an HPA owns runtime scaling. That ignore rule prevents two controllers from fighting over the same field. Git still owns structural intent such as image, labels, ports, resources, and policies, while the HPA owns dynamic replica count during load changes. Without that ownership split, reconciliation would damage the application's ability to respond to traffic.
 

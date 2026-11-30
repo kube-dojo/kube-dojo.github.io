@@ -1057,7 +1057,7 @@ D) A generated changelog only.
 
 ### 3) Why is a `docs/` structure considered a system of record in this module?
 <details>
-<summary>Why is a structured `docs/` considered a system of record?</summary>
+<summary>Why is a structured <code>docs/</code> considered a system of record?</summary>
 
 A) Because it can store all agent instructions in raw binary format.
 B) Because it is the first place every agent reads automatically.

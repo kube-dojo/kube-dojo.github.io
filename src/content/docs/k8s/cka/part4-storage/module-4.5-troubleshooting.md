@@ -789,14 +789,14 @@ Your PVC is still `Pending`, its event says `storageclass.storage.k8s.io "fast-s
 ## Quiz
 
 <details>
-<summary>Question 1: A developer says a pod has been stuck in `ContainerCreating` for ten minutes and recreating it did not help. Which storage troubleshooting sequence do you run, and why?</summary>
+<summary>Question 1: A developer says a pod has been stuck in <code>ContainerCreating</code> for ten minutes and recreating it did not help. Which storage troubleshooting sequence do you run, and why?</summary>
 
 Start with `kubectl describe pod <name>` because the pod event tells you whether the failure is a missing claim, an attach problem, or a mount problem. If the event names a PVC, check `kubectl get pvc <name>` and `kubectl describe pvc <name>` to prove whether the claim is bound or Pending. If the claim is Pending, inspect StorageClass, PV compatibility, quota, and delayed binding; if the claim is Bound, inspect attach, node, CSI, hostPath, and permission evidence. This sequence works because it follows the actual reference chain instead of jumping to unrelated driver logs.
 
 </details>
 
 <details>
-<summary>Question 2: A PVC has been Pending for two hours, but `kubectl describe pvc` only says it is waiting for the first consumer. Another team member wants to reinstall the CSI driver. What do you do?</summary>
+<summary>Question 2: A PVC has been Pending for two hours, but <code>kubectl describe pvc</code> only says it is waiting for the first consumer. Another team member wants to reinstall the CSI driver. What do you do?</summary>
 
 Do not reinstall the driver based on that message alone. Check the StorageClass and confirm whether `volumeBindingMode` is `WaitForFirstConsumer`, because a Pending claim can be expected until a pod that uses it is scheduled. The next useful action is to create or inspect the consuming pod and verify whether scheduling constraints prevent node selection. Reinstalling the driver would add risk while ignoring the evidence that Kubernetes is waiting for topology context.
 
@@ -810,14 +810,14 @@ First confirm the old node and old pod state with `kubectl get pod -o wide`, `ku
 </details>
 
 <details>
-<summary>Question 4: A new image runs as UID 1000, the PVC mounts successfully, but the application logs say it cannot write `/data/app.log`. What is the root cause and Kubernetes-native fix?</summary>
+<summary>Question 4: A new image runs as UID 1000, the PVC mounts successfully, but the application logs say it cannot write <code>/data/app.log</code>. What is the root cause and Kubernetes-native fix?</summary>
 
 The likely root cause is filesystem ownership created by the old root-running container or by a restore process with different numeric ownership. The PVC and mount are healthy, so pod events may not show a storage failure. Add a pod security context with `fsGroup: 1000` and a container security context such as `runAsUser: 1000` and `runAsNonRoot: true`, then verify with `kubectl exec -- id` and `ls -ld /data`. Running the app as root would make the symptom disappear but would weaken the security model.
 
 </details>
 
 <details>
-<summary>Question 5: A PVC using `premium-ssd` stays Pending, the StorageClass exists, and the event says the external provisioner has not created a volume. Where do you look next?</summary>
+<summary>Question 5: A PVC using <code>premium-ssd</code> stays Pending, the StorageClass exists, and the event says the external provisioner has not created a volume. Where do you look next?</summary>
 
 Look at the CSI controller pods and logs because the claim reached the dynamic provisioning layer. Use `kubectl get pods -n kube-system | grep csi`, then fetch logs from containers such as `csi-provisioner`, `csi-attacher`, or the driver container. The likely causes are a crashlooping controller, missing cloud permissions, invalid StorageClass parameters, backend quota, or topology capacity. Checking another default StorageClass can also tell you whether the failure is class-specific or cluster-wide.
 

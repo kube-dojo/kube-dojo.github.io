@@ -205,7 +205,9 @@ Each private subnet's route table points to the NAT Gateway in its own AZ, which
 >
 > <details>
 > <summary>View Answer</summary>
+>
 > The traffic will be dropped into a "black hole." The route table will still have a rule pointing <code>0.0.0.0/0</code> to the deleted NAT Gateway's ID, but [the status of that route will become <code>blackhole</code>](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-working-with.html). Any traffic matching that route is simply discarded until you either remove the route entirely or update it to point to a valid, active target.
+>
 > </details>
 
 ### NAT Gateway vs. NAT Instance

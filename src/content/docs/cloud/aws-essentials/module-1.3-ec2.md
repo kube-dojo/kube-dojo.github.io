@@ -669,7 +669,9 @@ Spot Instances are the correct choice because the workload is completely statele
 
 <details>
 <summary>Question 2: You launch an EC2 instance with a User Data script that updates the OS packages and installs Node.js. An hour later, you stop the instance and start it again. Will the User Data script run a second time?</summary>
+
 No, the User Data script will not run a second time. By default, the `cloud-init` service that processes User Data scripts only executes during the very first boot lifecycle of the instance. Stopping and starting the instance simply reboots the operating system; it does not trigger the initialization phase again. If you require a script to run on every boot (such as pulling the latest configuration from Parameter Store), you should explicitly configure it using a `cloud-init` `#cloud-boothook` directive, place the script in the `/var/lib/cloud/scripts/per-boot/` directory on the instance, or use another boot-time mechanism such as `systemd`.
+
 </details>
 
 <details>
@@ -678,8 +680,10 @@ The Auto Scaling Group will automatically launch two new instances to replace th
 </details>
 
 <details>
-<summary>Question 4: You attach an EBS volume to an EC2 instance in `us-east-1a`. You take a snapshot of the volume. A few days later, the instance is terminated. Can you use the snapshot to create a new volume for an instance in `us-east-1b`?</summary>
+<summary>Question 4: You attach an EBS volume to an EC2 instance in <code>us-east-1a</code>. You take a snapshot of the volume. A few days later, the instance is terminated. Can you use the snapshot to create a new volume for an instance in <code>us-east-1b</code>?</summary>
+
 Yes, you can absolutely use the snapshot to create a volume in a different Availability Zone. While EBS volumes themselves are inherently tied to a specific Availability Zone and cannot be moved, EBS snapshots are stored regionally within Amazon S3. Because the snapshot exists at the region level, it can be referenced to instantly provision a new, fully populated volume in `us-east-1b`, `us-east-1c`, or any other AZ within that same region. Furthermore, if you need to migrate the data to a completely different geographic region for disaster recovery, you can copy the snapshot across regions and restore it there.
+
 </details>
 
 <details>
@@ -688,8 +692,10 @@ You must migrate from a Launch Configuration to a Launch Template. Legacy Launch
 </details>
 
 <details>
-<summary>Question 6: An Application Load Balancer is routing traffic to a target group of EC2 instances. One instance suddenly starts returning HTTP 500 errors on application routes due to a memory leak, but its shallow `/health` endpoint still returns HTTP 200. How does the ALB—and an ASG using ELB health checks—handle this?</summary>
+<summary>Question 6: An Application Load Balancer is routing traffic to a target group of EC2 instances. One instance suddenly starts returning HTTP 500 errors on application routes due to a memory leak, but its shallow <code>/health</code> endpoint still returns HTTP 200. How does the ALB—and an ASG using ELB health checks—handle this?</summary>
+
 The ALB marks a target unhealthy only when the configured **health-check path** fails the success matcher (default HTTP 200)—not when arbitrary application routes return 500. If `/health` stays OK while real routes fail, the ALB keeps routing traffic and the ASG will not replace the instance. Fix this with a **deep/readiness** health check that exercises real dependencies (database, cache, queue), or add route-level synthetic monitoring and alarms. When the health-check path itself returns failures past the unhealthy threshold, the ALB stops routing new requests; with ASG `ELB` health checks, the ASG terminates the bad instance and launches a replacement.
+
 </details>
 
 <details>

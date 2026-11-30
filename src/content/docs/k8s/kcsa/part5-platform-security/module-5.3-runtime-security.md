@@ -645,7 +645,7 @@ When you are unsure which control to tighten first, prefer the broad, low-risk d
 ## Quiz
 
 <details>
-<summary>1. Your team deploys a Go API on Kubernetes 1.35 with `runAsNonRoot`, `readOnlyRootFilesystem`, and dropped capabilities, but the manifest omits `seccompProfile`. A reviewer asks whether this is acceptable because modern clusters already default seccomp more safely. How should you respond?</summary>
+<summary>1. Your team deploys a Go API on Kubernetes 1.35 with <code>runAsNonRoot</code>, <code>readOnlyRootFilesystem</code>, and dropped capabilities, but the manifest omits <code>seccompProfile</code>. A reviewer asks whether this is acceptable because modern clusters already default seccomp more safely. How should you respond?</summary>
 
 The workload may receive a safer default on a modern cluster, but the manifest should still declare `seccompProfile: type: RuntimeDefault`. Explicit configuration makes the intended boundary visible during review, survives migration to clusters with different defaults, and gives admission policy a clear field to validate. The other security context settings are valuable, but they do not replace syscall filtering because capabilities and filesystem flags control different kernel behaviors.
 </details>
@@ -657,19 +657,19 @@ The likely problem is that the node pool uses SELinux rather than AppArmor as it
 </details>
 
 <details>
-<summary>3. A legacy application crashes after moving from an unconfined seccomp profile to `RuntimeDefault`, and audit evidence points to the blocked `unshare` syscall. The business wants the app online without returning to fully unconfined execution. What strategy should you propose?</summary>
+<summary>3. A legacy application crashes after moving from an unconfined seccomp profile to <code>RuntimeDefault</code>, and audit evidence points to the blocked <code>unshare</code> syscall. The business wants the app online without returning to fully unconfined execution. What strategy should you propose?</summary>
 
 Start by confirming that the application genuinely needs `unshare` and that the behavior cannot be removed or isolated into a safer helper. If the requirement is real, build a custom seccomp profile from the runtime default, add only the required syscall, distribute that profile to the intended nodes, and reference it with `type: Localhost`. This preserves most of the runtime default protections while making the exception explicit and testable.
 </details>
 
 <details>
-<summary>4. A hosted CI service runs arbitrary customer shell scripts in Pods using runc, `RuntimeDefault`, dropped capabilities, and non-root users. A new local kernel privilege escalation vulnerability is announced. Are these customer Pods adequately isolated from the host kernel?</summary>
+<summary>4. A hosted CI service runs arbitrary customer shell scripts in Pods using runc, <code>RuntimeDefault</code>, dropped capabilities, and non-root users. A new local kernel privilege escalation vulnerability is announced. Are these customer Pods adequately isolated from the host kernel?</summary>
 
 They are better hardened than default Pods, but they are not adequately isolated for arbitrary hostile code if the threat is a host kernel vulnerability. With runc, the containers still share the worker node kernel, so a successful kernel exploit can cross beneath seccomp and capability boundaries. A service that intentionally executes untrusted customer code should evaluate gVisor or Kata through `RuntimeClass`, while keeping the existing least-privilege settings as additional layers.
 </details>
 
 <details>
-<summary>5. A developer adds `CAP_SYS_ADMIN` because their container receives "operation not permitted" while starting a filesystem-heavy tool. The Pod now runs, and the team wants to merge the change. What should you check before approving?</summary>
+<summary>5. A developer adds <code>CAP_SYS_ADMIN</code> because their container receives "operation not permitted" while starting a filesystem-heavy tool. The Pod now runs, and the team wants to merge the change. What should you check before approving?</summary>
 
 You should treat `CAP_SYS_ADMIN` as a major privilege expansion rather than a routine compatibility flag. Reproduce the failure, identify the exact kernel operation, check whether a narrower capability or different volume design solves the problem, and decide whether the workload belongs on isolated nodes if it truly needs broad host-facing power. Approval should require a documented reason because this capability weakens the containment story for future compromises.
 </details>

@@ -591,19 +591,19 @@ First classify the data by lifetime: if the service requires the data after rebo
 </details>
 
 <details>
-<summary>You delete a large log file, but `df -h` still shows the filesystem as full. What do you check next?</summary>
+<summary>You delete a large log file, but <code>df -h</code> still shows the filesystem as full. What do you check next?</summary>
 
 Check whether a running process still has the deleted file open through `/proc/<pid>/fd` or a tool that reports open deleted files. Deleting a directory entry removes the name, but the inode and data blocks can remain allocated until the last open file descriptor closes. This is an inode and reference-counting issue, not a failure of `rm`. Restarting or signaling the owning process to reopen logs can release the space, but you should first identify the process and preserve any evidence needed for the incident.
 </details>
 
 <details>
-<summary>A junior administrator wants to hard-link a shared configuration file from `/etc` into `/var/lib/myapp`, but the command fails. What is the likely cause and safer design?</summary>
+<summary>A junior administrator wants to hard-link a shared configuration file from <code>/etc</code> into <code>/var/lib/myapp</code>, but the command fails. What is the likely cause and safer design?</summary>
 
 The likely cause is that `/etc` and `/var/lib/myapp` are on different filesystems, and hard links cannot cross filesystem boundaries because they point to inodes within one filesystem. Even if the command worked, hard-linking configuration into application state would blur ownership and make cleanup risky. A safer design is to keep the authoritative configuration in the supported `/etc` path, then let the service read it directly or render a service-owned copy through a controlled deployment process. If indirection is needed, a symbolic link can cross filesystems, but it must be managed so the target does not disappear unexpectedly.
 </details>
 
 <details>
-<summary>Your team can read `/proc/net/dev` on a node and sees packet counters increasing, but a container cannot see the host log file you expect under `/var/log`. How do you reason about the difference?</summary>
+<summary>Your team can read <code>/proc/net/dev</code> on a node and sees packet counters increasing, but a container cannot see the host log file you expect under <code>/var/log</code>. How do you reason about the difference?</summary>
 
 The two observations involve different namespace and mount questions. `/proc/net/dev` on the host reports the host's kernel network view, while `/var/log` inside a container belongs to the container's mount namespace unless the host path was explicitly mounted. The correct next step is to compare the host path, the pod volume or hostPath configuration, and the path visible inside the container. This avoids assuming that identical absolute path names imply identical backing filesystems.
 </details>

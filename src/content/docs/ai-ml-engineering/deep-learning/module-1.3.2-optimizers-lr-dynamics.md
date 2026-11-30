@@ -699,21 +699,27 @@ The `set_to_none=True` argument on `zero_grad()` sets `.grad` fields to `None` i
 
    <details>
    <summary>Answer</summary>
+
    In `Adam`, weight decay is implemented as L2 regularization: the penalty gradient λθ is added to g_t and then divided by √v̂_t (the adaptive scaling). This means parameters with larger second-moment estimates receive weaker regularization, and vice versa. In `AdamW`, weight decay is decoupled: the term η·λ·θ is subtracted from the parameter AFTER the adaptive Adam update, so all parameters receive uniform regularization independent of their gradient history. The practical effect is that AdamW provides more consistent regularization, which typically leads to better generalization, especially for models where different layers have very different gradient magnitudes (e.g., transformers with large embedding tables).
+
    </details>
 
 4. **You train a model with AdamW, warmup for 1,000 steps, then switch to cosine annealing. The loss drops quickly during warmup, then rises sharply at step 1,001 and never fully recovers. What is the most likely cause?**
 
    <details>
    <summary>Answer</summary>
+
    The most likely cause is that the `SequentialLR` transition between warmup and cosine did not preserve the learning-rate value at the boundary. If warmup ends at η=1e-3 but the cosine scheduler was initialized with a different starting LR (or `eta_max`), the LR jumps discontinuously at step 1,001. The abrupt change can destabilize training, especially if the jump is upward. The fix is to ensure `CosineAnnealingLR` starts from the same LR where warmup ends. With `LinearLR(start_factor=0.01)` and initial LR=3e-4, warmup ends at 3e-4; if cosine's initial LR was set to the optimizer's default before warmup (3e-4), the transition is smooth. Alternatively, use `LambdaLR` with a custom function that smoothly transitions.
+
    </details>
 
 5. **What does an LR range-test loss plot look like when the initial LR is already in the productive range, and what does it look like when the initial LR is too low?**
 
    <details>
    <summary>Answer</summary>
+
    When the initial LR is already productive, the loss decreases immediately from the first few steps — there is no flat region at the left of the plot. When the initial LR is too low, the loss remains flat or decreases extremely slowly for many steps (the left side of the U-shaped curve) before finally entering the productive range. The optimal LR to pick is near the steepest point of the descending curve, which usually lies an order of magnitude or two below the divergence point. If you never see a steep descent (the loss decreases gradually over the entire range), the upper bound of the test may not be high enough; extend `end_lr` upward. If the loss diverges almost immediately, the lower bound `start_lr` should be decreased.
+
    </details>
 
 6. **You are training a large model with AdamW on 8 GPUs using DistributedDataParallel. Each GPU processes a batch of 32 samples. Should you adjust the learning rate relative to a single-GPU baseline with batch size 32, and if so, by how much?**

@@ -321,7 +321,9 @@ A stronger design separates those meanings. Store independent fields with indepe
 1. **A service measures request duration by recording `time.time()` at the start and end of each request. During an NTP correction, some requests report negative latency. What is wrong with the measurement, and what should the service use instead?**
    <details>
    <summary>Answer</summary>
+
    The service is using wall-clock time to measure elapsed duration. A wall clock can move backward or forward when it is corrected, so subtracting two readings can produce negative or inflated durations. The service should measure request duration with a monotonic clock such as `CLOCK_MONOTONIC`, Go's monotonic `time.Since`, Java's `System.nanoTime`, Python's `time.monotonic`, or the equivalent API in its runtime.
+
    </details>
 
 2. **Two writes to the same key arrive in different regions during a replication delay. Neither region observed the other write before accepting its own. What does the happens-before relation say about these events, and why is sorting by timestamp not enough?**
@@ -372,7 +374,9 @@ Pick two Events that appear close together in the sorted list (same second or ad
 
 <details>
 <summary>Solution & Explanation</summary>
+
 Sorted Events show **when each component chose to record** an observation, not a single shared "now." The list mixes unrelated activity (scheduling, image pulls, other namespaces) with no guarantee that wall-clock order matches causal order. Two Events can share an identical `lastTimestamp` second while originating from hosts whose wall clocks differ by hundreds of milliseconds — or more under skew. Treat wall-clock fields as **audit evidence**: useful for humans correlating logs, unsafe as the sole arbiter of which distributed write happened first.
+
 </details>
 
 **Task 2: Last-writer-wins under clock skew (pen-and-paper)**
@@ -388,7 +392,9 @@ The store resolves conflicts with **last-writer-wins by wall-clock timestamp**. 
 
 <details>
 <summary>Solution & Explanation</summary>
+
 LWW keeps **Region A's** `theme=light` because `12:05:00Z` > `12:03:30Z` even though Region B's write happened second in real time. The user who got `200 OK` from Region B believed their preference was stored; after convergence, reads return `light` — a **silent lost update**. No error surfaced because the database did exactly what the policy said: pick the largest timestamp. This is why skew turns LWW from a convenience into an incident class, and why operators ask whether timestamps are server-assigned, client-supplied, or replaced by logical versions.
+
 </details>
 
 **Task 3: Pick an ordering strategy (pen-and-paper)**
@@ -402,10 +408,12 @@ For each requirement, choose **one primary** mechanism: wall-clock LWW, Lamport 
 
 <details>
 <summary>Solution & Explanation</summary>
+
 1. **Version vectors** (or explicit conflict branches) — detect concurrent edits so the product can merge or ask the user; LWW would hide concurrency.
 2. **Quorum/consensus** — financial invariants need one agreed history; latency cost is acceptable.
 3. **Stable idempotency key per batch (or per sample) plus a per-series monotonic or logical sequence number** — retries must carry the same idempotency key so the receiver drops duplicates; the sequence orders related samples without requiring physical clock agreement. Lamport or hybrid logical clocks can annotate causal order but do **not** deduplicate by themselves.
 4. **Resource-version / compare-and-swap** — the API already exposes version-based optimistic concurrency instead of wall-clock overwrite; this matches the control-plane pattern in Part 4 of this module.
+
 </details>
 
 **Task 4: Design a skew-tolerant user-preference service**
@@ -414,7 +422,9 @@ Sketch (bullet list is fine) a design for `user_id → {locale, theme}` replicat
 
 <details>
 <summary>Solution & Explanation</summary>
+
 Store each write with a **version vector** or hybrid logical clock plus the payload — not wall-clock LWW alone. On sync, if one version dominates another (all counters ≥ and at least one >), keep the dominator; if vectors are concurrent, **flag a conflict** and return both variants (or a CRDT merge for commutative fields like `theme` if the product defines merge rules). Clients read from the nearest replica but must send their last-seen vector on write; concurrent offline edits yield `409 Conflict` or a merge UI, never a silent revert. For `locale` (non-commutative), force explicit resolution; for `theme` you might allow a defined merge policy. Optional: use **monotonic deadlines** locally for timeouts while keeping wall clocks only in audit logs.
+
 </details>
 
 **Success Criteria**:

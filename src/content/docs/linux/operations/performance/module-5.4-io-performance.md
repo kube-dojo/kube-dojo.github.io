@@ -506,7 +506,7 @@ This framework also helps you decide when not to tune Linux. If the application 
 ## Quiz
 
 <details>
-<summary>Your team sees `%util` at 99 percent on an NVMe array, but `await` stays below 1ms and queue depth is small. What should you conclude?</summary>
+<summary>Your team sees <code>%util</code> at 99 percent on an NVMe array, but <code>await</code> stays below 1ms and queue depth is small. What should you conclude?</summary>
 
 The array is busy, but the evidence does not show a user-visible storage bottleneck. `%util` only says the device had work in progress during the interval, and NVMe devices can handle many parallel operations while maintaining low latency. You should keep watching application latency and queue depth, but you should not panic or change schedulers based only on `%util`. The correct conclusion is that the device is active and currently serving requests quickly.
 
@@ -520,35 +520,35 @@ The page cache explains the change. During the first pass, the service reads dat
 </details>
 
 <details>
-<summary>An older HDD server shows `aqu-sz` spikes above 15 and `await` above 200ms during user complaints, while `%util` averages 60 percent. What is the likely bottleneck?</summary>
+<summary>An older HDD server shows <code>aqu-sz</code> spikes above 15 and <code>await</code> above 200ms during user complaints, while <code>%util</code> averages 60 percent. What is the likely bottleneck?</summary>
 
 The workload is overwhelming the mechanical disk during bursts, even if the average busy percentage does not reach 100 percent. HDDs have limited parallelism because seek time and rotational delay dominate random access. A queue depth above 15 means requests are waiting in line, and `await` includes that waiting time. You should identify the writer or reader causing bursts, then reduce contention, move the workload, or use storage with better random I/O performance.
 
 </details>
 
 <details>
-<summary>A cloud database VM uses a virtual NVMe block device and the guest scheduler is `mq-deadline`. Should you consider changing it, and why?</summary>
+<summary>A cloud database VM uses a virtual NVMe block device and the guest scheduler is <code>mq-deadline</code>. Should you consider changing it, and why?</summary>
 
 You should consider testing `none`, because the cloud provider and virtualized storage layer often already handle scheduling below the guest. Keeping an extra guest scheduler can add overhead without improving physical placement, especially when there is no HDD head movement for the guest to optimize. The decision still needs measurement, so compare latency and throughput under the database's real workload before making it standard. The reasoned goal is to remove unnecessary scheduling, not to follow a universal rule.
 
 </details>
 
 <details>
-<summary>A production API has high iowait and many processes in `D` state, but CPU usage is otherwise idle. How do you find the process driving disk pressure?</summary>
+<summary>A production API has high iowait and many processes in <code>D</code> state, but CPU usage is otherwise idle. How do you find the process driving disk pressure?</summary>
 
 Use per-process I/O tools such as `sudo iotop -o` or `pidstat -d 1` rather than CPU-only tools. High iowait tells you tasks are waiting for I/O, but it does not identify who is reading or writing. Per-process disk rates connect the block-device symptom to a command, service, or container. After that, compare read and write latency in `iostat` so the fix targets the correct direction of traffic.
 
 </details>
 
 <details>
-<summary>A containerized worker is slow even though host `iostat` shows spare capacity. What container-specific I/O issue should you check?</summary>
+<summary>A containerized worker is slow even though host <code>iostat</code> shows spare capacity. What container-specific I/O issue should you check?</summary>
 
 Check whether the worker's cgroup has a `blkio` or cgroup v2 I/O throttle that limits bytes per second or IOPS. Host capacity can look available while one control group is intentionally constrained. You should inspect container runtime settings, cgroup files, and any Kubernetes storage or policy layer that applies to the workload. The fix may be a limit change or workload separation, not a faster disk.
 
 </details>
 
 <details>
-<summary>You run `fio` without direct I/O against the same file several times and get excellent read numbers. Why might that benchmark be misleading?</summary>
+<summary>You run <code>fio</code> without direct I/O against the same file several times and get excellent read numbers. Why might that benchmark be misleading?</summary>
 
 The repeated test may be measuring page cache performance instead of the physical device. Linux keeps recently read file data in memory, so later reads can avoid block-device access entirely. That result is useful if your real workload benefits from a warm cache, but it is misleading for cold starts, restores, or working sets larger than memory. A repeatable test plan should measure cached and direct or cold-cache behavior separately.
 

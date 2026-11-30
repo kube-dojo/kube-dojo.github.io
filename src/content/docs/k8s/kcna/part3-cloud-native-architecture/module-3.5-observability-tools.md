@@ -515,7 +515,7 @@ The team should redesign the dashboard around operational questions rather than 
 
 </details>
 
-<details><summary>A developer wants to add `order_id` and `trace_id` labels to a Prometheus counter so they can find individual failures. How should you respond?</summary>
+<details><summary>A developer wants to add <code>order_id</code> and <code>trace_id</code> labels to a Prometheus counter so they can find individual failures. How should you respond?</summary>
 
 Do not put unbounded identifiers such as order IDs or trace IDs into Prometheus metric labels because each unique value creates additional time series. That can cause cardinality growth, memory pressure, slow queries, and even monitoring outages. Keep metrics labels bounded with values such as route template, method, status code, and service. Put individual identifiers in logs or traces, where they are designed to help drill into single events or request paths.
 

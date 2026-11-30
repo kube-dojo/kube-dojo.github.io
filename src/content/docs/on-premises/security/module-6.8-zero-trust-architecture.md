@@ -363,7 +363,7 @@ D) Put both clusters on the same Layer 2 network and let the mesh discover remot
 </details>
 
 <details>
-<summary>3. Scenario: Choose a microsegmentation layer for a payments API where only the checkout ServiceAccount may call `POST /authorize`, while ordinary metrics scraping must still work. Which control is most appropriate?</summary>
+<summary>3. Scenario: Choose a microsegmentation layer for a payments API where only the checkout ServiceAccount may call <code>POST /authorize</code>, while ordinary metrics scraping must still work. Which control is most appropriate?</summary>
 
 A) A Kubernetes NetworkPolicy that allows all pods in the namespace to reach port 8000.
 B) A static firewall rule allowing the worker-node subnet to reach the payments pods.
@@ -374,7 +374,7 @@ D) A DNS record that points checkout clients to a different service name.
 </details>
 
 <details>
-<summary>4. Scenario: Enforce continuous verification before workloads are scheduled. A team wants to reject pods using the `default` ServiceAccount and block unsigned images in Kubernetes 1.35. What should they combine?</summary>
+<summary>4. Scenario: Enforce continuous verification before workloads are scheduled. A team wants to reject pods using the <code>default</code> ServiceAccount and block unsigned images in Kubernetes 1.35. What should they combine?</summary>
 
 A) ValidatingAdmissionPolicy for simple CEL checks plus Gatekeeper or Kyverno for policy cases that need richer audit, mutation, or image verification.
 B) A CiliumNetworkPolicy, because all security decisions should happen in the dataplane.
@@ -396,7 +396,7 @@ D) Buy faster servers and treat the extra capacity as a substitute for policy de
 </details>
 
 <details>
-<summary>6. Scenario: A strict egress NetworkPolicy is applied to the `payments` namespace, and the application starts logging "Temporary failure in name resolution." What did the team most likely forget?</summary>
+<summary>6. Scenario: A strict egress NetworkPolicy is applied to the <code>payments</code> namespace, and the application starts logging "Temporary failure in name resolution." What did the team most likely forget?</summary>
 
 A) The application does not have a valid SPIFFE ID.
 B) The policy blocked UDP/TCP port 53 traffic to the cluster DNS service.

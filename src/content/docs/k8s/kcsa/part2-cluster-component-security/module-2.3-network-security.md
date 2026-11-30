@@ -619,13 +619,13 @@ The decision framework also helps during audits. Rather than saying "we use Cili
 
 ## Quiz
 
-<details><summary>Question 1: Your team deploys a production namespace with no NetworkPolicy objects, and a temporary pod in `default` can connect to the production database service. What do you check and change first?</summary>
+<details><summary>Question 1: Your team deploys a production namespace with no NetworkPolicy objects, and a temporary pod in <code>default</code> can connect to the production database service. What do you check and change first?</summary>
 
 Start by recognizing that this is expected default Kubernetes behavior, not proof that the database service is misconfigured. Check whether the cluster CNI enforces NetworkPolicy, then add a namespace default-deny baseline and explicit database ingress rules from the backend role. The first safe change is not a broad deny copied into production blindly; it is a tested policy design that includes required flows such as backend access and DNS. This answer maps to the flat network model because the issue is lateral reachability created by default-open pod networking.
 
 </details>
 
-<details><summary>Question 2: A backend pod is selected by two ingress policies. One allows `app=frontend` on port 8080, and another allows `app=monitoring` on port 9090. A frontend pod tries port 9090. Is the traffic allowed?</summary>
+<details><summary>Question 2: A backend pod is selected by two ingress policies. One allows <code>app=frontend</code> on port 8080, and another allows <code>app=monitoring</code> on port 9090. A frontend pod tries port 9090. Is the traffic allowed?</summary>
 
 The traffic is denied because NetworkPolicy allows the union of complete allowed rules, not a mix-and-match combination of sources and ports. The union here is frontend on 8080 or monitoring on 9090. Frontend on 9090 satisfies neither allowed path. This is why policy reviews should read each rule as a source-and-port tuple rather than as separate piles of allowed labels and allowed ports.
 

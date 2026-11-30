@@ -1521,7 +1521,7 @@ but it should not be the only actor able to remove its candidate from traffic.
 </details>
 
 <details>
-<summary>7. Your team retrains daily because it is easy, but each run costs about `8 USD` and almost every candidate loses to the champion. What should change?</summary>
+<summary>7. Your team retrains daily because it is easy, but each run costs about <code>8 USD</code> and almost every candidate loses to the champion. What should change?</summary>
 
 The team should move from unconditional daily training to a scheduled
 check-and-maybe-train posture or a drift/performance-triggered challenger. The

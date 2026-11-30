@@ -488,13 +488,13 @@ Use the framework from left to right. First decide whether you need information,
 ## Quiz
 
 <details>
-<summary>Question 1: You are starting a feature and know `upstream/main` changed overnight. What sequence gives you a clean starting point, and what are you diagnosing before creating your branch?</summary>
+<summary>Question 1: You are starting a feature and know <code>upstream/main</code> changed overnight. What sequence gives you a clean starting point, and what are you diagnosing before creating your branch?</summary>
 
 Answer: Fetch from `upstream` first so your remote-tracking branch reflects the current authoritative repository. Then check out local `main` and rebase it onto `upstream/main`, or use the team-approved pull-rebase shortcut if the branch has no unexpected local work. You are diagnosing whether local `main` was stale, ahead, or diverged before the feature begins. Starting from a current upstream base keeps the pull request focused on your change rather than yesterday's synchronization drift.
 </details>
 
 <details>
-<summary>Question 2: You rebased your review branch to clean up commits, but `git push origin my-feature` is rejected. How do you evaluate whether `--force-with-lease` is safe, and what should you do if the lease fails?</summary>
+<summary>Question 2: You rebased your review branch to clean up commits, but <code>git push origin my-feature</code> is rejected. How do you evaluate whether <code>--force-with-lease</code> is safe, and what should you do if the lease fails?</summary>
 
 Answer: A normal push rejects when the rebased branch no longer fast-forwards from the remote tip. Ideally capture and inspect the remote tip before rewriting. Since you already rebased, coordinate, fetch, save the tip's object ID as `expected`, inspect that saved ID and `HEAD.."$expected"`, and incorporate any missing work deliberately. Push only with that ID as the explicit expectation, as in section 4. If rejected, repeat the fetch-capture-inspect loop with a new saved ID; do not use raw force or an implicit retry after fetching.
 </details>
@@ -506,7 +506,7 @@ Answer: Create separate commits for each logical purpose: one for the Redis Depl
 </details>
 
 <details>
-<summary>Question 4: You have uncommitted local edits and your teammate just pushed a breaking change to `origin/main`. You run `git fetch origin`. What changes locally, and why is this the right first diagnostic step?</summary>
+<summary>Question 4: You have uncommitted local edits and your teammate just pushed a breaking change to <code>origin/main</code>. You run <code>git fetch origin</code>. What changes locally, and why is this the right first diagnostic step?</summary>
 
 Answer: Your working directory and local branch do not change; Git downloads objects and updates remote-tracking references such as `origin/main`. Fetch is the right first step because it replaces stale evidence with current remote state without touching your uncommitted files. You can inspect the incoming diff, commit or stash your own edits, and then choose a merge or rebase deliberately. This preserves your local work while preventing decisions based on old remote data.
 </details>
@@ -524,7 +524,7 @@ Answer: Coordinate with collaborators, fetch, capture the remote tip, and inspec
 </details>
 
 <details>
-<summary>Question 7: Your CI pipeline uses commit prefixes to decide release behavior, and a teammate pushes `chore(deps): bump helm to 3.16`. Should that commit trigger a production feature release, and what would change the answer?</summary>
+<summary>Question 7: Your CI pipeline uses commit prefixes to decide release behavior, and a teammate pushes <code>chore(deps): bump helm to 3.16</code>. Should that commit trigger a production feature release, and what would change the answer?</summary>
 
 Answer: It should not trigger a feature release by itself because `chore` indicates maintenance rather than a user-visible feature or bug fix. Conventional Commits let automation distinguish dependency housekeeping from release-worthy behavior changes. The answer would change if the commit used `feat`, `fix`, or an explicit breaking-change marker because those types communicate different release implications. The pipeline should follow the structured intent while reviewers still verify whether the chosen type is honest.
 </details>

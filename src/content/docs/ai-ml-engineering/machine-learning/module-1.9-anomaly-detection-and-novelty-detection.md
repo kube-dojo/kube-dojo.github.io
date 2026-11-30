@@ -1244,11 +1244,13 @@ Finally, define the retirement criteria before the detector ships. A detector sh
    analyst intuition. What is wrong with this procedure?
 
 <details><summary>Answer</summary>
+
 In novelty mode, LOF is meant to score new unseen data against a clean
 reference set. The documentation warns that using `predict` on the
 training data in this mode gives wrong results. If the goal is to find
 outliers within the fitted sample, anomaly mode with `novelty=False` is
 the right framing.
+
 </details>
 
 2. A deployment sets `contamination=0.1` because "that is the library
@@ -1284,12 +1286,14 @@ matters most or maintain distinct workflows.
    might `IsolationForest` fail to flag them as strongly as expected?
 
 <details><summary>Answer</summary>
+
 `IsolationForest` works by isolating points through random splits.
 Points that are easy to separate in few steps look more anomalous. A
 dense unusual cluster can be internally cohesive, so its members may not
 be isolated as quickly as scattered outliers. The cases may still be
 novel, but the detector family is emphasizing isolation rather than the
 specific semantic notion of abnormality.
+
 </details>
 
 5. A team fits `OneClassSVM` directly on raw features where one column
@@ -1298,11 +1302,13 @@ specific semantic notion of abnormality.
    surprising?
 
 <details><summary>Answer</summary>
+
 `OneClassSVM` is a kernel method, so feature scaling strongly affects
 the geometry it sees. On raw features with wildly different units, the
 kernel similarity is dominated by large-scale columns and the learned
 boundary becomes more about unit magnitude than actual structure. A
 pipeline with scaling is usually necessary.
+
 </details>
 
 6. Someone proposes `EllipticEnvelope` for a dataset that consists of
@@ -1310,12 +1316,14 @@ pipeline with scaling is usually necessary.
    covariance will take care of the shape. Why should you push back?
 
 <details><summary>Answer</summary>
+
 `EllipticEnvelope` assumes the normal region is well-described by a
 single elliptical Gaussian-style cloud. Two well-separated ordinary
 modes violate that assumption. The method may mischaracterize one mode
 or the region between them because a single ellipse is too crude. This
 is a segmentation or richer-geometry problem, not a robust-covariance
 shortcut.
+
 </details>
 
 7. You have a table with about one million rows and mostly numeric
@@ -1324,12 +1332,14 @@ shortcut.
    `IsolationForest` or LOF, and why?
 
 <details><summary>Answer</summary>
+
 `IsolationForest` is the better first baseline for that scale in many
 cases. It is tree-based, does not depend as directly on distance
 calculations, and is usually friendlier on large tabular datasets than a
 nearest-neighbor method like LOF. LOF may still be valuable later if
 local-density anomalies are central, but it is not the obvious first
 pass for a million-row table.
+
 </details>
 
 8. A team already has several thousand verified labels for fraudulent

@@ -651,7 +651,7 @@ The framework is not a substitute for measurement. It helps you decide what to m
 ## Quiz
 
 <details>
-<summary>1. Your team deploys a private chat assistant on a single GPU. The pod is `Running`, GPU memory is high, and short chat prompts wait behind long document prompts. Which change best addresses the root cause while preserving chat latency?</summary>
+<summary>1. Your team deploys a private chat assistant on a single GPU. The pod is <code>Running</code>, GPU memory is high, and short chat prompts wait behind long document prompts. Which change best addresses the root cause while preserving chat latency?</summary>
 
 A) Increase the chat client's HTTP timeout and keep one shared endpoint.
 B) Split chat and document summarization into separate serving deployments with different context and output limits.
@@ -663,7 +663,7 @@ D) Remove the Service and connect clients directly to the pod IP.
 </details>
 
 <details>
-<summary>2. A vLLM pod crashes during startup after you change `--gpu-memory-utilization` from `0.85` to `0.98`. No user traffic has reached the pod. What should you check first?</summary>
+<summary>2. A vLLM pod crashes during startup after you change <code>--gpu-memory-utilization</code> from <code>0.85</code> to <code>0.98</code>. No user traffic has reached the pod. What should you check first?</summary>
 
 A) Whether the runtime has enough unreserved GPU memory for CUDA, PyTorch, kernels, and model initialization overhead.
 B) Whether the external DNS record points to the Service.

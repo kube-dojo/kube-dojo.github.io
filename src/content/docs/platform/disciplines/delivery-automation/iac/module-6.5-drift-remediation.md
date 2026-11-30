@@ -482,7 +482,7 @@ flowchart TD
 </details>
 
 <details>
-<summary>2. Your nightly job runs `terraform plan -detailed-exitcode` and exits with code 2. What does that mean, and how should the pipeline respond?</summary>
+<summary>2. Your nightly job runs <code>terraform plan -detailed-exitcode</code> and exits with code 2. What does that mean, and how should the pipeline respond?</summary>
 
 **Answer**: Exit code 2 means Terraform completed planning successfully but found a non-empty diff, indicating drift or pending changes for managed resources. The pipeline should upload the plan artifact, notify owners, and open a ticket rather than treating the job as a generic failure. Build alerting and escalation procedures that distinguish code 2 from code 1 errors so on-call is not paged for syntax problems disguised as drift.
 </details>
@@ -494,7 +494,7 @@ flowchart TD
 </details>
 
 <details>
-<summary>4. Hypothetical scenario: `terraform plan` shows no changes, yet inventory scanning reports a new unapproved object storage bucket. Why did plan miss it, and what should you do next?</summary>
+<summary>4. Hypothetical scenario: <code>terraform plan</code> shows no changes, yet inventory scanning reports a new unapproved object storage bucket. Why did plan miss it, and what should you do next?</summary>
 
 **Answer**: Plan only evaluates resources already in state; an entirely unmanaged bucket is infrastructure drift outside Terraform's scope until imported. Run an inventory-oriented scanner such as driftctl, confirm ownership and data sensitivity, then either import under a module or delete after explicit owner approval. Design automated remediation workflows only after the bucket is under management or formally exempted with recorded rationale.
 </details>
@@ -512,7 +512,7 @@ flowchart TD
 </details>
 
 <details>
-<summary>7. Auto-remediation with `terraform apply` worked well in development. Why hesitate before enabling it in production?</summary>
+<summary>7. Auto-remediation with <code>terraform apply</code> worked well in development. Why hesitate before enabling it in production?</summary>
 
 **Answer**: Production manual changes are often intentional incident mitigations; auto-apply can revert them immediately and recreate the outage while responders still believe their fix is active. Production also needs human judgment on blast radius for destructive diffs. Analyze drift root causes after each production detection instead of defaulting to apply, and reserve auto-remediation for lower environments with tight scope.
 </details>

@@ -30,7 +30,9 @@ calque_review:
 1. **Який найшвидший спосіб створити YAML-шаблон Пода без його застосування?**
    <details>
    <summary>Відповідь</summary>
+
    `kubectl run <name> --image=<image> --dry-run=client -o yaml`
+
    </details>
 
 2. **Який тип контейнера виконується до завершення перед запуском основних контейнерів?**
@@ -56,19 +58,25 @@ calque_review:
 5. **Яка команда створює Деплоймент із 3 репліками?**
    <details>
    <summary>Відповідь</summary>
+
    `kubectl create deployment <name> --image=<image> --replicas=3`
+
    </details>
 
 6. **Яка команда оновлює образ Деплойменту?**
    <details>
    <summary>Відповідь</summary>
+
    `kubectl set image deployment/<name> <container>=<new-image>`
+
    </details>
 
 7. **Яка команда показує історію розгортань для Деплойменту?**
    <details>
    <summary>Відповідь</summary>
+
    `kubectl rollout history deployment/<name>`
+
    </details>
 
 8. **Яке значення за замовчуванням має параметр maxUnavailable у стратегії rolling update?**
@@ -108,25 +116,33 @@ calque_review:
 13. **Яке поле змушує Job виконувати 5 задач паралельно?**
     <details>
     <summary>Відповідь</summary>
+
     `parallelism: 5`
+
     </details>
 
 14. **Який розклад CronJob означає "щодня опівночі"?**
     <details>
     <summary>Відповідь</summary>
+
     `0 0 * * *`
+
     </details>
 
 15. **Яке поле Job контролює кількість повторних спроб для невдалого Пода?**
     <details>
     <summary>Відповідь</summary>
+
     `backoffLimit`
+
     </details>
 
 16. **Яку restartPolicy потрібно використовувати для Подів у Job?**
     <details>
     <summary>Відповідь</summary>
+
     `Never` або `OnFailure` (не `Always`)
+
     </details>
 
 ### Керування ресурсами (Модуль 2.5)
@@ -160,19 +176,25 @@ calque_review:
 21. **Яке поле Пода призначає його на вузол із певною міткою?**
     <details>
     <summary>Відповідь</summary>
+
     `nodeSelector`
+
     </details>
 
 22. **Яка команда додає taint до вузла?**
     <details>
     <summary>Відповідь</summary>
+
     `kubectl taint nodes <node> key=value:effect` (наприклад, `kubectl taint nodes node1 dedicated=gpu:NoSchedule`)
+
     </details>
 
 23. **Який ефект tolerations дозволяє планування, але віддає перевагу іншим вузлам?**
     <details>
     <summary>Відповідь</summary>
+
     `PreferNoSchedule`
+
     </details>
 
 24. **У чому різниця між requiredDuringScheduling та preferredDuringScheduling?**
@@ -186,7 +208,9 @@ calque_review:
 25. **Яка команда створює ConfigMap із літеральних значень?**
     <details>
     <summary>Відповідь</summary>
+
     `kubectl create configmap <name> --from-literal=key=value`
+
     </details>
 
 26. **Що відбувається зі змінними середовища, коли ви оновлюєте ConfigMap?**
@@ -198,13 +222,17 @@ calque_review:
 27. **Як декодувати значення Secret у форматі base64?**
     <details>
     <summary>Відповідь</summary>
+
     `kubectl get secret <name> -o jsonpath='{.data.<key>}' | base64 -d`
+
     </details>
 
 28. **Що не так із `echo 'password' | base64` для створення Secrets?**
     <details>
     <summary>Відповідь</summary>
+
     Команда додає символ нового рядка. Використовуйте натомість `echo -n 'password' | base64`.
+
     </details>
 
 ---

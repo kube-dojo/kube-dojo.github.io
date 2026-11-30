@@ -635,7 +635,7 @@ Most security context mistakes are not syntax errors. They are mismatches betwee
 Use these questions as scenario drills rather than recall checks. The answer block explains the reasoning because the exam rewards fast diagnosis, while production work rewards knowing why a field is the right fix.
 
 <details>
-<summary>Question 1: Your team deploys an nginx pod with `runAsNonRoot: true`, no explicit `runAsUser`, and an image that starts as root. The pod fails before the app logs appear. What secure fix should you make?</summary>
+<summary>Question 1: Your team deploys an nginx pod with <code>runAsNonRoot: true</code>, no explicit <code>runAsUser</code>, and an image that starts as root. The pod fails before the app logs appear. What secure fix should you make?</summary>
 
 Keep `runAsNonRoot: true` and give the workload a valid non-root identity, either by specifying a numeric `runAsUser` that can read the image files or by using an image that declares a non-root user. Removing `runAsNonRoot` would only hide the root assumption and weaken the workload. If the new UID cannot write required paths, fix ownership in the image or add narrow writable volumes rather than reverting to root.
 </details>
@@ -647,31 +647,31 @@ Drop all capabilities and do not add `NET_BIND_SERVICE`, because a process liste
 </details>
 
 <details>
-<summary>Question 3: You set `readOnlyRootFilesystem: true`, and the application fails when writing `/tmp/session` and `/var/log/app/current.log`. What repair keeps the root filesystem read-only?</summary>
+<summary>Question 3: You set <code>readOnlyRootFilesystem: true</code>, and the application fails when writing <code>/tmp/session</code> and <code>/var/log/app/current.log</code>. What repair keeps the root filesystem read-only?</summary>
 
 Mount writable volumes only at the paths that need runtime data, such as `/tmp` and `/var/log/app`, or change the application to log to stdout if file logs are not required. Do not disable `readOnlyRootFilesystem` just because one path needs writes. Also avoid making broad paths like `/` or `/etc` writable, because that gives an attacker room to alter configuration or executable content.
 </details>
 
 <details>
-<summary>Question 4: A pod has `runAsUser: 1000` at pod scope, but one sidecar sets `runAsUser: 0` in its container security context. Which UID runs for the sidecar, and what prevents this bypass across a namespace?</summary>
+<summary>Question 4: A pod has <code>runAsUser: 1000</code> at pod scope, but one sidecar sets <code>runAsUser: 0</code> in its container security context. Which UID runs for the sidecar, and what prevents this bypass across a namespace?</summary>
 
 The sidecar runs as UID 0 because container-level fields override pod-level fields for that container. To prevent this in a shared namespace, use Pod Security Admission or another admission controller to reject root containers before they are persisted. The workload manifest should still be fixed, but policy is what stops a user with pod creation rights from writing the override again.
 </details>
 
 <details>
-<summary>Question 5: A developer asks for `privileged: true` because a diagnostic command needs raw packet access during an outage. What should you check before approving the change?</summary>
+<summary>Question 5: A developer asks for <code>privileged: true</code> because a diagnostic command needs raw packet access during an outage. What should you check before approving the change?</summary>
 
 First check whether the diagnostic can run in a dedicated debug pod or controlled system namespace rather than widening the production deployment. Then identify the exact capability or host access required, because privileged mode grants far more power than raw packet access alone. If an exception is truly required, make it time-limited, reviewed, and isolated from ordinary application workloads.
 </details>
 
 <details>
-<summary>Question 6: A hardened pod fails with `operation not permitted` after you drop all capabilities and set `RuntimeDefault` seccomp. How do you decide whether to add a capability or change seccomp?</summary>
+<summary>Question 6: A hardened pod fails with <code>operation not permitted</code> after you drop all capabilities and set <code>RuntimeDefault</code> seccomp. How do you decide whether to add a capability or change seccomp?</summary>
 
 Start from the operation that failed, not from a guess. If the failure is a privileged network, ownership, or low-port bind operation, map it to a named Linux capability and decide whether the application should do that operation at all. If logs or audit data point to a blocked syscall under seccomp, test whether `RuntimeDefault` is incompatible with a real workload requirement before considering a local profile.
 </details>
 
 <details>
-<summary>Question 7: A storage node agent needs host device access, while a normal API deployment in the same cluster requests `hostPID: true` for debugging. Should both be handled the same way?</summary>
+<summary>Question 7: A storage node agent needs host device access, while a normal API deployment in the same cluster requests <code>hostPID: true</code> for debugging. Should both be handled the same way?</summary>
 
 No. The storage agent may have a defensible system-level reason for host access, but it should live in a controlled namespace with reviewed permissions and admission exceptions. The normal API deployment should not carry host process visibility for debugging. Use a separate debug workflow or temporary diagnostic pod instead of baking host namespace access into an application deployment.
 </details>

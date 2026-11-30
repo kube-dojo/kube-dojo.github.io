@@ -725,7 +725,7 @@ Two rules keep this framework practical. First, do not use a cluster-level comma
 ## Quiz
 
 <details>
-<summary>Question 1: Your team initializes a control plane with `kubeadm init`, copies `admin.conf`, and sees the node, but CoreDNS remains pending. What do you check before rerunning kubeadm?</summary>
+<summary>Question 1: Your team initializes a control plane with <code>kubeadm init</code>, copies <code>admin.conf</code>, and sees the node, but CoreDNS remains pending. What do you check before rerunning kubeadm?</summary>
 
 Check whether a CNI plugin has been installed and whether its configuration matches the pod CIDR used during `kubeadm init`. The API server can be reachable before pod networking is ready, so pending CoreDNS is often a networking bootstrap symptom rather than a failed control-plane install. Inspect `kubectl get pods -n kube-system -o wide`, look for CNI DaemonSet pods, and read their logs if they exist. Rerunning kubeadm would be the wrong first move because it ignores the missing or unhealthy networking layer.
 
@@ -739,14 +739,14 @@ Generate a fresh join command on the control plane with `kubeadm token create --
 </details>
 
 <details>
-<summary>Question 3: You delete `kube-apiserver-controlplane` with `kubectl`, and it comes back almost immediately. What does that tell you about ownership?</summary>
+<summary>Question 3: You delete <code>kube-apiserver-controlplane</code> with <code>kubectl</code>, and it comes back almost immediately. What does that tell you about ownership?</summary>
 
 It tells you the visible pod is a mirror of a static pod, not a normal pod owned by a Deployment or ReplicaSet. kubelet is watching `/etc/kubernetes/manifests/kube-apiserver.yaml`, so when you delete the mirror pod through the API, kubelet recreates the mirror pod object — but the underlying container is never restarted, because kubelet has not been instructed to remove the manifest. The static pod process keeps running across the `kubectl delete` operation. To intentionally stop or change that static pod, you must edit or move the manifest on the control-plane node. This is also why local node access matters when the API server is the component you are troubleshooting.
 
 </details>
 
 <details>
-<summary>Question 4: During planned kernel maintenance, a junior admin suggests `kubectl cordon` and an immediate reboot. What safer workflow do you implement?</summary>
+<summary>Question 4: During planned kernel maintenance, a junior admin suggests <code>kubectl cordon</code> and an immediate reboot. What safer workflow do you implement?</summary>
 
 Cordon the node first to prevent new pods from landing there, then drain it with the appropriate flags so managed pods are evicted before the reboot. After maintenance, verify kubelet health, confirm the node returns to `Ready`, and uncordon it so scheduling can resume. Cordon alone does not move existing pods, so rebooting immediately can interrupt workloads that could have been gracefully rescheduled. The exact drain flags depend on DaemonSets, local `emptyDir` data, and unmanaged pods.
 
@@ -760,7 +760,7 @@ You likely wrote new certificate files but did not restart or cycle the componen
 </details>
 
 <details>
-<summary>Question 6: After editing `kube-apiserver.yaml`, every `kubectl` command hangs. Which tools do you use next?</summary>
+<summary>Question 6: After editing <code>kube-apiserver.yaml</code>, every <code>kubectl</code> command hangs. Which tools do you use next?</summary>
 
 Switch to local node tools because the API server may be the broken component. SSH to the control-plane node, check `journalctl -u kubelet`, list containers with `crictl ps`, and inspect API server container logs with `crictl logs` or files under `/var/log/pods`. Then fix the manifest directly in `/etc/kubernetes/manifests/` and let kubelet restart the static pod. Repeated `kubectl` retries do not help when the API server cannot start.
 

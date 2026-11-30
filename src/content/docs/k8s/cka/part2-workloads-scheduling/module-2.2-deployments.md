@@ -641,14 +641,14 @@ This decision tree is intentionally small because the CKA exam rewards fast clas
 ## Quiz
 
 <details>
-<summary>Your team pushed image `api:v2.1` to a Deployment running `api:v2.0` with four replicas. Users report errors from about half their requests, and you see two old Pods plus two new Pods, one of which is in CrashLoopBackOff. What happened, and what should you do first?</summary>
+<summary>Your team pushed image <code>api:v2.1</code> to a Deployment running <code>api:v2.0</code> with four replicas. Users report errors from about half their requests, and you see two old Pods plus two new Pods, one of which is in CrashLoopBackOff. What happened, and what should you do first?</summary>
 
 The rolling update is partially complete and now stuck because the new version is not healthy enough to replace the remaining old Pods. The Deployment controller is preserving some availability by keeping old Pods alive instead of deleting everything. First, inspect the failing new Pod with `kubectl describe pod` and `kubectl logs` so you know whether this is a bad image, app crash, probe failure, or configuration problem. If the new version is clearly bad, run `kubectl rollout undo deployment/api` and verify the rollback before attempting another release.
 
 </details>
 
 <details>
-<summary>A Deployment has a new ReplicaSet with `DESIRED` 1, `CURRENT` 1, and `READY` 0, while the older ReplicaSet still has ready Pods. Which objects should you inspect next, and why?</summary>
+<summary>A Deployment has a new ReplicaSet with <code>DESIRED</code> 1, <code>CURRENT</code> 1, and <code>READY</code> 0, while the older ReplicaSet still has ready Pods. Which objects should you inspect next, and why?</summary>
 
 The new ReplicaSet proves that a template change triggered a rollout, but the zero ready count means the new Pods are not becoming available. Inspect the Pods created by that ReplicaSet using labels, then describe the failing Pods and read recent events. The root cause may be `ImagePullBackOff`, `CrashLoopBackOff`, failed scheduling, or readiness probes that never pass. Inspecting only the Deployment would tell you the rollout is stuck, but the Pod events explain why.
 

@@ -618,14 +618,14 @@ For KCSA preparation, practice explaining tradeoffs aloud. "Use default-deny ing
 ## Quiz
 
 <details>
-<summary>Your team deploys a default-deny ingress policy to `production`, but the frontend can still reach the backend. What do you check first, and why?</summary>
+<summary>Your team deploys a default-deny ingress policy to <code>production</code>, but the frontend can still reach the backend. What do you check first, and why?</summary>
 
 Start by checking whether the CNI plugin enforces NetworkPolicy at all, because the API server can store a policy even when the dataplane ignores it. Then verify that the default-deny policy uses `podSelector: {}` in the correct namespace and that no older policy also selects the backend with a broad allow. Finally, test with a new connection from a fresh pod rather than relying on an existing TCP session, because connection tracking can make an old flow survive briefly.
 
 </details>
 
 <details>
-<summary>A developer wants to allow only `app=web` pods from namespaces labeled `env=production`, but their policy allows far more callers. What likely happened?</summary>
+<summary>A developer wants to allow only <code>app=web</code> pods from namespaces labeled <code>env=production</code>, but their policy allows far more callers. What likely happened?</summary>
 
 They probably placed `podSelector` and `namespaceSelector` as separate peer list items, which makes the rule an OR. That allows either same-namespace pods matching `app=web` or all pods in namespaces labeled `env=production`, depending on the exact policy namespace. The fix is to put both selectors in the same peer item so the source pod and source namespace must both match.
 
@@ -639,7 +639,7 @@ That pattern points strongly to missing DNS egress. The application path is not 
 </details>
 
 <details>
-<summary>A pod with `hostNetwork: true` appears in a namespace with strict default-deny policies. How should you evaluate the risk?</summary>
+<summary>A pod with <code>hostNetwork: true</code> appears in a namespace with strict default-deny policies. How should you evaluate the risk?</summary>
 
 Treat it as a segmentation exception because host-network pods use the node network namespace rather than an ordinary pod network path. NetworkPolicy may not constrain that pod the way it constrains normal pods, so it can undermine assumptions about lateral movement. Review why host networking is needed, whether Pod Security Standards should block it, and what node-level or cloud-level controls cover the gap.
 
@@ -660,7 +660,7 @@ Another policy probably selects the same API pods and allows the monitoring name
 </details>
 
 <details>
-<summary>A team proposes `ipBlock: 0.0.0.0/0` for egress because their vendor API changes addresses. How do you respond?</summary>
+<summary>A team proposes <code>ipBlock: 0.0.0.0/0</code> for egress because their vendor API changes addresses. How do you respond?</summary>
 
 That rule is effectively broad internet egress and should be treated as a temporary exception, not least privilege. Kubernetes NetworkPolicy does not provide portable domain-name allow-listing, so the team must either use stable private connectivity, a CNI-specific DNS-aware feature, or a documented `ipBlock` range with monitoring and review. The important reasoning is to make the residual exfiltration path visible instead of hiding it behind the phrase "vendor dependency."
 

@@ -532,7 +532,7 @@ Base64 is only an encoding format, so anyone who can read the Secret object can 
 Environment variables become part of process state, so debugging tools, crash reporters, child processes, and support bundles can capture them. The safer native delivery method is usually a read-only Secret volume mount with only the required keys exposed. That does not make the application incapable of leaking the value, but it removes several automatic environment-based exposure paths. You should also check logging configuration and support-bundle redaction.
 </details>
 
-<details><summary>3. A platform team enables `aescbc` encryption with `identity` as a fallback. A developer then runs `k get secret db-creds -o yaml` and still sees base64 data. Are they seeing proof that encryption failed?</summary>
+<details><summary>3. A platform team enables <code>aescbc</code> encryption with <code>identity</code> as a fallback. A developer then runs <code>k get secret db-creds -o yaml</code> and still sees base64 data. Are they seeing proof that encryption failed?</summary>
 
 No. Encryption at rest protects the stored representation in etcd, while the API server decrypts data for authorized clients and returns the normal Secret format. Seeing base64 through `k get secret` is expected because the API response encodes binary-safe data. To validate encryption, inspect the storage path through documented procedures rather than normal API reads. The team should also rewrite existing Secrets so old unencrypted objects are stored with the new provider.
 </details>
@@ -552,7 +552,7 @@ Start by splitting consumers and credentials so each workload receives only what
 They confused delivery-object rotation with issuer-side credential rotation. Updating a Kubernetes Secret changes what pods receive, but it does not automatically change the password, token, or certificate in the system that validates it. A correct rotation starts with the issuer or uses a coordinated dual-validity period, then updates consumers, verifies the new value, and revokes the old one. The runbook should name both the Kubernetes object and the external system.
 </details>
 
-<details><summary>7. An engineer who lacks `get secrets` permission can create pods in a namespace. They create a pod that mounts an existing Secret and then read the file. What lesson should the RBAC review capture?</summary>
+<details><summary>7. An engineer who lacks <code>get secrets</code> permission can create pods in a namespace. They create a pod that mounts an existing Secret and then read the file. What lesson should the RBAC review capture?</summary>
 
 Pod creation can be an indirect path to Secret access because the kubelet delivers referenced Secrets to scheduled pods. RBAC reviews must consider `create pods`, controller creation, `exec`, `attach`, and service account use, not just direct Secret verbs. The fix may include tighter workload creation permissions, separate namespaces, admission controls that restrict Secret references, and service accounts scoped to one application. Direct Secret read rules are only one part of the access model.
 </details>

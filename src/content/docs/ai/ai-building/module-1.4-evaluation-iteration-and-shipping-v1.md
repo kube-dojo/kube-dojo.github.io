@@ -517,7 +517,7 @@ Add representative evaluation examples that include unclear ownership, then defi
 </details>
 
 <details>
-<summary>2. A support-ticket classifier routes "charged twice and cannot access invoice" to `account_access`, but your business rule says billing issues take priority. Which first change best follows the one-variable rule?</summary>
+<summary>2. A support-ticket classifier routes "charged twice and cannot access invoice" to <code>account_access</code>, but your business rule says billing issues take priority. Which first change best follows the one-variable rule?</summary>
 
 Add one explicit priority rule that says billing issues take precedence when a ticket contains billing plus another issue. Keep the model, context, and output schema unchanged for that iteration so the team can attribute the result to the priority rule. Then rerun the failing case and check whether ordinary account-access examples still pass. That regression check prevents a one-case fix from becoming a broader routing bug.
 

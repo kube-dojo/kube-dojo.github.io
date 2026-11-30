@@ -634,42 +634,42 @@ Use the following final test before introducing a new custom API: can you explai
 ## Quiz
 
 <details>
-<summary>1. Your team applies a `Database` custom resource and it is accepted, but no StatefulSet appears. What do you check first, and why?</summary>
+<summary>1. Your team applies a <code>Database</code> custom resource and it is accepted, but no StatefulSet appears. What do you check first, and why?</summary>
 
 Start by proving which layer is working. The accepted custom resource means the CRD exists and the API server can store the object, so the next checks are the operator Deployment, its logs, its ServiceAccount permissions, and the custom resource status or events. A CRD alone does not create a StatefulSet, so repeatedly editing the custom resource is unlikely to help until a controller is watching and reconciling it. If status is empty, also check whether the controller has permission to update the status subresource.
 
 </details>
 
 <details>
-<summary>2. A manifest fails with `no matches for kind "Certificate" in version "cert-manager.io/v1"`. How would you debug the API side before investigating cert-manager logs?</summary>
+<summary>2. A manifest fails with <code>no matches for kind "Certificate" in version "cert-manager.io/v1"</code>. How would you debug the API side before investigating cert-manager logs?</summary>
 
 First run `kubectl get crd | grep cert-manager` and `kubectl api-resources --api-group=cert-manager.io` to confirm the CRD is installed and serving the expected version. If the CRD is missing, install or repair cert-manager before applying the resource. If the group exists but the version differs, update the manifest to a served version or upgrade the CRD according to the vendor documentation. Controller logs are secondary here because the API server rejected the object before any controller could reconcile it.
 
 </details>
 
 <details>
-<summary>3. A platform engineer proposes a cluster-wide `BackupPolicy` CRD but sets `scope: Namespaced`. What operational problems should you raise?</summary>
+<summary>3. A platform engineer proposes a cluster-wide <code>BackupPolicy</code> CRD but sets <code>scope: Namespaced</code>. What operational problems should you raise?</summary>
 
 Namespaced scope would force every namespace to duplicate what is meant to be a shared policy, increasing drift and making audit results harder to interpret. It also changes RBAC and command behavior because users would need namespace-specific permissions and `kubectl` commands. If the policy truly governs the whole cluster, `scope: Cluster` is the clearer API, with ClusterRoles and globally unique names. If teams need local overrides, use a separate namespaced resource or fields that reference a cluster-scoped policy.
 
 </details>
 
 <details>
-<summary>4. You delete `certificates.cert-manager.io` while many `Certificate` resources exist. What survives, what is lost, and what recovery path is realistic?</summary>
+<summary>4. You delete <code>certificates.cert-manager.io</code> while many <code>Certificate</code> resources exist. What survives, what is lost, and what recovery path is realistic?</summary>
 
 Deleting the CRD removes the custom resources of that type because the API type is gone. Secrets already written by cert-manager may continue to exist and keep serving existing TLS traffic, but the desired certificate objects and renewal intent are gone. Recovery usually means reinstalling the CRD and recreating the `Certificate` manifests from Git or backup. This is why CRD deletion should be treated as API removal, not ordinary cleanup.
 
 </details>
 
 <details>
-<summary>5. A `CronTab` custom resource is rejected because `spec.replicas` is `15`, but the team insists the operator could handle that value. Where should the fix be made?</summary>
+<summary>5. A <code>CronTab</code> custom resource is rejected because <code>spec.replicas</code> is <code>15</code>, but the team insists the operator could handle that value. Where should the fix be made?</summary>
 
 The rejection happened at the API validation boundary, so the manifest or CRD schema must change before the operator is involved. If replicas above `10` are truly valid, update the CRD schema through a planned API change and test stored objects and clients. If the limit is intentional, the team should correct the custom resource to fit the contract. Operators should not be expected to reconcile objects the API server refuses to store.
 
 </details>
 
 <details>
-<summary>6. Prometheus is not scraping a service after a `ServiceMonitor` is created. Which CRD and operator-specific clues help you diagnose the problem?</summary>
+<summary>6. Prometheus is not scraping a service after a <code>ServiceMonitor</code> is created. Which CRD and operator-specific clues help you diagnose the problem?</summary>
 
 Confirm that the `servicemonitors.monitoring.coreos.com` CRD exists and the `ServiceMonitor` is in the namespace expected by the Prometheus resource. Then compare labels and selectors between the `ServiceMonitor` and the `Prometheus` custom resource because the operator may only select monitors with matching labels. Inspect the Prometheus Operator logs and the status of related resources for reconciliation errors. This path checks the declarative link before assuming the workload pods are the problem.
 

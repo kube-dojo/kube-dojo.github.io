@@ -533,14 +533,18 @@ The interaction with BatchNorm's regularization also connects to Module 1.3.2's 
 
    <details>
    <summary>Answer</summary>
+
    First, the model uses per-batch μ and σ instead of the frozen running estimates, so the prediction for a given input depends on which other inputs happen to be in the same inference batch — outputs are non-deterministic and vary with batch composition. Second, the forward pass continues to update the running buffers via `running = (1−momentum)·running + momentum·batch_stat`, gradually overwriting the carefully accumulated training-set population statistics with the inference data distribution. The bug often passes brief smoke tests because (a) if the inference batch happens to be large and well-distributed, the per-batch stats approximate the population stats well, and (b) the model still produces outputs in a reasonable range — the degradation is statistical (1-5% accuracy drop) rather than catastrophic. It surfaces only when someone computes aggregate metrics over a properly distributed test set.
+
    </details>
 
 2. **A 50-layer ResNet is pretrained with BatchNorm and batch size 256 on ImageNet. You need to fine-tune it on a medical imaging dataset where GPU memory limits you to batch size 4. What will happen if you leave BatchNorm in train mode during fine-tuning, and what is the correct fix?**
 
    <details>
    <summary>Answer</summary>
+
    With batch size 4, the per-batch μ and σ estimates are extremely noisy. Each forward pass normalizes with a different, inaccurate μ/σ pair — the fluctuations inject uninformative noise into the activations, and gradients computed from those noisy activations are themselves corrupted. Training loss shows high variance between steps. Simultaneously, the running-mean update `running = 0.9·running + 0.1·batch_stat` accumulates the noisy batch estimates, and the running buffers drift away from the true ImageNet population statistics toward a noisy estimate of the small medical dataset's statistics. The correct fix has two options. Option A: freeze the BatchNorm layers in eval mode (use pretrained ImageNet running statistics) and only train the affine parameters γ and β — or simply freeze all BatchNorm parameters and train only the final classifier. Option B: replace BatchNorm with GroupNorm before fine-tuning (`nn.GroupNorm(num_groups=32, num_channels=C)`), which provides batch-independent normalization and trains stably at any batch size. Option A is simpler; Option B is better if the domain shift is large enough that the ImageNet statistics are substantially wrong for the medical images.
+
    </details>
 
 3. **Explain why the learnable parameters γ and β are essential to BatchNorm. What would happen if you normalized to zero mean and unit variance without them?**

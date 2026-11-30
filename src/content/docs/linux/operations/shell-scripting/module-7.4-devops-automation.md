@@ -889,7 +889,7 @@ The script should select pods by stable labels rather than by individual pod nam
 
 </details>
 
-<details><summary>A cleanup script evaluates shell safeguards before deleting completed pods. It currently runs `kubectl delete` immediately after building a target list. What changes reduce the blast radius?</summary>
+<details><summary>A cleanup script evaluates shell safeguards before deleting completed pods. It currently runs <code>kubectl delete</code> immediately after building a target list. What changes reduce the blast radius?</summary>
 
 Add strict mode, print the exact target list, keep the selection logic identical between read-only and write branches, and require an explicit flag before deletion. A dry-run mode is useful only if it shows the same objects the real delete would receive. The script should also act on resource-qualified names and handle an empty target set safely. These safeguards make destructive boundaries visible and give both humans and CI systems a reliable exit signal.
 
@@ -905,7 +905,7 @@ An in-cluster controller or policy-driven tool is stronger when the desired beha
 
 </details>
 
-<details><summary>A CI pipeline builds and pushes container artifacts, then deploys by tag. The build script tags both a Git-derived version and `latest`. Which tag should promotion automation trust?</summary>
+<details><summary>A CI pipeline builds and pushes container artifacts, then deploys by tag. The build script tags both a Git-derived version and <code>latest</code>. Which tag should promotion automation trust?</summary>
 
 Promotion automation should trust the unique Git-derived version rather than `latest`. A unique tag can be reconciled with source code, build logs, and deployment history, while `latest` is mutable and can point to different content over time. The script should also reject dirty source state before pushing shared artifacts when reproducibility matters. This answer connects supply-chain automation to the same state-first discipline used inside the cluster.
 

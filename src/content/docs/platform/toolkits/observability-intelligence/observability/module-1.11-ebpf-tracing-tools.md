@@ -404,7 +404,7 @@ Use bpftrace first. The question is immediate, narrow, and expressible as a sysc
 </details>
 
 <details>
-<summary>2. Why does this module prefer `args.filename` in current bpftrace examples instead of `args->filename`?</summary>
+<summary>2. Why does this module prefer <code>args.filename</code> in current bpftrace examples instead of <code>args-&gt;filename</code>?</summary>
 
 Current bpftrace language and one-liner documentation use dot syntax for tracepoint `args` fields, and `bpftrace -lv` is the supported way to inspect the field names on the target host. Older examples may show arrow syntax, so copying across versions without checking the installed bpftrace release can create a false tool failure during an incident.
 
@@ -425,7 +425,7 @@ Inspektor Gadget understands Kubernetes objects and enriches gadget output with 
 </details>
 
 <details>
-<summary>5. What is the right expectation for the `trace_sni` gadget?</summary>
+<summary>5. What is the right expectation for the <code>trace_sni</code> gadget?</summary>
 
 Expect destination-name clues from visible TLS Server Name Indication, not decrypted payloads and not guaranteed hostnames in every modern TLS deployment. If encrypted ClientHello hides the SNI, or if the workload does not expose the hostname in the observed handshake, the gadget cannot invent that information. Treat it as one network clue among metrics, DNS traces, and application telemetry.
 

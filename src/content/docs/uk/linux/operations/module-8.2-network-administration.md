@@ -138,13 +138,17 @@ sudo chronyc makestep
 1. **Яка команда в firewalld застосовує всі зміни, зроблені з прапорцем `--permanent`?**
    <details>
    <summary>Відповідь</summary>
+
    `sudo firewall-cmd --reload`. Без цієї команди "постійні" зміни не вступлять в силу в поточному сеансі.
+
    </details>
 
 2. **Який режим bonding (об'єднання інтерфейсів) забезпечує перемикання на резервну карту при обриві кабелю без спеціальних налаштувань комутатора?**
    <details>
    <summary>Відповідь</summary>
+
    Режим **1 (active-backup)**. Це найпростіший та найнадійніший спосіб забезпечити відмовостійкість мережі на рівні сервера.
+
    </details>
 
 3. **Навіщо потрібен параметр `_netdev` у файлі /etc/fstab для мережевих дисків?**
@@ -156,7 +160,9 @@ sudo chronyc makestep
 4. **Як дозволити доступ до порту 8080 у стандартній зоні firewalld назавжди?**
    <details>
    <summary>Відповідь</summary>
+
    `sudo firewall-cmd --add-port=8080/tcp --permanent` та `sudo firewall-cmd --reload`.
+
    </details>
 
 ---

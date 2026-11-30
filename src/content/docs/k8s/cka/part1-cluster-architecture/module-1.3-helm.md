@@ -621,7 +621,7 @@ Run `helm show values <repo>/<chart>` and search the output for the Service conf
 </details>
 
 <details>
-<summary>2. A teammate says a release named `web` is missing because `helm list` shows nothing, but `kubectl get deploy -n apps` shows a Deployment named `web-nginx`. What do you check next, and what conclusions are possible?</summary>
+<summary>2. A teammate says a release named <code>web</code> is missing because <code>helm list</code> shows nothing, but <code>kubectl get deploy -n apps</code> shows a Deployment named <code>web-nginx</code>. What do you check next, and what conclusions are possible?</summary>
 
 First run `helm list -A` or `helm list -n apps` because Helm releases are namespace-scoped and the current namespace may simply be wrong. Then inspect Helm-owned release Secrets with `kubectl get secrets -n apps -l owner=helm` to see whether release metadata still exists. If release metadata exists, use the correct namespace in future Helm commands; if it does not, the Deployment may be orphaned or unmanaged from Helm's perspective. The fix depends on that diagnosis, so deleting resources before checking release metadata would be premature.
 </details>
@@ -633,7 +633,7 @@ Run `helm history <release> -n <namespace>` to identify the last known good revi
 </details>
 
 <details>
-<summary>4. A pipeline uses `helm upgrade --install web bitnami/nginx` without a namespace, chart version, or values file. It works on one runner and deploys the wrong configuration on another. How would you redesign the deployment command?</summary>
+<summary>4. A pipeline uses <code>helm upgrade --install web bitnami/nginx</code> without a namespace, chart version, or values file. It works on one runner and deploys the wrong configuration on another. How would you redesign the deployment command?</summary>
 
 Make the command explicit by including the namespace, creating it if appropriate, pinning the chart version, and passing a reviewed values file, for example `helm upgrade --install web bitnami/nginx -n web --create-namespace --version <version> -f production-values.yaml`. The `upgrade --install` pattern is still useful because it keeps the pipeline idempotent, but idempotence does not mean the environment can be implicit. Different runners may have different default namespaces, repository indexes, or working directories, so the deployment command should state its assumptions. This design choice aligns the pipeline with repeatability and auditability.
 </details>
@@ -651,7 +651,7 @@ Use `helm upgrade <release> <chart> --reuse-values --set replicaCount=5` if the 
 </details>
 
 <details>
-<summary>7. Someone suggests deleting `sh.helm.release.v1.web.v3` because the release history looks cluttered. What risk do you explain, and what should they do instead?</summary>
+<summary>7. Someone suggests deleting <code>sh.helm.release.v1.web.v3</code> because the release history looks cluttered. What risk do you explain, and what should they do instead?</summary>
 
 Explain that those Secrets are Helm's release records, so deleting them can break status, history, upgrade, and rollback behavior even while Kubernetes workloads keep running. The right cleanup path is to use Helm's own lifecycle commands, such as `helm uninstall` for removal or `--history-max` for history retention policy during future operations. If the goal is diagnosis, inspect the Secrets by label rather than deleting them. This protects Helm's ability to evaluate the cluster state later.
 </details>

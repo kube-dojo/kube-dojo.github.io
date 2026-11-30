@@ -450,7 +450,9 @@ Both patterns — gated highways for learned routing and DenseNet for aggressive
 2. **Derive the gradient ∂L/∂x through a residual connection y = x + F(x) and explain which term guarantees that gradients reach early layers without vanishing.**
    <details>
    <summary>Answer</summary>
+
    ∂L/∂x = ∂L/∂y · (1 + ∂F/∂x) = ∂L/∂y + ∂L/∂y · ∂F/∂x. The first term, ∂L/∂y, is the upstream gradient passed through the identity path unchanged. Even if ∂F/∂x is near-zero (because the residual branch has tiny weights or saturated activations), the full upstream gradient reaches x via the identity path. In a plain stack y = F(x), the gradient is ∂L/∂y · ∂F/∂x — if ∂F/∂x is small, the gradient vanishes. The additive `1` in the residual derivative is the gradient highway.
+
    </details>
 
 3. **A pre-norm residual block computes y = x + F(LayerNorm(x)). Why is this preferred over y = LayerNorm(x + F(x)) for very deep transformer training?**
@@ -462,7 +464,9 @@ Both patterns — gated highways for learned routing and DenseNet for aggressive
 4. **You are designing a residual block where in_dim=128 and out_dim=256. The block contains two Linear layers. What must the shortcut do, and what happens if you omit it?**
    <details>
    <summary>Answer</summary>
+
    The shortcut must project the input from 128 to 256 dimensions using a learned `nn.Linear(128, 256)`. If omitted, the addition `x + F(x)` fails with a shape mismatch because `x` has shape `(N, 128)` and `F(x)` has shape `(N, 256)`. PyTorch raises a runtime error. A simple `nn.Identity()` shortcut only works when `in_dim == out_dim`.
+
    </details>
 
 5. **In the residual-stream model, the output after L blocks is h_L = x + Σ F_k(h_{k-1}). What does this representation tell us about how information flows through a deep residual network compared to a plain deep network?**
@@ -474,7 +478,9 @@ Both patterns — gated highways for learned routing and DenseNet for aggressive
 6. **Why does zero-initialising the last layer of each residual branch produce near-identity behaviour at the start of training, and why is this useful?**
    <details>
    <summary>Answer</summary>
+
    When the last `nn.Linear` in the residual branch has all-zero weights, the branch output `F(x)` is exactly 0 regardless of earlier layers, so `y = x + 0 = x` — the block is exactly the identity function. As training proceeds and the last layer's weights move away from zero, the branch begins contributing. This is useful because it guarantees the deeper network starts at the same performance as a shallower one (since the extra blocks do nothing at first) and gradient descent can gradually activate residual branches as needed, rather than having to simultaneously discover both the correct function and the right amount of contribution from each block.
+
    </details>
 
 ---

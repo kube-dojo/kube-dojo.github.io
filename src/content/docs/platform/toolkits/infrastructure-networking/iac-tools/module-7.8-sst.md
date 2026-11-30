@@ -656,13 +656,13 @@ Use `sst dev` against a development stage and send the failing request through t
 
 </details>
 
-<details><summary>Question 2: A reviewer sees `api.bind([table])` on an API that contains public read routes and private write routes. What should they question before approving the design?</summary>
+<details><summary>Question 2: A reviewer sees <code>api.bind([table])</code> on an API that contains public read routes and private write routes. What should they question before approving the design?</summary>
 
 They should ask whether every route in that API really needs the table permissions created by the binding. Binding at a broad API level is convenient, but it can grant more access than a route needs, especially when public and private behavior share the same construct. The better design may split routes by permission boundary or bind resources to narrower compute units so intent remains visible. The reviewer is not rejecting binding; they are making sure the dependency is as small as the workload allows.
 
 </details>
 
-<details><summary>Question 3: During `sst dev`, handler edits reload quickly, but adding a new route takes noticeably longer. How do you explain the difference to a teammate?</summary>
+<details><summary>Question 3: During <code>sst dev</code>, handler edits reload quickly, but adding a new route takes noticeably longer. How do you explain the difference to a teammate?</summary>
 
 Handler edits usually affect local application code, so SST can reload the code path without rebuilding the cloud shape. Adding a route changes infrastructure because API Gateway and the deployed development stub need to know about the new entry point. That means SST has to update real cloud resources before the route can receive traffic. The key debugging habit is to classify each change as code behavior or infrastructure shape before deciding whether the loop is unexpectedly slow.
 
@@ -680,7 +680,7 @@ SST may fit at serverless edges such as webhooks, lightweight APIs, scheduled jo
 
 </details>
 
-<details><summary>Question 6: A Lambda handler reads `process.env.TABLE_NAME!`, and a deploy fails because the table name changed between stages. What SST practice reduces this class of error?</summary>
+<details><summary>Question 6: A Lambda handler reads <code>process.env.TABLE_NAME!</code>, and a deploy fails because the table name changed between stages. What SST practice reduces this class of error?</summary>
 
 Use resource binding or linking so the handler receives generated resource metadata and permissions from the app definition. That keeps the resource relationship in the infrastructure code and gives application code a typed way to access the table name. It also reduces the chance that a stage-specific name is copied into source code or missed during refactoring. The fix should include reviewing the permission boundary, not just replacing one string with another.
 

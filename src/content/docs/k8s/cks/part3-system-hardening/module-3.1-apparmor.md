@@ -726,14 +726,14 @@ The decision framework should also influence how you write the lab evidence. "Ap
 ## Quiz
 
 <details>
-<summary>1. Your team designed a `k8s-deny-write` profile, loaded it on one worker node, and applied a pod with `type: Localhost`. The pod runs during the first test but fails after a drain moves it to another node. What should you check first, and why?</summary>
+<summary>1. Your team designed a <code>k8s-deny-write</code> profile, loaded it on one worker node, and applied a pod with <code>type: Localhost</code>. The pod runs during the first test but fails after a drain moves it to another node. What should you check first, and why?</summary>
 
 Check whether the profile is loaded on the new node with `sudo aa-status | grep k8s-deny-write` or by reading `/sys/kernel/security/apparmor/profiles`. A `Localhost` profile is a node-local kernel asset, not an object stored in the Kubernetes API. The scheduler does not select nodes based on loaded AppArmor profiles unless you add your own labels and constraints. If the profile is missing, load it on every eligible node or restrict the pod to nodes where the profile is intentionally present.
 
 </details>
 
 <details>
-<summary>2. A pod manifest for Kubernetes 1.35 uses `container.apparmor.security.beta.kubernetes.io/app: localhost/k8s-deny-network`. The profile works on an older cluster but your reviewer asks for the current API. How do you rewrite the manifest?</summary>
+<summary>2. A pod manifest for Kubernetes 1.35 uses <code>container.apparmor.security.beta.kubernetes.io/app: localhost/k8s-deny-network</code>. The profile works on an older cluster but your reviewer asks for the current API. How do you rewrite the manifest?</summary>
 
 Move the profile reference into the container's `securityContext.appArmorProfile` field. Use `type: Localhost` and `localhostProfile: k8s-deny-network` on the container named `app`. The old annotation was the pre-v1.30 way to express the same intent, but current Kubernetes documentation directs users to the structured field. This rewrite also makes the configuration easier for admission policy and schema-aware tooling to validate.
 
@@ -754,14 +754,14 @@ Use `RuntimeDefault` as the immediate baseline. It applies the container runtime
 </details>
 
 <details>
-<summary>5. A DaemonSet that distributes profiles is running on every worker, but one node still rejects pods that request `k8s-deny-sensitive`. What does that tell you about the rollout?</summary>
+<summary>5. A DaemonSet that distributes profiles is running on every worker, but one node still rejects pods that request <code>k8s-deny-sensitive</code>. What does that tell you about the rollout?</summary>
 
 It tells you that DaemonSet scheduling is not the same thing as successful profile registration. The helper container may have started while its parser command failed, AppArmor may be disabled on that node, or the profile file may have a syntax problem. Check the DaemonSet pod logs and the `apparmor_parser` exit status, then verify the profile from the host with `aa-status`. The fix is to make profile loading observable, not merely to restart the DaemonSet.
 
 </details>
 
 <details>
-<summary>6. A security review finds `type: Unconfined` on a production pod that previously had startup failures under a custom profile. What is the safer remediation path?</summary>
+<summary>6. A security review finds <code>type: Unconfined</code> on a production pod that previously had startup failures under a custom profile. What is the safer remediation path?</summary>
 
 First confirm whether `Unconfined` was added as a temporary diagnostic step or as an undocumented permanent workaround. Replace it with `RuntimeDefault` if you need immediate baseline confinement and no custom profile is ready. Then reproduce the startup failure in a test environment, inspect AppArmor logs, and add narrow allow rules only for behavior the application legitimately needs. The goal is to remove the unconfined state without guessing at a broad custom profile.
 

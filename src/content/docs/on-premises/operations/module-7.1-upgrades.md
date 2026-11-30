@@ -767,13 +767,13 @@ The correct upgrade path is 1.32 → 1.33 → 1.34 → 1.35 (three sequential mi
 </details>
 
 <details>
-<summary>2. During a worker upgrade, `kubectl drain worker-12` hangs despite spare capacity. What are the most likely causes, and how do you resolve each safely?</summary>
+<summary>2. During a worker upgrade, <code>kubectl drain worker-12</code> hangs despite spare capacity. What are the most likely causes, and how do you resolve each safely?</summary>
 
 The most common cause is a PodDisruptionBudget with zero allowed disruptions—often because `minAvailable` equals current healthy replicas. Temporarily scale the workload up so one eviction still satisfies the PDB. Other causes include bare pods without controllers, pods with blocking finalizers, or local storage pods that cannot reschedule. Inspect `kubectl get pdb -A` and pod events. Avoid `--disable-eviction` unless leadership accepts explicit downtime.
 </details>
 
 <details>
-<summary>3. Troubleshoot scenario: After upgrading the control plane to 1.35, your first Dell R640 canary fails with `NotReady` while R740 nodes succeed. What deprecated prerequisites and kernel incompatibilities should you investigate first?</summary>
+<summary>3. Troubleshoot scenario: After upgrading the control plane to 1.35, your first Dell R640 canary fails with <code>NotReady</code> while R740 nodes succeed. What deprecated prerequisites and kernel incompatibilities should you investigate first?</summary>
 
 Troubleshoot OS-level prerequisites before blaming hardware age. Kubernetes 1.35 rejects cgroup v1 by default—run `stat -fc %T /sys/fs/cgroup/` on the R640. If it prints `tmpfs`, the kubelet exits by design, which is a kernel/cgroup incompatibility rather than a Kubernetes bug. Check `journalctl -u kubelet` for cgroup errors, verify container runtime cgroup driver alignment against deprecated cgroup v1 layouts, and confirm kernel and containerd versions meet upstream requirements. Roll back the kubelet package, remediate node-level configuration drift on the OS, then retry on the canary.
 </details>
@@ -803,7 +803,7 @@ On bare metal, drained nodes stop earning their CapEx while still depreciating; 
 </details>
 
 <details>
-<summary>8. Scenario: Cluster API manages your workers. You bumped `KubeadmControlPlane.spec.version` but old Machines remain. What likely happened?</summary>
+<summary>8. Scenario: Cluster API manages your workers. You bumped <code>KubeadmControlPlane.spec.version</code> but old Machines remain. What likely happened?</summary>
 
 MachineTemplates are immutable—patching only the version field without a new template referencing an updated OS image leaves Machines unchanged. Copy the template, update the image with pre-installed kubeadm/kubelet matching the target version, update `infrastructureRef`, then let controllers roll. For workers, update `MachineDeployment` templates similarly. Verify management-cluster provider compatibility with the target Kubernetes minor before starting.
 </details>

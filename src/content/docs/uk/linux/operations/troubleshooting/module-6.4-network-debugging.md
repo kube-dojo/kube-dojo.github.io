@@ -135,13 +135,17 @@ sudo tcpdump -i eth0 host 10.0.0.50
 1. **Як за допомогою `ss` перевірити, чи запущений вебсервер на порту 443?**
    <details>
    <summary>Відповідь</summary>
+
    `ss -tlnp | grep :443`.
+
    </details>
 
 2. **Яка команда в Linux показує шлях пакета через роутери до цілі?**
    <details>
    <summary>Відповідь</summary>
+
    `traceroute` (або `tracepath`).
+
    </details>
 
 3. **Ви отримуєте "Connection Timed Out". Куди дивитися в першу чергу?**
@@ -153,7 +157,9 @@ sudo tcpdump -i eth0 host 10.0.0.50
 4. **Як перехопити тільки HTTP-трафік за допомогою `tcpdump`?**
    <details>
    <summary>Відповідь</summary>
+
    `sudo tcpdump -i any port 80`.
+
    </details>
 
 ---

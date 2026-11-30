@@ -493,13 +493,13 @@ Most resource mistakes come from confusing a field's syntax with its operational
 Use these scenarios to test whether you can identify the phase before naming the fix. Each answer explains the reasoning because resource troubleshooting is mostly about connecting a symptom to the Kubernetes component that produced it. If you can do that consistently, the YAML edits become straightforward.
 
 <details>
-<summary>Question 1: A pod keeps restarting, and `kubectl describe` shows `Last State: Terminated, Reason: OOMKilled`. The container has `limits.memory: 128Mi`, and the developer says the app usually uses about 80MB. What do you check before changing the manifest?</summary>
+<summary>Question 1: A pod keeps restarting, and <code>kubectl describe</code> shows <code>Last State: Terminated, Reason: OOMKilled</code>. The container has <code>limits.memory: 128Mi</code>, and the developer says the app usually uses about 80MB. What do you check before changing the manifest?</summary>
 
 Check the container's actual memory usage, startup behavior, runtime overhead, and any caches or temporary allocations that are not included in the developer's estimate. The OOMKilled reason points to runtime memory enforcement, so the memory limit is directly relevant, but raising it blindly can move pressure to the node. Compare observed peaks with the limit, then decide whether to raise the limit, reduce application memory use, or change concurrency. The key is that requests affect scheduling, while this symptom comes from a runtime memory boundary.
 </details>
 
 <details>
-<summary>Question 2: A pod stays Pending with `0/3 nodes are available: 3 Insufficient cpu`. The pod requests two CPU cores, and each node has four cores but already runs several workloads. What are your practical options?</summary>
+<summary>Question 2: A pod stays Pending with <code>0/3 nodes are available: 3 Insufficient cpu</code>. The pod requests two CPU cores, and each node has four cores but already runs several workloads. What are your practical options?</summary>
 
 The scheduler cannot find a node with two unreserved allocatable CPU cores, so you need to change the request or the available capacity. You can reduce the request if evidence shows the workload does not need two reserved cores, move or scale down other workloads, or add node capacity. Changing only the CPU limit will not fix this Pending state because the scheduler fits requests. Inspect `kubectl describe node` allocated resources to see how much CPU is already reserved.
 </details>

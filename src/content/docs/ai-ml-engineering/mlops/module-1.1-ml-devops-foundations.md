@@ -1050,14 +1050,14 @@ Start with model quality evidence split by segment, then inspect data quality an
 </details>
 
 <details>
-<summary>2. A pull request updates `data/training.csv.dvc`, `configs/train.yaml`, and `models/churn.pkl.dvc`, but the description says only "better model." As reviewer, what evidence do you require before approving?</summary>
+<summary>2. A pull request updates <code>data/training.csv.dvc</code>, <code>configs/train.yaml</code>, and <code>models/churn.pkl.dvc</code>, but the description says only "better model." As reviewer, what evidence do you require before approving?</summary>
 
 Require the hypothesis, dataset change summary, configuration diff, training run identity, metrics against baseline, segment-level checks, and artifact hash or registry link. The PR changed data, configuration, and model artifact together, so the reviewer must know which variable caused the improvement and whether any subgroup or operational metric regressed. Without that evidence, the change is not reproducible or reviewable.
 
 </details>
 
 <details>
-<summary>3. Compare traditional DevOps failure modes with ML-specific failure modes: CI reports that `dvc repro` skipped the `prepare` stage even though a raw customer CSV changed locally. The model then trained on stale processed data. Which failure class is this, and what test layer should have caught it?</summary>
+<summary>3. Compare traditional DevOps failure modes with ML-specific failure modes: CI reports that <code>dvc repro</code> skipped the <code>prepare</code> stage even though a raw customer CSV changed locally. The model then trained on stale processed data. Which failure class is this, and what test layer should have caught it?</summary>
 
 This is an ML-specific pipeline orchestration and data-lineage failure, not a classic application deploy regression. Traditional DevOps might not notice because the training script exited successfully. The right test layer combines DVC dependency auditing (end-to-end or integration) with data quality checks that verify processed outputs reflect current raw inputs. Declare every true input in `dvc.yaml` deps so cache skips cannot hide stale artifacts.
 
@@ -1078,14 +1078,14 @@ Replace the Deployment with a Kubernetes Job. A Deployment tries to maintain a c
 </details>
 
 <details>
-<summary>6. Your model performs well in a notebook, but the Kubernetes validation Job fails because it cannot find `data/processed/train.parquet`. How do you debug the difference between local and cluster execution?</summary>
+<summary>6. Your model performs well in a notebook, but the Kubernetes validation Job fails because it cannot find <code>data/processed/train.parquet</code>. How do you debug the difference between local and cluster execution?</summary>
 
 Compare how the file is produced or fetched in each environment. Check whether the Job image contains the code, whether the DVC pull or object-storage download runs, whether credentials and service accounts are available, whether the working directory matches expectations, and whether the pipeline declared the processed file as an output. The failure is likely an environment, artifact-fetching, or path-contract issue rather than a modeling issue.
 
 </details>
 
 <details>
-<summary>7. A candidate model improves accuracy from `0.86` to `0.88`, but latency increases from `40ms` to `120ms` and the rollback artifact is not recorded. Should it be promoted to production?</summary>
+<summary>7. A candidate model improves accuracy from <code>0.86</code> to <code>0.88</code>, but latency increases from <code>40ms</code> to <code>120ms</code> and the rollback artifact is not recorded. Should it be promoted to production?</summary>
 
 It should not be promoted directly to production. The accuracy improvement may be useful, but the latency regression could violate service objectives, and missing rollback evidence makes recovery unsafe. The candidate should remain in staging or experiment review until latency is evaluated against business requirements and the previous production artifact, data version, and deployment path are recorded.
 

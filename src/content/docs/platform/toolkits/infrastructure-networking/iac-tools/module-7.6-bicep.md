@@ -1292,7 +1292,7 @@ Approach 1 works when you want to manage regional resources within a single reso
 </details>
 
 <details>
-<summary>5. What is the purpose of `what-if` deployment, and how does it differ from `terraform plan`?</summary>
+<summary>5. What is the purpose of <code>what-if</code> deployment, and how does it differ from <code>terraform plan</code>?</summary>
 
 **Answer:** What-if shows what changes Azure would make without actually making them. It queries ARM directly for the current state of every resource in the template and compares it against the desired state:
 

@@ -414,14 +414,14 @@ Press Ctrl+C once, with no text selected, and watch for the normal prompt to ret
 </details>
 
 <details>
-<summary>Question 2: You try to echo a paragraph of text, but after pressing Enter the terminal shows `>` on a new line instead of your normal prompt. What likely happened, and how do you recover?</summary>
+<summary>Question 2: You try to echo a paragraph of text, but after pressing Enter the terminal shows <code>&gt;</code> on a new line instead of your normal prompt. What likely happened, and how do you recover?</summary>
 
 Because the prompt changed immediately after your echo command, check for an opening quote without a closing partner. The shell may be waiting for the rest of the text. Finish the quote and press Enter, or press Ctrl+C with no text selected to cancel. Compare the result with your normal prompt; PowerShell's normal prompt can itself end in `>`.
 
 </details>
 
 <details>
-<summary>Question 3: You are switching between terminal windows and one prompt says `alice@db-primary-main /etc/config $`. What can you infer before running anything?</summary>
+<summary>Question 3: You are switching between terminal windows and one prompt says <code>alice@db-primary-main /etc/config $</code>. What can you infer before running anything?</summary>
 
 In this illustration, the labels suggest user `alice`, host `db-primary-main` and directory `/etc/config`. They are reasons to pause before changing anything, not independent proof of location or privilege: the prompt, including `$`, can be customized. Confirm which session you opened and compare its user and hostname checks with your intended training environment before proceeding.
 
@@ -449,14 +449,14 @@ A GUI can make visual controls, diagrams, or charts useful to inspect. A termina
 </details>
 
 <details>
-<summary>Question 7: You paste a lesson command and receive a confusing error that mentions `$`. What should you inspect first?</summary>
+<summary>Question 7: You paste a lesson command and receive a confusing error that mentions <code>$</code>. What should you inspect first?</summary>
 
 Check whether you copied this lesson's `$` prompt cue along with the command. Remove that cue and its prompt-only spacing, then check the command's quotes and spelling before trying again.
 
 </details>
 
 <details>
-<summary>Question 8: Your lesson notes use `date`, but your teammate on Windows opened PowerShell. What command should they run instead, and what continuation prompt will PowerShell show if they leave a quote unclosed?</summary>
+<summary>Question 8: Your lesson notes use <code>date</code>, but your teammate on Windows opened PowerShell. What command should they run instead, and what continuation prompt will PowerShell show if they leave a quote unclosed?</summary>
 
 Use `Get-Date`, the native PowerShell date/time command. With its default PSReadLine configuration, unfinished input produces `>>`; Bash can show `>`, while zsh can show `dquote>` for an open double quote. These markers are configurable. Finish the quoted text or cancel with Ctrl+C and no text selected, then compare the result with the normal prompt you saw when the shell opened.
 

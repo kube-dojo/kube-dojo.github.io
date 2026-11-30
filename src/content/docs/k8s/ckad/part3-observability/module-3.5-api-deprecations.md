@@ -355,37 +355,37 @@ For CKAD timing, the fastest safe path is usually lookup, edit, dry-run, then ap
 Use these scenarios to test whether you can distinguish API discovery, field-shape migration, warning cleanup, and validation workflow. The questions are intentionally practical because real deprecation work rarely asks for a definition; it asks you to decide which evidence changes your next command.
 
 <details>
-<summary>1. Your team upgraded a cluster from 1.24 to 1.25. Deployments work, but all CronJobs fail to apply with a `batch/v1beta1` message. What is likely wrong, and how would you fix it?</summary>
+<summary>1. Your team upgraded a cluster from 1.24 to 1.25. Deployments work, but all CronJobs fail to apply with a <code>batch/v1beta1</code> message. What is likely wrong, and how would you fix it?</summary>
 
 CronJob `batch/v1beta1` was removed in Kubernetes 1.25, so the manifests still declare an API version the server no longer serves. The first fix is to confirm the current version with `kubectl explain cronjob | head -5`, then update the manifests to `batch/v1`. After the version change, run a server-side dry run so the API server validates the full object. This is not a Deployment problem or a scheduler problem because the failure happens before Kubernetes accepts the CronJob object.
 </details>
 
 <details>
-<summary>2. You run `kubectl apply -f ingress.yaml` and get `no matches for kind "Ingress" in version "extensions/v1beta1"`. A teammate says the same file worked last month. What changed, and what should you inspect before reapplying?</summary>
+<summary>2. You run <code>kubectl apply -f ingress.yaml</code> and get <code>no matches for kind "Ingress" in version "extensions/v1beta1"</code>. A teammate says the same file worked last month. What changed, and what should you inspect before reapplying?</summary>
 
 The cluster likely crossed a Kubernetes version boundary where that old Ingress API is no longer served. The fix is not only changing the first line to `networking.k8s.io/v1`; you must also inspect the stable Ingress schema because the backend fields and `pathType` requirement changed. Use `kubectl explain ingress.spec.rules.http.paths` to confirm the current structure. Then run `kubectl apply --dry-run=server` to catch field errors before creating or updating the object.
 </details>
 
 <details>
-<summary>3. During CKAD practice, you are not sure whether NetworkPolicy uses `v1` or `v1beta1`. What should you do, and why is guessing the weaker option?</summary>
+<summary>3. During CKAD practice, you are not sure whether NetworkPolicy uses <code>v1</code> or <code>v1beta1</code>. What should you do, and why is guessing the weaker option?</summary>
 
 Run `kubectl explain networkpolicy | head -5` or check `kubectl api-resources | grep -i networkpolicy` on the cluster. Guessing is weaker because the exam grades against the API server in front of you, not against what you remember from a tutorial or another cluster. The lookup takes seconds and also reinforces the group name. If the command shows `networking.k8s.io/v1`, that is the version your manifest should use in that environment.
 </details>
 
 <details>
-<summary>4. Your CI pipeline prints `Warning: batch/v1beta1 CronJob is deprecated`, but the deployment exits successfully. Should the team fix it now or wait for the next cluster upgrade window?</summary>
+<summary>4. Your CI pipeline prints <code>Warning: batch/v1beta1 CronJob is deprecated</code>, but the deployment exits successfully. Should the team fix it now or wait for the next cluster upgrade window?</summary>
 
 The team should fix it during normal work, not during the upgrade window. A deprecation warning means the API still works today, but Kubernetes is telling you the version is on the path to removal. Migrating while the deployment still succeeds gives you time to validate behavior and update every copy of the manifest. Waiting converts a low-pressure maintenance task into a blocked deployment when the API is removed.
 </details>
 
 <details>
-<summary>5. A pull request changes `policy/v1beta1` PodSecurityPolicy to `policy/v1` because the author expects beta APIs to graduate. Is that a valid migration?</summary>
+<summary>5. A pull request changes <code>policy/v1beta1</code> PodSecurityPolicy to <code>policy/v1</code> because the author expects beta APIs to graduate. Is that a valid migration?</summary>
 
 No. PodSecurityPolicy was removed and does not have a `policy/v1` replacement object. The correct response is to confirm the resource with documentation and `kubectl api-resources`, then migrate the security controls to Pod Security Admission or another supported policy mechanism. A blind version bump would create a manifest that the API server still cannot map. This question tests whether you distinguish graduation from removal.
 </details>
 
 <details>
-<summary>6. A manifest uses `networking.k8s.io/v1` Ingress, but server-side dry run rejects `serviceName` and `servicePort`. What category of problem is this, and what is the next command?</summary>
+<summary>6. A manifest uses <code>networking.k8s.io/v1</code> Ingress, but server-side dry run rejects <code>serviceName</code> and <code>servicePort</code>. What category of problem is this, and what is the next command?</summary>
 
 This is a current-version, old-field-shape problem. The API server recognizes `networking.k8s.io/v1` Ingress, but the manifest still contains fields from the beta schema. The next command is `kubectl explain ingress.spec.rules.http.paths.backend` or a nearby schema path so you can see the nested `service.name` and `service.port.number` fields. After editing, rerun `kubectl apply --dry-run=server` to validate the full object.
 </details>

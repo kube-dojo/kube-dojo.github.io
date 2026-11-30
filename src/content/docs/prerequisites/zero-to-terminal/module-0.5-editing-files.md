@@ -402,28 +402,28 @@ For this module, the decision framework is intentionally simple. Choose the tool
 ## Quiz
 
 <details>
-<summary>Your teammate says they saved `hello.txt`, but `cat hello.txt` still shows the old version. What should you check first, and why?</summary>
+<summary>Your teammate says they saved <code>hello.txt</code>, but <code>cat hello.txt</code> still shows the old version. What should you check first, and why?</summary>
 
 Start by checking whether they actually used Ctrl+O and confirmed the filename before exiting. `nano` can hold unsaved changes in its buffer, and closing or discarding that buffer leaves the file on disk unchanged. If they did save, check `pwd` to confirm they edited and viewed the same directory. The key diagnosis is to separate editor memory, saved file content, and current working directory.
 
 </details>
 
 <details>
-<summary>You are editing a crucial configuration file and the nano menu says `^O Write Out`. You type the characters `^O` into the file. What went wrong?</summary>
+<summary>You are editing a crucial configuration file and the nano menu says <code>^O Write Out</code>. You type the characters <code>^O</code> into the file. What went wrong?</summary>
 
 The caret notation represents the Ctrl key, not text that should be typed literally. The correct action is to hold Ctrl and press O at the same time, then press Enter to confirm the filename. Terminal programs often use this notation because it is compact and works in text interfaces. Typing the characters added content to the buffer, so you should remove those characters before saving.
 
 </details>
 
 <details>
-<summary>You wrote `backup.sh`, ran `./backup.sh`, and received `Permission denied`. What layer failed, and what is the focused fix?</summary>
+<summary>You wrote <code>backup.sh</code>, ran <code>./backup.sh</code>, and received <code>Permission denied</code>. What layer failed, and what is the focused fix?</summary>
 
 The message identifies an access failure, but does not establish its exact cause. Inspect `ls -l backup.sh`; if this is your practice script and the owner's execute bit is missing, add it with `chmod +x backup.sh` and retry. If permission is already present or the failure persists, stop and ask for help checking path access or execution restrictions. A subsequent Bash syntax error belongs to the interpreter-parsing layer and requires inspecting the reported line instead.
 
 </details>
 
 <details>
-<summary>A script starts with `echo "Starting backup"` and no shebang. It runs with `bash backup.sh`. How can you make the intended interpreter explicit when running `./backup.sh`?</summary>
+<summary>A script starts with <code>echo "Starting backup"</code> and no shebang. It runs with <code>bash backup.sh</code>. How can you make the intended interpreter explicit when running <code>./backup.sh</code>?</summary>
 
 Add `#!/bin/bash` as the first line. Running `bash backup.sh` chooses Bash explicitly. Without a shebang, direct execution may depend on the launcher: Bash can interpret an unrecognized executable file itself, while other launchers may fail. On this Linux training host, the shebang specifies the interpreter for direct execution. After editing, save, verify the first line, and make sure execute permission is present.
 
@@ -437,7 +437,7 @@ Choose nano for this lesson: its visible shortcuts guide saving and exiting, and
 </details>
 
 <details>
-<summary>You need to confirm whether a short file contains one setting, but you do not intend to change anything. Should you use `cat` or `nano`, and why?</summary>
+<summary>You need to confirm whether a short file contains one setting, but you do not intend to change anything. Should you use <code>cat</code> or <code>nano</code>, and why?</summary>
 
 Use `cat` for a short read-only check because it prints the file without opening an edit buffer. That reduces the chance of accidental changes and keeps the command focused on inspection. If the file is too long for comfortable printing, a pager is better than an editor, but that appears in a later module. Use `nano` only when you have decided to make a change.
 

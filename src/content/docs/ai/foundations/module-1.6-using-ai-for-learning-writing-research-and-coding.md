@@ -282,7 +282,7 @@ Treat the model's claims as leads until primary sources confirm them. The correc
 </details>
 
 <details>
-<summary>Question 4: You are debugging a private-registry deployment that shows `ImagePullBackOff`. One engineer asks AI for "the fix," while another asks for a prioritized diagnostic decision tree with commands and expected observations. Which approach fits this module best?</summary>
+<summary>Question 4: You are debugging a private-registry deployment that shows <code>ImagePullBackOff</code>. One engineer asks AI for "the fix," while another asks for a prioritized diagnostic decision tree with commands and expected observations. Which approach fits this module best?</summary>
 
 The diagnostic decision tree fits the module best because it keeps the human in the investigation. `ImagePullBackOff` can come from authentication, registry reachability, image names, network policy, DNS, or other causes, so a direct fix may be a guess. A decision tree produces hypotheses and observations that can be tested safely. That design checkpoint connects AI suggestions to executable evidence instead of letting a fluent answer become the fix.
 

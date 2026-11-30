@@ -876,21 +876,21 @@ Inspect autogen on the stored ClusterPolicy. Kyverno can translate Pod-targeting
 </details>
 
 <details>
-<summary>Question 6: A manager fears that enabling `validationFailureAction: Enforce` with `background: true` will terminate existing Pods that violate a new rule. Is that fear correct?</summary>
+<summary>Question 6: A manager fears that enabling <code>validationFailureAction: Enforce</code> with <code>background: true</code> will terminate existing Pods that violate a new rule. Is that fear correct?</summary>
 
 No. Enforce affects admission decisions for create and update requests, while background scans report on existing resources through PolicyReports. Kyverno does not terminate already-running Pods merely because a validation policy reports that they are non-compliant. The safe rollout plan is to read reports, fix workloads, and then rely on Enforce for future changes. This maps to the background-scan debug outcome because it separates report generation from admission enforcement.
 
 </details>
 
 <details>
-<summary>Question 7: A policy must reject Pods when the target Namespace lacks a `billing-code` annotation, but the Pod manifest does not include Namespace annotations. How can Kyverno evaluate that requirement?</summary>
+<summary>Question 7: A policy must reject Pods when the target Namespace lacks a <code>billing-code</code> annotation, but the Pod manifest does not include Namespace annotations. How can Kyverno evaluate that requirement?</summary>
 
 Use a `context` block with an internal `apiCall` to retrieve `/api/v1/namespaces/{{ request.namespace }}` and then evaluate the annotation with JMESPath in the validate rule. The policy also needs Kyverno's service account to have read access to Namespace objects. This is better than pretending the Pod contains data it does not have, but it adds latency and RBAC considerations. The scenario tests design and implementation because it connects dynamic context to admission-time validation.
 
 </details>
 
 <details>
-<summary>Question 8: A cleanup rule should delete completed Jobs unless they carry `retain: "true"`. Which policy elements make that behavior predictable?</summary>
+<summary>Question 8: A cleanup rule should delete completed Jobs unless they carry <code>retain: "true"</code>. Which policy elements make that behavior predictable?</summary>
 
 Use a `ClusterCleanupPolicy` matching Job resources, add an `exclude` selector for `retain: "true"`, and condition deletion on a completed status such as `target.status.succeeded` being greater than zero. The schedule determines when deletion happens, and Kyverno's controller RBAC determines whether deletion is actually possible. The retention label gives teams a visible escape route for audit or debugging needs. This tests the cleanup outcome because the correct answer includes schedule, match, exclusion, condition, and permissions.
 

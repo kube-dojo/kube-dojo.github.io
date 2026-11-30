@@ -1143,6 +1143,7 @@ costs that often dwarf small leaderboard gains.
    the claim more trustworthy.
 
 <details><summary>Answer</summary>
+
 `best_score_` is valid for ranking candidates inside that search, but it
 is not an unbiased estimate of the full tuning procedure's future
 generalization because the same folds were used for selection and
@@ -1151,6 +1152,7 @@ The safest fix is nested cross-validation, where the outer loop measures
 the tuned process on untouched outer test folds.
 If nested CV is too expensive, a tuning-blind holdout test set touched
 once after search is complete is the next-best choice.
+
 </details>
 
 2. A practitioner defines a five-dimensional grid with six values along
@@ -1161,12 +1163,14 @@ once after search is complete is the next-best choice.
    problem better.
 
 <details><summary>Answer</summary>
+
 The grid creates 7,776 candidate combinations before the CV multiplier,
 which is a poor use of budget when only a few axes likely matter.
 Most trials will revisit the same values along weak dimensions while
 failing to sample enough distinct values on the truly important axes.
 `RandomizedSearchCV` with sensible distributions, especially log-uniform
 ranges for scale-sensitive parameters, is usually the better choice.
+
 </details>
 
 3. A random-forest tuning job takes too long, so someone proposes
@@ -1191,6 +1195,7 @@ policy, not as a guarantee of identical winners.
    matter when interpreting results.
 
 <details><summary>Answer</summary>
+
 Optuna's default sampler is TPE, not random, so a plain
 `optuna.create_study()` call is already using a model-based search
 strategy.
@@ -1199,6 +1204,7 @@ are chosen and how quickly the search may concentrate around promising
 regions.
 It also means that if you want truly random sampling for comparison, you
 must request it explicitly instead of assuming the default does that.
+
 </details>
 
 5. A search over an imbalanced fraud dataset is optimized for plain
@@ -1224,12 +1230,14 @@ for broader ranking context.
    How would you respond.
 
 <details><summary>Answer</summary>
+
 Ray Tune is valuable when trials are expensive, spaces are large, and
 parallel hardware makes distributed scheduling worthwhile.
 If the search fits comfortably on one machine, the extra orchestration
 may add complexity without changing the decision.
 In that setting, `RandomizedSearchCV` or Optuna usually gives the team a
 faster and cleaner path to the answer.
+
 </details>
 
 7. An Optuna study shows clear early improvement and then a long flat

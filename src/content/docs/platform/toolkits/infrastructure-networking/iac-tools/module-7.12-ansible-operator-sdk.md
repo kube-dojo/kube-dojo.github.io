@@ -1066,7 +1066,7 @@ sequence of idempotent tasks rather than a complex state machine.
 </details>
 
 <details>
-<summary>A `DemoApp` custom resource is accepted, but the operator logs show forbidden errors when creating Deployments. What should you inspect first?</summary>
+<summary>A <code>DemoApp</code> custom resource is accepted, but the operator logs show forbidden errors when creating Deployments. What should you inspect first?</summary>
 
 Inspect the operator service account's RBAC, especially `config/rbac/role.yaml`
 and the rendered ClusterRole or Role applied to the cluster. The CRD being
@@ -1078,7 +1078,7 @@ reconcile by editing or reapplying the CR.
 </details>
 
 <details>
-<summary>Your CR has `spec.serviceAccountName`, but the role fails because `serviceAccountName` is undefined. What is the likely cause?</summary>
+<summary>Your CR has <code>spec.serviceAccountName</code>, but the role fails because <code>serviceAccountName</code> is undefined. What is the likely cause?</summary>
 
 Operator SDK passes spec fields into Ansible and, by default, converts camelCase
 field names into snake_case variables. The role should look for
@@ -1095,7 +1095,7 @@ porting between SDK and Ansible Operator.
 </details>
 
 <details>
-<summary>A teammate proposes setting `reconcilePeriod: 5s` because frequent reconciliation feels safer. How would you evaluate that proposal?</summary>
+<summary>A teammate proposes setting <code>reconcilePeriod: 5s</code> because frequent reconciliation feels safer. How would you evaluate that proposal?</summary>
 
 Frequent periodic reconciliation is not automatically safer; it can create API
 load, log noise, and repeated Ansible artifact churn even when no desired state
@@ -1119,7 +1119,7 @@ being managed.
 </details>
 
 <details>
-<summary>The `DemoApp` role creates a new Deployment every time `spec.image` changes. Which implementation smell does that reveal?</summary>
+<summary>The <code>DemoApp</code> role creates a new Deployment every time <code>spec.image</code> changes. Which implementation smell does that reveal?</summary>
 
 The role is probably deriving the child Deployment name from mutable spec data,
 or it is creating resources outside an idempotent `kubernetes.core.k8s`

@@ -557,20 +557,24 @@ Finally, review the design against failure modes. What if the logging agent stop
 
 ## Quiz
 
-<details><summary>Your team must investigate who accessed a production Secret, but the audit policy logs Secret reads only at `Metadata`. Can you answer the core question, and what risk would `RequestResponse` add?</summary>
+<details><summary>Your team must investigate who accessed a production Secret, but the audit policy logs Secret reads only at <code>Metadata</code>. Can you answer the core question, and what risk would <code>RequestResponse</code> add?</summary>
+
 Yes, metadata usually answers the core access question because it includes the authenticated user, groups, source IPs, target resource, namespace, verb, timestamp, and response status. It will not include the returned Secret data, which is usually a benefit because the log store should not become another place where secret values live. `RequestResponse` may add forensic detail for some resources, but for Secret reads it can expose sensitive response bodies and increase blast radius. A better design is to capture enough metadata for accountability while using richer levels for mutations where the request body explains what changed.
+
 </details>
 
 <details><summary>Falco reports a shell in a production container, but the alert went only to a low-traffic chat channel and was seen hours later. What gap does this reveal, and how should the observability design change?</summary>
 The gap is not detection capability; the detector saw the suspicious behavior. The failure is response design, because a critical signal did not reach the right person quickly enough and was not connected to a containment runbook. The design should route high-severity runtime alerts to paging or incident automation, include pod and namespace context, and link to audit and network queries for the same workload. If the organization accepts the risk, a high-confidence rule can also trigger quarantine or process termination after testing.
 </details>
 
-<details><summary>A colleague wants to reduce audit volume by setting everything to `None` except Secrets and RBAC. Which monitoring gaps would that create?</summary>
+<details><summary>A colleague wants to reduce audit volume by setting everything to <code>None</code> except Secrets and RBAC. Which monitoring gaps would that create?</summary>
 That policy would lose visibility into pod creation, pod updates, exec and attach subresources, ServiceAccount changes, admission-related objects, namespace changes, and other mutation paths attackers use to gain execution or persistence. Secrets and RBAC are important, but they are not the whole attack path. A better approach is tiered logging: high detail for sensitive mutations, metadata for most other mutations, and suppression only for well-understood low-value noise. The goal is to reduce volume without deleting the trail that explains how an attacker moved from identity to workload execution.
 </details>
 
 <details><summary>An audit entry shows Secret access from an internal pod IP rather than a developer workstation. How do you diagnose whether this is normal or suspicious?</summary>
+
 Start by identifying the service account, namespace, pod owner, and exact Secret object from the audit event. Then compare the access to expected application behavior: whether that service account should read that Secret, whether it normally calls the API server, and whether the request was a single `get` or broad `list` operation. Correlate the timestamp with runtime alerts and network telemetry from the same pod because a compromised workload may use its token after initial exploitation. The event is not automatically malicious, but it deserves investigation if the identity, namespace, verb, or volume of access is unusual.
+
 </details>
 
 <details><summary>An attacker compromises an application, reads environment variables, connects directly to a database, and exfiltrates data without calling the Kubernetes API. Would API audit logs detect the attack?</summary>
@@ -582,7 +586,9 @@ Responders should treat the sequence as a possible privilege escalation path rat
 </details>
 
 <details><summary>You are implementing a new incident workflow for observability signals. Which evidence should be collected first when a production exec alert fires?</summary>
+
 Collect volatile context first: the audit event for the `pods/exec` request, the identity and source IP, the pod owner, service account, node, image digest, and runtime alerts around the same timestamp. Then preserve container logs and relevant network telemetry before deleting or restarting anything, unless containment urgency overrides evidence collection. Check whether RBAC or Secret access changed shortly before the exec event because interactive access is often one step in a larger chain. The workflow should make these pivots repeatable so responders do not improvise under pressure.
+
 </details>
 
 ## Hands-On Exercise: Audit Policy Design

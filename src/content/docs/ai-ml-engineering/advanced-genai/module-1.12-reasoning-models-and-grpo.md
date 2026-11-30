@@ -685,7 +685,7 @@ The value model can be worth the cost when rewards are noisy, the team has a mat
 </details>
 
 <details>
-<summary>5. A math RLVR verifier checks exact strings after the token `Final:`. Correct equivalent answers such as `1/2` and `0.5` are scored differently. What should you fix before a long run?</summary>
+<summary>5. A math RLVR verifier checks exact strings after the token <code>Final:</code>. Correct equivalent answers such as <code>1/2</code> and <code>0.5</code> are scored differently. What should you fix before a long run?</summary>
 
 The verifier is too brittle for the mathematical equivalence class of the task. Before training, normalize answers, parse numeric forms, use symbolic equivalence where appropriate, and record rejected-but-possibly-correct examples for audit. Otherwise the model may learn formatting habits rather than mathematical reasoning.
 </details>

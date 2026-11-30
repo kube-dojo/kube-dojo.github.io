@@ -463,19 +463,19 @@ Use a ClusterIP Service because the caller is internal and the cache should not 
 </details>
 
 <details>
-<summary>Scenario: A web Service selects `app=frontend,tier=web`, but the pods show `app=frontend,env=prod`; DNS resolves but requests time out. What is the first diagnosis?</summary>
+<summary>Scenario: A web Service selects <code>app=frontend,tier=web</code>, but the pods show <code>app=frontend,env=prod</code>; DNS resolves but requests time out. What is the first diagnosis?</summary>
 
 The Service selector does not match the pods, so the Service likely has no usable endpoints. Services require every selector label to be present on a pod before that pod becomes a backend. Run `kubectl get endpoints <service>` or inspect EndpointSlices to confirm the empty backend set, then update either the Deployment template labels or the Service selector so they represent the same workload contract. Do not start by changing DNS because DNS can resolve an empty Service.
 </details>
 
 <details>
-<summary>Scenario: A test pod in `default` needs to call `payment-api` in the `finance` namespace. Which DNS name should it use, and why?</summary>
+<summary>Scenario: A test pod in <code>default</code> needs to call <code>payment-api</code> in the <code>finance</code> namespace. Which DNS name should it use, and why?</summary>
 
 Use `payment-api.finance` or the fully qualified `payment-api.finance.svc.cluster.local`. A bare Service name resolves relative to the caller's namespace, so `payment-api` from `default` searches for a Service in `default` first. Namespace qualification prevents accidental success against the wrong Service and makes incident commands easier to review. The full name is verbose, but it removes ambiguity during cross-namespace debugging.
 </details>
 
 <details>
-<summary>Scenario: A Node.js container listens on port 3000, but other pods should call `http://node-backend:80`. How should the Service ports be implemented?</summary>
+<summary>Scenario: A Node.js container listens on port 3000, but other pods should call <code>http://node-backend:80</code>. How should the Service ports be implemented?</summary>
 
 Set the Service `port` to 80 and `targetPort` to 3000. The Service port is the stable client-facing contract, while the target port is the implementation detail inside the selected pods. This mapping lets clients use a conventional HTTP port even though the Node.js process listens on its natural application port. If the container port is named, using the name as `targetPort` can make later number changes safer.
 </details>

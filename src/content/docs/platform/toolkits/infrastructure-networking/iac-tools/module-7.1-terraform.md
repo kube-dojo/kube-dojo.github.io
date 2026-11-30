@@ -981,7 +981,7 @@ Senior Terraform practice is mostly disciplined restraint. Use modules, but keep
 ## Quiz
 
 <details>
-<summary>1. Your team renames `aws_lb.frontend` to `aws_lb.public` during a cleanup. The arguments are unchanged, but the plan shows one load balancer destroyed and another created. What should you do before approving?</summary>
+<summary>1. Your team renames <code>aws_lb.frontend</code> to <code>aws_lb.public</code> during a cleanup. The arguments are unchanged, but the plan shows one load balancer destroyed and another created. What should you do before approving?</summary>
 
 Use a `moved` block that maps the old Terraform address to the new address, then run the plan again. The issue is not that the load balancer settings changed; it is that Terraform tracks the object by state address. Approval should wait until the plan shows an address move rather than a destroy and create. If the load balancer is stateful for traffic, DNS, or certificates, also verify dependent resources and outputs after the move.
 </details>
@@ -993,7 +993,7 @@ Treat the instance class change as drift, not as part of the tag update. Ask whe
 </details>
 
 <details>
-<summary>3. A module creates subnets with `count` from a list of CIDRs. A pull request removes the first CIDR because one zone is retired, and the plan wants to update or replace later subnet indexes. What design change reduces the risk?</summary>
+<summary>3. A module creates subnets with <code>count</code> from a list of CIDRs. A pull request removes the first CIDR because one zone is retired, and the plan wants to update or replace later subnet indexes. What design change reduces the risk?</summary>
 
 Use `for_each` with stable keys, such as availability zone names, instead of numeric indexes. With `count`, removing the first list element shifts later addresses like `aws_subnet.private[1]` to `aws_subnet.private[0]`. With `for_each`, removing `us-east-1a` does not rename `us-east-1b` and `us-east-1c`. The migration may need moved blocks so existing subnets are remapped safely to the new keyed addresses.
 </details>
@@ -1005,13 +1005,13 @@ Evaluate splitting the cloud cluster infrastructure and the in-cluster add-ons i
 </details>
 
 <details>
-<summary>5. A teammate wants to use `terraform state rm` to make Terraform forget an S3 bucket that another team will manage. What checks should happen first?</summary>
+<summary>5. A teammate wants to use <code>terraform state rm</code> to make Terraform forget an S3 bucket that another team will manage. What checks should happen first?</summary>
 
 Confirm the bucket will remain live and that another clearly identified Terraform state or operational process will manage it. Take a state backup, record the current address and remote bucket ID, and verify that no outputs or dependent resources still expect the bucket from this state. After `state rm`, run a plan to confirm Terraform does not try to recreate or destroy related resources. The review should explain the ownership transfer, because forgetting a resource can create unmanaged infrastructure.
 </details>
 
 <details>
-<summary>6. A module output exposes an entire `aws_vpc.main` object so callers can choose any attribute later. A consumer breaks after a provider upgrade changes an attribute shape. What would you change in the module contract?</summary>
+<summary>6. A module output exposes an entire <code>aws_vpc.main</code> object so callers can choose any attribute later. A consumer breaks after a provider upgrade changes an attribute shape. What would you change in the module contract?</summary>
 
 Replace the broad object output with intentional outputs such as `vpc_id`, `vpc_cidr_block`, and `private_subnet_ids`. Full resource outputs couple consumers to provider internals and make module implementation changes harder. Stable, narrow outputs describe the contract the module is willing to support. If consumers need a new value, add it as a named output with a description and review the dependency explicitly.
 </details>
@@ -1023,7 +1023,7 @@ IAM changes can increase blast radius without changing visible infrastructure sh
 </details>
 
 <details>
-<summary>8. Your team is migrating from workspaces to environment directories. After copying files into `production/`, the plan shows resources being created even though they already exist. What is your first debugging path?</summary>
+<summary>8. Your team is migrating from workspaces to environment directories. After copying files into <code>production/</code>, the plan shows resources being created even though they already exist. What is your first debugging path?</summary>
 
 First verify that the backend key and selected source workspace are correct, because an empty or wrong state makes existing objects look unmanaged. Then compare resource addresses from the old `terraform state list` output with the new configuration addresses. If resources moved into modules or were renamed, add `moved` blocks for each address. Do not apply the create plan until Terraform's state mapping reflects the existing infrastructure.
 </details>

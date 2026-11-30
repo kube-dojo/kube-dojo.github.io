@@ -700,31 +700,31 @@ Create one reusable ClusterRole that grants the shared namespaced resource permi
 </details>
 
 <details>
-<summary>2. A CI/CD ServiceAccount in `cicd` needs to create Deployments in `production`, but `kubectl auth can-i` returns `no`. The Role exists in `production`. What do you inspect first?</summary>
+<summary>2. A CI/CD ServiceAccount in <code>cicd</code> needs to create Deployments in <code>production</code>, but <code>kubectl auth can-i</code> returns <code>no</code>. The Role exists in <code>production</code>. What do you inspect first?</summary>
 
 Inspect the RoleBinding in `production`, especially the ServiceAccount subject namespace and the Role's API group. The subject should identify `namespace: cicd` and `name: pipeline`, while the Role rule for Deployments should use `apiGroups: ["apps"]`. If the subject namespace is omitted or set to `production`, the binding points at a different identity. If the API group is `""`, the rule does not match Deployments.
 </details>
 
 <details>
-<summary>3. A monitoring ServiceAccount has a ClusterRoleBinding to `cluster-admin`, but it only needs to read pod and node information. How do you evaluate and replace that risk?</summary>
+<summary>3. A monitoring ServiceAccount has a ClusterRoleBinding to <code>cluster-admin</code>, but it only needs to read pod and node information. How do you evaluate and replace that risk?</summary>
 
 `cluster-admin` gives the monitoring pod full control over RBAC, Secrets, workloads, and cluster-scoped objects, so compromise of the monitoring pod becomes cluster compromise. Replace it with a custom ClusterRole that grants only the needed read verbs and resources, then bind that ClusterRole to the monitoring ServiceAccount. Test with `kubectl auth can-i --as=system:serviceaccount:monitoring:monitoring` for required and forbidden actions. This evaluates privilege escalation risk from built-in roles and overly broad bindings.
 </details>
 
 <details>
-<summary>4. After upgrading to Kubernetes 1.35+, a developer can list pods but cannot run `kubectl exec`. Their Role has `get`, `list`, and `watch` on pods and `pods/exec`. What changed?</summary>
+<summary>4. After upgrading to Kubernetes 1.35+, a developer can list pods but cannot run <code>kubectl exec</code>. Their Role has <code>get</code>, <code>list</code>, and <code>watch</code> on pods and <code>pods/exec</code>. What changed?</summary>
 
 Interactive streaming subresources such as `pods/exec`, `pods/attach`, and `pods/portforward` require `create` permission for the connection operation in Kubernetes 1.35 and newer. Listing pods still works because ordinary pod reads are separate authorization checks. Add `create` to the relevant subresource rule while keeping the grant scoped to the intended namespace. Do not fix this by granting broad `edit` or `cluster-admin` unless the user truly needs those wider permissions.
 </details>
 
 <details>
-<summary>5. A user receives Forbidden when accessing `/metrics` through the API server, and you find a namespace Role granting `get` on that path. Why does it fail?</summary>
+<summary>5. A user receives Forbidden when accessing <code>/metrics</code> through the API server, and you find a namespace Role granting <code>get</code> on that path. Why does it fail?</summary>
 
 `/metrics` is a non-resource URL, not a namespaced Kubernetes object. Roles cannot grant `nonResourceURLs`; that field belongs on ClusterRoles because the path is cluster-level API server surface. Create a ClusterRole with `nonResourceURLs: ["/metrics"]` and `verbs: ["get"]`, then bind it to the exact subject that needs metrics access. Keep the binding narrow because metrics endpoints can expose operational detail.
 </details>
 
 <details>
-<summary>6. A developer can create RoleBindings but cannot bind the built-in `admin` ClusterRole. What RBAC escalation guard is blocking the request?</summary>
+<summary>6. A developer can create RoleBindings but cannot bind the built-in <code>admin</code> ClusterRole. What RBAC escalation guard is blocking the request?</summary>
 
 Kubernetes checks whether the caller already holds the permissions in the referenced role at the relevant scope, or whether the caller has the special `bind` verb for that role. Permission to create the `rolebindings` resource alone is not enough to bind a more powerful role. This prevents a user from escalating by binding themselves to `admin` or `cluster-admin`. The safe fix is to grant a narrow `bind` permission only for the roles that user is allowed to delegate.
 </details>

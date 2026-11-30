@@ -308,13 +308,13 @@ Hash-based sharding combined with Thanos for longevity is the least disruptive p
 </details>
 
 <details>
-<summary>2. A developer adds a `customer_id` label to a Loki log stream. Ingesters start returning HTTP 429 with "maximum active streams" errors. What do you change first, and why?</summary>
+<summary>2. A developer adds a <code>customer_id</code> label to a Loki log stream. Ingesters start returning HTTP 429 with "maximum active streams" errors. What do you change first, and why?</summary>
 
 Change the agent's label configuration first to stop promoting `customer_id` to a Loki label. That stops the bleed in seconds and brings ingestion back. Raising the tenant's stream limit treats the symptom and lets the explosion grow further; fixing the application's logging code is correct but takes a release cycle, during which you would still be down. Once ingestion is recovered, file the application fix as a follow-up so that the dynamic field stays in the log payload (queryable with `| json`) rather than the label set.
 </details>
 
 <details>
-<summary>3. Your OpenTelemetry Gateway is OOMKilling under load, and the pipeline is ordered as `processors: [k8sattributes, batch, memory_limiter]`. What is wrong, and what order should replace it?</summary>
+<summary>3. Your OpenTelemetry Gateway is OOMKilling under load, and the pipeline is ordered as <code>processors: [k8sattributes, batch, memory_limiter]</code>. What is wrong, and what order should replace it?</summary>
 
 With `memory_limiter` last, batches accumulate before memory pressure is checked, so by the time the limiter looks at usage the pod has already allocated past its limit and the kernel kills it. The corrected order is `[memory_limiter, k8sattributes, batch]`. `memory_limiter` first drops incoming data at the boundary under pressure, before any CPU is spent on enrichment. `k8sattributes` runs second so that the data that *is* admitted gets enriched once. `batch` runs last so the network gets full, enriched batches and the per-record overhead is amortized.
 </details>
@@ -338,7 +338,7 @@ Mimir simplifies it because multi-tenancy is native: every write and query carri
 </details>
 
 <details>
-<summary>7. A platform team enforces `sample_limit: 10000` and `label_limit: 50`, and a developer asks for a higher label limit after ingestion is rejected. What is the right response?</summary>
+<summary>7. A platform team enforces <code>sample_limit: 10000</code> and <code>label_limit: 50</code>, and a developer asks for a higher label limit after ingestion is rejected. What is the right response?</summary>
 
 The right response is no. The label limit is not a quota the developer can buy more of; it is a defense against a class of mistakes that have crashed the platform before. The principle is that the platform team's contract with each tenant is "predictable cost in exchange for predictable behaviour," and unbounded label growth is what makes cost unpredictable. The right path forward is to help the developer audit which label is exceeding the limit and either reshape the metric (move dynamic fields out of labels) or pre-aggregate it with a recording rule. Raising the limit hides the signal that the metric was poorly designed.
 </details>

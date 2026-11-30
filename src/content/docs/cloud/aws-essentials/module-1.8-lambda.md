@@ -984,7 +984,7 @@ Lambda reuses execution environments across invocations. Code outside the handle
 </details>
 
 <details>
-<summary>2. Your e-commerce application uses a Lambda function to process SQS messages containing order details in batches of 10. During a deployment, a malformed order message causes the function to throw an exception. If you have not configured `ReportBatchItemFailures`, what happens to the other 9 perfectly valid orders in that batch?</summary>
+<summary>2. Your e-commerce application uses a Lambda function to process SQS messages containing order details in batches of 10. During a deployment, a malformed order message causes the function to throw an exception. If you have not configured <code>ReportBatchItemFailures</code>, what happens to the other 9 perfectly valid orders in that batch?</summary>
 
 Without `ReportBatchItemFailures` configured, if your function throws an error while processing any message in the batch, Lambda considers the entire batch as failed. All 10 messages return to the queue and will be processed again -- including the 9 that succeeded. This causes duplicate processing of successful messages and keeps failing on the same bad message, potentially leading to a poison pill scenario. The fix is to enable `ReportBatchItemFailures` in the event source mapping and have your function return a list of failed message IDs in the `batchItemFailures` response field. Lambda then only returns the specific failed messages to the queue while acknowledging the successful ones.
 </details>
@@ -1008,7 +1008,7 @@ Direct Lambda-to-Lambda invocation has several problems, primarily that the call
 </details>
 
 <details>
-<summary>6. A developer on your team configures a Lambda function to trigger on `s3:ObjectCreated:*` events for a bucket named `company-images`. The function resizes the uploaded image and saves the new version back to the `company-images` bucket. What catastrophic failure will this cause, and how can it be prevented?</summary>
+<summary>6. A developer on your team configures a Lambda function to trigger on <code>s3:ObjectCreated:*</code> events for a bucket named <code>company-images</code>. The function resizes the uploaded image and saves the new version back to the <code>company-images</code> bucket. What catastrophic failure will this cause, and how can it be prevented?</summary>
 
 This configuration creates a recursive invocation loop, also known as an infinite loop. The function is triggered by an S3 PutObject event, processes the file, and writes the output to the same bucket, which immediately triggers another invocation, repeating ad infinitum. This can generate millions of invocations in minutes, resulting in massive AWS costs and potential service disruption due to concurrency exhaustion. AWS added recursive invocation detection in 2023, which automatically stops the function after detecting 16 recursive calls, but you should prevent this by design. Always use separate input and output buckets, or configure S3 event filters with different prefixes (e.g., trigger on `uploads/` prefix, write to `processed/` prefix) to ensure the output does not trigger a new execution.
 </details>

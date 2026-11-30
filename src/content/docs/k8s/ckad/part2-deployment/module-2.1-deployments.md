@@ -571,31 +571,31 @@ For production, add a time dimension to the same framework. A safe rollout is no
 ## Quiz
 
 <details>
-<summary>Your team updates `deployment/api-server` from `api:v1` to `api:v2`, and `kubectl rollout status` times out. New Pods show `ImagePullBackOff`, while the old ReplicaSet still has Ready Pods. What do you check first, and what is the safest recovery if `api:v1` was known good?</summary>
+<summary>Your team updates <code>deployment/api-server</code> from <code>api:v1</code> to <code>api:v2</code>, and <code>kubectl rollout status</code> times out. New Pods show <code>ImagePullBackOff</code>, while the old ReplicaSet still has Ready Pods. What do you check first, and what is the safest recovery if <code>api:v1</code> was known good?</summary>
 
 Start by confirming the Deployment conditions, then inspect the new Pods' events to verify the image pull failure. The safest recovery is `kubectl rollout undo deployment/api-server` when the previous version is known good, followed by `kubectl rollout status deployment/api-server`. Kubernetes will not automatically roll back because it cannot know whether the old version is safe for your current data or dependencies. After service is restored, fix the image reference or registry access before attempting a new rollout.
 </details>
 
 <details>
-<summary>You need to change both the image and memory limit of `deployment/web-app`, but you want one rollout revision rather than two. Which Deployment operation should you use?</summary>
+<summary>You need to change both the image and memory limit of <code>deployment/web-app</code>, but you want one rollout revision rather than two. Which Deployment operation should you use?</summary>
 
 Pause the Deployment with `kubectl rollout pause deployment/web-app`, make both template changes, and then run `kubectl rollout resume deployment/web-app`. Pausing does not stop existing Pods, but it prevents each template edit from starting its own ReplicaSet. After resuming, verify with `kubectl rollout status` and inspect history to confirm the batched change appears as one rollout. This is better than issuing separate unpaused commands when the two changes must be tested together.
 </details>
 
 <details>
-<summary>A four replica Deployment uses `maxSurge: 1` and `maxUnavailable: 0`. During an update, what are the maximum Pod count and minimum available Pod count, and why can the rollout still stall?</summary>
+<summary>A four replica Deployment uses <code>maxSurge: 1</code> and <code>maxUnavailable: 0</code>. During an update, what are the maximum Pod count and minimum available Pod count, and why can the rollout still stall?</summary>
 
 The controller may run up to five Pods because one surge Pod is allowed above the desired count. It should keep at least four available Pods because zero unavailable desired replicas are allowed. The rollout can still stall if the cluster cannot schedule the surge Pod, because the controller is not allowed to delete an old available Pod first. The fix is to provide capacity or choose a strategy that allows carefully bounded unavailability.
 </details>
 
 <details>
-<summary>You scaled `deployment/worker` to six replicas, but a few minutes later it is back at three. The Deployment accepted your command. What likely changed the value back?</summary>
+<summary>You scaled <code>deployment/worker</code> to six replicas, but a few minutes later it is back at three. The Deployment accepted your command. What likely changed the value back?</summary>
 
 Another controller probably owns or rewrites the replica count, most commonly a HorizontalPodAutoscaler. `kubectl scale` writes `spec.replicas`, but it does not prevent other controllers from reconciling the same field later. Check for an HPA that targets the Deployment and read its metrics and bounds. If autoscaling is intended, change the HPA limits or metrics rather than fighting the Deployment replica count manually.
 </details>
 
 <details>
-<summary>You patched `metadata.labels.environment=production` on a Deployment, then a Service selecting `environment=production` still has no endpoints. What went wrong?</summary>
+<summary>You patched <code>metadata.labels.environment=production</code> on a Deployment, then a Service selecting <code>environment=production</code> still has no endpoints. What went wrong?</summary>
 
 You labeled the Deployment object, not the Pods created by its template. Services route to Pods, so the label must exist on `spec.template.metadata.labels` for new Pods and on existing Pods after a rollout. Patch the template label or apply a manifest that changes it, then watch the rollout and verify endpoints. Remember that template label changes create new Pods because they change the desired Pod template.
 </details>

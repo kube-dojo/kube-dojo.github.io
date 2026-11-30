@@ -556,25 +556,25 @@ If the organization already has a registry that stores immutable training datase
 
 Use the scenarios below to test whether you can apply this module's DVC workflows to regression investigation, remote collaboration, orchestration boundaries, hidden dependencies, retention policy, CI credentials, and data-layout decisions.
 <details>
-<summary>1. A model's production AUC drops after retraining. The Git commit, container image, and `params.yaml` are unchanged. The DVC lockfile changed only for `data/raw.csv` and downstream outputs. What should the incident responder compare first, and why?</summary>
+<summary>1. A model's production AUC drops after retraining. The Git commit, container image, and <code>params.yaml</code> are unchanged. The DVC lockfile changed only for <code>data/raw.csv</code> and downstream outputs. What should the incident responder compare first, and why?</summary>
 
 Compare the DVC hash for the raw data dependency, then compare data-quality summaries such as row count, schema, label balance, null rate, and population slices. The lockfile already narrows the cause boundary: code and parameters did not move, but the data did. Metrics show the symptom. Data summaries explain the likely cause. Comparing model binaries first is less useful because the model is expected to change when training data changes.
 </details>
 
 <details>
-<summary>2. A teammate commits `dvc.yaml` and `dvc.lock`, but CI fails with "cache not found" during `dvc pull`. The teammate says the files are in Git, so CI must be broken. What is the most likely root cause, and what is the fix?</summary>
+<summary>2. A teammate commits <code>dvc.yaml</code> and <code>dvc.lock</code>, but CI fails with "cache not found" during <code>dvc pull</code>. The teammate says the files are in Git, so CI must be broken. What is the most likely root cause, and what is the fix?</summary>
 
 The most likely root cause is that Git metadata was pushed but the DVC cache objects were not pushed to the remote. Git has the pointers, but the remote object store lacks the payloads. The fix is to run `dvc push` from the environment that still has the cache objects, then rerun CI. If that fails, check remote credentials and endpoint configuration. Committing the raw data directly to Git is the wrong fix.
 </details>
 
 <details>
-<summary>3. A team wants to run a six-hour GPU training job with DVC because `dvc repro` already defines the DAG. Why is that usually a poor production scheduling design, and how should DVC and Kubeflow be combined instead?</summary>
+<summary>3. A team wants to run a six-hour GPU training job with DVC because <code>dvc repro</code> already defines the DAG. Why is that usually a poor production scheduling design, and how should DVC and Kubeflow be combined instead?</summary>
 
 DVC can run commands and decide whether stages changed, but it is not a cluster scheduler. It does not provide Kubernetes-native pod scheduling, GPU placement, retries, queue policy, or resource isolation. A better design records data and parameter lineage with DVC, pins the Git ref, and runs the long training container through Kubeflow Pipelines. The Kubeflow run should record the Git commit and DVC hashes, while DVC preserves repository-level reproducibility.
 </details>
 
 <details>
-<summary>4. A pull request changes `schema.yaml`, and the training script reads that schema. `dvc repro` reports everything up to date. What design error caused this, and how do you fix it?</summary>
+<summary>4. A pull request changes <code>schema.yaml</code>, and the training script reads that schema. <code>dvc repro</code> reports everything up to date. What design error caused this, and how do you fix it?</summary>
 
 The schema file is a hidden dependency. DVC can only invalidate stages based on declared dependencies and parameters. Add `schema.yaml` to the relevant stage's `deps`, rerun `dvc repro`, and commit the updated `dvc.lock`. If the schema affects multiple stages, add it to each stage that reads it directly. Do not force reruns as a substitute for fixing the graph.
 </details>
@@ -586,7 +586,7 @@ Separate experiment, development, and release retention. Use a dev remote or pre
 </details>
 
 <details>
-<summary>6. A CI job can clone the repository and read `.dvc/config`, but `dvc pull` returns an authentication error. A developer proposes adding the access key directly to `.dvc/config`. Why is that wrong, and what should be done instead?</summary>
+<summary>6. A CI job can clone the repository and read <code>.dvc/config</code>, but <code>dvc pull</code> returns an authentication error. A developer proposes adding the access key directly to <code>.dvc/config</code>. Why is that wrong, and what should be done instead?</summary>
 
 `.dvc/config` is committed to Git and must not contain secrets. Adding access keys there exposes credentials to anyone with repository access and may require rotation. Use `.dvc/config.local` for local secrets, CI secret variables, OIDC-backed cloud credentials, workload identity, or a scoped service account. Also confirm that the CI identity has only the permissions it needs, such as read access for validation jobs and write access only for trusted artifact-producing jobs.
 </details>

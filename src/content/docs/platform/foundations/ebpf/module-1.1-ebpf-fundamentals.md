@@ -269,7 +269,9 @@ Do not turn that precision into overconfidence. eBPF tools can be wrong, stale, 
 
    <details>
    <summary>Answer: evaluate bpftrace tool choice</summary>
+
    Start with bpftrace on a syscall tracepoint such as `tracepoint:syscalls:sys_enter_openat`. The task is temporary, observational, host-local, and file-oriented, so a high-level tracing one-liner is safer and faster than building a production libbpf program or attaching to packet/security hooks.
+
    </details>
 
 3. A developer writes a BPF program that looks up a map value and immediately increments the returned pointer. Explain why the verifier rejects it and what proof is missing.

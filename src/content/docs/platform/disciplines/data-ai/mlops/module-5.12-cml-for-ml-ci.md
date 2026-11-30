@@ -1531,7 +1531,7 @@ should not rely on the global metric alone.
 </details>
 
 <details>
-<summary>A CML workflow fails at `dvc pull` before training. What do you diagnose first?</summary>
+<summary>A CML workflow fails at <code>dvc pull</code> before training. What do you diagnose first?</summary>
 
 Start with data access and DVC metadata, not model code. Check whether the CI
 runner has credentials for the DVC remote, whether the changed `dvc.lock`
@@ -1562,7 +1562,7 @@ cost from every review run.
 </details>
 
 <details>
-<summary>A scheduled retraining job creates a better candidate. Why should it use `cml pr create` instead of pushing directly to `main`?</summary>
+<summary>A scheduled retraining job creates a better candidate. Why should it use <code>cml pr create</code> instead of pushing directly to <code>main</code>?</summary>
 
 The candidate still needs review. `cml pr create` turns generated changes such
 as `dvc.lock`, metrics, model cards, and validation summaries into a normal

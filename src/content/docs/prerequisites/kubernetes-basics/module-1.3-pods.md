@@ -341,25 +341,25 @@ When you are unsure, write down the recovery story in one paragraph before choos
 ## Quiz
 
 <details>
-<summary>1. Scenario: Your team deploys a Pod that stays `Pending` for 20 minutes. `kubectl describe pod api` shows insufficient CPU and a node affinity mismatch. What layer failed, and what should you change first?</summary>
+<summary>1. Scenario: Your team deploys a Pod that stays <code>Pending</code> for 20 minutes. <code>kubectl describe pod api</code> shows insufficient CPU and a node affinity mismatch. What layer failed, and what should you change first?</summary>
 
 **Answer:** The failure is at scheduling time, not inside the application container. The scheduler cannot find a node that satisfies both the requested CPU and the placement rule, so logs will not help because the container may never have started. First review whether the CPU request reflects measured need and whether the hard affinity is truly required. If both are correct, add suitable node capacity or adjust node labels so the scheduler has a valid target.
 </details>
 
 <details>
-<summary>2. Scenario: A legacy application writes audit logs only to `/var/log/app.log`, but the platform collects stdout. How should you design the Pod without changing the application code?</summary>
+<summary>2. Scenario: A legacy application writes audit logs only to <code>/var/log/app.log</code>, but the platform collects stdout. How should you design the Pod without changing the application code?</summary>
 
 **Answer:** Use a sidecar pattern with a shared `emptyDir` volume. The legacy container writes the file into the shared mount, while the sidecar tails that file and writes each line to its own stdout. This design is appropriate because the helper needs local file sharing and should be replaced with the main application. It would be overkill to create a separate Service for a process whose only job is local log translation.
 </details>
 
 <details>
-<summary>3. Scenario: A Pod is `Running`, but users still receive errors during rollout because the application needs time to build caches and open database pools. Which probe should control traffic, and why?</summary>
+<summary>3. Scenario: A Pod is <code>Running</code>, but users still receive errors during rollout because the application needs time to build caches and open database pools. Which probe should control traffic, and why?</summary>
 
 **Answer:** A readiness probe should control whether the Pod receives traffic. The process can be alive while still unable to serve correctly, and readiness failure removes the Pod from Service endpoints without restarting it. A liveness probe would be too aggressive for this dependency and could cause restart loops during normal warmup. If boot itself is slow, pair readiness with a startup probe so liveness checks do not begin too early.
 </details>
 
 <details>
-<summary>4. Scenario: A container restarts repeatedly with no useful application logs. The last state shows `Reason: OOMKilled` and `Exit Code: 137`. What happened, and how do requests and limits influence the fix?</summary>
+<summary>4. Scenario: A container restarts repeatedly with no useful application logs. The last state shows <code>Reason: OOMKilled</code> and <code>Exit Code: 137</code>. What happened, and how do requests and limits influence the fix?</summary>
 
 **Answer:** The process exceeded its memory cgroup limit and the kernel killed it with SIGKILL, which Kubernetes recorded as exit code 137. Raising the memory limit may stop the immediate restarts, but it should be based on observed memory behavior rather than guesswork. The memory request affects scheduling capacity, while the memory limit defines the hard ceiling. A good fix reviews the application memory pattern, adjusts request and limit values, and checks for a leak.
 </details>

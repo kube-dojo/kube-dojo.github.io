@@ -412,21 +412,21 @@ At this stage, this "use this versus alternatives" habit is more valuable than a
 ## Quiz
 
 <details>
-<summary>Scenario: You need to mount a PersistentVolumeClaim into a Pod, but you only remember the PVC object, not the Pod `volumes` and `volumeMounts` structure. What documentation path should you use first, and how do you finish the manifest safely?</summary>
+<summary>Scenario: You need to mount a PersistentVolumeClaim into a Pod, but you only remember the PVC object, not the Pod <code>volumes</code> and <code>volumeMounts</code> structure. What documentation path should you use first, and how do you finish the manifest safely?</summary>
 
 Start with a Task page because the requested output is an implementation, not a conceptual explanation. Search for or navigate to the task about configuring a Pod to use a PersistentVolumeClaim, copy the closest official YAML skeleton, and adapt the names to the exam prompt. Then use `kubectl explain pod.spec.volumes` and `kubectl explain pod.spec.containers.volumeMounts` if you need exact field placement. This approach implements the resource quickly while still validating the nested fields against the cluster schema.
 
 </details>
 
 <details>
-<summary>Scenario: A copied Ingress manifest fails because it uses `extensions/v1beta1`. How do you diagnose documentation drift and correct your source?</summary>
+<summary>Scenario: A copied Ingress manifest fails because it uses <code>extensions/v1beta1</code>. How do you diagnose documentation drift and correct your source?</summary>
 
 Treat the error as an API-version mismatch before assuming the YAML indentation is wrong. Check current Kubernetes 1.35 documentation for Ingress, then compare served APIs with `kubectl api-resources | grep -i ingress`. The current object should use `networking.k8s.io/v1`, and the shape of the backend fields should match that API. This diagnoses documentation drift by comparing the example, the current docs, and the cluster's exposed resources.
 
 </details>
 
 <details>
-<summary>Scenario: You found a NetworkPolicy example that uses `podSelector`, but the task requires allowing traffic from a namespace. What is the fastest field-level lookup?</summary>
+<summary>Scenario: You found a NetworkPolicy example that uses <code>podSelector</code>, but the task requires allowing traffic from a namespace. What is the fastest field-level lookup?</summary>
 
 Keep the Task example as your skeleton because it already gives you a coherent NetworkPolicy object. For the missing field, use `kubectl explain networkpolicy.spec.ingress.from.namespaceSelector` or the Kubernetes API reference for NetworkPolicy peers. That lookup is faster than reading a full Concepts page because you need a specific nested selector shape. The final manifest should still be dry-run validated before you consider it complete.
 

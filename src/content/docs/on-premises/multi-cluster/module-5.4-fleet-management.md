@@ -421,7 +421,7 @@ Push-based reconciliation forces one controller to maintain **active connections
 
 </details>
 
-<details><summary>Question 6: A spoke cluster shows `hubAcceptsClient: false` on its ManagedCluster. What state is it in, and what must happen before ManifestWorks apply?</summary>
+<details><summary>Question 6: A spoke cluster shows <code>hubAcceptsClient: false</code> on its ManagedCluster. What state is it in, and what must happen before ManifestWorks apply?</summary>
 
 The Klusterlet completed bootstrap and submitted a CSR, but an administrator or automation has **not yet approved** cluster registration. Until `hubAcceptsClient` becomes true and the CSR is approved, the spoke cannot authenticate to pull **ManifestWorks**. Automate approval using CMDB or hardware attestation in production fleets so new bare-metal clusters do not sit idle during onboarding windows.
 

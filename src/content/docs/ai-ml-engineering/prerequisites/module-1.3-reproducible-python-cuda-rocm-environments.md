@@ -518,21 +518,27 @@ Finally, remember that reproducibility is a habit, not a single file. Every time
 
 <details>
 <summary>Answer</summary>
+
 Add a project-local environment path, a dependency record, and a smoke test that prints the interpreter path and package versions. This reduces the debugging space because the team can distinguish "different interpreter" from "different dependency resolution" instead of treating both as a generic install failure. The strongest immediate habit is running installs and verification through `.venv/bin/python` so the command itself names the environment being tested.
+
 </details>
 
 **Q2.** A learner reports that their notebook cannot import a package, but `.venv/bin/python -c "import package_name"` works in the project directory. What should you check before reinstalling dependencies, and what result would confirm your diagnosis?
 
 <details>
 <summary>Answer</summary>
+
 Check the notebook's interpreter path from inside a notebook cell and compare it with the CLI interpreter path. If the notebook path does not point into the project `.venv`, the issue is a kernel binding mismatch rather than a missing package in the project environment. Registering or selecting a kernel backed by `.venv/bin/python` should make the notebook and CLI agree.
+
 </details>
 
 **Q3.** An NVIDIA workstation passes `nvidia-smi`, but PyTorch reports `torch.version.cuda` as `None` and `torch.cuda.is_available()` as `False`. Which layer should you change first, and which tempting change should you avoid?
 
 <details>
 <summary>Answer</summary>
+
 Change the framework package selection first because the installed PyTorch build appears to be CPU-only. Avoid reinstalling the NVIDIA driver as a first move because `nvidia-smi` already gave evidence that the driver can see the GPU. The next action is to install a PyTorch build that matches the intended CUDA target, then rerun the smoke test with a real tensor operation.
+
 </details>
 
 **Q4.** A team with AMD GPUs installs random package versions from several blog posts, then sees different ROCm behavior across two Linux workstations. How should they redesign the setup process before trying more package commands?
@@ -560,7 +566,9 @@ The smoke test should report framework build fields such as CUDA or HIP version,
 
 <details>
 <summary>Answer</summary>
+
 It suggests the dependency record is not strong enough to recreate the previously tested environment, or that incompatible versions were allowed into the environment. The team should separate direct dependencies from resolved versions, regenerate or repair the lock-style record from a known-good environment, run `pip check`, and rerun the smoke test. If the project needs stricter repeatability, a higher-level lock tool or container build may be justified.
+
 </details>
 
 ## Hands-On Exercise

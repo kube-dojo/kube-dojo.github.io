@@ -1053,25 +1053,25 @@ The decision is rarely "turn on every advanced feature." A namespaced toy contro
 
 ## Quiz
 
-<details><summary>Scenario: A user runs `kubectl delete webapp critical-db`, and the WebApp remains in `Terminating` with `apps.kubedojo.io/finalizer` still present. What should you inspect first, and what controller behavior is most likely blocking deletion?</summary>
+<details><summary>Scenario: A user runs <code>kubectl delete webapp critical-db</code>, and the WebApp remains in <code>Terminating</code> with <code>apps.kubedojo.io/finalizer</code> still present. What should you inspect first, and what controller behavior is most likely blocking deletion?</summary>
 
 The `deletionTimestamp` plus finalizer means Kubernetes is waiting for your controller to finish cleanup and remove its finalizer. Inspect the operator logs around the cleanup path, then check any external API calls that deletion depends on, such as DNS or load balancer deletion. The likely blocker is that `cleanupExternalResources` is returning an error, hanging without a timeout, or never reaching `controllerutil.RemoveFinalizer`. The correct fix is not to patch the finalizer away blindly; fix or safely bypass the cleanup failure, then let the controller remove the finalizer after cleanup has succeeded or the external resource is confirmed absent.
 
 </details>
 
-<details><summary>Scenario: A developer proposes appending a new `Ready` condition on every reconcile because it is simpler than using `meta.SetStatusCondition`. Why should you reject that design?</summary>
+<details><summary>Scenario: A developer proposes appending a new <code>Ready</code> condition on every reconcile because it is simpler than using <code>meta.SetStatusCondition</code>. Why should you reject that design?</summary>
 
 Conditions are intended to behave like a keyed set by `Type`, not a historical log. Appending creates duplicate `Ready` entries, leaves stale values in the array, and can confuse users or automation that reads the first matching condition. It also makes `LastTransitionTime` noisy because the code tends to reset timestamps even when the status did not actually transition. `meta.SetStatusCondition` updates the existing condition for the type and preserves Kubernetes condition conventions, so it is the safer design.
 
 </details>
 
-<details><summary>Scenario: An SRE sees `Ready=False` with reason `Reconciling`, but they need to know whether the operator created a Deployment, scaled it, or hit an API error. Which signal should they inspect, and why is that not all stored in conditions?</summary>
+<details><summary>Scenario: An SRE sees <code>Ready=False</code> with reason <code>Reconciling</code>, but they need to know whether the operator created a Deployment, scaled it, or hit an API error. Which signal should they inspect, and why is that not all stored in conditions?</summary>
 
 They should inspect Kubernetes Events with `kubectl describe webapp <name>` or `kubectl get events` filtered to the WebApp. Conditions represent current state, while Events represent recent point-in-time actions and warnings. Putting every historical action into conditions would bloat the status object and make readiness harder to parse. The operator should keep a stable condition such as `Ready=False` and use Events to show the timeline that led to the current state.
 
 </details>
 
-<details><summary>Scenario: A PR adds an envtest that creates a WebApp and immediately expects the Deployment to exist with a direct `Get`. The test passes locally but fails randomly in CI. What is the flaw, and how should the test be rewritten?</summary>
+<details><summary>Scenario: A PR adds an envtest that creates a WebApp and immediately expects the Deployment to exist with a direct <code>Get</code>. The test passes locally but fails randomly in CI. What is the flaw, and how should the test be rewritten?</summary>
 
 The test treats reconciliation as synchronous, but the controller processes events asynchronously through the manager and API server. On a fast laptop the Deployment may appear before the assertion, while a slower CI job exposes the race. The test should wrap the `Get` in `Eventually`, using a timeout and polling interval that give the controller time to observe the WebApp and create the child Deployment. Immediate assertions are still fine for pure object fields after a successful `Get`, but not for state that depends on reconciliation.
 
@@ -1089,7 +1089,7 @@ The reconcile loop should return the error and keep the finalizer attached. The 
 
 </details>
 
-<details><summary>Scenario: You add `GenerationChangedPredicate` to both the WebApp watch and the owned Deployment watch. After a manual Deployment change, the operator does not repair the drift. Why did the predicate cause this, and what should you change?</summary>
+<details><summary>Scenario: You add <code>GenerationChangedPredicate</code> to both the WebApp watch and the owned Deployment watch. After a manual Deployment change, the operator does not repair the drift. Why did the predicate cause this, and what should you change?</summary>
 
 `GenerationChangedPredicate` only passes events when `metadata.generation` changes, and that can drop events your controller needs from owned resources. If the operator depends on Deployment status or other updates to detect drift, filtering the owned watch prevents reconciliation from being enqueued. Keep the predicate on the primary WebApp when you want to ignore status-only updates there, but leave the Deployment watch unfiltered or use a narrower predicate that preserves the drift signals you need. Optimization should follow measured queue pressure, not remove correctness signals by default.
 

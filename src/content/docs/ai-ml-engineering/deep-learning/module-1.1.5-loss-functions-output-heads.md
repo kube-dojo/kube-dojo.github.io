@@ -447,49 +447,65 @@ The cumulative `nn.py` file should now contain `numerical_grad` from A1, `Layer`
 1. **Why does fusing sigmoid and BCE simplify `∂L/∂z`?**
    <details>
    <summary>Answer</summary>
+
    BCE contributes a factor `1/(p(1−p))` w.r.t. `p`, while sigmoid's derivative is `p(1−p)`. Multiplying them cancels the denominator, leaving `p − y`. You avoid dividing by near-zero `p` and save a backward pass through an explicitly stored probability.
+
    </details>
 
 2. **For one-hot `y` and `p = softmax(z)`, what is `∂L/∂z`?**
    <details>
    <summary>Answer</summary>
+
    `p − y` (vector). The softmax Jacobian and the `1/p_k` term from cross-entropy cancel the off-diagonal coupling, leaving a remarkably sparse-looking gradient that is actually the full vector difference.
+
    </details>
 
 3. **When should you prefer Huber loss over MSE?**
    <details>
    <summary>Answer</summary>
+
    When outliers dominate MSE gradients but you still want smooth optimization near zero — Huber behaves like MSE for small residuals and like MAE for large ones, controlled by `δ`.
+
    </details>
 
 4. **What does temperature scaling change, and what does it leave fixed?**
    <details>
    <summary>Answer</summary>
+
    It divides logits by `T` before softmax at inference (or evaluation), softening (`T>1`) or sharpening (`T<1`) probabilities. Trained weights are unchanged; only the calibration of reported probabilities improves if `T` is fit on validation data.
+
    </details>
 
 5. **What is the max-subtraction trick for softmax?**
    <details>
    <summary>Answer</summary>
+
    `softmax(z) = softmax(z − max(z))`. Subtracting the max logit prevents `exp(z_k)` from overflowing without changing the result mathematically, because the same factor `exp(−max)` appears in numerator and denominator.
+
    </details>
 
 6. **How does focal loss change learning on easy examples?**
    <details>
    <summary>Answer</summary>
+
    The factor `(1 − p_t)^γ` shrinks the loss and gradient when the true class probability `p_t` is already high, letting hard misclassified examples dominate updates.
+
    </details>
 
 7. **Walk through the fused BCE gradient: why does `∂L/∂p` times `∂p/∂z` simplify to `p − y`?**
    <details>
    <summary>Answer</summary>
+
    `∂L/∂p = (p−y)/(p(1−p))` and `∂p/∂z = p(1−p)` for sigmoid. Multiplying cancels `p(1−p)`, leaving `p−y`. This is the algebraic reason fused `BCEWithLogitsLoss` backward does not divide by probabilities.
+
    </details>
 
 8. **What is expected calibration error measuring, and how does temperature scaling help?**
    <details>
    <summary>Answer</summary>
+
    ECE summarizes how far predicted confidences diverge from empirical accuracies across probability bins. Temperature scaling divides logits by a fitted `T` before softmax at evaluation time, softening over-confident peaks so stated probabilities better match observed hit rates on held-out data.
+
    </details>
 
 ---

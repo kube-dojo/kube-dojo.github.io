@@ -688,7 +688,7 @@ You should upload the logs directly to the S3 bucket and use a Lifecycle Rule to
 </details>
 
 <details>
-<summary>Question 2: You attempt to attach a Bucket Policy to an S3 bucket granting public read access to a specific prefix (`images/`). The AWS Console throws an error and refuses to save the policy. What is the most likely cause?</summary>
+<summary>Question 2: You attempt to attach a Bucket Policy to an S3 bucket granting public read access to a specific prefix (<code>images/</code>). The AWS Console throws an error and refuses to save the policy. What is the most likely cause?</summary>
 
 The most likely cause is that S3 Block Public Access (BPA) is enabled on the bucket or at the account level. BPA acts as a master security override that actively prevents you from applying any bucket policy or ACL that grants public access. Even if you have full administrative privileges, S3 will reject the policy save attempt to protect you from accidental exposure. You would need to intentionally disable the specific BPA settings before the public policy could be successfully attached.
 </details>
@@ -724,7 +724,7 @@ A Pre-Signed URL is significantly more secure because it uses programmatic crypt
 </details>
 
 <details>
-<summary>Question 8: You enable versioning on a bucket and then later decide you no longer want it. You call `put-bucket-versioning` with `Status=Suspended`. What happens to the existing object versions?</summary>
+<summary>Question 8: You enable versioning on a bucket and then later decide you no longer want it. You call <code>put-bucket-versioning</code> with <code>Status=Suspended</code>. What happens to the existing object versions?</summary>
 
 All existing object versions will remain in the bucket exactly as they were, and they will continue to incur standard storage costs. Suspending versioning does not delete any previous versions; it only affects how new write operations are handled. Any new objects or overwrites will receive a `null` version ID instead of a unique cryptographic version ID. If you actually want to free up storage space and stop paying for the old data, you must explicitly delete the old versions or configure a lifecycle rule to automatically expire noncurrent versions.
 </details>

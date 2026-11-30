@@ -181,7 +181,7 @@ aws ecs execute-command \
 </details>
 
 <details>
-<summary>2. Чому для Fargate обов'язковим є режим мережі `awsvpc`?</summary>
+<summary>2. Чому для Fargate обов'язковим є режим мережі <code>awsvpc</code>?</summary>
 
 Оскільки у Fargate немає хоста, до якого ви мали б доступ, кожна задача повинна отримати власний віртуальний мережевий інтерфейс (ENI) безпосередньо у вашій VPC. Це дає кожній задачі приватну IP-адресу і дозволяє застосовувати до неї окремі Security Groups.
 </details>

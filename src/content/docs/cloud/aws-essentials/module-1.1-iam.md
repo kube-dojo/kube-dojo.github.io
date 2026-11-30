@@ -846,7 +846,7 @@ Hypothetical scenario: a security team enables CloudTrail data events on all S3 
 ## Quiz
 
 <details>
-<summary>Question 1: You have an IAM role attached to an EC2 instance. The role's policy explicitly allows `s3:GetObject` on `arn:aws:s3:::financial-reports/*`. However, the EC2 instance receives an Access Denied error when trying to download a file. A developer points out that there is an S3 Bucket Policy on the `financial-reports` bucket. What must the Bucket Policy contain for the download to succeed?</summary>
+<summary>Question 1: You have an IAM role attached to an EC2 instance. The role's policy explicitly allows <code>s3:GetObject</code> on <code>arn:aws:s3:::financial-reports/*</code>. However, the EC2 instance receives an Access Denied error when trying to download a file. A developer points out that there is an S3 Bucket Policy on the <code>financial-reports</code> bucket. What must the Bucket Policy contain for the download to succeed?</summary>
 
 **Answer**: The Bucket Policy does not necessarily need to contain anything to allow the action, but it **must NOT** contain an Explicit Deny for that role or action. Because the IAM role already grants an explicit Allow, the evaluation logic permits the action as long as no resource policy (the Bucket Policy) or organizational policy (SCP) explicitly denies it. If the bucket and the EC2 instance are in the same account, the IAM policy alone is sufficient. However, if this were a **cross-account** scenario (EC2 in Account A, bucket in Account B), then the Bucket Policy in Account B *would* need to explicitly allow the EC2 role from Account A, because cross-account access requires both sides to grant permission.
 </details>
@@ -864,19 +864,19 @@ Hypothetical scenario: a security team enables CloudTrail data events on all S3 
 </details>
 
 <details>
-<summary>Question 4: You are debugging an access issue for a junior developer. Their IAM user has an attached permission policy granting full access to `s3:*` and `rds:*`. However, the security team has applied a Permission Boundary to their user that only allows `ec2:*` and `s3:*`. When the developer attempts to restart an RDS database, the action fails. Why did this happen and what are their effective permissions?</summary>
+<summary>Question 4: You are debugging an access issue for a junior developer. Their IAM user has an attached permission policy granting full access to <code>s3:*</code> and <code>rds:*</code>. However, the security team has applied a Permission Boundary to their user that only allows <code>ec2:*</code> and <code>s3:*</code>. When the developer attempts to restart an RDS database, the action fails. Why did this happen and what are their effective permissions?</summary>
 
 **Answer**: The developer's effective permissions are only `s3:*`, which is why the RDS action failed. Effective permissions are always the intersection of the permissions boundary and the identity-based policy. In this scenario, the boundary allows EC2 but the identity policy does not grant it, and the identity policy grants RDS but the boundary does not allow it. Because only S3 actions appear in both the boundary and the identity policy, only S3 actions are permitted by the IAM evaluation engine.
 </details>
 
 <details>
-<summary>Question 5: You are configuring a cross-account IAM role to allow a third-party Cloud Security Posture Management (CSPM) SaaS provider to audit your AWS account. The documentation insists you must include an `ExternalId` in the trust policy. What specific attack does this parameter prevent, and how does it work?</summary>
+<summary>Question 5: You are configuring a cross-account IAM role to allow a third-party Cloud Security Posture Management (CSPM) SaaS provider to audit your AWS account. The documentation insists you must include an <code>ExternalId</code> in the trust policy. What specific attack does this parameter prevent, and how does it work?</summary>
 
 **Answer**: The `ExternalId` parameter prevents the "Confused Deputy" problem. If multiple customers use the same third-party SaaS, an attacker who is also a customer could trick the SaaS provider's system into assuming the IAM role belonging to your account by providing your Role ARN (which may be public or easily guessable). By requiring a unique, secret `ExternalId` (which you generate and configure in both the SaaS portal and your Trust Policy), you ensure the SaaS provider only assumes your role when acting specifically on your behalf. Since the attacker cannot guess your ExternalId, their attempt to provide your Role ARN will fail the Trust Policy condition.
 </details>
 
 <details>
-<summary>Question 6: An incident response script running in a member account of your AWS Organization fails to terminate a compromised EC2 instance. The script assumes an IAM role that has an identity-based policy explicitly granting `ec2:*`. However, the Organization's root account has an SCP applied that denies `ec2:TerminateInstances` outside of approved maintenance windows. Will the script succeed in terminating the instance?</summary>
+<summary>Question 6: An incident response script running in a member account of your AWS Organization fails to terminate a compromised EC2 instance. The script assumes an IAM role that has an identity-based policy explicitly granting <code>ec2:*</code>. However, the Organization's root account has an SCP applied that denies <code>ec2:TerminateInstances</code> outside of approved maintenance windows. Will the script succeed in terminating the instance?</summary>
 
 **Answer**: No, the script will fail to terminate the instance. Service Control Policies (SCPs) define the maximum available permissions for any principal within an account, acting as the highest guardrail in the authorization chain. Even though the IAM role's identity policy explicitly allows `ec2:*`, the explicit deny in the SCP immediately overrides any allow in an identity policy. In fact, even the member account's root user cannot bypass an SCP restriction, meaning the action is permanently blocked until the SCP condition is met or modified.
 </details>
@@ -888,7 +888,7 @@ Hypothetical scenario: a security team enables CloudTrail data events on all S3 
 </details>
 
 <details>
-<summary>Question 8: Your startup is rapidly prototyping a new application and the lead developer suggests attaching the AWS Managed Policy `AmazonS3FullAccess` to the application's roles to save time, rather than writing Customer Managed Policies. What is the primary operational benefit of this approach, and what critical security tradeoff are they making?</summary>
+<summary>Question 8: Your startup is rapidly prototyping a new application and the lead developer suggests attaching the AWS Managed Policy <code>AmazonS3FullAccess</code> to the application's roles to save time, rather than writing Customer Managed Policies. What is the primary operational benefit of this approach, and what critical security tradeoff are they making?</summary>
 
 **Answer**: The primary operational benefit of using AWS Managed Policies is that they are maintained and automatically updated by AWS. Whenever AWS releases a new feature or API action for a service, they update the relevant managed policies, saving administrators the overhead of constantly updating custom policies to keep pace. However, the critical tradeoff is a severe reduction in control and a high likelihood of over-provisioning permissions, which violates the principle of least privilege. For example, `AmazonS3FullAccess` grants access to all S3 buckets in the account, exposing potentially sensitive data to the application unnecessarily. It is highly recommended to use scoped Customer Managed Policies for production workloads.
 </details>

@@ -751,7 +751,7 @@ First check whether the cluster CNI actually enforces NetworkPolicy. The API ser
 </details>
 
 <details>
-<summary>2. Backend pods can connect to a database pod by IP, but `curl db-service` fails after an egress lockdown. Which rule is missing?</summary>
+<summary>2. Backend pods can connect to a database pod by IP, but <code>curl db-service</code> fails after an egress lockdown. Which rule is missing?</summary>
 
 The missing rule is DNS egress, usually UDP and TCP port 53 to the namespace that runs CoreDNS. Direct IP access bypasses name resolution, so it can succeed while Service-name access fails before the application connection starts. Add a DNS allow rule that targets `kube-system` by a real namespace label such as `kubernetes.io/metadata.name: kube-system`, then keep the database egress rule narrow. This fixes discovery without opening all outbound traffic.
 
@@ -772,21 +772,21 @@ Start with default-deny egress for the namespace or for the selected tiers that 
 </details>
 
 <details>
-<summary>5. A production policy uses `namespaceSelector: {matchLabels: {env: production}}`, but it matches nothing. What do you verify?</summary>
+<summary>5. A production policy uses <code>namespaceSelector: {matchLabels: {env: production}}</code>, but it matches nothing. What do you verify?</summary>
 
 Verify the labels on the namespace itself with `kubectl get namespace production --show-labels`. Namespace selectors match namespace labels, and Kubernetes does not invent arbitrary labels such as `env: production` just because the namespace is named production. Add the intended label or change the policy to use a label that already exists and is stable. After that, describe the policy and retest from a pod in the selected namespace.
 
 </details>
 
 <details>
-<summary>6. A legacy manifest uses `apiVersion: extensions/v1beta1` for NetworkPolicy and is rejected by a Kubernetes 1.35 API server. What is the fix?</summary>
+<summary>6. A legacy manifest uses <code>apiVersion: extensions/v1beta1</code> for NetworkPolicy and is rejected by a Kubernetes 1.35 API server. What is the fix?</summary>
 
 Update the manifest to `apiVersion: networking.k8s.io/v1`. NetworkPolicy has been stable in that API group for many releases, and removed beta APIs should not be used in Kubernetes 1.35-oriented material. For ordinary policies, the surrounding schema is usually similar enough that the API version is the main change, but you should still apply with server-side validation. The underlying issue is API lifecycle removal, not a failure of the policy concept.
 
 </details>
 
 <details>
-<summary>7. You allow `192.168.0.0/16` with an `except` value of `10.0.0.0/24`, and the API server rejects it. Why?</summary>
+<summary>7. You allow <code>192.168.0.0/16</code> with an <code>except</code> value of <code>10.0.0.0/24</code>, and the API server rejects it. Why?</summary>
 
 The `except` CIDR must be contained inside the parent `cidr` block. `10.0.0.0/24` is not part of `192.168.0.0/16`, so Kubernetes rejects the policy as invalid. Use an exception such as `192.168.1.0/24` if that is the range you need to subtract, or create separate rules for unrelated ranges. This validation prevents mathematically meaningless exceptions from entering the policy.
 

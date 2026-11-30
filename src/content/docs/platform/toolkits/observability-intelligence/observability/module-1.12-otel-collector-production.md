@@ -445,21 +445,27 @@ The mature end state is not one perfect collector configuration. It is a repeata
 
    <details>
    <summary>Answer</summary>
+
    The likely bug is that the Service is spreading spans from the same trace across multiple collectors. Tail sampling requires one collector instance to see all spans for a trace before it can make a correct decision. Use a first-tier collector with the `load_balancing` exporter routed by `traceID`, then send complete traces to a second-tier tail-sampling collector pool.
+
    </details>
 
 2. Why should `memory_limiter` normally appear before `batch`, transforms, and sampling processors?
 
    <details>
    <summary>Answer</summary>
+
    `memory_limiter` protects the collector process by refusing data when memory crosses configured thresholds. If it runs after expensive processors, those processors can allocate memory before the limiter has a chance to apply backpressure. Put it first, then do context enrichment, cardinality controls, sampling, and late batching.
+
    </details>
 
 3. A service adds `user.id` and raw `url.path` as metric labels on a high-traffic histogram. Which learning outcome does this violate, and what should the collector do?
 
    <details>
    <summary>Answer</summary>
+
    This violates cardinality and cost control. Each unique user or raw path can create additional metric series, increasing ingest, storage, and query cost. The collector should keep route templates such as `http.route`, drop or hash raw identifiers, and use transform or metric transform processors to limit labels and aggregate where appropriate.
+
    </details>
 
 4. When would a DaemonSet collector be a better fit than a Deployment gateway?

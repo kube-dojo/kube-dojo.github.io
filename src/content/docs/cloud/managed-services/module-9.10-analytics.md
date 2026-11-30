@@ -987,7 +987,7 @@ The KubernetesExecutor spins up a dedicated pod for each individual task with it
 </details>
 
 <details>
-<summary>2. Scenario: A developer on your team has configured a Kubernetes deployment to read an entire day's worth of transactions (about 50 million rows) from an S3 bucket and ingest them into Amazon Redshift using standard SQL `INSERT` statements in a tight loop. The job has been running for 12 hours and is still not finished. What architectural flaw causes this performance issue, and what command should be used instead to solve it?</summary>
+<summary>2. Scenario: A developer on your team has configured a Kubernetes deployment to read an entire day's worth of transactions (about 50 million rows) from an S3 bucket and ingest them into Amazon Redshift using standard SQL <code>INSERT</code> statements in a tight loop. The job has been running for 12 hours and is still not finished. What architectural flaw causes this performance issue, and what command should be used instead to solve it?</summary>
 
 The architectural flaw is treating a columnar data warehouse like a transactional database by sending data row-by-row over a single connection, which incurs massive network and serialization overhead. Data warehouses are designed for massively parallel processing (MPP). By using the `COPY` (or `LOAD`) command instead, you instruct the warehouse compute nodes to read directly from the S3 object storage in parallel. Each node in the Redshift cluster will grab a chunk of the files and load them simultaneously, bypassing the single-connection bottleneck and reducing ingestion time from hours to minutes while significantly lowering compute costs.
 </details>
@@ -999,7 +999,7 @@ You can configure an ephemeral node pool (using Spot or Preemptible instances) w
 </details>
 
 <details>
-<summary>4. Scenario: A junior analyst runs a query on BigQuery to find the total revenue for yesterday: `SELECT SUM(revenue) FROM analytics.transactions WHERE transaction_date = '2025-11-15'`. The `transactions` table contains 5 years of historical data and is 200 TB in size. The query costs $1,000 to execute. What critical data warehouse design feature was missing from the `transactions` table, and how would it have prevented this massive charge?</summary>
+<summary>4. Scenario: A junior analyst runs a query on BigQuery to find the total revenue for yesterday: <code>SELECT SUM(revenue) FROM analytics.transactions WHERE transaction_date = '2025-11-15'</code>. The <code>transactions</code> table contains 5 years of historical data and is 200 TB in size. The query costs $1,000 to execute. What critical data warehouse design feature was missing from the <code>transactions</code> table, and how would it have prevented this massive charge?</summary>
 
 The table was not partitioned by the `transaction_date` column when it was created. Without partitioning, BigQuery has no way to isolate the data for a specific day, forcing it to perform a full table scan of all 200 TB across the entire 5-year history just to find yesterday's records. If the table had been partitioned by date, the query engine would have completely ignored the partitions for the other 1,824 days. The query would have only scanned the single partition for '2025-11-15', which might be just 100 GB in size, reducing the cost of the query from \$1,000 to less than \$1.
 </details>

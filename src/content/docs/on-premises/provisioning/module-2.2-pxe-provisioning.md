@@ -417,7 +417,7 @@ Choose immutable OS flows when you want the operating system to be treated as an
 ## Quiz
 
 <details>
-<summary>Question 1: A new worker receives an IP address but tries to download `pxelinux.0` even though it is a UEFI-only server. What do you check first?</summary>
+<summary>Question 1: A new worker receives an IP address but tries to download <code>pxelinux.0</code> even though it is a UEFI-only server. What do you check first?</summary>
 
 Start with DHCP architecture matching and boot filename selection. The address allocation path is working, so the problem is likely not the whole DHCP service. Check whether the client sent option 93, whether your DHCP or proxyDHCP rules map that architecture to an EFI binary, and whether a default rule is overriding the UEFI-specific rule. Then confirm the file exists on the transport server and is signed if Secure Boot is enabled.
 </details>
@@ -435,7 +435,7 @@ The installer seed or first-boot identity generation failed. PXE got the machine
 </details>
 
 <details>
-<summary>Question 4: Secure Boot blocks your custom `ipxe.efi` during a production hardware refresh. Why did the same script work in the lab, and what must change?</summary>
+<summary>Question 4: Secure Boot blocks your custom <code>ipxe.efi</code> during a production hardware refresh. Why did the same script work in the lab, and what must change?</summary>
 
 The lab probably ran with Secure Boot disabled or with firmware that did not enforce the same trust chain. In production, UEFI will execute only trusted EFI binaries, so an unsigned custom iPXE build is rejected before its script logic matters. You need a signed boot path through shim, GRUB, a trusted iPXE release, or an organization-controlled key-enrollment process. You should also document how keys are rotated and revoked.
 </details>

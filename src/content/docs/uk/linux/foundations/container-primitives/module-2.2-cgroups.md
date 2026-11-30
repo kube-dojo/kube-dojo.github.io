@@ -164,7 +164,9 @@ cat /sys/fs/cgroup/system.slice/nginx.service/cpu.stat
 4. **Де в файловій системі Linux можна побачити налаштування cgroups?**
    <details>
    <summary>Відповідь</summary>
+
    У директорії `/sys/fs/cgroup/`.
+
    </details>
 
 ---

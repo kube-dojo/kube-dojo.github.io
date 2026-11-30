@@ -311,7 +311,9 @@ This playbook is intentionally repetitive. Causal inference is rarely a clever-t
 1. A product manager points at a SHAP report from a churn model and asks whether reducing `last_month_revenue` by ten percent will reduce churn by the SHAP value. What is the right response?
 
 <details><summary>Answer</summary>
+
 SHAP describes how the trained model uses the feature it was given; it does not establish that an intervention on the feature in the world would change the outcome by the SHAP value. The question being asked is causal. The honest move is to either run a randomized experiment that varies `last_month_revenue`-related policy or to build an observational causal analysis with named confounders, identification, estimation, and refutation. The SHAP plot cannot answer the question, no matter how rich it looks.
+
 </details>
 
 2. A team's propensity model achieves an `R^2` of `0.92` on the treatment indicator. Is this good news for downstream IPW estimation?
@@ -323,7 +325,9 @@ It is bad news. A propensity model that nearly perfectly predicts treatment mean
 3. You estimate a treatment effect of `0.18` with DoWhy's linear-regression backdoor estimator. The placebo-treatment refuter, run on a permuted treatment column, returns `0.16`. What does that imply, and what should the team do?
 
 <details><summary>Answer</summary>
+
 A correctly behaving estimator on a permuted treatment should return a number close to zero, because the permuted treatment carries no real signal. A placebo result of `0.16`, close to the original `0.18`, means the estimator is reading structure in the data that has nothing to do with the actual treatment. The original estimate is suspect. The next step is to revisit identification, consider unmeasured confounding, try a different estimator and compare, and run an unobserved-common-cause sensitivity analysis to characterize how robust the conclusion is.
+
 </details>
 
 4. A team finds an instrument that strongly predicts treatment in the first stage. Is the instrument therefore valid?
