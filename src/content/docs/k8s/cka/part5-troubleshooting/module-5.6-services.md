@@ -962,7 +962,7 @@ svclab delete svc web-lb
 svclab get svc
 ```
 
-Expected: `service "web-lb" deleted`, and `get svc` lists only `web`, `web-nodeport` and `wrong-port`.
+Expected: `service "web-lb" deleted from service-lab namespace` (kubectl has named the namespace of a deleted object since 1.34), and `get svc` lists only `web`, `web-nodeport` and `wrong-port`. <!-- exam-version-literal: historical 1.34 -->
 
 <details>
 <summary>Solution notes for Task 5</summary>
@@ -1113,6 +1113,7 @@ Kubernetes behaviour was checked on 2026-11-29 against the current kubernetes.io
 - [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — kube-proxy warns when started without an explicit mode (#139957); kubeadm sets `mode: iptables` when none is given (#139777). <!-- exam-version-literal: historical 1.37 -->
 - [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — warnings and deprecation for Service `.spec.externalIPs` (#137293). <!-- exam-version-literal: historical 1.36 -->
 - [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) — `PreferSameZone` and `PreferSameNode` GA and `PreferClose` deprecated (#134457); ipvs mode deprecated (#134539). <!-- exam-version-literal: historical 1.35 -->
+- [Kubernetes v1.34 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.34.md) — `kubectl delete` includes the namespace in its output (#126619); at v1.37.0 [`delete.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go) prints `deleted from <namespace> namespace` for namespaced objects. <!-- exam-version-literal: historical 1.34 --> <!-- exam-version-literal: example 1.37 -->
 - [Using Source IP](https://kubernetes.io/docs/tutorials/services/source-ip/) — NodePort traffic is source-NATed by default; `externalTrafficPolicy: Local` preserves the client address.
 - [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the Service debugging flow with `kubectl get endpointslices -l kubernetes.io/service-name=...`, the kube-proxy log and rule checks.
 - [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — Service DNS names inside and across namespaces, and headless Service records.
