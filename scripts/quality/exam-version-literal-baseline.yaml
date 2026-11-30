@@ -59,10 +59,6 @@ files:
   "src/content/docs/k8s/cka/part0-environment/part0-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md":
-    - {literal: "1.35", context: "Kubernetes 1.35+ still follows this separatio", kind: claim}
-    - {literal: "1.35", context: "ect etcd checks on Kubernetes 1.35+ clusters", kind: claim}
-
   "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md":
     - {literal: "1.35", context: "ial exam skill for Kubernetes 1.35+", kind: claim}
     - {literal: "1.35", context: "nginx release in a Kubernetes 1.35+ practice cluster. The goal i", kind: claim}
