@@ -661,9 +661,20 @@ networking:
   disableDefaultCNI: true
 EOF
 
-kind create cluster --name cks-p2p --config kind-p2p-137.yaml
-kubectl get nodes
+[[ -z ${P2P_CREATED:-} && -z ${P2P_DIR:-} ]] ||
+  { echo 'This shell already records a lab run; run the cleanup block first.' >&2; false; } &&
+  P2P_DIR=$(mktemp -d /tmp/cks-p2p.XXXXXXXX) &&
+  P2P_CLUSTER=cks-p2p-$(printf %s "${P2P_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+  printf 'P2P_DIR=%s\nP2P_CLUSTER=%s\n' "$P2P_DIR" "$P2P_CLUSTER" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$P2P_CLUSTER" --config kind-p2p-137.yaml \
+    --kubeconfig "$P2P_DIR/kubeconfig" \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+  P2P_CREATED=true &&
+  export KUBECONFIG="$P2P_DIR/kubeconfig" KUBECACHEDIR="$P2P_DIR/cache" &&
+  kubectl --context "kind-${P2P_CLUSTER:?}" get nodes
 ```
+
+The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It makes a private directory with `mktemp -d`, derives a per-run cluster name such as `cks-p2p-ab3de5fg` from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets), writing its kubeconfig into that directory so your usual kubeconfig is not changed. `--image` applies the same pinned digest to every node. Only after creation succeeds does it set `P2P_CREATED` and export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so `kubectl` and Helm in this terminal reach only this cluster and keep their discovery and HTTP caches out of `~/.kube/cache`. kind names the worker nodes `<cluster>-worker` and `<cluster>-worker2` and the context `kind-<cluster>`; the commands below build those names from `P2P_CLUSTER`, and every `kubectl`, `helm install` and `istioctl` command passes that context (`--context` or `--kube-context`). In a terminal without `P2P_CLUSTER` Bash refuses to run them, and in one without this run's `KUBECONFIG` they stop because the context does not exist, so no command can fall back to your default cluster. Use this terminal for the whole lab. If `kind create cluster` fails, `P2P_CREATED` stays unset: remove the run's directory with `rm -f "$P2P_DIR/kubeconfig"; rmdir "$P2P_DIR"`, run `unset P2P_DIR P2P_CLUSTER`, and run the block again.
 
 *(Nodes remain `NotReady` until Cilium is installed—that is expected.)*
 
@@ -678,28 +689,28 @@ helm repo add cilium https://helm.cilium.io/
 helm repo update
 
 docker pull quay.io/cilium/cilium:v1.20.5
-kind load docker-image quay.io/cilium/cilium:v1.20.5 --name cks-p2p
+KIND_EXPERIMENTAL_PROVIDER=docker kind load docker-image quay.io/cilium/cilium:v1.20.5 --name "${P2P_CLUSTER:?set by the Setup block}"
 
-helm install cilium cilium/cilium --version 1.20.5 \
+helm install --kube-context "kind-${P2P_CLUSTER:?}" cilium cilium/cilium --version 1.20.5 \
   --namespace kube-system \
   --set image.pullPolicy=IfNotPresent \
   --set ipam.mode=kubernetes \
   --set encryption.enabled=true \
   --set encryption.type=wireguard
 
-kubectl -n kube-system rollout status ds/cilium --timeout=180s
-kubectl wait --for=condition=Ready nodes --all --timeout=120s
+kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system rollout status ds/cilium --timeout=180s
+kubectl --context "kind-${P2P_CLUSTER:?}" wait --for=condition=Ready nodes --all --timeout=120s
 
 # Verify WireGuard encryption status on every cluster node's Cilium agent
-for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
-  pod=$(kubectl -n kube-system get pod -l k8s-app=cilium --field-selector "spec.nodeName=${node}" -o jsonpath='{.items[0].metadata.name}')
+for node in $(kubectl --context "kind-${P2P_CLUSTER:?}" get nodes -o jsonpath='{.items[*].metadata.name}'); do
+  pod=$(kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system get pod -l k8s-app=cilium --field-selector "spec.nodeName=${node}" -o jsonpath='{.items[0].metadata.name}')
   echo "=== ${node} (${pod}) ==="
-  kubectl -n kube-system exec "${pod}" -- cilium-dbg encrypt status
-  kubectl -n kube-system exec "${pod}" -- cilium-dbg status | grep -i Encryption
+  kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${pod}" -- cilium-dbg encrypt status
+  kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${pod}" -- cilium-dbg status | grep -i Encryption
 done
 
 # Single-quote the full custom-columns spec so the shell preserves \. inside the annotation key
-kubectl get ciliumnodes -o 'custom-columns=NAME:.metadata.name,WG_PUBKEY:.metadata.annotations.network\.cilium\.io/wg-pub-key'
+kubectl --context "kind-${P2P_CLUSTER:?}" get ciliumnodes -o 'custom-columns=NAME:.metadata.name,WG_PUBKEY:.metadata.annotations.network\.cilium\.io/wg-pub-key'
 ```
 
 <details>
@@ -725,14 +736,14 @@ Each of the 3 nodes should list a non-empty `WG_PUBKEY` annotation and 2 configu
 
 ### Step 2 - Verify Cross-Node Traffic Uses the WireGuard Tunnel
 
-- [ ] Deploy a server Pod (`nginx:alpine`) pinned to `cks-p2p-worker` and a client Pod (`curlimages/curl`) pinned to `cks-p2p-worker2`.
+- [ ] Deploy a server Pod (`nginx:alpine`) pinned to `$P2P_CLUSTER-worker` and a client Pod (`curlimages/curl`) pinned to `$P2P_CLUSTER-worker2`.
 - [ ] Select the Cilium agent Pods on **both** test nodes, generate cross-node HTTP traffic, and verify `cilium-dbg debuginfo` shows matching peer public keys, expected `peers[*].allowed-ips` (remote worker node IPs in Cilium's default VXLAN tunnel mode; remote Pod IPs are also added in native routing mode), and a valid, non-empty `last-handshake-time` for the matching peer (WireGuard reuses an established session and rekeys on timers, so a single HTTP request need not advance the timestamp; the correlated packet captures below verify the test flow itself).
 - [ ] Run bounded flow-correlated captures in the same shell on `cilium_wg0` (decoding VXLAN UDP `8472` outer node-IP frames to confirm the inner `${CLIENT_IP} <-> ${SERVER_IP}` flow) and on `eth0` (`udp port 51871`) while sending a live `curl` request.
 
 ```bash
-kubectl create namespace cni-test
+kubectl --context "kind-${P2P_CLUSTER:?}" create namespace cni-test
 
-cat <<'EOF' | kubectl apply -n cni-test -f -
+cat <<EOF | kubectl --context "kind-${P2P_CLUSTER:?}" apply -n cni-test -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -740,7 +751,7 @@ metadata:
   labels:
     app: web-server
 spec:
-  nodeName: cks-p2p-worker
+  nodeName: ${P2P_CLUSTER:?}-worker
   containers:
     - name: nginx
       image: nginx:alpine
@@ -763,28 +774,28 @@ kind: Pod
 metadata:
   name: web-client
 spec:
-  nodeName: cks-p2p-worker2
+  nodeName: ${P2P_CLUSTER:?}-worker2
   containers:
     - name: curl
       image: curlimages/curl
       command: ["sleep", "3600"]
 EOF
 
-kubectl -n cni-test wait --for=condition=Ready pod/web-server pod/web-client --timeout=90s
+kubectl --context "kind-${P2P_CLUSTER:?}" -n cni-test wait --for=condition=Ready pod/web-server pod/web-client --timeout=90s
 
 # Capture the actual test Pod IPs, worker node IPs, and the Cilium agents on BOTH test nodes
-SERVER_IP=$(kubectl -n cni-test get pod web-server -o jsonpath='{.status.podIP}')
-CLIENT_IP=$(kubectl -n cni-test get pod web-client -o jsonpath='{.status.podIP}')
-WORKER1_IP=$(kubectl get node cks-p2p-worker -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
-WORKER2_IP=$(kubectl get node cks-p2p-worker2 -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
-CILIUM_W1=$(kubectl -n kube-system get pod -l k8s-app=cilium --field-selector spec.nodeName=cks-p2p-worker -o jsonpath='{.items[0].metadata.name}')
-CILIUM_W2=$(kubectl -n kube-system get pod -l k8s-app=cilium --field-selector spec.nodeName=cks-p2p-worker2 -o jsonpath='{.items[0].metadata.name}')
+SERVER_IP=$(kubectl --context "kind-${P2P_CLUSTER:?}" -n cni-test get pod web-server -o jsonpath='{.status.podIP}')
+CLIENT_IP=$(kubectl --context "kind-${P2P_CLUSTER:?}" -n cni-test get pod web-client -o jsonpath='{.status.podIP}')
+WORKER1_IP=$(kubectl --context "kind-${P2P_CLUSTER:?}" get node "${P2P_CLUSTER:?}-worker" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
+WORKER2_IP=$(kubectl --context "kind-${P2P_CLUSTER:?}" get node "${P2P_CLUSTER:?}-worker2" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
+CILIUM_W1=$(kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system get pod -l k8s-app=cilium --field-selector "spec.nodeName=${P2P_CLUSTER:?}-worker" -o jsonpath='{.items[0].metadata.name}')
+CILIUM_W2=$(kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system get pod -l k8s-app=cilium --field-selector "spec.nodeName=${P2P_CLUSTER:?}-worker2" -o jsonpath='{.items[0].metadata.name}')
 
-echo "web-server=${SERVER_IP} (on cks-p2p-worker ${WORKER1_IP}, agent ${CILIUM_W1})"
-echo "web-client=${CLIENT_IP} (on cks-p2p-worker2 ${WORKER2_IP}, agent ${CILIUM_W2})"
+echo "web-server=${SERVER_IP} (on ${P2P_CLUSTER}-worker ${WORKER1_IP}, agent ${CILIUM_W1})"
+echo "web-client=${CLIENT_IP} (on ${P2P_CLUSTER}-worker2 ${WORKER2_IP}, agent ${CILIUM_W2})"
 
 # Generate cross-node HTTP traffic
-kubectl -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code}\n" http://web-server
+kubectl --context "kind-${P2P_CLUSTER:?}" -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code}\n" http://web-server
 
 # Inspect WireGuard peer entries on BOTH test-node agents:
 # In default VXLAN tunnel mode (Cilium v1.20.5 pkg/wireguard/agent/agent.go), peers[*].allowed-ips
@@ -795,30 +806,30 @@ kubectl -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code
 # the correlated packet captures below prove the test flow traversed the tunnel).
 for agent in "${CILIUM_W1}" "${CILIUM_W2}"; do
   echo "=== WireGuard debuginfo on ${agent} ==="
-  kubectl -n kube-system exec "${agent}" -- cilium-dbg debuginfo --output json | \
+  kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${agent}" -- cilium-dbg debuginfo --output json | \
     jq '.encryption.wireguard.interfaces[0] | {name, listen_port: .["listen-port"], public_key: .["public-key"], peer_count: .["peer-count"], peers: [.peers[] | {endpoint, public_key: .["public-key"], allowed_ips: .["allowed-ips"], last_handshake: .["last-handshake-time"]}]}'
 done
 
 # Flow-correlated wire-level proof (same shell, bounded captures — no missing variables or hanging tcpdump):
 # 1) Install tcpdump inside the test node's Cilium Pod (per Cilium's Validate the Setup guide)
-kubectl -n kube-system exec "${CILIUM_W1}" -- bash -c 'apt-get update -qq && apt-get install -y -qq tcpdump'
+kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- bash -c 'apt-get update -qq && apt-get install -y -qq tcpdump'
 
 # 2) Start bounded captures on BOTH cilium_wg0 (decoding VXLAN UDP 8472 to inspect the inner
 #    CLIENT_IP <-> SERVER_IP Pod flow in default tunnel mode; in native routing mode, filter
 #    cilium_wg0 directly on "host ${CLIENT_IP} and host ${SERVER_IP}") and eth0 (UDP 51871):
-kubectl -n kube-system exec "${CILIUM_W1}" -- \
+kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- \
   timeout 15 tcpdump -l -n -v -T vxlan -c 20 -i cilium_wg0 \
   "udp port 8472 and host ${WORKER1_IP} and host ${WORKER2_IP}" > /tmp/wg0-capture.txt 2>&1 &
 PID_WG=$!
 
-kubectl -n kube-system exec "${CILIUM_W1}" -- \
+kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- \
   timeout 15 tcpdump -l -n -c 20 -i eth0 \
   "udp port 51871 and host ${WORKER1_IP} and host ${WORKER2_IP}" > /tmp/eth0-capture.txt 2>&1 &
 PID_ETH=$!
 
 sleep 2
 # 3) Send the correlated cross-node HTTP request while both captures are running
-kubectl -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code}\n" http://web-server
+kubectl --context "kind-${P2P_CLUSTER:?}" -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code}\n" http://web-server
 
 # 4) Wait for both bounded captures to finish and inspect correlated timestamps and inner Pod IPs
 wait "${PID_WG}" "${PID_ETH}" || true
@@ -836,16 +847,16 @@ rm -f /tmp/wg0-capture.txt /tmp/eth0-capture.txt
 - [ ] Deploy a server in `payments` and `curlimages/curl` clients in both `frontend` (meshed, `2/2`) and `legacy` (unmeshed, `1/1`).
 
 ```bash
-istioctl install --set profile=default -y
+istioctl --context "kind-${P2P_CLUSTER:?}" install --set profile=default -y
 
-kubectl create namespace payments
-kubectl create namespace frontend
-kubectl create namespace legacy
+kubectl --context "kind-${P2P_CLUSTER:?}" create namespace payments
+kubectl --context "kind-${P2P_CLUSTER:?}" create namespace frontend
+kubectl --context "kind-${P2P_CLUSTER:?}" create namespace legacy
 
-kubectl label namespace payments istio-injection=enabled --overwrite
-kubectl label namespace frontend istio-injection=enabled --overwrite
+kubectl --context "kind-${P2P_CLUSTER:?}" label namespace payments istio-injection=enabled --overwrite
+kubectl --context "kind-${P2P_CLUSTER:?}" label namespace frontend istio-injection=enabled --overwrite
 
-cat <<'EOF' | kubectl apply -n payments -f -
+cat <<'EOF' | kubectl --context "kind-${P2P_CLUSTER:?}" apply -n payments -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -880,7 +891,7 @@ spec:
 EOF
 
 for ns in frontend legacy; do
-  cat <<'EOF' | kubectl apply -n "${ns}" -f -
+  cat <<'EOF' | kubectl --context "kind-${P2P_CLUSTER:?}" apply -n "${ns}" -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -902,12 +913,12 @@ spec:
 EOF
 done
 
-kubectl -n payments rollout status deployment/billing --timeout=120s
-kubectl -n frontend rollout status deployment/client --timeout=120s
-kubectl -n legacy rollout status deployment/client --timeout=120s
+kubectl --context "kind-${P2P_CLUSTER:?}" -n payments rollout status deployment/billing --timeout=120s
+kubectl --context "kind-${P2P_CLUSTER:?}" -n frontend rollout status deployment/client --timeout=120s
+kubectl --context "kind-${P2P_CLUSTER:?}" -n legacy rollout status deployment/client --timeout=120s
 
 # Confirm READY counts: payments & frontend = 2/2, legacy = 1/1
-kubectl get pods -A -l 'app in (billing,client)'
+kubectl --context "kind-${P2P_CLUSTER:?}" get pods -A -l 'app in (billing,client)'
 ```
 
 ### Step 4 - Prove Default `PERMISSIVE` Behavior, Then Lock Down to `STRICT`
@@ -918,13 +929,13 @@ kubectl get pods -A -l 'app in (billing,client)'
 
 ```bash
 # Baseline under default PERMISSIVE mode (expected: both 200)
-kubectl -n frontend exec deploy/client -c curl -- \
+kubectl --context "kind-${P2P_CLUSTER:?}" -n frontend exec deploy/client -c curl -- \
   curl -s -o /dev/null -w "frontend->billing: %{http_code}\n" http://billing.payments
-kubectl -n legacy exec deploy/client -c curl -- \
+kubectl --context "kind-${P2P_CLUSTER:?}" -n legacy exec deploy/client -c curl -- \
   curl -s -o /dev/null -w "legacy->billing: %{http_code}\n" http://billing.payments
 
 # Lock down payments namespace to STRICT mTLS
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl --context "kind-${P2P_CLUSTER:?}" apply -f -
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
@@ -936,9 +947,9 @@ spec:
 EOF
 
 # Post-lockdown verification
-kubectl -n frontend exec deploy/client -c curl -- \
+kubectl --context "kind-${P2P_CLUSTER:?}" -n frontend exec deploy/client -c curl -- \
   curl -s -o /dev/null -w "frontend->billing: %{http_code}\n" http://billing.payments
-kubectl -n legacy exec deploy/client -c curl -- \
+kubectl --context "kind-${P2P_CLUSTER:?}" -n legacy exec deploy/client -c curl -- \
   curl -s -o /dev/null -w "legacy->billing: %{http_code}\n" http://billing.payments
 ```
 
@@ -949,10 +960,10 @@ kubectl -n legacy exec deploy/client -c curl -- \
 - [ ] Confirm `istioctl analyze -n payments` reports no validation errors.
 
 ```bash
-istioctl proxy-status
-istioctl proxy-config secret deployment/billing -n payments
-istioctl analyze -n payments
-kubectl get peerauthentication --all-namespaces
+istioctl --context "kind-${P2P_CLUSTER:?}" proxy-status
+istioctl --context "kind-${P2P_CLUSTER:?}" proxy-config secret deployment/billing -n payments
+istioctl --context "kind-${P2P_CLUSTER:?}" analyze -n payments
+kubectl --context "kind-${P2P_CLUSTER:?}" get peerauthentication --all-namespaces
 ```
 
 <details>
@@ -963,17 +974,29 @@ Under `STRICT` mode, the meshed client (`frontend`, `2/2 READY`) continues to su
 
 ### Cleanup
 
-- [ ] Delete the disposable `kind` cluster and temporary cluster config file.
+- [ ] Delete this run's disposable `kind` cluster, its run directory, and the temporary cluster config file.
+
+The block deletes the cluster only when this session created it (`P2P_CREATED`), by its per-run name and with the same Docker provider. It then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) and the config file only when kind can list clusters and no longer lists the name; otherwise it stops and keeps them so you can run it again. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`.
 
 ```bash
-kind delete cluster --name cks-p2p
-rm -f kind-p2p-137.yaml
+if [[ ${P2P_CREATED:-} == true && -n ${P2P_CLUSTER:-} && -d ${P2P_DIR:-} ]]; then
+  if KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$P2P_CLUSTER" --kubeconfig "$P2P_DIR/kubeconfig" &&
+    p2p_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
+    ! grep -qx -- "$P2P_CLUSTER" <<<"$p2p_clusters"; then
+    rm -rf -- "$P2P_DIR/cache" && rm -f -- "$P2P_DIR/kubeconfig" kind-p2p-137.yaml && rmdir -- "$P2P_DIR" &&
+      unset KUBECONFIG KUBECACHEDIR P2P_DIR P2P_CLUSTER P2P_CREATED p2p_clusters
+  else
+    echo "Could not confirm that kind deleted $P2P_CLUSTER; kept $P2P_DIR. Fix the error and run this block again." >&2
+  fi
+else
+  echo 'This session did not create the lab cluster; nothing removed.' >&2
+fi
 ```
 
 ### Success Criteria
 
 - You verified Cilium WireGuard is active across every cluster node's Cilium agent (`cilium-dbg encrypt status` showing `Interface: cilium_wg0` and `Number of peers: 2`, `cilium-dbg status | grep -i Encryption` confirming UDP port `51871`, and every `CiliumNode` showing its `network.cilium.io/wg-pub-key` annotation).
-- On the two test-node Cilium agents (`cks-p2p-worker` and `cks-p2p-worker2`), you verified matching peer public keys, expected `peers[*].allowed-ips` (remote worker node IPs in default VXLAN tunnel mode, or remote Pod IPs in native routing mode), and a valid, non-empty `last-handshake-time` for the matching peer (remembering that WireGuard reuses an active session between timer-driven rekeys), verified the test flow via flow-correlated captures on `cilium_wg0` (decoded VXLAN UDP `8472` inner `${CLIENT_IP} <-> ${SERVER_IP}` headers in tunnel mode) and encrypted UDP `51871` frames on the underlay interface (`eth0`), and can explain why same-node traffic is not encrypted by Cilium.
+- On the two test-node Cilium agents (`$P2P_CLUSTER-worker` and `$P2P_CLUSTER-worker2`), you verified matching peer public keys, expected `peers[*].allowed-ips` (remote worker node IPs in default VXLAN tunnel mode, or remote Pod IPs in native routing mode), and a valid, non-empty `last-handshake-time` for the matching peer (remembering that WireGuard reuses an active session between timer-driven rekeys), verified the test flow via flow-correlated captures on `cilium_wg0` (decoded VXLAN UDP `8472` inner `${CLIENT_IP} <-> ${SERVER_IP}` headers in tunnel mode) and encrypted UDP `51871` frames on the underlay interface (`eth0`), and can explain why same-node traffic is not encrypted by Cilium.
 - You enabled Istio sidecar injection (`2/2 READY`) and enforced namespace-scoped `PeerAuthentication` `STRICT` in `payments`.
 - You proved a successful `PERMISSIVE` baseline, continued meshed client success (`200`), and failed plaintext access from the unmeshed client after enforcing `STRICT`.
 - You can explain why `NetworkPolicy` does not encrypt traffic and how it pairs with Istio or Cilium.
