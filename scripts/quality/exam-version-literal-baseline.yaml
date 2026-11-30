@@ -63,11 +63,6 @@ files:
     - {literal: "1.35", context: "ial exam skill for Kubernetes 1.35+", kind: claim}
     - {literal: "1.35", context: "nginx release in a Kubernetes 1.35+ practice cluster. The goal i", kind: claim}
 
-  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md":
-    - {literal: "1.35", context: "tial CKA skill for Kubernetes 1.35+", kind: claim}
-    - {literal: "v1.14", context: "built into since Kubernetes v1.14: That makes it practical in e", kind: historical}
-    - {literal: "1.14", context: "ted kustomization files since 1.14 and shows the exact commands.", kind: historical}
-
   "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md":
     - {literal: "1.35", context: "better errors. In Kubernetes 1.35 and later, structural schemas", kind: claim}
 
