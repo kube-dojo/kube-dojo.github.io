@@ -1002,8 +1002,14 @@ _SETEXT_RE = re.compile(r" {0,3}(?:=+|-+)[ \t]*$")
 _ATX_RE = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
 _TABLE_ROW_RE = re.compile(r" {0,3}\|.*\|[ \t]*$")
 _SUMMARY_RE = re.compile(r"<summary\b[^>]*>(.*?)</summary\s*>", re.IGNORECASE)
+_SUMMARY_OPEN_RE = re.compile(r"<summary\b[^<>]*>(.*)$", re.IGNORECASE)
+_SUMMARY_CLOSE_RE = re.compile(r"</summary", re.IGNORECASE)
+# Each alternative stops at its own first closer, so a line splits into these
+# tokens one way only: no backtracking blow-up on "<!--" + "--><!--" * n.
+_HTML_COMMENT = r"<!--(?:(?!-->)[\s\S])*-->"
+_SUMMARY_ELEMENT = r"<summary\b[^>]*>(?:(?!</summary)[\s\S])*</summary\s*>"
 _STRUCTURE_RE = re.compile(
-    r"(?:\s|</?details\b[^>]*>|<summary\b[^>]*>.*?</summary\s*>|<!--.*?-->)*$", re.IGNORECASE
+    rf"(?:\s|</?details\b[^>]*>|{_SUMMARY_ELEMENT}|{_HTML_COMMENT})*$", re.IGNORECASE
 )
 _HTML_CODE_RE = re.compile(r"(<(code|pre)\b[^>]*>)(.*?)(</\2\s*>)", re.IGNORECASE | re.DOTALL)
 _HTML_TAG_OR_COMMENT_RE = re.compile(r"<!--.*?-->|</?[A-Za-z][^>]*>", re.DOTALL)
@@ -1307,7 +1313,9 @@ def find_quiz_html_markdown(content: str) -> list[tuple[int, str]]:
         in_summary = False
         for (number, text), role in zip(block, roles):
             summaries = [m.group(1) for m in _SUMMARY_RE.finditer(text)]
-            opens = re.search(r"<summary\b[^>]*>(?!.*</summary)(.*)$", text, re.IGNORECASE)
+            # A summary left open on this line: the first opener after the last close.
+            last_close = max((m.end() for m in _SUMMARY_CLOSE_RE.finditer(text)), default=0)
+            opens = _SUMMARY_OPEN_RE.search(text, last_close)
             if in_summary:
                 summaries.append(re.split(r"</summary", text, flags=re.IGNORECASE)[0])
             if opens:
