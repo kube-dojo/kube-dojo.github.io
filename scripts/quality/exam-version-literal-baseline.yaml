@@ -59,17 +59,6 @@ files:
   "src/content/docs/k8s/cka/part0-environment/part0-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md":
-    - {literal: "1.35", context: "Kubernetes 1.35 and newer deserve special att", kind: claim}
-    - {literal: "v1.35", context: "le exec into pods. Kubernetes v1.35 closes that gap (feature gate", kind: claim}
-    - {literal: "1.35", context: "y object reads. In Kubernetes 1.35 and newer, remember that stre", kind: claim}
-    - {literal: "v1.24", context: "ignificantly after Kubernetes v1.24, with short-lived projected t", kind: historical}
-    - {literal: "v1.33", context: "t, , reached GA in Kubernetes v1.33 and tightens each kubelet’s a", kind: historical}
-    - {literal: "1.35", context: "Kubernetes 1.35+ streaming authorization requ", kind: claim}
-    - {literal: "1.35", context: "After upgrading to Kubernetes 1.35+, a developer can list pods b", kind: claim}
-    - {literal: "1.35", context: "ction operation in Kubernetes 1.35 and newer. Listing pods still", kind: claim}
-    - {literal: "v1.35", context: "assume you have a Kubernetes v1.35 or newer cluster available an", kind: claim}
-
   "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md":
     - {literal: "1.35", context: "hing pattern for a Kubernetes 1.35 cluster. Use the commands fro", kind: claim}
 
