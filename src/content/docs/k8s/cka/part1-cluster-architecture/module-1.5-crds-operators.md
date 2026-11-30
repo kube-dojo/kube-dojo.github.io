@@ -133,6 +133,8 @@ The API group deserves careful naming because it becomes part of every custom re
 # Apply the CRD and wait until the API server serves it
 kubectl apply -f crontab-crd.yaml
 kubectl wait --for=condition=Established crd/crontabs.stable.example.com --timeout=60s
+kubectl api-resources --api-group=stable.example.com -o name
+# crontabs.stable.example.com   (repeat until discovery lists it)
 
 # Inspect it
 kubectl get crd crontabs.stable.example.com
@@ -822,12 +824,22 @@ Read each task as a miniature troubleshooting lab, not just a typing exercise. A
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace and defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `crd-lab` namespace on every call. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. It also defines `crdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 crdlab() {
   command kubectl --kubeconfig "${CRDLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$CRDLAB_DIR/cache" \
     --context "kind-${CRDLAB_CLUSTER:?run the Setup block first}" --namespace crd-lab "$@"
+}
+crdlab_wait_discovery() {  # usage: crdlab_wait_discovery <api group> <expected `-o name` output, or ''>
+  local attempt
+  for attempt in {1..30}; do
+    [[ $(crdlab api-resources --api-group="$1" -o name) == "$2" ]] && return 0
+    sleep 2
+  done
+  echo "Discovery for $1 did not show '${2:-nothing}' within a minute." >&2
+  return 1
 }
 crdlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${CRDLAB_CREATED:-} || -n ${CRDLAB_DIR:-} ]]; then
@@ -844,7 +856,8 @@ else
       --kubeconfig "$CRDLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     CRDLAB_CREATED=true &&
-    command kubectl --kubeconfig "$CRDLAB_DIR/kubeconfig" --context "kind-$CRDLAB_CLUSTER" create namespace crd-lab &&
+    command kubectl --kubeconfig "$CRDLAB_DIR/kubeconfig" --cache-dir "$CRDLAB_DIR/cache" \
+      --context "kind-$CRDLAB_CLUSTER" create namespace crd-lab &&
     crdlab version
 fi
 ```
@@ -957,13 +970,14 @@ spec:
           jsonPath: .metadata.creationTimestamp
 EOF
 crdlab wait --for=condition=Established crd/websites.stable.example.com --timeout=60s
+crdlab_wait_discovery stable.example.com websites.stable.example.com
 crdlab get crd websites.stable.example.com
 crdlab get crd websites.stable.example.com -o wide
 crdlab api-resources --api-group=stable.example.com
 crdlab explain websites.spec
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. If `explain` cannot find the resource yet, the published schema is a few seconds behind the CRD: repeat the command.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com created`, then `condition met`, then `crdlab_wait_discovery` returns without output once discovery lists `websites.stable.example.com`, usually at once. If it prints its timeout message instead, the API server has not published the type: describe the CRD and read its conditions before going on. `get crd` prints one row with SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp; the wide form adds GROUP `stable.example.com`, KIND `Website`, SHORTNAMES `ws`, and ESTABLISHED `true`. `api-resources` lists `websites` with short name `ws`, APIVERSION `stable.example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `stable.example.com`, kind `Website`, and version `v1`, and lists the `replicas`, `tier`, and `url` fields with `url` marked `-required-`. If `explain` cannot find the resource yet, the published schema is a few seconds behind the CRD: repeat the command.
 
 <details>
 <summary>Solution notes</summary>
@@ -1248,17 +1262,16 @@ Expected results: `website.stable.example.com/held created`, then `customresourc
 ```bash
 crdlab patch website held --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
 crdlab wait --for=delete crd/websites.stable.example.com --timeout=120s
-crdlab get websites
-crdlab api-resources --api-group=stable.example.com
+crdlab_wait_discovery stable.example.com ''
 crdlab get websites
 ```
 
-Expected results: `website.stable.example.com/held patched` (updates are still allowed while the CRD terminates; only creates are refused), then the CRD wait returns, usually within a minute, because the API server's cleanup retries until no instances remain. The first `get websites` fails with an `Error from server (NotFound)` error that contains `the server could not find the requested resource`: `kubectl` still maps `websites` from its discovery cache, filled by the earlier tasks, so it sends the list request, and the API server no longer serves that path. `api-resources` fetches fresh discovery by default and shows no `websites` row. The second `get websites` now fails in `kubectl` itself with `error: the server doesn't have a resource type "websites"`: the type is gone with its CRD, and the client knows it.
+Expected results: `website.stable.example.com/held patched` (updates are still allowed while the CRD terminates; only creates are refused), then the CRD wait returns, usually within a minute, because the API server's cleanup retries until no instances remain. `crdlab_wait_discovery` returns without output once fresh discovery lists nothing in `stable.example.com`, and because each of its `api-resources` calls refreshes this run's discovery cache, the last command fails in `kubectl` itself with `error: the server doesn't have a resource type "websites"`: the type is gone with its CRD, and the client knows it.
 
 <details>
 <summary>Solution notes</summary>
 
-A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way. The two final errors also show that `kubectl` caches discovery: after a CRD changes, a stale cache can send requests the API server no longer answers, and `kubectl api-resources` refreshes it.
+A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way. The discovery wait matters because `kubectl` caches discovery: run `crdlab get websites` straight after the CRD wait and it can still map `websites` from the cache the earlier tasks filled, send the list request, and fail with an `Error from server (NotFound)` that contains `the server could not find the requested resource`. `kubectl api-resources` refreshes the cache unless you pass `--cached`.
 
 </details>
 
@@ -1315,6 +1328,7 @@ spec:
                   default: 7
 EOF
 crdlab wait --for=condition=Established crd/backups.backup.example.com --timeout=60s
+crdlab_wait_discovery backup.example.com backups.backup.example.com
 
 crdlab apply -f - <<'EOF'
 apiVersion: backup.example.com/v1
@@ -1333,7 +1347,7 @@ crdlab delete backup daily-db-backup
 crdlab delete crd backups.backup.example.com
 ```
 
-Expected results: the CRD is created and established, `daily-db-backup` is created, and `crdlab get bk` lists it with NAME and AGE only, because this CRD defines no printer columns. The two deletes print `backup.backup.example.com "daily-db-backup" deleted from crd-lab namespace` and `customresourcedefinition.apiextensions.k8s.io "backups.backup.example.com" deleted`.
+Expected results: the CRD is created and established, the discovery wait returns without output, `daily-db-backup` is created, and `crdlab get bk` lists it with NAME and AGE only, because this CRD defines no printer columns. The two deletes print `backup.backup.example.com "daily-db-backup" deleted from crd-lab namespace` and `customresourcedefinition.apiextensions.k8s.io "backups.backup.example.com" deleted`.
 
 </details>
 
@@ -1393,7 +1407,7 @@ Expected results: the CRD is created and established, `daily-db-backup` is creat
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster. It stops the background operator loop if it is still one of this shell's jobs, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the kubeconfig, the operator log, and the empty directory. It never touches another kind cluster or your usual kubeconfig.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster. It stops the background operator loop if it is still one of this shell's jobs, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the operator log, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 crdlab_cleanup() {
@@ -1411,10 +1425,11 @@ crdlab_cleanup() {
   if grep -qx -- "$CRDLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $CRDLAB_CLUSTER; run crdlab_cleanup again." >&2; return 1
   fi
-  rm -f -- "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/operator.log" && rmdir -- "$CRDLAB_DIR" || return
+  rm -rf -- "$CRDLAB_DIR/cache" && rm -f -- "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/operator.log" &&
+    rmdir -- "$CRDLAB_DIR" || return
   echo "Removed kind cluster $CRDLAB_CLUSTER and $CRDLAB_DIR."
   unset CRDLAB_CREATED CRDLAB_CLUSTER CRDLAB_DIR CRDLAB_OPERATOR_PID crdlab_minor old_uid
-  unset -f crdlab reconcile_websites
+  unset -f crdlab crdlab_wait_discovery reconcile_websites
 }
 crdlab_cleanup
 ```
@@ -1436,7 +1451,7 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 a
 - [CRD finalizer controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go) and [custom resource handler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go) — the `customresourcecleanup.apiextensions.k8s.io` finalizer, the `Terminating` condition reasons `InstanceDeletionInProgress` and `InstanceDeletionCheck` with the one-minute wait, `create not allowed while custom resource definition is terminating`, updates still allowed, and `strict decoding error: unknown field`. The `field label not supported` error is in [the custom resource converter](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/conversion/converter.go). <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — the new `kubectl get crd` columns (#131599) and StorageVersionMigration promoted to GA with `storagemigration.k8s.io/v1` enabled by default (#138560). <!-- exam-version-literal: historical 1.37 -->
 - [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — CRD validation enforcing the ranges of numeric formats, with existing out-of-range objects kept through ratcheting (#136582). <!-- exam-version-literal: historical 1.36 -->
-- [kubectl validate flag, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go), [kubectl delete, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go) and [resource mapping, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go) — `--validate=strict` as the default with `warn` and `ignore`, the `The <Kind> "<name>" is invalid` error form, `deleted from <namespace> namespace`, and `ensure CRDs are installed first`. [kubectl api-resources, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go) invalidates the discovery cache unless `--cached` is set, and [the resource builder, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go) reports `the server doesn't have a resource type` for a name discovery does not list. <!-- exam-version-literal: example 1.37 -->
+- [kubectl validate flag, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go), [kubectl delete, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go) and [resource mapping, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go) — `--validate=strict` as the default with `warn` and `ignore`, the `The <Kind> "<name>" is invalid` error form, `deleted from <namespace> namespace`, and `ensure CRDs are installed first`. [kubectl api-resources, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go) invalidates the discovery cache unless `--cached` is set, and [its printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/print_flags.go) prints `<resource>.<group>` for `-o name`; [the resource builder, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go) reports `the server doesn't have a resource type` for a name discovery does not list; [kubectl's client flags, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go) keep the discovery and HTTP caches under `--cache-dir` (default `KUBECACHEDIR` or the `.kube/cache` directory in your home) with a 6-hour discovery cache. <!-- exam-version-literal: example 1.37 -->
 - [Common Expression Language in Kubernetes](https://kubernetes.io/docs/reference/using-api/cel/) — CEL variables, functions and cost limits used by validation rules.
 - [Field Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/) — server-side filtering with `--field-selector`.
 - [Finalizers](https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/) — `deletionTimestamp`, removal-only after deletion starts, and the warning against removing finalizers from stuck objects without understanding them.
