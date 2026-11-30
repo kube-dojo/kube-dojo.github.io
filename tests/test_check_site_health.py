@@ -1,8 +1,9 @@
 """Site health link checks (#3952): every test names the defect it must catch.
 
 Defect classes: an internal link, or a renamed or removed slug, that resolves to a
-404 on the built site even though the markdown target exists on disk; and a link
-that carries userinfo (user@ before the domain).
+404 on the built site even though the markdown target exists on disk; a link
+that carries userinfo (user@ before the domain); and lab cleanup that deletes a
+kind cluster through the learner's default kubeconfig.
 """
 
 import importlib.util
@@ -206,6 +207,44 @@ def test_link_with_userinfo_is_refused_even_inside_an_archive_url():
         )),
     }
     assert csh.find_userinfo_links(docs) == [f"src/content/docs/faq.md:{line}" for line in range(5, 14)]
+
+
+def test_lab_cleanup_that_deletes_a_kind_cluster_through_the_learners_default_kubeconfig_is_refused():
+    """Defect class: lab cleanup deletes a kind cluster through the learner's default kubeconfig.
+
+    A lab that creates its cluster with --kubeconfig keeps the credentials in a run file;
+    `kind delete cluster` without --kubeconfig locks and rewrites $KUBECONFIG or ~/.kube/config
+    instead. Found in renewed CKA/CKAD labs, whose lost-session note ran
+    `kind delete cluster --name <name>`. A --kubeconfig after a shell list operator belongs to
+    another command; a flag on a continued line belongs to the delete; a bare inline mention of
+    the command is not an instruction; a lab that creates the cluster in the default kubeconfig
+    deletes through it too.
+    """
+    setup = (
+        "```bash\n"
+        'KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB" \\\n'
+        '  --kubeconfig "$DIR/kubeconfig"\n'
+        "```\n"
+    )
+    refused = _page(body=setup + (
+        "```bash\n"
+        'kind delete cluster --name "$LAB"; command kubectl --kubeconfig "$DIR/kubeconfig" version\n'
+        "```\n"
+        "If you lose the session, run `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name <name>`.\n"
+    ))
+    accepted = _page(body=setup + (
+        "```bash\n"
+        'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB" \\\n'
+        '  --kubeconfig "$DIR/kubeconfig" || return\n'
+        "```\n"
+        "Passing `--kubeconfig` keeps `kind delete cluster` away from your default kubeconfig.\n"
+    ))
+    default_kubeconfig_lab = _page(body="```bash\nkind create cluster --name lab\nkind delete cluster --name lab\n```\n")
+    docs = {"refused.md": refused, "accepted.md": accepted, "default.md": default_kubeconfig_lab}
+    assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
+        "src/content/docs/refused.md:10",
+        "src/content/docs/refused.md:12",
+    ]
 
 
 def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):
