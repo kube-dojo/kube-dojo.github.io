@@ -788,7 +788,7 @@ The lab runs on a dedicated kind cluster that you create for this run and delete
 # Refuse a second Setup while an earlier run is still recorded in this shell
 [[ -z ${CKA52_LAB_DIR:-} && -z ${_APP_LAB_NS+x} && -z ${_APP_LAB_RECEIPT+x} ]] ||
   { echo 'An earlier lab run is still recorded in this shell; remove it first.' >&2; false; } &&
-  unset CKA52_LAB_CREATED CKA52_LAB_UID APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID \
+  unset CKA52_LAB_CREATED CKA52_LAB_UID CKA52_LAB_DELETE_SENT APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID \
     KUBEDOJO_LAB_KUBECONFIG KUBEDOJO_LAB_CONTEXT KUBEDOJO_LAB_NAMESPACE KUBEDOJO_LAB_NS_UID &&
   CKA52_LAB_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX) &&
   CKA52_LAB_CLUSTER=cka52-$(printf %s "${CKA52_LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
@@ -1387,10 +1387,11 @@ Run this last, from the Setup terminal, after both scenario cleanups or whenever
 # Only for the cluster and directory created by this run's Setup block
 : "${CKA52_LAB_DIR:?set by the Setup block}" "${CKA52_LAB_CLUSTER:?set by the Setup block}" &&
   if [[ ${CKA52_LAB_CREATED:-} == "$CKA52_LAB_CLUSTER" ]]; then
-    { [[ -z ${CKA52_LAB_UID:-} ]] ||
+    { [[ -z ${CKA52_LAB_UID:-} || ${CKA52_LAB_DELETE_SENT:-} == "$CKA52_LAB_CLUSTER" ]] ||
       [[ $(kubectl --kubeconfig "$CKA52_LAB_DIR/kubeconfig" --cache-dir "$CKA52_LAB_DIR/cache" --context "kind-$CKA52_LAB_CLUSTER" \
         get namespace kube-system -o jsonpath='{.metadata.uid}') == "$CKA52_LAB_UID" ]] ||
       { echo 'This cluster is not the one this run created; nothing deleted.' >&2; false; }; } &&
+    CKA52_LAB_DELETE_SENT=$CKA52_LAB_CLUSTER &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CKA52_LAB_CLUSTER" --kubeconfig "$CKA52_LAB_DIR/kubeconfig" &&
     { cka52_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) ||
       { echo "Cannot list kind clusters; kept $CKA52_LAB_DIR until deletion of $CKA52_LAB_CLUSTER is confirmed." >&2; false; }; } &&
@@ -1400,14 +1401,14 @@ Run this last, from the Setup terminal, after both scenario cleanups or whenever
   rm -rf "$CKA52_LAB_DIR/cache" &&
   rm -f "$CKA52_LAB_DIR/kubeconfig" &&
   rmdir "$CKA52_LAB_DIR" &&
-  unset CKA52_LAB_DIR CKA52_LAB_CLUSTER CKA52_LAB_CREATED CKA52_LAB_UID \
+  unset CKA52_LAB_DIR CKA52_LAB_CLUSTER CKA52_LAB_CREATED CKA52_LAB_UID CKA52_LAB_DELETE_SENT \
     APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID \
     KUBEDOJO_LAB_KUBECONFIG KUBEDOJO_LAB_CONTEXT KUBEDOJO_LAB_NAMESPACE KUBEDOJO_LAB_NS_UID \
     _APP_LAB_CONFIG _APP_LAB_CONTEXT _APP_LAB_CLUSTER_UID _APP_LAB_NS _APP_LAB_UID \
     _APP_LAB_DELETE_SENT _APP_LAB_RECEIPT _APP_LAB_RECEIPT_OK cka52_clusters
 ```
 
-The first line stops the block before anything is deleted if either variable is unset. kind deletes a cluster by name, so the block asks for proof first: `CKA52_LAB_CREATED` must name this run's cluster, which only a successful `kind create cluster` in this run sets, and when Setup recorded a `kube-system` UID the cluster must still report it. Without that proof the block deletes no cluster and stops, or, when creation never succeeded, only removes the directory. Passing `--kubeconfig` keeps `kind delete cluster` away from your default kubeconfig, and `KIND_EXPERIMENTAL_PROVIDER=docker` makes it use the provider Setup used. After the delete, the block stores the output of `kind get clusters` and checks that this run's name is no longer listed; if kind cannot list clusters, or still lists the name, it stops and keeps the directory. If the identity check, `kind delete cluster` or that confirmation fails, for example because Docker is stopped, nothing else is removed: fix the cause and run the same block again. Once the cluster is confirmed gone, the block removes the run's `kubectl` cache directory, the kubeconfig and the directory. `rmdir` removes the directory only when it is empty; if a failed `kind create cluster` left a `kubeconfig.lock` file there, remove that file and run the block again. After the cluster is gone, the namespace receipt printed by `app_lab_setup` refers to nothing that still exists, and you may delete that file.
+The first line stops the block before anything is deleted if either variable is unset. kind deletes a cluster by name, so the block asks for proof first: `CKA52_LAB_CREATED` must name this run's cluster, which only a successful `kind create cluster` in this run sets, and when Setup recorded a `kube-system` UID the cluster must still report it. Without that proof the block deletes no cluster and stops, or, when creation never succeeded, only removes the directory. Passing `--kubeconfig` keeps `kind delete cluster` away from your default kubeconfig, and `KIND_EXPERIMENTAL_PROVIDER=docker` makes it use the provider Setup used. Just before it runs `kind delete cluster`, the block records `CKA52_LAB_DELETE_SENT`; a second run of the block skips the identity check for that cluster, because after the delete its API server and context are gone and the check could only fail. After the delete, the block stores the output of `kind get clusters` and checks that this run's name is no longer listed; if kind cannot list clusters, or still lists the name, it stops and keeps the directory. If the identity check, `kind delete cluster` or that confirmation fails, for example because Docker is stopped, nothing else is removed: fix the cause and run the same block again. Once the cluster is confirmed gone, the block removes the run's `kubectl` cache directory, the kubeconfig and the directory. `rmdir` removes the directory only when it is empty; if a failed `kind create cluster` left a `kubeconfig.lock` file there, remove that file and run the block again. After the cluster is gone, the namespace receipt printed by `app_lab_setup` refers to nothing that still exists, and you may delete that file.
 
 ### Practice Drills
 

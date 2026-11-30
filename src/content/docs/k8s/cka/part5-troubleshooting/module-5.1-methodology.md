@@ -1055,7 +1055,7 @@ Inspecting the manifests is part of the exercise. Record which defects you can e
 
 This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise and for the Part 4 worked example. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `troubleshoot` namespace and defines `lab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `troubleshoot` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. With the Docker provider, it creates the cluster from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `troubleshoot` namespace and defines `lab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `troubleshoot` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 lab() {
@@ -1064,7 +1064,9 @@ lab() {
     --context "kind-${LAB_CLUSTER:?run the Setup block first}" --namespace troubleshoot "$@"
 }
 lab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -z $lab_minor || $lab_minor -lt 36 || $lab_minor -gt 38 ]]; then
+if [[ -n ${LAB_CREATED:-} || -n ${LAB_DIR:-} ]]; then
+  echo "This shell already records lab cluster '${LAB_CLUSTER:-unknown}'; run lab_cleanup first." >&2
+elif [[ -z $lab_minor || $lab_minor -lt 36 || $lab_minor -gt 38 ]]; then
   echo "kubectl client minor '${lab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
 else
   LAB_DIR=$(mktemp -d /tmp/cka-method.XXXXXXXX) &&
@@ -1079,7 +1081,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `LAB_DIR=...` and `LAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/troubleshoot created` appeared, and `lab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$LAB_DIR"`, run `unset LAB_DIR LAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` that the name is not listed, then run the Cleanup block below only if `LAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$LAB_DIR/kubeconfig"; rmdir "$LAB_DIR"`.
+Continue only when the block printed the `LAB_DIR=...` and `LAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/troubleshoot created` appeared, and `lab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$LAB_DIR"`, run `unset LAB_DIR LAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` that the name is not listed, then run the Cleanup block below only if `LAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$LAB_DIR/kubeconfig"; rmdir "$LAB_DIR"` and `unset LAB_DIR LAB_CLUSTER`.
 
 `lab` refuses to run when `LAB_DIR` or `LAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `LAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
 
@@ -1306,7 +1308,7 @@ A supported answer connects an observed `FailedScheduling` message to the resour
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes the Part 4 worked example and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes the Part 4 worked example and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, checks that kind can list clusters, confirms that kind no longer lists it, and only then removes the kubeconfig file and the empty directory, together with the run's `kubectl` cache directory inside it. It never touches another kind cluster or your usual kubeconfig. It never touches your own `kubectl` cache either.
 
 ```bash
 lab_cleanup() {

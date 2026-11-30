@@ -598,10 +598,12 @@ API-based webhooks and policies are not invoked on the admission configuration k
 
 Complete this lab in a disposable cluster where you can create namespaces and admission policies and, for task 9, edit the API server's static Pod manifest. A kind cluster built from the Kubernetes 1.37 node image works; the optional block below creates one for this run only. The goal is to observe built-in admission behavior, create native CEL validation and mutation rules, practice wiring `ImagePolicyWebhook` as one way to enforce permitted registries, and practice the debugging path from denial message to policy source. Use restricted-compliant Pod manifests in every VAP test so Pod Security Admission does not deny the workload before the VAP binding is evaluated. <!-- exam-version-literal: example 1.37 -->
 
-The block makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`). kind writes the cluster's kubeconfig into that directory, so your usual kubeconfig is not changed. Only after creation succeeds does the block export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so every `kubectl` command below reaches this cluster and keeps its discovery and HTTP caches out of `~/.kube/cache`. It prints the node container and context that task 9 uses. Run the whole lab in this terminal. If you use another disposable cluster, skip the block and set `ADMLAB_NODE` and `ADMLAB_CONTEXT` to its control plane node and context for task 9.
+The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`). kind writes the cluster's kubeconfig into that directory, so your usual kubeconfig is not changed. Only after creation succeeds does the block export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so every `kubectl` command below reaches this cluster and keeps its discovery and HTTP caches out of `~/.kube/cache`. It prints the node container and context that the tasks use: every `kubectl` command below passes `--context "${ADMLAB_CONTEXT:?}"`, so in a terminal without that variable Bash refuses to run it, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist; no command can fall back to your default cluster. Run the whole lab in this terminal. If you use another disposable cluster, skip the block and set `ADMLAB_NODE` and `ADMLAB_CONTEXT` to its control plane node and context for task 9.
 
 ```bash
-ADMLAB_DIR=$(mktemp -d /tmp/cks-admlab.XXXXXXXX) &&
+[[ -z ${ADMLAB_CREATED:-} && -z ${ADMLAB_DIR:-} ]] ||
+  { echo 'This shell already records a lab run; run the cleanup block first.' >&2; false; } &&
+  ADMLAB_DIR=$(mktemp -d /tmp/cks-admlab.XXXXXXXX) &&
   ADMLAB_CLUSTER=cks-admlab-$(printf %s "${ADMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$ADMLAB_CLUSTER" \
     --kubeconfig "$ADMLAB_DIR/kubeconfig" \
@@ -612,25 +614,25 @@ ADMLAB_DIR=$(mktemp -d /tmp/cks-admlab.XXXXXXXX) &&
   printf 'ADMLAB_NODE=%s\nADMLAB_CONTEXT=%s\n' "$ADMLAB_NODE" "$ADMLAB_CONTEXT"
 ```
 
-Continue only when the block printed both lines. If `kind create cluster` fails, `ADMLAB_CREATED` stays unset: remove the run's directory with `rm -f "$ADMLAB_DIR/kubeconfig"; rmdir "$ADMLAB_DIR"` and run the block again.
+Continue only when the block printed both lines. If `kind create cluster` fails, `ADMLAB_CREATED` stays unset: remove the run's directory with `rm -f "$ADMLAB_DIR/kubeconfig"; rmdir "$ADMLAB_DIR"`, run `unset ADMLAB_DIR ADMLAB_CLUSTER`, and run the block again.
 
 ### Task 1: Create the lab namespace and Pod Security labels
 
 Create namespace `admission-lab`, label it for the VAP binding, and pin restricted Pod Security enforcement to the cluster version you are running.
 
 ```bash
-kubectl create namespace admission-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" create namespace admission-lab
 
-kubectl label namespace admission-lab environment=production --overwrite
+kubectl --context "${ADMLAB_CONTEXT:?}" label namespace admission-lab environment=production --overwrite
 
-kubectl label namespace admission-lab \
+kubectl --context "${ADMLAB_CONTEXT:?}" label namespace admission-lab \
   pod-security.kubernetes.io/enforce=restricted \
   pod-security.kubernetes.io/enforce-version=v1.37 \
   pod-security.kubernetes.io/warn=restricted \
   pod-security.kubernetes.io/warn-version=v1.37 \
   --overwrite
 
-kubectl get namespace admission-lab --show-labels
+kubectl --context "${ADMLAB_CONTEXT:?}" get namespace admission-lab --show-labels
 ```
 
 ### Task 2: Confirm Pod Security blocks privileged Pods
@@ -638,7 +640,7 @@ kubectl get namespace admission-lab --show-labels
 Apply a privileged Pod and record the PSA denial. This proves built-in validating admission runs before your custom VAP rule.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -659,7 +661,7 @@ The request should fail with a PodSecurity violation. If it succeeds, re-check t
 Install namespace budget controls, then observe how LimitRanger defaulting affects the object ResourceQuota evaluates.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -f -
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -682,8 +684,8 @@ spec:
       cpu: 100m
 EOF
 
-kubectl describe resourcequota admission-lab-quota -n admission-lab
-kubectl describe limitrange admission-lab-defaults -n admission-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" describe resourcequota admission-lab-quota -n admission-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" describe limitrange admission-lab-defaults -n admission-lab
 ```
 
 ### Task 4: Observe LimitRanger defaulting against quota
@@ -691,7 +693,7 @@ kubectl describe limitrange admission-lab-defaults -n admission-lab
 Create a Deployment whose Pod template omits CPU requests. LimitRanger should default each container to `100m`, and ResourceQuota should count that final shape.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -721,9 +723,9 @@ spec:
             drop: ["ALL"]
 EOF
 
-kubectl rollout status deployment/quota-demo -n admission-lab
-kubectl get pod -n admission-lab -l app=quota-demo -o jsonpath='{range .items[*]}{.metadata.name}{" requests.cpu="}{.spec.containers[0].resources.requests.cpu}{"\n"}{end}'
-kubectl describe resourcequota admission-lab-quota -n admission-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" rollout status deployment/quota-demo -n admission-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" get pod -n admission-lab -l app=quota-demo -o jsonpath='{range .items[*]}{.metadata.name}{" requests.cpu="}{.spec.containers[0].resources.requests.cpu}{"\n"}{end}'
+kubectl --context "${ADMLAB_CONTEXT:?}" describe resourcequota admission-lab-quota -n admission-lab
 ```
 
 ### Task 5: Apply the VAP and binding, then wait for registration
@@ -731,7 +733,7 @@ kubectl describe resourcequota admission-lab-quota -n admission-lab
 Apply the policy objects below, then pause briefly before the first test Pod. The API server picks up new policies and bindings asynchronously from a watch, so a create sent immediately after the apply can be admitted before the binding takes effect. If `no-team-label` is admitted in task 6, delete it, wait a few seconds, and create it again.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -f -
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -762,7 +764,7 @@ spec:
 EOF
 
 sleep 3
-kubectl get validatingadmissionpolicy,validatingadmissionpolicybinding
+kubectl --context "${ADMLAB_CONTEXT:?}" get validatingadmissionpolicy,validatingadmissionpolicybinding
 ```
 
 ### Task 6: Test VAP denial and success with restricted-compliant Pods
@@ -770,7 +772,7 @@ kubectl get validatingadmissionpolicy,validatingadmissionpolicybinding
 Create one Pod without the `team` label and one with it. Both specs satisfy restricted PSA so the VAP message is the differentiator.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -795,7 +797,7 @@ EOF
 The create should fail with the VAP message about `metadata.labels.team`.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -818,7 +820,7 @@ spec:
         drop: ["ALL"]
 EOF
 
-kubectl get pod with-team-label -n admission-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" get pod with-team-label -n admission-lab
 ```
 
 ### Task 7: Add a MutatingAdmissionPolicy default and watch it run before the VAP
@@ -826,7 +828,7 @@ kubectl get pod with-team-label -n admission-lab
 Apply the MAP from the MutatingAdmissionPolicy section. It adds `team: unassigned` to new Pods in `environment=production` namespaces that have no `team` label.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -f -
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicy
 metadata:
@@ -866,13 +868,13 @@ spec:
 EOF
 
 sleep 3
-kubectl get mutatingadmissionpolicy,mutatingadmissionpolicybinding
+kubectl --context "${ADMLAB_CONTEXT:?}" get mutatingadmissionpolicy,mutatingadmissionpolicybinding
 ```
 
 Now create the same unlabeled Pod shape that the VAP denied in task 6, under a new name:
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -893,7 +895,7 @@ spec:
         drop: ["ALL"]
 EOF
 
-kubectl get pod defaulted-team-label -n admission-lab --show-labels
+kubectl --context "${ADMLAB_CONTEXT:?}" get pod defaulted-team-label -n admission-lab --show-labels
 ```
 
 The Pod should be admitted with `team=unassigned`: the mutation ran first, so the VAP saw a Pod that already had the label.
@@ -905,21 +907,21 @@ If Gatekeeper is installed, apply the `K8sAllowedRepos` ConstraintTemplate and C
 If Kyverno is installed, first check which versions its `ValidatingPolicy` resource serves:
 
 ```bash
-kubectl get crd validatingpolicies.policies.kyverno.io \
+kubectl --context "${ADMLAB_CONTEXT:?}" get crd validatingpolicies.policies.kyverno.io \
   -o jsonpath='{range .spec.versions[*]}{.name}{" served="}{.served}{"\n"}{end}'
 ```
 
 If the output shows `v1 served=true`, apply the Audit-mode `ValidatingPolicy` from the Kyverno section, then wait until Kyverno reports it ready:
 
 ```bash
-kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true \
+kubectl --context "${ADMLAB_CONTEXT:?}" wait --for=jsonpath='{.status.conditionStatus.ready}'=true \
   validatingpolicies.policies.kyverno.io/audit-team-label --timeout=60s
 ```
 
 If the CRD is missing or does not serve `v1`, the installation is either a release before v1.17 or incomplete. Releases before v1.20 still execute the `ClusterPolicy` audit example, so apply that example instead and wait for it: <!-- exam-version-literal: example 1.17 1.20 -->
 
 ```bash
-kubectl wait --for=condition=Ready clusterpolicies.kyverno.io/audit-team-label --timeout=60s
+kubectl --context "${ADMLAB_CONTEXT:?}" wait --for=condition=Ready clusterpolicies.kyverno.io/audit-team-label --timeout=60s
 ```
 
 The wait fails on an incomplete installation, and a `ClusterPolicy` on v1.20 or later stays `NotReady` and records no violations. Go on only after one of these waits succeeds. <!-- exam-version-literal: example 1.20 -->
@@ -927,16 +929,16 @@ The wait fails on an incomplete installation, and a `ClusterPolicy` on v1.20 or 
 Create the test Pod in a separate namespace without the `environment=production` label. Do not use `admission-lab`: there, the task 7 MAP adds `team: unassigned` during mutation, before any validating check runs. Kyverno validates in the validating phase, so it would see a labeled Pod and record no violation.
 
 ```bash
-kubectl create namespace policy-audit-lab
-kubectl run no-team-audit -n policy-audit-lab --image=busybox:1.36 -- sleep 3600
-kubectl get pod no-team-audit -n policy-audit-lab --show-labels
+kubectl --context "${ADMLAB_CONTEXT:?}" create namespace policy-audit-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" run no-team-audit -n policy-audit-lab --image=busybox:1.36 -- sleep 3600
+kubectl --context "${ADMLAB_CONTEXT:?}" get pod no-team-audit -n policy-audit-lab --show-labels
 ```
 
 The Pod should be admitted with no `team` label. Then inspect the generated policy report or event for the violation.
 
 ### Task 9: Practice task: wire ImagePolicyWebhook and fail closed
 
-This task changes the API server for the whole cluster, so do it last. It is a practice exercise for the permitted-registries competency, not a copy of an exam task: the CKS curriculum names the competency, not a plugin or a task format, so on any real task use the mechanism the prompt names. Work from a root shell on the control plane node, opened in a second terminal: in kind, `docker exec -it <node> bash` with the `ADMLAB_NODE` value the Setup block printed; on another cluster, SSH to the control plane node and become root. Keep that node shell open for the whole task, and run the workstation commands in the terminal where you ran Setup. kind names a cluster's node container `<cluster>-control-plane` and its kubeconfig context `kind-<cluster>`, which the Setup block recorded as `ADMLAB_NODE` and `ADMLAB_CONTEXT`, so every workstation command below names `$ADMLAB_NODE` or passes `--context "$ADMLAB_CONTEXT"` to reach the cluster whose node you edit.
+This task changes the API server for the whole cluster, so do it last. It is a practice exercise for the permitted-registries competency, not a copy of an exam task: the CKS curriculum names the competency, not a plugin or a task format, so on any real task use the mechanism the prompt names. Work from a root shell on the control plane node, opened in a second terminal: in kind, `docker exec -it <node> bash` with the `ADMLAB_NODE` value the Setup block printed; on another cluster, SSH to the control plane node and become root. Keep that node shell open for the whole task, and run the workstation commands in the terminal where you ran Setup. kind names a cluster's node container `<cluster>-control-plane` and its kubeconfig context `kind-<cluster>`, which the Setup block recorded as `ADMLAB_NODE` and `ADMLAB_CONTEXT`, so every workstation command below names `$ADMLAB_NODE` or passes `--context "${ADMLAB_CONTEXT:?}"` to reach the cluster whose node you edit.
 
 **Task.** Configure the `ImagePolicyWebhook` admission plugin on the control plane so that:
 
@@ -1070,11 +1072,11 @@ On `STOP`, do not go on to step 5: the new container is failing, or step 3 recor
 ```bash
 READY=
 for i in $(seq 1 60); do
-  if kubectl --context "$ADMLAB_CONTEXT" get --raw='/readyz' >/dev/null 2>&1; then READY=yes; break; fi
+  if kubectl --context "${ADMLAB_CONTEXT:?}" get --raw='/readyz' >/dev/null 2>&1; then READY=yes; break; fi
   sleep 2
 done
 if [ "$READY" = yes ]; then
-  kubectl --context "$ADMLAB_CONTEXT" run ipw-test --image=nginx:1.27-alpine -n default
+  kubectl --context "${ADMLAB_CONTEXT:?}" run ipw-test --image=nginx:1.27-alpine -n default
 else
   echo "STOP: the API server did not report ready" >&2
 fi
@@ -1112,13 +1114,13 @@ If no API server container was running when you started, for example after a `ST
 ```bash
 READY=
 for i in $(seq 1 60); do
-  if kubectl --context "$ADMLAB_CONTEXT" get --raw='/readyz' >/dev/null 2>&1; then READY=yes; break; fi
+  if kubectl --context "${ADMLAB_CONTEXT:?}" get --raw='/readyz' >/dev/null 2>&1; then READY=yes; break; fi
   sleep 2
 done
 if [ "$READY" = yes ]; then
-  kubectl --context "$ADMLAB_CONTEXT" run ipw-after-restore --image=nginx:1.27-alpine -n default &&
-    kubectl --context "$ADMLAB_CONTEXT" get pod ipw-after-restore -n default &&
-    kubectl --context "$ADMLAB_CONTEXT" delete pod ipw-after-restore -n default
+  kubectl --context "${ADMLAB_CONTEXT:?}" run ipw-after-restore --image=nginx:1.27-alpine -n default &&
+    kubectl --context "${ADMLAB_CONTEXT:?}" get pod ipw-after-restore -n default &&
+    kubectl --context "${ADMLAB_CONTEXT:?}" delete pod ipw-after-restore -n default
 else
   echo "STOP: the API server did not report ready" >&2
 fi
@@ -1131,11 +1133,11 @@ The create should succeed. That proves the restored API server no longer runs `I
 ### Task 10: Clean up
 
 ```bash
-kubectl delete mutatingadmissionpolicybinding default-team-label-production
-kubectl delete mutatingadmissionpolicy default-team-label.example.com
-kubectl delete validatingadmissionpolicybinding require-team-label-production
-kubectl delete validatingadmissionpolicy require-team-label.example.com
-kubectl delete namespace admission-lab
+kubectl --context "${ADMLAB_CONTEXT:?}" delete mutatingadmissionpolicybinding default-team-label-production
+kubectl --context "${ADMLAB_CONTEXT:?}" delete mutatingadmissionpolicy default-team-label.example.com
+kubectl --context "${ADMLAB_CONTEXT:?}" delete validatingadmissionpolicybinding require-team-label-production
+kubectl --context "${ADMLAB_CONTEXT:?}" delete validatingadmissionpolicy require-team-label.example.com
+kubectl --context "${ADMLAB_CONTEXT:?}" delete namespace admission-lab
 ```
 
 Delete optional Gatekeeper or Kyverno resources and the `policy-audit-lab` namespace if you created them in task 8. If you did task 9, run `diff /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml` in the node shell; it should print nothing. Then leave the node shell with `exit`.
