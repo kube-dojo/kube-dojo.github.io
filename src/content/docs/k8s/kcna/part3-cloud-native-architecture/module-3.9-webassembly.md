@@ -439,7 +439,7 @@ PostgreSQL should remain a container or VM workload because the decisive require
 
 </details>
 
-<details><summary>A Pod specifies `runtimeClassName: wasmtime`, but it stays pending or fails to start on some nodes. What cluster-level checks should you perform before debugging application code?</summary>
+<details><summary>A Pod specifies <code>runtimeClassName: wasmtime</code>, but it stays pending or fails to start on some nodes. What cluster-level checks should you perform before debugging application code?</summary>
 
 Start by checking that the `RuntimeClass` exists and that its handler name matches the node runtime configuration. Then verify that compatible nodes are labeled or selected by the class scheduling rules and that the Pod actually landed on a prepared node. Use `k describe runtimeclass wasmtime`, inspect node labels, and review Pod events for handler or sandbox creation errors. Application debugging comes later because a missing runtime handler is an infrastructure inventory problem.
 

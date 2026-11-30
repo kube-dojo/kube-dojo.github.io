@@ -567,7 +567,7 @@ Finally, review seccomp together with runtime observability. If the only way to 
 
 ## Quiz
 
-<details><summary>Your legacy vendor container crashes immediately in staging, and the active profile uses `SCMP_ACT_KILL_PROCESS` as the default action. How would you diagnose the seccomp violation without permanently weakening production security?</summary>
+<details><summary>Your legacy vendor container crashes immediately in staging, and the active profile uses <code>SCMP_ACT_KILL_PROCESS</code> as the default action. How would you diagnose the seccomp violation without permanently weakening production security?</summary>
 
 Start by reproducing in staging with a temporary profile that uses `SCMP_ACT_ERRNO` or `SCMP_ACT_LOG`, because a kill action may terminate the process before it writes application logs. Check host audit output with `sudo dmesg | grep -i seccomp` or `sudo ausearch -m SECCOMP`, translate the numeric syscall with `ausyscall`, and compare the result with `strace` evidence from the same workload path. If the syscall is legitimate, add the narrowest rule that supports it; if it is suspicious, investigate why the application reached for it. Production should return to `RuntimeDefault` or the reviewed custom profile, not remain unconfined.
 
@@ -579,13 +579,13 @@ The claim misses the difference between target-based controls and action-based c
 
 </details>
 
-<details><summary>You placed `api-strict.json` on every worker node and need Kubernetes 1.35 pods to use it instead of the runtime default. Which security context fields matter, and what should you verify after applying the manifest?</summary>
+<details><summary>You placed <code>api-strict.json</code> on every worker node and need Kubernetes 1.35 pods to use it instead of the runtime default. Which security context fields matter, and what should you verify after applying the manifest?</summary>
 
 Use `seccompProfile.type: Localhost` and set `seccompProfile.localhostProfile` to the relative path under the kubelet seccomp directory, such as `profiles/api-strict.json`. You can place the setting at the pod level or override it at the container level when one container needs a different profile. After `k apply -f`, inspect the pod YAML and check `/proc/1/status` inside the container when possible to confirm `Seccomp: 2`. If the pod fails only on some nodes, verify that the profile file exists on those nodes.
 
 </details>
 
-<details><summary>Your API container still requires `CAP_SYS_ADMIN` for a legitimate legacy operation. Which syscalls deserve special attention in the seccomp profile, and why?</summary>
+<details><summary>Your API container still requires <code>CAP_SYS_ADMIN</code> for a legitimate legacy operation. Which syscalls deserve special attention in the seccomp profile, and why?</summary>
 
 With `CAP_SYS_ADMIN`, syscalls such as `mount`, `unshare`, and `setns` become especially dangerous because they can support namespace manipulation or host filesystem exposure. The profile should block those calls unless the legitimate operation specifically requires them, and that exception should be documented with compensating controls. You should also review related kernel-surface calls such as `bpf`, `perf_event_open`, and `ptrace`. seccomp cannot make a highly privileged container low risk, but it can remove several common escape building blocks.
 
@@ -603,7 +603,7 @@ First confirm whether the profile includes the architecture used by the failing 
 
 </details>
 
-<details><summary>Your scanner flags a pod using `Unconfined`, but the owning team says it is required because `RuntimeDefault` broke a diagnostic sidecar. What response balances security and operations?</summary>
+<details><summary>Your scanner flags a pod using <code>Unconfined</code>, but the owning team says it is required because <code>RuntimeDefault</code> broke a diagnostic sidecar. What response balances security and operations?</summary>
 
 Treat `Unconfined` as an exception that needs evidence, scope, and an expiration date. Ask the team to reproduce the failure with logging or `SCMP_ACT_ERRNO`, identify the denied syscall, and decide whether a narrower `Localhost` profile can support the sidecar. Meanwhile, keep other controls tight: drop unnecessary capabilities, run as non-root, enforce read-only filesystems where possible, and apply AppArmor or SELinux policy. The end state should be a justified profile, not a permanent absence of syscall filtering.
 

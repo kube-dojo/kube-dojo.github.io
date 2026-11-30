@@ -1168,7 +1168,7 @@ The design is stronger when preventive controls block new violations and Custodi
 </details>
 
 <details>
-<summary>Question 3: Your Azure idle-VM policy uses `no_data_action: to_zero` and begins marking many recently created VMs. What is the likely failure mode?</summary>
+<summary>Question 3: Your Azure idle-VM policy uses <code>no_data_action: to_zero</code> and begins marking many recently created VMs. What is the likely failure mode?</summary>
 
 The policy is treating missing metric data as zero CPU before the VMs have enough monitoring history.
 That makes new resources look idle even when the signal is incomplete.

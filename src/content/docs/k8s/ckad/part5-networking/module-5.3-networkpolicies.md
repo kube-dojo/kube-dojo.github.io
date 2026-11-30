@@ -550,13 +550,13 @@ Before you continue, explain why this sentence changes how you read a failed `wg
 ## Quiz
 
 <details>
-<summary>1. Your team applies default-deny ingress to `production`, and frontend pods can no longer reach backend pods in the same namespace. Both sets of pods have correct labels. What policy change restores only that path?</summary>
+<summary>1. Your team applies default-deny ingress to <code>production</code>, and frontend pods can no longer reach backend pods in the same namespace. Both sets of pods have correct labels. What policy change restores only that path?</summary>
 
 **Answer:** Create a second NetworkPolicy that selects the backend pods and allows ingress from pods labeled as the frontend on the backend port. The default-deny policy should stay in place because it creates the baseline isolation. NetworkPolicies are additive, so the new allow policy opens the frontend-to-backend path without opening traffic from every other pod. If the frontend pods also have egress isolation, you must add the matching egress allow rule from the frontend side as well.
 </details>
 
 <details>
-<summary>2. A policy has one peer item containing both `namespaceSelector: matchLabels: env: staging` and `podSelector: matchLabels: role: api`. Which pods are allowed, and why?</summary>
+<summary>2. A policy has one peer item containing both <code>namespaceSelector: matchLabels: env: staging</code> and <code>podSelector: matchLabels: role: api</code>. Which pods are allowed, and why?</summary>
 
 **Answer:** Only pods labeled `role: api` in namespaces labeled `env: staging` are allowed because both selectors are in the same peer item. That YAML shape is AND logic. If the two selectors were split into separate peer items, the rule would become broader OR logic and would allow any pod from staging namespaces or local pods with the API role label. The distinction matters because a single misplaced dash can open an entire namespace group.
 </details>
@@ -574,13 +574,13 @@ Before you continue, explain why this sentence changes how you read a failed `wg
 </details>
 
 <details>
-<summary>5. A reviewer sees `ingress: - {}` in a policy that selects database pods. The author says it is a default-deny rule. How do you respond?</summary>
+<summary>5. A reviewer sees <code>ingress: - {}</code> in a policy that selects database pods. The author says it is a default-deny rule. How do you respond?</summary>
 
 **Answer:** `ingress: - {}` is not default-deny; it is an allow-all ingress rule for the selected pods. A default-deny ingress policy has `policyTypes: - Ingress` and no ingress allow rules. The empty rule object has no source or port restriction, so every source is allowed for that direction. The fix is to remove the allow-all rule and add a narrow `from` rule for the backend pods and database port.
 </details>
 
 <details>
-<summary>6. A backend in namespace `payments` should accept traffic only from frontend pods in namespaces labeled `env: prod`. Which selector shape is safest?</summary>
+<summary>6. A backend in namespace <code>payments</code> should accept traffic only from frontend pods in namespaces labeled <code>env: prod</code>. Which selector shape is safest?</summary>
 
 **Answer:** Use a peer item that combines `namespaceSelector` for `env: prod` with `podSelector` for the frontend label. Keeping both selectors in the same item requires both namespace trust and pod role to match. A namespace selector alone would allow every pod in prod-labeled namespaces, and a pod selector alone would only match local pods in the policy namespace. The combined selector expresses the intended cross-namespace identity most precisely.
 </details>

@@ -732,25 +732,25 @@ A useful review question is, "What decision would change if this panel turns red
 ## Quiz
 
 <details>
-<summary>1. Your team deploys a checkout service, and Grafana shows no request-rate data. The Pod responds to `curl /metrics` during a port-forward, but `up{service="checkout"}` returns no series. What do you check next, and why?</summary>
+<summary>1. Your team deploys a checkout service, and Grafana shows no request-rate data. The Pod responds to <code>curl /metrics</code> during a port-forward, but <code>up{service="checkout"}</code> returns no series. What do you check next, and why?</summary>
 
 You should treat this as a discovery or labeling problem before treating it as an instrumentation problem. The endpoint works when called directly, so inspect the Service selector, EndpointSlice contents, ServiceMonitor selector, port name, namespace selector, and target labels in Prometheus. The query may also be filtering on a label that does not exist, so compare the actual target labels with the labels used in PromQL.
 </details>
 
 <details>
-<summary>2. A release adds `path="/customers/12345/orders/98765"` to `http_requests_total`, and Prometheus memory rises sharply within an hour. How would you explain the failure and change the metric?</summary>
+<summary>2. A release adds <code>path="/customers/12345/orders/98765"</code> to <code>http_requests_total</code>, and Prometheus memory rises sharply within an hour. How would you explain the failure and change the metric?</summary>
 
 The raw path creates many unique label values, so each customer and order identifier can produce a new time series. Prometheus must track those series in memory and index them for queries, which can overwhelm the server even if request volume is moderate. Replace the raw path with a bounded route template such as `route="/customers/{customer_id}/orders/{order_id}"`, and consider dropping the unsafe label with metric relabeling while the application fix rolls out.
 </details>
 
 <details>
-<summary>3. During an incident, an engineer proposes this alert: `irate(http_requests_total{status=~"5.."}[5m]) > 10`. What risks do you point out, and what shape would you prefer?</summary>
+<summary>3. During an incident, an engineer proposes this alert: <code>irate(http_requests_total{status=~"5.."}[5m]) &gt; 10</code>. What risks do you point out, and what shape would you prefer?</summary>
 
 The query uses `irate()`, so it reacts to the last two samples and can flap on a brief spike or scrape jitter. It also uses an absolute error rate, which may page during high traffic but miss severe low-traffic failure ratios. Prefer a sustained error-ratio alert using `rate()` for both failed and total requests, with a `for` duration and labels that route the alert to the owning team.
 </details>
 
 <details>
-<summary>4. A p99 latency query returns nonsense after someone changes `sum by (service, route, le)` to `sum by (service, route)`. What broke, and how do you fix it?</summary>
+<summary>4. A p99 latency query returns nonsense after someone changes <code>sum by (service, route, le)</code> to <code>sum by (service, route)</code>. What broke, and how do you fix it?</summary>
 
 The query aggregated away the `le` label, which contains the histogram bucket boundaries. `histogram_quantile()` needs those cumulative bucket counts to estimate percentiles, so removing `le` destroys the distribution shape. Restore `le` in the aggregation before calling `histogram_quantile()`, and review whether the remaining labels define the distribution you actually want to compare.
 </details>
@@ -762,7 +762,7 @@ First compare the numerator, denominator, labels, range windows, and aggregation
 </details>
 
 <details>
-<summary>6. Prometheus shows `up == 0` for every target in one namespace immediately after a NetworkPolicy change. What is your investigation path?</summary>
+<summary>6. Prometheus shows <code>up == 0</code> for every target in one namespace immediately after a NetworkPolicy change. What is your investigation path?</summary>
 
 Start by confirming that the targets still exist in service discovery, because `up == 0` means Prometheus has targets but cannot scrape them successfully. Check whether the NetworkPolicy allows traffic from the Prometheus Pod namespace to the metrics ports, then test a direct request from a temporary Pod in the Prometheus namespace if policy allows. Also inspect scrape errors on the target page, because timeouts, connection refusals, and HTTP errors point to different fixes.
 </details>

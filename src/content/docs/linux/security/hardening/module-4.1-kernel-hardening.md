@@ -576,7 +576,7 @@ Start with `net.ipv4.ip_forward` because Kubernetes workers commonly need the ho
 
 </details>
 
-<details><summary>A scanner flags `kernel.randomize_va_space=0`, and an application owner says ASLR is optional because containers isolate the workload. How do you evaluate that claim?</summary>
+<details><summary>A scanner flags <code>kernel.randomize_va_space=0</code>, and an application owner says ASLR is optional because containers isolate the workload. How do you evaluate that claim?</summary>
 
 Containers do not remove the need for process memory hardening because a vulnerable process can still be exploited inside its own container boundary. ASLR makes return-oriented and return-to-libc style exploitation less reliable by moving memory regions away from predictable addresses. You should set `kernel.randomize_va_space=2` unless there is a specific, tested legacy failure, and that exception should be narrow and documented. The key point is that ASLR reduces exploit reliability after a software bug exists; it is not replaced by container packaging.
 
@@ -588,19 +588,19 @@ Verify `net.ipv4.tcp_syncookies=1`. Without SYN cookies, the server can allocate
 
 </details>
 
-<details><summary>A developer cannot attach `strace` to a production process after a hardening rollout. Which control is likely involved, and how should the team respond?</summary>
+<details><summary>A developer cannot attach <code>strace</code> to a production process after a hardening rollout. Which control is likely involved, and how should the team respond?</summary>
 
 The likely control is `kernel.yama.ptrace_scope`, which restricts which processes can trace other processes. That restriction is valuable because unrestricted tracing can expose secrets in memory or allow process manipulation across workload boundaries. The response should not be to disable the control permanently; the team should use a documented break-glass workflow with temporary access, logging, and restoration checks. This preserves production security while still allowing deeper diagnostics when they are justified.
 
 </details>
 
-<details><summary>An incident responder runs `sudo sysctl -w net.ipv4.tcp_syncookies=1`, but the same weakness returns after the next patch reboot. What failed operationally?</summary>
+<details><summary>An incident responder runs <code>sudo sysctl -w net.ipv4.tcp_syncookies=1</code>, but the same weakness returns after the next patch reboot. What failed operationally?</summary>
 
 The responder changed only the live kernel value and did not persist the setting in a sysctl configuration file. Runtime changes made with `sysctl -w` disappear when the kernel boots again and reloads configuration from disk. The correct procedure is to add the value to a reviewed file such as `/etc/sysctl.d/99-hardening.conf`, run `sudo sysctl --system`, and read the value back. The incident record should also explain why the setting changed so future reviewers understand the intent.
 
 </details>
 
-<details><summary>A RHEL node shows `..5....T. /usr/bin/ssh` from `rpm -V`, while AIDE reports the same binary changed. What conclusion is reasonable, and what should happen next?</summary>
+<details><summary>A RHEL node shows <code>..5....T. /usr/bin/ssh</code> from <code>rpm -V</code>, while AIDE reports the same binary changed. What conclusion is reasonable, and what should happen next?</summary>
 
 That evidence suggests a package-owned binary no longer matches the package database and the integrity baseline, which is suspicious unless a documented package update or approved replacement explains it. The team should treat the host as potentially compromised, preserve evidence, and compare the finding with package manager logs and change records. Reinstalling the package may restore the file, but it does not answer how the change happened. For a high-risk binary such as SSH, rebuilding the node from trusted artifacts is often safer than trying to clean it in place.
 

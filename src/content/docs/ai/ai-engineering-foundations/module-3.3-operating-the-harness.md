@@ -370,7 +370,7 @@ Decline faster automerge until enforcement and recovery clocks improve. Fresh po
 </details>
 
 <details>
-<summary>Scenario: An agent opens a PR that only updates `AGENTS.md` map links after gardening. A reviewer asks for human review despite green CI. Apply the escalation matrix—should this be low-risk automerge?</summary>
+<summary>Scenario: An agent opens a PR that only updates <code>AGENTS.md</code> map links after gardening. A reviewer asks for human review despite green CI. Apply the escalation matrix—should this be low-risk automerge?</summary>
 
 Map changes are harness-policy changes: they affect every future agent traversal. Route to human review with a short evidence package (link checker output, diff of removed paths). Do not classify as docs-only low-risk unless your policy explicitly defines map edits as advisory-only—which is rare.
 </details>

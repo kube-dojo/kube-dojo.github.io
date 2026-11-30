@@ -475,13 +475,13 @@ In exam and real review settings, write down the decision before writing YAML. S
 
 ## Quiz
 
-<details><summary>Your team deploys a static web frontend with no Kubernetes API calls, but the pod spec omits `serviceAccountName` and does not disable token mounting. What should you change, and why?</summary>
+<details><summary>Your team deploys a static web frontend with no Kubernetes API calls, but the pod spec omits <code>serviceAccountName</code> and does not disable token mounting. What should you change, and why?</summary>
 
 Create a dedicated ServiceAccount for the frontend and set `automountServiceAccountToken: false` on both the ServiceAccount and the pod. The key point is that the app does not need an API token, so mounting one only gives a compromised container an authentication credential to steal. Naming the ServiceAccount also prevents the pod from inheriting future permissions accidentally added to `default`. This assesses ServiceAccount configuration rather than assuming the absence of explicit RBAC makes the token harmless.
 
 </details>
 
-<details><summary>A namespace's `default` ServiceAccount currently has a RoleBinding that allows `get` and `list` on ConfigMaps. A new payment pod ships without `serviceAccountName`. How do you evaluate the risk?</summary>
+<details><summary>A namespace's <code>default</code> ServiceAccount currently has a RoleBinding that allows <code>get</code> and <code>list</code> on ConfigMaps. A new payment pod ships without <code>serviceAccountName</code>. How do you evaluate the risk?</summary>
 
 The payment pod inherits the `default` ServiceAccount, so it inherits those ConfigMap permissions even if the payment team never requested API access. The immediate risk is shared identity drift: one namespace-level shortcut now applies to unrelated workloads. Use `k auth can-i --as=system:serviceaccount:<namespace>:default --list` to confirm effective rights, then move the migration workload to a dedicated account and remove the binding from `default`. The payment pod should receive its own token-free ServiceAccount unless it has a real API need.
 
@@ -505,13 +505,13 @@ Static AWS keys in a Secret are long-lived and become available to anyone who ca
 
 </details>
 
-<details><summary>A security scanner finds old `kubernetes.io/service-account-token` Secrets after a cluster upgrade. Why are they important, and what is a safe cleanup path?</summary>
+<details><summary>A security scanner finds old <code>kubernetes.io/service-account-token</code> Secrets after a cluster upgrade. Why are they important, and what is a safe cleanup path?</summary>
 
 Legacy ServiceAccount token Secrets are important because they can be long-lived credentials that survive beyond the pod or workflow that originally needed them. Do not delete them blindly, because older integrations may still reference a manually created token Secret. Inventory the Secrets, find workloads or external systems that reference them, migrate those users to projected bound tokens or the TokenRequest API, and then remove unused legacy tokens. This cleanup reduces the value of old backups, leaked Secrets, and stale RBAC access.
 
 </details>
 
-<details><summary>You review a pod that needs to update one Lease object for leader election. The proposed Role allows `get`, `list`, `watch`, `create`, `update`, and `patch` on all ConfigMaps and Leases. What would you change?</summary>
+<details><summary>You review a pod that needs to update one Lease object for leader election. The proposed Role allows <code>get</code>, <code>list</code>, <code>watch</code>, <code>create</code>, <code>update</code>, and <code>patch</code> on all ConfigMaps and Leases. What would you change?</summary>
 
 Narrow the Role to the coordination API resource the application actually uses, usually `leases.coordination.k8s.io`, and include only the verbs needed by the leader election library. Broad ConfigMap rights are unnecessary if the application uses Leases, and broad list or watch rights may expose extra cluster information. After changing the Role, verify expected behavior with `k auth can-i` checks and a failover test. The goal is to implement the ServiceAccount's real job, not a general troubleshooting permission set.
 

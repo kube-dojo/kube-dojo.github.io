@@ -944,13 +944,13 @@ No, the object is not stored at all. Admission is part of one API request transa
 </details>
 
 <details>
-<summary>3. A newly deployed validating webhook logs no requests, and `kubectl apply` reports that no mutation happened even though the webhook Pod is healthy. Which part of the design do you diagnose first?</summary>
+<summary>3. A newly deployed validating webhook logs no requests, and <code>kubectl apply</code> reports that no mutation happened even though the webhook Pod is healthy. Which part of the design do you diagnose first?</summary>
 
 Start with matching, not handler code. Inspect the `rules`, operations, API group, version, resource, namespace selector, object selector, and match conditions in the webhook configuration. A healthy server is irrelevant when the API server never selects the webhook for the request. After you confirm that the request should match, then check Service routing, TLS trust, and server logs to verify that the call reaches the handler.
 </details>
 
 <details>
-<summary>4. Your API server reports `x509: certificate signed by unknown authority` when calling the webhook Service. The Service name is correct and the Pod is listening. What is the likely cause and fix?</summary>
+<summary>4. Your API server reports <code>x509: certificate signed by unknown authority</code> when calling the webhook Service. The Service name is correct and the Pod is listening. What is the likely cause and fix?</summary>
 
 The likely cause is that the API server does not trust the certificate chain presented by the webhook server. Internal cluster DNS does not make the endpoint trusted; the webhook configuration must include a `caBundle` that matches the issuing CA for the serving certificate. With cert-manager, check the `Certificate` status and the CA injection annotation on the webhook configuration. If managing certificates manually, ensure the bundle is the CA certificate, base64-encoded as required, and that the serving certificate contains the Service DNS names.
 </details>

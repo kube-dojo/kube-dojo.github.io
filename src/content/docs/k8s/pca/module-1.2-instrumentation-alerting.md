@@ -1199,7 +1199,7 @@ Design decisions:
 </details>
 
 <details>
-<summary>6. On-call engineers are experiencing severe burnout because their pagers trigger repeatedly for 10-second CPU utilization spikes that immediately self-resolve. Evaluate the purpose of the `for` field within an alerting rule, and explain the architectural impact of omitting it.</summary>
+<summary>6. On-call engineers are experiencing severe burnout because their pagers trigger repeatedly for 10-second CPU utilization spikes that immediately self-resolve. Evaluate the purpose of the <code>for</code> field within an alerting rule, and explain the architectural impact of omitting it.</summary>
 
 **Answer**:
 

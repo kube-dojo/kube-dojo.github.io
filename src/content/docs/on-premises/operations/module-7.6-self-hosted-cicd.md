@@ -466,7 +466,7 @@ Building `arm64` images on `amd64` nodes via emulation can be much slower than r
 ## Quiz
 
 <details>
-<summary>Question 1: Your bare-metal Kubernetes cluster uses a Ceph block storage backend. You design a Tekton `Pipeline` with 5 sequential `Tasks`. You define a `Workspace` backed by a `ReadWriteOnce` PVC to share the compiled binary between tasks. You observe that the pipeline takes significantly longer than expected, with pods spending minutes in the `ContainerCreating` state. What is the most likely architectural cause?</summary>
+<summary>Question 1: Your bare-metal Kubernetes cluster uses a Ceph block storage backend. You design a Tekton <code>Pipeline</code> with 5 sequential <code>Tasks</code>. You define a <code>Workspace</code> backed by a <code>ReadWriteOnce</code> PVC to share the compiled binary between tasks. You observe that the pipeline takes significantly longer than expected, with pods spending minutes in the <code>ContainerCreating</code> state. What is the most likely architectural cause?</summary>
 
 A) The Ceph cluster is out of IOPS and throttling the container creation.
 B) Tekton is waiting for the previous Task's Pod to be garbage collected before scheduling the next.
@@ -479,7 +479,7 @@ D) The `ReadWriteOnce` access mode requires manual approval from the CSI driver 
 </details>
 
 <details>
-<summary>Question 2: You are migrating an existing Jenkins pipeline to Kubernetes using the Jenkins Kubernetes plugin. The legacy pipeline executed `docker build` and `docker push`. To replicate this on your unprivileged bare-metal cluster, which approach maintains cluster security boundaries while accomplishing the goal?</summary>
+<summary>Question 2: You are migrating an existing Jenkins pipeline to Kubernetes using the Jenkins Kubernetes plugin. The legacy pipeline executed <code>docker build</code> and <code>docker push</code>. To replicate this on your unprivileged bare-metal cluster, which approach maintains cluster security boundaries while accomplishing the goal?</summary>
 
 A) Mount `/var/run/docker.sock` from the host node into the Jenkins agent pod and use the Docker CLI.
 B) Set `securityContext.privileged: true` on the agent pod and run Docker-in-Docker (DinD).
@@ -492,7 +492,7 @@ D) Expose the kubelet's internal containerd socket to the agent pod via a HostPa
 </details>
 
 <details>
-<summary>Question 3: A developer complains that their CI pipeline running on Gitea Actions fails intermittently with `No space left on device` during the `npm install` phase. The worker node has 500GB of free disk space. The pod is scheduled successfully but terminates mid-execution. What is the most likely cause?</summary>
+<summary>Question 3: A developer complains that their CI pipeline running on Gitea Actions fails intermittently with <code>No space left on device</code> during the <code>npm install</code> phase. The worker node has 500GB of free disk space. The pod is scheduled successfully but terminates mid-execution. What is the most likely cause?</summary>
 
 A) The Node's container runtime has exhausted the allocated ephemeral-storage limit for the pod.
 B) The Gitea `act_runner` process has a hardcoded 5GB volume limit for all executions.
@@ -505,7 +505,7 @@ D) Kubernetes does not support temporary disk space allocation for CI workloads 
 </details>
 
 <details>
-<summary>Question 4: You need to compile an application for both `amd64` and `arm64` architectures. Your bare-metal cluster consists of 10 `amd64` servers and 2 `arm64` servers. What is the most efficient pattern to produce the multi-architecture OCI image?</summary>
+<summary>Question 4: You need to compile an application for both <code>amd64</code> and <code>arm64</code> architectures. Your bare-metal cluster consists of 10 <code>amd64</code> servers and 2 <code>arm64</code> servers. What is the most efficient pattern to produce the multi-architecture OCI image?</summary>
 
 A) Run QEMU emulation inside a Kaniko pod on an `amd64` node to build both architectures sequentially, then push the manifest.
 B) Deploy separate CI agents constrained by `nodeSelector` to specific architectures, build architecture-specific images natively, and combine them with a final manifest-tool job.
@@ -531,7 +531,7 @@ D) Kubernetes PV reclaim policy was set to `Retain` instead of `Delete`.
 </details>
 
 <details>
-<summary>Question 6: Your team is deploying self-hosted CI runners in an air-gapped datacenter with no outbound internet access. The build pipelines use `python:3.12-slim` as a base image and install dependencies via `pip`. What infrastructure must exist before the first build can succeed?</summary>
+<summary>Question 6: Your team is deploying self-hosted CI runners in an air-gapped datacenter with no outbound internet access. The build pipelines use <code>python:3.12-slim</code> as a base image and install dependencies via <code>pip</code>. What infrastructure must exist before the first build can succeed?</summary>
 
 A) A Kubernetes CronJob that periodically runs `docker pull python:3.12-slim` to refresh the node's image cache.
 B) An internal container registry mirror pre-seeded with the required base images, and an internal PyPI mirror populated with the required Python packages and their transitive dependencies.
@@ -544,7 +544,7 @@ D) A sidecar container in every CI pod that downloads dependencies during the po
 </details>
 
 <details>
-<summary>Question 7: You configure ARC Autoscaling Runner Sets for your GitHub Actions workflows. During a surge of 50 simultaneous workflow runs, you observe that only 10 runner pods are created, and the remaining 40 jobs queue with a `waiting for a runner` status for over 10 minutes. The Kubernetes cluster has ample free CPU and memory. What configuration is most likely limiting the scale-up?</summary>
+<summary>Question 7: You configure ARC Autoscaling Runner Sets for your GitHub Actions workflows. During a surge of 50 simultaneous workflow runs, you observe that only 10 runner pods are created, and the remaining 40 jobs queue with a <code>waiting for a runner</code> status for over 10 minutes. The Kubernetes cluster has ample free CPU and memory. What configuration is most likely limiting the scale-up?</summary>
 
 A) The GitHub Actions service has a hard limit of 10 concurrent jobs per repository.
 B) The AutoscalingRunnerSet resource has `maxRunners` set to 10, capping concurrent ephemeral runner pods.

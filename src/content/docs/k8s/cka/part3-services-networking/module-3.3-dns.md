@@ -730,42 +730,42 @@ For design reviews, write DNS decisions in the same language you use for ownersh
 ## Quiz
 
 <details>
-<summary>Question 1: Your team reports that `curl api` from namespace `team-a` reaches the wrong application after another team created an `api` Service locally. What should you check and change?</summary>
+<summary>Question 1: Your team reports that <code>curl api</code> from namespace <code>team-a</code> reaches the wrong application after another team created an <code>api</code> Service locally. What should you check and change?</summary>
 
 Start by confirming the caller namespace and the search domains in the affected Pod's `/etc/resolv.conf`, because `api` is a relative name. The resolver will try `api.team-a.svc.cluster.local` before any other namespace-qualified form, so the local Service can shadow the intended dependency. Change the application configuration to `api.shared` or `api.shared.svc.cluster.local`, then verify the resolved address from a debug Pod in `team-a`. Do not patch CoreDNS for this first, because the DNS system is behaving according to normal search-domain rules.
 
 </details>
 
 <details>
-<summary>Question 2: After a cluster upgrade, applications cannot resolve Service names, but `kubectl get pods -n kube-system -l k8s-app=kube-dns` shows running CoreDNS Pods. What is your next diagnostic path?</summary>
+<summary>Question 2: After a cluster upgrade, applications cannot resolve Service names, but <code>kubectl get pods -n kube-system -l k8s-app=kube-dns</code> shows running CoreDNS Pods. What is your next diagnostic path?</summary>
 
 Running Pods are only one fact, so test whether CoreDNS answers a known name such as `kubernetes.default.svc.cluster.local` from inside the cluster. Then inspect the `kube-dns` Service endpoints, CoreDNS logs, and a failing Pod's `/etc/resolv.conf` to verify the client is using the expected nameserver. If CoreDNS logs show Corefile or API watch errors, focus on configuration and control-plane access. If the known name resolves, move toward the specific Service name, namespace, and EndpointSlice state instead of restarting DNS blindly.
 
 </details>
 
 <details>
-<summary>Question 3: You added a CoreDNS `hosts` entry for `legacy-api.internal`, and suddenly normal Service names return `NXDOMAIN`. What likely went wrong?</summary>
+<summary>Question 3: You added a CoreDNS <code>hosts</code> entry for <code>legacy-api.internal</code>, and suddenly normal Service names return <code>NXDOMAIN</code>. What likely went wrong?</summary>
 
 The custom `hosts` block probably lacks `fallthrough`, or it was placed in a way that stops unmatched queries before the `kubernetes` plugin can answer. A `hosts` plugin can answer the one name you added while returning negative responses for names it does not know. Restore the previous ConfigMap or add `fallthrough`, restart or wait for reload, and immediately verify both `legacy-api.internal` and `kubernetes.default.svc.cluster.local`. The key lesson is that a narrow custom rule still sits in the shared cluster DNS path.
 
 </details>
 
 <details>
-<summary>Question 4: A host-networked monitoring agent resolves `example.com` but cannot resolve `kubernetes.default.svc.cluster.local`. Which DNS policy should you evaluate?</summary>
+<summary>Question 4: A host-networked monitoring agent resolves <code>example.com</code> but cannot resolve <code>kubernetes.default.svc.cluster.local</code>. Which DNS policy should you evaluate?</summary>
 
 Evaluate whether the Pod uses `hostNetwork: true` without `dnsPolicy: ClusterFirstWithHostNet`. External DNS can work through the node resolver while cluster Service names fail because the node resolver does not normally know Kubernetes DNS records. Set `ClusterFirstWithHostNet` when the agent needs host networking and cluster service discovery. After changing it, inspect the Pod's `/etc/resolv.conf` to prove the CoreDNS Service IP is present.
 
 </details>
 
 <details>
-<summary>Question 5: A Pod resolves `web.default.svc.cluster.local` successfully, but HTTP requests to `web:8080` time out. Why should you avoid changing CoreDNS first?</summary>
+<summary>Question 5: A Pod resolves <code>web.default.svc.cluster.local</code> successfully, but HTTP requests to <code>web:8080</code> time out. Why should you avoid changing CoreDNS first?</summary>
 
 Successful resolution proves DNS is not the first broken layer for that name. The timeout may be caused by a Service targetPort mismatch, empty or unready endpoints, NetworkPolicy, or an application that is not listening on the expected port. Check the Service, EndpointSlices, selected Pods, and a direct connection test before touching CoreDNS. Changing DNS after a successful lookup risks adding a cluster-wide problem without addressing the actual network or application failure.
 
 </details>
 
 <details>
-<summary>Question 6: External lookups such as `api.example.com` are slow from Pods, while cluster Service lookups are fast. What resolver behavior should you investigate?</summary>
+<summary>Question 6: External lookups such as <code>api.example.com</code> are slow from Pods, while cluster Service lookups are fast. What resolver behavior should you investigate?</summary>
 
 Investigate search-domain expansion and the `ndots` option in the Pod's `/etc/resolv.conf`. With a common `ndots:5` setting, a name like `api.example.com` can be tried through cluster search domains before the final absolute query succeeds. Depending on the application and resolver library, using a trailing dot for absolute names or adjusting `dnsConfig.options.ndots` may reduce wasted lookups. Keep the fix scoped, because lowering `ndots` globally can change behavior for relative cluster names.
 

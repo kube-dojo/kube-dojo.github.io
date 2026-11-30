@@ -932,7 +932,7 @@ The mistake is treating backend encryption as a substitute for authorization bou
 </details>
 
 <details>
-<summary>2. A developer opens a pull request that changes a Terraform module source from a pinned release tag to a branch in a personal repository. The pipeline automatically runs `terraform init` and `terraform plan` with production read credentials. What should you check before allowing that workflow to continue?</summary>
+<summary>2. A developer opens a pull request that changes a Terraform module source from a pinned release tag to a branch in a personal repository. The pipeline automatically runs <code>terraform init</code> and <code>terraform plan</code> with production read credentials. What should you check before allowing that workflow to continue?</summary>
 
 You should check whether untrusted code can cause provider or module execution inside a credentialed job. The workflow should not run privileged plans automatically for changes that alter module sources, provider configuration, scripts, or pipeline behavior. Require static scanning without credentials first, verify the module source is trusted and pinned to an immutable reference, and require maintainer approval before any production role is assumed. The plan job should also avoid exposing raw artifacts or secrets in comments.
 </details>

@@ -690,7 +690,7 @@ ServiceAccount mistakes are rarely syntax mistakes. They are usually boundary mi
 Use the quiz as a diagnostic exercise, not a recall drill. Each answer explains the layer that failed so you can practice choosing the right object to inspect before changing YAML.
 
 <details>
-<summary>Question 1: A namespace has ten pods that omit `serviceAccountName`, and the `default` ServiceAccount can list Secrets. What is the safest first design change?</summary>
+<summary>Question 1: A namespace has ten pods that omit <code>serviceAccountName</code>, and the <code>default</code> ServiceAccount can list Secrets. What is the safest first design change?</summary>
 
 Create named ServiceAccounts for workloads that need API access, move required permissions away from `default`, and set the namespace `default` ServiceAccount to `automountServiceAccountToken: false`. The risky condition is not merely that pods omit `serviceAccountName`; it is that omission maps them to a useful identity. Removing the broad RoleBinding from `default` reduces immediate blast radius, while named identities let you preserve required access for real API clients. Admission policy can come next to prevent new unnamed pods, but it does not replace cleaning up the existing permission.
 </details>
@@ -702,13 +702,13 @@ Check authorization with `kubectl auth can-i watch configmaps --as system:servic
 </details>
 
 <details>
-<summary>Question 3: A pod using a projected token for `audience: reports-broker` receives 401 Unauthorized from the Kubernetes API server. Why is that expected?</summary>
+<summary>Question 3: A pod using a projected token for <code>audience: reports-broker</code> receives 401 Unauthorized from the Kubernetes API server. Why is that expected?</summary>
 
 The token was minted for the `reports-broker` audience, not necessarily for the Kubernetes API server audience. Audience restriction means a recipient should reject a token that was not intended for it. That is a security feature because it limits replay across services. If the pod must call both the broker and the Kubernetes API, design separate token delivery paths and RBAC rather than reusing one broad token.
 </details>
 
 <details>
-<summary>Question 4: An audit finds several `kubernetes.io/service-account-token` Secrets in a Kubernetes 1.35 cluster. What should your remediation plan include?</summary>
+<summary>Question 4: An audit finds several <code>kubernetes.io/service-account-token</code> Secrets in a Kubernetes 1.35 cluster. What should your remediation plan include?</summary>
 
 Treat those Secrets as legacy or manually created durable credentials until proven otherwise. Identify the ServiceAccount annotation, check last-used or invalidation labels when present, find consumers, and replace the usage with TokenRequest or provider workload identity where possible. Do not delete every Secret immediately because a legacy integration may still depend on one. The secure outcome is removal or documented exception, but the operational path should avoid unplanned outage.
 </details>
@@ -720,13 +720,13 @@ Create a dedicated UI ServiceAccount with `automountServiceAccountToken: false`,
 </details>
 
 <details>
-<summary>Question 6: A platform engineer proposes binding a ClusterRole to `system:serviceaccounts:reports` so all reports workloads can read ConfigMaps. What is the concern?</summary>
+<summary>Question 6: A platform engineer proposes binding a ClusterRole to <code>system:serviceaccounts:reports</code> so all reports workloads can read ConfigMaps. What is the concern?</summary>
 
 That subject grants the permission to every ServiceAccount in the `reports` namespace, including future accounts that may belong to unrelated pods. The group subject is valid Kubernetes syntax, but it weakens workload isolation because namespace membership becomes the permission boundary. A safer design binds a Role to the exact ServiceAccount that needs ConfigMap reads. If multiple workloads need the same read-only permission, name that as an intentional shared pattern and review each subject explicitly.
 </details>
 
 <details>
-<summary>Question 7: After setting `automountServiceAccountToken: false` on a ServiceAccount, one pod still mounts a token. What explains the result?</summary>
+<summary>Question 7: After setting <code>automountServiceAccountToken: false</code> on a ServiceAccount, one pod still mounts a token. What explains the result?</summary>
 
 The pod spec can override the ServiceAccount setting with its own `automountServiceAccountToken` value, and existing pods may have been created from an older template. Inspect the live pod YAML first, then inspect the controller template that created it. If the pod-level field is `true`, remove the override or document why this workload is an exception. If only old pods show the mount, restart the rollout after updating the template.
 </details>

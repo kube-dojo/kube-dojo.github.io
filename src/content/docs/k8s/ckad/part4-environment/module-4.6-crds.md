@@ -602,37 +602,37 @@ When you are designing a new abstraction, write one example custom resource befo
 ## Quiz
 
 <details>
-<summary>Question 1: Your team installs a `Database` CRD and creates a custom resource with `spec.engine: postgres`. No StatefulSet, Service, or PVC appears, but `kubectl get database my-database` succeeds. What should you check next?</summary>
+<summary>Question 1: Your team installs a <code>Database</code> CRD and creates a custom resource with <code>spec.engine: postgres</code>. No StatefulSet, Service, or PVC appears, but <code>kubectl get database my-database</code> succeeds. What should you check next?</summary>
 
 The custom resource was accepted by the API server, so the next question is whether a controller is reconciling it. Describe the custom resource and inspect status and events, then check whether the database operator deployment and pods are running with the right RBAC. A CRD alone only stores and validates the object; it does not create child resources. Restarting the API server or rewriting the schema would not address the missing reconciliation loop.
 </details>
 
 <details>
-<summary>Question 2: A colleague accidentally runs `kubectl delete crd databases.example.com` and several namespaces lose their `Database` objects. Why did this happen, and what control would reduce the risk?</summary>
+<summary>Question 2: A colleague accidentally runs <code>kubectl delete crd databases.example.com</code> and several namespaces lose their <code>Database</code> objects. Why did this happen, and what control would reduce the risk?</summary>
 
 The CRD is the API definition for every custom resource of that type, so deleting it can remove the stored resources served by that definition. This is different from deleting one `Database` instance in one namespace. Restrict CRD deletion with RBAC, back up important custom resources, and require an explicit change process for cluster-scoped API definitions. Deleting individual custom resources should be the normal cleanup path.
 </details>
 
 <details>
-<summary>Question 3: You receive `The KafkaTopic "orders-topic" is invalid: spec.partitions: Invalid value: 0: spec.partitions in body should be greater than or equal to 1`. The operator owner says zero means automatic sizing. Where is the mismatch?</summary>
+<summary>Question 3: You receive <code>The KafkaTopic "orders-topic" is invalid: spec.partitions: Invalid value: 0: spec.partitions in body should be greater than or equal to 1</code>. The operator owner says zero means automatic sizing. Where is the mismatch?</summary>
 
 The mismatch is between the submitted custom resource and the CRD's OpenAPI schema. The API server rejected the object because the schema requires `spec.partitions` to be at least one, so the operator never saw the custom resource. Either the manifest must use a valid partition count, or the CRD owner must change the schema if zero is truly supported. Operator logs are secondary evidence here because admission failed first.
 </details>
 
 <details>
-<summary>Question 4: A developer runs `kubectl get databases` in the `staging` namespace and sees no objects, while you know `my-database` exists in `production`. What should you explain?</summary>
+<summary>Question 4: A developer runs <code>kubectl get databases</code> in the <code>staging</code> namespace and sees no objects, while you know <code>my-database</code> exists in <code>production</code>. What should you explain?</summary>
 
 If the CRD uses `scope: Namespaced`, each `Database` custom resource lives inside one namespace. The resource can exist in `production` and be invisible from `staging` unless the command uses `-n production` or `-A`. The CRD is not broken; the query scope is wrong. If the resource should be shared cluster-wide, that is a CRD design decision with different RBAC and ownership tradeoffs.
 </details>
 
 <details>
-<summary>Question 5: You run `kubectl get database` and receive a resource-not-found style error, but the CRD `databases.example.com` exists. What discovery commands help you avoid guessing?</summary>
+<summary>Question 5: You run <code>kubectl get database</code> and receive a resource-not-found style error, but the CRD <code>databases.example.com</code> exists. What discovery commands help you avoid guessing?</summary>
 
 Run `kubectl api-resources | grep example.com` to see the actual resource names, group, kind, short names, and namespaced status. Then inspect `kubectl get crd databases.example.com -o yaml` if you need the exact `spec.names` block. The CRD object name is not always the command form you should use. Guessing pluralization wastes time and can hide a simple naming mismatch.
 </details>
 
 <details>
-<summary>Question 6: You need to update `spec.replicas` on a custom resource from an automation script. Why is `kubectl patch --type=merge` safer than relying on the default patch behavior?</summary>
+<summary>Question 6: You need to update <code>spec.replicas</code> on a custom resource from an automation script. Why is <code>kubectl patch --type=merge</code> safer than relying on the default patch behavior?</summary>
 
 Custom resources do not support strategic merge patch the way built-in Kubernetes types do, because strategic merge relies on built-in type metadata. An explicit merge patch makes the patch type clear and portable for CRDs. Server-side apply can also be appropriate when you manage field ownership deliberately, but an unqualified default patch can surprise learners moving between built-in resources and custom resources.
 </details>

@@ -720,7 +720,7 @@ Start by comparing the pod's CPU request with node allocatable CPU, then inspect
 </details>
 
 <details>
-<summary>2. A critical pod has priority 1000000 and `preemptionPolicy: Never`, while lower-priority batch pods fill every node. What PriorityClass preemption behavior should you expect?</summary>
+<summary>2. A critical pod has priority 1000000 and <code>preemptionPolicy: Never</code>, while lower-priority batch pods fill every node. What PriorityClass preemption behavior should you expect?</summary>
 
 The pod can be ordered ahead of lower-priority pending pods, but it will not preempt running batch pods. `preemptionPolicy: Never` disables displacement even when the numeric priority is high. The pod remains Pending until capacity appears through completion, scale-out, manual deletion, or a policy change. Use this behavior for important non-disruptive work, not for workloads that must make room during pressure.
 </details>
@@ -732,25 +732,25 @@ The pod is Burstable because Guaranteed requires CPU and memory requests to equa
 </details>
 
 <details>
-<summary>4. A node reports MemoryPressure and pods fail with reason `Evicted`. How do you debug kubelet node-pressure eviction?</summary>
+<summary>4. A node reports MemoryPressure and pods fail with reason <code>Evicted</code>. How do you debug kubelet node-pressure eviction?</summary>
 
 Look at node conditions, taints, kubelet events, and each evicted pod's QoS class and resource requests. The scheduler is not the component evicting already-running pods; the kubelet is reacting to local pressure signals. BestEffort pods and Burstable pods above their requests are expected to be evicted before Guaranteed pods. The durable fix may be better requests, less node overcommitment, additional capacity, or removing the workload causing pressure.
 </details>
 
 <details>
-<summary>5. During `kubectl drain`, a three-replica Deployment with `minAvailable: 3` blocks eviction from one node. How should you implement PDB rules for the drain?</summary>
+<summary>5. During <code>kubectl drain</code>, a three-replica Deployment with <code>minAvailable: 3</code> blocks eviction from one node. How should you implement PDB rules for the drain?</summary>
 
 The PDB requires all three replicas to remain available, so voluntary eviction of any matching pod violates the budget. You can scale the Deployment up before the drain, change the PDB to `minAvailable: 2`, or use `maxUnavailable: 1` if one unavailable replica is acceptable. A timeout prevents the command from hanging forever, but it does not solve the availability policy. The fix is to align replica count and PDB budget with the disruption you need to perform.
 </details>
 
 <details>
-<summary>6. A PreStop hook sleeps for twenty-five seconds and `terminationGracePeriodSeconds` is thirty. What shutdown behavior should you expect?</summary>
+<summary>6. A PreStop hook sleeps for twenty-five seconds and <code>terminationGracePeriodSeconds</code> is thirty. What shutdown behavior should you expect?</summary>
 
 The application receives only about five seconds after the hook finishes because the grace countdown starts when deletion begins. PreStop execution consumes part of the same budget that SIGTERM handling uses. If the application needs twenty seconds to drain, this configuration is too short. Increase the grace period, shorten the hook, or move some traffic-drain behavior earlier in the shutdown path.
 </details>
 
 <details>
-<summary>7. A node crash removes one replica from a Deployment protected by `maxUnavailable: 1`, and a drain starts before the replacement is ready. What happens?</summary>
+<summary>7. A node crash removes one replica from a Deployment protected by <code>maxUnavailable: 1</code>, and a drain starts before the replacement is ready. What happens?</summary>
 
 The crash is involuntary, so the PDB could not prevent the first loss, but the unavailable replica still consumes the disruption budget. A voluntary drain that would evict a second replica should block until the replacement becomes available or the budget changes. This is why spare capacity and fast replacement scheduling matter alongside PDBs. PDBs protect planned disruption; they do not erase the consequences of unplanned failures.
 </details>

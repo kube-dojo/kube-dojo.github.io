@@ -431,13 +431,13 @@ It needs nine new containers from the existing image, assuming the image is alre
 </details>
 
 <details>
-<summary>A blogging platform saves uploaded profile photos under `/var/www/uploads` inside the running container, then the container is removed and recreated. What happened to the photos?</summary>
+<summary>A blogging platform saves uploaded profile photos under <code>/var/www/uploads</code> inside the running container, then the container is removed and recreated. What happened to the photos?</summary>
 
 The photos are gone unless that path was backed by a mounted volume or another external storage system. The container's writable layer belongs to the specific container instance, and removing the instance discards that layer. A newly created container starts from the image again, which contains only what was built into the image. Durable user uploads must be stored outside the disposable container filesystem.
 </details>
 
 <details>
-<summary>A deployment script pulls `my-api:latest` on Tuesday and succeeds, then pulls the same reference on Thursday and fails with a schema mismatch. What is the most likely packaging problem?</summary>
+<summary>A deployment script pulls <code>my-api:latest</code> on Tuesday and succeeds, then pulls the same reference on Thursday and fails with a schema mismatch. What is the most likely packaging problem?</summary>
 
 The `latest` tag probably moved to a different image between Tuesday and Thursday. Tags are human-readable pointers, and unless the registry enforces immutability, they can be retargeted to new content. The script looked repeatable because the text was the same, but the artifact behind the text changed. Pinning a version tag or digest gives the deployment a stable reference that can be audited and rolled back.
 </details>

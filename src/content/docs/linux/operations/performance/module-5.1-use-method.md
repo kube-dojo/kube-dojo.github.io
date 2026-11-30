@@ -521,7 +521,7 @@ Use the same loop when the first hypothesis fails. Suppose you expect network dr
 Use the scenarios below to practice classifying evidence. Each answer explains the reasoning, because the goal is not to memorize commands; the goal is to defend the next operational move with USE categories.
 
 <details>
-<summary>Question 1: You are investigating a slow application and run `uptime` and `nproc`. What does this indicate, and what should you check next?</summary>
+<summary>Question 1: You are investigating a slow application and run <code>uptime</code> and <code>nproc</code>. What does this indicate, and what should you check next?</summary>
 
 ```bash
 $ nproc
@@ -535,7 +535,7 @@ This output suggests possible CPU saturation because the load average is above t
 </details>
 
 <details>
-<summary>Question 2: A Kubernetes node is `NotReady`, and `vmstat 1` shows heavy `si` and `so`. Diagnose the node performance problem.</summary>
+<summary>Question 2: A Kubernetes node is <code>NotReady</code>, and <code>vmstat 1</code> shows heavy <code>si</code> and <code>so</code>. Diagnose the node performance problem.</summary>
 
 ```bash
 $ vmstat 1
@@ -550,7 +550,7 @@ This is memory saturation, and it can explain the node performance problem even 
 </details>
 
 <details>
-<summary>Question 3: Users report slow database writes, and `iostat -xz 1` shows this row. Apply utilization and saturation reasoning.</summary>
+<summary>Question 3: Users report slow database writes, and <code>iostat -xz 1</code> shows this row. Apply utilization and saturation reasoning.</summary>
 
 ```bash
 $ iostat -xz 1
@@ -587,7 +587,7 @@ The conclusion is that the first-pass Linux resources are probably not the bottl
 </details>
 
 <details>
-<summary>Question 6: A pod is slow, `k top pod` shows moderate CPU, and the node load is normal, but cgroup metrics show CPU throttling. How do you classify it?</summary>
+<summary>Question 6: A pod is slow, <code>k top pod</code> shows moderate CPU, and the node load is normal, but cgroup metrics show CPU throttling. How do you classify it?</summary>
 
 This is saturation at the container policy layer rather than global node CPU saturation. The node may have spare CPU, but the container is waiting because its CPU quota prevents it from running more during each scheduling period. The fix might be raising the limit, removing an unnecessary limit, reducing CPU demand, or spreading work differently. The key is to diagnose Kubernetes node performance separately from pod-level quota behavior.
 

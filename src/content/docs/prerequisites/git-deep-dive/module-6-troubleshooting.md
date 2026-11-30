@@ -569,32 +569,32 @@ In practice, investigations loop through this framework more than once. A Pickax
 **Answer**: The script must detect that the build failure prevents the routing test from running and exit with code `125`. That code tells Git the commit is untestable for this investigation, so Git should skip it instead of marking it bad. If the script exits `1`, Git treats the unrelated Makefile problem as evidence of the routing regression and may discard the half of history that contains the true culprit. The important reasoning is that bisection labels must describe the target behavior, not every possible historical failure.
 </details>
 
-<details><summary><strong>Question 2</strong>: A security scan shows a `NetworkPolicy` exception exists now, but you suspect it was temporarily removed last month and then restored. Which Git search should you use to prove or disprove that lifecycle?</summary>
+<details><summary><strong>Question 2</strong>: A security scan shows a <code>NetworkPolicy</code> exception exists now, but you suspect it was temporarily removed last month and then restored. Which Git search should you use to prove or disprove that lifecycle?</summary>
 
 **Answer**: Use `git log -S "specific-policy-string"` when you can identify exact text from the exception, or `git log -G "regex-pattern"` if the shape is known but values changed. These commands search historical diffs, so they can reveal commits where the text was removed and later re-added. `git grep` would only tell you whether the current snapshot contains the exception, which cannot prove the temporary removal. After finding candidate commits, inspect their patches and review context before concluding intent.
 </details>
 
-<details><summary><strong>Question 3</strong>: `git blame` attributes a dangerous storage stanza to an engineer who says they copied it between files during a reorganization. How do you investigate the attribution?</summary>
+<details><summary><strong>Question 3</strong>: <code>git blame</code> attributes a dangerous storage stanza to an engineer who says they copied it between files during a reorganization. How do you investigate the attribution?</summary>
 
 **Answer**: Plain blame follows whole-file renames. If a block was copied from an unchanged file, try `-C -C` when the target file was created in that commit, or `-C -C -C` for a broader search. Git may trace the text to an earlier commit; inspect that commit and its context because heuristic attribution alone does not establish whether the stanza was correct.
 </details>
 
-<details><summary><strong>Question 4</strong>: Your API is broken at `HEAD` and stable at tag `v2.0`. You automate bisection with a script that curls the live production health endpoint at `https://api.example.com/health`. Why will this not find the Git regression?</summary>
+<details><summary><strong>Question 4</strong>: Your API is broken at <code>HEAD</code> and stable at tag <code>v2.0</code>. You automate bisection with a script that curls the live production health endpoint at <code>https://api.example.com/health</code>. Why will this not find the Git regression?</summary>
 
 **Answer**: Bisection changes the local repository checkout, but it does not redeploy each historical commit to production. The script would keep testing the same live system regardless of which commit Git checked out, so every classification would describe current production rather than the historical tree. A valid script must build, render, or run an isolated artifact from the currently checked-out commit and test that artifact. For Kubernetes manifests, that might mean rendering the chart and running a server-side dry run against a safe validation cluster.
 </details>
 
-<details><summary><strong>Question 5</strong>: You need to investigate the synthetic token `EXAMPLE_ONLY_CREDENTIAL` that may have been committed and later removed. `git grep` returns nothing. What does that result prove, and what command should come next?</summary>
+<details><summary><strong>Question 5</strong>: You need to investigate the synthetic token <code>EXAMPLE_ONLY_CREDENTIAL</code> that may have been committed and later removed. <code>git grep</code> returns nothing. What does that result prove, and what command should come next?</summary>
 
 **Answer**: The empty `git grep` result proves only that the searched tracked working-tree files do not contain the string. It does not prove the string never existed in repository history. The next command should be `git log -S "EXAMPLE_ONLY_CREDENTIAL"` so Git searches diffs where the occurrence count changed. If matches appear, inspect the add and remove commits within that revision's reachable history; this synthetic example establishes no real credential exposure.
 </details>
 
-<details><summary><strong>Question 6</strong>: An auditor asks for all commits by `platform-team` that modified files in `k8s/networking/`, including whether each file was added, modified, or deleted. What command produces that report?</summary>
+<details><summary><strong>Question 6</strong>: An auditor asks for all commits by <code>platform-team</code> that modified files in <code>k8s/networking/</code>, including whether each file was added, modified, or deleted. What command produces that report?</summary>
 
 **Answer**: Use `git log --author="platform-team" --name-status -- k8s/networking/`. The author filter matches a regular expression against the author header, including longer headers containing `platform-team`; it does not authenticate an identity. The pathspec after `--` limits the report to the networking directory, and `--name-status` adds each file's change type. For a real compliance packet, record the exact command and time window so the report can be reproduced.
 </details>
 
-<details><summary><strong>Question 7</strong>: A teammate says their remote branch contains a new `PodDisruptionBudget`, but you have local work you do not want to stash. How can you find the file path without checking out their branch?</summary>
+<details><summary><strong>Question 7</strong>: A teammate says their remote branch contains a new <code>PodDisruptionBudget</code>, but you have local work you do not want to stash. How can you find the file path without checking out their branch?</summary>
 
 **Answer**: Fetch the relevant remote first, for example `git fetch origin`, then run `git grep "kind: PodDisruptionBudget" origin/their-branch` with the actual remote-tracking branch. `git grep` can search Git tree objects without changing your working directory. The result includes the branch, file path, and matching line; confirm whether it was deployed before treating it as cluster truth.
 </details>

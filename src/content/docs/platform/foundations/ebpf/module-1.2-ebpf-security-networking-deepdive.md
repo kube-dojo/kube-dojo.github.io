@@ -443,6 +443,7 @@ The four items above are not trivia for certification exams; they are the questi
 
    <details>
    <summary>Answer</summary>
+
    XDP runs earliest with minimal metadata — excellent for early drop/acceleration but insufficient context for many pod identity and socket-associated decisions. tc programs see richer `skb` context for forwarding, NAT, and policy. Socket-level hooks tie decisions to workload sockets for connect/bind policy and socket LB used by kube-proxy replacement. The pipeline combines hook strengths rather than forcing one attachment point.
 
    </details>
@@ -451,6 +452,7 @@ The four items above are not trivia for certification exams; they are the questi
 
    <details>
    <summary>Answer</summary>
+
    iptables kube-proxy installs and periodically rewrites `KUBE-*` netfilter chains per Service/Endpoint. Cilium programs BPF service maps probed on packet/socket paths for VIP→backend translation. Updates target map entries rather than full iptables restores, addressing rule explosion and update latency described in Kubernetes and Cilium documentation — without assuming a specific numeric speedup unless measured.
 
    </details>
@@ -467,6 +469,7 @@ The four items above are not trivia for certification exams; they are the questi
 
    <details>
    <summary>Answer</summary>
+
    Syscall kprobes may read user-space pointers before the kernel copies data into kernel memory; an attacker can mutate that memory after the probe. LSM `security_*` hooks run on kernel-resident structures (e.g., resolved files), closing that race for enforcement decisions.
 
    </details>
@@ -475,6 +478,7 @@ The four items above are not trivia for certification exams; they are the questi
 
    <details>
    <summary>Answer</summary>
+
    `Post` emits events without terminating the workload — suitable for staging policies. `Sigkill` triggers synchronous kernel-level process termination (typically exit 137) when selectors match, but per [Tetragon enforcement](https://tetragon.io/docs/concepts/enforcement/) it does not always prevent the triggering syscall side effect — combine with `Override` or use LSM hooks for true deny-before-completion. Falco-style userspace alerting reacts after the fact; Tetragon kill is faster but not equivalent to MAC-style LSM deny.
 
    </details>
@@ -483,6 +487,7 @@ The four items above are not trivia for certification exams; they are the questi
 
    <details>
    <summary>Answer</summary>
+
    Check `cilium-dbg status` for which **devices** participate in kube-proxy replacement and NodePort handling — multi-NIC clusters often need explicit `devices` alignment. Check load-balancer mode (SNAT vs DSR) and whether return paths or cloud source/destination checks break DSR. These are explicit BPF LB binding issues, not generic "Cilium broken" failures.
 
    </details>

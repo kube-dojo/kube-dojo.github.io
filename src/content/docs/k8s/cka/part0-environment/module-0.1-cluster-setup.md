@@ -579,35 +579,35 @@ You should explain that the kubelet expects predictable memory accounting and th
 </details>
 
 <details>
-<summary>Scenario: You run `kubeadm init`, configure `kubectl`, and see `cp-node` as `NotReady`. Which component do you investigate first, and why?</summary>
+<summary>Scenario: You run <code>kubeadm init</code>, configure <code>kubectl</code>, and see <code>cp-node</code> as <code>NotReady</code>. Which component do you investigate first, and why?</summary>
 
 Investigate the CNI installation first because a freshly initialized control plane can run the API server, etcd, scheduler, and controller manager before pod networking is ready. The kubelet reports `NotReady` when it cannot provide normal pod networking, and that is expected before Calico or another CNI plugin is installed. Check `kubectl get pods -n kube-system`, apply the Calico manifest if needed, and then watch node readiness. Re-running `kubeadm init` would be the wrong first move because the control plane already exists.
 
 </details>
 
 <details>
-<summary>Scenario: Three days after bootstrap, you need to add `worker-03`, but the saved join command fails. What is the safest recovery path?</summary>
+<summary>Scenario: Three days after bootstrap, you need to add <code>worker-03</code>, but the saved join command fails. What is the safest recovery path?</summary>
 
 Generate a new command on the control plane with `kubeadm token create --print-join-command`, then run that fresh command on the prepared worker. The original bootstrap token is designed to expire, so the failure does not imply that the API server is broken. Before joining, still confirm that `worker-03` has swap disabled, containerd running, Kubernetes packages installed, and name resolution for `cp-node`. This answer tests recovery because the fix is to renew bootstrap credentials rather than weaken token lifetime.
 
 </details>
 
 <details>
-<summary>Scenario: `worker-02` appears in `kubectl get nodes`, but it remains `NotReady` while the control plane and `worker-01` are healthy. How do you narrow the diagnosis?</summary>
+<summary>Scenario: <code>worker-02</code> appears in <code>kubectl get nodes</code>, but it remains <code>NotReady</code> while the control plane and <code>worker-01</code> are healthy. How do you narrow the diagnosis?</summary>
 
 Treat it as a node-local failure until evidence says otherwise. Start with `kubectl describe node worker-02` to read conditions and events, then SSH to the worker and check `systemctl status kubelet`, `journalctl -u kubelet`, containerd status, and CNI configuration. Because other nodes are healthy, a cluster-wide Calico manifest problem is less likely than a worker-specific runtime, kubelet, kernel module, firewall, or CNI file problem. This reasoning prevents broad destructive changes to healthy parts of the cluster.
 
 </details>
 
 <details>
-<summary>Scenario: New pods stay `Pending` after someone moved `/etc/kubernetes/manifests/kube-scheduler.yaml` out of the manifest directory. Why does that break scheduling, and how do you restore it?</summary>
+<summary>Scenario: New pods stay <code>Pending</code> after someone moved <code>/etc/kubernetes/manifests/kube-scheduler.yaml</code> out of the manifest directory. Why does that break scheduling, and how do you restore it?</summary>
 
 kubeadm runs the scheduler as a static pod controlled by the kubelet on the control plane node. When the manifest is removed, the kubelet no longer has the local desired state needed to run the scheduler pod, so the API can accept pod objects but no scheduler assigns them to nodes. Restore the manifest to `/etc/kubernetes/manifests/`, wait for the scheduler pod to return in `kube-system`, and then verify that pending pods transition to running. This is a recovery task because the fix happens on the control plane filesystem, not through a Deployment.
 
 </details>
 
 <details>
-<summary>Scenario: You can reach the API server, all nodes are `Ready`, but the nginx NodePort test fails from a worker. What should you inspect before rebuilding the cluster?</summary>
+<summary>Scenario: You can reach the API server, all nodes are <code>Ready</code>, but the nginx NodePort test fails from a worker. What should you inspect before rebuilding the cluster?</summary>
 
 Start with the service and endpoint chain, then move outward to node networking. Check `kubectl get svc nginx`, `kubectl get endpoints nginx`, pod readiness, and `kubectl get pods -o wide` to confirm there are healthy backend pods. If the Kubernetes objects look correct, inspect host firewall rules, CNI pods, kube-proxy health, and whether you used the actual NodePort in the curl command. Rebuilding the cluster would discard useful evidence before you know whether the failure is service selection, pod health, kube-proxy, or host networking.
 

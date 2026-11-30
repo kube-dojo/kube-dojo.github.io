@@ -132,13 +132,17 @@ kubectl logs -l app=nginx -f
 1. **Як подивитися тільки логи ядра через journalctl?**
    <details>
    <summary>Відповідь</summary>
+
    `journalctl -k` (або `journalctl --dmesg`).
+
    </details>
 
 2. **Яка команда в Linux дозволяє стежити за додаванням нових рядків у текстовий файл логу?**
    <details>
    <summary>Відповідь</summary>
+
    `tail -f <файл>`.
+
    </details>
 
 3. **Навіщо потрібен прапор `-C 5` у команді grep?**
@@ -150,7 +154,9 @@ kubectl logs -l app=nginx -f
 4. **Де в Kubernetes шукати логи, якщо под постійно перезавантажується і звичайний `kubectl logs` показує тільки порожній запуск?**
    <details>
    <summary>Відповідь</summary>
+
    Потрібно додати прапор `--previous`: `kubectl logs <назва> --previous`. Це покаже вивід попереднього (того, що впав) контейнера.
+
    </details>
 
 ---

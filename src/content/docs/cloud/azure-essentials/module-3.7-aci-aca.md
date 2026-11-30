@@ -705,13 +705,13 @@ Initially, KEDA detects the sudden spike in queue depth and triggers a scale-out
 </details>
 
 <details>
-<summary>7. Scenario: Finance asks why ACA costs rose after you "optimized" scale-to-zero. The app still shows `minReplicas: 1`, the environment uses a VNet with a private endpoint, and average queue depth is near zero nights and weekends. Which factors explain the bill despite scale-to-zero marketing?</summary>
+<summary>7. Scenario: Finance asks why ACA costs rose after you "optimized" scale-to-zero. The app still shows <code>minReplicas: 1</code>, the environment uses a VNet with a private endpoint, and average queue depth is near zero nights and weekends. Which factors explain the bill despite scale-to-zero marketing?</summary>
 
 Scale-to-zero in ACA applies to application replicas, not to every resource in the architecture. With `minReplicas` set to 1, at least one replica remains allocated overnight, consuming vCPU-seconds and GiB-seconds at active rates even when the queue is empty. Environment-level choices such as VNet injection and private endpoints can incur ongoing charges independent of replica count, which the billing documentation separates from Consumption free grants. The monthly free grant also covers only the first 180,000 vCPU-seconds, 360,000 GiB-seconds, and 2 million HTTP requests per subscription; sustained always-on replicas and networking features exhaust those grants quickly. The fix path is to measure cold-start tolerance, set `min-replicas` to 0 for true background workers, and document environment baseline costs before promising zero-dollar idle periods.
 </details>
 
 <details>
-<summary>8. Scenario: You must run a one-time database migration container that needs 2 vCPU, 4 GiB RAM, an Azure Files mount for CSV output, and guaranteed termination when the script exits successfully. A teammate suggests ACA Consumption with `min-replicas: 0` instead of ACI. What would you recommend and why?</summary>
+<summary>8. Scenario: You must run a one-time database migration container that needs 2 vCPU, 4 GiB RAM, an Azure Files mount for CSV output, and guaranteed termination when the script exits successfully. A teammate suggests ACA Consumption with <code>min-replicas: 0</code> instead of ACI. What would you recommend and why?</summary>
 
 ACI is the better default for a single run-to-completion task with an Azure Files mount because the platform natively models restart policies (`OnFailure` or `Never`), per-second billing for exactly the group lifetime, and straightforward file share mounts without provisioning ingress, revisions, or Dapr sidecars you will not use. ACA Consumption could run a job-style pattern, but it introduces environment dependencies and scaler semantics that add moving parts without improving the migration outcome. Choose ACA when the same environment will host long-lived services that share networking and observability; choose ACI when the unit of work is a bounded script that should disappear from the bill the moment it exits zero.
 </details>

@@ -723,7 +723,7 @@ This triage tree keeps expensive infrastructure out of cheap test layers. A bug 
 ## Quiz
 
 <details>
-<summary>Your Molecule k8s scenario runs cleanly on your local kind cluster but fails in CI with "context not found." The molecule.yml has `context: kind-kind`. What is the most likely cause and how do you fix it?</summary>
+<summary>Your Molecule k8s scenario runs cleanly on your local kind cluster but fails in CI with "context not found." The molecule.yml has <code>context: kind-kind</code>. What is the most likely cause and how do you fix it?</summary>
 
 The most likely cause is that the CI runner creates the kind cluster with a different name than `kind`. When you run `kind create cluster` without `--name`, the default context name is `kind-kind`, but many CI setups use `kind create cluster --name molecule-test`, which creates a context named `kind-molecule-test`. The `molecule.yml` context field must match the actual context name used by the cluster creation step in CI. Fix this by either standardizing the cluster name across local and CI environments — for example, always using `kind create cluster --name molecule-test` — or by reading the context name dynamically: `context: "{{ lookup('env', 'KIND_CONTEXT') | default('kind-kind') }}"`. Also ensure the `kind-action` step in your GitHub Actions workflow specifies `cluster_name: molecule-test` to make the name deterministic.
 </details>
@@ -741,13 +741,13 @@ The `spec.maintainers` field belongs in the `ClusterServiceVersion` YAML at `con
 </details>
 
 <details>
-<summary>You run `molecule test -s k8s` and the verify playbook fails on the second run of converge (the idempotency check) with several "changed" tasks. All tasks create or patch Kubernetes resources using `kubernetes.core.k8s`. What does this signal and what is the likely root cause?</summary>
+<summary>You run <code>molecule test -s k8s</code> and the verify playbook fails on the second run of converge (the idempotency check) with several "changed" tasks. All tasks create or patch Kubernetes resources using <code>kubernetes.core.k8s</code>. What does this signal and what is the likely root cause?</summary>
 
 The idempotency failure signals that the role is applying changes on every run even when the cluster state already matches the desired state. For `kubernetes.core.k8s` tasks, the most common root cause is that the task definition includes dynamic fields that differ between runs — for example, `metadata.creationTimestamp`, `metadata.resourceVersion`, or computed annotation values based on `lookup('pipe', 'date')` or `ansible_date_time`. When the task sees these values differ from what is already on the cluster, it issues a patch and registers as `changed`. Fix this by ensuring all fields in your `kubernetes.core.k8s` task definitions are either static or deterministically derived from the CR spec fields passed as role variables. Use `state: present` (which uses server-side apply semantics) rather than `state: patched` with a full resource definition, as server-side apply only patches fields explicitly declared and avoids touching system-managed fields. Strip dynamic fields from your resource definitions and verify idempotency locally before pushing to CI.
 </details>
 
 <details>
-<summary>Your Kuttl test suite has 20 test cases and takes 18 minutes in CI. The `kuttl-test.yaml` sets `parallel: 1`. What is the first thing you change, and what risk should you watch for when you increase parallelism?</summary>
+<summary>Your Kuttl test suite has 20 test cases and takes 18 minutes in CI. The <code>kuttl-test.yaml</code> sets <code>parallel: 1</code>. What is the first thing you change, and what risk should you watch for when you increase parallelism?</summary>
 
 The first change is increasing `parallel` to 4 or 6, which allows kuttl to run multiple test cases concurrently and should reduce wall-clock time roughly proportionally. Before doing this, audit the test cases for namespace isolation: each test case that creates a DemoApp named `e2e-test-app` in the `default` namespace will conflict with other test cases creating the same resource simultaneously. Fix this by either giving each test case a unique resource name (for example, using the test directory name as a suffix) or by having each test case create and use its own dedicated namespace. Also watch for CPU and memory pressure on the kind cluster: four concurrent test cases each running the operator reconciliation loop simultaneously may exhaust the kind worker node's available CPU, causing spurious timeout failures that are hard to distinguish from real test failures. Start with `parallel: 4`, observe CI timing and failure rates over a few runs, and only increase if resources allow.
 </details>

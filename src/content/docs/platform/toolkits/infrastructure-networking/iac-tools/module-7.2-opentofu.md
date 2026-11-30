@@ -775,7 +775,7 @@ The decision is successful when a new engineer can answer four questions without
 ## Quiz
 
 <details>
-<summary>1. Your team runs `tofu plan` locally against a migrated repository and gets a no-op plan, but CI fails during `init` before any resources are planned. What should you inspect first, and why?</summary>
+<summary>1. Your team runs <code>tofu plan</code> locally against a migrated repository and gets a no-op plan, but CI fails during <code>init</code> before any resources are planned. What should you inspect first, and why?</summary>
 
 Inspect provider installation configuration, the lock file, CI credentials, provider cache settings, and network access before editing resource HCL. A failure during `init` usually means OpenTofu cannot install providers or configure the backend in that environment. The local no-op plan proves the configuration can work on one machine, but it does not prove CI has the same registry, mirror, credential, or backend access.
 </details>
@@ -799,7 +799,7 @@ Separate provider lifecycle from resource lifecycle by keeping a provider collec
 </details>
 
 <details>
-<summary>5. During an incident, a database parameter resource is producing a provider error, but unrelated resources must still be updated. An engineer proposes `tofu apply -exclude=module.database`. What should you check before approving?</summary>
+<summary>5. During an incident, a database parameter resource is producing a provider error, but unrelated resources must still be updated. An engineer proposes <code>tofu apply -exclude=module.database</code>. What should you check before approving?</summary>
 
 Review the plan produced with `-exclude`, verify which dependent resources are also excluded, confirm the operation is truly exceptional, and document the follow-up plan to reconcile the database module. You should also check whether excluding the entire module is too broad and whether a smaller stack boundary would have avoided this problem. `-exclude` can help during recovery, but it must not become normal deployment policy.
 </details>

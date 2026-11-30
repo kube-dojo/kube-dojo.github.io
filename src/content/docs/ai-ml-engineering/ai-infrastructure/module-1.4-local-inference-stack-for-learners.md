@@ -473,7 +473,9 @@ A good debug note contains facts, not guesses. Record the model name, runtime ve
 
 <details>
 <summary>Answer</summary>
+
 Recommend starting with a local runner such as Ollama, or `llama.cpp` if they specifically want direct control over GGUF and quantization. The evidence is the workload: one user, prompt testing, limited hardware, and no repeated API traffic. vLLM teaches serving behavior, but this scenario first needs a small model that fits comfortably and gives quick feedback.
+
 </details>
 
 **Q2.** A learner has a workstation with a single GPU and is building an evaluation harness that sends many local API requests to compare prompt variants. They already validated that the model gives useful answers through a simple local endpoint. What should they evaluate next, and why?

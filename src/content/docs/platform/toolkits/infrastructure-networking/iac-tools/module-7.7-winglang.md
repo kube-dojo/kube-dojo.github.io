@@ -393,7 +393,7 @@ The compiler lifts preflight bucket references into inflight closures and qualif
 </details>
 
 <details>
-<summary>Question 3: What does `wing it` do?</summary>
+<summary>Question 3: What does <code>wing it</code> do?</summary>
 
 It compiles the program to the simulator target and opens Wing Console locally with hot reload on save. You can interact with simulated buckets, queues, functions, and related resources without cloud credentials, which supports fast integration feedback during development.
 
@@ -407,7 +407,7 @@ Wing introduces a dedicated cloud-oriented language with explicit phase boundari
 </details>
 
 <details>
-<summary>Question 5: What artifacts does `wing compile --target tf-aws` produce?</summary>
+<summary>Question 5: What artifacts does <code>wing compile --target tf-aws</code> produce?</summary>
 
 Preflight synthesis emits Terraform JSON and supporting provisioning files, while inflight code bundles into JavaScript suitable for Lambda-style hosts. Operators review and apply Terraform outputs using normal Terraform workflows and state backends.
 

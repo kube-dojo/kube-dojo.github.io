@@ -704,14 +704,14 @@ Use a volume at the database's configured data directory, such as `-v db_data:/v
 </details>
 
 <details>
-<summary>Scenario: Your web application container starts successfully, but `localhost:8080` returns a 500 Internal Server Error instead of application content. What are the first two Docker commands you should run, and what are you looking for?</summary>
+<summary>Scenario: Your web application container starts successfully, but <code>localhost:8080</code> returns a 500 Internal Server Error instead of application content. What are the first two Docker commands you should run, and what are you looking for?</summary>
 
 Start with `docker logs <container>` for application errors, then use `docker inspect <container>` to check its configuration. If it is running and you need more evidence, use `docker exec -it <container> sh` to inspect files and the environment inside it.
 
 </details>
 
 <details>
-<summary>Scenario: A developer tries to reduce image size by downloading a large temporary file in one `RUN` instruction and deleting it in the next. The final image size does not shrink. Why?</summary>
+<summary>Scenario: A developer tries to reduce image size by downloading a large temporary file in one <code>RUN</code> instruction and deleting it in the next. The final image size does not shrink. Why?</summary>
 
 Each Dockerfile instruction creates a layer, and layers are immutable once created. The download layer still contains the large file, while the later deletion layer only hides it from the final merged filesystem view. To avoid storing the file, download, use, and remove it in the same `RUN` instruction, or move the temporary work into a build stage that is not copied into the final image. This is why layer design affects both build speed and artifact size.
 
@@ -725,21 +725,21 @@ A distroless base image fits best because it contains the application and requir
 </details>
 
 <details>
-<summary>Scenario: Your Compose frontend tries to call `http://localhost:5000/api`, but the backend is in a separate container and the connection is refused. Why is `localhost` wrong, and what should the frontend use instead?</summary>
+<summary>Scenario: Your Compose frontend tries to call <code>http://localhost:5000/api</code>, but the backend is in a separate container and the connection is refused. Why is <code>localhost</code> wrong, and what should the frontend use instead?</summary>
 
 Inside a container, `localhost` means that same container's loopback interface, not the host and not another service. The frontend is therefore looking for a backend process inside itself. In Compose, services share an internal network where service names resolve through Docker DNS, so the frontend should call `http://backend:5000/api` if the service is named `backend`. This distinction becomes important in Kubernetes too, where Services provide stable names for Pod-to-Pod communication.
 
 </details>
 
 <details>
-<summary>Scenario: A batch container crashes with an Out of Memory error and is now `Exited`. You want to use `docker exec` to inspect temporary files. What happens, and what is the proper next step?</summary>
+<summary>Scenario: A batch container crashes with an Out of Memory error and is now <code>Exited</code>. You want to use <code>docker exec</code> to inspect temporary files. What happens, and what is the proper next step?</summary>
 
 `docker exec` fails because it can only start a new process inside a running container. For a stopped container, first use `docker logs` and `docker inspect` to understand the failure, then use `docker cp <container>:/path ./local-dir` if you need files from the writable layer. Another option is to commit the stopped container to a temporary image and run a new interactive container from it, but copying files is usually simpler. The key is to preserve evidence rather than immediately deleting the failed container.
 
 </details>
 
 <details>
-<summary>Scenario: A release candidate image works on one developer laptop but fails in CI because the Dockerfile uses `COPY . .` and the two environments have different local files. What review feedback would you give?</summary>
+<summary>Scenario: A release candidate image works on one developer laptop but fails in CI because the Dockerfile uses <code>COPY . .</code> and the two environments have different local files. What review feedback would you give?</summary>
 
 The Dockerfile is depending on an uncontrolled build context. Add a `.dockerignore` file, copy dependency manifests and source directories deliberately, and make sure generated or machine-local files are excluded. This improves reproducibility because the image build inputs become explicit rather than whatever happened to be present in the working directory. It also reduces the risk of accidentally embedding credentials, caches, or platform-specific dependencies.
 

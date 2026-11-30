@@ -131,25 +131,33 @@ sudo ausearch -m AVC -ts recent | audit2why
 1. **Яка команда в Linux показує поточний режим роботи SELinux?**
    <details>
    <summary>Відповідь</summary>
+
    `getenforce`.
+
    </details>
 
 2. **Що таке Type Enforcement у SELinux?**
    <details>
    <summary>Відповідь</summary>
+
    Це основний механізм контролю, який визначає, які дії (читання, запис, виконання) дозволені процесу з певним типом (наприклад, `httpd_t`) над об'єктом іншого типу (наприклад, файлом `httpd_sys_content_t`).
+
    </details>
 
 3. **Яка різниця між `chcon` та `semanage fcontext`?**
    <details>
    <summary>Відповідь</summary>
+
    `chcon` змінює мітку файлу "тут і зараз", але вона зникне при перемаркуванні системи (relabel). `semanage fcontext` записує правило в базу даних системи, і воно буде діяти завжди після виконання `restorecon`.
+
    </details>
 
 4. **Як дозволити конкретну дію, на яку SELinux каже "ні", якщо ви впевнені, що вона безпечна?**
    <details>
    <summary>Відповідь</summary>
+
    Спочатку перевірити наявність відповідного **Boolean** через `getsebool`. Якщо його немає — використати утиліту `audit2allow` для генерації кастомного модуля політики.
+
    </details>
 
 ---

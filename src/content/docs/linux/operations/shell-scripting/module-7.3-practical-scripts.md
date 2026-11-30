@@ -794,13 +794,13 @@ Here is the practical flow. First, decide whether the script changes anything ou
 ## Quiz
 
 <details>
-<summary>Your team owns a deployment script that renders YAML with `sed`, pipes it into `k apply`, and sometimes reports success even when the rendered file is empty. What should you inspect first, and why?</summary>
+<summary>Your team owns a deployment script that renders YAML with <code>sed</code>, pipes it into <code>k apply</code>, and sometimes reports success even when the rendered file is empty. What should you inspect first, and why?</summary>
 
 Inspect whether the script uses `set -euo pipefail` and whether the render step is checked before `k apply` runs. Without `pipefail`, the pipeline can appear successful if the final command returns zero even though an earlier command failed. You should also add validation that the rendered YAML is non-empty and structurally plausible before applying it. The fix protects the deployment path by refusing to convert a rendering failure into a cluster change.
 </details>
 
 <details>
-<summary>A backup script appends a status line to `/etc/environment`, restarts a service, fails during restart, and then appends the same line again on the next run. Which design property is missing?</summary>
+<summary>A backup script appends a status line to <code>/etc/environment</code>, restarts a service, fails during restart, and then appends the same line again on the next run. Which design property is missing?</summary>
 
 The script is missing idempotency in its configuration update. A rerunnable script should check whether the desired line already exists, replace the full managed block, or render the file atomically from a known source of truth. Blind append operations accumulate duplicate state and make later debugging ambiguous. The restart failure is recoverable, but the repeated append turns recovery into configuration drift.
 </details>
@@ -812,13 +812,13 @@ Add a non-blocking `flock` around the critical section so a new run exits when a
 </details>
 
 <details>
-<summary>An engineer writes a generated Nginx include directly with `>` while Nginx reloads frequently. Users occasionally see errors caused by truncated config. What safer file pattern should replace it?</summary>
+<summary>An engineer writes a generated Nginx include directly with <code>&gt;</code> while Nginx reloads frequently. Users occasionally see errors caused by truncated config. What safer file pattern should replace it?</summary>
 
 Write the generated content to a temporary file on the same filesystem and then rename it over the active include with `mv`. The temporary file can be validated before publication, and the rename prevents readers from observing a partial write. You should preserve permissions and ownership deliberately as part of the helper. This design ensures Nginx reads either the previous complete file or the new complete file, never an incomplete middle state.
 </details>
 
 <details>
-<summary>A health check prints "Healthy" when a curl command succeeds, but the script always exits zero because the final `echo` succeeds. Why does this break automation?</summary>
+<summary>A health check prints "Healthy" when a curl command succeeds, but the script always exits zero because the final <code>echo</code> succeeds. Why does this break automation?</summary>
 
 Automation acts on exit codes, not on the author's intention. If the script returns zero after a failed dependency, systemd, CI, cron, or a wrapper script will treat the check as successful. The health check should return non-zero immediately when the endpoint status does not match the expected result. Human-readable output should explain the result, while the exit status should carry the machine-readable contract.
 </details>

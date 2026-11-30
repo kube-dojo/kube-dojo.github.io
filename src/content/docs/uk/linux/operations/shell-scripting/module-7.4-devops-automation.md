@@ -140,25 +140,33 @@ echo "Деплой завершено успішно!"
 1. **Як отримати тільки IP-адресу конкретного пода в змінну Bash?**
    <details>
    <summary>Відповідь</summary>
+
    `IP=$(kubectl get pod <назва> -o jsonpath='{.status.podIP}')`.
+
    </details>
 
 2. **Навіщо використовувати `kubectl wait` у скриптах?**
    <details>
    <summary>Відповідь</summary>
+
    Щоб призупинити виконання скрипта, поки ресурс не досягне потрібного стану (наприклад, поки под не стане Ready). Це надійніше, ніж використовувати `sleep`.
+
    </details>
 
 3. **Як передати список усіх подів, що мають мітку `app=nginx`, команді `kubectl delete` через канал (pipe)?**
    <details>
    <summary>Відповідь</summary>
+
    `kubectl get pods -l app=nginx -o name | xargs kubectl delete`.
+
    </details>
 
 4. **Який прапор `kubectl` дозволяє побачити, що зробить команда, не виконуючи її насправді?**
    <details>
    <summary>Відповідь</summary>
+
    `--dry-run=client`. У поєднанні з `-o yaml` це дозволяє генерувати маніфести в скриптах.
+
    </details>
 
 ---

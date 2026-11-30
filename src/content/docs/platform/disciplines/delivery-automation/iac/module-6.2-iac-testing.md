@@ -286,28 +286,36 @@ For policy tools, OPA and Conftest remain useful for generic structured configur
 
    <details>
    <summary>Answer</summary>
+
    `terraform validate` is useful, but it checks configuration validity and internal consistency rather than runtime safety. It does not prove that the plan keeps the database private, avoids replacement, preserves tags, or has provider permissions. A stronger workflow would add plan-time validation and policy checks before apply. This supports the outcome to **Design IaC testing strategies spanning unit tests, integration tests, and compliance validation** because you choose checks based on the risk each layer can actually see.
+
    </details>
 
 2. **Scenario: A security team wants every storage resource to use encryption and ownership tags. Should this be a reviewer checklist item, a policy-as-code rule, or an integration test?**
 
    <details>
    <summary>Answer</summary>
+
    It should usually start as a policy-as-code rule because it is a repeated organizational control that can be checked before apply. Reviewers should handle context and exceptions, not remember the same field-level rule in every pull request. Integration tests may still be useful if the provider or platform fills defaults only after apply. This is a concrete example of how to **Implement automated plan-time validation using tools like Terratest, Checkov, and OPA** by checking a proposed plan against a durable contract.
+
    </details>
 
 3. **Scenario: A reusable load balancer module passes formatting, validation, linting, and plan policy. Users still report that the health check fails after deployment. Which testing layer is missing?**
 
    <details>
    <summary>Answer</summary>
+
    The missing layer is an apply-time integration test in a sandbox environment. Static checks and plan policies can verify intended configuration, but they cannot prove that the load balancer, target group, network path, and health check become healthy in a real provider control plane. A Terratest or similar suite could deploy the module, query outputs, make a request, assert behavior, and destroy the resources. That test complements the outcome to **Evaluate test coverage for IaC modules to ensure critical infrastructure paths are validated** because runtime reachability is a critical path.
+
    </details>
 
 4. **Scenario: A team wants to run sandbox applies on every pull request, but each run creates expensive resources and sometimes flakes because cloud APIs take longer than expected. How should the platform team respond?**
 
    <details>
    <summary>Answer</summary>
+
    The platform should redesign the economics rather than abandon integration testing. Keep cheap static, policy, and plan checks on every pull request, then run live applies for high-risk changes, reusable module releases, scheduled certification, or paths where runtime behavior matters. The team should also add explicit waits, isolated state, cleanup, quotas, and flake tracking. This helps **Build CI pipelines that catch infrastructure misconfigurations before they reach production** without turning the pipeline into an unreliable cost center.
+
    </details>
 
 5. **Scenario: A developer adds `#checkov:skip` comments to several resources because a scanner blocks the pull request, but the comments have no owner, reason, or expiration. What should the platform do?**
@@ -321,14 +329,18 @@ For policy tools, OPA and Conftest remain useful for generic structured configur
 
    <details>
    <summary>Answer</summary>
+
    No, because mock-based tests prove program logic, not real provider behavior. They are excellent for fast feedback on naming, tagging, outputs, and conditional resource creation, but they cannot prove service readiness, permissions, quota behavior, DNS, or controller reconciliation. Use mocks for cheap module evidence and sandbox applies for risks that only appear in real infrastructure. That distinction is central when you **Evaluate test coverage for IaC modules to ensure critical infrastructure paths are validated**.
+
    </details>
 
 7. **Scenario: Your IaC CI job needs a Terraform plan for policy checks. What precautions should you take with credentials and artifacts?**
 
    <details>
    <summary>Answer</summary>
+
    Use the least privilege needed for planning, prefer short-lived credentials or identity federation where available, and avoid production apply permissions in pull request jobs. Treat plan JSON as sensitive because it can contain resolved values and dynamically injected arguments, then restrict artifact access and retention. Generate the plan in trusted CI, scan it, summarize results for reviewers, and discard it when no longer needed. These practices help **Build CI pipelines that catch infrastructure misconfigurations before they reach production** without creating a new secret exposure path.
+
    </details>
 
 ## Hands-On

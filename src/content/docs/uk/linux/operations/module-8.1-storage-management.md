@@ -136,13 +136,17 @@ sudo mount -t nfs 192.168.1.10:/srv/nfs/share /mnt/local_share
 1. **Які три рівні абстракції використовує LVM (по порядку)?**
    <details>
    <summary>Відповідь</summary>
+
    1. Physical Volumes (PV) — фізичні диски. 2. Volume Groups (VG) — групи дисків. 3. Logical Volumes (LV) — віртуальні розділи, на яких створюються файлові системи.
+
    </details>
 
 2. **Ви розширили логічний том командою `lvextend`, але `df -h` показує старий розмір. Чому?**
    <details>
    <summary>Відповідь</summary>
+
    Ви розширили "контейнер" (том), але не саму файлову систему всередині нього. Потрібно виконати `resize2fs` для ext4 або `xfs_growfs` для XFS.
+
    </details>
 
 3. **Яка перевага використання UUID у файлі /etc/fstab замість назв пристроїв (типу /dev/sdb1)?**
@@ -154,7 +158,9 @@ sudo mount -t nfs 192.168.1.10:/srv/nfs/share /mnt/local_share
 4. **Як перевірити вільне місце в групі томів LVM?**
    <details>
    <summary>Відповідь</summary>
+
    Командою `vgs` або детальніше через `vgdisplay`.
+
    </details>
 
 ---

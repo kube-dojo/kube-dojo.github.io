@@ -567,7 +567,7 @@ When you are unsure, ask what object should exist next. If the next missing obje
 Start with controller reconciliation, especially the kube-controller-manager and the Deployment controller's evidence. The API server already accepted and stored the Deployment, so the request edge is probably not the first failure. The scheduler is also too late in the chain because it only acts on Pods that already exist. Check Deployment conditions, events, controller-manager health, quotas, and owner-reference related errors before changing scheduler settings.
 </details>
 
-<details><summary>A Pod is stuck in `Pending`, and `k get pod -o wide` shows an empty node column. What does this tell you about the request flow, and what should you inspect next?</summary>
+<details><summary>A Pod is stuck in <code>Pending</code>, and <code>k get pod -o wide</code> shows an empty node column. What does this tell you about the request flow, and what should you inspect next?</summary>
 
 The Pod has been created, but the scheduler has not successfully bound it to a node. That means controller reconciliation got far enough to create the Pod, while kubelet execution has not started because no node owns the Pod yet. Inspect `k describe pod`, recent events, node capacity, taints, selectors, affinity rules, and resource requests. Container logs are unlikely to help because the container probably has not started.
 </details>

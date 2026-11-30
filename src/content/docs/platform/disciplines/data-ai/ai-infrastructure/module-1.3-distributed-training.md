@@ -857,13 +857,13 @@ Standard RDMA removes much CPU and kernel overhead, but without GPUDirect RDMA t
 </details>
 
 <details>
-<summary>Question 3: A PyTorchJob has the Multus annotation and a `net1` interface, yet NCCL logs show `NET/Socket`. What checks should you perform before changing the model script?</summary>
+<summary>Question 3: A PyTorchJob has the Multus annotation and a <code>net1</code> interface, yet NCCL logs show <code>NET/Socket</code>. What checks should you perform before changing the model script?</summary>
 
 First verify that the pod annotation references the correct `NetworkAttachmentDefinition` in the correct namespace and that `ip addr show net1` reports an address from the expected high-speed network. Next check whether `NCCL_SOCKET_IFNAME` points to `net1`, whether InfiniBand or RoCE devices are exposed into the container, and whether the peer-memory or RDMA driver path is available. Then inspect NCCL initialization logs across all ranks, because one rank with a missing device can force a bad path or a timeout. Changing the model script first is premature because the symptoms point to infrastructure path selection.
 </details>
 
 <details>
-<summary>Question 4: A legacy Horovod computer-vision workload uses PyTorch tensors but expects `mpirun` to launch workers. Should you use `PyTorchJob` or `MPIJob`, and what configuration risk matters most?</summary>
+<summary>Question 4: A legacy Horovod computer-vision workload uses PyTorch tensors but expects <code>mpirun</code> to launch workers. Should you use <code>PyTorchJob</code> or <code>MPIJob</code>, and what configuration risk matters most?</summary>
 
 Use `MPIJob` because the launcher model matters more than the tensor library. Horovod and MPI-based DeepSpeed deployments expect a launcher pod to create and coordinate worker processes through MPI semantics, while `PyTorchJob` is a better fit for native `torchrun` rendezvous. The major configuration risk is failing to propagate NCCL and network environment variables from the launcher into the worker ranks. Passing variables explicitly with MPI options and checking worker logs prevents a job that launches correctly but communicates over the wrong path.
 </details>

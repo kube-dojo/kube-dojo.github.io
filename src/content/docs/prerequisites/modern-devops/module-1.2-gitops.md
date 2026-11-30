@@ -542,7 +542,7 @@ The framework should lead to an explicit operating decision. A platform team mig
 ## Quiz
 
 <details>
-<summary>Scenario: An on-call engineer uses `kubectl set image` to deploy a patched container during a vulnerability response, but the old vulnerable image returns several minutes later. What happened, and what is the durable fix?</summary>
+<summary>Scenario: An on-call engineer uses <code>kubectl set image</code> to deploy a patched container during a vulnerability response, but the old vulnerable image returns several minutes later. What happened, and what is the durable fix?</summary>
 
 The GitOps controller detected that the live Deployment no longer matched the image tag declared in Git, so it reconciled the cluster back to the reviewed repository state. The manual command may have been useful as a temporary emergency mitigation, but it did not change the source of truth. The durable fix is to update the image tag in the GitOps repository, pass the required checks and review, and let the controller apply the approved state. This tests drift diagnosis because the problem is not Kubernetes failing to update; it is Git correctly winning over an unreviewed live edit.
 </details>
@@ -566,7 +566,7 @@ Synced means the desired manifests were applied or already matched the live Kube
 </details>
 
 <details>
-<summary>Scenario: A Flux `Kustomization` with `prune: true` removes resources that a separate operator created. How do you evaluate and correct the ownership problem?</summary>
+<summary>Scenario: A Flux <code>Kustomization</code> with <code>prune: true</code> removes resources that a separate operator created. How do you evaluate and correct the ownership problem?</summary>
 
 The controller is probably managing a path or resource set that overlaps with another controller's ownership. Prune is doing what it was told: removing objects that are absent from the desired state it owns. The correction is to narrow the Kustomization path, separate generated resources from Git-managed resources, or configure exclusions according to the tool's supported mechanisms. This answer matters because continuous reconciliation is safe only when ownership boundaries are explicit.
 </details>
@@ -578,7 +578,7 @@ It is safer when tags are immutable, artifacts are scanned and signed, tests cov
 </details>
 
 <details>
-<summary>Scenario: Production needs to roll back a broken payment release. Why is `git revert` usually preferred over force-pushing the branch to an older commit?</summary>
+<summary>Scenario: Production needs to roll back a broken payment release. Why is <code>git revert</code> usually preferred over force-pushing the branch to an older commit?</summary>
 
 `git revert` creates a new forward-moving commit that reverses the bad change, so the incident response remains visible in history and the controller sees a normal new desired state. Force-pushing rewrites shared history, can confuse humans and automation, and removes evidence that auditors or incident reviewers may need. In GitOps, rollback is still a change to desired state, not an attempt to erase the past. The safest workflow is a focused revert, fast review if required, and reconciliation by the controller.
 </details>

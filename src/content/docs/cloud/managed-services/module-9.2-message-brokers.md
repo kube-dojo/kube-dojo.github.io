@@ -867,7 +867,7 @@ Exactly-once delivery requires complex coordination between the broker and the c
 </details>
 
 <details>
-<summary>2. During a sudden traffic spike, your SQS queue depth jumps to 1,500 messages. You have a KEDA ScaledObject configured with `queueLength: "100"`, `minReplicaCount: 2`, and `maxReplicaCount: 50`. How will KEDA respond to this scenario, and what factors control the pace of this scaling?</summary>
+<summary>2. During a sudden traffic spike, your SQS queue depth jumps to 1,500 messages. You have a KEDA ScaledObject configured with <code>queueLength: "100"</code>, <code>minReplicaCount: 2</code>, and <code>maxReplicaCount: 50</code>. How will KEDA respond to this scenario, and what factors control the pace of this scaling?</summary>
 
 KEDA calculates the desired number of replicas by dividing the current queue depth by the target value. In this scenario, it divides 1,500 messages by the target of 100, resulting in a desired state of 15 replicas. Since 15 is within the bounds of your min (2) and max (50) replicas, KEDA will update the underlying HorizontalPodAutoscaler to scale the Deployment to 15 pods. KEDA polls the queue metrics based on the `pollingInterval` (default 30 seconds), meaning the scale-up will trigger on the next poll, and it will honor the `cooldownPeriod` before scaling back down once the queue is drained.
 </details>
@@ -885,7 +885,7 @@ If all 10 pods listen to a single SQS queue, they will act as competing consumer
 </details>
 
 <details>
-<summary>5. A healthcare application uses KEDA to scale a patient alert processing service. The developers set `minReplicaCount: 0` to save compute costs at night when alerts are rare. When a critical heart-rate alert arrives at 3 AM, why might the response time be unacceptably slow?</summary>
+<summary>5. A healthcare application uses KEDA to scale a patient alert processing service. The developers set <code>minReplicaCount: 0</code> to save compute costs at night when alerts are rare. When a critical heart-rate alert arrives at 3 AM, why might the response time be unacceptably slow?</summary>
 
 Because the service is scaled to zero, there are no running pods available to immediately process the incoming 3 AM alert. KEDA must first detect the message during its polling cycle, which introduces a slight delay. Then, it triggers a scale-up, requiring Kubernetes to schedule a new pod, pull the container image, and wait for the application to initialize and pass readiness probes. This cold-start sequence can take anywhere from 30 to 90 seconds, adding massive latency to a critical healthcare alert. For latency-sensitive workloads, usually keep at least one replica running.
 </details>

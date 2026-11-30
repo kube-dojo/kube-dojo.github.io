@@ -382,19 +382,19 @@ Keep **three spares** (fifteen percent of twenty). Dev, staging, and production 
 
 </details>
 
-<details><summary>Question 2: Five of ten workers become NotReady simultaneously during a switch failure. `maxUnhealthy` is forty percent. What does MHC do?</summary>
+<details><summary>Question 2: Five of ten workers become NotReady simultaneously during a switch failure. <code>maxUnhealthy</code> is forty percent. What does MHC do?</summary>
 
 **No remediation occurs.** Fifty percent unhealthy exceeds the forty percent circuit breaker. This prevents mass deprovision during environmental failures. Operators fix the switch; nodes recover without OS reinstall. Single-host failures below the threshold still trigger replace workflows.
 
 </details>
 
-<details><summary>Question 3: During a KubeadmControlPlane upgrade, the first new v1.35 control-plane Machine stays Provisioning past `nodeStartupTimeout`. What happens to existing v1.34 members?</summary>
+<details><summary>Question 3: During a KubeadmControlPlane upgrade, the first new v1.35 control-plane Machine stays Provisioning past <code>nodeStartupTimeout</code>. What happens to existing v1.34 members?</summary>
 
 The upgrade **stalls**; older control-plane Machines keep serving. CAPI does not delete legacy members until the new Machine reaches Ready and etcd quorum expands safely. Investigate image URL, bootstrap secrets, kube-vip VIP reachability, and Ironic deploy logs before retrying.
 
 </details>
 
-<details><summary>Question 4: An engineer deletes the production cluster directory from Git while Flux uses `prune: true`. What is the bare-metal impact?</summary>
+<details><summary>Question 4: An engineer deletes the production cluster directory from Git while Flux uses <code>prune: true</code>. What is the bare-metal impact?</summary>
 
 Flux deletes CAPI cluster objects; Machines disappear; BMO deprovisions BareMetalHosts, wiping disks and powering down servers. Production workloads halt. Production kustomizations must use `prune: false` and optional deletion annotations so Git mistakes cannot erase hardware allocation.
 

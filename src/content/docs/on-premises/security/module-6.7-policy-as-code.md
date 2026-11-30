@@ -332,6 +332,7 @@ C) Change the Kubernetes API server configuration to bypass webhooks during upgr
 D) Convert all Gatekeeper policies to Kyverno policies.
 
 <details><summary>Answer</summary>
+
 **B**
 
 Webhooks configured with `failurePolicy: Fail` permanently block object creation if the webhook endpoint is unreachable. When the nodes hosting the policy engine go down, their replacements cannot be scheduled because the webhook required to validate them is offline, creating a circular dependency and cluster deadlock. By using a `namespaceSelector` or `MatchConditions` to exempt critical namespaces such as `kube-system`, you ensure that fundamental control plane components can always be scheduled regardless of the policy engine's health, allowing the cluster to self-heal the policy engine pods and restoring full governance without manual intervention. Scaling Gatekeeper helps availability but does not break the deadlock. Bypassing webhooks at the API server is not a configurable option, and switching engines does not address the architectural pattern.
@@ -345,6 +346,7 @@ C) The ConstraintTemplate generates Kyverno YAML, which is executed by the Const
 D) The ConstraintTemplate dictates Mutating policies, while the Constraint dictates Validating policies.
 
 <details><summary>Answer</summary>
+
 **B**
 
 OPA Gatekeeper strictly separates policy definition from policy instantiation to maximise reusability. The `ConstraintTemplate` CRD acts as the blueprint, containing the Rego evaluation code and the OpenAPI schema for parameters, but the template alone is inert until instantiated. You must create a `Constraint` (a custom resource of the kind defined by the template) that targets specific Kubernetes resources such as Deployments and provides the actual parameter values, thereby binding the logic to live cluster state. Without the Constraint resource, the cluster has the policy class but no instance of it.
@@ -358,6 +360,7 @@ C) Kyverno mutation rules with JSONPatch overlays.
 D) Tetragon TracingPolicy.
 
 <details><summary>Answer</summary>
+
 **C**
 
 Kyverno is designed specifically for Kubernetes and uses native YAML constructs that administrators already recognise from their existing manifests. Kyverno mutation policies define JSONPatch overlays directly within the policy YAML, making sidecar or label injection a few lines of declarative configuration. Gatekeeper also supports mutation (stable since v3.10), but it requires authoring separate Mutation CRDs and learning Rego, which is significantly more friction for a straightforward annotation injection use case. Falco and Tetragon operate at runtime on syscalls and have no role in admission-time mutation.
@@ -371,6 +374,7 @@ C) Falco alerting rules.
 D) Tetragon TracingPolicies with a `Sigkill` action.
 
 <details><summary>Answer</summary>
+
 **D**
 
 Admission controllers only evaluate resources at creation or modification; they cannot interact with running processes, so options A and B are excluded by problem framing. Falco monitors runtime events via eBPF but operates asynchronously: events flow from a kernel ring buffer to a userspace rules engine, which means Falco can alert that a shell was executed but cannot reliably prevent execution. Tetragon hooks directly into kernel functions via eBPF and evaluates selectors in kernel context, which means a `TracingPolicy` with a `Sigkill` action terminates the process before the syscall returns. This is the only option in the list that delivers in-kernel synchronous enforcement.
@@ -384,6 +388,7 @@ C) Disable the "no root" policy cluster-wide until the application is fixed.
 D) Assign the application Deployment to the `kube-system` namespace.
 
 <details><summary>Answer</summary>
+
 **B**
 
 Hardcoding exemptions inside policy logic creates brittle, hard-to-audit configurations that blend business decisions with governance code. Starting in Kubernetes v1.28, `MatchConditions` natively filter requests directly at the API server before they are sent over the network to the validating or mutating webhook, which cleanly abstracts the exemption from the policy definition itself. The approach reduces webhook latency, eliminates failure-open risk for exempted workloads (because the API server never invokes the webhook for them), and keeps the exemption visible to auditors as a first-class declarative resource. Disabling the policy cluster-wide is overscoped, and abusing `kube-system` as a security carve-out is precisely the anti-pattern that creates production incidents.
@@ -397,6 +402,7 @@ C) Either engine works identically for this use case.
 D) Neither; you must hardcode the list into the policy and redeploy weekly.
 
 <details><summary>Answer</summary>
+
 **B**
 
 Kyverno's `context` block is designed exactly for this case: it fetches Kubernetes resources (ConfigMaps, custom resources) at policy evaluation time and exposes them as variables for use in `validate`, `mutate`, or `generate` rules. The wiring stays in YAML and requires no external infrastructure. Gatekeeper supports external data through its `external_data` provider framework, which is more powerful (it can call arbitrary HTTP endpoints) but also significantly more complex (it requires running a provider service alongside Gatekeeper). For the specific case of "read a ConfigMap in the same cluster," Kyverno is the lower-friction choice. Hardcoding plus a weekly redeploy is operationally hostile and the wrong answer in any case where dynamic data is genuinely required.
@@ -410,6 +416,7 @@ C) Falco itself is incompatible with database workloads; switch to Tetragon.
 D) The kernel is too old; upgrade to 6.x.
 
 <details><summary>Answer</summary>
+
 **B**
 
 Falco evaluates rules in userspace after events cross the eBPF ring buffer from the kernel. When a rule matches a high-frequency syscall like `read` on a path that legitimate workloads access (databases reading their own files, glibc resolving names via NSS), the buffer fills faster than the userspace rules engine can drain it, and events get dropped. The dropped events show up in `falco_drop_count` and the userspace overhead shows up as elevated CPU. The fix is usually to push pre-filtering into the rule's `condition` (restrict by container image, namespace, or parent process) so that fewer events ever cross into userspace evaluation. Switching to Tetragon would shift the work into the kernel but is overkill when Falco can be made performant with proper pre-filters; an OS upgrade does not address the workload pattern.
@@ -423,6 +430,7 @@ C) Gatekeeper for all three because Rego is the most flexible.
 D) Native ValidatingAdmissionPolicy for all three because CEL supports generation.
 
 <details><summary>Answer</summary>
+
 **B**
 
 Rules (1) and (2) are simple structural validation that CEL can express cleanly, so native ValidatingAdmissionPolicy is the lowest-latency, lowest-risk choice (it eliminates external webhooks entirely for those checks). Rule (3) requires *generating* a NetworkPolicy in response to a namespace label, which is a feature that neither native CEL policies nor Gatekeeper support; only Kyverno's `generate` rules handle this case natively. The correct architecture mixes the two engines, using each where it excels rather than forcing one engine to cover the full scope. Choosing one engine for everything either leaves performance on the table (option A) or forces you into more complex code than the rule requires (option C). Option D misstates CEL's capabilities, since native policies do not generate resources.

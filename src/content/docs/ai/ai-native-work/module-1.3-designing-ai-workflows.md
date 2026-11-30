@@ -334,7 +334,7 @@ The missing gate is source-visible verification. The workflow allowed a fluent d
 </details>
 
 <details>
-<summary>Your team proposes `task -> AI writes code -> merge` for small bug fixes because the patches usually look correct. How should you redesign the path?</summary>
+<summary>Your team proposes <code>task -&gt; AI writes code -&gt; merge</code> for small bug fixes because the patches usually look correct. How should you redesign the path?</summary>
 
 Redesign it as `task -> code/context -> AI proposal -> tests/lint/build -> human review -> merge`. The model can produce a useful first patch, but tests and linters should catch mechanical and behavioral issues before a reviewer spends time on judgment. Human review remains important because tests rarely express every architectural or maintainability concern. The workflow earns trust by combining automated evidence with accountable approval.
 </details>

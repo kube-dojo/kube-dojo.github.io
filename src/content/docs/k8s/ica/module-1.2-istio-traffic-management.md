@@ -1011,14 +1011,14 @@ Finally, choose the evidence that will decide the next action. For a release, th
 ## Quiz
 
 <details>
-<summary>Question 1: Your team shifts 20% of `reviews` traffic to `v2`, but every selected request returns 503 while `v1` still works. What should you check first?</summary>
+<summary>Question 1: Your team shifts 20% of <code>reviews</code> traffic to <code>v2</code>, but every selected request returns 503 while <code>v1</code> still works. What should you check first?</summary>
 
 Check whether the VirtualService references a subset that the DestinationRule actually defines. A route can be syntactically valid while still pointing to an unresolved subset, and Envoy will not have a healthy upstream cluster for that destination. After confirming the DestinationRule, verify that the subset labels match ready pods. The correct fix is usually to create or correct the subset definition before changing the traffic weights again.
 
 </details>
 
 <details>
-<summary>Question 2: A header-based canary rule for `x-test: canary` never matches, but the default route works. How do you reason through the failure?</summary>
+<summary>Question 2: A header-based canary rule for <code>x-test: canary</code> never matches, but the default route works. How do you reason through the failure?</summary>
 
 First confirm that the client or upstream proxy is actually sending the header with the exact name and value expected by the VirtualService. Then check rule ordering, because a catch-all route above the header match will consume the request before the specific rule is evaluated. If traffic enters through a Gateway, verify that the VirtualService is bound to that Gateway and host. Only after those checks should you suspect application behavior, because routing happens before the request reaches the container.
 
@@ -1048,7 +1048,7 @@ spec:
 </details>
 
 <details>
-<summary>Question 3: A route has `attempts: 3`, `perTryTimeout: 2s`, and an overall timeout of `3s`. What behavior should you expect?</summary>
+<summary>Question 3: A route has <code>attempts: 3</code>, <code>perTryTimeout: 2s</code>, and an overall timeout of <code>3s</code>. What behavior should you expect?</summary>
 
 The overall route timeout caps the total request lifetime, so the retry budget cannot fully run. One attempt can consume most of the budget, and a second attempt may be cut off before it has its own full per-try timeout. The result is often fewer real attempts than the route author intended. The fix is to calculate the user's deadline first, then choose attempt count and per-try timeout values that fit inside that deadline.
 
@@ -1073,7 +1073,7 @@ spec:
 </details>
 
 <details>
-<summary>Question 4: External traffic reaches the Istio ingress gateway, but `/productpage` does not reach the productpage service. What chain should you inspect?</summary>
+<summary>Question 4: External traffic reaches the Istio ingress gateway, but <code>/productpage</code> does not reach the productpage service. What chain should you inspect?</summary>
 
 Inspect the Gateway server host and port first, because the gateway must accept the request before routing can happen. Next inspect the bound VirtualService and confirm that its `hosts` and `gateways` fields match the Gateway context. Then inspect the path match and destination service port. If those objects look correct, compare generated proxy route configuration because the running Envoy config is the source of truth for the actual request path.
 
@@ -1116,7 +1116,7 @@ spec:
 </details>
 
 <details>
-<summary>Question 5: You want to test `reviews v2` against real payloads, but no user should receive a `v2` response yet. Which traffic pattern fits?</summary>
+<summary>Question 5: You want to test <code>reviews v2</code> against real payloads, but no user should receive a <code>v2</code> response yet. Which traffic pattern fits?</summary>
 
 Traffic mirroring fits because Envoy sends a copy of the request to the secondary destination while keeping the primary response path unchanged. The mirrored response is discarded, so users still receive the response from the stable route. The risk is backend side effects, not user-visible response selection. You should ensure the mirrored service cannot write to shared production state before enabling a large mirror percentage.
 
@@ -1131,7 +1131,7 @@ mirrorPercentage:
 </details>
 
 <details>
-<summary>Question 6: A cluster switches to `REGISTRY_ONLY`, and calls to `www.googleapis.com` begin failing. What is the mesh-level fix?</summary>
+<summary>Question 6: A cluster switches to <code>REGISTRY_ONLY</code>, and calls to <code>www.googleapis.com</code> begin failing. What is the mesh-level fix?</summary>
 
 Create a ServiceEntry for the external host so Istio adds it to the service registry, then apply any needed TLS policy with a DestinationRule. The failure appears after the policy change because permissive outbound behavior previously allowed unregistered external traffic. A firewall rule alone does not give the sidecar a registry entry. Testing should use the same outbound traffic policy that production uses.
 

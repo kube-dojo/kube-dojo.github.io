@@ -496,7 +496,7 @@ Anti-pattern: letting CI mutate the lock file. If CI updates `uv.lock`, the bran
 
 Use these scenarios to test whether you can apply the module.
 <details>
-<summary>1. A PR adds `models/churn.pkl`, `models/churn.pkl.dvc`, and `dvc.lock`. The author says the `.dvc` file proves DVC is being used. What should the reviewer request?</summary>
+<summary>1. A PR adds <code>models/churn.pkl</code>, <code>models/churn.pkl.dvc</code>, and <code>dvc.lock</code>. The author says the <code>.dvc</code> file proves DVC is being used. What should the reviewer request?</summary>
 
 The reviewer should request that the raw model payload be removed from Git history before merge, leaving only the DVC pointer or stage metadata plus `dvc.lock`.
 
@@ -506,7 +506,7 @@ The reviewer should also ask for proof that the model object was pushed to the D
 </details>
 
 <details>
-<summary>2. CI starts failing because `uv sync --locked` says the lock file is outdated after a dependency range changed in `pyproject.toml`. A teammate proposes removing `--locked`. What is the correct fix?</summary>
+<summary>2. CI starts failing because <code>uv sync --locked</code> says the lock file is outdated after a dependency range changed in <code>pyproject.toml</code>. A teammate proposes removing <code>--locked</code>. What is the correct fix?</summary>
 
 Keep `--locked`.
 
@@ -528,7 +528,7 @@ The source notebook can stay reviewable while the evidence remains accessible ou
 </details>
 
 <details>
-<summary>4. A team commits `mlruns/` so reviewers can compare experiments. Months later clone time has doubled and the tracker folders are hard to search. What repository policy should replace this?</summary>
+<summary>4. A team commits <code>mlruns/</code> so reviewers can compare experiments. Months later clone time has doubled and the tracker folders are hard to search. What repository policy should replace this?</summary>
 
 Ignore local `mlruns/` folders and use a real experiment tracker or artifact store for run payloads.
 
@@ -548,7 +548,7 @@ Keep pre-commit focused on fast syntax and formatting gates, then run `terraform
 </details>
 
 <details>
-<summary>6. A team uses a version-controlled `models/latest` symlink that points to the current model file. Rollback fails because two branches changed the link differently. What is the better artifact identity pattern?</summary>
+<summary>6. A team uses a version-controlled <code>models/latest</code> symlink that points to the current model file. Rollback fails because two branches changed the link differently. What is the better artifact identity pattern?</summary>
 
 Use immutable artifact identity: a DVC hash, an explicit model registry version, or a release tag that maps to a content-addressed object.
 
@@ -558,7 +558,7 @@ A mutable `latest` link is convenient for local browsing but weak for review and
 </details>
 
 <details>
-<summary>7. A data scientist keeps copying feature-selection code from a notebook into `train.py`, and the two versions drift. What repository change would reduce this risk?</summary>
+<summary>7. A data scientist keeps copying feature-selection code from a notebook into <code>train.py</code>, and the two versions drift. What repository change would reduce this risk?</summary>
 
 Move the feature-selection logic into `src/myproject/features.py`, write tests for it, and import it from both the notebook and training command.
 

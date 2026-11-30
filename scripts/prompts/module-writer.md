@@ -62,7 +62,7 @@ Since #3744 the verifier and the route and merge stages report word, density, se
    - QUICK: simple "Use X when... Use Y when..." paragraph or table.
 7. **Did You Know?** — Include supported facts only when they improve learning; do not manufacture numerical trivia. Record a justified omission when this section adds no value.
 8. **Common Mistakes** — Relevant misconceptions, causes and fixes. A table can use Mistake | Why It Happens | How to Fix It; count does not prove coverage.
-9. **Quiz** — Outcome-aligned questions using `<details><summary>Question</summary>Answer</details>`. Use reasoning and transfer where appropriate, with retrieval that supports the concepts. Explain why answers work; avoid arbitrary question or sentence quotas.
+9. **Quiz** — Outcome-aligned questions, each a `<details>` block: the question on the `<summary>` line in HTML inline markup (`<code>`, `<strong>`, `<em>`, with `<` `>` `&` escaped inside `<code>`), never Markdown backticks or `**`, which raw HTML shows as typed; then a blank line, the answer in Markdown, a blank line and `</details>`. Use reasoning and transfer where appropriate, with retrieval that supports the concepts. Explain why answers work; avoid arbitrary question or sentence quotas.
 10. **Hands-On Exercise** — Multi-step practical exercise with:
     - Setup instructions (if needed)
     - Progressive tasks matched to the outcomes and learner prerequisites

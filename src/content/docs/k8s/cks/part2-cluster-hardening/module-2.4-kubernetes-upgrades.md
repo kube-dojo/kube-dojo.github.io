@@ -1053,12 +1053,16 @@ Before you continue, explain why a kubelet at 1.34 can remain legal on an API se
 Recommend an emergency same-minor patch to 1.36.4 if the organization can approve it, because it reaches a fixed version with less behavioral change than a minor upgrade. The change freeze should not be treated as absolute when the advisory describes a reachable container escape. Interim mitigations such as restricted Pod Security Admission, seccomp, AppArmor, tighter RBAC, and disabling privileged workloads can reduce exposure, but they do not replace the patched binary. A move to 1.37 may be reasonable later, after the 1.37 removal scan and a rehearsal, but the smallest secure target is the fixed 1.36 patch. <!-- exam-version-literal: example 1.36 1.37 -->
 </details>
 
-<details><summary>Question 2: After an upgrade, every kube-apiserver Pod image is at 1.37 (so `kubectl version` reports a 1.37 server whichever instance answers), and `kubectl get nodes` shows one worker kubelet still at 1.34. The cluster appears healthy. What do you check before calling the upgrade complete?</summary> <!-- exam-version-literal: example 1.34 1.37 -->
+<details><summary>Question 2: After an upgrade, every kube-apiserver Pod image is at 1.37 (so <code>kubectl version</code> reports a 1.37 server whichever instance answers), and <code>kubectl get nodes</code> shows one worker kubelet still at 1.34. The cluster appears healthy. What do you check before calling the upgrade complete?</summary> <!-- exam-version-literal: example 1.34 1.37 -->
+
 First check the Kubernetes version-skew policy: for a 1.37 API server the kubelet is supported at 1.37, 1.36, 1.35, and 1.34, so this kubelet is skew-legal. That holds because every API server instance is at 1.37; if one HA instance were still at 1.36, the range would narrow to 1.36, 1.35, and 1.34, which still includes this kubelet. `kubectl get nodes` gives you the kubelet versions only, so the API server versions have to come from the kube-apiserver Pod images, because `kubectl version` shows only the instance that answered. That is not the end of the analysis. 1.34 reached end of life on 2026-10-27, so the kubelet receives no further security patches, and it may also lack fixes included in the target upgrade. A kubelet three minors behind must also be upgraded before the control plane can move again. Verify the node pool package state, node image, runtime updates, and workload placement on that node. The upgrade is not complete until every intended kubelet version is accounted for and the security objective is satisfied. <!-- exam-version-literal: example 1.34 1.35 1.36 1.37 -->
+
 </details>
 
-<details><summary>Question 3: A colleague wants to run `kubeadm upgrade apply v1.37.x` immediately because `kubeadm upgrade plan` shows it as available. Which security-critical steps are missing?</summary>
+<details><summary>Question 3: A colleague wants to run <code>kubeadm upgrade apply v1.37.x</code> immediately because <code>kubeadm upgrade plan</code> shows it as available. Which security-critical steps are missing?</summary> <!-- exam-version-literal: example 1.37 -->
+
 They are missing the evidence that makes the upgrade defensible: advisory-to-target mapping, etcd backup, deprecated API review, a removal scan for the 1.36 and 1.37 Urgent Upgrade Notes, version-skew plan, and post-upgrade validation. `kubeadm upgrade plan` proves that kubeadm can see an upgrade path, but it does not prove that the target fixes the CVE that triggered the change. The team also needs to plan the `pkgs.k8s.io` repository change and the kubelet and kubectl package updates on every node, because a control-plane upgrade alone can leave vulnerable nodes behind. After the apply step, RBAC, admission, NetworkPolicy, and benchmark checks should prove that the cluster is still enforcing security controls. <!-- exam-version-literal: example 1.36 1.37 -->
+
 </details>
 
 <details><summary>Question 4: Development runs 1.34 while staging and production run 1.36. The organization targets 1.37 next, and the developers argue that an unsupported development cluster is acceptable. How do you evaluate that risk?</summary> <!-- exam-version-literal: example 1.34 1.36 1.37 -->
@@ -1066,19 +1070,25 @@ An unsupported development cluster is still a security problem if it connects to
 </details>
 
 <details><summary>Question 5: After moving from 1.36 to 1.37, kube-bench reports three new failed checks, but no manifest changed. How do you diagnose the result?</summary> <!-- exam-version-literal: example 1.36 1.37 -->
+
 Compare the benchmark version, benchmark target profile, and Kubernetes target version before assuming the upgrade introduced a regression. Read them from the reports: kube-bench's JSON output records `detected_version` and the benchmark `version` it ran. With kube-bench v0.16.0's bundled default `version_mapping`, both 1.36 and 1.37 resolve to `cis-1.12`, because that table ends at 1.34 and the lookup walks back to the nearest entry (custom or edited `config.yaml` or controls files can override that mapping or alter checks under the same benchmark version). Next, check that both reports come from the same node and ran the same targets (`node_type`) and check IDs (`test_number`), and read the `reason` of each new failure, because kube-bench reports a scored check it could not run as FAIL and puts the error there (though it can suppress a missing-config-file error when alternate audit output exists, leaving `reason` empty). Even if both reports show the same benchmark from the same kube-bench release and flags, on the same node and targets, with no recorded error, treat a node or control-plane change as a hypothesis rather than a proven cause: compare the effective benchmark configuration (effective `version_mapping` and controls files) and the observed values (`actual_value`) between runs, and inspect the actual control referenced by each finding, such as API server flags, kubelet configuration, or file permissions. If the release or the benchmark differs, a new failed check may reflect a new recommendation or a stricter interpretation rather than a changed control-plane flag. Fix true regressions, document accepted exceptions, and avoid rollback unless the finding maps to a serious operational or security failure. <!-- exam-version-literal: example 1.34 1.36 1.37 -->
+
 </details>
 
 <details><summary>Question 6: Your managed cluster provider patched the hosted control plane, but node pools remain on the previous minor version and the CNI add-on is behind. What is your completion decision?</summary>
 Do not call the security upgrade complete just because the hosted control plane moved. Managed services split responsibility, so the provider may own the API server while you still own node pools, add-ons, workload policy, and validation. Check the provider version policy, schedule node pool upgrades, review add-on compatibility, and run the same RBAC, admission, NetworkPolicy, and workload checks you would run on a self-managed cluster. The completion decision should be based on the full attack surface, not one provider status line.
 </details>
 
-<details><summary>Question 7: On a 1.36 kubeadm node you run `sudo apt-get install -y kubeadm='1.37.x-*'` with the right patch number, and apt reports that the version is not found, although 1.37 was released months ago. What is the most likely cause, and how do you fix it?</summary> <!-- exam-version-literal: example 1.36 1.37 -->
+<details><summary>Question 7: On a 1.36 kubeadm node you run <code>sudo apt-get install -y kubeadm='1.37.x-*'</code> with the right patch number, and apt reports that the version is not found, although 1.37 was released months ago. What is the most likely cause, and how do you fix it?</summary> <!-- exam-version-literal: example 1.36 1.37 -->
+
 The node's package repository still points at the 1.36 repository. `pkgs.k8s.io` has a dedicated repository for each minor version, so a `.../core:/stable:/v1.36/deb/` line can only offer 1.36 packages. Change the minor in `/etc/apt/sources.list.d/kubernetes.list` to `v1.37`, run `apt update`, and confirm the target with `apt-cache madison kubeadm` before you unhold, install, and hold kubeadm again. If the node still uses the legacy `apt.kubernetes.io` repository, it must migrate to `pkgs.k8s.io` first, because the legacy repositories were frozen on 2023-09-13. <!-- exam-version-literal: example 1.36 -->
+
 </details>
 
-<details><summary>Question 8: Your pre-upgrade scan for a 1.36 to 1.37 upgrade finds a static Pod manifest on a control-plane node that reads a password with `envFrom: - secretRef:`, and a Deployment that still mounts a `gitRepo` volume. What happens to each after the upgrade, and what do you change first?</summary> <!-- exam-version-literal: example 1.36 1.37 -->
+<details><summary>Question 8: Your pre-upgrade scan for a 1.36 to 1.37 upgrade finds a static Pod manifest on a control-plane node that reads a password with <code>envFrom: - secretRef:</code>, and a Deployment that still mounts a <code>gitRepo</code> volume. What happens to each after the upgrade, and what do you change first?</summary> <!-- exam-version-literal: example 1.36 1.37 -->
+
 The `gitRepo` volume already fails on 1.36, because 1.36 disabled the plugin with no option to turn it back on, so that Deployment needs fixing before any further work: clone the repository with an init container into an `emptyDir`. The static Pod reference is the 1.37 blocker. Static Pods can no longer reference API objects such as Secrets or ConfigMaps, and 1.37 removed the `PreventStaticPodAPIReferences` feature gate that allowed an opt-out. Move the value into a file on the node, readable only by the component that needs it, and reference that file from the manifest before you upgrade the kubelet. Both changes are security work delivered as breaking changes: the 1.36 release post says `gitRepo` could let an attacker run code as root on the node, and the 1.37 release post describes static Pod references as a bug that let static Pods read API objects they were never meant to read. <!-- exam-version-literal: example 1.36 1.37 -->
+
 </details>
 
 ## Hands-On Exercise
@@ -1496,7 +1506,9 @@ echo "7. NetworkPolicy accepted by the API server (PASS or FAIL; enforcement not
 ```
 
 <details><summary>Solution guide for tasks 2 through 5</summary>
+
 For the audit task, save the output of `kubectl version`, the kube-apiserver Pod images, node kubelet versions, control-plane image versions, the deprecated API check, and the removal scan, including every `INCOMPLETE` line as a source you did not scan and the result of your review of each static Pod file. For the preflight task, write the target version, the `pkgs.k8s.io` repository line each node needs for the target minor, backup location, expected temporary skew, and rollback trigger in one short note. For the diagnosis task, compare RBAC, security context, pod status, NetworkPolicy acceptance, and benchmark findings against the expected result. For the managed-cluster task, state which items the provider owns, which node and add-on work you own, and which checks prove the full cluster is actually patched.
+
 </details>
 
 Success criteria:

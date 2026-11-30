@@ -840,7 +840,7 @@ You should configure the Binary Authorization policy to use "dry run" mode (`DRY
 </details>
 
 <details>
-<summary>3. During a routine audit, an inspector notices that your deployment manifests use tags like `image: frontend:v2.1` instead of SHA-256 digests. They flag this as a critical violation of your Binary Authorization policy, even though the images are successfully passing the attestation checks. Why is deploying by tag considered a security risk when using Binary Authorization?</summary>
+<summary>3. During a routine audit, an inspector notices that your deployment manifests use tags like <code>image: frontend:v2.1</code> instead of SHA-256 digests. They flag this as a critical violation of your Binary Authorization policy, even though the images are successfully passing the attestation checks. Why is deploying by tag considered a security risk when using Binary Authorization?</summary>
 
 Container image tags are mutable, meaning a developer or an attacker can push a new image with the exact same tag, overwriting the original content in the registry. Binary Authorization attestations are cryptographically bound to the immutable SHA-256 digest of the image, not the mutable tag. If you deploy by tag, Kubernetes might pull a modified image, and the original attestation will no longer be valid for the new digest, which could lead to unexpected deployment failures or bypasses if caching is involved. Deploying by digest guarantees that the cluster runs the exact identical bits that were scanned, tested, and attested during your secure supply chain process.
 </details>
@@ -864,7 +864,7 @@ Enabling Workload Identity on an existing cluster changes the behavior of the me
 </details>
 
 <details>
-<summary>7. Your security architect wants to grant a Kubernetes ServiceAccount in the `analytics` namespace read access to a single BigQuery dataset without creating another Google Cloud service account object. The data team confirms the BigQuery dataset IAM API accepts Workload Identity Federation principals. Which configuration steps are required, and which step from the legacy impersonation flow can you omit?</summary>
+<summary>7. Your security architect wants to grant a Kubernetes ServiceAccount in the <code>analytics</code> namespace read access to a single BigQuery dataset without creating another Google Cloud service account object. The data team confirms the BigQuery dataset IAM API accepts Workload Identity Federation principals. Which configuration steps are required, and which step from the legacy impersonation flow can you omit?</summary>
 
 You enable Workload Identity Federation on the cluster and ensure the node pool uses `--workload-metadata=GKE_METADATA` so pods reach the GKE metadata server. You create (or reuse) a Kubernetes ServiceAccount in `analytics`, set `serviceAccountName` on the workload, and add an IAM allow policy on the **dataset** (or table) whose member is the federated principal `principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/PROJECT_ID.svc.id.goog/subject/ns/analytics/sa/KSA_NAME` with a least-privilege role such as `roles/bigquery.dataViewer`. You do **not** need to create a separate GSA, bind `roles/iam.workloadIdentityUser`, or add the `iam.gke.io/gcp-service-account` annotation unless an API in the path still requires impersonation. This reduces operational objects and lets IAM tools reference the workload directly.
 </details>

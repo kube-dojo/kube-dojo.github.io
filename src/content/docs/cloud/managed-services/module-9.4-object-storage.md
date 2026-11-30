@@ -1080,7 +1080,7 @@ For the legacy log analyzer, use a CSI driver mount because the application expe
 </details>
 
 <details>
-<summary>2. A developer proposes using the Mountpoint for S3 CSI driver to host a MySQL database's `/var/lib/mysql` directory to save on EBS costs. Why will this deployment immediately fail or cause data corruption?</summary>
+<summary>2. A developer proposes using the Mountpoint for S3 CSI driver to host a MySQL database's <code>/var/lib/mysql</code> directory to save on EBS costs. Why will this deployment immediately fail or cause data corruption?</summary>
 
 Object storage CSI drivers present a filesystem interface, but they fundamentally lack critical POSIX semantics required by database engines. They do not support random I/O (seeking and modifying within files), atomic rename operations, or file locking, which are all mandatory for write-ahead logs and concurrency control. When MySQL attempts to perform an atomic write or lock a row file, the operation will either fail outright or silently complete without actual atomicity, leading to instantaneous data corruption. You must use block storage like EBS or Persistent Disk for databases.
 </details>
@@ -1098,13 +1098,13 @@ Embedding service account keys in client code is a critical vulnerability becaus
 </details>
 
 <details>
-<summary>5. You operate active-active Kubernetes clusters in `us-east-1` and `eu-central-1`. Applications in both clusters need to read from the same globally replicated dataset. How does an S3 Multi-Region Access Point prevent you from having to maintain region-specific ConfigMaps?</summary>
+<summary>5. You operate active-active Kubernetes clusters in <code>us-east-1</code> and <code>eu-central-1</code>. Applications in both clusters need to read from the same globally replicated dataset. How does an S3 Multi-Region Access Point prevent you from having to maintain region-specific ConfigMaps?</summary>
 
 Without a Multi-Region Access Point (MRAP), your deployment manifests would need region-specific ConfigMaps injected to tell the US cluster to use the US bucket and the EU cluster to use the EU bucket. An MRAP solves this by providing a single, global endpoint ARN that you can hardcode into your application's configuration. When a pod makes a request to the MRAP, AWS's global network automatically routes the request to the lowest-latency replica bucket behind the scenes. This decouples your Kubernetes configuration from your cloud storage topology, vastly simplifying multi-region deployments.
 </details>
 
 <details>
-<summary>6. Your application code is explicitly configured to use `https://` for all S3 API calls. Why do security auditors still require you to implement a `DenyNonHTTPS` bucket policy statement?</summary>
+<summary>6. Your application code is explicitly configured to use <code>https://</code> for all S3 API calls. Why do security auditors still require you to implement a <code>DenyNonHTTPS</code> bucket policy statement?</summary>
 
 Relying solely on application configuration violates the principle of defense-in-depth, as a simple configuration drift, typo, or new tool (like an admin running a local script) could accidentally use HTTP. For example, if an engineer tests an endpoint using `curl` without HTTPS, the bucket policy will reject the insecure request. By enforcing TLS at the bucket policy level, you create an infrastructure-enforced guardrail that actively denies any unencrypted request regardless of the client's configuration. This guarantees data in transit is protected and satisfies strict compliance frameworks (like HIPAA or PCI-DSS) that require systemic, rather than application-level, enforcement of encryption.
 </details>

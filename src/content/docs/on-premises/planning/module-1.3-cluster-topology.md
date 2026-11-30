@@ -393,7 +393,9 @@ You must immediately design a multi-cluster architecture. Logical namespaces pro
 
 <details>
 <summary>Question 2: You are designing a massive, 400-node cluster. This cluster will process thousands of webhook mutations per second. You are concerned that heavy API server CPU usage will destabilize the cluster state. How should you design your control plane topology to prevent this?</summary>
+
 You must architect an external etcd topology. Do not use the default stacked configuration. You must physically decouple the etcd key-value datastore from the API servers. Place its members on their own dedicated, isolated servers equipped with fast NVMe drives. This completely eliminates resource contention. The `kube-apiserver` might consume massive CPU while processing webhooks or Deployment rollouts. Regardless, the latency-sensitive Raft consensus algorithm will always remain stable. It will always have the dedicated compute cycles and disk IOPS it requires.
+
 </details>
 
 <details>
@@ -403,12 +405,16 @@ You must meticulously deploy exactly one control plane node into each of the thr
 
 <details>
 <summary>Question 4: Your platform team recently purchased a highly expensive rack of NVIDIA GPUs. They are meant for machine learning workloads. During the first week of operation, you notice standard Java web applications randomly scheduling onto these nodes. These applications are starving the ML models. How do you implement a hardware segmentation strategy to fix this?</summary>
+
 You must immediately apply a `NoSchedule` taint to all the physical GPU nodes. For example, use `nvidia.com/gpu=true:NoSchedule`. This programmatic taint actively repels any standard workload from the hardware. To allow the machine learning models to access the hardware, you must update their specific pod manifests. Include a corresponding toleration for that exact taint in their configuration. You must also include a `nodeSelector` explicitly directing them to the GPU hardware pool. This guarantees that only authorized workloads can consume the specialized compute resources.
+
 </details>
 
 <details>
 <summary>Question 5: You are managing a cluster utilizing a stacked control plane topology. Following a massive deployment of 10,000 new pods, the API server becomes completely unresponsive. The logs indicate that etcd is constantly dropping leader elections. The underlying physical servers are utilizing traditional spinning hard disk drives (HDDs). What is the critical bottleneck you must diagnose and fix?</summary>
+
 The critical bottleneck is catastrophic disk latency. This is caused by the inadequate performance of the spinning HDDs. The etcd Raft consensus algorithm strictly requires fast, low-latency sequential writes. It needs these to append log entries and maintain cluster state securely. When the massive deployment triggered thousands of state changes, the HDDs failed. They could not provide the minimum required sequential IOPS. This caused the etcd leader to miss its strict heartbeat deadlines continuously. You must immediately migrate the etcd `data-dir` to enterprise-grade NVMe solid-state drives.
+
 </details>
 
 <details>
@@ -422,8 +428,10 @@ The architectural error was a failure to properly align the Kubernetes network t
 </details>
 
 <details>
-<summary>Question 8: You are configuring a highly critical web application Deployment. It must survive a localized datacenter power failure gracefully. You configure `topologySpreadConstraints` with `maxSkew: 1` keyed to the `topology.kubernetes.io/zone` label. You also set `whenUnsatisfiable: DoNotSchedule`. If one rack is completely full and cannot accept new pods, what is the operational risk to your deployment rollout?</summary>
+<summary>Question 8: You are configuring a highly critical web application Deployment. It must survive a localized datacenter power failure gracefully. You configure <code>topologySpreadConstraints</code> with <code>maxSkew: 1</code> keyed to the <code>topology.kubernetes.io/zone</code> label. You also set <code>whenUnsatisfiable: DoNotSchedule</code>. If one rack is completely full and cannot accept new pods, what is the operational risk to your deployment rollout?</summary>
+
 The severe operational risk is that the deployment will permanently stall. It will remain stuck in a `Pending` state. You utilized the strict `DoNotSchedule` enforcement directive. Because of this, the Kubernetes scheduler is mathematically forbidden from placing the remaining application replicas onto the available racks. Doing so would violate the strict `maxSkew` balance rule you defined. To maintain high availability during urgent deployments or capacity crunches, you must adjust this. It is significantly safer to utilize the `ScheduleAnyway` directive. This treats the spread constraint as a strong preference rather than a hard, deployment-breaking requirement.
+
 </details>
 
 ---

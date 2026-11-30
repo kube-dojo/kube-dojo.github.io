@@ -779,21 +779,21 @@ The framework is intentionally conservative. It avoids "read logs" as a universa
 ## Quiz
 
 <details>
-<summary>Question 1: Your team deploys a new image and the pod enters `CrashLoopBackOff`. `kubectl logs my-app` shows only a startup banner. What do you check next, and why?</summary>
+<summary>Question 1: Your team deploys a new image and the pod enters <code>CrashLoopBackOff</code>. <code>kubectl logs my-app</code> shows only a startup banner. What do you check next, and why?</summary>
 
 Use `kubectl logs my-app --previous`, adding `-c <container>` if the pod has more than one container. The normal logs command reads the current container instance, which may have only started and not yet reached the failing line. `--previous` asks kubelet for the last terminated instance, where the stack trace, missing configuration message, or fatal startup error is usually present. After reading it, correlate the timestamp with Events so you can separate application failure from probe or resource enforcement.
 
 </details>
 
 <details>
-<summary>Question 2: A pod is stuck in `Pending`, and a junior administrator wants to run `kubectl logs` to find the application complaint. What should you do instead?</summary>
+<summary>Question 2: A pod is stuck in <code>Pending</code>, and a junior administrator wants to run <code>kubectl logs</code> to find the application complaint. What should you do instead?</summary>
 
 Start with `kubectl describe pod <pod>` and recent Warning Events for the namespace. A pending pod usually has not started a container, so there may be no application output to retrieve. Events can show `FailedScheduling`, unbound PVCs, taints, affinity mismatches, or insufficient CPU and memory. Once the pod reaches a container state, logs become useful, but before that the control plane is the evidence source.
 
 </details>
 
 <details>
-<summary>Question 3: `kubectl top pods -n production` returns an error that metrics are unavailable. Your kubeconfig and RBAC are correct. What component is the likely focus?</summary>
+<summary>Question 3: <code>kubectl top pods -n production</code> returns an error that metrics are unavailable. Your kubeconfig and RBAC are correct. What component is the likely focus?</summary>
 
 Inspect Metrics Server and the `metrics.k8s.io` APIService (`v1.metrics.k8s.io` and/or `v1beta1.metrics.k8s.io`) before changing application manifests. `kubectl top` does not read pod cgroups directly; it queries the aggregated metrics API served by Metrics Server (`metrics.k8s.io` graduated to Stable `v1` in Kubernetes 1.37; v1.37 `kubectl top` supports both `v1` and `v1beta1`, and the installed provider determines which is served). Metrics Server must be running, able to scrape kubelet `/metrics/resource` endpoints, and registered as an available APIService. If that pipeline is broken, `kubectl top` fails even though workloads are consuming CPU and memory. <!-- exam-version-literal: historical 1.37 -->
 
@@ -807,14 +807,14 @@ First list the containers with `kubectl get pod <pod> -o jsonpath='{.spec.contai
 </details>
 
 <details>
-<summary>Question 5: A batch job failed two days ago, but `kubectl get events` returns no useful entries. Does that prove Kubernetes emitted no Events?</summary>
+<summary>Question 5: A batch job failed two days ago, but <code>kubectl get events</code> returns no useful entries. Does that prove Kubernetes emitted no Events?</summary>
 
 No. Events are short-lived Kubernetes objects, and the default event TTL is one hour unless the API server is configured differently. By the time you investigate a two-day-old failure, the original scheduling, pull, mount, or probe Events may have been garbage-collected. For long incident timelines, ship Events to durable logging or observability storage while they are fresh. For the current investigation, rely on persisted application logs, job status, pod termination state, and external monitoring.
 
 </details>
 
 <details>
-<summary>Question 6: A pod is running but slow, `kubectl top pod` shows high CPU, and there are no restarts. What is the next diagnostic direction?</summary>
+<summary>Question 6: A pod is running but slow, <code>kubectl top pod</code> shows high CPU, and there are no restarts. What is the next diagnostic direction?</summary>
 
 Compare current CPU usage with the pod's requests and limits, then check whether throttling or saturation explains the symptom. High CPU without restarts points less toward a crash and more toward performance, limits, dependency retries, or load imbalance. Events may still matter if probes are failing, but previous logs are unlikely to help unless the container restarted. The useful path is to connect metrics, latency, limits, and application logs for the same time window.
 
@@ -828,7 +828,7 @@ On the node, inspect `/var/log/containers/` for symlinks named with the pod, nam
 </details>
 
 <details>
-<summary>Question 8: Even though `NodeLogQuery` graduated to GA in Kubernetes 1.36, running `kubectl get --raw "/api/v1/nodes/worker-1/proxy/logs/?query=kubelet"` as a cluster administrator on a default cluster commonly returns an HTML directory listing of `/var/log/` instead of kubelet journal logs. Why, and what security caution applies before enabling it? <!-- exam-version-literal: historical 1.36 --></summary>
+<summary>Question 8: Even though <code>NodeLogQuery</code> graduated to GA in Kubernetes 1.36, running <code>kubectl get --raw "/api/v1/nodes/worker-1/proxy/logs/?query=kubelet"</code> as a cluster administrator on a default cluster commonly returns an HTML directory listing of <code>/var/log/</code> instead of kubelet journal logs. Why, and what security caution applies before enabling it? <!-- exam-version-literal: historical 1.36 --></summary>
 
 Although the `NodeLogQuery` feature gate is locked to `true` starting in Kubernetes 1.36, **service queries** remain opt-in: `enableSystemLogQuery` defaults to `false` in `KubeletConfiguration` while `enableSystemLogHandler` defaults to `true`. With those defaults, kubelet serves `/logs/` through `http.FileServer` over `/var/log/` and ignores `query=`, commonly returning an HTTP `200` HTML directory listing when `/var/log/` is readable and has no index file (by contrast, HTTP `403` indicates missing `nodes/proxy` RBAC, and HTTP `405` with the message `logs endpoint is disabled.` specifically indicates `enableSystemLogHandler: false`—distinct from HTTP `405` for a disallowed non-`GET` method or `Debug endpoints are disabled.` when `enableDebuggingHandlers: false`). To query service journals, set `enableSystemLogQuery: true` alongside `enableSystemLogHandler: true`. Because granting even `get` on `nodes/proxy` authorizes access to powerful kubelet APIs that can execute commands in any container on the node, Kubernetes recommends enabling `enableSystemLogQuery` only when needed for debugging and tightly restricting `nodes/proxy` permissions. <!-- exam-version-literal: historical 1.36 -->
 

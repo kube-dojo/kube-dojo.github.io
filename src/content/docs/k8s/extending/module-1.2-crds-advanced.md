@@ -1015,28 +1015,28 @@ An implementation flow helps keep the order straight. Start with the resource co
 ## Quiz
 
 <details>
-<summary>1. You review a CRD pull request that uses `additionalProperties: true` at the root and omits explicit types from several nested objects. The CRD fails on a modern Kubernetes cluster. What should you change first, and why?</summary>
+<summary>1. You review a CRD pull request that uses <code>additionalProperties: true</code> at the root and omits explicit types from several nested objects. The CRD fails on a modern Kubernetes cluster. What should you change first, and why?</summary>
 
 The first fix is to make the schema structural by declaring explicit types for the root object and every modeled nested field. Root-level arbitrary properties prevent the API server from safely pruning, defaulting, and calculating managed fields, so the CRD is rejected before any custom resources can use it. Move flexible maps into specific typed fields if the API truly needs extensibility, and keep validation keywords attached to typed schema nodes. This directly tests the ability to design a CRD schema that admission can enforce.
 
 </details>
 
 <details>
-<summary>2. Your team has a `Database` CRD with a `status` field but no status subresource. A developer applies a manifest that overwrites `status.activeConnections`, and the controller reacts to false data. How does the status subresource change the failure mode?</summary>
+<summary>2. Your team has a <code>Database</code> CRD with a <code>status</code> field but no status subresource. A developer applies a manifest that overwrites <code>status.activeConnections</code>, and the controller reacts to false data. How does the status subresource change the failure mode?</summary>
 
 With the status subresource enabled, updates to the main resource endpoint ignore `status`, so a user manifest can not accidentally claim observed state. The controller writes status through the separate `/status` endpoint, and RBAC can grant that permission without granting full spec updates. This keeps desired state and observed state under different ownership, which makes controller behavior easier to reason about. It also aligns the CRD with built-in Kubernetes resource conventions.
 
 </details>
 
 <details>
-<summary>3. A `Certificate` CRD serves `v1alpha1` and `v1beta1`, but `v1alpha1` is still the storage version. A developer creates a `v1beta1` object. What representation is stored, and what must happen during reads?</summary>
+<summary>3. A <code>Certificate</code> CRD serves <code>v1alpha1</code> and <code>v1beta1</code>, but <code>v1alpha1</code> is still the storage version. A developer creates a <code>v1beta1</code> object. What representation is stored, and what must happen during reads?</summary>
 
 The API server stores the object in the configured storage version, so the persisted representation is `v1alpha1`. On write, the incoming `v1beta1` object is converted to the storage form before it is saved. On read, the API server converts the stored object to whichever served version the client requested. If the versions are structurally different, a conversion webhook must perform that translation correctly or clients will see failures or incorrect data.
 
 </details>
 
 <details>
-<summary>4. Users keep entering schedule strings such as `every day` in a `BackupJob` CRD, and the controller rejects them later. How would you reject obviously malformed schedules before storage?</summary>
+<summary>4. Users keep entering schedule strings such as <code>every day</code> in a <code>BackupJob</code> CRD, and the controller rejects them later. How would you reject obviously malformed schedules before storage?</summary>
 
 Add schema validation to the `schedule` field so the API server rejects malformed values during admission. A CEL rule can check that the string has five space-separated fields, while a `minLength` and `maxLength` can keep the field bounded. This will not prove the cron expression is semantically perfect, but it blocks common malformed input before it reaches etcd. More advanced calendar semantics belong in a webhook or controller because they require deeper parsing.
 
@@ -1049,28 +1049,28 @@ x-kubernetes-validations:
 </details>
 
 <details>
-<summary>5. Two automation scripts update different entries in a CRD `ports` array, and the last writer overwrites the other writer's entry. Which schema extension helps, and what key must you choose?</summary>
+<summary>5. Two automation scripts update different entries in a CRD <code>ports</code> array, and the last writer overwrites the other writer's entry. Which schema extension helps, and what key must you choose?</summary>
 
 Use `x-kubernetes-list-type: map` with `x-kubernetes-list-map-keys` so server-side apply can manage individual list entries instead of treating the whole array as one atomic field. The key must be stable and unique for the list, such as `containerPort` or a port `name`, depending on your API semantics. This lets separate field managers own different entries without replacing the entire list. The design still needs validation to prevent duplicate or ambiguous keys.
 
 </details>
 
 <details>
-<summary>6. A user omits `replicas`, but the schema has `default: 2` and a CEL rule requiring `replicas >= minReplicas`. The manifest includes `minReplicas: 1`. Does validation pass, and why?</summary>
+<summary>6. A user omits <code>replicas</code>, but the schema has <code>default: 2</code> and a CEL rule requiring <code>replicas &gt;= minReplicas</code>. The manifest includes <code>minReplicas: 1</code>. Does validation pass, and why?</summary>
 
 Validation passes because CRD defaulting runs before validation. The API server inserts `replicas: 2` into the object, and the CEL rule evaluates against the defaulted object rather than the user's original sparse manifest. The stored resource then contains the explicit default value, which makes later reads and controller behavior consistent. If the default would violate another rule, the request would fail after defaulting.
 
 </details>
 
 <details>
-<summary>7. Operators say `kubectl get backuppolicies` wraps on small terminals, but they still need detailed diagnostic fields sometimes. How should you configure printer columns?</summary>
+<summary>7. Operators say <code>kubectl get backuppolicies</code> wraps on small terminals, but they still need detailed diagnostic fields sometimes. How should you configure printer columns?</summary>
 
 Keep only the essential fields at priority zero, because those columns are shown in normal `kubectl get` output. Move secondary fields such as detailed reason strings, backup counts, or timestamps to priority one or higher so they appear with `-o wide`. This gives routine triage a compact default view while preserving detail for power users. Test the JSONPath for missing status fields so new objects do not produce confusing output.
 
 </details>
 
 <details>
-<summary>8. A developer writes `imgae` instead of `image` in a strict custom resource manifest that omits the required `image` field. What happens?</summary>
+<summary>8. A developer writes <code>imgae</code> instead of <code>image</code> in a strict custom resource manifest that omits the required <code>image</code> field. What happens?</summary>
 
 The apply fails validation because `spec.image` is required. If the schema did not mark `image` as required and the manifest contained only the misspelled `imgae` field, the API server would prune that unknown field during admission because the CRD has a structural schema that does not include `imgae`. Pruning removes fields outside the declared schema before persistence, which keeps stored objects aligned with the API contract. The fix is to require important fields and use server-side dry run tests that include common typos and omissions.
 

@@ -732,7 +732,9 @@ Closing the loop: compose runnables, design tool contracts, integrate memory and
 2. **Your agent selects the wrong tool among fifteen similar database utilities. What design change improves schema clarity?**
    <details>
    <summary>Design distinct tool descriptions and hierarchical meta-tools instead of flat duplicates</summary>
+
    Rewrite descriptions so each tool states when to use it and when not to. Consolidate related SQL helpers into one meta-tool with an action parameter, or route to a focused subset before invoking the main `create_agent` loop.
+
    </details>
 
 3. **How should you integrate memory with agents so tool results do not exhaust the context window?**
@@ -744,7 +746,9 @@ Closing the loop: compose runnables, design tool contracts, integrate memory and
 4. **Operators cannot see why an agent stalled during a long tool call. Which debug hooks help?**
    <details>
    <summary>Debug with streaming events, callbacks, and result["messages"] on the agent</summary>
+
    Attach a BaseCallbackHandler that logs tool start/end timestamps, stream the graph, and inspect `result["messages"]` for tool calls and ToolMessage outputs after the run. Stream partial events to the UI so latency is visible while tools execute.
+
    </details>
 
 5. **A retrieval tool returns entire PDFs and answers become slow and expensive. What production pattern fixes this?**
@@ -756,7 +760,9 @@ Closing the loop: compose runnables, design tool contracts, integrate memory and
 6. **Users trigger repeated market-data fetches with follow-up questions. Which apply-layer control limits cost?**
    <details>
    <summary>Apply TTL caching, recursion limits, and call budgets at the tool boundary</summary>
+
    Cache idempotent reads with time-bucket keys, enforce `recursion_limit` on the agent invoke, and track per-session tool call counts. Surface degraded answers when limits are reached instead of silent retry storms.
+
    </details>
 
 

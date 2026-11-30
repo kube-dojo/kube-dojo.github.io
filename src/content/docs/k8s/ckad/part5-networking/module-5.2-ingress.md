@@ -531,31 +531,41 @@ Use labels and naming conventions to make that boundary searchable. A route name
 1. **Your Ingress manifest applies successfully, but `kubectl get ingress` shows an empty `ADDRESS` after several reconciliation loops. Other Services in the namespace are healthy. What should you check first, and why?**
    <details>
    <summary>Answer</summary>
+
    Start with controller ownership rather than backend Pods. An empty address usually means no controller has claimed or published the Ingress, so check whether an Ingress controller is running and whether the resource has the correct `ingressClassName`. Then run `kubectl get ingressclass` and compare the class names with your manifest; remember that a `(default)` marker in the `NAME` column is display only and is not part of the class name. Also check whether the controller's own Service has an external address yet, because some controllers, Traefik's Helm chart among them by default, copy that Service's address into the Ingress status. Service endpoints matter later, but they do not explain why the edge address was never assigned.
+
    </details>
 
 2. **Users reach `https://secure.example.com`, but the browser warns that the certificate is not valid for the site. The Ingress rule and TLS block both mention `secure.example.com`. What are two likely causes?**
    <details>
    <summary>Answer</summary>
+
    First, the Secret may contain a certificate whose Subject Alternative Name does not include `secure.example.com`; the Ingress field does not rewrite certificate identity. Second, the controller may be loading a different Secret because the named Secret is absent or invalid in the Ingress namespace. Verify the Secret exists beside the Ingress, then inspect the certificate names. Backend Service health is not the first suspect because the warning happens during TLS identity validation.
+
    </details>
 
 3. **A request to `example.com/api/v2/users` is routed to the legacy API even though a newer `/api/v2` backend exists in the same Ingress. What details would you inspect?**
    <details>
    <summary>Answer</summary>
+
    Confirm that the newer rule actually uses `path: /api/v2` with `pathType: Prefix` and that the controller rendered it for the same host. Kubernetes path precedence should favor the longest matching prefix, so a correct `/api/v2` rule should beat `/api`. If the rule is missing, assigned to another host, or ignored because of controller-specific behavior, the broader `/api` route can win. Also check whether another Ingress for the same host contributes overlapping paths.
+
    </details>
 
 4. **An Ingress returns a controller-generated 503 for `/api`, and `kubectl describe ingress` shows backend `api-service:80`. The controller has an address and the host matches. What is your next debugging sequence?**
    <details>
    <summary>Answer</summary>
+
    A 503 after rule matching usually points to backend availability. Describe `api-service`, verify that port `80` exists on the Service, then read `ready`, `serving`, and `terminating` together in `kubectl get endpointslices -l kubernetes.io/service-name=api-service -o yaml`. The lab's Traefik sends new requests only to endpoints that are `serving` and not `terminating`, so an endpoint that is still `serving` while its Pod terminates can also explain the 503. Do not rely on the deprecated `kubectl get endpoints`, on the address column of `kubectl get endpointslices` (it lists addresses whatever their conditions), or on `describe`'s `Ready:` line alone. If no endpoint is serving and not terminating, compare the Service selector with Pod labels and check Pod readiness. Controller logs can add detail, but they should be read alongside Service and endpoint state.
+
    </details>
 
 5. **Your team wants `shop.example.com` for the storefront and `blog.example.com` for articles, but also wants `/blog` under the shop host for old links. How would you structure the Ingress?**
    <details>
    <summary>Answer</summary>
+
    Use host-based rules for both primary hostnames, then add a path rule under `shop.example.com` that sends `/blog` to the blog Service. The shop host should also have a `/` prefix route to the storefront Service. The `/blog` route is more specific than `/`, so it should receive old blog links when the host is `shop.example.com`. Verify the blog application works under that prefix or add controller-supported rewrite behavior.
+
    </details>
 
 6. **Your team moved an app off the retired Ingress NGINX controller. The copied manifest still includes `nginx.ingress.kubernetes.io/rewrite-target: /`, the new cluster uses a Traefik controller, and the rewrite does not happen. What is the root issue?**
@@ -710,7 +720,9 @@ expect_backend web http://127.0.0.1:8080/
 
 <details>
 <summary>Solution notes</summary>
+
 The describe output should show a `/` prefix rule pointing to `web:80`, and the EndpointSlice for `web` should show an endpoint with `Ready: true`. If it does, the Service selector and Pods are aligned. The check should print `OK: web answered`, which proves the controller routed the request to a `web` Pod. An `apply` only updates the API server, which is why the helper gives the controller time to load the route. An empty `ADDRESS` on kind is expected without a load-balancer provider; on a cluster that does publish an address, an empty value means you should inspect the IngressClass and controller rather than rewriting the backend section first.
+
 </details>
 
 ### Part 2: Path-Based Routing
@@ -749,7 +761,9 @@ kubectl --context "kind-${INGRESS_LAB_CLUSTER:?}" describe ingress path-ingress
 
 <details>
 <summary>Solution notes</summary>
+
 The rendered rules should list both `/web` and `/api` with their matching Services. If both show the same backend, the manifest was edited incorrectly. If one backend has no endpoints, return to the matching Service and Deployment before changing the Ingress path rule.
+
 </details>
 
 ### Part 3: Host-Based Routing
@@ -800,7 +814,9 @@ expect_backend web -H 'Host: web.local' http://127.0.0.1:8080/
 
 <details>
 <summary>Solution notes</summary>
+
 The describe output should show two host sections, and the checks should print `OK: api answered` and then `OK: web answered`: the same address and path reach different Services because only the `Host` header changed. When you test with curl, send the correct `Host` header or DNS name; otherwise the request may not match either host rule. A correct Service can look broken when the client sends the wrong host.
+
 </details>
 
 ### Cleanup

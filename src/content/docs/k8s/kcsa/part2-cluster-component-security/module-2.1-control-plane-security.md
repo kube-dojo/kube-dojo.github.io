@@ -508,8 +508,10 @@ Write the final decision in language that another engineer can act on during a c
 ## Quiz
 
 <details>
-<summary>Your API server assessment finds anonymous authentication enabled, audit logging disabled, and `Node,RBAC` authorization present. Which risk do you explain first, and what evidence would you collect before changing flags?</summary>
+<summary>Your API server assessment finds anonymous authentication enabled, audit logging disabled, and <code>Node,RBAC</code> authorization present. Which risk do you explain first, and what evidence would you collect before changing flags?</summary>
+
 Anonymous authentication should be explained first because it allows unauthenticated requests to enter the request path as an anonymous identity. `Node,RBAC` still limits what that identity can do, so the evidence should include existing anonymous RBAC permissions, discovery access, health check requirements, and any clients that might be relying on unauthenticated behavior. Audit logging should be fixed as part of the same remediation plan because it provides evidence for future investigations. The safest change disables anonymous authentication after validating legitimate probes and then enables a focused audit policy rather than creating noisy logs with little value.
+
 </details>
 
 <details>
@@ -518,13 +520,15 @@ The diagnosis is a network isolation failure, not merely a documentation problem
 </details>
 
 <details>
-<summary>Your team enables an `aescbc` encryption provider with `identity` as a fallback, then declares all existing Secrets encrypted. What is wrong with that conclusion?</summary>
+<summary>Your team enables an <code>aescbc</code> encryption provider with <code>identity</code> as a fallback, then declares all existing Secrets encrypted. What is wrong with that conclusion?</summary>
 The conclusion confuses configured future writes with the stored form of existing objects. Provider order means new Secret writes use the first provider, while the identity fallback may still read older unencrypted Secrets. Existing Secrets need to be rewritten through the API server before their stored form changes. A complete answer includes key management, backup protection, and verification that raw etcd data does not reveal a newly written test value in clear text.
 </details>
 
 <details>
-<summary>A cluster uses a private API endpoint but the API server runs with `--authorization-mode=AlwaysAllow`. How do you compare those controls?</summary>
+<summary>A cluster uses a private API endpoint but the API server runs with <code>--authorization-mode=AlwaysAllow</code>. How do you compare those controls?</summary>
+
 The private endpoint is a useful reachability control because fewer networks can connect to the API server. It does not replace authorization because any identity that does reach the API server is allowed to perform every action under `AlwaysAllow`. The comparison should separate network access from Kubernetes permission checks. The remediation keeps endpoint restrictions while moving authorization to `Node,RBAC` through testing that identifies workloads depending on implicit broad access.
+
 </details>
 
 <details>
@@ -534,12 +538,16 @@ The scheduler influences pod placement, and placement affects isolation, availab
 
 <details>
 <summary>The controller manager uses one broad credential for built-in controllers. During incident response, audit records show changes by the same identity everywhere. What design improvement would you recommend?</summary>
+
 Recommend using separate service account credentials for controllers where supported, including `--use-service-account-credentials=true`. Separate identities improve least privilege because each controller can receive permissions closer to its job. They also improve audit quality because investigators can distinguish which control loop performed a change. The recommendation should include protecting service account signing keys and reviewing controller manager endpoint exposure at the same time.
+
 </details>
 
 <details>
 <summary>You are asked to implement a control plane assessment for a production cluster in one afternoon. How do you prioritize the work without turning it into a risky mass change?</summary>
+
 Start by collecting evidence for the request path, state store, and component operation layers. Prioritize actively exploitable cluster-wide paths first, such as `AlwaysAllow`, reachable etcd, missing etcd TLS, or absent audit logs. Stage changes that can break workloads, especially authorization mode changes and API endpoint restrictions, with testing and rollback notes. The output should map each insecure flag or exposure to impact, fix, owner, and verification evidence rather than only listing settings.
+
 </details>
 
 ## Hands-On Exercise: Control Plane Security Assessment
@@ -567,7 +575,9 @@ Begin by separating the request path from the state store path. Anonymous authen
 
 <details>
 <summary>Solution guidance for Tasks 1 and 2</summary>
+
 The API server snippet has at least five important findings. `--anonymous-auth=true` allows unauthenticated requests to enter the request path and should normally be set to `false` in production. `--authorization-mode=AlwaysAllow` removes meaningful authorization and should be replaced with `Node,RBAC` after testing permissions. The admission plugin list omits security-focused controls such as `PodSecurity` and `NodeRestriction`, so risky pods and node credential behavior may not be constrained. `--audit-log-path=""` disables useful audit logging, and `--etcd-servers=http://etcd:2379` shows an unencrypted etcd client URL that should move to HTTPS with certificate validation.
+
 </details>
 
 <details>
@@ -577,7 +587,9 @@ Scheduler and controller manager controls follow the same themes but protect dif
 
 <details>
 <summary>Solution guidance for Task 5</summary>
+
 A concise evidence note could say: "The assessed API server configuration weakens identity, authorization, admission, auditability, and etcd transport security. Anonymous requests are accepted, every authenticated request is authorized, security-focused admission controllers are absent, audit logging has no destination, and the etcd connection uses plain HTTP. Recommended remediation is `--anonymous-auth=false`, `--authorization-mode=Node,RBAC`, admission controls including `PodSecurity` and `NodeRestriction`, a real audit log path with policy, and HTTPS etcd endpoints with CA and client certificate validation." This note explains cause, impact, and fix without requiring the reader to infer risk from raw flags.
+
 </details>
 
 Use the success criteria below to check whether your assessment connects each finding to evidence, risk, and a practical remediation step:

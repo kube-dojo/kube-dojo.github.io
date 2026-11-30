@@ -835,7 +835,7 @@ Use the framework as a loop, not a one-time checklist. After each action, retest
 Evaluate each scenario by naming the failing layer, the next diagnostic command or file, and the reason that action is safer than a broad restart.
 
 <details>
-<summary>Question 1: Diagnose API server failure when `kubectl get nodes` returns connection refused. What do you check first from the control plane node?</summary>
+<summary>Question 1: Diagnose API server failure when <code>kubectl get nodes</code> returns connection refused. What do you check first from the control plane node?</summary>
 
 Start by checking whether the API server static pod container exists through the local runtime: `sudo crictl ps -a | grep kube-apiserver`. This directly tests whether kubelet and the runtime are creating the component, while `kubectl` cannot help if the gateway itself is unavailable. If the container is crash-looping, read `sudo crictl logs <container-id>` and `sudo journalctl -u kubelet` before restarting anything, because those logs point to bad manifests, missing certificates, port conflicts, or etcd dependency errors.
 </details>
@@ -847,7 +847,7 @@ Record expiration output, the affected certificate and consumer, and the actual 
 </details>
 
 <details>
-<summary>Question 3: Evaluate etcd quorum when API server logs say `etcd cluster is unavailable`. Why is restarting the API server not the first fix?</summary>
+<summary>Question 3: Evaluate etcd quorum when API server logs say <code>etcd cluster is unavailable</code>. Why is restarting the API server not the first fix?</summary>
 
 The API server is reporting that its storage dependency is unhealthy, so a stateless restart may only remove useful logs while leaving the database failure intact. Use authenticated etcd diagnostics such as `sudo etcdctl endpoint health --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt --key=/etc/kubernetes/pki/etcd/healthcheck-client.key`. If health or member checks fail, investigate quorum, disk, TLS, peer networking, and recent data-directory changes before modifying the API server.
 </details>
@@ -865,7 +865,7 @@ Diagnose the controller manager because the API is accepting and reporting desir
 </details>
 
 <details>
-<summary>Question 6: Someone runs `kubectl delete pod -n kube-system kube-scheduler-master` to fix leader election errors. Why is this ineffective for static pods?</summary>
+<summary>Question 6: Someone runs <code>kubectl delete pod -n kube-system kube-scheduler-master</code> to fix leader election errors. Why is this ineffective for static pods?</summary>
 
 Deleting the mirrored pod object does not change the local file that kubelet watches under `/etc/kubernetes/manifests`, and it does not stop or restart the scheduler: the static Pod keeps running under the kubelet's local management, and the kubelet recreates only the mirror object in the API. The scheduler is still running with the same broken flags or kubeconfig path. The effective fix is to inspect leader election errors, validate the scheduler manifest and kubeconfig, and correct the source file or dependency that kubelet uses.
 </details>
@@ -877,13 +877,13 @@ Establish that data replacement is warranted rather than a TLS, disk-pressure or
 </details>
 
 <details>
-<summary>Question 8: You saved `kube-scheduler.yaml.bak` next to `kube-scheduler.yaml` in `/etc/kubernetes/manifests/`, fixed a flag in the original, and the scheduler still behaves as before. What is going on, and what do you do?</summary>
+<summary>Question 8: You saved <code>kube-scheduler.yaml.bak</code> next to <code>kube-scheduler.yaml</code> in <code>/etc/kubernetes/manifests/</code>, fixed a flag in the original, and the scheduler still behaves as before. What is going on, and what do you do?</summary>
 
 The kubelet loads every file in the static Pod directory whose name does not start with a dot; there is no filtering by extension. It is reading both files, which define a Pod with the same name, and the static Pod documentation warns that the outdated backup's spec can silently take effect. Move the backup out of the directory (for example to `/etc/kubernetes/backup/`), then confirm with `crictl` that a new scheduler container started and that its logs no longer show the old problem.
 </details>
 
 <details>
-<summary>Question 9: A runbook says to restore etcd with `etcdctl snapshot restore`, and on a kubeadm 1.37 node `etcdctl` does not accept that subcommand. Is the node broken?</summary> <!-- exam-version-literal: example 1.37 -->
+<summary>Question 9: A runbook says to restore etcd with <code>etcdctl snapshot restore</code>, and on a kubeadm 1.37 node <code>etcdctl</code> does not accept that subcommand. Is the node broken?</summary> <!-- exam-version-literal: example 1.37 -->
 
 No. kubeadm 1.37 deploys etcd 3.7.0 by default, and etcd 3.6 removed `etcdctl snapshot status` and `etcdctl snapshot restore`. `etcdctl snapshot save` still takes a snapshot from a live member; `etcdutl snapshot status` and `etcdutl snapshot restore` work on the file. Update the runbook to the current tool, and keep the rest of the restore plan (provenance, preserved data, unused destination, revision bump and compaction, marker checks) unchanged. <!-- exam-version-literal: example 1.37 -->
 </details>
@@ -1182,7 +1182,9 @@ The script owns its namespace, kind cluster, private kubeconfig, private `kubect
 
 <details>
 <summary>View Solution</summary>
+
 The final success line is evidence only after the block has shown API readiness, a valid empty running-scheduler array, an unassigned `Pending` Pod, a restored manifest, a valid non-empty running-scheduler array, and a recovered `PodScheduled` condition. The block does not claim that the Pod became `Ready` or that an application image was pulled.
+
 </details>
 
 ### Practice Drills: Rapid Incident Response

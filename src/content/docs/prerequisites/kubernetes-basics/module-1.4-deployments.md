@@ -463,7 +463,7 @@ The active ReplicaSet observed that the number of live matching Pods was below i
 
 </details>
 
-<details><summary>Scenario: A rollout to `nginx:broken` stalls with new Pods in `ImagePullBackOff`, while old Pods remain Running. What should you conclude before taking action?</summary>
+<details><summary>Scenario: A rollout to <code>nginx:broken</code> stalls with new Pods in <code>ImagePullBackOff</code>, while old Pods remain Running. What should you conclude before taking action?</summary>
 
 The Deployment is protecting availability by refusing to remove too much old capacity before the new ReplicaSet produces ready Pods. The image reference or registry access is likely wrong, so applying the same manifest again will not help. Inspect Pod events, confirm the image tag, then either fix the template with a valid image or run `kubectl rollout undo deployment nginx` if the safest move is to return to the previous revision.
 
@@ -475,7 +475,7 @@ A ReplicaSet owned by a Deployment is a managed child, not the source of truth f
 
 </details>
 
-<details><summary>Scenario: Your cluster has tight capacity, and a ten-replica web Deployment uses `maxSurge: 100%` with `maxUnavailable: 0`. What risk should you evaluate?</summary>
+<details><summary>Scenario: Your cluster has tight capacity, and a ten-replica web Deployment uses <code>maxSurge: 100%</code> with <code>maxUnavailable: 0</code>. What risk should you evaluate?</summary>
 
 That strategy may try to run a full temporary duplicate of the workload while keeping every old Pod available. Availability is strong if the cluster has enough headroom, but the rollout can stall with Pending Pods when CPU, memory, IP addresses, or node capacity are insufficient. Evaluate scheduler events and capacity before using aggressive surge values, and consider a smaller surge if the cluster cannot absorb the temporary load.
 
@@ -487,7 +487,7 @@ Use the `Recreate` strategy or redesign the application before attempting concur
 
 </details>
 
-<details><summary>Scenario: A Deployment manifest has `app: web-frontend` in the selector and `app: web-backend` in the Pod template labels. Why is this a release blocker?</summary>
+<details><summary>Scenario: A Deployment manifest has <code>app: web-frontend</code> in the selector and <code>app: web-backend</code> in the Pod template labels. Why is this a release blocker?</summary>
 
 The Deployment must be able to identify the Pods created from its own template, and mismatched labels break that ownership relationship. In `apps/v1`, Kubernetes validates the selector against the template labels and prevents unsafe ownership patterns. Fix the labels before creation; after a Deployment exists, selector changes require a replacement and a controlled migration.
 

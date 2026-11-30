@@ -85,6 +85,13 @@ describe('remarkExamVersion (marker rendering)', () => {
     expect(html).toContain('<summary>Which minor does the CKAD exam run? 1.41</summary>');
   });
 
+  it('renders a marker beside raw-HTML <code> and refuses one inside it (over-broad or missing raw-HTML code refusal)', async () => {
+    const html = await render('<details>\n<summary>A {{exam-version cka}} node runs <code>kubelet --version</code>.</summary>\n\nAnswer.\n\n</details>\n');
+    expect(html).toContain('<summary>A 1.40 node runs <code>kubelet --version</code>.</summary>');
+    await expect(render('<summary>Run <code>kind create cluster --image {{exam-version cka}}</code>.</summary>\n')).rejects.toThrow(/not allowed in raw HTML code/);
+    await expect(render('<pre>\nkubeadm upgrade apply v{{exam-version cka}}\n</pre>\n')).rejects.toThrow(/not allowed in raw HTML code/);
+  });
+
   it('leaves fenced code and inline code untouched (code is not prose)', async () => {
     const html = await render('Use `{{exam-version cka}}` in prose.\n\n```markdown\nKubernetes {{exam-version cka}}\n```\n');
     expect(html).toContain('<code>{{exam-version cka}}</code>');

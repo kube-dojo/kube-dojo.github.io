@@ -753,10 +753,12 @@ earned its cost even without better MSE.
 good enough to report?
 
 <details><summary>Answer</summary>
+
 No. The diagnostics fail the minimum contract. A stable-looking mean is not
 evidence of convergence. The right move is to revisit parameterization, raise
 `target_accept` if appropriate, inspect trace plots, and rerun until the
 diagnostic thresholds are met or the model's limitations are stated explicitly.
+
 </details>
 
 3. ADVI reports a narrow posterior around a coefficient, while an MCMC run puts
@@ -795,10 +797,12 @@ probability statement about the specific parameter value in the same way.
 otherwise looks acceptable. Ignore, increase `target_accept`, or reparameterize?
 
 <details><summary>Answer</summary>
+
 Do not ignore the divergences. The first steps are usually to inspect the model,
 consider raising `target_accept`, and examine whether a non-centered or other
 reparameterization is needed. Divergences are evidence of problematic posterior
 geometry, not cosmetic warnings.
+
 </details>
 
 7. A team wants prediction intervals for a production system but has a tight

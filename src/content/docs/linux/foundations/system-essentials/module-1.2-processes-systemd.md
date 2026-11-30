@@ -741,43 +741,43 @@ This framework deliberately avoids a universal "restart first" rule. Restarts ar
 ## Quiz
 
 <details>
-<summary>Your team sees high PID usage, normal CPU, and hundreds of `Z` state entries. What do you diagnose first?</summary>
+<summary>Your team sees high PID usage, normal CPU, and hundreds of <code>Z</code> state entries. What do you diagnose first?</summary>
 
 The first suspect is a parent process that is failing to reap terminated children with `wait()`. The zombies themselves are not consuming CPU, so killing them is not the fix; they are already dead from an execution perspective. Use `ps -eo pid,ppid,stat,cmd` or `pstree -p` to identify the parent, then inspect or restart that parent under the correct supervisor. This tests whether you can connect process state to parent-child lifecycle rather than chasing a misleading resource graph.
 </details>
 
 <details>
-<summary>A database ignores `SIGTERM` for 10 seconds during maintenance. What evidence should you collect before escalating?</summary>
+<summary>A database ignores <code>SIGTERM</code> for 10 seconds during maintenance. What evidence should you collect before escalating?</summary>
 
 Check the process state, recent logs, open I/O symptoms, and whether the process belongs to a systemd unit or a container runtime. If the state is `D`, `SIGKILL` may not remove it because the process is blocked in an uninterruptible kernel path, so storage or filesystem evidence matters more than stronger signals. If it is sleeping or running normally, graceful shutdown may simply need more time or may be stuck in application cleanup. The reasoning matters because escalation can trade a controlled stop for data loss.
 </details>
 
 <details>
-<summary>A new `web-app.service` starts manually but is absent after reboot. Which systemd concept explains the failure?</summary>
+<summary>A new <code>web-app.service</code> starts manually but is absent after reboot. Which systemd concept explains the failure?</summary>
 
 The service was probably started but not enabled. `systemctl start web-app` changes the current runtime state, while `systemctl enable web-app` creates the target relationship that starts it during boot. Inspect `systemctl is-enabled web-app` and the unit's `[Install]` section, especially `WantedBy=multi-user.target`. This distinguishes immediate process management from persistent boot configuration.
 </details>
 
 <details>
-<summary>A container in Kubernetes 1.35+ always takes the full grace period to stop after `k delete pod`. What Linux behavior is likely missing?</summary>
+<summary>A container in Kubernetes 1.35+ always takes the full grace period to stop after <code>k delete pod</code>. What Linux behavior is likely missing?</summary>
 
 The process running as PID 1 inside the container is likely not handling `SIGTERM` or not forwarding it to child processes. Kubernetes asks the workload to stop gracefully first, waits for the grace period, and then uses a forceful stop if the process is still alive. The fix is to implement signal handling, ensure children are reaped, or use a lightweight init process when the application launches child processes. This connects pod termination behavior to ordinary Linux signal and PID namespace mechanics.
 </details>
 
 <details>
-<summary>A service unit uses `Type=simple` for a boot-time schema initialization script, and dependent services fail randomly. What would you change?</summary>
+<summary>A service unit uses <code>Type=simple</code> for a boot-time schema initialization script, and dependent services fail randomly. What would you change?</summary>
 
 A script that must finish before other units proceed should normally use `Type=oneshot`, with dependent services ordered after it and requiring or wanting it according to failure policy. `Type=simple` marks the unit as started when the process launches, not when the initialization work has completed. That can let dependents race ahead and fail against a half-prepared database. The fix is to model the work as a completion-based unit and express dependencies in systemd rather than adding sleeps.
 </details>
 
 <details>
-<summary>During boot recovery, the host cannot reach normal multi-user mode. How do you evaluate whether to use `rescue.target`, `emergency.target`, or `rd.break`?</summary>
+<summary>During boot recovery, the host cannot reach normal multi-user mode. How do you evaluate whether to use <code>rescue.target</code>, <code>emergency.target</code>, or <code>rd.break</code>?</summary>
 
 Choose based on how early the boot chain appears to fail and how much of the system you need. `rescue.target` gives a more complete single-user environment, while `emergency.target` is smaller and useful when normal dependencies are broken. `rd.break` stops in the initramfs before the real root is fully mounted, which is appropriate for some password recovery and early root filesystem repairs. The reasoning is to interrupt the boot at the layer where the failure can still be corrected safely.
 </details>
 
 <details>
-<summary>A process tree shows `nginx` below `containerd-shim`, but an engineer tries `systemctl restart nginx`. Why is that the wrong owner?</summary>
+<summary>A process tree shows <code>nginx</code> below <code>containerd-shim</code>, but an engineer tries <code>systemctl restart nginx</code>. Why is that the wrong owner?</summary>
 
 The process tree indicates that the container runtime, not a host-level `nginx.service`, launched and owns that process. A host `systemctl restart nginx` would affect a systemd unit with that name if one exists, but it would not necessarily restart the containerized workload. You should inspect the container, pod, runtime, or Kubernetes controller that owns the workload, then use `k logs`, `k describe`, or the relevant deployment operation. This answer tests whether you can use parentage to find the real control plane.
 </details>

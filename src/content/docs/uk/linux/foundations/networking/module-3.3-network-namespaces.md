@@ -147,7 +147,9 @@ Kubernetes використовує **CNI (Container Network Interface)** для
 3. **Яка команда в Linux дозволяє керувати мережевими просторами імен?**
    <details>
    <summary>Відповідь</summary>
+
    Команда `ip netns`.
+
    </details>
 
 4. **Чи мають контейнери в одному поді Kubernetes різні IP-адреси?**

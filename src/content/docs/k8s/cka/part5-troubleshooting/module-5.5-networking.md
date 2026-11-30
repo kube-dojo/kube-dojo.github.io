@@ -658,7 +658,7 @@ Apply the framework with a strict bias toward reversible observations. Reads are
 ## Quiz
 
 <details>
-<summary>Question 1: A frontend pod can resolve `api.shop.svc.cluster.local`, but `wget` to the Service returns connection refused. What do you check next, and why?</summary>
+<summary>Question 1: A frontend pod can resolve <code>api.shop.svc.cluster.local</code>, but <code>wget</code> to the Service returns connection refused. What do you check next, and why?</summary>
 
 DNS has already been proven good enough to return the Service name, so the next checks should focus on Service translation and the backend listener. Run `kubectl get endpointslice -l kubernetes.io/service-name=api` and `kubectl describe endpointslice` for the same label, then `kubectl describe svc api` for its ports. A refusal means something rejected the port: either the Service has no ready endpoints, which kube-proxy rejects, or traffic reached a pod where no process listens on the `targetPort`. If there are no endpoints, fix selector labels or readiness before changing kube-proxy or CNI settings.
 
@@ -686,7 +686,7 @@ The CNI cross-node path is the most suspicious because local pod networking has 
 </details>
 
 <details>
-<summary>Question 5: A Service exposes `port: 80` and `targetPort: 8080`, but the container listens on port 80. Will clients reach the application through the Service?</summary>
+<summary>Question 5: A Service exposes <code>port: 80</code> and <code>targetPort: 8080</code>, but the container listens on port 80. Will clients reach the application through the Service?</summary>
 
 No, not through that Service mapping. Clients connect to the Service on port 80, but kube-proxy forwards to port 8080 on the selected pod, where the application is not listening. The symptom is commonly connection refused, because the pod's network stack rejects the closed port; a policy or firewall that drops the packet would turn it into a timeout instead. Fix the Service `targetPort` to 80 or change the application to listen on 8080, then verify the EndpointSlice ports and retry from the source pod.
 
@@ -707,7 +707,7 @@ The internal Service path is already proven, so focus on the external path: Ingr
 </details>
 
 <details>
-<summary>Question 8: From a BusyBox client pod, `nslookup web.shop` returns NXDOMAIN, but `nslookup web.shop.svc.cluster.local` and `wget -qO- http://web.shop` both work. Is cluster DNS broken?</summary>
+<summary>Question 8: From a BusyBox client pod, <code>nslookup web.shop</code> returns NXDOMAIN, but <code>nslookup web.shop.svc.cluster.local</code> and <code>wget -qO- http://web.shop</code> both work. Is cluster DNS broken?</summary>
 
 No. BusyBox's `nslookup` applies the `search` list only to names with no dot and ignores `ndots`, so it sent `web.shop` to CoreDNS unchanged, and that name does not exist. `wget` uses the C library resolver, which tries the search domains for a name with fewer than five dots and finds `web.shop.svc.cluster.local`. Record the FQDN result as the DNS proof and move on to the next layer.
 

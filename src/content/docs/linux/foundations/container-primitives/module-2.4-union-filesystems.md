@@ -489,7 +489,7 @@ Copy-on-write caused the growth. Because the lower layer is read-only, the runti
 
 </details>
 
-<details><summary>Question 3: A pull request claims to optimize an Ubuntu image by running cleanup in a final `RUN rm -rf /var/lib/apt/lists/*` layer, but the image size barely changes. Why did the optimization fail?</summary>
+<details><summary>Question 3: A pull request claims to optimize an Ubuntu image by running cleanup in a final <code>RUN rm -rf /var/lib/apt/lists/*</code> layer, but the image size barely changes. Why did the optimization fail?</summary>
 
 ```dockerfile
 RUN apt-get update
@@ -513,7 +513,7 @@ Look for source code being copied before dependency manifests and dependency ins
 
 </details>
 
-<details><summary>Question 6: A node reports disk pressure, `docker system df` shows build cache, and one live container also has a large writable size. Which evidence should guide cleanup versus workload redesign?</summary>
+<details><summary>Question 6: A node reports disk pressure, <code>docker system df</code> shows build cache, and one live container also has a large writable size. Which evidence should guide cleanup versus workload redesign?</summary>
 
 Use `docker system df` to understand unused images, stopped containers, and build cache, but use `docker ps -s` and `docker diff` to understand live writable-layer growth. Cleanup may reclaim unused data, but a live container with a growing upperdir indicates an application write-path issue. If `docker diff` shows logs, uploads, or caches, redesign the path with volumes, log routing, or application configuration. Treat pruning as immediate relief, not as proof that the workload is fixed.
 

@@ -456,19 +456,19 @@ Identify the active network manager, then encode the proven route through Netpla
 </details>
 
 <details>
-<summary>Question 5: `modprobe dummy` succeeds, but a reboot should load the same module automatically. What evidence and file location matter?</summary>
+<summary>Question 5: <code>modprobe dummy</code> succeeds, but a reboot should load the same module automatically. What evidence and file location matter?</summary>
 
 Verify the module is loaded now with `lsmod` or `/sys/module`, inspect it with `modinfo`, then add the module name to a file under `/etc/modules-load.d/`. Runtime loading and boot loading are separate states, so `modprobe` alone is not enough for a persistence requirement. After writing the file, inspect it and be prepared to remove it during cleanup if this was only a practice task. This assesses the ability to inspect, load, unload, persist, and blacklist kernel modules with evidence.
 </details>
 
 <details>
-<summary>Question 6: DNS lookup fails for a host, but `ping` to an external IP also fails. Why is DNS not your first repair target?</summary>
+<summary>Question 6: DNS lookup fails for a host, but <code>ping</code> to an external IP also fails. Why is DNS not your first repair target?</summary>
 
 If IP reachability also fails, the route, interface, firewall, or link layer may be broken before DNS is even involved. Check `ip addr`, `ip route`, and `ip route get` before changing resolver configuration. DNS may still be broken later, but you need a working path to the network before a resolver can help. This reinforces the networking ladder and the difference between path failures and name-resolution failures.
 </details>
 
 <details>
-<summary>Question 7: You scheduled an `at` cleanup job and then realize the maintenance step is cancelled. What should you do?</summary>
+<summary>Question 7: You scheduled an <code>at</code> cleanup job and then realize the maintenance step is cancelled. What should you do?</summary>
 
 List queued jobs with `atq`, inspect the relevant job with `at -c` if there is any doubt, and remove it with `atrm` using the correct job number. Leaving a one-time cleanup queued after the maintenance task is cancelled creates delayed state change that is hard to explain later. The same principle applies in the exam: scheduling is not complete until you can verify or remove the queued work. This also tests scheduling verification and cleanup discipline.
 </details>

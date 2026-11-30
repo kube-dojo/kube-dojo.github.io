@@ -1274,7 +1274,7 @@ Infrastructure metrics alone cannot catch algorithmic degradation. A robust obse
 </details>
 
 <details>
-<summary>2. PSI on the `user_age` feature spikes to 0.30, but rolling accuracy has not dropped. How do you diagnose whether this is covariate shift (data drift) or concept drift?</summary>
+<summary>2. PSI on the <code>user_age</code> feature spikes to 0.30, but rolling accuracy has not dropped. How do you diagnose whether this is covariate shift (data drift) or concept drift?</summary>
 
 High PSI confirms input distribution changed — that is covariate shift by definition. Stable accuracy suggests the feature-to-label relationship may still hold for the new age distribution (the model generalizes), but verify with segment-level metrics because aggregate accuracy hides localized failures. If inputs were stable but accuracy dropped, concept drift would be the leading hypothesis. Next steps: inspect age histograms, check upstream pipeline changes, and run SHAP on misclassified samples in the shifted cohort.
 
@@ -1288,7 +1288,7 @@ Prioritize prediction drift (shift in default probability outputs), input data d
 </details>
 
 <details>
-<summary>4. After a performance alert, SHAP analysis shows `credit_utilization` suddenly dominates predictions for one demographic segment. How do explainability frameworks help your investigation?</summary>
+<summary>4. After a performance alert, SHAP analysis shows <code>credit_utilization</code> suddenly dominates predictions for one demographic segment. How do explainability frameworks help your investigation?</summary>
 
 SHAP attributes individual predictions to features, revealing that `credit_utilization` gained influence for that segment. This narrows investigation from "the model got worse" to "this feature behaves differently for this cohort." Compare utilization distributions in the segment against training baselines, check for upstream encoding changes, and evaluate whether retraining or feature repair is the right fix. Explainability connects drift detection to actionable root-cause analysis.
 

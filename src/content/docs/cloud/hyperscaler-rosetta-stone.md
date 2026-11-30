@@ -874,7 +874,9 @@ To diagnose multi-cloud migration failures caused by architectural differences, 
 
 <details>
 <summary>Question 3: How should systems engineers design multi-cloud architectures that account for fundamental structural differences in compute instance healing between AWS and Azure?</summary>
+
 When teams design multi-cloud architectures that account for fundamental structural differences, they must recognize that instance lifecycle management is decoupled from load balancer health probes in Azure. In AWS, an Auto Scaling Group (ASG) automatically terminates and replaces an EC2 instance if the Application Load Balancer health check reports unhealthy status. In Microsoft Azure, an Azure Load Balancer health probe merely withdraws an unhealthy VM from traffic distribution without recreating it. To achieve automatic instance replacement, architects must configure an `automaticRepairsPolicy` on the Virtual Machine Scale Set (VMSS). The auto-repair policy evaluates a health signal supplied by either an Azure Load Balancer health probe or an Application Health Extension. That `automaticRepairsPolicy` is what actively initiates replacement of unhealthy virtual machine instances.
+
 </details>
 
 <details>

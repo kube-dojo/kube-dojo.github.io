@@ -627,49 +627,49 @@ The framework should be paired with a security review. If the mount exposes cred
 ## Quiz
 
 <details>
-<summary>Question 1: A developer has a sidecar logging pod with two containers sharing an `emptyDir`; the writer crashes but the pod stays running. Are the logs gone, and what changes if the pod is rescheduled?</summary>
+<summary>Question 1: A developer has a sidecar logging pod with two containers sharing an <code>emptyDir</code>; the writer crashes but the pod stays running. Are the logs gone, and what changes if the pod is rescheduled?</summary>
 
 The logs are not gone after only the writer container crashes because the `emptyDir` lifecycle is tied to the pod, not to one container. The restarted writer and the still-running reader see the same pod-scoped directory. If the pod is deleted, evicted, or rescheduled to a different node, the `emptyDir` is removed with the old pod instance. Logs that must survive that boundary should be shipped externally or stored through persistent storage rather than kept only in `emptyDir`.
 
 </details>
 
 <details>
-<summary>Question 2: A pod uses `emptyDir.medium: Memory` with a 256Mi size limit and a container memory limit of 512Mi. The app heap is 350Mi, the tmpfs data is 200Mi, and the pod is OOM-killed. What happened?</summary>
+<summary>Question 2: A pod uses <code>emptyDir.medium: Memory</code> with a 256Mi size limit and a container memory limit of 512Mi. The app heap is 350Mi, the tmpfs data is 200Mi, and the pod is OOM-killed. What happened?</summary>
 
 The tmpfs-backed `emptyDir` counted toward memory pressure, so the effective usage was roughly the application heap plus the memory-backed files. The size limit constrained the volume size, but it did not make those bytes free from the container's memory budget. The fix is to raise memory limits to include expected tmpfs use, reduce the volume size, or switch to disk-backed `emptyDir` if the data does not need memory backing. This is an evaluate-lifecycle question because the storage medium changes the failure mode.
 
 </details>
 
 <details>
-<summary>Question 3: A log collector DaemonSet mounts `hostPath: /` with an empty type and no `readOnly`. The team says it only reads `/var/log`. Why should the design be rejected?</summary>
+<summary>Question 3: A log collector DaemonSet mounts <code>hostPath: /</code> with an empty type and no <code>readOnly</code>. The team says it only reads <code>/var/log</code>. Why should the design be rejected?</summary>
 
 The declared mount gives the pod access to the entire node filesystem, not just the directory the application promises to read. An empty `type` skips useful kubelet validation, and a missing `readOnly` flag leaves the host path writable from the container. The safer design mounts only required paths such as `/var/log`, uses `type: Directory`, and marks each mount read-only. Because this is node-owned data, the workload should also be a platform-controlled DaemonSet with policy around who can deploy it.
 
 </details>
 
 <details>
-<summary>Question 4: An application needs `app.conf`, a database password, pod labels, and a short-lived service account token under `/etc/app`. What volume design would you implement?</summary>
+<summary>Question 4: An application needs <code>app.conf</code>, a database password, pod labels, and a short-lived service account token under <code>/etc/app</code>. What volume design would you implement?</summary>
 
 Use a projected volume mounted read-only at `/etc/app`. The sources would be a ConfigMap for `app.conf`, a Secret for the password, a Downward API source for labels, and a `serviceAccountToken` source for the short-lived token. This design is better than four unrelated mount points because it gives the process one directory contract and keeps each source managed by the appropriate Kubernetes API. It also supports modern token rotation semantics instead of relying on long-lived credentials.
 
 </details>
 
 <details>
-<summary>Question 5: A ConfigMap directory mount shows new file content after an update, but the application still serves old behavior; a separate `subPath` mount never shows the new content. Explain both symptoms.</summary>
+<summary>Question 5: A ConfigMap directory mount shows new file content after an update, but the application still serves old behavior; a separate <code>subPath</code> mount never shows the new content. Explain both symptoms.</summary>
 
 The full ConfigMap directory mount can update on disk through the kubelet's atomic symlink swap, but the application may have loaded the old value into memory and never reloaded it. That fix is an application reload, signal, or rollout restart depending on the process. The `subPath` case is different because the bind-mounted file does not follow the updated symlink target, so the mounted file remains stale until the pod is recreated. The correct design depends on whether the team needs live file updates or surgical placement of one file.
 
 </details>
 
 <details>
-<summary>Question 6: A StatefulSet keeps losing database files because the template uses `emptyDir` for the data directory. What should you compare and change before approving the fix?</summary>
+<summary>Question 6: A StatefulSet keeps losing database files because the template uses <code>emptyDir</code> for the data directory. What should you compare and change before approving the fix?</summary>
 
 Compare the lifecycle requirement with the volume lifecycle. Database files must survive pod deletion and rescheduling, while `emptyDir` belongs to one pod instance on one node. The fix is to use PVC-backed storage, typically through `volumeClaimTemplates` in the StatefulSet so each replica receives its own claim. You should also evaluate access mode, reclaim policy, storage class binding mode, backup expectations, and whether the application can tolerate the selected backend's semantics.
 
 </details>
 
 <details>
-<summary>Question 7: A pod is stuck in `ContainerCreating` after adding a Secret volume. The Secret exists, but one selected key name is wrong. Where do you diagnose it, and what correction do you make?</summary>
+<summary>Question 7: A pod is stuck in <code>ContainerCreating</code> after adding a Secret volume. The Secret exists, but one selected key name is wrong. Where do you diagnose it, and what correction do you make?</summary>
 
 Start with `kubectl describe pod` and read the Events section because the kubelet usually reports the volume name and missing key or object. Then compare the pod's `secret.items` entries with the actual Secret keys rather than guessing from application logs, since the container may not have started. The correction is to fix the key name, update the Secret, or change the pod spec to mount the key that exists. This is a mount failure, not an application runtime failure.
 

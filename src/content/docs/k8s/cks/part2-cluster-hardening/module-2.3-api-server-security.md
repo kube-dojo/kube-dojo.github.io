@@ -630,13 +630,13 @@ The same framework helps you communicate risk to another engineer. Instead of sa
 
 ## Quiz
 
-<details><summary>1. Scenario: A scanner reaches your API server without credentials and receives a namespace list. The manifest has no `--anonymous-auth` line. What do you check and change first?</summary>
+<details><summary>1. Scenario: A scanner reaches your API server without credentials and receives a namespace list. The manifest has no <code>--anonymous-auth</code> line. What do you check and change first?</summary>
 
 First, check whether any RBAC binding grants permissions to `system:anonymous` or `system:unauthenticated`, because anonymous authentication can turn an unauthenticated request into a real Kubernetes identity. Then add `--anonymous-auth=false` to the kube-apiserver static pod manifest so unauthenticated traffic is rejected at authentication rather than merely denied later. After the restart, test a request such as `curl -k https://<api-server>:6443/api/v1/namespaces`; the expected result is `401 Unauthorized`, while authenticated `kubectl` traffic should still work.
 
 </details>
 
-<details><summary>2. Scenario: You add audit logging flags and the API server enters CrashLoopBackOff. `crictl logs` says the audit log path cannot be opened. What is the likely missing piece?</summary>
+<details><summary>2. Scenario: You add audit logging flags and the API server enters CrashLoopBackOff. <code>crictl logs</code> says the audit log path cannot be opened. What is the likely missing piece?</summary>
 
 The likely missing piece is the host directory or the static pod volume mount that exposes it inside the API server container. Audit logging needs a valid policy file, a writable log directory, and matching `volumes` and `volumeMounts` in addition to the flags. Fix the host path and mount first, then let the kubelet recreate the static pod and confirm that the API server stays running before testing audit records.
 
@@ -648,25 +648,25 @@ Create or rewrite a test Secret through the Kubernetes API, then read the corres
 
 </details>
 
-<details><summary>4. Scenario: A compromised kubelet on one worker appears able to modify resources tied to other nodes. The API server uses `--authorization-mode=RBAC`. What is missing?</summary>
+<details><summary>4. Scenario: A compromised kubelet on one worker appears able to modify resources tied to other nodes. The API server uses <code>--authorization-mode=RBAC</code>. What is missing?</summary>
 
 The missing authorization mode is `Node`, and the related admission protection is `NodeRestriction`. RBAC alone grants permissions based on roles and subjects, but it does not inherently restrict a kubelet to resources associated with its own node. Use `--authorization-mode=Node,RBAC` and enable `NodeRestriction` so node credentials are evaluated with node topology and mutation limits.
 
 </details>
 
-<details><summary>5. Scenario: Two days after setting audit level `RequestResponse` for nearly every resource, the control plane hits disk pressure. How do you keep useful evidence without repeating the failure?</summary>
+<details><summary>5. Scenario: Two days after setting audit level <code>RequestResponse</code> for nearly every resource, the control plane hits disk pressure. How do you keep useful evidence without repeating the failure?</summary>
 
 Reduce high-volume resources to `Metadata` or `None`, and reserve `RequestResponse` for sensitive resources such as Secrets and RBAC objects where payloads are truly useful. Confirm that `--audit-log-maxsize`, `--audit-log-maxbackup`, and `--audit-log-maxage` are present so the log path cannot grow without bounds. This keeps investigation value focused on security decisions rather than filling disk with watch and status traffic.
 
 </details>
 
-<details><summary>6. Scenario: `kubectl get pods` works, but `kubectl exec` fails with an x509 error mentioning the kubelet. Which API server path do you investigate?</summary>
+<details><summary>6. Scenario: <code>kubectl get pods</code> works, but <code>kubectl exec</code> fails with an x509 error mentioning the kubelet. Which API server path do you investigate?</summary>
 
 Investigate the API-server-to-kubelet connection rather than the user-to-API-server connection. The API server needs a kubelet certificate authority and kubelet client certificate/key so it can verify and authenticate to kubelet endpoints when proxying logs or exec sessions. If those flags point to the wrong CA or missing files, normal API reads can work while kubelet-proxied operations fail.
 
 </details>
 
-<details><summary>7. Scenario: You are preparing a Kubernetes v1.35 upgrade and find `--insecure-port=8080` in an old API server manifest. What should happen before the upgrade?</summary>
+<details><summary>7. Scenario: You are preparing a Kubernetes v1.35 upgrade and find <code>--insecure-port=8080</code> in an old API server manifest. What should happen before the upgrade?</summary>
 
 Remove the obsolete flag before restarting or upgrading the API server, because modern kube-apiserver binaries do not accept the removed insecure port flag. Leaving it in place can make the static pod fail at startup with an unknown flag error. Treat deprecated and removed flags as upgrade readiness blockers, then verify that the secure port and authenticated access paths still work after the manifest cleanup.
 

@@ -712,7 +712,7 @@ The root cause is usually missing shared tracking configuration, not missing ML 
 
 </details>
 
-<details><summary>A legacy service loads `models:/fraud-scorer/Production`. You upgrade MLflow and stages behave inconsistently. What migration path aligns with current registry guidance?</summary>
+<details><summary>A legacy service loads <code>models:/fraud-scorer/Production</code>. You upgrade MLflow and stages behave inconsistently. What migration path aligns with current registry guidance?</summary>
 
 Stages are deprecated since MLflow 2.9.0. Create aliases such as `champion` and `challenger`, assign them to the approved versions, and change serving code to `models:/fraud-scorer@champion`. Use tags like `validation_status:approved` for governance metadata that stages used to imply. Keep version numbers immutable for audit history while aliases carry the mutable deployment pointer.
 
@@ -736,7 +736,7 @@ Autolog captures framework parameters and metrics, not necessarily business data
 
 </details>
 
-<details><summary>You need canary rollouts, multi-model graphs, and V2 inference protocol compliance on Kubernetes 1.35. Should `mlflow models serve` be your only serving layer?</summary>
+<details><summary>You need canary rollouts, multi-model graphs, and V2 inference protocol compliance on Kubernetes 1.35. Should <code>mlflow models serve</code> be your only serving layer?</summary>
 
 Usually not. `mlflow models serve` is excellent for smoke tests and small deployments, but platform-grade rollouts belong in KServe or Seldon. Keep MLflow as the packaging and registry source with alias URIs, then let the serving platform handle traffic splitting, autoscaling, and protocol standards. This preserves a clean boundary between artifact governance and inference operations.
 

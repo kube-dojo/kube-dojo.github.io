@@ -1035,7 +1035,7 @@ iptables-based routing uses a linear chain of rules that the kernel evaluates se
 </details>
 
 <details>
-<summary>2. You deploy a strict `deny-all` egress NetworkPolicy to your `payments` namespace to meet PCI compliance. Suddenly, all pods in the namespace start crash-looping, reporting that they cannot connect to the internal database service `db.backend.svc.cluster.local`, even though you added an egress rule explicitly allowing traffic to the database's IP range. What critical rule is missing?</summary>
+<summary>2. You deploy a strict <code>deny-all</code> egress NetworkPolicy to your <code>payments</code> namespace to meet PCI compliance. Suddenly, all pods in the namespace start crash-looping, reporting that they cannot connect to the internal database service <code>db.backend.svc.cluster.local</code>, even though you added an egress rule explicitly allowing traffic to the database's IP range. What critical rule is missing?</summary>
 
 A `policyTypes: ["Egress"]` policy without broad egress rules blocks all outbound traffic from selected pods. That includes DNS. Pods resolve `db.backend.svc.cluster.local` through CoreDNS on UDP port 53. Without an egress allow to kube-dns, name resolution fails before TCP to the database starts. The fix is an explicit egress rule to kube-dns pods on UDP and TCP port 53. TCP covers large DNS responses above the traditional 512-byte UDP limit. This is a classic pod-to-service failure that looks like a database outage but is really policy.
 </details>
@@ -1047,7 +1047,7 @@ The Gateway API uses a three-tier resource model designed specifically for role-
 </details>
 
 <details>
-<summary>4. Diagnose IP exhaustion: a teammate proposes a regional cluster (three zones, two nodes per zone) with a `/24` pod secondary range at the default 110 pods per node. Will that six-node layout come up, and if an existing cluster later exhausts its original pod range, is recreation the only fix?</summary>
+<summary>4. Diagnose IP exhaustion: a teammate proposes a regional cluster (three zones, two nodes per zone) with a <code>/24</code> pod secondary range at the default 110 pods per node. Will that six-node layout come up, and if an existing cluster later exhausts its original pod range, is recreation the only fix?</summary>
 
 No. Default 110 pods per node allocates a `/24` slice **per node**, so a `/24` cluster Pod range yields only one node-sized block (`2^(24-24) = 1`). A six-node regional layout cannot fit and will fail as additional nodes try to claim a slice. If an existing cluster's original pod secondary prefix is exhausted, you cannot enlarge that original range, but you can add **discontiguous multi-Pod CIDR** ranges and create **new** node pools on them; existing pools keep the original range. Recreation is a last resort when you need a larger original prefix for the same pools, not the only path.
 </details>
@@ -1071,7 +1071,7 @@ Container-native load balancing registers **Network Endpoint Groups** that point
 </details>
 
 <details>
-<summary>8. Cluster Autoscaler logs show "max node group size reached" while hundreds of pods stay Pending with "failed to allocate IP address" events. The pod secondary range is `/22` and max pods per node is 110 on a regional cluster with four nodes already. What is the most likely root cause, and which remediation paths does Google document?</summary>
+<summary>8. Cluster Autoscaler logs show "max node group size reached" while hundreds of pods stay Pending with "failed to allocate IP address" events. The pod secondary range is <code>/22</code> and max pods per node is 110 on a regional cluster with four nodes already. What is the most likely root cause, and which remediation paths does Google document?</summary>
 
 With 110 max pods per node, GKE allocates a **`/24` pod slice per node**. A `/22` secondary range only provides four such slices (`2^(24-22)=4` node-sized allocations at that mask relationship—teams often exhaust smaller ranges faster than node CPU limits). The autoscaler cannot add nodes because **no unallocated pod CIDR blocks remain**, not because the cloud quota for VMs is zero. Remediation is not "raise autoscaler max." Documented paths include **planning a larger range at cluster creation**, adding **discontiguous multi-Pod CIDR** if supported for your environment, or **creating a replacement cluster** with recalculated `Q` (max pods) and `DS` (pod prefix) using the sizing formulas in Google's flexible pod CIDR guide. Prevention requires modeling max nodes (`MN`) before the first production deployment.
 </details>

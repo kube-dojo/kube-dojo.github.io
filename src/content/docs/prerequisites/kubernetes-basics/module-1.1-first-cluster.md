@@ -535,28 +535,40 @@ The practical decision is usually about feedback speed and fidelity. Local clust
 Inspect the kubelet and node events: the scheduler assigns the Pod, while the kubelet works with the container runtime to start its containers.
 </details>
 
-<details><summary><strong>[Tests LO2]</strong> Your team needs to test a DaemonSet that must run one Pod on every node. Should you use a single-node or multi-node `kind` cluster, and what would the single-node test fail to prove?</summary>
+<details><summary><strong>[Tests LO2]</strong> Your team needs to test a DaemonSet that must run one Pod on every node. Should you use a single-node or multi-node <code>kind</code> cluster, and what would the single-node test fail to prove?</summary>
+
 Use a multi-node `kind` cluster because the behavior depends on node count and placement. A single-node cluster can prove that the DaemonSet object is accepted and that one Pod can run, but it cannot prove per-node scheduling across multiple workers. A multi-node topology lets you verify that each node receives exactly one Pod and that node-level conditions or labels affect the outcome as expected.
+
 </details>
 
-<details><summary><strong>[Tests LO3]</strong> A developer builds `my-app:v1` with Docker, applies a Deployment, and gets `ImagePullBackOff` in `kind`. The image name is correct. What should they check and do?</summary>
+<details><summary><strong>[Tests LO3]</strong> A developer builds <code>my-app:v1</code> with Docker, applies a Deployment, and gets <code>ImagePullBackOff</code> in <code>kind</code>. The image name is correct. What should they check and do?</summary>
+
 They should check whether the image was loaded into the `kind` cluster's internal runtime. Host Docker can know about an image while the node container's `containerd` cannot see it, so Kubernetes tries to pull the image from a registry and fails. The local fix is to run `kind load docker-image my-app:v1 --name <cluster-name>` before creating or restarting the Pod. In team workflows, pushing to a registry can be more repeatable.
+
 </details>
 
-<details><summary><strong>[Tests LO1]</strong> You are required to reproduce a bug on Kubernetes v1.35.8, but your default `kind` installation creates a different version. What is the safest local workflow?</summary>
+<details><summary><strong>[Tests LO1]</strong> You are required to reproduce a bug on Kubernetes v1.35.8, but your default <code>kind</code> installation creates a different version. What is the safest local workflow?</summary>
+
 Use `lesson_create repro-135 --image kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0` in the initialized lesson shell, then record the observed version. A pinned image supports reproduction; it does not authorize adopting or deleting an existing cluster. Stop on collision or failed creation and use `lesson_delete repro-135` only after successful owned creation.
+
 </details>
 
-<details><summary><strong>[Tests LO5]</strong> You receive a temporary kubeconfig for a staging cluster, but you do not want it merged into your default `~/.kube/config`. How should you use it?</summary>
+<details><summary><strong>[Tests LO5]</strong> You receive a temporary kubeconfig for a staging cluster, but you do not want it merged into your default <code>~/.kube/config</code>. How should you use it?</summary>
+
 Set the `KUBECONFIG` environment variable for the shell session or command that needs access. That makes the client read the provided file instead of silently modifying or depending on your default configuration. After the session ends or the variable is unset, your normal contexts return. This reduces the chance of accidentally applying manifests to the wrong cluster later.
+
 </details>
 
-<details><summary><strong>[Tests LO3]</strong> `kind create cluster` fails before any Kubernetes objects are available, and the error says it cannot connect to the Docker daemon. Why is `kubectl get pods` the wrong next diagnostic command?</summary>
+<details><summary><strong>[Tests LO3]</strong> <code>kind create cluster</code> fails before any Kubernetes objects are available, and the error says it cannot connect to the Docker daemon. Why is <code>kubectl get pods</code> the wrong next diagnostic command?</summary>
+
 `kubectl get pods` depends on a reachable Kubernetes API server, and the API server does not exist yet if `kind` cannot create node containers. The failure is below Kubernetes, at the host runtime layer. The right next checks are Docker service status, Docker Desktop state, socket permissions, and whether the current user can run Docker commands. Once Docker is reachable, `kind` can create the node container that hosts the control plane.
+
 </details>
 
-<details><summary><strong>[Tests LO3]</strong> A local Service of type `LoadBalancer` stays in `<pending>` for a long time. The Pods are healthy. What is missing from the local cluster?</summary>
+<details><summary><strong>[Tests LO3]</strong> A local Service of type <code>LoadBalancer</code> stays in <code>&lt;pending&gt;</code> for a long time. The Pods are healthy. What is missing from the local cluster?</summary>
+
 The cluster is missing a load balancer implementation that can satisfy the Service request. In cloud clusters, a provider controller creates external infrastructure and updates the Service status with an address. A plain local `kind` cluster has no such controller or external hardware, so the request remains pending. For local access, use port-forwarding, configured ingress mappings, or install a local load balancer implementation appropriate for the lab.
+
 </details>
 
 ## Hands-On Exercise

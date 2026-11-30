@@ -391,7 +391,7 @@ convergence, and whether live state drifted from desired state. A gateway route 
 </details>
 
 <details>
-<summary>Exercise scenario: ordinary users are healthy, but requests with `traffic: test` fail during a canary. Is this primarily delivery, API routing, or observability?</summary>
+<summary>Exercise scenario: ordinary users are healthy, but requests with <code>traffic: test</code> fail during a canary. Is this primarily delivery, API routing, or observability?</summary>
 
 Classify it as API routing first. The header-specific symptom points to HTTPRoute matching, weighted backend rules, or a canary backend selected by the route. Delivery may have successfully created both versions, and observability may
 reveal the error rate, but the conditional request behavior belongs to the Gateway or route contract until proven otherwise.

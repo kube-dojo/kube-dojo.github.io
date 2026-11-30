@@ -480,14 +480,14 @@ For CKAD purposes, keep one practical sequence in mind. Generate a starter manif
 ## Quiz
 
 <details>
-<summary>Question 1: Your Pod has two init containers, `init-db` and `init-config`, and status shows `Init:1/2`. Which container has completed, which one is blocking startup, and what evidence should you collect first?</summary>
+<summary>Question 1: Your Pod has two init containers, <code>init-db</code> and <code>init-config</code>, and status shows <code>Init:1/2</code>. Which container has completed, which one is blocking startup, and what evidence should you collect first?</summary>
 
 `Init:1/2` means the first init container has completed successfully and the second init container is still running, failing, or retrying. Because init containers run sequentially, the application containers have not started yet, so debugging nginx or the main app would waste time. Start with `kubectl describe pod` to inspect Events and init state, then read `kubectl logs <pod> -c init-config` to see the active init container output. If the logs show an unreachable URL, bad command, or endless wait loop, fix that setup step so it exits zero.
 
 </details>
 
 <details>
-<summary>Question 2: A web API runs with a log-shipper sidecar. The main container is healthy, but the Pod shows `1/2 Ready` because the sidecar keeps crashing. What are the likely causes, and why can this affect Service traffic?</summary>
+<summary>Question 2: A web API runs with a log-shipper sidecar. The main container is healthy, but the Pod shows <code>1/2 Ready</code> because the sidecar keeps crashing. What are the likely causes, and why can this affect Service traffic?</summary>
 
 The sidecar may be exiting immediately, failing to read the shared log path, or failing when it tries to connect to the external log destination. The main process can still be healthy because containers have separate processes, but Pod readiness reflects the containers that Kubernetes considers part of the ready workload. If the sidecar has a readiness requirement and remains unready, the Pod may be removed from Service endpoints even though the main container can answer locally. Diagnose the sidecar with container-specific logs and confirm the shared volume mount before changing the application.
 
@@ -501,7 +501,7 @@ Use an init container for the initial clone because the first copy must exist be
 </details>
 
 <details>
-<summary>Question 4: During an exam task, `kubectl logs mypod` returns an error asking for a container name. What does that tell you, and what is the fastest safe next step?</summary>
+<summary>Question 4: During an exam task, <code>kubectl logs mypod</code> returns an error asking for a container name. What does that tell you, and what is the fastest safe next step?</summary>
 
 The error tells you the Pod has multiple containers and Kubernetes cannot infer which log stream you want. The safe next step is to list or inspect container names, for example with JSONPath or `kubectl describe pod`, then rerun logs with `-c container-name`. Guessing the name wastes time and can hide the real failing container. The broader lesson is that multi-container debugging should always name the container boundary explicitly.
 
@@ -515,7 +515,7 @@ Use the adapter pattern because the helper container can read the legacy output 
 </details>
 
 <details>
-<summary>Question 6: Your application talks to a database through `localhost:5432`, and a second container owns the real database endpoint and TLS details. Which pattern is this, and what failure mode should you watch during rollout?</summary>
+<summary>Question 6: Your application talks to a database through <code>localhost:5432</code>, and a second container owns the real database endpoint and TLS details. Which pattern is this, and what failure mode should you watch during rollout?</summary>
 
 This is the ambassador pattern because the application talks locally while the helper represents an external service. The most important failure mode is that the main app can be healthy while the local proxy is unavailable or misconfigured. During rollout, verify that the ambassador is listening on the expected local port, has the correct external target, and becomes ready before the app receives traffic. If native sidecar ordering is required, use Kubernetes v1.35 sidecar semantics rather than relying on accidental startup timing.
 

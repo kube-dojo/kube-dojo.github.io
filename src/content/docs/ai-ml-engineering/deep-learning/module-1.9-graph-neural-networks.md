@@ -782,6 +782,7 @@ Across these regimes the discipline is the same as everywhere else in deep learn
    right tool from PyTorch Geometric and what does it do conceptually?
    <details>
    <summary>Answer</summary>
+
    `NeighborLoader` performs GraphSAGE-style sampling: at each layer, for
    every node in the batch, it samples a fixed number of neighbors —
    typically 25 at the first layer and 10 at the second. The sampled
@@ -789,6 +790,7 @@ Across these regimes the discipline is the same as everywhere else in deep learn
    the same trained model can be applied to the full graph at inference
    time. This is the standard scaling answer for industrial GNN
    pipelines.
+
    </details>
 
 6. A team finds that GCN and GAT give nearly the same validation
@@ -827,6 +829,7 @@ Across these regimes the discipline is the same as everywhere else in deep learn
    distinguishes graph-level work from node-level work.
    <details>
    <summary>Answer</summary>
+
    Stack two or three message-passing layers (GCN or GAT) to compute node
    embeddings, then apply a graph-level pooling operation —
    `global_mean_pool`, `global_max_pool`, or `global_add_pool` — to
@@ -835,6 +838,7 @@ Across these regimes the discipline is the same as everywhere else in deep learn
    distinguishing component is the pooling step: node-level work returns
    one prediction per node, while graph-level work pools first and
    returns one prediction per graph.
+
    </details>
 
 ## Hands-On Exercise

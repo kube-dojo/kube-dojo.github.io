@@ -985,37 +985,37 @@ Hypothetical scenario: a team discovers a critical OpenSSL CVE and patches appli
 ## Quiz
 
 <details>
-<summary>1. Your team changes only `README.md`, but the CI image build still spends ten minutes reinstalling PyTorch and scikit-learn. What Dockerfile issue do you investigate first, and what change would you recommend?</summary>
+<summary>1. Your team changes only <code>README.md</code>, but the CI image build still spends ten minutes reinstalling PyTorch and scikit-learn. What Dockerfile issue do you investigate first, and what change would you recommend?</summary>
 
 The first issue to investigate is whether `COPY . .` appears before dependency installation. That order invalidates the dependency layer whenever any file in the build context changes. Recommend copying only dependency manifests first, installing dependencies in a cached layer, and copying source files afterward. Also add a `.dockerignore` so notebooks, datasets, checkpoints, and local outputs do not enter the build context.
 </details>
 
 <details>
-<summary>2. A FastAPI model service starts successfully and returns `{"live": true}`, but the first real prediction fails because `/models/fraud-detector` is missing. How should the readiness design change?</summary>
+<summary>2. A FastAPI model service starts successfully and returns <code>{"live": true}</code>, but the first real prediction fails because <code>/models/fraud-detector</code> is missing. How should the readiness design change?</summary>
 
 The readiness check should verify the conditions required to serve traffic, not merely prove that the process is alive. Add a `/ready` endpoint that confirms the model path exists, the model is loaded, required memory is available, and any dependency services are reachable. Keep `/live` simple so the orchestrator does not restart a healthy process just because an external artifact store is temporarily slow.
 </details>
 
 <details>
-<summary>3. Your GPU container prints a valid `nvidia-smi` table, but the application logs show `torch.cuda.is_available()` is `False`. What boundary has already been validated, and what do you check next?</summary>
+<summary>3. Your GPU container prints a valid <code>nvidia-smi</code> table, but the application logs show <code>torch.cuda.is_available()</code> is <code>False</code>. What boundary has already been validated, and what do you check next?</summary>
 
 The host driver and NVIDIA runtime device mount are at least partially validated because `nvidia-smi` can see the GPU from inside the container. The next boundary is the Python framework installation. Check whether the installed PyTorch wheel is CPU-only, whether it matches the intended CUDA line, and whether a later package installation replaced the GPU-capable wheel.
 </details>
 
 <details>
-<summary>4. A training container crashes with a bus error only when `num_workers` is greater than zero in the PyTorch DataLoader. The host has plenty of RAM. What container setting is most likely missing?</summary>
+<summary>4. A training container crashes with a bus error only when <code>num_workers</code> is greater than zero in the PyTorch DataLoader. The host has plenty of RAM. What container setting is most likely missing?</summary>
 
 The likely missing setting is a larger shared memory mount. PyTorch workers use shared memory to pass tensor data between processes, and Docker's default `/dev/shm` can be too small for that pattern. Run the container with a workload-appropriate `--shm-size`, then retest with the same batch size and worker count used in production.
 </details>
 
 <details>
-<summary>5. A vulnerability scan flags `gcc`, `build-essential`, and other compilers in your production inference image. The service does not compile anything at runtime. How should the Dockerfile be redesigned?</summary>
+<summary>5. A vulnerability scan flags <code>gcc</code>, <code>build-essential</code>, and other compilers in your production inference image. The service does not compile anything at runtime. How should the Dockerfile be redesigned?</summary>
 
 Use a multi-stage build. Put compilers and build tools in a builder stage where Python wheels or native extensions are installed into a virtual environment. Copy only the resulting runtime environment and application source into a slim final stage. Keep runtime native libraries that compiled packages actually need, but omit compilers and build-only utilities from the final image.
 </details>
 
 <details>
-<summary>6. Your Compose-based API service cannot reach Redis when configured with `redis://127.0.0.1:6379/0`, even though Redis is healthy and reachable from the host. What change fixes the service-to-service connection?</summary>
+<summary>6. Your Compose-based API service cannot reach Redis when configured with <code>redis://127.0.0.1:6379/0</code>, even though Redis is healthy and reachable from the host. What change fixes the service-to-service connection?</summary>
 
 Inside the API container, `127.0.0.1` points to the API container itself, not the Redis container or the host. In Compose, services can reach each other by service name on the project network. Change the URL to `redis://redis:6379/0`, then verify with `docker compose exec api` from inside the API container.
 </details>

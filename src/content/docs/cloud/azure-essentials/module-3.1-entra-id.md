@@ -761,13 +761,13 @@ A System-Assigned Managed Identity is inextricably tied to the specific lifecycl
 </details>
 
 <details>
-<summary>7. Your security team wants GitHub Actions in `repo:contoso/deploy:environment:production` to deploy to Azure without storing `AZURE_CLIENT_SECRET`. The app registration already exists. What Entra feature do you configure, and what three fields must match the token GitHub sends?</summary>
+<summary>7. Your security team wants GitHub Actions in <code>repo:contoso/deploy:environment:production</code> to deploy to Azure without storing <code>AZURE_CLIENT_SECRET</code>. The app registration already exists. What Entra feature do you configure, and what three fields must match the token GitHub sends?</summary>
 
 Configure a **federated identity credential** on the app registration (or on a user-assigned managed identity if the pipeline assumes that identity). The credential's **issuer** must match GitHub's OIDC issuer (`https://token.actions.githubusercontent.com`), the **subject** must match the workflow claim (for example `repo:contoso/deploy:environment:production`), and the **audience** must match what the login action expects (commonly `api://AzureADTokenExchange`). Microsoft identity platform rejects the exchange if any value differs by even case from the external JWT. This is workload identity federation: external OIDC token in, Entra access token out, with no client secret in GitHub.
 </details>
 
 <details>
-<summary>8. A contractor still appears as *eligible* for User Administrator in PIM, but your organization let their Microsoft 365 license expire last month. They attempt to activate the role and the portal blocks them. Which licensing lesson applies, and what should operations do?</summary>
+<summary>8. A contractor still appears as <em>eligible</em> for User Administrator in PIM, but your organization let their Microsoft 365 license expire last month. They attempt to activate the role and the portal blocks them. Which licensing lesson applies, and what should operations do?</summary>
 
 PIM requires **Microsoft Entra ID P2 or Entra ID Governance** licenses for users with eligible assignments, approvers, and reviewers—not merely an Azure subscription. Expired or missing P2/Governance licensing disables activation even if the eligible assignment row still exists. Operations should remove stale eligible assignments during offboarding, reconcile licenses in the Microsoft 365 admin center, and run access reviews so contractors do not remain in privileged eligibility after employment ends. This is why identity governance is both a security process and a licensing compliance process.
 </details>

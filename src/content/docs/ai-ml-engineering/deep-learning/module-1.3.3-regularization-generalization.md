@@ -478,42 +478,54 @@ Hyperparameter search over regularizer strengths should use validation loss or v
 
    <details>
    <summary>Answer</summary>
+
    This is **overfitting** — the model improves on training data while generalization worsens. Interventions include **dropout** (reduce co-adaptation), **weight decay** (penalize large weights), **early stopping** (restore best validation checkpoint), **label smoothing** (reduce logit over-confidence), and **data augmentation** (expand effective training diversity). In practice you would apply one or two at a time, tuning on validation loss rather than training loss.
+
    </details>
 
 2. **Why does PyTorch `nn.Dropout(p=0.5)` multiply surviving activations by 2 during training but apply no scaling during evaluation?**
 
    <details>
    <summary>Answer</summary>
+
    This is **inverted dropout**. During training, each unit is kept with probability `1−p`, so the expected activation magnitude is `(1−p)` times the input unless compensated. Multiplying survivors by `1/(1−p)` restores expected magnitude to match inference, when all units are active. At eval, dropout is disabled and activations pass through unchanged — no extra scaling needed. Without inverted dropout, you would multiply by `(1−p)` at test time, which is easy to forget and causes train/test skew.
+
    </details>
 
 3. **How does label smoothing with ε=0.1 change the target distribution for a 10-class problem when the true label is class 3?**
 
    <details>
    <summary>Answer</summary>
+
    Class 3 receives probability `(1 − ε) + ε/K = 0.9 + 0.01 = 0.91`. Each of the other nine classes receives `ε / K = 0.1 / 10 = 0.01`. Cross-entropy then penalizes logits that are infinitely sharp toward class 3, encouraging the model to maintain modest logits on non-target classes — improving calibration and often generalization compared to hard one-hot targets from Module 1.1.5.
+
    </details>
 
 4. **You use `torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=0.01)` and read that this applies L2 regularization. Why might Module 1.3.2 recommend `AdamW` instead for weight decay?**
 
    <details>
    <summary>Answer</summary>
+
    In classic **Adam**, L2 penalty gradients are added to the adaptive gradient before division by root second moments, so parameters with larger historical gradient magnitudes experience **weaker effective regularization**. **AdamW** decouples weight decay: it shrinks weights directly after the Adam update step, applying uniform L2-style decay independent of adaptive scaling. For generalization, AdamW's decoupled decay matches the intended "keep all weights small" regularization view.
+
    </details>
 
 5. **Early stopping with patience=3 restores the best validation checkpoint. Explain how this acts as implicit regularization even without dropout or weight decay.**
 
    <details>
    <summary>Answer</summary>
+
    Early stopping truncates optimization before the model fully minimizes training loss in regions where validation error rises. It limits **effective model complexity along the optimization trajectory** — similar in spirit to restricting the norm of the solution in linear models. The best checkpoint often lies at an intermediate epoch where bias and variance trade off favorably; continuing training increases variance (memorization) without validation benefit.
+
    </details>
 
 6. **Why is data augmentation often stronger than dropout for convolutional image classifiers?**
 
    <details>
    <summary>Answer</summary>
+
    Augmentation increases **diversity of inputs** the network must handle — translations, flips, and photometric changes simulate new examples with the same label — directly addressing finite dataset size. Dropout only perturbs internal activations given whatever inputs appear; if inputs are limited, the network can still memorize specific pixels. Augmentation also avoids destroying spatial structure as aggressively as high dropout on conv features. Both can be combined, but augmentation is usually the first lever in vision.
+
    </details>
 
 ---

@@ -636,28 +636,28 @@ For exam execution, convert that framework into a quick command sequence. If cre
 ## Quiz
 
 <details>
-<summary>Question 1: A pod is Pending after a deploy. The image exists, the namespace is correct, and `kubectl describe pod` shows FailedScheduling with insufficient memory. What should you check and change first?</summary>
+<summary>Question 1: A pod is Pending after a deploy. The image exists, the namespace is correct, and <code>kubectl describe pod</code> shows FailedScheduling with insufficient memory. What should you check and change first?</summary>
 
 Check the pod's memory request and compare it with node allocatable resources and already requested memory. The scheduler uses requests, not current live usage, so the pod can remain Pending even when a node looks quiet in `kubectl top`. If the request is accidentally too large, reduce it to a measured value; if the request is legitimate, add capacity or move lower-priority workloads. Changing the memory limit alone will not solve placement if the request still cannot fit.
 
 </details>
 
 <details>
-<summary>Question 2: A container restarts with exit code 137, no application error, and `Last State: Terminated, Reason: OOMKilled`. How do you diagnose whether to raise the limit or fix the application?</summary>
+<summary>Question 2: A container restarts with exit code 137, no application error, and <code>Last State: Terminated, Reason: OOMKilled</code>. How do you diagnose whether to raise the limit or fix the application?</summary>
 
 Start by confirming the memory limit and checking observed memory growth with available metrics. If usage rises steadily without returning to a stable level, suspect a leak and treat a higher limit as temporary containment rather than the final fix. If usage spikes only during valid traffic and then stabilizes, the limit may be too low for normal operation. Also check the request, because a low request can make the pod more vulnerable during node pressure even if the limit prevents node-wide damage.
 
 </details>
 
 <details>
-<summary>Question 3: Your API has a CPU request of `100m`, a CPU limit of `200m`, and latency spikes under peak traffic even though average CPU in `kubectl top` looks low. What resource issue could explain the symptom?</summary>
+<summary>Question 3: Your API has a CPU request of <code>100m</code>, a CPU limit of <code>200m</code>, and latency spikes under peak traffic even though average CPU in <code>kubectl top</code> looks low. What resource issue could explain the symptom?</summary>
 
 The pod may be CPU throttled during short bursts even though the average over the metrics window is low. CPU limits are enforced over small scheduling periods, so a request-handling burst can hit the `200m` cap and slow down while the longer average still appears modest. You can test this by raising or removing the CPU limit in a controlled environment and comparing latency. The request should still be sized realistically so scheduling remains honest.
 
 </details>
 
 <details>
-<summary>Question 4: A namespace has a ResourceQuota for `requests.cpu` and `pods`, but developers frequently create pods without resource fields and get admission errors. What object should you add and why?</summary>
+<summary>Question 4: A namespace has a ResourceQuota for <code>requests.cpu</code> and <code>pods</code>, but developers frequently create pods without resource fields and get admission errors. What object should you add and why?</summary>
 
 Add a LimitRange that supplies `defaultRequest` values for CPU and memory, and usually default limits as well. Compute quotas need the relevant request or limit fields so Kubernetes can account for namespace usage at admission time. The LimitRange fills in missing values before quota evaluation, which lets ordinary pods be admitted while still counting against the namespace budget. You should also set reasonable min and max values if individual pod size needs guardrails.
 
@@ -671,7 +671,7 @@ The BestEffort pod is the first likely eviction candidate because it made no CPU
 </details>
 
 <details>
-<summary>Question 6: You resize a running pod in Kubernetes 1.35 with the `/resize` subresource, and the change works. Why might that still be the wrong long-term fix for a Deployment?</summary>
+<summary>Question 6: You resize a running pod in Kubernetes 1.35 with the <code>/resize</code> subresource, and the change works. Why might that still be the wrong long-term fix for a Deployment?</summary>
 
 A direct pod resize changes the running Pod object, but a Deployment creates pods from its template. If the template still contains the old resources, future replacement pods can return to the old request and limit values. For durable controller-managed workloads, patch the Deployment or update the version-controlled manifest that owns it. In-place resize is useful for immediate repair and right-sizing, but ownership and reconciliation still matter.
 

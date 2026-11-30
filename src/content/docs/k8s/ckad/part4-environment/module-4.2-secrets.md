@@ -637,25 +637,25 @@ Use the same mapping when you explain a fix to somebody else. A clear answer nam
 ## Quiz
 
 <details>
-<summary>A developer creates a Secret with `echo 'dbpass123' | base64` and puts the result under `data.password`. The application starts, but database authentication fails every time. What should you check and why?</summary>
+<summary>A developer creates a Secret with <code>echo 'dbpass123' | base64</code> and puts the result under <code>data.password</code>. The application starts, but database authentication fails every time. What should you check and why?</summary>
 
 Check whether the encoded value includes a trailing newline. Plain `echo` appends `\n`, so Kubernetes decodes a different password than the developer intended. Decode the specific key with `kubectl get secret ... -o jsonpath` and compare the bytes carefully, then recreate the Secret with `echo -n`, `stringData`, or `kubectl create secret generic --from-literal`. This is an application authentication failure, not a missing Secret failure, because the container can start and receive a value.
 </details>
 
 <details>
-<summary>Your Pod is stuck in `CreateContainerConfigError` after you added `valueFrom.secretKeyRef` for `DB_PASSWORD`. The Secret exists. What is the next diagnostic step?</summary>
+<summary>Your Pod is stuck in <code>CreateContainerConfigError</code> after you added <code>valueFrom.secretKeyRef</code> for <code>DB_PASSWORD</code>. The Secret exists. What is the next diagnostic step?</summary>
 
 Describe the Pod and read the events, then compare the referenced key name with the keys in the Secret. A `CreateContainerConfigError` means the kubelet cannot build the container configuration, so a missing key is more likely than a wrong password value. Confirm that the Pod and Secret are in the same namespace as well. Decode the value only after the name, namespace, and key structure are correct.
 </details>
 
 <details>
-<summary>An application pod imports a Secret with `envFrom`, and a crash report later includes the database password. What design change would reduce that exposure?</summary>
+<summary>An application pod imports a Secret with <code>envFrom</code>, and a crash report later includes the database password. What design change would reduce that exposure?</summary>
 
 Move the most sensitive value to a read-only Secret volume and configure the application to read the file path. Environment variables become part of the process environment, and many crash reporters or debug endpoints capture that environment. A mounted file can still be misused, but it avoids a common automatic logging path and lets you set file permissions with `defaultMode`. The stronger fix also includes log review and tighter exec access.
 </details>
 
 <details>
-<summary>A private image Pod fails with `ImagePullBackOff`. The namespace contains a generic Secret with registry username and password keys. What is wrong with this approach?</summary>
+<summary>A private image Pod fails with <code>ImagePullBackOff</code>. The namespace contains a generic Secret with registry username and password keys. What is wrong with this approach?</summary>
 
 The kubelet does not use arbitrary username and password keys for image pull authentication. It expects a Secret of type `kubernetes.io/dockerconfigjson`, usually created with `kubectl create secret docker-registry`, and the Pod must reference that Secret under `imagePullSecrets`. Check the Secret type, the Pod reference, and the namespace before changing application configuration. The failure happens before the container starts, so application environment variables are irrelevant.
 </details>
@@ -667,13 +667,13 @@ Environment variables are set when the container starts and are not rewritten in
 </details>
 
 <details>
-<summary>A teammate says the encoded `data` field proves the Secret is encrypted. How do you correct the explanation without overstating Kubernetes protections?</summary>
+<summary>A teammate says the encoded <code>data</code> field proves the Secret is encrypted. How do you correct the explanation without overstating Kubernetes protections?</summary>
 
 Explain that the `data` values are base64-encoded, not encrypted. Anyone with permission to read the Secret can decode the values with standard tooling. Kubernetes can encrypt Secret data at rest in etcd when the cluster is configured for it, but authorized API reads and Pod delivery still expose plain bytes. The practical controls are RBAC, storage encryption, careful Pod design, and avoiding decoded values in logs or shell history.
 </details>
 
 <details>
-<summary>A Pod mounts `/etc/secrets`, but the application expects `/etc/secrets/db-password` and fails because only `/etc/secrets/password` exists. Which Secret volume feature fixes this?</summary>
+<summary>A Pod mounts <code>/etc/secrets</code>, but the application expects <code>/etc/secrets/db-password</code> and fails because only <code>/etc/secrets/password</code> exists. Which Secret volume feature fixes this?</summary>
 
 Use the `items` field under the Secret volume to project the `password` key to the `db-password` path. By default, Kubernetes uses each Secret key as the file name, which is why the application sees `password`. The projection lets you rename selected keys and expose only the files the container needs. Keep the mount read-only and set a restrictive `defaultMode` when the value is sensitive.
 </details>

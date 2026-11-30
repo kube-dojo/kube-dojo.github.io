@@ -639,7 +639,7 @@ cleanest tools in modern ML practice. When it does not, the disciplined move is 
    issue?
 
 <details><summary>Answer</summary> They did not validate the coverage contract on a fresh test split. Coverage on training or conformalization data is not the right operational check. The fix is to keep a held-out test
-set untouched, call `predict_interval()` there, and measure empirical coverage and width on that separate data. </details>
+set untouched, call <code>predict_interval()</code> there, and measure empirical coverage and width on that separate data. </details>
 
 2. An auditor asks, "Are your ninety percent intervals ninety percent accurate for women in the dataset?" What is the right answer if you only used vanilla split conformal?
 

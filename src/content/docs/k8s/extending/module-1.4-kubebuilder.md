@@ -834,7 +834,7 @@ For a Go operator, both tools use controller-runtime and the Kubebuilder-style l
 </details>
 
 <details>
-<summary>Question 2: You changed a `+kubebuilder:validation:Maximum` marker, deployed the controller, and users can still create resources with values above the new limit. What do you check first?</summary>
+<summary>Question 2: You changed a <code>+kubebuilder:validation:Maximum</code> marker, deployed the controller, and users can still create resources with values above the new limit. What do you check first?</summary>
 
 Check whether `make manifests` was run and whether the regenerated CRD was applied to the cluster. The API Server validates custom resources using the installed CRD, not the Go source file in your repository. If the manifest was not regenerated or applied, the old schema is still active and the controller deployment cannot change that by itself. After applying the CRD, test with a rejected invalid resource so you know the validation path is enforcing the new rule.
 
@@ -855,7 +855,7 @@ It is expected because the operator derives the desired Deployment from the WebA
 </details>
 
 <details>
-<summary>Question 5: A WebApp shows `metadata.generation: 5`, but `status.observedGeneration: 3`. What does that tell you about controller progress?</summary>
+<summary>Question 5: A WebApp shows <code>metadata.generation: 5</code>, but <code>status.observedGeneration: 3</code>. What does that tell you about controller progress?</summary>
 
 The status is not yet known to describe the latest spec because the controller has only reported successful observation through generation 3. The controller may be processing a backlog, failing before the status update, blocked by RBAC, or offline. This is why observed generation is more useful than a phase alone: it lets users distinguish stale status from current status. The next checks should include controller logs, workqueue errors, and whether status updates are succeeding.
 
@@ -869,7 +869,7 @@ Controller-runtime manager deployments commonly use leader election so one repli
 </details>
 
 <details>
-<summary>Question 7: You add `Owns(&appsv1.Deployment{})`, but deleting a child Deployment does not trigger repair. What relationship should you inspect?</summary>
+<summary>Question 7: You add <code>Owns(&amp;appsv1.Deployment{})</code>, but deleting a child Deployment does not trigger repair. What relationship should you inspect?</summary>
 
 Inspect whether the Deployment has an owner reference pointing to the WebApp with the correct API version, kind, name, and UID. `Owns` watches the child type, but the event handler maps child events back to parent reconciliation requests through owner references. If `SetControllerReference` failed or was never called, the child deletion may not enqueue the parent WebApp. Fix the owner reference path, then verify that deleting the child causes a new reconciliation.
 

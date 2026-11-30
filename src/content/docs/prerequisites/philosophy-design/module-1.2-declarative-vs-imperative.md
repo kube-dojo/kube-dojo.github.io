@@ -496,13 +496,13 @@ The mechanism is the reconciliation loop, implemented by controllers that compar
 
 </details>
 
-<details><summary>During a traffic spike, an engineer runs `kubectl scale deployment web --replicas=10`. Two days later, a normal release applies the manifest and the workload drops back to three replicas. What caused the outage?</summary>
+<details><summary>During a traffic spike, an engineer runs <code>kubectl scale deployment web --replicas=10</code>. Two days later, a normal release applies the manifest and the workload drops back to three replicas. What caused the outage?</summary>
 
 The manual scale changed live state without changing the declarative source of truth. When the normal release applied the manifest, Kubernetes reconciled the Deployment back to the replica count declared in that file. The trap was not the emergency scale itself; it was leaving the repository and the cluster with different stories about desired capacity. A proper follow-up would commit the new replica target or a more appropriate autoscaling configuration.
 
 </details>
 
-<details><summary>Your pipeline runs `kubectl apply -f deployment.yaml` several times in a row after a retry bug. The file does not change. What result should you expect, and which checks are still needed?</summary>
+<details><summary>Your pipeline runs <code>kubectl apply -f deployment.yaml</code> several times in a row after a retry bug. The file does not change. What result should you expect, and which checks are still needed?</summary>
 
 For the same valid manifest and object identity, successful repeated client-side applies should not create another Deployment. Controllers still need to bring the workload toward its declared shape. The command can fail on validation, permissions, or API availability, so check the command result and workload readiness separately. A pipeline using `--server-side` must also handle conflicts when it tries to change another manager's field.
 
@@ -526,7 +526,7 @@ Idempotency applies to repeating the same object identity, not to guessing that 
 
 </details>
 
-<details><summary>Two teams apply competing labels to the same shared namespace through separate pipelines. One declares `environment: production`, and the other declares `environment: staging`. What happens, and what design flaw does this expose?</summary>
+<details><summary>Two teams apply competing labels to the same shared namespace through separate pipelines. One declares <code>environment: production</code>, and the other declares <code>environment: staging</code>. What happens, and what design flaw does this expose?</summary>
 
 The outcome depends on the update method and field ownership: one update may overwrite another, or server-side apply may report a conflict. Kubernetes does not resolve the teams' business disagreement. The design flaw is competing sources of truth for a shared field. Assign ownership, centralize the namespace declaration, and resolve disagreements in review before changes reach the API.
 

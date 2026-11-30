@@ -453,13 +453,13 @@ For CKAD exam speed, memorize a compact path: ServiceAccount object, Pod templat
 
 ## Quiz
 
-<details><summary>Question 1: Your Deployment has `serviceAccountName: report-reader` in the top-level Deployment spec, but new Pods still show the `default` ServiceAccount. What should you inspect and change?</summary>
+<details><summary>Question 1: Your Deployment has <code>serviceAccountName: report-reader</code> in the top-level Deployment spec, but new Pods still show the <code>default</code> ServiceAccount. What should you inspect and change?</summary>
 
 The field must be under `spec.template.spec`, because the Deployment creates Pods from the Pod template. A top-level field on the Deployment does not assign the runtime identity. Move the field into the template, apply the manifest, and verify the newly created Pods rather than an older Pod from the previous ReplicaSet.
 
 </details>
 
-<details><summary>Question 2: A Pod can read `/var/run/secrets/kubernetes.io/serviceaccount/token`, but its API call returns `403 Forbidden` naming `system:serviceaccount:default:my-app-sa`. What layer is most likely wrong?</summary>
+<details><summary>Question 2: A Pod can read <code>/var/run/secrets/kubernetes.io/serviceaccount/token</code>, but its API call returns <code>403 Forbidden</code> naming <code>system:serviceaccount:default:my-app-sa</code>. What layer is most likely wrong?</summary>
 
 Authentication is working because the API server identified the exact ServiceAccount subject. The likely problem is authorization: the Role, ClusterRole, RoleBinding, or ClusterRoleBinding does not grant the requested verb on the requested resource. Use `kubectl auth can-i --as=system:serviceaccount:default:my-app-sa` with the same verb and namespace to confirm the RBAC decision.
 
@@ -471,25 +471,25 @@ Disable token automounting for that workload, preferably directly in the Pod tem
 
 </details>
 
-<details><summary>Question 4: A Job needs to list ConfigMaps in its namespace during startup and then exits. Should you bind that permission to the namespace `default` ServiceAccount?</summary>
+<details><summary>Question 4: A Job needs to list ConfigMaps in its namespace during startup and then exits. Should you bind that permission to the namespace <code>default</code> ServiceAccount?</summary>
 
 No. Create a named ServiceAccount for the Job and bind a Role that grants only the required ConfigMap read verbs in that namespace. Binding `default` makes every Pod that accidentally uses the namespace default a potential holder of the same permission, which weakens both least privilege and audit clarity.
 
 </details>
 
-<details><summary>Question 5: Your external integration asks for a ServiceAccount token that will be stored in a configuration file for months. Why is `kubectl create token` not a complete design by itself?</summary>
+<details><summary>Question 5: Your external integration asks for a ServiceAccount token that will be stored in a configuration file for months. Why is <code>kubectl create token</code> not a complete design by itself?</summary>
 
 The command creates a short-lived token through the TokenRequest API, so storage and renewal still need a deliberate plan. Copying the output into a long-lived file recreates the operational risk of old static credentials without giving you rotation or audience review. A better design specifies audience, duration, secure storage, renewal, and the narrow RBAC permissions the integration needs.
 
 </details>
 
-<details><summary>Question 6: A Pod uses a custom projected token with `audience: vault`, then a script sends that token to `https://kubernetes.default.svc`. What failure should you expect and why?</summary>
+<details><summary>Question 6: A Pod uses a custom projected token with <code>audience: vault</code>, then a script sends that token to <code>https://kubernetes.default.svc</code>. What failure should you expect and why?</summary>
 
 The API server may reject the token because the audience is not intended for that recipient. Audience binding limits where a token should be accepted, so a token minted for an external system is not automatically a valid Kubernetes API credential. Use the default API token for Kubernetes API calls or request a token with the correct audience for the intended recipient.
 
 </details>
 
-<details><summary>Question 7: A RoleBinding exists in namespace `tools`, but the application Pod and ServiceAccount are in namespace `default` and the app still cannot list Pods in `default`. What is the namespace mistake?</summary>
+<details><summary>Question 7: A RoleBinding exists in namespace <code>tools</code>, but the application Pod and ServiceAccount are in namespace <code>default</code> and the app still cannot list Pods in <code>default</code>. What is the namespace mistake?</summary>
 
 A RoleBinding grants permissions in the namespace where the RoleBinding exists. If the binding is in `tools`, it does not grant namespaced Pod permissions in `default`, even if its subject references a ServiceAccount from `default`. Put the Role and RoleBinding in the namespace whose resources the application needs to access, or use a carefully reviewed ClusterRoleBinding only when cluster-wide access is truly required.
 

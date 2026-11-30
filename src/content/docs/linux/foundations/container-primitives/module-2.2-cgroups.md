@@ -523,7 +523,7 @@ Start with `k describe pod` because Kubernetes will show the QoS class, restart 
 
 </details>
 
-<details><summary>2. A video encoder runs slowly, but the node dashboard shows only moderate total CPU usage. The pod has a `500m` CPU limit. Which cgroup evidence would confirm CPU throttling, and why can the node still look underused?</summary>
+<details><summary>2. A video encoder runs slowly, but the node dashboard shows only moderate total CPU usage. The pod has a <code>500m</code> CPU limit. Which cgroup evidence would confirm CPU throttling, and why can the node still look underused?</summary>
 
 Read the container cgroup's `cpu.max` to confirm the quota and period, then read `cpu.stat` for `nr_throttled` and `throttled_usec`. The node can look underused because the cgroup budget is local to that workload; after it spends its quota, the scheduler can throttle it even if other CPU capacity exists on the host. This is a limit enforcement issue rather than a hardware utilization issue. The fix might be raising or removing the CPU limit, but only after checking whether the cap was protecting other workloads.
 
@@ -535,7 +535,7 @@ The cgroup memory limit is enforced by the kernel, not by the Python interpreter
 
 </details>
 
-<details><summary>4. After a node upgrade, a monitoring DaemonSet cannot find `/sys/fs/cgroup/memory/memory.usage_in_bytes`. What changed, and how should the tool adapt?</summary>
+<details><summary>4. After a node upgrade, a monitoring DaemonSet cannot find <code>/sys/fs/cgroup/memory/memory.usage_in_bytes</code>. What changed, and how should the tool adapt?</summary>
 
 The tool is assuming a cgroups v1 split hierarchy where the memory controller has its own mount and v1-specific filenames. On a cgroups v2 host, the process belongs to one unified cgroup path, and memory files such as `memory.current`, `memory.max`, and `memory.stat` live in that single directory. The tool should detect the filesystem type or the presence of `cgroup.controllers`, then choose v2 paths when the host uses `cgroup2fs`. Hardcoding v1 paths makes the agent fragile across modern Kubernetes nodes.
 
@@ -547,7 +547,7 @@ Use systemd resource properties such as `MemoryMax`, `CPUQuota`, and `TasksMax` 
 
 </details>
 
-<details><summary>6. Your platform template sets CPU requests and limits to the same value for every service. A latency-sensitive API shows rising event-loop delay and increasing `throttled_usec`. How would you evaluate whether to change the template?</summary>
+<details><summary>6. Your platform template sets CPU requests and limits to the same value for every service. A latency-sensitive API shows rising event-loop delay and increasing <code>throttled_usec</code>. How would you evaluate whether to change the template?</summary>
 
 The evidence points toward CPU bandwidth throttling, so first confirm the pod's `cpu.max`, `cpu.stat`, traffic pattern, and node saturation. If the node has headroom and the service benefits from short bursts, a strict CPU limit may be harming latency without protecting the system. A better template may keep CPU requests for scheduling honesty while making CPU limits optional or workload-specific. The decision should also include guardrails such as node saturation alerts, HPA behavior, and separate rules for batch or untrusted workloads that do need hard CPU caps.
 

@@ -285,7 +285,7 @@ Finally, decide what evidence you will use when something goes wrong. PVC status
 
 ## Quiz
 
-<details><summary>Question 1: A team stores PostgreSQL data in an `emptyDir` volume because the files survive container crashes during local tests. After a deployment scales the Pod to zero and back to one, the database is empty. Diagnose the mistake and name the safer Kubernetes storage object.</summary>
+<details><summary>Question 1: A team stores PostgreSQL data in an <code>emptyDir</code> volume because the files survive container crashes during local tests. After a deployment scales the Pod to zero and back to one, the database is empty. Diagnose the mistake and name the safer Kubernetes storage object.</summary>
 
 The team confused container restart survival with Pod lifecycle survival. `emptyDir` can survive restarts of containers inside the same Pod, but Kubernetes deletes the directory when the Pod itself is removed from the node. A database needs storage whose lifecycle is independent of the Pod, so the safer object is a PersistentVolumeClaim backed by a suitable PersistentVolume. The fix is not merely "use a volume"; it is to use a persistent volume type with a reclaim and backup policy appropriate for database data.
 
@@ -315,7 +315,7 @@ Inspect the Pod events, the old node state, the bound PV and PVC, and any `Volum
 
 </details>
 
-<details><summary>Question 6: A PVC is Pending with a StorageClass that uses `WaitForFirstConsumer`, but no Pod references the claim yet. Is the Pending status automatically a fault?</summary>
+<details><summary>Question 6: A PVC is Pending with a StorageClass that uses <code>WaitForFirstConsumer</code>, but no Pod references the claim yet. Is the Pending status automatically a fault?</summary>
 
 No, not by itself. With `WaitForFirstConsumer`, the provisioner waits until a consuming Pod exists so the scheduler can account for node and topology constraints. The claim may remain Pending because Kubernetes deliberately has no placement context yet, and a physical disk may not have been created. It becomes a fault when a Pod does reference the claim and events show that scheduling or provisioning still cannot complete.
 

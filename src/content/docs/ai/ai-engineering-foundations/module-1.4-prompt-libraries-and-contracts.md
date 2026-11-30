@@ -554,7 +554,7 @@ The two versions answer different debugging questions. Prompt version identifies
 </details>
 
 <details>
-<summary>3. In a prompt library, what is the difference between an immutable version and a release label such as `production`?</summary>
+<summary>3. In a prompt library, what is the difference between an immutable version and a release label such as <code>production</code>?</summary>
 
 An immutable version is historical evidence for a specific prompt asset, while a release label is a movable pointer used by runtime systems. Incident review needs the immutable version because the label may later point to another version.
 </details>

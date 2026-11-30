@@ -405,56 +405,72 @@ flowchart TD
 
 <details>
 <summary>Answer</summary>
+
 The new code is **deployed** (running in production infrastructure) but not **released** (not yet exposed as the default user experience). Feature flags, routing rules, or server-side gating decouple putting bits on servers from business decisions about visibility. This lets engineering integrate continuously without premature exposure, reduces blast radius of unfinished work, and turns many release events into configuration changes rather than emergency redeploys. It is foundational to progressive delivery because infrastructure rollout and product exposure can move at different speeds safely.
+
 </details>
 
 2. **Scenario:** You must validate a rewritten query engine that should return identical results to users. Your manager proposes a five-percent canary. Evaluate that proposal against an alternative and recommend the safer approach for this backend-only change.
 
 <details>
 <summary>Answer</summary>
+
 A **shadow deployment** is usually safer than a five-percent canary when user-visible output must remain on the stable path. Shadowing mirrors production read traffic to the candidate while only stable responses reach clients, giving full-load performance and correctness signals with zero user blast radius for response content. A canary unnecessarily exposes a slice of users to latency or correctness risk if the engine misbehaves. Pair shadow comparison (diff metrics, resource usage) with later canary or blue-green once shadow evidence passes thresholds.
+
 </details>
 
 3. **Scenario:** During a rolling update, errors spike after a migration renamed `account_status` to `status`. Half the pods are old binaries. Diagnose the failure mode and the prevention pattern.
 
 <details>
 <summary>Answer</summary>
+
 Rolling updates run old and new versions concurrently; old pods still query `account_status` while new pods query `status`, causing query failures and elevated errors mid-rollout. Renaming in the same release is a breaking schema change under mixed versions. Prevention is **expand-contract**: add `status` alongside `account_status`, dual-write or backfill, deploy code that reads both, then later drop the old column once no pod depends on it. Never ship destructive schema changes in the same release that introduces code requiring them.
+
 </details>
 
 4. **Scenario:** Company A deploys quarterly with long freezes; Company B deploys many times daily with automated abort paths. A severe defect appears in production. Company B recovers in minutes while Company A needs days. Which reliability philosophy explains the difference?
 
 <details>
 <summary>Answer</summary>
+
 Company B optimizes **MTTR** (mean time to recovery) while Company A optimizes **MTBF** (mean time between failures) via change avoidance. Infrequent large releases create unpracticed rollbacks and huge diffs that slow diagnosis. Frequent small changes with automated rollback, canary aborts, and flags shrink blast radius and rehearse recovery. DORA research associates strong delivery capabilities with better stability when feedback loops and recovery automation accompany frequency—not because failures are desirable, but because recovery is fast and routine.
+
 </details>
 
 5. **Scenario:** A third-party payment gateway starts timing out during peak traffic. Engineers estimate twenty minutes to revert via CI. Which design pattern would have reduced user impact to seconds, and when should it be mandatory?
 
 <details>
 <summary>Answer</summary>
+
 An **ops toggle / kill switch** (feature flag) around the new gateway integration allows instant disablement via configuration API without rebuilding images. Flipping the flag routes checkout back to the legacy processor immediately. Mandate kill switches for critical flows, external dependencies with variable latency, and any feature where outage cost dominates engineering cost. Pair toggles with metrics so automation can flip them when SLOs breach, not only human heroes during incidents.
+
 </details>
 
 6. **Scenario:** Infrastructure claims blue-green, but rollback re-runs the pipeline to an old Helm chart for thirty minutes. What was misunderstood about blue-green, and how should rollback work?
 
 <details>
 <summary>Answer</summary>
+
 True blue-green keeps the previous **environment or revision running** after cutover; rollback is a **traffic routing** change back to the standby color, not a redeploy event. Rebuilding via CI destroys instant rollback benefits and couples recovery to build queue latency. Implement separate Deployments or ReplicaSets per color, health-check idle color before cutover, and patch Service, Ingress, Gateway API, or mesh weights to revert. Artifact immutability ensures the standby color still represents the known-good bits.
+
 </details>
 
 7. **Scenario:** You must choose a strategy for a high-traffic stateless API with strict p99 latency SLO and digest-pinned images in GitOps. Rolling update is default. Argue for or against adopting automated canary with metric gates.
 
 <details>
 <summary>Answer</summary>
+
 Adopt **automated canary / progressive delivery** when p99 latency regressions must be caught before most users see new code and when you have traffic splitting plus Prometheus-style metrics. Rolling updates spread pod replacement but cannot shift arbitrary traffic percentages or auto-abort on SLO breach without extra tooling. Canary steps with analysis templates limit blast radius to each step and revert weights faster than rolling back an entire Deployment revision—especially valuable at high traffic where even short widespread latency breaches violate SLOs. Keep expand-contract discipline because mixed versions still coexist during steps.
+
 </details>
 
 8. **Scenario:** Design a release strategy matrix row for a tier-1 payments API versus an internal admin tool. Which patterns differ and why?
 
 <details>
 <summary>Answer</summary>
+
 Tier-1 payments demand minimal blast radius, fast route-level rollback, immutable digest-pinned artifacts, expand-contract migrations, shadow validation for risky refactors, and progressive canary with automated abort on error-rate and latency SLOs; blue-green may backstop final cutover. Internal admin tools may tolerate rolling updates with strong probes and simpler flags because user impact and traffic cost are lower. The matrix maps **service criticality** to pattern choice: criticality raises requirements for traffic control, automation, rehearsal, and schema compatibility—not a single default strategy for all services.
+
 </details>
 
 ---

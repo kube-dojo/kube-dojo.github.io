@@ -586,13 +586,13 @@ A useful personal rule is to optimize the action you repeat, not the fact you st
 
 ## Quiz
 
-<details><summary>Question 1: You need to implement shell completion and kubectl command discovery in a fresh Bash terminal, but `<TAB>` does nothing after `kubectl get po`. What do you check first, and why?</summary>
+<details><summary>Question 1: You need to implement shell completion and kubectl command discovery in a fresh Bash terminal, but <code>&lt;TAB&gt;</code> does nothing after <code>kubectl get po</code>. What do you check first, and why?</summary>
 
 Check whether Bash completion is installed and whether the current shell loaded the `kubectl completion bash` output. The failure is in the shell interaction layer until proven otherwise, because the cluster can be healthy while the shell has no completion rules. Run `kubectl completion bash | head` to confirm `kubectl` can generate the script, then source it in Bash or add it to `.bashrc`. Only after completion rules load should you investigate live resource name completion and cluster access.
 
 </details>
 
-<details><summary>Question 2: A task names `cluster-b` and namespace `payments`, but `kubectl get po -n payments` shows healthy pods and the reported outage is missing. Diagnose the context and namespace drift risk.</summary>
+<details><summary>Question 2: A task names <code>cluster-b</code> and namespace <code>payments</code>, but <code>kubectl get po -n payments</code> shows healthy pods and the reported outage is missing. Diagnose the context and namespace drift risk.</summary>
 
 The first suspicion is that the terminal is still using the wrong context from a previous task. A namespace flag can be correct while the API server target is wrong, so the command may be listing `payments` in `cluster-a`. Run `kubectl config current-context`, switch with `kubectl config use-context cluster-b`, and confirm again before inspecting pods. This protects both the current score and any earlier work from accidental cross-cluster changes.
 
@@ -604,7 +604,7 @@ Generate the base object with `kubectl create deployment web --image=nginx --dry
 
 </details>
 
-<details><summary>Question 4: A Pod is stuck in `Terminating` during a disposable lab, and normal deletion does not complete. How do you decide whether to use immediate deletion?</summary>
+<details><summary>Question 4: A Pod is stuck in <code>Terminating</code> during a disposable lab, and normal deletion does not complete. How do you decide whether to use immediate deletion?</summary>
 
 Inspect the Pod first with `kubectl get` and `kubectl describe` in the correct namespace, then decide whether the object is safe to remove without graceful shutdown. In a disposable exam lab, immediate deletion can be appropriate when the task is blocked and no durable state matters. In production, the same flags can hide finalizer, storage, or node problems that deserve diagnosis. The command is powerful, so the decision must be based on scope, context, and resource risk rather than impatience.
 
@@ -622,7 +622,7 @@ tmux keeps related views in one persistent session, so a network drop or window 
 
 </details>
 
-<details><summary>Question 7: You run `kubectl get po -A -o wide` and find the broken pod, then immediately edit a manifest in the current namespace. What mistake might still be present?</summary>
+<details><summary>Question 7: You run <code>kubectl get po -A -o wide</code> and find the broken pod, then immediately edit a manifest in the current namespace. What mistake might still be present?</summary>
 
 The `-A` discovery command found the object across all namespaces, but it did not change your default namespace. If the broken pod is in `payments` and your context default is still `default`, a later create or apply may land in the wrong namespace unless the manifest or command specifies one. Record the namespace from discovery, then use explicit `-n payments` flags or set and verify the current namespace. Discovery scope and mutation scope must be connected deliberately.
 

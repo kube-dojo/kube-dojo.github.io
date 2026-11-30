@@ -458,37 +458,37 @@ If a unit edit seems ignored, suspect the effective configuration path. Use `sys
 ## Quiz
 
 <details>
-<summary>`payment-worker.service` failed during boot, but `sudo systemctl restart payment-worker` now succeeds. What should you inspect before declaring it fixed?</summary>
+<summary><code>payment-worker.service</code> failed during boot, but <code>sudo systemctl restart payment-worker</code> now succeeds. What should you inspect before declaring it fixed?</summary>
 
 Inspect the previous boot's unit journal, dependency graph, and critical chain before trusting the manual restart. The successful manual restart only proves the service works after the machine is already up. The likely fault is boot timing, missing `Wants=` or `Requires=`, missing `After=`, a mount dependency, or a network readiness assumption that is no longer true after boot.
 </details>
 
 <details>
-<summary>A teammate added `After=postgresql.service` to a worker unit, but PostgreSQL still does not start when the worker starts. What concept did they miss?</summary>
+<summary>A teammate added <code>After=postgresql.service</code> to a worker unit, but PostgreSQL still does not start when the worker starts. What concept did they miss?</summary>
 
 They added ordering without a requirement. `After=` says "if both jobs are in the transaction, order this one later." It does not pull PostgreSQL into the transaction. The worker needs an appropriate `Wants=` or `Requires=` relationship when starting PostgreSQL is part of the worker's operating contract, plus `After=` when ordering also matters.
 </details>
 
 <details>
-<summary>An nginx config change is ready on a busy edge host. Why is `systemctl reload nginx` usually a better first command than `systemctl restart nginx`?</summary>
+<summary>An nginx config change is ready on a busy edge host. Why is <code>systemctl reload nginx</code> usually a better first command than <code>systemctl restart nginx</code>?</summary>
 
 Reload uses the unit's reload action when it exists, commonly asking the daemon to re-read configuration without a full stop-start cycle. Restart is a harder lifecycle transition and can drop active work depending on the service. The operator move is to inspect `ExecReload=`, run reload, then confirm the journal and application health.
 </details>
 
 <details>
-<summary>`journalctl -u api.service --since=-1h` shows thousands of entries. Which filters help narrow the evidence without losing the unit boundary?</summary>
+<summary><code>journalctl -u api.service --since=-1h</code> shows thousands of entries. Which filters help narrow the evidence without losing the unit boundary?</summary>
 
 Keep `-u api.service`, add a precise `--since` and `--until` window, filter by priority with `-p warning` (warning and more severe), limit to the current or previous boot with `-b` or `-b -1`, and switch to `-o json` when fields such as `_PID`, `SYSLOG_IDENTIFIER`, or `_BOOT_ID` matter. Avoid a plain text grep until you know which field you are trying to match.
 </details>
 
 <details>
-<summary>A Pod is crash looping, but `journalctl -u kubelet` is clean for the same time window. What does that tell you, and what should you read next?</summary>
+<summary>A Pod is crash looping, but <code>journalctl -u kubelet</code> is clean for the same time window. What does that tell you, and what should you read next?</summary>
 
 It suggests the node agent may be healthy enough and the problem may be inside the container or workload configuration. Read `kubectl logs <pod> --previous`, current `kubectl logs`, `kubectl describe pod`, and events for the workload. Keep the kubelet journal in the timeline, but do not force a node-level diagnosis when the application log owns the failure.
 </details>
 
 <details>
-<summary>A one-time diagnostic command must run as root, survive terminal disconnect, and leave logs for the next responder. Why is `systemd-run` better than `nohup ... &`?</summary>
+<summary>A one-time diagnostic command must run as root, survive terminal disconnect, and leave logs for the next responder. Why is <code>systemd-run</code> better than <code>nohup ... &amp;</code>?</summary>
 
 `systemd-run` creates a transient unit that systemd can name, track, log, and clean up. The command's output enters the journal under that unit, and `systemctl status` can show its lifecycle. A background shell command may keep running, but it does not create an inspected service contract or a clean unit boundary for evidence.
 </details>

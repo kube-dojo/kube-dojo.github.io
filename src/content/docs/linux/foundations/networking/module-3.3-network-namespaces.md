@@ -584,42 +584,42 @@ Answer each scenario from the evidence you would collect first. Expand the answe
 When you practice, write three bullets before opening each answer: the namespace you will enter first, the command that falsifies your leading hypothesis, and the command that confirms the fix. That habit mirrors how you should document node incidents in postmortems so the next engineer can reproduce your reasoning without repeating your dead ends.
 
 <details>
-<summary>Your CNI plugin failed mid-pod-setup; the host has a dangling `vethc1a2b3` half. How do you find which namespace holds the peer, if any?</summary>
+<summary>Your CNI plugin failed mid-pod-setup; the host has a dangling <code>vethc1a2b3</code> half. How do you find which namespace holds the peer, if any?</summary>
 
 On the host, run `ip -d link show vethc1a2b3` and read `peer_ifindex`. Search for that ifindex inside candidate namespaces with `ip netns exec ... ip link` or `nsenter --net=/proc/<pid>/ns/net ip link`. If no peer exists, the sandbox may already be gone and the host veth is orphaned; confirm with runtime metadata before deleting the host interface.
 
 </details>
 
 <details>
-<summary>After a node drain, `ip netns list` still shows `cni-legacy-test`, but no pod uses that name. What is your next step before deleting it?</summary>
+<summary>After a node drain, <code>ip netns list</code> still shows <code>cni-legacy-test</code>, but no pod uses that name. What is your next step before deleting it?</summary>
 
 Check whether any process still holds the namespace open (`ls /proc/*/ns/net` or `ip netns identify` from a known process), inspect attached veth and routes, and confirm the orchestrator is not recreating it. Only then remove the bind mount handle with `ip netns delete cni-legacy-test` so you do not destroy a namespace a running sandbox still uses.
 
 </details>
 
 <details>
-<summary>Pod `10.244.2.37` can ping its default gateway `10.244.2.1` but not `10.244.5.10` on the same cluster. DNS and Services are healthy. What two namespace-level checks come before inspecting kube-proxy?</summary>
+<summary>Pod <code>10.244.2.37</code> can ping its default gateway <code>10.244.2.1</code> but not <code>10.244.5.10</code> on the same cluster. DNS and Services are healthy. What two namespace-level checks come before inspecting kube-proxy?</summary>
 
 Inside the pod netns, run `ip route get 10.244.5.10` and verify the chosen device, source address, and gateway. Then check `ip neigh` for the next hop and `ip -s link` on `eth0` to confirm frames leave the pod. If those are wrong, kube-proxy is not the first broken layer.
 
 </details>
 
 <details>
-<summary>You built a bridge lab and assigned `10.244.30.1/24` to each host-side veth instead of to `kd-br0`. Pods on the same bridge can ping the host veth IPs but not each other. What design rule did the lab violate?</summary>
+<summary>You built a bridge lab and assigned <code>10.244.30.1/24</code> to each host-side veth instead of to <code>kd-br0</code>. Pods on the same bridge can ping the host veth IPs but not each other. What design rule did the lab violate?</summary>
 
 The gateway for the shared L2 domain should live on the bridge device. Host-side veth ends should be bridge ports without separate gateway IPs. Move the `/24` address to `kd-br0` and give each namespace only its own address plus a default route via the bridge IP.
 
 </details>
 
 <details>
-<summary>A sidecar in the same pod cannot connect to `127.0.0.1:8080` served by another container, but cluster traffic works. Which namespace fact explains this?</summary>
+<summary>A sidecar in the same pod cannot connect to <code>127.0.0.1:8080</code> served by another container, but cluster traffic works. Which namespace fact explains this?</summary>
 
 Containers in one pod share a network namespace and should share `localhost`. If `127.0.0.1` fails, loopback is probably down or the server bound only to a specific address. Enter the pod netns, run `ip link show lo`, and inspect `ss -lntup` to see which local address the server selected.
 
 </details>
 
 <details>
-<summary>Your lab namespace pings `1.1.1.1` successfully from the host shell but fails from inside the namespace. Forwarding is enabled and NAT rules exist on the host. Where do you look for a namespace-local mistake first?</summary>
+<summary>Your lab namespace pings <code>1.1.1.1</code> successfully from the host shell but fails from inside the namespace. Forwarding is enabled and NAT rules exist on the host. Where do you look for a namespace-local mistake first?</summary>
 
 Inside the namespace, verify `ip route get 1.1.1.1`, default route presence, `eth0` up, and ARP to the gateway. Host success does not prove namespace routing or neighbor state is correct. Only after namespace egress is proven should you compare host conntrack counters for translated flows.
 
@@ -633,7 +633,7 @@ A physical network device can belong to only one network namespace at a time. Us
 </details>
 
 <details>
-<summary>Large image pulls from a pod stall mid-download while `ping -s 1400` works. MTU on `eth0`, the veth, and `cni0` are 1500, but the node uplink uses a 1400-byte overlay. What is the most likely fix class?</summary>
+<summary>Large image pulls from a pod stall mid-download while <code>ping -s 1400</code> works. MTU on <code>eth0</code>, the veth, and <code>cni0</code> are 1500, but the node uplink uses a 1400-byte overlay. What is the most likely fix class?</summary>
 
 Reduce MTU consistently on the pod interface, veth, bridge, or overlay path so TCP does not send segments that black-hole on the tunnel. Treat this as an MTU mismatch problem, not an application registry problem.
 

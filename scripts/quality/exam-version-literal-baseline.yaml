@@ -39,9 +39,9 @@ files:
 
   "src/content/docs/k8s/cka/part0-environment/module-0.3-vim-yaml.md":
     - {literal: "1.35", context: "ior, including the Kubernetes 1.35 exam era where dry-run and g", kind: claim}
-    - {literal: "1.25", context: "y the nginx image from `nginx:1.25` to `nginx:1.26`. The same fi", kind: historical}
-    - {literal: "1.26", context: "e from `nginx:1.25` to `nginx:1.26`. The same file also contains", kind: historical}
-    - {literal: "1.25", context: "e file also contains `busybox:1.25` in a sidecar. Why is `:%s/1.", kind: historical}
+    - {literal: "1.25", context: "nginx image from nginx:1.25 to nginx:1.26", kind: historical}
+    - {literal: "1.26", context: "nx:1.25 to nginx:1.26 . The same file also co", kind: historical}
+    - {literal: "1.25", context: "e also contains busybox:1.25 in a sidecar. Why is", kind: historical}
 
   "src/content/docs/k8s/cka/part0-environment/module-0.4-k8s-docs.md":
     - {literal: "1.35", context: "ns against current Kubernetes 1.35 documentation, supported rele", kind: example}
@@ -81,7 +81,7 @@ files:
     - {literal: "1.35", context: "Kubernetes 1.35 makes in-place pod resource r", kind: claim}
     - {literal: "1.35", context: "configuration. In Kubernetes 1.35+, the subresource can be use", kind: claim}
     - {literal: "1.35", context: "size is now GA: In Kubernetes 1.35, CPU and memory requests and", kind: historical}
-    - {literal: "1.35", context: "e a running pod in Kubernetes 1.35 with the `/resize` subresourc", kind: claim}
+    - {literal: "1.35", context: "e a running pod in Kubernetes 1.35 with the /resize", kind: claim}
 
   "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md":
     - {literal: "1.35", context: "worker nodes to a Kubernetes 1.35 cluster, labels them for stor", kind: claim}
@@ -112,7 +112,7 @@ files:
     - {literal: "v1.21", context: "s became stable in Kubernetes v1.21 and legacy Endpoints are depr", kind: historical}
     - {literal: "v1.33", context: "ndpoints are deprecated as of v1.33: modern Service troubleshooti", kind: historical}
     - {literal: "v1.35", context: "Kubernetes v1.35 deprecates kube-proxy IPVS mo", kind: claim}
-    - {literal: "v1.35", context: "PreferSameNode` in Kubernetes v1.35, but clients still sometimes", kind: claim}
+    - {literal: "v1.35", context: "SameNode in Kubernetes v1.35, but clients still sometimes", kind: claim}
 
   "src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md":
     - {literal: "1.35", context: "Kubernetes 1.35 uses EndpointSlices as the sc", kind: claim}
@@ -461,7 +461,7 @@ files:
     - {literal: "v1.22", context: "uest reached stable status in v1.22, which is why modern pod cred", kind: historical}
     - {literal: "v1.24", context: "Kubernetes v1.24 stopped automatically creatin", kind: historical}
     - {literal: "v1.29", context: "Starting in v1.29, Kubernetes can mark unused a", kind: historical}
-    - {literal: "1.35", context: "oken` Secrets in a Kubernetes 1.35 cluster. What should your rem", kind: claim}
+    - {literal: "1.35", context: "Secrets in a Kubernetes 1.35 cluster. What should your rem", kind: claim}
     - {literal: "1.35", context: "un in a disposable Kubernetes 1.35 or later cluster. You will cr", kind: claim}
 
   "src/content/docs/k8s/cks/part2-cluster-hardening/module-2.3-api-server-security.md":
@@ -471,7 +471,7 @@ files:
     - {literal: "v1.35", context: "For Kubernetes v1.35 readiness, search for old ins", kind: claim}
     - {literal: "1.24", context: "lag was removed in Kubernetes 1.24. Older clusters could expose", kind: historical}
     - {literal: "v1.12", context: "reached stable status in the v1.12 release series in 2018. That", kind: historical}
-    - {literal: "v1.35", context: "ou are preparing a Kubernetes v1.35 upgrade and find `--insecure-", kind: claim}
+    - {literal: "v1.35", context: "ou are preparing a Kubernetes v1.35 upgrade and find --inse", kind: claim}
     - {literal: "v1.35", context: "Task 6: Evaluate v1.35 upgrade readiness", kind: claim}
     - {literal: "v1.35", context: "ing flags before a Kubernetes v1.35 upgrade.", kind: historical}
 
@@ -491,7 +491,7 @@ files:
     - {literal: "v1.31", context: "es is stable as of Kubernetes v1.31, and Kubernetes 1.35+ uses th", kind: historical}
     - {literal: "1.35", context: "ernetes v1.31, and Kubernetes 1.35+ uses the structured field r", kind: claim}
     - {literal: "1.35", context: "y annotations in a Kubernetes 1.35+ manifest", kind: claim}
-    - {literal: "1.35", context: "A pod manifest for Kubernetes 1.35 uses `container.apparmor.secu", kind: claim}
+    - {literal: "1.35", context: "A pod manifest for Kubernetes 1.35 uses container.apparmor", kind: claim}
     - {literal: "1.35", context: "to a pod with the Kubernetes 1.35+ security context field, and", kind: claim}
     - {literal: "1.35", context: "cal kernel assets: Kubernetes 1.35+ references them with , but e", kind: example}
 
@@ -548,7 +548,6 @@ files:
 
   "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.1-image-security.md":
     - {literal: "1.35", context: "ad pull rights. In Kubernetes 1.35, is beta and enabled by defa", kind: claim}
-    - {literal: "1.22", context: "lti-stage build. Keep `golang:1.22` as the builder stage, compil", kind: historical}
 
   "src/content/docs/k8s/cks/part5-supply-chain-security/module-5.3-static-analysis.md":
     - {literal: "1.30", context: "ays the cluster is Kubernetes 1.30 or newer and the rule is a si", kind: historical}
@@ -630,9 +629,9 @@ files:
 
   "src/content/docs/uk/k8s/cka/part0-environment/module-0.3-vim-yaml.md":
     - {literal: "1.35", context: "ма на епоху іспиту Kubernetes 1.35, де dry-run у та згенеровані", kind: claim}
-    - {literal: "1.25", context: "ити лише образ nginx з `nginx:1.25` на `nginx:1.26`. Той самий ф", kind: historical}
-    - {literal: "1.26", context: "ginx з `nginx:1.25` на `nginx:1.26`. Той самий файл також містит", kind: historical}
-    - {literal: "1.25", context: "й файл також містить `busybox:1.25` у sidecar'і. Чому `:%s/1.25/", kind: historical}
+    - {literal: "1.25", context: "ише образ nginx з nginx:1.25 на nginx:1.26", kind: historical}
+    - {literal: "1.26", context: "nx:1.25 на nginx:1.26 . Той самий файл також", kind: historical}
+    - {literal: "1.25", context: "л також містить busybox:1.25 у sidecar'і. Чому", kind: historical}
 
   "src/content/docs/uk/k8s/cka/part0-environment/module-0.4-k8s-docs.md":
     - {literal: "1.35", context: "ьною документацією Kubernetes 1.35, вікнами підтримуваних релізі", kind: example}
@@ -708,7 +707,7 @@ files:
     - {literal: "1.35", context: "Kubernetes 1.35 робить зміну розміру ресурсів", kind: claim}
     - {literal: "1.35", context: "ої конфігурації. У Kubernetes 1.35+ підресурс може бути корисни", kind: claim}
     - {literal: "1.35", context: "місці тепер GA: У Kubernetes 1.35 запити та ліміти CPU й пам’ят", kind: historical}
-    - {literal: "1.35", context: "запущеного поду в Kubernetes 1.35 за допомогою підресурсу `/res", kind: claim}
+    - {literal: "1.35", context: "запущеного поду в Kubernetes 1.35 за допомогою підресурсу", kind: claim}
 
   "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md":
     - {literal: "1.35", context: "і ноди до кластера Kubernetes 1.35, маркує їх для навантажень зб", kind: claim}
@@ -735,7 +734,7 @@ files:
     - {literal: "v1.21", context: "тали стабільними у Kubernetes v1.21, а застарілі Endpoints є заст", kind: historical}
     - {literal: "v1.33", context: "nts є застарілими починаючи з v1.33: сучасне зневадження Сервісів", kind: historical}
     - {literal: "v1.35", context: "Kubernetes v1.35 робить застарілим режим IPVS", kind: claim}
-    - {literal: "v1.35", context: "PreferSameNode` у Kubernetes v1.35, але клієнти все одно іноді д", kind: claim}
+    - {literal: "v1.35", context: "rSameNode у Kubernetes v1.35, але клієнти все одно іноді д", kind: claim}
 
   "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.2-endpoints.md":
     - {literal: "1.35", context: "Kubernetes 1.35 використовує EndpointSlices я", kind: claim}
@@ -1125,7 +1124,7 @@ files:
     - {literal: "v1.22", context: "в досяг стабільного статусу в v1.22, і саме тому сучасні облікові", kind: historical}
     - {literal: "v1.24", context: "Kubernetes v1.24 припинив автоматичне створенн", kind: historical}
     - {literal: "v1.29", context: "Починаючи з v1.29, Kubernetes може позначати не", kind: historical}
-    - {literal: "1.35", context: "-token` у кластері Kubernetes 1.35. Що має включати ваш план усу", kind: claim}
+    - {literal: "1.35", context: "у кластері Kubernetes 1.35. Що має включати ваш план усу", kind: claim}
     - {literal: "1.35", context: "оразовому кластері Kubernetes 1.35 чи новішому. Ви створите прос", kind: claim}
 
   "src/content/docs/uk/k8s/cks/part2-cluster-hardening/module-2.3-api-server-security.md":
@@ -1135,7 +1134,7 @@ files:
     - {literal: "v1.35", context: "Для готовності до Kubernetes v1.35 шукайте старі припущення про", kind: claim}
     - {literal: "1.24", context: "ту було вилучено в Kubernetes 1.24. Старіші кластери могли відкр", kind: historical}
     - {literal: "v1.12", context: "ьного статусу в серії релізів v1.12 у 2018 році. Це має значення,", kind: historical}
-    - {literal: "v1.35", context: "туєте оновлення на Kubernetes v1.35 та знаходите `--insecure-port", kind: claim}
+    - {literal: "v1.35", context: "туєте оновлення на Kubernetes v1.35 та знаходите --insecure", kind: claim}
     - {literal: "v1.35", context: "ти готовність до оновлення на v1.35", kind: claim}
     - {literal: "v1.35", context: "еред оновленням на Kubernetes v1.35.", kind: claim}
 
@@ -1196,9 +1195,9 @@ files:
     - {literal: "1.34.4", context: "тієї самої мінорної версії до 1.34.4, якщо організація може його з", kind: historical}
     - {literal: "1.35.0", context: "о бінарного файлу. Стрибок на 1.35.0 може бути розумним пізніше, а", kind: claim}
     - {literal: "1.34", context: "на ціль — це виправлений патч 1.34.", kind: historical}
-    - {literal: "1.35", context: "nodes` показує API-сервер на 1.35, а один kubelet робочого вузл", kind: claim}
+    - {literal: "1.35", context: "показує API-сервер на 1.35, а один kubelet робочого вузл", kind: claim}
     - {literal: "1.33", context: "elet робочого вузла все ще на 1.33. Кластер виглядає здоровим. Щ", kind: historical}
-    - {literal: "v1.35.0", context: "устити `kubeadm upgrade apply v1.35.0`, бо `kubeadm upgrade plan` п", kind: example}
+    - {literal: "v1.35.0", context: "и kubeadm upgrade apply v1.35.0 , бо kubeadm upgr", kind: example}
     - {literal: "1.33", context: "Питання 4: Розробка працює на 1.33, тоді як staging і продакшен", kind: historical}
     - {literal: "1.34", context: "і як staging і продакшен — на 1.34. Організація цілиться далі на", kind: historical}
     - {literal: "1.35", context: "Організація цілиться далі на 1.35, а розробники доводять, що не", kind: claim}
@@ -1228,7 +1227,7 @@ files:
     - {literal: "1.35", context: "ubernetes v1.31, а Kubernetes 1.35+ використовує структуроване п", kind: claim}
     - {literal: "1.35", context: "отацій у маніфесті Kubernetes 1.35+", kind: claim}
     - {literal: "v1.30", context: "все ще показують форму API до v1.30", kind: historical}
-    - {literal: "1.35", context: "Маніфест Пода для Kubernetes 1.35 використовує `container.appar", kind: claim}
+    - {literal: "1.35", context: "Маніфест Пода для Kubernetes 1.35 використовує container.", kind: claim}
     - {literal: "v1.30", context: "м виразити той самий намір до v1.30, але сучасна документація Kub", kind: example}
     - {literal: "1.35", context: "контексту безпеки Kubernetes 1.35+ та перевірите як заплановану", kind: claim}
     - {literal: "1.35", context: "активи ядра ноди: Kubernetes 1.35+ посилається на них через , а", kind: claim}
@@ -1286,7 +1285,6 @@ files:
 
   "src/content/docs/uk/k8s/cks/part5-supply-chain-security/module-5.1-image-security.md":
     - {literal: "1.35", context: "на завантаження. У Kubernetes 1.35 має статус beta й увімкнений", kind: claim}
-    - {literal: "1.22", context: "тапну збірку. Залиште `golang:1.22` як етап-збиральник, скомпілю", kind: historical}
 
   "src/content/docs/uk/k8s/cks/part5-supply-chain-security/module-5.3-static-analysis.md":
     - {literal: "1.30", context: "е, що кластер — це Kubernetes 1.30 чи новіший, а правило є прост", kind: historical}

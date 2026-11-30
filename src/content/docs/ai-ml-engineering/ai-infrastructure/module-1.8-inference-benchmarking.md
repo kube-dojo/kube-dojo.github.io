@@ -393,7 +393,7 @@ The symptom points toward prefill, queueing before prefill, or cold-prefix cost 
 
 </details>
 
-<details><summary>Question 3: You increase `max-num-seqs`, aggregate output throughput rises, and p99 TTFT gets much worse. Did the tuning succeed?</summary>
+<details><summary>Question 3: You increase <code>max-num-seqs</code>, aggregate output throughput rises, and p99 TTFT gets much worse. Did the tuning succeed?</summary>
 
 It succeeded only if the workload is throughput-first and p99 TTFT is outside the user contract. For interactive chat, that result is usually a regression because the system admitted more active work than it could serve with acceptable tail latency. The right interpretation is that the knob exposed a throughput versus responsiveness tradeoff. Pick the highest setting that still meets the percentile target, not the setting with the largest token count.
 

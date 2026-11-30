@@ -48,7 +48,9 @@ calque_review:
 4. **Яка команда перевіряє стан API-сервера?**
    <details>
    <summary>Відповідь</summary>
+
    `kubectl get --raw='/readyz'` або `kubectl get --raw='/healthz'`
+
    </details>
 
 ### Інтерфейси розширення (Модуль 1.2)
@@ -68,13 +70,17 @@ calque_review:
 7. **Яка команда виводить список контейнерів через CRI?**
    <details>
    <summary>Відповідь</summary>
+
    `crictl ps` (або `sudo crictl ps`)
+
    </details>
 
 8. **Де зазвичай зберігаються конфігурації CNI?**
    <details>
    <summary>Відповідь</summary>
+
    `/etc/cni/net.d/`
+
    </details>
 
 ### Helm (Модуль 1.3)
@@ -82,25 +88,33 @@ calque_review:
 9. **Яка команда встановлює чарт із користувацькими значеннями?**
    <details>
    <summary>Відповідь</summary>
+
    `helm install <release> <chart> -f values.yaml` або `--set key=value`
+
    </details>
 
 10. **Як оновити реліз, зберігаючи наявні значення?**
     <details>
     <summary>Відповідь</summary>
+
     `helm upgrade <release> <chart> --reuse-values`
+
     </details>
 
 11. **Яка команда відкочує до попередньої ревізії релізу?**
     <details>
     <summary>Відповідь</summary>
+
     `helm rollback <release> <revision>`
+
     </details>
 
 12. **Як переглянути всі налаштовувані значення для чарту?**
     <details>
     <summary>Відповідь</summary>
+
     `helm show values <chart>`
+
     </details>
 
 ### Kustomize (Модуль 1.4)
@@ -108,13 +122,17 @@ calque_review:
 13. **Яка команда попередньо переглядає вивід Kustomize без застосування?**
     <details>
     <summary>Відповідь</summary>
+
     `kubectl kustomize <directory>` або `kustomize build <directory>`
+
     </details>
 
 14. **Який прапорець застосовує Kustomize безпосередньо через kubectl?**
     <details>
     <summary>Відповідь</summary>
+
     `-k` (наприклад, `kubectl apply -k ./overlay/`)
+
     </details>
 
 15. **У Kustomize, яка різниця між base та overlay?**
@@ -128,7 +146,9 @@ calque_review:
 16. **Яка команда виводить список усіх Custom Resource Definitions?**
     <details>
     <summary>Відповідь</summary>
+
     `kubectl get crd`
+
     </details>
 
 17. **Що необхідно створити перш ніж можна створювати екземпляри користувацьких ресурсів?**
@@ -154,7 +174,9 @@ calque_review:
 20. **Яка команда перевіряє, чи може користувач виконати дію?**
     <details>
     <summary>Відповідь</summary>
+
     `kubectl auth can-i <verb> <resource> --as=<user>`
+
     </details>
 
 21. **Як надати ServiceAccount дозволи у просторі імен?**
@@ -174,7 +196,9 @@ calque_review:
 23. **Яка команда запобігає плануванню нових Подів на вузлі?**
     <details>
     <summary>Відповідь</summary>
+
     `kubectl cordon <node>`
+
     </details>
 
 24. **Яка різниця між cordon та drain?**
@@ -186,7 +210,9 @@ calque_review:
 25. **Яка команда генерує новий токен приєднання для робочих вузлів?**
     <details>
     <summary>Відповідь</summary>
+
     `kubeadm token create --print-join-command`
+
     </details>
 
 ---

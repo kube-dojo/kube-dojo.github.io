@@ -529,7 +529,7 @@ Use a short command sequence when time is limited. Read the exact error. Identif
 ## Quiz
 
 <details>
-<summary>A user can create Pods by RBAC, but `kubectl apply` returns a PodSecurity denial for `privileged: true`. What should you inspect first, and what is the safest fix?</summary>
+<summary>A user can create Pods by RBAC, but <code>kubectl apply</code> returns a PodSecurity denial for <code>privileged: true</code>. What should you inspect first, and what is the safest fix?</summary>
 
 Inspect the namespace Pod Security Admission labels and the Pod security context that triggered the denial. The safest fix is to remove `privileged: true` or move the workload to a tightly controlled namespace with a documented exception when privileged execution is truly required. The wrong fix is broadening RBAC, because authorization already allowed the request and admission rejected the object shape.
 </details>
@@ -547,7 +547,7 @@ Choose ValidatingAdmissionPolicy when the cluster version supports it and the ru
 </details>
 
 <details>
-<summary>A webhook uses `failurePolicy: Ignore` and its service is down. What happens to matching requests, and what security risk does that create?</summary>
+<summary>A webhook uses <code>failurePolicy: Ignore</code> and its service is down. What happens to matching requests, and what security risk does that create?</summary>
 
 With fail-open behavior, matching requests can continue when the webhook call fails, so policy is not enforced during the outage. That may be acceptable for low-risk advisory checks, but it is dangerous for controls such as image registry enforcement or privilege denial. The operational fix is to choose failure behavior deliberately, monitor webhook errors, and use scoped fail-closed policies where enforcement is mandatory.
 </details>
@@ -571,19 +571,19 @@ Reason from authentication and authorization into mutating admission, then API v
 </details>
 
 <details>
-<summary>You enabled `ImagePolicyWebhook` with `defaultAllow: false`, and the API server has just restarted, so the plugin's decision cache is empty. Every new Pod is now rejected with a `Forbidden` error that mentions the backend call, even though the images are from the approved registry. What is happening, and what would `defaultAllow: true` change?</summary>
+<summary>You enabled <code>ImagePolicyWebhook</code> with <code>defaultAllow: false</code>, and the API server has just restarted, so the plugin's decision cache is empty. Every new Pod is now rejected with a <code>Forbidden</code> error that mentions the backend call, even though the images are from the approved registry. What is happening, and what would <code>defaultAllow: true</code> change?</summary>
 
 Each of these creates is a cache miss, so the plugin must call its backend. The call fails, and with `defaultAllow: false` a failed call rejects the request, so the control fails closed for approved and unapproved images alike. Check the `server` URL, CA, and client certificate in the kubeconfig named by `kubeConfigFile`, and whether the backend is running and reachable from the API server. Failed calls are never cached. Once the backend answers, the API server caches its allow and deny decisions for at most `allowTTL` and `denyTTL` seconds. A decision still in that cache keeps applying during a later outage, but the 1,024-entry cache can evict it earlier when it fills. With `defaultAllow: true`, the same outage would admit the cache-miss Pods and annotate them with `alpha.image-policy.k8s.io/failed-open: "true"`. That keeps workloads running but removes the registry control for those Pods until the backend recovers.
 </details>
 
 <details>
-<summary>After you add `--admission-control-config-file=/etc/kubernetes/admission/admission-config.yaml` to the kube-apiserver manifest, `kubectl` stops answering and the API server container keeps exiting. The file exists on the node. What is the most likely mistake, and how do you confirm it?</summary>
+<summary>After you add <code>--admission-control-config-file=/etc/kubernetes/admission/admission-config.yaml</code> to the kube-apiserver manifest, <code>kubectl</code> stops answering and the API server container keeps exiting. The file exists on the node. What is the most likely mistake, and how do you confirm it?</summary>
 
 The API server runs in a container, so a path on the node is invisible to it unless the static Pod mounts it. Add a `hostPath` volume for `/etc/kubernetes/admission` and a matching read-only `volumeMount` in the kube-apiserver container. Confirm with `crictl ps -a` and `crictl logs <container-id>` on the node; the exited API server container's log should show the error opening the file. Also check that no backup copy of the manifest was left inside `/etc/kubernetes/manifests`.
 </details>
 
 <details>
-<summary>A namespace has a MutatingAdmissionPolicy that adds `team: unassigned` when the label is missing, and a ValidatingAdmissionPolicy binding that denies Pods without a `team` label. A user creates a Pod with no labels. Is it admitted?</summary>
+<summary>A namespace has a MutatingAdmissionPolicy that adds <code>team: unassigned</code> when the label is missing, and a ValidatingAdmissionPolicy binding that denies Pods without a <code>team</code> label. A user creates a Pod with no labels. Is it admitted?</summary>
 
 Yes. Mutating admission runs before validating admission, so the MAP adds `team: unassigned` first and the VAP then sees a Pod that has the label. This is the intended pairing: the mutation supplies a default and the validation guarantees the final state. If the requirement is that users choose a real team, the VAP must reject the default value too, for example by also denying `team == "unassigned"`.
 </details>

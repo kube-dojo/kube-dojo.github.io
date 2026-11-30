@@ -335,7 +335,7 @@ When a prompt asks for filesystem evidence before remediation, capture the Pod m
 ## Quiz
 
 <details>
-<summary>A Falco alert reports an interactive shell in `production/web`, but the image is distroless and has no shell. What should you do first?</summary>
+<summary>A Falco alert reports an interactive shell in <code>production/web</code>, but the image is distroless and has no shell. What should you do first?</summary>
 
 Preserve the alert fields, capture the Pod YAML and logs, and use `kubectl debug` with a tool image or node-side `crictl` plus `/proc` to inspect the running process. Do not assume the image was impossible to compromise; an attacker can execute a downloaded binary from a writable path, a mounted volume, or another process context. The important CKS move is to investigate beside the container or from the node without installing tools into the suspect image.
 </details>

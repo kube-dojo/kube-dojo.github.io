@@ -645,7 +645,7 @@ After this module, IPv6 terms appear inside Kubernetes networking material, but 
 
 1. 
 <details>
-<summary>Your platform has `fe80::1` on all nodes and `2001:db8:55::/64` on the same subnet, but service calls intermittently fail from one node to another. Which IPv6-specific check should be first: (A) disable firewall temporarily, (B) confirm link-local reachability with `ip -6 neigh` and RA presence, (C) restart the application, or (D) force AAAA to IPv4 only.</summary>
+<summary>Your platform has <code>fe80::1</code> on all nodes and <code>2001:db8:55::/64</code> on the same subnet, but service calls intermittently fail from one node to another. Which IPv6-specific check should be first: (A) disable firewall temporarily, (B) confirm link-local reachability with <code>ip -6 neigh</code> and RA presence, (C) restart the application, or (D) force AAAA to IPv4 only.</summary>
 Correct answer: B. Intermittent cross-host failure in IPv6 networks with mixed scopes often starts with neighbor discovery and link-local reachability.
 
 This is a layer-2/3 control-plane symptom first, not an application bug. Before any remediation, capture whether RA/NDP messages are present and whether neighbor-cache state is stable. If this fails, restarting app logic usually masks the root cause and extends MTTR.
@@ -653,7 +653,7 @@ This is a layer-2/3 control-plane symptom first, not an application bug. Before 
 
 2. 
 <details>
-<summary>A platform team must choose address assignment for a mixed environment. Which option best **differentiates** SLAAC and DHCPv6 behavior while still producing a design that is operationally stable?</summary>
+<summary>A platform team must choose address assignment for a mixed environment. Which option best <strong>differentiates</strong> SLAAC and DHCPv6 behavior while still producing a design that is operationally stable?</summary>
 A) SLAAC and DHCPv6 are identical; both require per-host state and central DNS policy.
 B) DHCPv6 is needed only for IPv4 coexistence, while SLAAC only works for link-local traffic.
 C) SLAAC provides host-address derivation from prefixes with little per-host lease state; DHCPv6 adds managed metadata or full addressing, so stable fleets often use SLAAC + DHCPv6 for policy-critical roles.
@@ -680,6 +680,7 @@ The practical implication: a troubleshooting script that copies IPv4 checks to I
 4. 
 <details>
 <summary>A service has correct AAAA records, but many clients fail with high latency after dual-stack rollout. What is the most evidence-driven first diagnostic sequence?</summary>
+
 A) Restart network daemons first.
 B) Force all clients to IPv4 and defer IPv6 changes.
 C) Validate AAAA reachability, reverse DNS expectations (`ip6.arpa`), then NDP and route scope on affected paths.
@@ -693,6 +694,7 @@ It is tempting to force IPv4, but that often hides a systemic address-family iss
 5. 
 <details>
 <summary>A packet capture indicates successful ND messages but still no service response. Which IPv6 behavior is most likely still breaking, and what should be checked next?</summary>
+
 A) The endpoint may be using `::1` only locally while clients use global unicast; validate service bind addresses and security policy.
 B) RA is wrong; no additional checks needed.
 C) Address lengths are always fixed, so there is no additional issue.
@@ -705,7 +707,8 @@ This is a common operations mismatch: control-plane discovery passes, but servic
 
 6. 
 <details>
-<summary>In a mixed environment, why does writing `::` without scoping in local commands sometimes fail where IPv4 still appears fine?</summary>
+<summary>In a mixed environment, why does writing <code>::</code> without scoping in local commands sometimes fail where IPv4 still appears fine?</summary>
+
 A) IPv6 has no compression and `::` is not valid.
 B) Interface scope, especially on link-local addresses, is frequently required and missing scope leads to ambiguous interface selection.
 C) Link-local addresses are automatically routable across subnets.
@@ -718,7 +721,7 @@ This is one of the highest-frequency operator errors in Linux when validating lo
 
 7. 
 <details>
-<summary>A team deploys `bpftrace` probes and sees no output during an IPv6 path incident. Which interpretation is most defensible first?</summary>
+<summary>A team deploys <code>bpftrace</code> probes and sees no output during an IPv6 path incident. Which interpretation is most defensible first?</summary>
 A) IPv6 is impossible to observe with eBPF.
 B) The tracepoint/program name is probably wrong, execution path is not matching selected probes, or node permissions are incomplete.
 C) NDP does not involve the kernel.

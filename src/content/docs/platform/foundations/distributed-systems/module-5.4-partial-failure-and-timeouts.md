@@ -522,7 +522,9 @@ The anti-pattern is to make uncertainty invisible. Infinite waits hide stuck wor
 4. **A frontend calls ten downstream services in parallel. Each downstream has a 1% chance of being slow enough to hit the frontend timeout. Approximately how likely is the page load to see at least one timeout, assuming independent calls?**
    <details>
    <summary>Answer</summary>
+
    The chance that one dependency does not time out is 99%, or 0.99. The chance that all ten avoid timeout is `0.99^10`, which is about 0.904. Therefore the chance of at least one timeout is `1 - 0.904`, or about 9.6%. This is why tail latency dominates fan-out systems: small per-call tail probabilities become common at the user-action level.
+
    </details>
 
 5. **During an outage, backend CPU is high, request latency is high, and frontend logs show many timeout retries. Why might increasing the frontend timeout make things better, and why might it also make things worse?**
@@ -573,7 +575,9 @@ kubectl get lease kube-controller-manager -n kube-system -o jsonpath='{.spec.hol
 
 <details>
 <summary>Solution & Explanation</summary>
+
 A healthy leader updates `renewTime` regularly within `leaseDurationSeconds`. If the holder pauses (GC, overload, partition), renewal stops and the lease eventually expires even though the process may still be running locally. That is the same ambiguity pattern as a remote HTTP timeout: local silence does not prove the peer failed globally, but the coordination layer must act on missed renewals to avoid split leadership.
+
 </details>
 
 **Task 2: Read Probe Timeouts on a Workload (10 minutes)**
@@ -590,7 +594,9 @@ kubectl get pod -n kube-system -o yaml | rg -n "livenessProbe|readinessProbe|tim
 
 <details>
 <summary>Solution & Explanation</summary>
+
 Probe `timeoutSeconds` is a suspicion threshold, not proof that the application logic failed. A pod can be mid-request, blocked on a dependency, or slow during startup while the kubelet already marks it unready. Operators should align probe timeouts with startup time, dependency latency, and user-facing deadlines instead of copying generic defaults.
+
 </details>
 
 **Task 3: Calculate a Retry Multiplier (15 minutes)**

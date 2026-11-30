@@ -436,7 +436,7 @@ Before you continue, explain what false signal you might get if the same manifes
 
 ## Quiz
 
-<details><summary>Your kube-bench report flags `--anonymous-auth` on the API server, but `k get pods -n kube-system` shows the API server pod as healthy. What should you inspect next?</summary>
+<details><summary>Your kube-bench report flags <code>--anonymous-auth</code> on the API server, but <code>k get pods -n kube-system</code> shows the API server pod as healthy. What should you inspect next?</summary>
 
 Inspect the static pod manifest or other control-plane configuration source that defines the API server command. Pod health only proves the process is running; it does not prove the authentication posture is correct. On kubeadm-style clusters, `/etc/kubernetes/manifests/kube-apiserver.yaml` is the first evidence source because the kubelet creates the static pod from that file. After remediation, rerun kube-bench and review audit logs for unexpected anonymous requests.
 
@@ -448,7 +448,7 @@ First separate provider-owned controls from customer-owned controls. You should 
 
 </details>
 
-<details><summary>Your team manually fixes a kubelet `readOnlyPort` finding on one node, but the failure returns after autoscaling replaces the node. What went wrong?</summary>
+<details><summary>Your team manually fixes a kubelet <code>readOnlyPort</code> finding on one node, but the failure returns after autoscaling replaces the node. What went wrong?</summary>
 
 The remediation targeted the symptom on a single host rather than the source of node configuration. Autoscaling created a new node from the old bootstrap template, so the insecure kubelet setting returned. The durable fix is to update the node image, kubeadm configuration, or configuration-management source that writes `/var/lib/kubelet/config.yaml`. Kube-bench should then confirm that newly created nodes inherit the corrected setting.
 

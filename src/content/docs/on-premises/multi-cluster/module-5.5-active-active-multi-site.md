@@ -379,7 +379,7 @@ Galera **flow control** likely throttles all sites when one replica lags over WA
 
 </details>
 
-<details><summary>Question 5: Connect services with Submariner Lighthouse. What Kubernetes object must exist before remote clusters resolve `my-svc.default.svc.clusterset.local`?</summary>
+<details><summary>Question 5: Connect services with Submariner Lighthouse. What Kubernetes object must exist before remote clusters resolve <code>my-svc.default.svc.clusterset.local</code>?</summary>
 
 Create a **ServiceExport** for the Service in the source cluster. Lighthouse agents export ServiceImport and EndpointSlice objects to the Broker; remote clusters import copies and the Lighthouse DNS server answers `*.svc.clusterset.local` queries (for example `my-svc.default.svc.clusterset.local`) via CoreDNS forwarding. Without export, Services remain local-only despite tunnels being up.
 

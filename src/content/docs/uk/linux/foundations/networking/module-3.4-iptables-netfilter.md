@@ -130,7 +130,9 @@ sudo iptables -t nat -L KUBE-SERVICES -n | head -n 20
 1. **Яка таблиця в iptables відповідає за зміну адрес (NAT)?**
    <details>
    <summary>Відповідь</summary>
+
    Таблиця `nat`.
+
    </details>
 
 2. **Чим відрізняється дія DROP від REJECT?**
@@ -142,13 +144,17 @@ sudo iptables -t nat -L KUBE-SERVICES -n | head -n 20
 3. **Який ланцюжок (chain) обробляє пакети, що просто проходять крізь сервер (наприклад, від контейнера до Інтернету)?**
    <details>
    <summary>Відповідь</summary>
+
    Ланцюжок `FORWARD`.
+
    </details>
 
 4. **Яка команда дозволяє зберегти всі поточні правила iptables у файл?**
    <details>
    <summary>Відповідь</summary>
+
    `sudo iptables-save`.
+
    </details>
 
 ---

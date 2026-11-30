@@ -673,7 +673,7 @@ For migration decisions, add one more question: can you tolerate rebuilding node
 ## Quiz
 
 <details>
-<summary>Question 1: After `kubeadm init`, CoreDNS and application pods stay in `ContainerCreating`, and events mention that the network plugin is not ready. What is the most likely root cause, and what should you verify before deploying workloads?</summary>
+<summary>Question 1: After <code>kubeadm init</code>, CoreDNS and application pods stay in <code>ContainerCreating</code>, and events mention that the network plugin is not ready. What is the most likely root cause, and what should you verify before deploying workloads?</summary>
 
 The most likely cause is that no working CNI plugin is installed or kubelet cannot read a valid CNI configuration on the node. Kubernetes can create core control-plane objects without providing pod networking, so CoreDNS is affected because it is itself a pod. Verify that the CNI DaemonSet is running, that `/etc/cni/net.d/` contains the expected configuration, and that the plugin CIDR matches the cluster pod CIDR. Do not debug CoreDNS first, because DNS depends on pod networking being ready.
 </details>
@@ -697,7 +697,7 @@ The direct pod IP test suggests that CNI pod-to-pod connectivity works for that 
 </details>
 
 <details>
-<summary>Question 5: A host-networked pod can resolve public domains but cannot resolve `kubernetes.default.svc`. What one-line pod spec change is usually required, and why?</summary>
+<summary>Question 5: A host-networked pod can resolve public domains but cannot resolve <code>kubernetes.default.svc</code>. What one-line pod spec change is usually required, and why?</summary>
 
 Set `dnsPolicy: ClusterFirstWithHostNet` on the pod. A host-networked pod uses the node network namespace, and without the special DNS policy it may inherit resolver settings that point to infrastructure DNS instead of CoreDNS. Public DNS can still work because the node resolver knows external domains, which makes the symptom misleading. The policy tells kubelet to configure cluster DNS behavior even though the pod uses host networking.
 </details>

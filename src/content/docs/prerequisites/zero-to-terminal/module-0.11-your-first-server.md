@@ -429,25 +429,25 @@ With an already configured runtime, local Docker fits the stated goal. A cloud V
 ## Quiz
 
 <details>
-<summary>1. Your local Docker deployment says the container started, but `http://localhost:8080` gives a connection error. How do you diagnose the path without guessing?</summary>
+<summary>1. Your local Docker deployment says the container started, but <code>http://localhost:8080</code> gives a connection error. How do you diagnose the path without guessing?</summary>
 
 Inspect your successfully created container and expect `127.0.0.1:8080->80/tcp`. Test `http://127.0.0.1:8080`; if that works while `localhost` fails, check IPv4 versus IPv6 resolution before republishing. Check container state and context if neither works. Do not switch to `0.0.0.0` as a repair: that broadens the listening address.
 </details>
 
 <details>
-<summary>2. You copied `index.html` into `/var/www/html/index.html` inside the official nginx container, but the welcome page still appears. What went wrong, and how do you fix it?</summary>
+<summary>2. You copied <code>index.html</code> into <code>/var/www/html/index.html</code> inside the official nginx container, but the welcome page still appears. What went wrong, and how do you fix it?</summary>
 
 The official nginx image uses `/usr/share/nginx/html/` by default. Use the guarded copy block with the ID returned by your own successful creation to place the file there, then check the response. Container and Ubuntu package defaults differ; verify the actual configuration rather than copying to a familiar but unrelated path.
 </details>
 
 <details>
-<summary>3. Your cloud VM shows `active (running)` for nginx, but a coworker on another network sees a timeout when visiting the public IP. What should you check next?</summary>
+<summary>3. Your cloud VM shows <code>active (running)</code> for nginx, but a coworker on another network sees a timeout when visiting the public IP. What should you check next?</summary>
 
 A running process does not establish external reachability. Compare local HTTP with the outside request, then verify the public endpoint, listener binding, routing, and access policy. Local success narrows the investigation but does not identify a firewall fault; inspect exact errors before selecting a repair.
 </details>
 
 <details>
-<summary>4. You need to explain the request path for `http://YOUR_PUBLIC_IP` to a teammate. What steps should your explanation include?</summary>
+<summary>4. You need to explain the request path for <code>http://YOUR_PUBLIC_IP</code> to a teammate. What steps should your explanation include?</summary>
 
 In the intended direct path, the browser connects to the IP on port 80 and requests `/`. Network policy must allow the request to reach the listener. nginx uses its configuration to select content and returns a response. A response alone does not establish which machine or file supplied it; corroborate those separately.
 </details>
@@ -465,7 +465,7 @@ Confirm the edited file and configured web root on the VM. Compare `curl http://
 </details>
 
 <details>
-<summary>7. You replaced the lesson container with one mapped to `127.0.0.1:9090:80`, then visited `http://127.0.0.1:8080`. What does that URL test, and how can you reach the replacement?</summary>
+<summary>7. You replaced the lesson container with one mapped to <code>127.0.0.1:9090:80</code>, then visited <code>http://127.0.0.1:8080</code>. What does that URL test, and how can you reach the replacement?</summary>
 
 The replacement maps loopback port 9090 to container port 80, so the old URL no longer selects that mapping. Another listener could still answer on 8080. Visit `http://127.0.0.1:9090` or use the guarded cleanup, create and copy blocks with `-p 127.0.0.1:8080:80` if the original port is required.
 </details>

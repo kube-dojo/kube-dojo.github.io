@@ -557,7 +557,7 @@ Drift detection compares supported resources and explicitly set properties that 
 </details>
 
 <details>
-<summary>5. How do `DeletionPolicy` and `UpdateReplacePolicy` differ?</summary>
+<summary>5. How do <code>DeletionPolicy</code> and <code>UpdateReplacePolicy</code> differ?</summary>
 
 `DeletionPolicy` controls what CloudFormation does when a resource is removed from the stack model or when the stack is deleted. `UpdateReplacePolicy` controls what happens to the old physical resource when an update requires replacement. For critical stateful resources, reviewing only `DeletionPolicy` leaves a gap because an update can replace a resource without being a stack deletion. The safer pattern is to evaluate both policies together.
 </details>
@@ -575,7 +575,7 @@ StackSets are useful because they let one template deploy consistent stacks acro
 </details>
 
 <details>
-<summary>8. Why is `Fn::Sub` often clearer than string joins for ARNs and names?</summary>
+<summary>8. Why is <code>Fn::Sub</code> often clearer than string joins for ARNs and names?</summary>
 
 `Fn::Sub` keeps the intended string shape visible while letting CloudFormation replace parameters, pseudo parameters, logical IDs, and attributes at runtime. That makes ARNs, names, descriptions, and user data easier to review than a long chain of joins. The reviewer can see both the literal structure and the dynamic pieces. The remaining responsibility is to confirm that the substituted string is valid for the target AWS service.
 </details>

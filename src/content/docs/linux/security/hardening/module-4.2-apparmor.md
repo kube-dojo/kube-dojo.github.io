@@ -629,37 +629,37 @@ The table below is deliberately operational. Each mistake has a symptom, a reaso
 Use these scenarios to test whether you can connect AppArmor symptoms to design, diagnosis, Kubernetes implementation, and MAC tradeoffs. Each answer explains the reasoning because a correct fix without the mental model is hard to reproduce under incident pressure.
 
 <details>
-<summary><b>Question 1: Scenario - The Silent Logger</b><br>You deployed a custom Mandatory Access Control profile for a Node.js microservice. The service starts and handles HTTP traffic, but no application logs appear in `/var/log/nodejs/`. DAC write permissions are correct. What AppArmor rule configuration is likely causing this, and how do you verify?</summary>
+<summary><b>Question 1: Scenario - The Silent Logger</b><br>You deployed a custom Mandatory Access Control profile for a Node.js microservice. The service starts and handles HTTP traffic, but no application logs appear in <code>/var/log/nodejs/</code>. DAC write permissions are correct. What AppArmor rule configuration is likely causing this, and how do you verify?</summary>
 
 The profile probably lacks `w` permission for the logging path, or it allows only read access such as `/var/log/nodejs/** r,`. AppArmor is default-deny once a profile is attached, so DAC success only proves that the ordinary ownership check passed; it does not prove the MAC check allowed the write. Verify by searching `sudo dmesg | grep -i apparmor` or the audit log for `DENIED`, the service profile name, the log path, and `requested_mask="w"`. The narrow fix is to add write access for the specific log file or directory the service owns, reload the profile, and retest the logging path.
 </details>
 
 <details>
-<summary><b>Question 2: Scenario - The Stuck Pod</b><br>You update a Kubernetes 1.35 Deployment to use `appArmorProfile.type: Localhost` with `localhostProfile: strict-backend`. The pod image, secrets, and service account are valid, but the pod fails during container creation. What architectural disconnect caused the failure?</summary>
+<summary><b>Question 2: Scenario - The Stuck Pod</b><br>You update a Kubernetes 1.35 Deployment to use <code>appArmorProfile.type: Localhost</code> with <code>localhostProfile: strict-backend</code>. The pod image, secrets, and service account are valid, but the pod fails during container creation. What architectural disconnect caused the failure?</summary>
 
 The manifest only tells the kubelet which profile name to request; it does not place or load the profile on the worker node. If `strict-backend` is not loaded in the scheduled node's kernel, the runtime cannot attach it, so container creation fails even though the YAML is syntactically valid. The fix is to distribute the profile to every eligible node and run `apparmor_parser -r` before scheduling pods that depend on it. After the profile is present, `k describe pod` should stop showing the profile attachment error.
 </details>
 
 <details>
-<summary><b>Question 3: Scenario - The Trapped Attacker</b><br>An attacker exploits remote code execution in a web service and tries to execute `/bin/bash`. The initial exploit reaches the process, but the shell never starts. Which execute-mode design produced this defensive result?</summary>
+<summary><b>Question 3: Scenario - The Trapped Attacker</b><br>An attacker exploits remote code execution in a web service and tries to execute <code>/bin/bash</code>. The initial exploit reaches the process, but the shell never starts. Which execute-mode design produced this defensive result?</summary>
 
 The profile either omitted an execute rule for `/bin/bash` or explicitly denied shell execution, so the `execve` attempt failed under AppArmor. Execute transitions are not inherited automatically for arbitrary binaries; the profile must allow an execution mode such as `ix` or `px` for the target. This is a strong containment outcome because the application bug still exists, but the attacker cannot move from code execution inside the service into a general-purpose shell. A reviewer should confirm that only required helper binaries have execute rules and that none use unconfined transitions without justification.
 </details>
 
 <details>
-<summary><b>Question 4: Scenario - The Symlink Bypass Attempt</b><br>Your profile contains `deny /etc/shadow r,` but also has a broad read rule for application content. An attacker creates `/tmp/shadow_link` pointing to `/etc/shadow` and tries to read through the link. Should the read succeed?</summary>
+<summary><b>Question 4: Scenario - The Symlink Bypass Attempt</b><br>Your profile contains <code>deny /etc/shadow r,</code> but also has a broad read rule for application content. An attacker creates <code>/tmp/shadow_link</code> pointing to <code>/etc/shadow</code> and tries to read through the link. Should the read succeed?</summary>
 
 The read should be denied because AppArmor mediates the resolved path rather than blindly trusting the link name as harmless application content. When the process opens the symlink, the kernel resolves the target and evaluates the resulting access against the compiled profile. The explicit deny for `/etc/shadow` wins over attempts to disguise the path through a writable location. This is also why explicit deny rules are useful signposts in profiles that otherwise contain broad read rules for legitimate content trees.
 </details>
 
 <details>
-<summary><b>Question 5: Scenario - The Empty Profiler</b><br>A service is failing with a suspected AppArmor denial. You run `sudo aa-logprof`, but it reports no new events. Assuming a denial really happened, what should you check next?</summary>
+<summary><b>Question 5: Scenario - The Empty Profiler</b><br>A service is failing with a suspected AppArmor denial. You run <code>sudo aa-logprof</code>, but it reports no new events. Assuming a denial really happened, what should you check next?</summary>
 
 `aa-logprof` depends on recorded audit events, so an empty result often means the relevant denial was not written where the tool can parse it or has already rotated away. Check whether `auditd` is running, whether the event is visible in `dmesg` or syslog, and whether the profile includes deny rules that suppress noisy audit output. You should also reproduce the failure after starting log collection so the denial is fresh. Once you have the event, compare the requested mask and path with the service contract before accepting any generated rule.
 </details>
 
 <details>
-<summary><b>Question 6: Scenario - Precision Globbing</b><br>A backup agent must recursively read `/var/www/html/`, but it may write only the final archive directly under `/backup/` and must not create nested backup directories. Which glob choices enforce that design?</summary>
+<summary><b>Question 6: Scenario - Precision Globbing</b><br>A backup agent must recursively read <code>/var/www/html/</code>, but it may write only the final archive directly under <code>/backup/</code> and must not create nested backup directories. Which glob choices enforce that design?</summary>
 
 Use `/var/www/html/** r,` for recursive reads because the agent needs to traverse all nested content. Use `/backup/* w,` for the archive output because a single asterisk limits writes to direct children of `/backup/`. Avoid `/backup/** w,` because it would allow nested writes that the service contract explicitly forbids. This answer demonstrates profile design rather than recall: the glob shape should match the data movement you are willing to permit after compromise.
 </details>

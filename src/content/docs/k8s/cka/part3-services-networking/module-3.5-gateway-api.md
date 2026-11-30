@@ -730,7 +730,7 @@ Ingress can remain useful for simple host and path routing, but advanced behavio
 </details>
 
 <details>
-<summary>Question 2: A platform team wants only the `payments` namespace to attach HTTPRoutes to the production Gateway, while all namespaces may attach to the staging Gateway. Where should this policy live?</summary>
+<summary>Question 2: A platform team wants only the <code>payments</code> namespace to attach HTTPRoutes to the production Gateway, while all namespaces may attach to the staging Gateway. Where should this policy live?</summary>
 
 The policy belongs on the Gateway listeners through `allowedRoutes`, because the Gateway owner controls who may attach routes to each listener. The production listener should use a namespace selector that matches only the approved namespace label, while staging can allow broader attachment. This is better than relying on naming conventions because rejected routes expose status conditions and the permission is visible in the infrastructure resource. Application teams still own their routes, but they cannot bypass listener attachment rules.
 </details>
@@ -742,13 +742,13 @@ Gateway API supports this with weighted `backendRefs` inside an HTTPRoute. You c
 </details>
 
 <details>
-<summary>Question 4: An HTTPRoute in `team-a` references a Service in `team-b`, and the route status reports unresolved references. What object is likely missing, and where should it be created?</summary>
+<summary>Question 4: An HTTPRoute in <code>team-a</code> references a Service in <code>team-b</code>, and the route status reports unresolved references. What object is likely missing, and where should it be created?</summary>
 
 A ReferenceGrant is likely missing in `team-b`, the namespace that owns the referenced Service. Gateway API requires the target namespace to grant permission for cross-namespace references, so creating the grant in `team-a` would not prove target-owner consent. The grant should name the source route kind and namespace and allow references to Services in the target namespace. After creating it, re-check the HTTPRoute parent status and resolved-reference condition rather than assuming traffic changed immediately.
 </details>
 
 <details>
-<summary>Question 5: A developer wants to route API v2 traffic only when `X-Version: v2` is present, with v1 as the default. What makes HTTPRoute a better fit than an annotation-heavy Ingress?</summary>
+<summary>Question 5: A developer wants to route API v2 traffic only when <code>X-Version: v2</code> is present, with v1 as the default. What makes HTTPRoute a better fit than an annotation-heavy Ingress?</summary>
 
 HTTPRoute has standard header match fields, so the routing intent is visible in the resource schema rather than encoded in a controller-specific annotation. The route can put the header-specific rule before or alongside a default backend rule, depending on the desired match behavior. This makes review and migration easier because a conformant implementation understands the same field shape. You still need to test the controller's behavior, but the configuration is no longer tied to one annotation vocabulary.
 </details>

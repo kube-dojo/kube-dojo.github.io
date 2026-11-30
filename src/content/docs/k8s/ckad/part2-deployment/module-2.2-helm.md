@@ -564,13 +564,13 @@ Use `helm upgrade --install my-release bitnami/nginx` with the correct namespace
 </details>
 
 <details>
-<summary>Question 2: A teammate upgraded a release with `helm upgrade my-app bitnami/nginx --set replicaCount=5`, and now `service.type` has gone back to the chart default instead of the earlier `ClusterIP` value. What should you diagnose and how should future upgrades be written?</summary>
+<summary>Question 2: A teammate upgraded a release with <code>helm upgrade my-app bitnami/nginx --set replicaCount=5</code>, and now <code>service.type</code> has gone back to the chart default instead of the earlier <code>ClusterIP</code> value. What should you diagnose and how should future upgrades be written?</summary>
 
 Diagnose the release values first with `helm get values my-app -n <namespace>` and compare them with the values file or install command that created the previous revision. The likely mistake is that the upgrade supplied only one inline value and did not carry forward the earlier custom settings. Future upgrades should use a complete values file or use `--reuse-values` when applying a small additional override. Rolling back can restore the previous revision, but the durable fix is making the desired values explicit.
 </details>
 
 <details>
-<summary>Question 3: During an exam task, the release `web-prod` exists in the `frontend` namespace, but `helm get values web-prod` returns a release-not-found error. What should you check before changing the chart?</summary>
+<summary>Question 3: During an exam task, the release <code>web-prod</code> exists in the <code>frontend</code> namespace, but <code>helm get values web-prod</code> returns a release-not-found error. What should you check before changing the chart?</summary>
 
 Check namespace scope before changing anything. Helm releases are namespaced, so the command should be `helm get values web-prod -n frontend` unless your current context already points there. Use `helm list -A` when you are unsure where the release lives, then repeat the discovered namespace on status, values, history, rollback, and uninstall commands. Changing values before confirming namespace context wastes time and can create a second release in the wrong namespace.
 </details>
@@ -582,19 +582,19 @@ Start with `helm get manifest <release> -n <namespace>` to retrieve the rendered
 </details>
 
 <details>
-<summary>Question 5: You need to deploy nginx into a new `web` namespace with two replicas and an internal service. Which parts of the command protect you from the two most common mistakes?</summary>
+<summary>Question 5: You need to deploy nginx into a new <code>web</code> namespace with two replicas and an internal service. Which parts of the command protect you from the two most common mistakes?</summary>
 
 Use the explicit namespace and creation flags, such as `helm install my-nginx bitnami/nginx --set replicaCount=2 --set service.type=ClusterIP -n web --create-namespace`. The namespace flag prevents the release from landing in `default`, and `--create-namespace` handles the case where `web` does not exist yet. The inline values set the required replica count and service type for this small task. Verification should still include `helm list -n web` and `kubectl get pods -n web`.
 </details>
 
 <details>
-<summary>Question 6: An upgrade failed, and a teammate wants to immediately run `helm rollback my-app` with no revision argument. What information should you gather first, and when is the shorthand acceptable?</summary>
+<summary>Question 6: An upgrade failed, and a teammate wants to immediately run <code>helm rollback my-app</code> with no revision argument. What information should you gather first, and when is the shorthand acceptable?</summary>
 
 Run `helm history my-app -n <namespace>` first so you can see the revision sequence and identify the last known good state. The no-revision shorthand is acceptable only when you are confident that the immediately previous revision is the desired target. If several upgrades or rollbacks happened recently, an explicit revision is safer because it avoids recovering to another bad state. After rollback, verify both Helm status and Kubernetes workload health.
 </details>
 
 <details>
-<summary>Question 7: You are choosing between a values file and `--set` for a deployment that includes resources, service type, image tag, node selector, and replica count. Which approach should you choose and why?</summary>
+<summary>Question 7: You are choosing between a values file and <code>--set</code> for a deployment that includes resources, service type, image tag, node selector, and replica count. Which approach should you choose and why?</summary>
 
 Choose a values file for that deployment because the configuration is durable, multi-key, and worth reviewing as a complete environment contract. A long `--set` command is easy to mistype and hard to reconstruct during the next upgrade. Inline overrides are still useful for small, temporary changes such as one replica adjustment in a lab. For the larger deployment, store the values file, install or upgrade with `-f`, and inspect the release values afterward.
 </details>

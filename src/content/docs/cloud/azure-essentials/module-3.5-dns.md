@@ -844,13 +844,13 @@ When both services appear viable for a web property, run a decision workshop wit
 ## Quiz
 
 <details>
-<summary>1. <strong>Scenario</strong>: Your team is hosting an e-commerce platform behind an Azure Public Load Balancer. The security team mandates that the Load Balancer must be recreated monthly using infrastructure-as-code to ensure zero configuration drift. You need to map the apex domain (`shop.com`) to this Load Balancer. Why must you use an Azure DNS alias record instead of a standard A record or CNAME?</summary>
+<summary>1. <strong>Scenario</strong>: Your team is hosting an e-commerce platform behind an Azure Public Load Balancer. The security team mandates that the Load Balancer must be recreated monthly using infrastructure-as-code to ensure zero configuration drift. You need to map the apex domain (<code>shop.com</code>) to this Load Balancer. Why must you use an Azure DNS alias record instead of a standard A record or CNAME?</summary>
 
 A standard A record requires a static IP; recreating the Load Balancer would assign a new public IP, causing downtime until the A record is manually updated. A CNAME record cannot be used at the zone apex (`shop.com`) due to RFC constraints. An Azure DNS alias record solves both problems: it maps directly to the Load Balancer's Azure Resource ID, so it automatically tracks IP changes without manual intervention, and it is fully supported at the zone apex. When queried, Azure dynamically returns the current IP as a standard A record.
 </details>
 
 <details>
-<summary>2. <strong>Scenario</strong>: You are designing a hub-and-spoke network architecture with one hub VNet (containing shared databases) and two spoke VNets (containing web APIs). You create a Private DNS Zone `internal.corp` to resolve internal hostnames. If you enable auto-registration for the hub VNet, how should you configure the links for the spoke VNets, and why?</summary>
+<summary>2. <strong>Scenario</strong>: You are designing a hub-and-spoke network architecture with one hub VNet (containing shared databases) and two spoke VNets (containing web APIs). You create a Private DNS Zone <code>internal.corp</code> to resolve internal hostnames. If you enable auto-registration for the hub VNet, how should you configure the links for the spoke VNets, and why?</summary>
 
 You must link the Private DNS Zone to the spoke VNets with auto-registration disabled (resolution-only). A VNet can enable auto-registration on only one zone, and you don't want stateless spoke app-tier VMs polluting the shared-services zone with ephemeral names. By enabling auto-registration on the hub, the shared databases automatically register their DNS records. The resolution-only links on the spokes ensure the web APIs can successfully look up those database hostnames without attempting to register their own potentially conflicting names into the shared zone.
 </details>
@@ -868,7 +868,7 @@ Traffic Manager operates at the DNS / application layer and is not in the data p
 </details>
 
 <details>
-<summary>5. <strong>Scenario</strong>: You provisioned an Azure SQL Database and secured it with a Private Endpoint, giving it an IP of `10.0.1.4` in your VNet. However, when your application tries to connect using `myserver.database.windows.net`, the connection times out because it's still trying to route over the public internet. What missing component is causing this, and how does it fix the problem?</summary>
+<summary>5. <strong>Scenario</strong>: You provisioned an Azure SQL Database and secured it with a Private Endpoint, giving it an IP of <code>10.0.1.4</code> in your VNet. However, when your application tries to connect using <code>myserver.database.windows.net</code>, the connection times out because it's still trying to route over the public internet. What missing component is causing this, and how does it fix the problem?</summary>
 
 The missing component is the integration between the Private Endpoint and an Azure Private DNS Zone. By default, the public FQDN of the Azure SQL Database (`myserver.database.windows.net`) continues to resolve to its public IP address on the internet. You must create a Private DNS Zone (e.g., `privatelink.database.windows.net`), link it to your VNet, and configure the Private Endpoint's DNS Zone Group. This overrides the public DNS resolution for that specific FQDN within your VNet, seamlessly returning the private IP `10.0.1.4` so the application connects securely over the internal backbone.
 </details>
@@ -880,13 +880,13 @@ First, reduce the DNS TTL from 300 seconds to 10 or 30 seconds so client and ISP
 </details>
 
 <details>
-<summary>7. <strong>Scenario</strong>: Your security team requires CAA records so only one public CA can issue certificates for `example.com`. Separately, platform engineering wants `_http._tcp.example.com` SRV records for a service mesh discovery experiment. Both record types must live in the same Azure public zone you already delegated from the registrar. What do you configure, and why do neither record type replace your NS delegation at the apex?</summary>
+<summary>7. <strong>Scenario</strong>: Your security team requires CAA records so only one public CA can issue certificates for <code>example.com</code>. Separately, platform engineering wants <code>_http._tcp.example.com</code> SRV records for a service mesh discovery experiment. Both record types must live in the same Azure public zone you already delegated from the registrar. What do you configure, and why do neither record type replace your NS delegation at the apex?</summary>
 
 Publish a CAA record set on `@` (or a subdomain scope if policy allows) with the `issue` tag pointing at the approved CA name, which tells compliant CAs they must respect your authorization policy. Create an SRV record set named `_http._tcp` with priority, weight, port, and target fields per Azure DNS conventions for SRV naming. Neither CAA nor SRV replaces apex NS records because NS and SOA record sets are created and managed automatically for zone authority. CAA constrains certificate issuance; SRV advertises service location; NS still tells the internet which name servers are authoritative for the zone.
 </details>
 
 <details>
-<summary>8. <strong>Scenario</strong>: A hybrid hub VNet uses custom Active Directory DNS at 10.0.0.4 as the VNet DNS server. Spoke VMs cannot resolve `privatelink.blob.core.windows.net` to private endpoint IPs even though the private zone is linked to the spoke. On-premises users also cannot resolve Azure private zone names. Which two Azure components address the spoke problem and the on-premises problem respectively, and why is 168.63.129.16 still relevant?</summary>
+<summary>8. <strong>Scenario</strong>: A hybrid hub VNet uses custom Active Directory DNS at 10.0.0.4 as the VNet DNS server. Spoke VMs cannot resolve <code>privatelink.blob.core.windows.net</code> to private endpoint IPs even though the private zone is linked to the spoke. On-premises users also cannot resolve Azure private zone names. Which two Azure components address the spoke problem and the on-premises problem respectively, and why is 168.63.129.16 still relevant?</summary>
 
 For spokes using custom DNS, configure conditional forwarding on the custom DNS servers to 168.63.129.16 for Azure private zones, or deploy Azure DNS Private Resolver with outbound rulesets linked to spokes and inbound endpoints for cross-network access. On-premises resolution requires inbound Private Resolver endpoints (or VPN/ExpressRoute connectivity plus forwarders) so AD DNS can forward Azure private suffixes into Azure. Address 168.63.129.16 remains the platform recursive resolver that understands linked private zones when queries reach Azure DNS; custom DNS must forward to it or to Resolver endpoints that encapsulate the same resolution path.
 </details>
