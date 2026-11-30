@@ -59,9 +59,6 @@ files:
   "src/content/docs/k8s/cka/part0-environment/part0-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md":
-    - {literal: "1.35", context: "better errors. In Kubernetes 1.35 and later, structural schemas", kind: claim}
-
   "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md":
     - {literal: "1.35", context: "Kubernetes 1.35 and newer deserve special att", kind: claim}
     - {literal: "v1.35", context: "le exec into pods. Kubernetes v1.35 closes that gap (feature gate", kind: claim}
