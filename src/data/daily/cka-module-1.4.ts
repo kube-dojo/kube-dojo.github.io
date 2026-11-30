@@ -234,7 +234,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      "Current Kustomize still reads six older fields, converts them internally and prints one warning per field on standard error, such as # Warning: 'commonLabels' is deprecated. Please use 'labels' instead. The render succeeds, so these fields survive in old repositories and examples. The replacements: bases becomes resources; commonLabels becomes labels with includeSelectors: true, its exact equivalent; patchesStrategicMerge becomes patches with a path or inline patch; patchesJson6902 becomes patches with a target; imageTags becomes images; and vars becomes replacements, a different mechanism. The warning suggests kustomize edit fix, but that command exists only in the standalone kustomize binary. kubectl embeds only the build step, so in the exam you rewrite the fields by hand and prove the migration by rendering before and after: identical output means it was faithful. Dropping includeSelectors while migrating commonLabels is not faithful, because it removes labels from live selectors.",
+      "Current Kustomize still reads six older fields and prints one warning per field on standard error, such as # Warning: 'commonLabels' is deprecated. Please use 'labels' instead. The render succeeds, so these fields survive in old repositories and examples. The replacements: bases becomes resources; commonLabels becomes labels with includeSelectors: true, its exact equivalent; patchesStrategicMerge becomes patches with a path or inline patch; imageTags becomes images; vars becomes replacements, a different mechanism; and patchesJson6902 becomes patches with a target, but not the same target. patchesJson6902 runs after namespace, namePrefix and labels, while patches runs before them, so retarget each entry to the resource as it arrives from resources. The warning suggests kustomize edit fix, but that command exists only in the standalone kustomize binary. kubectl embeds only the build step, so in the exam you rewrite the fields by hand and prove the migration by rendering before and after: identical output means it was faithful. Dropping includeSelectors while migrating commonLabels is not faithful, because it removes labels from live selectors.",
     workedExample: {
       title: 'The same render, before and after migration',
       language: 'yaml',
@@ -268,6 +268,25 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
             correct: false,
             explanation:
               'That removes team: web from the selectors, a selector change that a live Deployment rejects as immutable.',
+          },
+        ],
+      },
+      {
+        id: 'cka-1-4-deprecated-fields-q2',
+        prompt:
+          'An overlay with namePrefix: prod- has a patchesJson6902 entry whose target names prod-webapp. You move it under patches unchanged. What happens?',
+        options: [
+          {
+            id: 'a',
+            label: 'The render succeeds but the patch is silently skipped; retarget it to webapp.',
+            correct: true,
+            explanation: 'Correct. patches runs before namePrefix, so at that point the Deployment is still webapp and the target selects nothing.',
+          },
+          {
+            id: 'b',
+            label: 'Nothing changes, because patches applies the same target at the same point.',
+            correct: false,
+            explanation: 'patchesJson6902 ran after namePrefix and patches runs before it, so the same target no longer matches.',
           },
         ],
       },
