@@ -1005,9 +1005,15 @@ _TABLE_ROW_RE = re.compile(r" {0,3}\|.*\|[ \t]*$")
 # Element structure is read from a view of the block in which comments and
 # quoted attribute values are blanked, so "<code>" in a comment or in
 # title="..." opens nothing. A tag token reads quotes: title="x < y" stays in it.
-_COMMENT_TO_END_RE = re.compile(r"<!--(?:(?!-->)[\s\S])*(?:-->|$)")
-_TAG_TOKEN_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\"[^\"]*\"|'[^']*'|[^<>\"'])*>")
+# One left-to-right pass reads the markup the way the HTML parser does: a tag
+# token takes its quoted attribute values with it (a "<!--" in title="..." is
+# no comment), a comment runs to "-->" or the end, and the text of a raw-text
+# element (script, style, textarea, title) runs to its closing tag.
+_STRUCTURE_TOKEN_RE = re.compile(
+    r"<!--(?:(?!-->)[\s\S])*(?:-->|$)|<(/?)([A-Za-z][A-Za-z0-9-]*)(?:\"[^\"]*\"|'[^']*'|[^<>\"'])*>"
+)
 _QUOTED_RE = re.compile(r"\"[^\"]*\"|'[^']*'")
+HTML_RAW_TEXT_TAGS = frozenset({"script", "style", "textarea", "title"})
 # Elements that may span lines of a block; one left open runs to the block's end.
 _SUMMARY_SPAN_RE = re.compile(
     r"<summary\b[^<>]*>((?:(?!</summary)[\s\S])*)(?:</summary\s*>|$)", re.IGNORECASE
@@ -1072,16 +1078,25 @@ def _blank(chars: list[str], start: int, end: int) -> None:
 
 
 def _structure_view(text: str) -> str:
-    """The text with HTML comments and quoted attribute values blanked, offsets kept.
+    """The text with comments, quoted attribute values and raw-text element text blanked.
 
-    A comment left open runs to the end, as the HTML parser reads it.
+    Offsets (and so line numbers) are kept. A comment or raw-text element left
+    open runs to the end, as the HTML parser reads it.
     """
     chars = list(text)
-    for match in _COMMENT_TO_END_RE.finditer(text):
-        _blank(chars, match.start(), match.end())
-    for tag in _TAG_TOKEN_RE.finditer("".join(chars)):
-        for quoted in _QUOTED_RE.finditer(tag.group(0)):
-            _blank(chars, tag.start() + quoted.start(), tag.start() + quoted.end())
+    position = 0
+    while match := _STRUCTURE_TOKEN_RE.search(text, position):
+        position = match.end()
+        if match.group(2) is None:  # a comment
+            _blank(chars, match.start(), match.end())
+            continue
+        for quoted in _QUOTED_RE.finditer(match.group(0)):
+            _blank(chars, match.start() + quoted.start(), match.start() + quoted.end())
+        if not match.group(1) and match.group(2).lower() in HTML_RAW_TEXT_TAGS:
+            close = re.compile(rf"</{match.group(2)}\b", re.IGNORECASE).search(text, position)
+            end = close.start() if close else len(text)
+            _blank(chars, position, end)
+            position = end
     return "".join(chars)
 
 
@@ -1108,8 +1123,11 @@ def _code_span_ranges(text: str) -> list[tuple[int, int]]:
 
 
 def _escaped(text: str, index: int) -> bool:
-    backslashes = len(text[:index]) - len(text[:index].rstrip("\\"))
-    return backslashes % 2 == 1
+    """True when an odd run of backslashes ends right before ``index``."""
+    start = index
+    while index > 0 and text[index - 1] == "\\":
+        index -= 1
+    return (start - index) % 2 == 1
 
 
 def _char_class(ch: str) -> str:
