@@ -615,7 +615,7 @@ Check the Trivy output for the affected package, installed version, severity, an
 </details>
 
 <details>
-<summary>Exercise scenario: A Falco rule for reading `/etc/shadow` exists, but no alert appears after a test pod runs `cat /etc/shadow`. What sequence should you use to diagnose the failure?</summary>
+<summary>Exercise scenario: A Falco rule for reading <code>/etc/shadow</code> exists, but no alert appears after a test pod runs <code>cat /etc/shadow</code>. What sequence should you use to diagnose the failure?</summary>
 
 First confirm the Falco pods are running and that you are reading the correct namespace and label selector for logs. Next confirm the custom rule was loaded from persistent configuration such as Helm values or a ConfigMap, not edited inside a running pod. Then inspect the condition to ensure the actual event matches `open_read`, `container`, process name, and file path fields. Finally, trigger a controlled test again and verify the alert output includes enough context to prove the rule matched.
 
@@ -629,7 +629,7 @@ The kubelet finding is infrastructure configuration, so the remediation belongs 
 </details>
 
 <details>
-<summary>Exercise scenario: kubesec scores a manifest at `-30` because a container is privileged, while Trivy reports no high or critical CVEs for the image. Should the workload be allowed to deploy?</summary>
+<summary>Exercise scenario: kubesec scores a manifest at <code>-30</code> because a container is privileged, while Trivy reports no high or critical CVEs for the image. Should the workload be allowed to deploy?</summary>
 
 Do not allow it only because the image scan is clean. The kubesec finding describes a manifest-level privilege that can expand the impact of any future compromise or application bug. Remove `privileged: true` unless there is a specific, approved need, and replace it with the narrowest required capability or security context. After patching the YAML, scan the manifest again and keep the clean Trivy result as separate evidence about image contents.
 
@@ -643,7 +643,7 @@ Investigate the Falco alert first because it describes behavior that already hap
 </details>
 
 <details>
-<summary>Exercise scenario: kube-bench returns several `[WARN]` results and one `[FAIL]` for API server anonymous auth. How should you prioritize the report?</summary>
+<summary>Exercise scenario: kube-bench returns several <code>[WARN]</code> results and one <code>[FAIL]</code> for API server anonymous auth. How should you prioritize the report?</summary>
 
 Prioritize the `[FAIL]` because it is an automated check that did not meet the benchmark expectation and has a concrete security impact. The warnings still require review, but they often need human context before a change is safe. Edit the API server static pod manifest or relevant configuration according to the remediation, wait for the component to recover, and re-run the specific benchmark target. Record the warning review separately so it does not block the urgent authentication fix.
 

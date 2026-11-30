@@ -405,7 +405,7 @@ A revisioned control-plane install best supports gradual production upgrades bec
 </details>
 
 <details>
-<summary>3. A workload pod is Running and Ready, but `istioctl proxy-status` shows its proxy as stale. What boundary are you investigating?</summary>
+<summary>3. A workload pod is Running and Ready, but <code>istioctl proxy-status</code> shows its proxy as stale. What boundary are you investigating?</summary>
 
 You are investigating the synchronization boundary between `istiod` and the Envoy data plane, not basic Kubernetes pod scheduling. Check whether the sidecar can connect to discovery, whether `istiod` logs show push or connection errors, and whether recent configuration was rejected. Kubernetes readiness is still useful context, but it does not prove that xDS resources are current. The fix should target proxy connectivity or config validity before changing unrelated application YAML.
 </details>
@@ -423,7 +423,7 @@ The key tradeoff is workload-local Envoy control versus reduced pod-level overhe
 </details>
 
 <details>
-<summary>6. `istioctl analyze --all-namespaces` reports configuration warnings right after installation, but all Istio pods are Running. Should the team ignore the warnings?</summary>
+<summary>6. <code>istioctl analyze --all-namespaces</code> reports configuration warnings right after installation, but all Istio pods are Running. Should the team ignore the warnings?</summary>
 
 No. Running pods only prove that the control-plane Deployment and related pods started; analyzer warnings can reveal configuration that Kubernetes accepted but Istio cannot apply correctly. The team should review each warning, decide whether it is expected, and fix real configuration mistakes before expanding enrollment. Ignoring analyzer output often turns a cheap preflight signal into a traffic debugging problem. A clean or explained analyzer result is part of installation evidence.
 </details>

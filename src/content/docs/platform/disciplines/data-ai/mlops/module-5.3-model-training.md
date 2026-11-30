@@ -418,7 +418,7 @@ Test your understanding:
 </details>
 
 <details>
-<summary>2. A model registry contains `churn-model-v12`, but nobody can find the data snapshot, hyperparameters, training image, or validation report for the run that produced it. Why is this not just a documentation problem?</summary>
+<summary>2. A model registry contains <code>churn-model-v12</code>, but nobody can find the data snapshot, hyperparameters, training image, or validation report for the run that produced it. Why is this not just a documentation problem?</summary>
 
 **Answer**: The registry entry is not enough evidence to trust or reproduce the model. A model version should link back to an experiment run that records parameters, metrics, artifacts, code version, environment, and data lineage. Without that link, promotion and rollback decisions depend on memory and guesswork. This directly tests **Design experiment tracking workflows that capture hyperparameters, metrics, and artifacts reproducibly** because the missing run evidence is the real failure.
 </details>

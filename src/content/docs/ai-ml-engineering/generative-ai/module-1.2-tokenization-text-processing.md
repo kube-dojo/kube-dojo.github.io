@@ -580,7 +580,7 @@ The application should validate critical numbers deterministically against the s
 </details>
 
 <details>
-<summary><strong>Question 4: A product manager asks engineers to abbreviate every prompt field because token cost is high. The proposed schema changes `customer_identifier` to `cid`, `incident_severity` to `sev`, and `observed_error_message` to `err`. How should the team evaluate the proposal?</strong></summary>
+<summary><strong>Question 4: A product manager asks engineers to abbreviate every prompt field because token cost is high. The proposed schema changes <code>customer_identifier</code> to <code>cid</code>, <code>incident_severity</code> to <code>sev</code>, and <code>observed_error_message</code> to <code>err</code>. How should the team evaluate the proposal?</strong></summary>
 
 The team should measure token savings and test output quality before adopting the change. Abbreviations can reduce repeated payload cost, especially at scale, but they can also reduce clarity for the model, humans debugging logs, and downstream validators. A balanced design may use compact keys only when the system prompt defines them clearly and regression tests show that model behavior remains reliable.
 

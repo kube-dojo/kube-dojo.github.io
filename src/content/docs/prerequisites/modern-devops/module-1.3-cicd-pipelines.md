@@ -322,7 +322,9 @@ Pull-based GitOps keeps the production reconciler inside the cluster and lets it
 
 <details>
 <summary>6. Scenario: A GitHub Actions workflow takes 45 minutes because it downloads the same npm dependencies on every run. What should you change, and what should key the cache?</summary>
+
 Add dependency caching and key the cache from the lockfile, such as `package-lock.json`, so the cache changes only when dependencies change. That avoids repeated downloads while preserving correctness when the dependency graph is updated. The cache should speed up feedback without hiding dependency changes from the build. If the lockfile changes, the pipeline should create or restore a different cache entry rather than reusing stale packages.
+
 </details>
 
 <details>

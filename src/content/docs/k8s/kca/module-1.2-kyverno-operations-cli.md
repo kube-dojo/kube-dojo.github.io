@@ -647,7 +647,7 @@ Use `kyverno apply policies/ --resource manifests/ --detailed-results` as the pu
 </details>
 
 <details>
-<summary>Question 2: A namespace has a PolicyReport with several `warn` results for a new resource-limits policy. What should the team do before changing the policy to enforcement?</summary>
+<summary>Question 2: A namespace has a PolicyReport with several <code>warn</code> results for a new resource-limits policy. What should the team do before changing the policy to enforcement?</summary>
 
 The team should inspect the report entries, identify which workloads violate the rule, fix the manifests or create reviewed narrow exceptions, and watch the report summary drop to an acceptable state. A `warn` result usually means the policy is surfacing a violation without blocking admission, which is exactly the audit-to-enforce workflow. Switching directly to enforcement would turn known findings into deployment failures. Deleting the report would only remove evidence and would not fix the resources or the policy behavior.
 
@@ -682,7 +682,7 @@ Start by extracting representative JSON and testing the expression with `kyverno
 </details>
 
 <details>
-<summary>Question 7: Prometheus shows a rising p99 for `kyverno_policy_execution_duration_seconds`, but PolicyReports do not show more failures. What does that suggest?</summary>
+<summary>Question 7: Prometheus shows a rising p99 for <code>kyverno_policy_execution_duration_seconds</code>, but PolicyReports do not show more failures. What does that suggest?</summary>
 
 It suggests policy evaluation is getting slower even if resources are not newly violating policies. The team should inspect expensive rules, context lookups, admission controller logs, resource pressure, and request volume rather than focusing only on fail counts. PolicyReports answer compliance outcomes, while the duration histogram answers latency. A quiet report can coexist with a degraded admission path, so both signals are needed for operations.
 
@@ -833,14 +833,14 @@ Test Summary: 2 tests passed, 0 tests failed
 ### Solutions
 
 <details>
-<summary>Expected `kyverno apply` interpretation</summary>
+<summary>Expected <code>kyverno apply</code> interpretation</summary>
 
 The good pod should pass because its only container has both CPU and memory limits. The bad pod should fail because the pattern requires a `resources.limits.memory` value and a `resources.limits.cpu` value for every container. If both resources pass, the policy pattern is too weak or the wrong files were evaluated. If both resources fail, check indentation, the policy name, and whether the resource YAML is valid.
 
 </details>
 
 <details>
-<summary>Expected `kyverno test` interpretation</summary>
+<summary>Expected <code>kyverno test</code> interpretation</summary>
 
 The test suite should pass both cases because `good-pod` is expected to pass and `bad-pod` is expected to fail. This distinction is the main reason `kyverno test` is useful for policy authors. A policy violation is not automatically a failed test; it is a failed test only when the actual result differs from the expected result declared in `kyverno-test.yaml`.
 

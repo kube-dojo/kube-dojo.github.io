@@ -873,7 +873,7 @@ DLS is an OpenSearch security feature that dynamically appends a filter query to
 </details>
 
 <details>
-<summary>5. Your operational dashboard displays the count of "error" level logs over the last hour, but it is taking 15 seconds to load and heavily taxing the OpenSearch CPU. Upon reviewing the query, you notice it uses a `bool` query with a `must` clause for the log level and time range. Why is this inefficient, and how does switching to a `filter` context solve the problem?</summary>
+<summary>5. Your operational dashboard displays the count of "error" level logs over the last hour, but it is taking 15 seconds to load and heavily taxing the OpenSearch CPU. Upon reviewing the query, you notice it uses a <code>bool</code> query with a <code>must</code> clause for the log level and time range. Why is this inefficient, and how does switching to a <code>filter</code> context solve the problem?</summary>
 
 In OpenSearch `bool` queries, `must` clauses calculate relevance scores for each matching document to determine how well it matches. For log analytics where you only want exact matches (like a specific time range or log level), relevance scoring is meaningless overhead—you are simply filtering data, not ranking search results. Filter clauses skip the expensive relevance scoring entirely. Furthermore, filter clauses are automatically cached by OpenSearch, meaning repeated dashboard queries will hit the cache instead of re-evaluating the data. For operational logging workloads, moving exact-match components into the `filter` context drastically reduces CPU usage and query latency.
 </details>

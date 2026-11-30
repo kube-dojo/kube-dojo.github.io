@@ -393,6 +393,7 @@ Revisit these decisions annually: registry latency improvements, Knative upgrade
 
 <details>
 <summary><b>Question 1: The Activator Bottleneck</b></summary>
+
 <b>Scenario:</b> You deploy a Knative Service configured to scale to zero. During a load test, the service scales down to zero after the test ends. You then trigger a sudden spike of tens of thousands of requests. You observe memory usage spike dangerously, followed by cascading 503 errors before application pods become ready. Which component is most likely under-provisioned?
 <br><br>
 <b>Options:</b><br>
@@ -404,10 +405,12 @@ D) The queue-proxy sidecar, because it cannot enforce concurrency limits during 
 <b>Correct Answer: C</b>
 <br><br>
 <b>Explanation:</b> At zero replicas, all traffic flows through the Activator, which buffers TCP connections while KPA scales the Deployment. Massive bursts can exhaust Activator memory and connection tables before pods pass readiness, producing 503 errors unrelated to application code. Scale Activator deployments and set realistic `minScale` annotations for burst-prone Services. Istio is not required for this data path when using Kourier.
+
 </details>
 
 <details>
 <summary><b>Question 2: Legacy Subresource Scaling</b></summary>
+
 <b>Scenario:</b> You implement event-driven architecture with a legacy application deployed via a proprietary Kubernetes operator. A developer proposes KEDA to scale this custom resource based on Kafka topic lag. What technical requirement must be met?
 <br><br>
 <b>Options:</b><br>
@@ -419,6 +422,7 @@ D) The custom resource must bypass the HPA entirely.
 <b>Correct Answer: B</b>
 <br><br>
 <b>Explanation:</b> KEDA scales Deployments and StatefulSets natively and can scale custom resources only when they expose the standard `/scale` subresource. Without that API surface, KEDA cannot set desired replica counts. Extend the operator or front the workload with a Deployment ScaledObject instead of patching proprietary CRDs.
+
 </details>
 
 <details>
@@ -438,6 +442,7 @@ D) OpenFaaS CE requires a minimum of 50 compute nodes to initialize.
 
 <details>
 <summary><b>Question 4: Asynchronous Processing Pipeline</b></summary>
+
 <b>Scenario:</b> PDF uploads land on object storage and enqueue Kafka messages. Processing takes 4–5 minutes of heavy CPU. Workers should scale to zero when the topic is empty. Which approach fits bare-metal Kubernetes best?
 <br><br>
 <b>Options:</b><br>
@@ -449,6 +454,7 @@ D) Fission pre-warmed environment pods.
 <b>Correct Answer: B</b>
 <br><br>
 <b>Explanation:</b> Long-running, queue-driven CPU work maps cleanly to a standard Deployment scaled by KEDA's Kafka scaler with `minReplicaCount: 0`. Knative Serving optimizes HTTP request lifetimes, not multi-minute batch jobs. HTTP gateways time out long before PDF rendering completes unless you add unnecessary complexity.
+
 </details>
 
 <details>

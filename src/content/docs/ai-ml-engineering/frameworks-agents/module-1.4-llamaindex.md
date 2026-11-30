@@ -467,7 +467,7 @@ Check whether ingestion actually re-ran, whether the old nodes were deleted or r
 </details>
 
 <details>
-<summary>7. An agent has one tool named `ask_documents`, backed by a large mixed corpus. It often asks the wrong source. How would you redesign the LlamaIndex boundary?</summary>
+<summary>7. An agent has one tool named <code>ask_documents</code>, backed by a large mixed corpus. It often asks the wrong source. How would you redesign the LlamaIndex boundary?</summary>
 
 Split the vague tool into narrower LlamaIndex-backed tools with clear descriptions, such as `search_current_policy`, `lookup_incident_runbook`, and `summarize_release_notes`. Each tool can use its own index, metadata filters, retriever settings, and response policy. The agent then routes by task intent while LlamaIndex keeps evidence retrieval specialized and inspectable.
 

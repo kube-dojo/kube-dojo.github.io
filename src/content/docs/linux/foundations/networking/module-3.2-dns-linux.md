@@ -607,31 +607,31 @@ Use this flow as a forcing function rather than a rigid script. If raw IP connec
 
 ## Quiz
 
-<details><summary>Your Node.js service connects to `api.internal.corp` at `192.168.1.200`, but `dig api.internal.corp` returns `10.50.0.100`. What do you check first, and why?</summary>
+<details><summary>Your Node.js service connects to <code>api.internal.corp</code> at <code>192.168.1.200</code>, but <code>dig api.internal.corp</code> returns <code>10.50.0.100</code>. What do you check first, and why?</summary>
 
 Check `getent hosts api.internal.corp`, `/etc/nsswitch.conf`, and `/etc/hosts` on the same host where the service runs. `dig` proves what a DNS server returns, but the application likely uses the system resolver path, which may consult local files first. If `getent` returns `192.168.1.200`, you have evidence that local resolver policy or a stale hosts entry is overriding DNS. The fix is to remove or update the local override through the system's managed configuration process.
 
 </details>
 
-<details><summary>A Kubernetes 1.35+ workload calls `api.external-partner.com` during load tests, and DNS latency is high even though upstream resolvers answer quickly. What resolver behavior is likely responsible?</summary>
+<details><summary>A Kubernetes 1.35+ workload calls <code>api.external-partner.com</code> during load tests, and DNS latency is high even though upstream resolvers answer quickly. What resolver behavior is likely responsible?</summary>
 
 The likely cause is `ndots:5` combined with Kubernetes search domains in the pod's `/etc/resolv.conf`. The name has fewer than five dots, so the resolver may try cluster-suffixed candidates before the intended external name. Each failed candidate adds latency and DNS load, which becomes visible under concurrency. If the application accepts it, configuring the dependency as `api.external-partner.com.` tells the resolver the name is absolute and bypasses the search path.
 
 </details>
 
-<details><summary>A pod cannot resolve `kubernetes.default.svc.cluster.local`, but it can reach an external IP address. What sequence separates DNS from general networking?</summary>
+<details><summary>A pod cannot resolve <code>kubernetes.default.svc.cluster.local</code>, but it can reach an external IP address. What sequence separates DNS from general networking?</summary>
 
 First inspect the pod's `/etc/resolv.conf`, then check the cluster's DNS configuration for a node-local cache, such as the `node-local-dns` DaemonSet. A nameserver matching the `kube-dns` ClusterIP does not identify the complete path. Check CoreDNS Pod readiness and logs, the Service, and its EndpointSlices with `kubectl get endpointslice -n kube-system -l kubernetes.io/service-name=kube-dns -o yaml`. Compare backend addresses, ports and readiness conditions; a Service ClusterIP alone is not backend evidence. Test lookup from a temporary pod, then investigate the DNS transport path if endpoints appear ready but queries still fail. Raw external-IP connectivity does not prove the DNS path works, and a TCP port-53 connection does not establish a successful UDP query.
 
 </details>
 
-<details><summary>A database DNS record moved to a new IP with a 60-second TTL, but one Ubuntu web server still uses the old IP five minutes later while `dig` returns the new IP. What is the probable layer and response?</summary>
+<details><summary>A database DNS record moved to a new IP with a 60-second TTL, but one Ubuntu web server still uses the old IP five minutes later while <code>dig</code> returns the new IP. What is the probable layer and response?</summary>
 
 The probable layer is a local resolver cache, application DNS cache, or stale local override rather than authoritative DNS. Compare `getent hosts db.internal` with `dig db.internal`, inspect `resolvectl statistics` (cache hits and misses), and check `/etc/hosts` before restarting services. If `systemd-resolved` is serving stale data, `sudo resolvectl flush-caches` is the targeted fix. If the application maintains its own DNS cache or long-lived connections, you may need an application reload after collecting evidence.
 
 </details>
 
-<details><summary>Your team added `dnsPolicy: None` to a pod for a special resolver, and now short Service names no longer work. What design issue should you evaluate?</summary>
+<details><summary>Your team added <code>dnsPolicy: None</code> to a pod for a special resolver, and now short Service names no longer work. What design issue should you evaluate?</summary>
 
 `dnsPolicy: None` replaces the default pod DNS behavior, so the pod may no longer receive the CoreDNS nameserver, cluster search domains, or `ndots` options needed for short Service discovery. Evaluate whether the workload truly needs custom DNS or only needs an additional nameserver or option. If custom policy is required, provide a complete `dnsConfig` that preserves cluster search behavior where appropriate. Otherwise, revert to the default policy and solve the special resolver need outside the application pod.
 
@@ -643,7 +643,7 @@ DNS commonly uses UDP, but TCP is required when responses are truncated, large, 
 
 </details>
 
-<details><summary>A production incident note says "DNS is broken because `nslookup service` fails on my laptop." What evidence is missing before you accept that conclusion?</summary>
+<details><summary>A production incident note says "DNS is broken because <code>nslookup service</code> fails on my laptop." What evidence is missing before you accept that conclusion?</summary>
 
 The test was not run from the failing environment, so it may not use the same resolver, search domains, VPN route, or network policy as the workload. You need lookup results from the affected host or pod, the local resolver configuration, and a comparison between `getent` and direct DNS queries. In Kubernetes, you also need the pod namespace and whether the service name was short or fully qualified. Without that context, the laptop test is only a clue, not proof.
 

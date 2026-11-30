@@ -844,19 +844,19 @@ CloudFormation will automatically roll back the entire deployment, meaning the f
 </details>
 
 <details>
-<summary>2. Your company is expanding its network and you need to increase the size of an existing production VPC. You update the `CidrBlock` property in your CloudFormation template from `10.0.0.0/16` to `10.0.0.0/15` and execute the update. What is the immediate impact on the resources currently running inside this VPC?</summary>
+<summary>2. Your company is expanding its network and you need to increase the size of an existing production VPC. You update the <code>CidrBlock</code> property in your CloudFormation template from <code>10.0.0.0/16</code> to <code>10.0.0.0/15</code> and execute the update. What is the immediate impact on the resources currently running inside this VPC?</summary>
 
 Updating the CIDR block of an existing VPC is a change that strictly requires replacement, meaning CloudFormation will attempt to create a brand new VPC and delete the old one. Because a VPC cannot be deleted while it still contains active subnets, instances, and network interfaces, the update will almost certainly fail and roll back unless you have orchestrated a complex migration strategy. This destructive behavior occurs because the fundamental networking boundary of the resources is changing, preventing an in-place modification. You should use change sets to catch `Replacement: True` actions on foundational resources before they cause widespread outages or failed updates.
 </details>
 
 <details>
-<summary>3. You are writing a CloudFormation template that deploys an EC2 instance and a configuration script. You need to pass the instance's private IP address to the script as an environment variable, but using `!Ref MyInstance` is causing the script to fail. Why is this happening, and how do you resolve it?</summary>
+<summary>3. You are writing a CloudFormation template that deploys an EC2 instance and a configuration script. You need to pass the instance's private IP address to the script as an environment variable, but using <code>!Ref MyInstance</code> is causing the script to fail. Why is this happening, and how do you resolve it?</summary>
 
 The script is failing because `!Ref` applied to an EC2 instance returns the instance's primary identifier, which is its Instance ID (e.g., `i-0abc123def456789`), not its IP address. To retrieve secondary attributes like IP addresses or DNS names, you must use the `!GetAtt` intrinsic function instead. By changing your template to use `!GetAtt MyInstance.PrivateIp`, CloudFormation will correctly resolve and inject the private IP address into your configuration script. Consult the CloudFormation resource reference documentation, as each resource type defines exactly what `!Ref` returns and which specific attributes are exposed via `!GetAtt`.
 </details>
 
 <details>
-<summary>4. You have explicitly named a production S3 bucket `my-app-data-bucket` in your CloudFormation template. Months later, you modify the template to change the bucket's physical location (a property requiring replacement) and execute the update. Why does the update immediately fail and roll back?</summary>
+<summary>4. You have explicitly named a production S3 bucket <code>my-app-data-bucket</code> in your CloudFormation template. Months later, you modify the template to change the bucket's physical location (a property requiring replacement) and execute the update. Why does the update immediately fail and roll back?</summary>
 
 The update fails because explicitly hardcoded names prevent CloudFormation from performing its standard "create-before-delete" replacement process. When CloudFormation attempts to create the new replacement bucket, it tries to use the exact same name (`my-app-data-bucket`), which collides with the existing bucket that has not been deleted yet. Because S3 bucket names must be globally unique, AWS rejects the creation request, causing the entire stack update to abort and roll back. To avoid this lifecycle deadlock, you should allow CloudFormation to auto-generate physical names or use dynamic names incorporating the stack name, ensuring replacement resources get a unique identifier before the old resource is destroyed.
 </details>
@@ -880,7 +880,7 @@ The template utilized the `DeletionPolicy: Retain` attribute on the RDS database
 </details>
 
 <details>
-<summary>8. Your organization uses StackSets to deploy a logging bucket baseline to 200 member accounts. In one account the stack instance shows `FAILED` because a Service Control Policy denies `s3:CreateBucket` in that OU. The other 199 instances are `CURRENT`. What is the correct remediation mindset, and why does deleting the entire stack set not fix the underlying governance conflict?</summary>
+<summary>8. Your organization uses StackSets to deploy a logging bucket baseline to 200 member accounts. In one account the stack instance shows <code>FAILED</code> because a Service Control Policy denies <code>s3:CreateBucket</code> in that OU. The other 199 instances are <code>CURRENT</code>. What is the correct remediation mindset, and why does deleting the entire stack set not fix the underlying governance conflict?</summary>
 
 StackSets orchestrate independent stack instances per account and Region; a failure is local to the target that violated policy, not a global template syntax error. The correct response is to remediate the SCP exception or move the account to an OU where the baseline is allowed, then retry the failed instance operation — not to assume the template is wrong. Deleting the stack set would remove buckets from accounts where deployment succeeded, widening blast radius, while the SCP would still block redeployment in the restricted account until governance changes. Treat StackSets like a distributed system: monitor per-instance status, canary new baselines, and document account-level prerequisites before org-wide rollouts.
 </details>

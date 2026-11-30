@@ -550,19 +550,19 @@ When the decision is controversial, run the kind lab from this module with all t
 ## Quiz
 
 <details>
-<summary>Your team creates a `RequireDualStack` Service, but the API rejects it because the cluster cannot allocate both families. Which layer do you inspect first, and why?</summary>
+<summary>Your team creates a <code>RequireDualStack</code> Service, but the API rejects it because the cluster cannot allocate both families. Which layer do you inspect first, and why?</summary>
 
 Start with cluster-level Service and Pod CIDR evidence, then inspect CNI allocation. `RequireDualStack` is designed to fail when Kubernetes cannot satisfy both families, so this is a useful early signal rather than a nuisance. Check the API server and controller-manager Service CIDR configuration, then verify node `.spec.podCIDRs` and CNI-specific dual-stack settings before changing the Service manifest.
 </details>
 
 <details>
-<summary>A Service has two `clusterIPs`, but only IPv4 clients receive responses. EndpointSlice output shows `addressType: IPv4` only. What does this rule out, and what remains likely?</summary>
+<summary>A Service has two <code>clusterIPs</code>, but only IPv4 clients receive responses. EndpointSlice output shows <code>addressType: IPv4</code> only. What does this rule out, and what remains likely?</summary>
 
 This mostly rules out DNS as the primary cause because the endpoint controller has not produced IPv6 backend evidence. The likely causes are single-stack Pod allocation, selector mismatch, CNI IPv6 IPAM failure, or readiness that only permits IPv4-backed endpoints. The next checks are Pod `status.podIPs`, CNI logs/config, and whether matched Pods have IPv6 addresses and readiness for the intended port.
 </details>
 
 <details>
-<summary>An application team wants `PreferDualStack` because it sounds safer than `SingleStack`. Their legacy client is known to parse IPv6 literals incorrectly. What Service policy and rollout sequence would you recommend?</summary>
+<summary>An application team wants <code>PreferDualStack</code> because it sounds safer than <code>SingleStack</code>. Their legacy client is known to parse IPv6 literals incorrectly. What Service policy and rollout sequence would you recommend?</summary>
 
 Use `PreferDualStack` only if fallback is acceptable and keep IPv4 first in `ipFamilies` while the legacy client remains in scope. Publish dual-stack internally, test A and AAAA queries separately, and verify real connection behavior from that client before external DNS changes. If the legacy client cannot be fixed, keep its path on an IPv4 `SingleStack` Service or a separate compatibility endpoint.
 </details>
@@ -574,7 +574,7 @@ EndpointSlice evidence separates those cases. If there is no IPv6 EndpointSlice 
 </details>
 
 <details>
-<summary>A NetworkPolicy allows `198.51.100.0/24` egress to a partner, and the partner also publishes IPv6. After enabling AAAA, traffic fails over IPv6. What design bug should you look for?</summary>
+<summary>A NetworkPolicy allows <code>198.51.100.0/24</code> egress to a partner, and the partner also publishes IPv6. After enabling AAAA, traffic fails over IPv6. What design bug should you look for?</summary>
 
 The policy probably has only the IPv4 partner CIDR. `ipBlock` rules are family-specific CIDR strings, so IPv4 permission does not imply IPv6 permission. Add the partner's IPv6 prefix as a separate rule, validate that the CNI enforces IPv6 policy, and test both family paths independently.
 </details>
@@ -586,13 +586,13 @@ DNS publication only proves that the name maps to both families. Client resolver
 </details>
 
 <details>
-<summary>In the kind lab, `kubectl get service web-dual` shows two ClusterIPs, but `dig AAAA web-dual.default.svc.cluster.local` from the client Pod returns nothing. What are two likely causes?</summary>
+<summary>In the kind lab, <code>kubectl get service web-dual</code> shows two ClusterIPs, but <code>dig AAAA web-dual.default.svc.cluster.local</code> from the client Pod returns nothing. What are two likely causes?</summary>
 
 First, the Service may not actually have IPv6 in `spec.ipFamilies` or the client may be querying the wrong namespace/name. Second, CoreDNS or the Service object may not have reconciled yet, especially if the Service was edited quickly after creation. Inspect the full Service YAML, query the fully qualified Service name, and compare EndpointSlices before assuming the cluster is not dual-stack.
 </details>
 
 <details>
-<summary>A CI script checks only `.status.podIP` and declares a dual-stack Deployment healthy. What should the script check instead?</summary>
+<summary>A CI script checks only <code>.status.podIP</code> and declares a dual-stack Deployment healthy. What should the script check instead?</summary>
 
 The script should check `.status.podIPs` and confirm that one address from each expected family is present for every ready Pod. It should then verify the Service `clusterIPs` and EndpointSlice `addressType` values, because Pod dual-stack alone does not prove Service reachability. A good CI gate reports which family failed rather than a single pass/fail line.
 </details>

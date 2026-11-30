@@ -617,14 +617,14 @@ Finally, keep the boundary interpretation close to the code. A weight update is 
 ## Quiz
 
 <details>
-<summary>1. Why does the perceptron update add `eta * x` to the weights when the target is `1` but the prediction is `0`?</summary>
+<summary>1. Why does the perceptron update add <code>eta * x</code> to the weights when the target is <code>1</code> but the prediction is <code>0</code>?</summary>
 
 The current score was too low for that example, so adding a positive multiple of the input raises `w dot x + b` for the same row on the next pass. The bias update raises the default score as well, which shifts the boundary toward classifying that row as positive. If the example appears again with the same parameters, its score should be larger than before, which is the local correction the perceptron rule is designed to make.
 
 </details>
 
 <details>
-<summary>2. What does the equation `w1*x1 + w2*x2 + b = 0` represent in a two-input perceptron?</summary>
+<summary>2. What does the equation <code>w1*x1 + w2*x2 + b = 0</code> represent in a two-input perceptron?</summary>
 
 It represents the decision boundary where the perceptron is exactly undecided before the step convention is applied. Points on one side have positive scores and become class `1`, while points on the other side have negative scores and become class `0`. In two dimensions that boundary is a line, so the perceptron can only solve labelings that one line can separate cleanly.
 
@@ -645,7 +645,7 @@ The hidden units transform the raw inputs into intermediate features such as OR 
 </details>
 
 <details>
-<summary>5. Why is the `Layer` class in this module implemented as a list of `Neuron` objects even though matrix multiplication would be faster?</summary>
+<summary>5. Why is the <code>Layer</code> class in this module implemented as a list of <code>Neuron</code> objects even though matrix multiplication would be faster?</summary>
 
 The list version makes the concept explicit: a layer is several neurons evaluated side by side on the same input. Later modules can vectorize the implementation after the learner has a concrete mental model for what each column of a weight matrix represents. A teaching micro-framework should make the repeated structure visible before compressing that structure into a more efficient representation.
 

@@ -398,7 +398,7 @@ Inspect hidden reasoning tokens or the closest provider-specific equivalent in u
 <details>
 <summary>Question 4: A background planning job sometimes takes longer than the product's normal chat timeout. The team lowers the timeout so failures are fast, but important plans now return incomplete answers. What should change?</summary>
 <br>
-The job should not share the same synchronous timeout as an interactive chat response. Move high-effort planning into an asynchronous job with a `job_id`, status polling or notifications, explicit token and wall-clock budgets, and a clear fallback policy. For high-risk work, the fallback may be a missing-context or incomplete status rather than a cheap model guess. The user interface should communicate progress instead of pretending the task is an instant chat turn.
+The job should not share the same synchronous timeout as an interactive chat response. Move high-effort planning into an asynchronous job with a <code>job_id</code>, status polling or notifications, explicit token and wall-clock budgets, and a clear fallback policy. For high-risk work, the fallback may be a missing-context or incomplete status rather than a cheap model guess. The user interface should communicate progress instead of pretending the task is an instant chat turn.
 </details>
 
 <details>

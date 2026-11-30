@@ -404,7 +404,7 @@ An event-driven design is a strong fit because image processing is asynchronous 
 
 </details>
 
-<details><summary>3. An engineer commits a Deployment change to Git, but the cluster does not update. A teammate suggests running `k apply` directly against production to move faster. In a GitOps deployment workflow, why is that risky, and what should the team inspect instead?</summary>
+<details><summary>3. An engineer commits a Deployment change to Git, but the cluster does not update. A teammate suggests running <code>k apply</code> directly against production to move faster. In a GitOps deployment workflow, why is that risky, and what should the team inspect instead?</summary>
 
 Directly applying the change creates or reinforces drift because the live cluster can move away from the reviewed desired state in Git. A GitOps controller may later reverse the manual change, or worse, the team may forget that production contains invisible state that is absent from the repository. The team should inspect the GitOps agent status, sync policy, repository access, manifest rendering, health checks, and admission errors. The fix should restore the reconciliation path rather than bypass it, because the deployment workflow is valuable only when desired state remains authoritative.
 

@@ -1142,56 +1142,56 @@ The Extending Kubernetes track now fits together as a layered toolbox rather tha
 ## Quiz
 
 <details>
-<summary>1. Your team wants to expose billions of historical IoT telemetry records through standard `kubectl` commands. Which extension mechanism should you choose, and what storage consequence drives that decision?</summary>
+<summary>1. Your team wants to expose billions of historical IoT telemetry records through standard <code>kubectl</code> commands. Which extension mechanism should you choose, and what storage consequence drives that decision?</summary>
 
 Choose an aggregated API because the source data is high-volume telemetry, not declarative cluster state. A CRD would store every object in etcd, causing unnecessary writes, watch traffic, and storage pressure in the control plane datastore. The aggregated API lets the Kubernetes API server authenticate, authorize, discover, and route the request while your backend queries a time-series or analytical store. This preserves the familiar Kubernetes interface without making etcd responsible for historical telemetry.
 
 </details>
 
 <details>
-<summary>2. A developer has RBAC allowing `get` on `datarecords`, but your extension server logs show no original bearer token when their request arrives. How should the user's identity reach the server?</summary>
+<summary>2. A developer has RBAC allowing <code>get</code> on <code>datarecords</code>, but your extension server logs show no original bearer token when their request arrives. How should the user's identity reach the server?</summary>
 
 The original user's token is authenticated by the main Kubernetes API server before proxying, and the backend should not expect to receive that original token directly. In the aggregated request path, the aggregator authenticates to the extension server as a trusted front proxy and forwards normalized identity in request headers such as `X-Remote-User` and `X-Remote-Group`. The extension server must verify that the proxy client is trusted before using those headers for authorization. If it simply accepts the headers from any caller, a direct in-cluster request could forge identity.
 
 </details>
 
 <details>
-<summary>3. After installing the `APIService`, `kubectl api-resources` does not show `datarecords`, and the `APIService` reports `FailedDiscoveryCheck`. What do you inspect first?</summary>
+<summary>3. After installing the <code>APIService</code>, <code>kubectl api-resources</code> does not show <code>datarecords</code>, and the <code>APIService</code> reports <code>FailedDiscoveryCheck</code>. What do you inspect first?</summary>
 
 Inspect the health endpoint, Service routing, TLS trust, and discovery payloads before debugging storage code. The aggregator needs to reach `/healthz`, `/apis/data.kubedojo.io`, and `/apis/data.kubedojo.io/v1alpha1`, and the discovery paths must return correctly shaped `APIGroup` and `APIResourceList` JSON. If the Service selector is wrong, the certificate does not match the service DNS name, or discovery returns arbitrary JSON, the API group will not appear. A working Pod alone is not enough because aggregation depends on the whole route.
 
 </details>
 
 <details>
-<summary>4. During hardening, someone removes the `system:auth-delegator` and `extension-apiserver-authentication-reader` bindings from the extension server. What failure should you expect, and why?</summary>
+<summary>4. During hardening, someone removes the <code>system:auth-delegator</code> and <code>extension-apiserver-authentication-reader</code> bindings from the extension server. What failure should you expect, and why?</summary>
 
 Expect authentication and authorization delegation to fail or become unsafe, depending on how the server is implemented. The extension server needs delegated-auth permissions to ask the main API server about tokens and subject access when it participates in Kubernetes authentication and RBAC decisions. It also needs access to the extension API server authentication ConfigMap so it can validate the request-header client configuration. Removing those bindings may look like least privilege, but it removes the specific trust plumbing aggregated APIs depend on.
 
 </details>
 
 <details>
-<summary>5. A GPU platform team proposes a `GPUTemperature` CRD updated every 5 seconds so HPA can scale notebook workloads. Why is that design risky, and what would aggregation change?</summary>
+<summary>5. A GPU platform team proposes a <code>GPUTemperature</code> CRD updated every 5 seconds so HPA can scale notebook workloads. Why is that design risky, and what would aggregation change?</summary>
 
 The CRD design turns short-lived metric samples into persistent Kubernetes objects, which makes etcd absorb frequent writes and causes watch fan-out for data that should age out quickly. That is risky because the control plane datastore is optimized for cluster state, not high-frequency telemetry. An aggregated metrics API can answer the HPA request by querying a metrics backend or node agent directly and returning only the current value. The user still gets a Kubernetes-shaped API, but the raw samples stay outside etcd.
 
 </details>
 
 <details>
-<summary>6. Cluster-wide `kubectl get datarecords -A` works, but `kubectl get datarecords -n default` times out. Which implementation detail is most likely missing?</summary>
+<summary>6. Cluster-wide <code>kubectl get datarecords -A</code> works, but <code>kubectl get datarecords -n default</code> times out. Which implementation detail is most likely missing?</summary>
 
 The server likely implements only the cluster-wide resource path and forgot the namespaced path. In an aggregated API, your HTTP router receives the exact Kubernetes URL, including `/namespaces/{namespace}/`, and must parse that path intentionally. The main API server will not automatically translate the namespaced request into your cluster-wide handler. Add a route for `/apis/{group}/{version}/namespaces/{namespace}/{resource}` and make the handler filter or query by namespace.
 
 </details>
 
 <details>
-<summary>7. Evaluate whether this feature belongs in a CRD, an admission webhook, a controller, or an aggregated API: an experiment registers a new Deployment-like resource under the built-in `apps` group and normal Deployment clients start behaving strangely. What was the design mistake?</summary>
+<summary>7. Evaluate whether this feature belongs in a CRD, an admission webhook, a controller, or an aggregated API: an experiment registers a new Deployment-like resource under the built-in <code>apps</code> group and normal Deployment clients start behaving strangely. What was the design mistake?</summary>
 
 The team collided with a built-in API group and likely set priority values that caused discovery or routing confusion for clients expecting the native `apps` API. Aggregated APIs should normally use a distinct domain-style group name owned by the platform team, such as `data.kubedojo.io`, rather than reusing a core group. Priority fields are not harmless decoration; they influence preferred group and version behavior. Keep experimental APIs in separate groups and avoid competing with native Kubernetes resources.
 
 </details>
 
 <details>
-<summary>8. A developer leaves `insecureSkipTLSVerify: true` in the `APIService` because the lab works. What production risk does that create?</summary>
+<summary>8. A developer leaves <code>insecureSkipTLSVerify: true</code> in the <code>APIService</code> because the lab works. What production risk does that create?</summary>
 
 It removes the aggregator's cryptographic verification of the backend service identity. If an attacker or misconfigured workload can intercept or impersonate the Service endpoint, the aggregator may send proxied API requests and identity headers to the wrong server. That can expose user identity, request details, and potentially sensitive response data. The fix is to use a serving certificate with the correct service DNS names and a `caBundle` that lets the aggregator verify it.
 

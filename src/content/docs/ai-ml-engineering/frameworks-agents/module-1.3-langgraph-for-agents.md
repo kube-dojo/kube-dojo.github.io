@@ -1214,17 +1214,23 @@ Use these questions to check whether you can reason about LangGraph as an orches
 
 <details>
 <summary>1. A developer notices their LangGraph workflow is replacing the message history instead of appending new messages. What is the architectural flaw?</summary>
+
 The developer likely assigned `messages: List[str]` in their `TypedDict` instead of applying LangGraph's accumulation annotation. Without `Annotated[List[str], operator.add]`, LangGraph falls back to its default reducer behavior. This default behavior overwrites the existing state key entirely with the newly returned dictionary value. To resolve this, the state definition must explicitly instruct the framework to merge list contents.
+
 </details>
 
 <details>
 <summary>2. You need to implement a fallback mechanism where a failed API call is retried up to three times before halting. How does a graph accomplish this?</summary>
+
 You must model the error and the retry logic explicitly as state data properties rather than relying on standard try-catch blocks alone. By incorporating an `attempts: int` counter and `success: bool` flag into your State, you gain granular control over execution flow. You can then write a routing function that inspects the outcome and iterates the cycle until `attempts >= 3`. At that point, the function must forcefully return a fallback edge to break the cycle.
+
 </details>
 
 <details>
 <summary>3. A team is designing a system where an AI agent proposes a trade, but a human must approve it before execution. How should this be implemented natively in LangGraph?</summary>
+
 The framework handles this effortlessly using the specialized checkpointer interrupt feature. The team should initialize their orchestrator by calling `app.compile(checkpointer=MemorySaver(), interrupt_before=["execute"])`. This halts execution immediately before the trade execution node runs, preserving the current state safely in memory. Once human feedback is secured, it is injected back via `.update_state()`, allowing the system to proceed seamlessly.
+
 </details>
 
 <details>
@@ -1234,12 +1240,16 @@ The architect should fan-out the execution by connecting the START node directly
 
 <details>
 <summary>5. A graph enters an infinite loop between a "review" node and a "draft" node. How can this architectural flaw be mitigated safely?</summary>
+
 A runaway cycle typically happens when a conditional edge lacks an explicit architectural cap or fallback route. To mitigate this safely, introduce a `recursion_limit` directly in the execution configuration object. Additionally, you should track the total revision count inside the node state. This allows your routing logic to force an exit or transition to a generic "publish" edge once that count hits a sensible upper limit.
+
 </details>
 
 <details>
 <summary>6. During a high-traffic period, your container crashes halfway through a multi-agent debate. Without starting over, how can LangGraph resume from the exact point of failure?</summary>
+
 LangGraph achieves system resiliency using persistent Checkpointers backed by external databases. If the graph was compiled with a `SqliteSaver` or `PostgresSaver`, the orchestrator simply reinvokes the workflow targeting the exact `thread_id` contained within the configuration object. The application then reconstructs the last fully processed state segment automatically. From there, it picks up execution at the subsequent unexecuted node without dropping any prior context.
+
 </details>
 
 <details>

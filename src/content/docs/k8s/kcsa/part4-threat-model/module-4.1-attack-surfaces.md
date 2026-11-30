@@ -452,13 +452,13 @@ The framework is also useful after an incident, when teams are tempted to add co
 
 ## Quiz
 
-<details><summary>Your team has a public API server, strong OIDC authentication, and several users bound to `cluster-admin`. A manager asks whether making the API endpoint private is still worth doing. How do you evaluate the tradeoff?</summary>
+<details><summary>Your team has a public API server, strong OIDC authentication, and several users bound to <code>cluster-admin</code>. A manager asks whether making the API endpoint private is still worth doing. How do you evaluate the tradeoff?</summary>
 
 Making the API endpoint private is still valuable because it reduces who can attempt to reach the management plane in the first place. Strong OIDC protects authentication, but it does not remove credential phishing, stolen sessions, excessive permissions, or API exploit probing from the risk model. The tradeoff is operational: you must preserve reliable automation, incident response, and break-glass access through the private path. The best answer is to pair private reachability with RBAC cleanup and audit logging, not to treat any single control as complete protection.
 
 </details>
 
-<details><summary>An attacker compromises a pod with `automountServiceAccountToken: false`, no added capabilities, and a read-only root filesystem. The incident commander says lateral movement is impossible. What do you check next?</summary>
+<details><summary>An attacker compromises a pod with <code>automountServiceAccountToken: false</code>, no added capabilities, and a read-only root filesystem. The incident commander says lateral movement is impossible. What do you check next?</summary>
 
 You check network reachability, mounted volumes, environment variables, writable volumes, DNS, external egress, and any paths to cloud metadata or internal services. Disabling the service account token removes an important API pivot, but it does not remove the pod network or the application process itself. If no default-deny egress policy exists, the attacker may still scan services or exfiltrate data through ordinary outbound connections. The correct diagnosis is that pod hardening reduced privilege escalation paths, while NetworkPolicy and monitoring still determine blast radius.
 
@@ -470,7 +470,7 @@ Authentication reduces the chance that an unauthenticated request succeeds, but 
 
 </details>
 
-<details><summary>A developer wants `hostNetwork: true` for a production debugging pod and argues that the namespace has a default-deny NetworkPolicy. How do you respond?</summary>
+<details><summary>A developer wants <code>hostNetwork: true</code> for a production debugging pod and argues that the namespace has a default-deny NetworkPolicy. How do you respond?</summary>
 
 `hostNetwork: true` changes the pod's network position because the pod uses the node network stack instead of normal pod networking. Many NetworkPolicy implementations govern pod network traffic, so the debugging pod may bypass the intended namespace segmentation and gain access to node-local services or ports. The safer response is to use an approved debugging workflow with time-limited access, clear ownership, and logging. If host networking is truly required, treat it as an infrastructure exception rather than a routine application setting.
 

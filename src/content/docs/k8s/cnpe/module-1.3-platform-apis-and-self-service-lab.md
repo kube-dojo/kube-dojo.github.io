@@ -318,13 +318,13 @@ Use the existing workspace claim as the durable contract and consider Backstage 
 </details>
 
 <details>
-<summary>Scenario: a claim is stuck with `Ready=False`, and events mention a forbidden RoleBinding. How do you diagnose the reconciliation failure?</summary>
+<summary>Scenario: a claim is stuck with <code>Ready=False</code>, and events mention a forbidden RoleBinding. How do you diagnose the reconciliation failure?</summary>
 
 Start with the claim's spec and status, then inspect events and the generated RoleBinding to confirm which service account attempted the action. A forbidden generated RoleBinding usually points to controller RBAC or composition design, not to a need for the product team to receive broad permissions. The fix belongs in the platform controller's permissions or the contract that produced the RoleBinding. This preserves governance because users keep narrow request permission while the controller performs approved implementation work.
 </details>
 
 <details>
-<summary>Scenario: a platform request uses `quotaClass: experimental`, but the CRD schema only allows `small`, `medium`, and `large`. What should you implement or change?</summary>
+<summary>Scenario: a platform request uses <code>quotaClass: experimental</code>, but the CRD schema only allows <code>small</code>, <code>medium</code>, and <code>large</code>. What should you implement or change?</summary>
 
 This is an invalid user intent problem, so the immediate fix is to choose a supported quota class or ask the platform owner to add a documented class through the contract. You should not patch the generated ResourceQuota to mimic an experimental class because the claim still contains an unsupported value. If the new quota class represents a repeated and approved need, the platform team can implement it behind the same API. That approach keeps validation, documentation, and status feedback aligned.
 </details>

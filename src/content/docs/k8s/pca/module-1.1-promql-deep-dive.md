@@ -767,7 +767,7 @@ In production, write down the final query reasoning near the dashboard panel or 
 Test your PromQL knowledge with scenario-style prompts that mirror the decisions you make during operations, especially when labels, counters, histograms, and recording rules interact under pressure.
 
 <details>
-<summary>1. Your team graphs `http_requests_total[5m]` and gets no useful graph. What should you change, and why?</summary>
+<summary>1. Your team graphs <code>http_requests_total[5m]</code> and gets no useful graph. What should you change, and why?</summary>
 
 Use `rate(http_requests_total[5m])` if you need requests per second, or `increase(http_requests_total[5m])` if you need total requests over the window. The selector with `[5m]` returns a range vector, which is a history of samples per series rather than one value per series. Graphing and arithmetic generally need an instant vector, so a range function must convert the sample history into a current value. This also tests the outcome about constructing PromQL queries from the correct vector type.
 </details>
@@ -786,7 +786,7 @@ sum by (service)(rate(http_requests_total[5m]))
 </details>
 
 <details>
-<summary>3. A P99 latency query uses `sum by (service)(rate(http_request_duration_seconds_bucket[5m]))` inside `histogram_quantile()`. What is wrong?</summary>
+<summary>3. A P99 latency query uses <code>sum by (service)(rate(http_request_duration_seconds_bucket[5m]))</code> inside <code>histogram_quantile()</code>. What is wrong?</summary>
 
 The aggregation drops the `le` label, which removes the bucket boundaries that `histogram_quantile()` needs for interpolation. The corrected query should keep both `le` and the desired grouping label, such as `sum by (le, service)(rate(http_request_duration_seconds_bucket[5m]))`. Without `le`, the bucket counters are merged into a value that no longer describes a distribution. This is why histogram queries must be reviewed for label preservation, not only for syntax.
 
@@ -800,7 +800,7 @@ histogram_quantile(0.99, sum by (le, service)(rate(metric_bucket[5m])))
 </details>
 
 <details>
-<summary>4. During a live incident, `irate()` shows a spike that `rate()` barely moves. Which query should become the alert condition?</summary>
+<summary>4. During a live incident, <code>irate()</code> shows a spike that <code>rate()</code> barely moves. Which query should become the alert condition?</summary>
 
 The alert condition should normally use `rate()`, not `irate()`, because alerts need sustained and stable signals. `irate()` is useful for debugging what changed between the last two samples, but that sensitivity makes it prone to flapping when scrape timing shifts or one sample is unusual. A good workflow is to use `irate()` to see the sharp edge, confirm user impact with `rate()` over an appropriate window, and add an alert `for` duration. This keeps the alert focused on operational impact rather than graph noise.
 </details>
@@ -842,7 +842,7 @@ sum by (node)(
 </details>
 
 <details>
-<summary>8. A query uses `rate(metric[30s])` while Prometheus scrapes every fifteen seconds. Why can that mislead you, and what should you use instead?</summary>
+<summary>8. A query uses <code>rate(metric[30s])</code> while Prometheus scrapes every fifteen seconds. Why can that mislead you, and what should you use instead?</summary>
 
 A thirty-second range may contain only two samples, and one missed scrape can leave too little data for a reliable rate. In that case `rate()` behaves much like a very sharp instantaneous slope, which is fragile for dashboards and worse for alerts. Use at least a one-minute range for a fifteen-second scrape interval, and often use five minutes for stable operational views. The exact window should match how quickly the signal must react and how much noise the consumer can tolerate.
 

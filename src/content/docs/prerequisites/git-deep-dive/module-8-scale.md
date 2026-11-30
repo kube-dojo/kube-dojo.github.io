@@ -406,32 +406,32 @@ A good rollout plan starts with one repository and one workflow rather than a si
 
 ## Quiz
 
-<details><summary>Question 1: Your CI pipeline lints all Kubernetes YAML files under `manifests/`. It does not analyze history, derive versions from tags, or build binaries. The monorepo is several gigabytes. What clone strategy would you test first, and what risk would you watch for?</summary>
+<details><summary>Question 1: Your CI pipeline lints all Kubernetes YAML files under <code>manifests/</code>. It does not analyze history, derive versions from tags, or build binaries. The monorepo is several gigabytes. What clone strategy would you test first, and what risk would you watch for?</summary>
 
 I would test a treeless partial clone such as `git clone --filter=tree:0 <url>` because the job needs the current checkout more than historical trees or blobs. This can reduce network transfer and startup time while keeping the checkout model compatible with normal Git commands. The risk is that a future version of the job may add a history-aware tool and trigger on-demand fetches or incorrect assumptions. I would record the clone mode in the CI configuration and measure checkout time separately so the trade-off remains visible.
 </details>
 
-<details><summary>Question 2: You joined a team and cloned its microservice repository. When you run `kubectl apply -f vendor/shared-crds/base.yaml`, Kubernetes reports that the file does not exist, and the directory is empty. What happened, and how do you fix the immediate problem?</summary>
+<details><summary>Question 2: You joined a team and cloned its microservice repository. When you run <code>kubectl apply -f vendor/shared-crds/base.yaml</code>, Kubernetes reports that the file does not exist, and the directory is empty. What happened, and how do you fix the immediate problem?</summary>
 
 The repository is probably using a Git submodule for `vendor/shared-crds`, and a standard clone did not fetch the nested repository contents. The immediate fix is to run `git submodule update --init --recursive` from the parent repository root, or to reclone with submodule recursion enabled. The deeper lesson is that submodules require explicit clone and CI configuration because the parent stores a pointer, not the dependency files themselves. If the team wants ordinary clones to contain those files, it should evaluate a subtree or another distribution mechanism.
 </details>
 
-<details><summary>Question 3: Your sparse checkout contains only `services/billing`. After fetching `main`, you merge a change that updated `services/auth`, which is outside your cone. Will Git ignore that hidden service, and what should you check before committing your own work?</summary>
+<details><summary>Question 3: Your sparse checkout contains only <code>services/billing</code>. After fetching <code>main</code>, you merge a change that updated <code>services/auth</code>, which is outside your cone. Will Git ignore that hidden service, and what should you check before committing your own work?</summary>
 
 Git will not ignore the hidden service during repository operations; sparse checkout controls what appears in your working tree, not what exists in the object database or merge result. The merge can record updates outside your cone even though those files remain hidden locally. Before committing your own work, check whether the change you are making is truly limited to `services/billing` or whether it should include shared manifests, policies, or other service directories. If the work is cross-cutting, widen the cone or disable sparse checkout temporarily.
 </details>
 
-<details><summary>Question 4: A packaged Helm chart was committed normally six months ago and updated several times. Today your team adds `git lfs track "*.tgz"`. Why does the repository stay large, and what kind of fix is required?</summary>
+<details><summary>Question 4: A packaged Helm chart was committed normally six months ago and updated several times. Today your team adds <code>git lfs track "*.tgz"</code>. Why does the repository stay large, and what kind of fix is required?</summary>
 
 The new LFS tracking rule affects future additions and modifications, but it does not rewrite the existing Git history where the tarballs were stored as ordinary blobs. Those old objects remain reachable from previous commits, so fresh clones still download them. Fixing the old history requires a deliberate migration such as `git lfs migrate import --include="*.tgz"` followed by a coordinated force push and clone repair plan. Because that is disruptive, teams should define LFS policy before large binaries enter the repository.
 </details>
 
-<details><summary>Question 5: A release job computes notes from tags and merge bases, then packages current manifests. A teammate proposes `--depth 1` because checkout is slow. How would you respond?</summary>
+<details><summary>Question 5: A release job computes notes from tags and merge bases, then packages current manifests. A teammate proposes <code>--depth 1</code> because checkout is slow. How would you respond?</summary>
 
 I would reject `--depth 1` as the first fix because the release job explicitly depends on history, tags, and ancestry. A depth-one checkout may make the clone faster while making version calculation wrong or brittle. I would test a blobless partial clone because it preserves commit and tree relationships while deferring old file contents until needed. If the release tooling still fetches many old blobs, the team should measure that behavior and choose a deeper or full fetch for this specific job.
 </details>
 
-<details><summary>Question 6: Developers report that `git log --graph` and branch ahead-behind checks are slow in a long-lived local clone, but current working tree size is reasonable. Which maintenance actions fit the symptom?</summary>
+<details><summary>Question 6: Developers report that <code>git log --graph</code> and branch ahead-behind checks are slow in a long-lived local clone, but current working tree size is reasonable. Which maintenance actions fit the symptom?</summary>
 
 The symptom points at history traversal and local database shape more than working tree size, so I would start with `git gc` and `git commit-graph write --reachable`. Garbage collection packs loose objects and improves object access, while the commit graph gives Git an optimized cache for ancestry questions. If the repository is a long-lived daily workspace, `git maintenance start` can keep those optimizations fresh in the background. I would still measure before and after because filesystem performance and repository shape can change which command helps most.
 </details>

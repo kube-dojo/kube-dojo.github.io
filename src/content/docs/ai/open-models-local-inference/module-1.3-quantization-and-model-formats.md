@@ -254,7 +254,7 @@ The artifact format does not match the runtime contract. Safetensors is appropri
 </details>
 
 <details>
-<summary>A `Q5_K_M` file barely spills into system RAM, while a `Q4_K_M` file stays fully inside GPU VRAM. Which one should you test first for an interactive assistant?</summary>
+<summary>A <code>Q5_K_M</code> file barely spills into system RAM, while a <code>Q4_K_M</code> file stays fully inside GPU VRAM. Which one should you test first for an interactive assistant?</summary>
 
 Test the `Q4_K_M` file first because staying inside fast VRAM often matters more for user experience than preserving a small amount of extra precision. The `Q5_K_M` file may be higher quality in isolation, but system RAM spill can collapse token generation speed and make latency unpredictable. The correct final answer still depends on output quality tests, but the first operational candidate should avoid the bandwidth boundary. If `Q4_K_M` fails the quality floor, then you revisit hardware, context length, or model size.
 

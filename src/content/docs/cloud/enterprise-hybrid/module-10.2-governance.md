@@ -1009,7 +1009,7 @@ Create a **policy exemption** in Azure Policy using the `Microsoft.Authorization
 </details>
 
 <details>
-<summary>Question 3: A platform engineering team needs to ensure all newly created namespaces automatically receive a default-deny NetworkPolicy, and they want to block any Pod from running as root. They also want to transparently add a standard `company-managed: true` label to all Deployments. How would these three requirements map to Kyverno rule types?</summary>
+<summary>Question 3: A platform engineering team needs to ensure all newly created namespaces automatically receive a default-deny NetworkPolicy, and they want to block any Pod from running as root. They also want to transparently add a standard <code>company-managed: true</code> label to all Deployments. How would these three requirements map to Kyverno rule types?</summary>
 
 These requirements map directly to Kyverno's core rule types: generate, validate, and mutate. To automatically create a NetworkPolicy when a namespace appears, you would use a **generate** rule, which creates secondary resources based on triggers. To block Pods from running as root, you would use a **validate** rule, which acts as a traditional admission gate that rejects non-compliant configurations. To transparently add the standard label to Deployments without failing the developer's request, you would use a **mutate** rule, which modifies the resource on the fly during admission.
 </details>
@@ -1027,7 +1027,7 @@ For **pure Kubernetes policy**, either can work since both run as admission webh
 </details>
 
 <details>
-<summary>Question 6: A platform team deploys a Kyverno mutation policy that adds the label `env: dev` to all Pods missing an env label. Meanwhile, the security team deploys a validation policy that requires the `env` label to match the namespace's `environment` annotation. If a developer deploys an unlabelled Pod to a namespace annotated with `environment: prod`, what happens?</summary>
+<summary>Question 6: A platform team deploys a Kyverno mutation policy that adds the label <code>env: dev</code> to all Pods missing an env label. Meanwhile, the security team deploys a validation policy that requires the <code>env</code> label to match the namespace's <code>environment</code> annotation. If a developer deploys an unlabelled Pod to a namespace annotated with <code>environment: prod</code>, what happens?</summary>
 
 The Pod deployment will be rejected because Kyverno processes **mutations before validations** in a deterministic order. First, the mutation policy will apply the `env: dev` label to the Pod since it was missing. Next, the validation policy will compare the Pod's newly mutated `env: dev` label against the namespace's `environment: prod` annotation. Since the values do not match, the validation fails and blocks the deployment. This highlights a policy design flaw; mutations should read the desired value from context rather than hardcoding defaults to avoid conflicting with validations.
 </details>

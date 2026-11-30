@@ -694,7 +694,7 @@ This misconfiguration occurred because the bucket is utilizing Fine-Grained Acce
 </details>
 
 <details>
-<summary>3. During a midnight deployment, a tired engineer runs a script that accidentally overwrites the production `config.yaml` with a blank file. The bucket has versioning enabled. Describe the exact mechanism of what happened to the original data and the steps the engineer must take to restore the application's configuration.</summary>
+<summary>3. During a midnight deployment, a tired engineer runs a script that accidentally overwrites the production <code>config.yaml</code> with a blank file. The bucket has versioning enabled. Describe the exact mechanism of what happened to the original data and the steps the engineer must take to restore the application's configuration.</summary>
 
 Because versioning is enabled, the GCS bucket did not destroy the original configuration data. Instead, the overwrite operation turned the original `config.yaml` into a "non-current" version hidden from standard list operations, while the new blank file became the active, live version. To restore the data, the engineer must first run `gcloud storage ls -a` to list all versions and identify the specific generation number of the original correct file. Once the generation number is identified, they must use `gcloud storage cp` referencing that specific generation (e.g., `file.yaml#12345`) to copy it back over the live version. This simple copy operation promotes the old data back to the current active state without requiring external backup restoration.
 </details>
@@ -712,19 +712,19 @@ Autoclass is the optimal solution for this specific data lake because the access
 </details>
 
 <details>
-<summary>6. A new DevOps engineer attempts to create a bucket named `app-logs` in your organization's production project, but the command fails with a '409 Conflict' error stating the bucket already exists. However, they verified no such bucket exists anywhere in your project. Explain the architectural reason behind this failure and propose a robust naming strategy to avoid it.</summary>
+<summary>6. A new DevOps engineer attempts to create a bucket named <code>app-logs</code> in your organization's production project, but the command fails with a '409 Conflict' error stating the bucket already exists. However, they verified no such bucket exists anywhere in your project. Explain the architectural reason behind this failure and propose a robust naming strategy to avoid it.</summary>
 
 The command fails because Google Cloud Storage uses a single, global flat namespace for all bucket names across every single customer worldwide. Buckets are addressable via public DNS (like `storage.googleapis.com/bucket-name`), meaning two different organizations cannot possess the exact same bucket name simultaneously. The generic name `app-logs` was already claimed by another organization. To avoid this architectural constraint, adopt a strict naming convention that includes your organization, project ID, environment, and purpose (for example, `my-org-prod-app-logs`), which guarantees uniqueness while preserving operational context.
 </details>
 
 <details>
-<summary>7. Your compliance team requires database backups to survive a full regional outage in the United States with no more than 15 minutes of backup writes lost. You already run nightly exports into a regional `us-central1` bucket. Compare upgrading that bucket versus creating a new dual-region bucket with Turbo Replication enabled, and justify the architecture you would present to leadership.</summary>
+<summary>7. Your compliance team requires database backups to survive a full regional outage in the United States with no more than 15 minutes of backup writes lost. You already run nightly exports into a regional <code>us-central1</code> bucket. Compare upgrading that bucket versus creating a new dual-region bucket with Turbo Replication enabled, and justify the architecture you would present to leadership.</summary>
 
 A regional `us-central1` bucket keeps backups in one place: if the region fails, the backups are unavailable until Google restores the region, which violates the stated RPO for ongoing writes. A dual-region bucket with placement such as `us-central1` and `us-east1` stores redundant copies geographically, and enabling Turbo Replication provides a documented 15-minute RPO for newly written objects rather than best-effort asynchronous lag. Leadership should fund the extra at-rest and inter-region replication line items as insurance, pair the bucket with versioning to protect against operator error during failover, and require quarterly failover drills that read from the surviving region—not assume replication alone equals application recovery.
 </details>
 
 <details>
-<summary>8. Scenario: A FinOps review shows egress from your `US` multi-region Standard bucket to Cloud Run services in `europe-west1` dominates the storage bill even though storage gigabytes are modest. Storage class is already correct for access frequency. Propose three concrete changes that attack the spike without deleting data, and explain why each change reduces spend.</summary>
+<summary>8. Scenario: A FinOps review shows egress from your <code>US</code> multi-region Standard bucket to Cloud Run services in <code>europe-west1</code> dominates the storage bill even though storage gigabytes are modest. Storage class is already correct for access frequency. Propose three concrete changes that attack the spike without deleting data, and explain why each change reduces spend.</summary>
 
 First, introduce Cloud CDN or move user-facing objects behind a regional bucket in `europe-west1` so repeated reads do not traverse expensive cross-continental egress from `US` multi-region on every request. Second, co-locate a regional copy of warm datasets beside the Cloud Run service using `gcloud storage rsync` or transfer jobs, accepting that you trade duplication for cheaper reads. Third, audit automation for full-bucket listings and wide exports that pull entire prefixes across regions; narrow jobs to required prefixes and use Inventory Reports for analytics instead of shipping bytes repeatedly. Each tactic removes cross-region bytes moved per user request, which is the dominant cost driver when compute and data are continents apart.
 </details>

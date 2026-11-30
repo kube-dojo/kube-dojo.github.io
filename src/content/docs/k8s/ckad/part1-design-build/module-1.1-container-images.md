@@ -500,28 +500,38 @@ When you are unsure, choose the option that leaves a future investigator with fe
 ## Quiz
 
 <details>
-  <summary>1. Your Deployment uses `image: myapp` and a developer says a new image was pushed, but a restarted Pod still behaves like the old application. What do you check first?</summary>
+  <summary>1. Your Deployment uses <code>image: myapp</code> and a developer says a new image was pushed, but a restarted Pod still behaves like the old application. What do you check first?</summary>
+
   Start by expanding the implicit reference: `myapp` means `myapp:latest`, normally from the default registry namespace. Check the exact Pod image field, the registry repository that was pushed, and whether the pushed tag is actually `latest`. The deeper fix is to stop relying on the mutable default and deploy an explicit release tag or digest so the rollout names the intended content.
+
 </details>
 
 <details>
-  <summary>2. A Pod is stuck in `ImagePullBackOff`, and the image pulls from your laptop. How do you diagnose the cluster-side cause?</summary>
+  <summary>2. A Pod is stuck in <code>ImagePullBackOff</code>, and the image pulls from your laptop. How do you diagnose the cluster-side cause?</summary>
+
   Use `kubectl describe pod` and read Events before changing the manifest. If Events mention `unauthorized` or `authentication required`, inspect `imagePullSecrets`, ServiceAccount configuration, namespace placement, and the registry host in the Secret. If Events mention `manifest unknown` or `not found`, inspect the repository path and tag. A laptop pull only proves your laptop has access, not that the node runtime has the same credentials.
+
 </details>
 
 <details>
-  <summary>3. An image has `ENTRYPOINT ["python"]` and `CMD ["app.py"]`. In Kubernetes you need to run `python test.py` for one Pod. Which field should you override?</summary>
+  <summary>3. An image has <code>ENTRYPOINT ["python"]</code> and <code>CMD ["app.py"]</code>. In Kubernetes you need to run <code>python test.py</code> for one Pod. Which field should you override?</summary>
+
   Override `args` with `["test.py"]` and leave `command` unset. Kubernetes `command` replaces Dockerfile `ENTRYPOINT`, while Kubernetes `args` replaces Dockerfile `CMD`. Keeping the entrypoint preserves the intended executable, and changing the arguments selects a different script. Replacing `command` with `["test.py"]` would try to execute the script directly.
+
 </details>
 
 <details>
-  <summary>4. Your team wants faster restarts for versioned images such as `myapp:v2.1.0`, and someone proposes `imagePullPolicy: Never`. Why is that dangerous?</summary>
+  <summary>4. Your team wants faster restarts for versioned images such as <code>myapp:v2.1.0</code>, and someone proposes <code>imagePullPolicy: Never</code>. Why is that dangerous?</summary>
+
   `Never` makes the Pod depend on a preloaded image on every node. It may work on one node and fail immediately when the Deployment scales to a new node, during node replacement, or after disaster recovery. For stable tags, `IfNotPresent` gives the cache benefit while still allowing a node to pull the image when it is missing. If pulls are still slow, investigate registry caching or mirrors rather than disabling pulls completely.
+
 </details>
 
 <details>
-  <summary>5. A Dockerfile starts with `FROM ubuntu:latest`, runs `COPY . .`, and then installs dependencies. Builds are slow and the image is large. What two changes give the biggest improvement?</summary>
+  <summary>5. A Dockerfile starts with <code>FROM ubuntu:latest</code>, runs <code>COPY . .</code>, and then installs dependencies. Builds are slow and the image is large. What two changes give the biggest improvement?</summary>
+
   First, move dependency metadata such as `requirements.txt` or `package.json` before the full source copy, then install dependencies from that stable layer. This preserves cache reuse when application code changes. Second, choose a smaller supported runtime base such as a slim, Alpine, distroless, Wolfi-based, or multi-stage final image when compatible. Those changes reduce rebuild work and remove unnecessary runtime files.
+
 </details>
 
 <details>
@@ -535,8 +545,10 @@ When you are unsure, choose the option that leaves a future investigator with fe
 </details>
 
 <details>
-  <summary>8. A Pod pulls successfully but exits with an executable error after someone added `command: ["worker"]`. Where do you look?</summary>
+  <summary>8. A Pod pulls successfully but exits with an executable error after someone added <code>command: ["worker"]</code>. Where do you look?</summary>
+
   Inspect the image's original `ENTRYPOINT` and `CMD`, then compare them with the Pod `command` and `args`. The new `command` replaced the image entrypoint, so it may have skipped a launcher script or tried to execute a binary that is not on the path. If only the worker mode should change, restore the entrypoint and override `args` instead. If the executable really must change, make sure it exists in the image and has the expected permissions.
+
 </details>
 
 ## Hands-On Exercise
@@ -807,7 +819,9 @@ CMD ["node", "index.js"]
 
 <details>
   <summary>Solution notes</summary>
+
   A successful run shows the broken Deployment or Pod entering `ImagePullBackOff`, Events explaining that the requested tag does not exist, and a corrected workload reaching `Running` after the image is changed. The private registry task may still fail to pull because the registry is illustrative, but the Pod spec should show the Secret reference. The args-only task should print `Args-only override replaces image CMD` with an empty `command` field in JSONPath output, while the command-and-args task should print the shell message and show both arrays populated.
+
 </details>
 
 ## Learner check

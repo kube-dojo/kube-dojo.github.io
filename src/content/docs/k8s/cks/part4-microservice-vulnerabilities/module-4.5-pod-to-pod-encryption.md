@@ -586,46 +586,62 @@ The public CNCF CKS v1.37 curriculum includes **Implement Pod-to-Pod encryption 
 Test your ability to reason about Istio mTLS, Cilium transparent encryption, and `NetworkPolicy` boundaries.
 
 <details>
-<summary>1. **A team adds a default-deny ingress and egress `NetworkPolicy` in namespace `billing`, then opens TCP port `8080` only from `app: checkout` to `app: billing`. An auditor reports that internal HTTP requests carrying card tokens are still readable via packet capture between worker nodes. Why did `NetworkPolicy` fail to prevent this, and what fixes it?**</summary>
+<summary>1. <strong>A team adds a default-deny ingress and egress <code>NetworkPolicy</code> in namespace <code>billing</code>, then opens TCP port <code>8080</code> only from <code>app: checkout</code> to <code>app: billing</code>. An auditor reports that internal HTTP requests carrying card tokens are still readable via packet capture between worker nodes. Why did <code>NetworkPolicy</code> fail to prevent this, and what fixes it?</strong></summary>
+
 Kubernetes `NetworkPolicy` operates strictly at Layers 3 and 4 to allow or block connections based on Pod/Namespace selectors, CIDRs, and ports. As Kubernetes 1.37's documentation explicitly states, `NetworkPolicy` has no TLS or encryption capability. Restricting who can connect does not encrypt the packets of allowed connections. To protect traffic in transit between nodes, add a transport-encryption layer such as Cilium transparent encryption (WireGuard or IPsec) at the CNI layer or Istio mTLS (`PeerAuthentication` `STRICT`) at the service-mesh layer—while keeping `NetworkPolicy` for L3/L4 segmentation. <!-- exam-version-literal: example 1.37 -->
+
 </details>
 
 <details>
-<summary>2. **You label namespace `payments` with `istio-injection=enabled` and apply a namespace-wide `PeerAuthentication` (`name: default`, `namespace: payments`, `mode: STRICT`). When you test with `curl` from an unmeshed Pod in `default` to `http://api.payments:8080`, it still returns `HTTP 200`. What went wrong, and how do you verify the fix?**</summary>
+<summary>2. <strong>You label namespace <code>payments</code> with <code>istio-injection=enabled</code> and apply a namespace-wide <code>PeerAuthentication</code> (<code>name: default</code>, <code>namespace: payments</code>, <code>mode: STRICT</code>). When you test with <code>curl</code> from an unmeshed Pod in <code>default</code> to <code>http://api.payments:8080</code>, it still returns <code>HTTP 200</code>. What went wrong, and how do you verify the fix?</strong></summary>
+
 Automatic sidecar injection happens via a mutating admission webhook only when Pods are created. Existing Pods in `payments` were already running before you labeled the namespace, so they are still `1/1 READY` with no `istio-proxy` sidecar to enforce `PeerAuthentication`. Fix it by rolling the workload (`kubectl rollout restart deployment -n payments`), confirming `2/2 READY` on the new Pods, and re-running both tests—a meshed client must continue to succeed while the unmeshed plaintext request must now fail (for example, `000` / curl exit code `56`, connection reset by peer, as illustrated in Istio's migration guide).
+
 </details>
 
 <details>
-<summary>3. **In namespace `shop`, a mesh-wide `PeerAuthentication` in `istio-system` sets `mode: STRICT`, a namespace-wide policy in `shop` sets `mode: PERMISSIVE`, and a workload policy in `shop` selecting `app: ledger` sets `mode: STRICT` with `portLevelMtls` setting port `9090` to `DISABLE`. What mTLS mode applies to (a) `app: catalog` on port `8080`, (b) `app: ledger` on port `8080`, and (c) `app: ledger` on container port `9090` (exposed via Service port `80`)?**</summary>
+<summary>3. <strong>In namespace <code>shop</code>, a mesh-wide <code>PeerAuthentication</code> in <code>istio-system</code> sets <code>mode: STRICT</code>, a namespace-wide policy in <code>shop</code> sets <code>mode: PERMISSIVE</code>, and a workload policy in <code>shop</code> selecting <code>app: ledger</code> sets <code>mode: STRICT</code> with <code>portLevelMtls</code> setting port <code>9090</code> to <code>DISABLE</code>. What mTLS mode applies to (a) <code>app: catalog</code> on port <code>8080</code>, (b) <code>app: ledger</code> on port <code>8080</code>, and (c) <code>app: ledger</code> on container port <code>9090</code> (exposed via Service port <code>80</code>)?</strong></summary>
+
 Istio evaluates `PeerAuthentication` from most specific to least specific (workload > namespace > mesh):
 - **(a) `app: catalog:8080`**: `PERMISSIVE`, because the namespace policy in `shop` overrides the mesh-wide `STRICT` policy in `istio-system`.
 - **(b) `app: ledger:8080`**: `STRICT`, because the workload-specific policy selecting `app: ledger` overrides the `shop` namespace policy.
 - **(c) `app: ledger` container port `9090`**: `DISABLE` (plaintext allowed), because `portLevelMtls` applies to the workload's container port (`9090`), not the Kubernetes Service port (`80`), and the policy includes a workload `selector` and the port is bound to a Service.
+
 </details>
 
 <details>
-<summary>4. **Why is leaving Istio in `PERMISSIVE` mode insufficient for a hardened zero-trust namespace even though Istio's Auto mTLS already upgrades traffic between sidecar-injected Pods?**</summary>
+<summary>4. <strong>Why is leaving Istio in <code>PERMISSIVE</code> mode insufficient for a hardened zero-trust namespace even though Istio's Auto mTLS already upgrades traffic between sidecar-injected Pods?</strong></summary>
+
 Auto mTLS encrypts traffic only when both peers have Istio proxies. Under `PERMISSIVE` mode, the server sidecar still accepts plaintext connections from any unmeshed Pod—including a newly deployed Pod that opts out of injection (`sidecar.istio.io/inject: "false"`) or a compromised workload in an unmeshed namespace. Worse, Istio documents that in `PERMISSIVE` mode no authentication or authorization checks are performed for plaintext traffic by default. Switching to `STRICT` after migrating all clients closes the plaintext downgrade path.
+
 </details>
 
 <details>
-<summary>5. **After enabling Cilium WireGuard on a 4-node cluster, you select the Cilium agent Pod on `worker-1` (`CILIUM_POD=$(kubectl -n kube-system get pod -l k8s-app=cilium --field-selector spec.nodeName=worker-1 -o jsonpath='{.items[0].metadata.name}')`) and run `kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg encrypt status`. It reports `Encryption: Wireguard`, `Interface: cilium_wg0`, and `Number of peers: 0`. What problem class does `Number of peers: 0` indicate first, and how does that differ from diagnosing a firewall blocking UDP port `51871`?**</summary>
+<summary>5. <strong>After enabling Cilium WireGuard on a 4-node cluster, you select the Cilium agent Pod on <code>worker-1</code> (<code>CILIUM_POD=$(kubectl -n kube-system get pod -l k8s-app=cilium --field-selector spec.nodeName=worker-1 -o jsonpath='{.items[0].metadata.name}')</code>) and run <code>kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg encrypt status</code>. It reports <code>Encryption: Wireguard</code>, <code>Interface: cilium_wg0</code>, and <code>Number of peers: 0</code>. What problem class does <code>Number of peers: 0</code> indicate first, and how does that differ from diagnosing a firewall blocking UDP port <code>51871</code>?</strong></summary>
+
 On a 4-node cluster, each node should report `Number of peers: 3` (`N - 1`). In Cilium v1.20.5 (`dumpWireGuardStatus`), `Number of peers` is computed directly from `len(wgDevice.Peers)`—the number of **configured** WireGuard peers on `cilium_wg0`. Therefore, `Number of peers: 0` indicates a **peer registration/discovery problem first**: inspect `CiliumNode` annotations (`network.cilium.io/wg-pub-key`) to verify the other nodes actually restarted with WireGuard enabled and published their public keys, and check whether `worker-1`'s `cilium-agent` is syncing `CiliumNode` objects from `kube-apiserver`. By contrast, a host firewall or security group blocking **UDP port `51871`** can prevent WireGuard handshakes even while configured peers remain present (`Number of peers: 3`); to diagnose connectivity, generate cross-node test traffic and verify via `cilium-dbg debuginfo --output json | jq .encryption` on the agents on both test nodes that the matching peer has a valid, non-empty `last-handshake-time` (alongside matching `peers[*].public-key` and expected `peers[*].allowed-ips`—remote node IPs in default tunnel mode, or remote Pod IPs in native routing mode; note that WireGuard reuses an established session between timer-driven rekeys, so a single request need not advance `last-handshake-time`), and use correlated `cilium_wg0` and underlay UDP `51871` captures to prove the test flow traversed the tunnel. <!-- exam-version-literal: example 1.20 -->
+
 </details>
 
 <details>
-<summary>6. **A compliance team runs `tcpdump` on a worker node running Cilium WireGuard and discovers plaintext HTTP traffic between `frontend-pod` and `cache-pod`, both scheduled on `worker-2`. Is Cilium WireGuard broken?**</summary>
+<summary>6. <strong>A compliance team runs <code>tcpdump</code> on a worker node running Cilium WireGuard and discovers plaintext HTTP traffic between <code>frontend-pod</code> and <code>cache-pod</code>, both scheduled on <code>worker-2</code>. Is Cilium WireGuard broken?</strong></summary>
+
 No—this is expected, documented Cilium behavior. Both Cilium WireGuard and Cilium IPsec intentionally do **not** encrypt traffic between two Pods running on the same node, because packets never traverse an inter-node network link and anyone with root/capture access on the node can already observe local traffic. To verify WireGuard is working, schedule the client and server Pods on **different** nodes and capture on `cilium_wg0` and `eth0` (`udp port 51871`). If compliance requires encrypting same-node Pod-to-Pod traffic as well, layer Istio mTLS (or application-level TLS) on top.
+
 </details>
 
 <details>
-<summary>7. **You are configuring Cilium IPsec and see an older blog post suggesting `--from-literal=keys="3 rfc4106(gcm(aes)) <hex> 128"` (without a `+` sign). Why should you change `3` to `3+`, and what happens if you later rotate the key without changing `3` to `4`?**</summary>
+<summary>7. <strong>You are configuring Cilium IPsec and see an older blog post suggesting <code>--from-literal=keys="3 rfc4106(gcm(aes)) &lt;hex&gt; 128"</code> (without a <code>+</code> sign). Why should you change <code>3</code> to <code>3+</code>, and what happens if you later rotate the key without changing <code>3</code> to <code>4</code>?</strong></summary>
+
 The `+` sign tells Cilium to derive **per-tunnel IPsec keys** rather than using a single global IPsec key across all node pairs. Global IPsec keys were deprecated in Cilium v1.16 (`GHSA-pwqm-x5x6-5586`) as insecure. During key rotation, you must increment the numeric `KEYID` monotonically (e.g., `3+` to `4+`, rolling `15 -> 1`). Updating the key material without incrementing `KEYID` causes nodes to disagree on the SPI/key mapping and triggers kernel `XfrmInStateProtoError` packet drops. <!-- exam-version-literal: historical 1.16 -->
+
 </details>
 
 <details>
-<summary>8. **A platform team enables Cilium WireGuard with `encryption.nodeEncryption=true` and asks why traffic from worker nodes to `kube-apiserver` on the control plane is not wrapped in WireGuard. Should they clear `node-encryption-opt-out-labels` to force it?**</summary>
+<summary>8. <strong>A platform team enables Cilium WireGuard with <code>encryption.nodeEncryption=true</code> and asks why traffic from worker nodes to <code>kube-apiserver</code> on the control plane is not wrapped in WireGuard. Should they clear <code>node-encryption-opt-out-labels</code> to force it?</strong></summary>
+
 No—clearing `node-encryption-opt-out-labels` is strongly discouraged by Cilium. Control-plane nodes (`node-role.kubernetes.io/control-plane`) opt out of node-to-node WireGuard encryption by default to avoid a bootstrapping deadlock: if a worker node reboots and generates a new WireGuard key-pair, it must connect to `kube-apiserver` to update its `CiliumNode` public-key annotation. If that control-plane connection itself required WireGuard using the old key, the worker would be locked out permanently until manually intervened. `kube-apiserver` traffic is already protected by Kubernetes mTLS, and Cilium-managed Pods running on control-plane nodes still receive Pod-to-Pod WireGuard encryption.
+
 </details>
 
 ---

@@ -523,13 +523,13 @@ Diagnose whether burst is cheaper than buying metal only after you quantify stra
 </details>
 
 <details>
-<summary>Question 6: OpenCost metrics show $400/month for `platform-overhead`, but finance expected $40,000/month in platform engineering salaries to be recovered. What did the model miss?</summary>
+<summary>Question 6: OpenCost metrics show $400/month for <code>platform-overhead</code>, but finance expected $40,000/month in platform engineering salaries to be recovered. What did the model miss?</summary>
 
 The **platform tax** was omitted or idle costs were hidden instead of allocated. Salaries, control-plane nodes, switches, licenses, and shared monitoring must flow into per-core rates or explicit overhead buckets that reconcile to payroll and vendor invoices. A tiny overhead line with a massive payroll expectation means application teams are subsidized and the platform organization will miss its recovery target every quarter.
 </details>
 
 <details>
-<summary>Question 7: Kyverno denies Pods missing `cost-center`, but chargeback still shows 18% spend in `__unallocated__`. What technical gaps remain?</summary>
+<summary>Question 7: Kyverno denies Pods missing <code>cost-center</code>, but chargeback still shows 18% spend in <code>__unallocated__</code>. What technical gaps remain?</summary>
 
 Admission only fixes forward-looking Pods: legacy workloads, DaemonSets, Operator-spawned Pods without inherited labels, PVCs lacking label propagation, and metrics gaps during scrape outages still land in `__unallocated__`. Add CI validation on Deployment templates, mutate labels via GitOps, extend policies to storage classes, and backfill OpenCost windows after fixes so historical charts do not mask ongoing leakage.
 </details>

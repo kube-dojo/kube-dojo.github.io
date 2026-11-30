@@ -560,19 +560,25 @@ Finally, avoid debugging attention only through average loss. Add small observab
 1. **Why does scaled dot-product attention divide scores by `sqrt(d_k)` instead of by `d_k` or by a learned scalar?**
    <details>
    <summary>Answer</summary>
+
    If query and key entries have roughly unit variance, their dot product sums about `d_k` random terms, so its variance grows approximately with `d_k` and its standard deviation grows with `sqrt(d_k)`. Dividing by `sqrt(d_k)` brings the logit scale back toward unit variance, which keeps softmax away from unnecessary saturation. A learned scalar could adapt later, but the fixed scale gives the optimization problem a healthier starting geometry.
+
    </details>
 
 2. **For scores with shape `(B, H, T_q, T_k)`, which dimension should softmax normalize and why?**
    <details>
    <summary>Answer</summary>
+
    Softmax should normalize `dim=-1`, the `T_k` key dimension. Each query position in each batch and head needs a probability distribution over keys, because the next operation uses those probabilities to take a weighted sum of value vectors. Normalizing over `T_q` would answer a different question: how each key spreads itself across queries.
+
    </details>
 
 3. **A causal mask for a length-5 decoder sequence has zeros above the diagonal. Why not simply delete future tokens from the tensor for each position?**
    <details>
    <summary>Answer</summary>
+
    Deleting future tokens would give each query position a different key length, which destroys the rectangular tensor shape that makes batched GPU matmul efficient. A mask preserves the `(B, H, T, T)` score tensor while enforcing the same visibility rule. The model computes in parallel, and forbidden logits become `-inf` before softmax.
+
    </details>
 
 4. **What is the difference between self-attention and cross-attention in terms of Q, K, and V?**
@@ -584,7 +590,9 @@ Finally, avoid debugging attention only through average loss. Add small observab
 5. **At fixed `d_model = 512`, what happens to `d_head` when `num_heads` increases from 8 to 16?**
    <details>
    <summary>Answer</summary>
+
    `d_head` changes from `512 / 8 = 64` to `512 / 16 = 32`. Multi-head attention splits the model width across heads. It does not give each head a separate 512-dimensional representation unless you intentionally design a nonstandard architecture with a larger total width.
+
    </details>
 
 6. **How should you interpret attention maps carefully as routing weights without overstating them as faithful explanations?**
@@ -596,13 +604,17 @@ Finally, avoid debugging attention only through average loss. Add small observab
 7. **You are implementing attention and see scores with shape `(B, H, T_q, T_k)`. Which two assertions would you add before trusting the layer?**
    <details>
    <summary>Answer</summary>
+
    First, after softmax with dropout disabled, assert that `weights.sum(dim=-1)` is all ones with shape `(B, H, T_q)`, because rows over keys must form distributions. Second, if a mask is present, assert that blocked key positions have zero probability after softmax. For causal self-attention, that usually means checking the upper triangle above the diagonal.
+
    </details>
 
 8. **When replacing your teaching implementation with production PyTorch calls, why might the same boolean mask need to be inverted?**
    <details>
    <summary>Answer</summary>
+
    The teaching implementation in this module and `F.scaled_dot_product_attention` use boolean `True` to mean an attention position is allowed. `nn.MultiheadAttention` uses binary masks where `True` means a position should be ignored or blocked. The mathematical attention rule is the same, but the API convention differs, so an allowed mask often becomes `blocked_mask = ~allowed_mask` before calling `nn.MultiheadAttention`.
+
    </details>
 
 ## Hands-On Exercise

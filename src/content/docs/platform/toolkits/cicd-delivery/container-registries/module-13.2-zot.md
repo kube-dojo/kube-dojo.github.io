@@ -795,7 +795,7 @@ The successful Deployment used content that was already cached locally, while th
 </details>
 
 <details>
-<summary>2. CI can upload layers to `production/payment-api`, but the final push fails when writing the manifest. Storage has free space and Zot is healthy. Which configuration area is most likely wrong, and why?</summary>
+<summary>2. CI can upload layers to <code>production/payment-api</code>, but the final push fails when writing the manifest. Storage has free space and Zot is healthy. Which configuration area is most likely wrong, and why?</summary>
 
 The most likely issue is access control for the repository prefix. Blob upload and manifest write are separate registry operations, and the final manifest write is what creates or updates the visible tag. Inspect the policy for `production/**` and confirm the CI user has the required `create` or `update` action. Do not start by changing storage settings when the failure occurs at the authorization boundary.
 </details>
@@ -807,7 +807,7 @@ Use storage `subPaths` so a prefix such as `/production` points to the faster an
 </details>
 
 <details>
-<summary>4. Developers can pull `staging/app:latest`, but a production rollout fails with `403` when pulling `production/app:2026.04.26`. The same user credentials are used in both cases. What should you compare before changing the Deployment?</summary>
+<summary>4. Developers can pull <code>staging/app:latest</code>, but a production rollout fails with <code>403</code> when pulling <code>production/app:2026.04.26</code>. The same user credentials are used in both cases. What should you compare before changing the Deployment?</summary>
 
 Compare the Zot access-control rules for `staging/**`, `production/**`, and the catch-all pattern. A `403` means the registry understood the request and rejected the action, so the repository policy is the first suspect. The Deployment image name may still be correct. Changing tags or restarting Pods will not help if the user or group lacks `read` on the production prefix.
 </details>
@@ -825,7 +825,7 @@ Look for missing push permissions or missing client steps for the related OCI ar
 </details>
 
 <details>
-<summary>7. A single-node Zot registry at a warehouse has a corrupted disk. The Pod restarts, `/v2/` responds, but several known image pulls fail on blob download. What is the correct recovery posture?</summary>
+<summary>7. A single-node Zot registry at a warehouse has a corrupted disk. The Pod restarts, <code>/v2/</code> responds, but several known image pulls fail on blob download. What is the correct recovery posture?</summary>
 
 Treat this as a storage integrity incident rather than a generic registry restart issue. Check scrub results, storage backend logs, and whether the affected digests exist in the storage root. Restore from backup if the blobs are damaged or missing, then verify by pulling known digests. If the registry is a downstream cache and the upstream is reachable, re-syncing may repair cached content, but production releases should still have a tested backup path.
 </details>

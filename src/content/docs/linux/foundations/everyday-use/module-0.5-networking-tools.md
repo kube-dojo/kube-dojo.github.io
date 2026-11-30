@@ -441,37 +441,37 @@ Escalation quality also protects rollback. If your note says which temporary rul
 
 **Test your understanding. Try to answer before revealing the solution.**
 
-<details><summary>1. A service fails from one Linux host, but `ping -c 4 8.8.8.8` succeeds. What has that result proven, and what has it not proven?</summary>
+<details><summary>1. A service fails from one Linux host, but <code>ping -c 4 8.8.8.8</code> succeeds. What has that result proven, and what has it not proven?</summary>
 
 It proves that the host could send ICMP Echo Requests to one public IP address and receive Echo Replies at that moment. It does not prove DNS, TCP port reachability, TLS trust, HTTP health, proxy behavior, or Kubernetes Service routing. The next check should match the failing path more closely, such as `getent hosts`, `dig`, `tracepath`, or `curl -v` against the actual hostname and port.
 </details>
 
-<details><summary>2. `curl -v https://api.example.com/health` shows a completed TLS connection and then `< HTTP/2 503`. Which layer should you inspect next?</summary>
+<details><summary>2. <code>curl -v https://api.example.com/health</code> shows a completed TLS connection and then <code>&lt; HTTP/2 503</code>. Which layer should you inspect next?</summary>
 
 The network path, TCP connection, and TLS negotiation progressed far enough for an HTTP response to return. A 503 points toward the application, load balancer, upstream health, overload, or dependency behavior rather than basic reachability. You should inspect service logs, backend health checks, routing rules, and recent deployment changes before changing firewall or DNS policy.
 </details>
 
-<details><summary>3. `sudo ss -ltnp` shows `127.0.0.1:5432` for PostgreSQL, and a remote worker cannot connect. What is the likely issue?</summary>
+<details><summary>3. <code>sudo ss -ltnp</code> shows <code>127.0.0.1:5432</code> for PostgreSQL, and a remote worker cannot connect. What is the likely issue?</summary>
 
 The database is listening only on IPv4 loopback, so remote hosts cannot connect to that socket through the network. You would review PostgreSQL listen address settings, host-based authentication, firewall policy, and intended exposure before changing anything. The key evidence is that the process exists but is bound to an address that only local clients can use.
 </details>
 
-<details><summary>4. `getent hosts app.example.com` returns an internal address, while `dig @8.8.8.8 app.example.com` returns a public address. Is that automatically wrong?</summary>
+<details><summary>4. <code>getent hosts app.example.com</code> returns an internal address, while <code>dig @8.8.8.8 app.example.com</code> returns a public address. Is that automatically wrong?</summary>
 
 No. That can be valid split-horizon DNS or local resolver policy, especially on VPNs, corporate networks, and Kubernetes-adjacent environments. Record which resolver answered, which address each returned, and the TTLs. Then compare the expected viewpoint for the failing application instead of assuming the public resolver is the source of truth.
 </details>
 
-<details><summary>5. A traceroute shows `* * *` at hop 3, normal replies at later hops, and the destination responds. Should you escalate hop 3 as the outage?</summary>
+<details><summary>5. A traceroute shows <code>* * *</code> at hop 3, normal replies at later hops, and the destination responds. Should you escalate hop 3 as the outage?</summary>
 
 Not based on that evidence alone. The hop may simply refuse or rate-limit traceroute probes while forwarding traffic normally. Stronger evidence would include a persistent latency jump after that hop, failure of all later hops including the destination, matching reports from multiple vantage points, or provider evidence that traffic is being dropped there.
 </details>
 
-<details><summary>6. During a node incident, someone proposes `iptables -F` to test whether the firewall is responsible. Why is that unsafe, and what should you do instead?</summary>
+<details><summary>6. During a node incident, someone proposes <code>iptables -F</code> to test whether the firewall is responsible. Why is that unsafe, and what should you do instead?</summary>
 
 Flushing rules can erase SSH protection, Kubernetes service routing, container networking rules, NAT behavior, and security-managed policy. Start with read-only inspection: `iptables -V`, `iptables -S`, `iptables -L -n -v --line-numbers`, and `nft list ruleset` if nftables is involved. If a change is required, use a narrow reversible rule in a lab or approved window and document the matching rollback command.
 </details>
 
-<details><summary>7. (Cluster path) A pod cannot resolve `kubernetes.default`, but the node can resolve public names with systemd-resolved. What should you compare next?</summary>
+<details><summary>7. (Cluster path) A pod cannot resolve <code>kubernetes.default</code>, but the node can resolve public names with systemd-resolved. What should you compare next?</summary>
 
 You should compare pod DNS and cluster DNS evidence rather than treating the node's public resolver result as decisive. Check CoreDNS pods, Kubernetes Service and EndpointSlice objects for DNS, a disposable pod lookup such as `nslookup kubernetes.default`, and CoreDNS logs if the pod-side query fails. Node DNS and pod DNS can use different resolver paths.
 </details>

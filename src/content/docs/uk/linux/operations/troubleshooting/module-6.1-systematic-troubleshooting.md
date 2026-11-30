@@ -149,7 +149,9 @@ systemctl --failed        # Сервіси з помилками
 4. **Яка команда в Linux показує всі сервіси, які не змогли запуститися?**
    <details>
    <summary>Відповідь</summary>
+
    `systemctl --failed`.
+
    </details>
 
 ---

@@ -128,7 +128,9 @@ spec:
 4. **Де в Kubernetes мають лежати файли кастомних профілів seccomp на вузлі?**
    <details>
    <summary>Відповідь</summary>
+
    За замовчуванням у директорії `/var/lib/kubelet/seccomp/`.
+
    </details>
 
 ---

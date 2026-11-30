@@ -943,13 +943,13 @@ First, you must verify that the EKS Pod Identity Agent DaemonSet is actually run
 </details>
 
 <details>
-<summary>Question 4: During a live migration of a high-traffic payment processing service, you configure a new EKS Pod Identity association for the service account. However, you forgot to remove the existing IRSA annotation (`eks.amazonaws.com/role-arn`) from that same service account. How will the AWS SDK inside the payment pods behave when requesting credentials, and will this cause an outage?</summary>
+<summary>Question 4: During a live migration of a high-traffic payment processing service, you configure a new EKS Pod Identity association for the service account. However, you forgot to remove the existing IRSA annotation (<code>eks.amazonaws.com/role-arn</code>) from that same service account. How will the AWS SDK inside the payment pods behave when requesting credentials, and will this cause an outage?</summary>
 
 The service will not experience an outage, but pods will **keep using the IRSA role** while the `eks.amazonaws.com/role-arn` annotation remains. The standardized AWS SDK credential chain checks web identity (IRSA: `AWS_WEB_IDENTITY_TOKEN_FILE` + `AWS_ROLE_ARN`) **before** the container credential provider (Pod Identity: `AWS_CONTAINER_CREDENTIALS_FULL_URI`). Creating a Pod Identity association alone does not switch credential machinery — you must remove the IRSA annotation and restart pods so the chain falls through to Pod Identity. That sequence is AWS's recommended zero-downtime migration path.
 </details>
 
 <details>
-<summary>Question 5: You are creating an IAM role for a new machine learning pod using EKS Pod Identity. You copy an existing trust policy from an old IRSA role, modifying the Principal to `pods.eks.amazonaws.com` and keeping the action as `sts:AssumeRole`. When the pod starts, it fails to obtain credentials. What critical permission is missing from the trust policy, and what architectural function does it serve?</summary>
+<summary>Question 5: You are creating an IAM role for a new machine learning pod using EKS Pod Identity. You copy an existing trust policy from an old IRSA role, modifying the Principal to <code>pods.eks.amazonaws.com</code> and keeping the action as <code>sts:AssumeRole</code>. When the pod starts, it fails to obtain credentials. What critical permission is missing from the trust policy, and what architectural function does it serve?</summary>
 
 The trust policy is missing the `sts:TagSession` permission, which is strictly required for EKS Pod Identity to function. When the Pod Identity Agent assumes the role on behalf of the pod, it automatically attaches session tags containing metadata like the cluster name, namespace, and service account name. These session tags are a core architectural feature that allows IAM administrators to write fine-grained resource policies (e.g., restricting S3 bucket access to a specific Kubernetes namespace). If the role's trust policy does not explicitly permit `sts:TagSession`, the initial assume role API call fails completely, preventing credential delivery.
 </details>
@@ -967,7 +967,7 @@ Pod Identity lets you use one **`pods.eks.amazonaws.com` trust** per IAM role an
 </details>
 
 <details>
-<summary>Question 8: After creating a Pod Identity association with a target role in another account, pods still receive AccessDenied when writing to S3 in the target account. The source role trusts `pods.eks.amazonaws.com` and the target role trusts the source role ARN. What three misconfigurations should you verify before blaming S3 bucket policies?</summary>
+<summary>Question 8: After creating a Pod Identity association with a target role in another account, pods still receive AccessDenied when writing to S3 in the target account. The source role trusts <code>pods.eks.amazonaws.com</code> and the target role trusts the source role ARN. What three misconfigurations should you verify before blaming S3 bucket policies?</summary>
 
 First, confirm the association’s **`targetRoleArn`** matches the role you intend and that EKS finished propagating the association (eventual consistency). Second, verify the **source role** in the cluster account includes **`sts:AssumeRole`** permission to the target role ARN and that the **target role trust policy** lists the source role principal — not overly broad `root`. Third, ensure the **target role’s permission policy** (not just trust) actually allows the S3 actions on the bucket ARN; Pod Identity only delivers credentials — S3 resource policies and SCPs still apply. Session policies, if used, create an intersection that can silently remove `s3:PutObject` even when the role policy allows it.
 </details>

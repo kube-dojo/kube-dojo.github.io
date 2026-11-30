@@ -653,37 +653,37 @@ encryption:
 Evaluate your understanding before moving to the hands-on lab. Each question is scenario-based because real NetworkPolicy work is usually a diagnosis task, not a vocabulary task.
 
 <details>
-<summary>Question 1: A security audit reveals that your production namespace has a default-deny-ingress NetworkPolicy, but the API pod is still receiving traffic from pods in `kube-system`. What do you check first?</summary>
+<summary>Question 1: A security audit reveals that your production namespace has a default-deny-ingress NetworkPolicy, but the API pod is still receiving traffic from pods in <code>kube-system</code>. What do you check first?</summary>
 
 Start by listing every NetworkPolicy in the production namespace and checking which ones select the API pod for ingress. Native policies are additive, so a second policy that allows `kube-system` traffic can reopen the path even when a default-deny policy also matches. You should also verify CNI enforcement, but the fastest logical check is the union of policies selecting the destination pod. If no policy explains the allow, then move to dataplane-specific behavior and the exact source address seen by the pod.
 </details>
 
 <details>
-<summary>Question 2: You allow the `monitoring` namespace to scrape metrics with `namespaceSelector: {matchLabels: {name: monitoring}}`, but Prometheus still times out. What likely changed between your assumption and the cluster state?</summary>
+<summary>Question 2: You allow the <code>monitoring</code> namespace to scrape metrics with <code>namespaceSelector: {matchLabels: {name: monitoring}}</code>, but Prometheus still times out. What likely changed between your assumption and the cluster state?</summary>
 
 The namespace may not have the `name: monitoring` label, even if its object name is `monitoring`. Selectors match labels, so the policy can be valid while matching no source namespace. Verify with `kubectl get namespace monitoring --show-labels`, then either add the intended label or use a stable label already present in your cluster. Also confirm the destination pod selector and metrics port, because a correct namespace selector does not compensate for a wrong target.
 </details>
 
 <details>
-<summary>Question 3: A tester creates an unlabeled pod in the production namespace and can still curl the database, even though you intended to allow only `app: api`. Which YAML structure mistake would you suspect?</summary>
+<summary>Question 3: A tester creates an unlabeled pod in the production namespace and can still curl the database, even though you intended to allow only <code>app: api</code>. Which YAML structure mistake would you suspect?</summary>
 
 Suspect separate peer entries that turned intended AND logic into OR logic. If the rule has one item for `podSelector: app: api` and another item for a broad `namespaceSelector`, the tester may match the namespace path even without the API label. The fix is to put the namespace selector and pod selector under the same `from` item when both conditions must be true. You should also confirm the policy selects the database pod, because protecting the wrong target creates a similar symptom.
 </details>
 
 <details>
-<summary>Question 4: You must diagnose a connectivity failure caused by missing DNS egress after default-deny egress is applied. The app can connect to an external IP address but fails when using `api.example.com`; what is the root cause?</summary>
+<summary>Question 4: You must diagnose a connectivity failure caused by missing DNS egress after default-deny egress is applied. The app can connect to an external IP address but fails when using <code>api.example.com</code>; what is the root cause?</summary>
 
 The egress policy likely allows the final external destination but not DNS traffic to CoreDNS. Hostname-based connections need a DNS lookup before any TCP connection to the API can start. Add an egress rule for UDP and TCP port 53 to the DNS pods using the labels in your cluster, then retest name resolution and the application connection separately. This is a policy design issue, not an application retry problem.
 </details>
 
 <details>
-<summary>Question 5: You set `policyTypes: [Egress]` and `egress: []` on database pods. Will this block communication between containers in the same pod over `localhost`, and why?</summary>
+<summary>Question 5: You set <code>policyTypes: [Egress]</code> and <code>egress: []</code> on database pods. Will this block communication between containers in the same pod over <code>localhost</code>, and why?</summary>
 
 No. NetworkPolicy governs traffic crossing the pod network boundary as enforced by the CNI, not loopback traffic within the same pod network namespace. Containers in one pod can still communicate over `127.0.0.1` because that traffic never becomes pod-to-pod traffic. The egress policy is still useful because it blocks the database pod from initiating network connections to other pods or external addresses.
 </details>
 
 <details>
-<summary>Question 6: A policy permits `10.0.0.0/8` except `10.0.1.0/24`, but requests from an address inside the excepted subnet still appear to reach the application. What path detail could explain it?</summary>
+<summary>Question 6: A policy permits <code>10.0.0.0/8</code> except <code>10.0.1.0/24</code>, but requests from an address inside the excepted subnet still appear to reach the application. What path detail could explain it?</summary>
 
 A proxy, ingress controller, load balancer, or NAT device may be changing the source address before the packet reaches the enforcement point. `ipBlock` matching uses the IP observed by the CNI, not an application header such as `X-Forwarded-For`. Inspect the real source address at the pod or use CNI flow tooling if available. If the original client subnet matters, enforce that decision at the layer that still sees the original address.
 </details>

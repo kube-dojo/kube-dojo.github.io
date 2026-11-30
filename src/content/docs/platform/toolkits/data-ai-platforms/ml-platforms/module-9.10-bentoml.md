@@ -1058,13 +1058,13 @@ Reduce the batch latency window and retest under the same load. The small throug
 
 </details>
 
-<details><summary>A Yatai `BentoDeployment` creates separate runner Deployments. One runner keeps restarting while the API server remains ready. How do you debug without masking the failure?</summary>
+<details><summary>A Yatai <code>BentoDeployment</code> creates separate runner Deployments. One runner keeps restarting while the API server remains ready. How do you debug without masking the failure?</summary>
 
 Inspect the runner Deployment and pod logs directly, rather than only the API server logs. Check model loading errors, missing environment variables, memory limits, and resource scheduling for that runner. Do not scale the API server as a workaround because the failed runner is the component that owns the broken model work. The separated deployment shape is useful precisely because it reveals which runner is unhealthy.
 
 </details>
 
-<details><summary>Your security team rejects a `bentofile.yaml` because it contains a private package token in a pip index URL. The ML team says the image cannot build without it. What is the better release design?</summary>
+<details><summary>Your security team rejects a <code>bentofile.yaml</code> because it contains a private package token in a pip index URL. The ML team says the image cannot build without it. What is the better release design?</summary>
 
 Move the secret out of the build file and into a controlled secret path used by the build system. Depending on the environment, that may be a CI secret, a private package mirror, BuildKit secret mounting, or a managed image builder setting. The source file should describe dependency intent without exposing credentials. This preserves reproducibility while keeping sensitive values out of Git and package artifacts.
 

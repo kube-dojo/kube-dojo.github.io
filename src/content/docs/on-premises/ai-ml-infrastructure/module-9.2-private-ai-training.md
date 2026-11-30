@@ -696,7 +696,7 @@ Add gang-style admission with Kueue or Volcano. The control should keep the job 
 
 <details>
 
-<summary><b>3. A GPU node has 8 GPUs split evenly across two NUMA domains. A researcher requests 6 GPUs in one pod. The kubelet is configured with `topologyManagerPolicy: single-numa-node`. The pod fails with a topology admission error. Should the platform team relax the policy?</b></summary>
+<summary><b>3. A GPU node has 8 GPUs split evenly across two NUMA domains. A researcher requests 6 GPUs in one pod. The kubelet is configured with <code>topologyManagerPolicy: single-numa-node</code>. The pod fails with a topology admission error. Should the platform team relax the policy?</b></summary>
 
 
 
@@ -744,7 +744,7 @@ The fabric configuration is the likely problem. RoCEv2 depends on a lossless Eth
 
 <details>
 
-<summary><b>7. A platform team wants to hide all hardware details from users by offering one generic `gpu-training` queue across NVIDIA and AMD nodes. What risk should you raise during design review?</b></summary>
+<summary><b>7. A platform team wants to hide all hardware details from users by offering one generic <code>gpu-training</code> queue across NVIDIA and AMD nodes. What risk should you raise during design review?</b></summary>
 
 
 

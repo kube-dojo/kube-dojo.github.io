@@ -947,7 +947,7 @@ No. Inherited allows cannot be subtracted at the child project. Folder-level `ob
 </details>
 
 <details>
-<summary>4. Scenario: A developer complains they are getting a `403 Permission Denied` when trying to view Cloud SQL backups. They insist they have the `roles/editor` role on the project. How do you systematically identify the missing permission without blindly guessing?</summary>
+<summary>4. Scenario: A developer complains they are getting a <code>403 Permission Denied</code> when trying to view Cloud SQL backups. They insist they have the <code>roles/editor</code> role on the project. How do you systematically identify the missing permission without blindly guessing?</summary>
 
 Start in **Cloud Audit Logs** on the failed call. Open `protoPayload.authorizationInfo` to read the permission string (for example `cloudsql.backupRuns.get`). `roles/editor` does not include every API—Editor is broad but not complete. Feed the principal, full resource name, and permission into **Policy Troubleshooter**. The tool shows missing allows, failed conditions, or an overriding deny.
 </details>

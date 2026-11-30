@@ -1055,12 +1055,16 @@ Because the new servers are roughly 45–55% faster per core depending on benchm
 
 <details>
 <summary>Hint 2: The Component</summary>
+
 To ensure high availability across the heterogeneous hardware, your workloads need `topologySpreadConstraints`. Since you are adding a 4th rack that starts empty, remember how `maxSkew: 1` behaves when a new topology domain is introduced.
+
 </details>
 
 <details>
 <summary>Hint 3: The Command</summary>
+
 When decommissioning the 10 oldest nodes, use `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=600s`. Before running this, you must calculate: (Current Requested CPU) / (Total CPU - Removed Node CPU) using weighted capacity to ensure it stays below 80%.
+
 </details>
 
 ### Verification

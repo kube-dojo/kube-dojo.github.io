@@ -610,21 +610,21 @@ Direct integration creates a growing adapter matrix where each host-system pair 
 </details>
 
 <details>
-<summary>2. A server exposes `restart_deployment` as a resource named `cluster://restart/payments`. Why is this a bad MCP design even if the URI is easy for the model to understand?</summary>
+<summary>2. A server exposes <code>restart_deployment</code> as a resource named <code>cluster://restart/payments</code>. Why is this a bad MCP design even if the URI is easy for the model to understand?</summary>
 
 The design violates the semantic boundary between reads and actions. Resources should provide context without side effects, while restarting a deployment changes production state and should be a tool with explicit arguments, authorization, approval, audit logging, and retry semantics. Hiding the action behind a resource risks prefetching, accidental invocation, and misleading user interfaces.
 
 </details>
 
 <details>
-<summary>3. During local testing, your client fails with a JSON parse error before `initialize` completes. The server works when you run it manually. What is the first stdio-specific bug you should check?</summary>
+<summary>3. During local testing, your client fails with a JSON parse error before <code>initialize</code> completes. The server works when you run it manually. What is the first stdio-specific bug you should check?</summary>
 
 Check whether the server writes human-readable text to stdout before or during protocol handling. In stdio transport, stdout must contain only valid JSON-RPC messages, while logs should go to stderr. A banner, debug print, progress line, or stack trace on stdout can make the client parse ordinary text as JSON and fail before the protocol lifecycle begins.
 
 </details>
 
 <details>
-<summary>4. Why is the `initialize` exchange more than a handshake formality?</summary>
+<summary>4. Why is the <code>initialize</code> exchange more than a handshake formality?</summary>
 
 The exchange establishes protocol version compatibility and negotiated capabilities before normal operation begins. Without it, a client might call methods or rely on optional features the server does not support, or a server might respond according to a revision the client cannot parse. The initialized lifecycle gives both sides a concrete compatibility contract.
 

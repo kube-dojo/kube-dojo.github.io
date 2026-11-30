@@ -470,7 +470,7 @@ When you are unsure, imagine the value changing during a release. If changing it
 
 ## Quiz
 
-<details><summary>Your company has three teams sharing one Kubernetes cluster. Team A complains that Team B accidentally deleted their ConfigMap because both teams named it `app-config` in the `default` namespace. How would you restructure the cluster, and what else would you add?</summary>
+<details><summary>Your company has three teams sharing one Kubernetes cluster. Team A complains that Team B accidentally deleted their ConfigMap because both teams named it <code>app-config</code> in the <code>default</code> namespace. How would you restructure the cluster, and what else would you add?</summary>
 
 Create separate namespaces for each team or for each team/environment combination, such as `team-a-dev` and `team-a-prod` if environment separation matters. Namespaces provide name scoping, so both teams can own a ConfigMap named `app-config` without collision. Add RoleBindings so each team can manage only its namespaces, and add ResourceQuotas so one team cannot consume the shared cluster unchecked. This design satisfies the namespace strategy outcome because it pairs organization with enforceable access and capacity controls.
 
@@ -482,13 +482,13 @@ Nodes are cluster-scoped resources, not namespace-scoped resources, so a namespa
 
 </details>
 
-<details><summary>Your team deploys `payment-v2`, changes Pod labels from `app=payment` to `app=payment-v2`, and the Service loses every endpoint. What do you check first, and what is the durable fix?</summary>
+<details><summary>Your team deploys <code>payment-v2</code>, changes Pod labels from <code>app=payment</code> to <code>app=payment-v2</code>, and the Service loses every endpoint. What do you check first, and what is the durable fix?</summary>
 
 Check the Service selector, then list Pods with the same selector and visible labels using `k get pods -n production -l app=payment --show-labels`. The likely failure is selector drift: the Service still selects `app=payment`, but the new Pods no longer carry that stable label. Restore `app=payment` as the routing identity and add `version=v2` or recommended application version labels as separate metadata. That fix keeps future rollouts from breaking the Service contract.
 
 </details>
 
-<details><summary>A NetworkPolicy must select Pods from either the `frontend` or `api` tier while excluding workloads labeled `track=experimental`. Which selector mechanism should you use, and why?</summary>
+<details><summary>A NetworkPolicy must select Pods from either the <code>frontend</code> or <code>api</code> tier while excluding workloads labeled <code>track=experimental</code>. Which selector mechanism should you use, and why?</summary>
 
 Use set-based `matchExpressions`, because equality-based `matchLabels` cannot express an OR membership test or an exclusion. The tier requirement needs `operator: In` with values such as `[frontend, api]`, and the track exclusion needs `operator: NotIn` with `[experimental]`. Remember that both expressions combine as logical AND, so a Pod must satisfy the allowed tier and avoid the experimental track. This evaluates the selector outcome instead of merely recalling the operator names.
 
@@ -506,7 +506,7 @@ The statement is accurate for name scoping and as a foundation for RBAC, quotas,
 
 </details>
 
-<details><summary>You run `k get pods -n production -l app=web` and see both stable and canary Pods. The main Service should send traffic only to stable Pods. What selector change is reasonable, and what risk should you check?</summary>
+<details><summary>You run <code>k get pods -n production -l app=web</code> and see both stable and canary Pods. The main Service should send traffic only to stable Pods. What selector change is reasonable, and what risk should you check?</summary>
 
 The Service could select both `app=web` and `track=stable` if every stable Pod carries that label and canary Pods carry a different track. Before making the change, check that the stable label exists on all intended backends; otherwise the Service may lose capacity or all endpoints. Also confirm that the Deployment selector and Pod template labels remain consistent, because controller ownership and Service routing are related but separate contracts. This is an evaluation problem because the correct selector depends on the rollout model and current labels.
 

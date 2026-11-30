@@ -372,7 +372,7 @@ flowchart TD
 ## Quiz
 
 <details>
-<summary>1. Scenario: A team exposes twelve HTTP services with twelve `LoadBalancer` Services and asks why costs and certificate work keep growing. What architecture would you propose?</summary>
+<summary>1. Scenario: A team exposes twelve HTTP services with twelve <code>LoadBalancer</code> Services and asks why costs and certificate work keep growing. What architecture would you propose?</summary>
 
 Design ingress and gateway architectures by first recognizing that the team has an L7 routing problem, not twelve unrelated port problems. A shared Gateway API entry point can consolidate DNS targets, TLS termination, host dispatch, path dispatch, and route ownership while keeping each backend as a normal Service. You might keep a dedicated `LoadBalancer` for an unusual non-HTTP service, but most public HTTP workloads should attach routes to a shared Gateway. The proposal should also include ownership rules for listeners, certificates, and route attachment.
 </details>
@@ -402,7 +402,7 @@ Annotations became the escape hatch for features the Ingress API did not model, 
 </details>
 
 <details>
-<summary>6. Scenario: A route in namespace `store` needs to send a path to a shared Service in namespace `shared-backends`. Who must approve that reference?</summary>
+<summary>6. Scenario: A route in namespace <code>store</code> needs to send a path to a shared Service in namespace <code>shared-backends</code>. Who must approve that reference?</summary>
 
 The owner of `shared-backends` must create a `ReferenceGrant` that permits HTTPRoutes from the `store` namespace to reference Services in `shared-backends`. The route owner cannot approve access to another namespace's backend by editing only the route. This protects against confused-deputy behavior where one namespace tricks a shared gateway into sending traffic to a backend it does not own. The route status should be checked after the grant is added because implementations validate these references at runtime.
 </details>

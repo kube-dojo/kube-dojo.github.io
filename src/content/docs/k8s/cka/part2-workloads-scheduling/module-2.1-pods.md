@@ -779,14 +779,14 @@ For exam tasks, this framework turns into a time-saving order of operations. Gen
 ## Quiz
 
 <details>
-<summary>1. Your pod is `Pending` for several minutes, and `kubectl logs` returns an error because no container has started. What do you check first, and why?</summary>
+<summary>1. Your pod is <code>Pending</code> for several minutes, and <code>kubectl logs</code> returns an error because no container has started. What do you check first, and why?</summary>
 
 Start with `kubectl describe pod <name>` and read the Events section because a `Pending` pod may not have a running container to produce logs. Events can show insufficient CPU or memory, node affinity mismatch, untolerated taints, volume problems, or image pull setup messages. If scheduling failed, application logs are irrelevant because kubelet never started the container. If the pod was scheduled and is waiting on image pull or init work, the same describe output points you to that layer next.
 
 </details>
 
 <details>
-<summary>2. A pod shows `CrashLoopBackOff` with many restarts after a new image rollout. Which commands give the fastest useful evidence, and what are you looking for?</summary>
+<summary>2. A pod shows <code>CrashLoopBackOff</code> with many restarts after a new image rollout. Which commands give the fastest useful evidence, and what are you looking for?</summary>
 
 Run `kubectl logs <pod> --previous` first because the previous container instance often contains the crash message that disappeared when the container restarted. Then run `kubectl describe pod <pod>` and inspect `Last State`, exit code, restart count, and Events. Exit code `137` often points toward memory pressure, while ordinary non-zero exits usually point back to the application command, configuration, or dependencies. You should avoid deleting the pod before collecting that evidence because replacement can reset the most useful context.
 
@@ -800,28 +800,28 @@ Use an init container to generate the configuration file into a shared volume, t
 </details>
 
 <details>
-<summary>4. A pod is `Running` but shows `0/1` in the `READY` column, and users cannot reach it through the Service. What is the most likely pod-level area to inspect?</summary>
+<summary>4. A pod is <code>Running</code> but shows <code>0/1</code> in the <code>READY</code> column, and users cannot reach it through the Service. What is the most likely pod-level area to inspect?</summary>
 
 Inspect the readiness probe and the Service endpoint path before assuming the process is dead. A `Running` pod with `0/1` readiness means the container can be alive while Kubernetes considers it not ready for traffic. `kubectl describe pod` should show readiness probe failures, and endpoint inspection can confirm whether the pod is excluded from the Service. Liveness is different: if liveness were failing repeatedly, you would expect restarts rather than only a readiness count problem.
 
 </details>
 
 <details>
-<summary>5. During a database slowdown, pods repeatedly restart because `/health` checks the database and is configured as a liveness probe. Why does this make the outage worse, and how would you redesign the probes?</summary>
+<summary>5. During a database slowdown, pods repeatedly restart because <code>/health</code> checks the database and is configured as a liveness probe. Why does this make the outage worse, and how would you redesign the probes?</summary>
 
 The liveness probe tells kubelet to restart the container when the endpoint times out, so database slowness turns into application restarts. Those restarts drop in-flight work, create cold starts, and can add more load to the dependency when each pod reconnects. Move dependency-sensitive checks into readiness so the pod stops receiving new traffic without being killed. Keep liveness focused on conditions a restart can repair, such as an internal deadlock or a process that cannot answer a cheap local check.
 
 </details>
 
 <details>
-<summary>6. A sidecar cannot connect to the main container on `localhost:8080`, and both containers are in the same pod. What pod facts guide your diagnosis?</summary>
+<summary>6. A sidecar cannot connect to the main container on <code>localhost:8080</code>, and both containers are in the same pod. What pod facts guide your diagnosis?</summary>
 
 Containers in the same pod share a network namespace, so `localhost:8080` should reach the main container if the main process is actually listening on that port. Check whether the main application bound to a different port, bound only after startup work, or crashed after the sidecar began trying to connect. Also confirm there is no port conflict because two containers in the same pod cannot both bind the same port on the shared pod IP. `kubectl logs -c`, `kubectl exec -c`, and `kubectl describe pod` together separate app behavior from pod-level networking assumptions.
 
 </details>
 
 <details>
-<summary>7. You generated a pod manifest with `kubectl run --dry-run=client -o yaml`, edited it, and now it fails with `ImagePullBackOff`. What should you inspect before changing unrelated fields?</summary>
+<summary>7. You generated a pod manifest with <code>kubectl run --dry-run=client -o yaml</code>, edited it, and now it fails with <code>ImagePullBackOff</code>. What should you inspect before changing unrelated fields?</summary>
 
 Inspect the image name, tag, registry path, and image pull events in `kubectl describe pod`. `ImagePullBackOff` usually means Kubernetes tried to pull the image and failed because the tag does not exist, the registry is unavailable, or authentication is missing. Resource requests, probes, and security context may still matter later, but they do not explain a failed image pull before the container starts. Fix the image reference or registry access first, then wait for the pod to move into the next lifecycle stage.
 

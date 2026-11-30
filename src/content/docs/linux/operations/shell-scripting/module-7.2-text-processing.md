@@ -580,7 +580,7 @@ D) Use no validation and archive raw output only.
 </details>
 
 <details>
-<summary>Which `xargs` pairing is most robust for filenames and object names with spaces?</summary>
+<summary>Which <code>xargs</code> pairing is most robust for filenames and object names with spaces?</summary>
 
 A) `find ... -print | xargs rm`  \
 B) `find ... -print0 | xargs --null`  \

@@ -486,7 +486,7 @@ When in doubt, start with observation rather than mutation. Connect, verify cont
 ## Quiz
 
 <details>
-<summary>Question 1: You SSH into a server, run `hostname`, and it shows your laptop name. What do you check before running any more commands?</summary>
+<summary>Question 1: You SSH into a server, run <code>hostname</code>, and it shows your laptop name. What do you check before running any more commands?</summary>
 
 Check whether the SSH connection succeeded or you are back in your local shell. A failed connection, an exited session, a localhost connection, or two machines sharing a hostname could explain the result. Check the connection output, `whoami` and `pwd`; verify the host identity independently before proceeding.
 
@@ -507,7 +507,7 @@ The public key belongs on the database server, usually in the target account's `
 </details>
 
 <details>
-<summary>Question 4: You are connected to `ssh admin@10.0.0.5` and run `touch recipe.txt`. Where does the command target, and how can you check whether it succeeded?</summary>
+<summary>Question 4: You are connected to <code>ssh admin@10.0.0.5</code> and run <code>touch recipe.txt</code>. Where does the command target, and how can you check whether it succeeded?</summary>
 
 The command targets the current directory of the remote shell at `10.0.0.5`; it may fail. Check the exit status immediately, then inspect the remote directory with `ls`. Use `hostname`, `whoami`, and `pwd` to check context. After `exit`, a local `ls` checks the local directory instead.
 
@@ -576,7 +576,7 @@ devops@198.51.100.26: Permission denied (publickey).
 ```
 
 Examine the three synthetic errors. A team lead initially claims all servers suffered the same crash. Explain what each symptom establishes, which causes remain hypotheses, and which authorized check would narrow them. Distinguish connection establishment from authentication without pretending each error identifies a unique failing device or mechanism. Optional transfer: a teammate sees the same host-key warning after a planned test-server rebuild. Explain what independent evidence you would obtain before changing `known_hosts`, and what you would do if the fingerprints differ.
-<details><summary>Hint 1</summary>Decide whether each message occurs before or during authentication.</details><details><summary>Hint 2</summary>Separate what the message reports from explanations that still need evidence.</details><details><summary>Hint 3</summary>For session 3, consider whether `-i` proves which identity was offered; verbose output can help you check.</details>
+<details><summary>Hint 1</summary>Decide whether each message occurs before or during authentication.</details><details><summary>Hint 2</summary>Separate what the message reports from explanations that still need evidence.</details><details><summary>Hint 3</summary>For session 3, consider whether <code>-i</code> proves which identity was offered; verbose output can help you check.</details>
 
 <details>
 <summary>Diagnosis and layer analysis for Incident A</summary>

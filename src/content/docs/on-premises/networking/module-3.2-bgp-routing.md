@@ -305,7 +305,9 @@ Because every new node increases the number of peer relationships nonlinearly, a
 
 <details>
 <summary>Which combination best prevents the same BGP announcement from being accidentally accepted from a looped route?</summary>
+
 `AS_PATH` inspection with strict import rules is the primary loop-prevention mechanism inside standard path-vector behavior.
+
 </details>
 
 <details>

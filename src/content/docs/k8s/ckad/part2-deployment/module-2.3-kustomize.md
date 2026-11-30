@@ -612,7 +612,7 @@ For CKAD practice, default to Kustomize when the task mentions `kustomization.ya
 ## Quiz
 
 <details>
-<summary>Question 1: Your team has a base deployment that works in development. For production, you need to change the namespace to `production`, increase replicas to 5, and use image tag `v2.1.0` instead of `latest` without modifying the base files. How do you set this up with Kustomize?</summary>
+<summary>Question 1: Your team has a base deployment that works in development. For production, you need to change the namespace to <code>production</code>, increase replicas to 5, and use image tag <code>v2.1.0</code> instead of <code>latest</code> without modifying the base files. How do you set this up with Kustomize?</summary>
 
 Create a production overlay such as `overlays/prod/kustomization.yaml` that references `../../base`, sets `namespace: production`, declares an `images` override, and patches the Deployment replica count. The base remains the shared application definition, while the overlay captures only the production differences. This is better than copying the full Deployment because future base fixes flow into production automatically. Before applying, run `kubectl kustomize overlays/prod/` and confirm the rendered namespace, image tag, and replica count are correct.
 
@@ -638,7 +638,7 @@ patches:
 </details>
 
 <details>
-<summary>Question 2: You run `kubectl apply -k ./` and get an error that a listed resource has no such file or directory. The file appears to exist when you list the current shell directory. What should you check first?</summary>
+<summary>Question 2: You run <code>kubectl apply -k ./</code> and get an error that a listed resource has no such file or directory. The file appears to exist when you list the current shell directory. What should you check first?</summary>
 
 Check the path from the perspective of the `kustomization.yaml` file that contains the `resources:` entry. Relative resource paths are resolved from that file's directory, so your shell directory can mislead you if you are rendering an overlay from elsewhere. Also check exact filename spelling, case, and `.yaml` versus `.yml`. The fix is to update the `resources:` path or run the command against the intended directory, then preview again before applying.
 
@@ -652,14 +652,14 @@ Kustomize is better when the team already has valid Kubernetes YAML and only nee
 </details>
 
 <details>
-<summary>Question 4: You update a `configMapGenerator` literal and reapply the overlay. The new Pods reference a new ConfigMap name, but the old ConfigMap still exists. Is this a failure?</summary>
+<summary>Question 4: You update a <code>configMapGenerator</code> literal and reapply the overlay. The new Pods reference a new ConfigMap name, but the old ConfigMap still exists. Is this a failure?</summary>
 
 This is expected behavior when generated names include a content hash. The data change produces a new generated ConfigMap name, and Kustomize updates references so the Deployment's Pod template changes and a rollout can happen. The old ConfigMap may remain so older ReplicaSets or rollbacks can still reference the configuration they were created with. You can clean old generated ConfigMaps after the rollback window, but you should not treat their temporary presence as a render failure.
 
 </details>
 
 <details>
-<summary>Question 5: A production overlay uses `namePrefix: prod-`, and a patch targets a Deployment named `prod-api`. The base Deployment is named `api`, and the patch does not apply. What is the likely problem?</summary>
+<summary>Question 5: A production overlay uses <code>namePrefix: prod-</code>, and a patch targets a Deployment named <code>prod-api</code>. The base Deployment is named <code>api</code>, and the patch does not apply. What is the likely problem?</summary>
 
 The patch is probably targeting the transformed name instead of the base resource name. Kustomize matches many patches against the resource identity from the base, then applies name transformations to the rendered output. The patch should target `metadata.name: api`, and the final rendered Deployment can still become `prod-api`. Previewing the overlay will confirm whether the replica, image, or resource field changed as intended.
 
@@ -673,7 +673,7 @@ Inspect both the Service selector and the Pod template labels in the rendered ou
 </details>
 
 <details>
-<summary>Question 7: A JSON patch adds resource limits at `/spec/template/spec/containers/0/resources`. It works today, but the team plans to add a sidecar. What risk should you raise in review?</summary>
+<summary>Question 7: A JSON patch adds resource limits at <code>/spec/template/spec/containers/0/resources</code>. It works today, but the team plans to add a sidecar. What risk should you raise in review?</summary>
 
 The patch depends on container list order, so it may target the wrong container if a sidecar is inserted before the application container. That is acceptable in a tightly controlled one-container exercise, but it is fragile in a shared production workload. A safer approach is to use a patch that matches the container by name when the workload has multiple containers or may grow sidecars. The review should ask whether the list order is guaranteed by policy before accepting the patch.
 

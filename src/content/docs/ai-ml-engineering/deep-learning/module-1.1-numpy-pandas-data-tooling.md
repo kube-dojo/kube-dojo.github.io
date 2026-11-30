@@ -1719,42 +1719,54 @@ Use a NumPy array instead of Python lists. The module explains that NumPy stores
 
 <details>
 <summary>Answer</summary>
+
 It fails because `(3,)` cannot broadcast to `(3, 4)` under NumPy's broadcasting rules. After padding, `(3,)` is treated like `(1, 3)`, which does not align with `(3, 4)`. A shape that would work is `(4,)` for a row-wise offset or `(3, 1)` for a column-style offset. The module gives these exact broadcasting patterns: `(3, 4) + (4,)` works, and `(3, 4) + (3, 1)` works.
+
 </details>
 
 **Q3.** While preparing inputs for a neural network, a teammate slices part of a NumPy array, changes a value in the slice, and later discovers the original training data changed too. What happened, and how should they avoid it next time?
 
 <details>
 <summary>Answer</summary>
+
 They likely modified a view, not an independent copy. The module explains that NumPy slices usually share memory with the original array for efficiency, so changing the slice also changes the source array. To avoid that, they should explicitly call `.copy()` on the slice before modifying it. This is important when creating safe intermediate datasets during preprocessing.
+
 </details>
 
 **Q4.** A data scientist filters a pandas DataFrame to rows where `age > 30`, then assigns a new `status` column on that filtered result. They get a `SettingWithCopyWarning`, and the original DataFrame is not updated reliably. What is the correct fix?
 
 <details>
 <summary>Answer</summary>
+
 Use `.loc` for in-place assignment on the original DataFrame, such as `df.loc[df['age'] > 30, 'status'] = 'senior'`. The module warns that chained indexing can create a copy instead of a view, which causes `SettingWithCopyWarning` and unpredictable behavior. If they intentionally want a separate filtered DataFrame, they should make that explicit with `.copy()`.
+
 </details>
 
 **Q5.** Your fraud-detection dataset has 10 million rows and a `status` column containing only `active`, `inactive`, and `pending`. Memory usage is much higher than expected. According to the module, what change should you make before model feature engineering, and why?
 
 <details>
 <summary>Answer</summary>
+
 Convert the `status` column to the `category` dtype. The module explains that repeated string values stored as plain object/string columns waste memory, while categorical encoding stores the small set of unique values efficiently. For large datasets, this can reduce memory usage dramatically and make downstream processing more practical.
+
 </details>
 
 **Q6.** A teammate writes a row-by-row pandas loop to compute `price * quantity` for every row in a training dataset. It works on a sample but becomes painfully slow in production. What approach does the module recommend instead?
 
 <details>
 <summary>Answer</summary>
+
 Use vectorized operations instead of looping over rows. The module explicitly shows that `df['total'] = df['price'] * df['quantity']` is the correct approach, while row-wise loops and unnecessary `.apply()` calls are much slower. Vectorization lets pandas and NumPy push the work into optimized native code, which is critical for ML pipelines.
+
 </details>
 
 **Q7.** Your team needs to process a 50 GB CSV of user behavior logs for feature generation, but it does not fit in RAM on your training server. Based on the module, what is the most appropriate first strategy?
 
 <details>
 <summary>Answer</summary>
+
 Use chunked processing with `pd.read_csv(..., chunksize=...)`. The module describes this as the practical pandas approach for files that are too large to load at once. You process each chunk, compute partial aggregations, and then combine the results. If the workload grows beyond what pandas can handle comfortably, the module suggests considering tools like Dask or Polars for larger-scale processing.
+
 </details>
 
 <!-- /v4:generated -->

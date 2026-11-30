@@ -402,25 +402,33 @@ This structural enhancement is a critical stepping stone. By explicitly storing 
 2. **Explain the mathematical cause of the vanishing gradient problem in the sigmoid activation function.**
    <details>
    <summary>Answer</summary>
+
    The derivative of the sigmoid function, $\sigma(z)(1 - \sigma(z))$, has a maximum value of 0.25 at $z=0$ and rapidly approaches 0 for large positive or negative inputs. During backpropagation, these small local gradients are multiplied together across layers. If many layers are present, the repeated multiplication of values less than 1 causes the global gradient to decay exponentially towards zero, stalling the learning process in earlier layers.
+
    </details>
 
 3. **How does the derivative of the ReLU function prevent the vanishing gradient problem for active neurons?**
    <details>
    <summary>Answer</summary>
+
    For any positive input, the local gradient of the ReLU function is exactly $1.0$. Therefore, when the chain rule is applied during backpropagation, the error signal passes through active ReLU neurons completely undiminished, preventing the exponential decay associated with saturating functions.
+
    </details>
 
 4. **What is the primary architectural difference in the application of ReLU versus Sigmoid in modern deep learning models?**
    <details>
    <summary>Answer</summary>
+
    ReLU (and its variants like GELU) are universally applied in the hidden layers to facilitate robust feature extraction and prevent vanishing gradients. Sigmoid is almost exclusively restricted to the output layer of binary classification models to mathematically squash the final logit into a valid probability range of $[0, 1]$.
+
    </details>
 
 5. **How do SiLU and GELU differ in origin, and why are both considered “smooth ReLU-like” activations?**
    <details>
    <summary>Answer</summary>
+
    GELU comes from Hendrycks & Gimpel (Gaussian CDF weighting); SiLU/Swish is $x\sigma(x)$ from Elfwing et al. and independently from Ramachandran et al. Both are smooth, non-monotonic near zero, and avoid the hard ReLU corner, which tends to help deep Transformers and CNNs optimize more smoothly than plain ReLU.
+
    </details>
 
 6. **What practical signal suggests you should switch from ReLU to Leaky ReLU mid-project?**
@@ -432,7 +440,9 @@ This structural enhancement is a critical stepping stone. By explicitly storing 
 7. **How do you empirically validate analytical activation derivatives with numerical finite-difference gradients?**
    <details>
    <summary>Answer</summary>
+
    Perturb each input coordinate by a tiny $\epsilon$, evaluate the activation forward pass at $z+\epsilon$ and $z-\epsilon$, and form the central-difference estimate. Compare that numerical gradient to your analytical `backward` output; agreement within about $10^{-5}$ confirms the implementation before you chain activations into full backprop in Module A6.
+
    </details>
 
 ## Hands-On Exercise

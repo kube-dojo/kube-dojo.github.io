@@ -623,7 +623,9 @@ If a learner needs to hand the experiment to another Mac user, share the prompt 
 
    <details>
    <summary>Answer</summary>
+
    Changing the model cannot fix a Python import failure because the runtime has not reached model loading yet. They should activate the virtual environment, confirm which Python interpreter is running, check `python -m pip show mlx-lm`, and try `python -m mlx_lm.generate` so the command uses the same interpreter as the installed package.
+
    </details>
 
 3. **Your team wants to prototype a local assistant that rewrites short incident notes containing sensitive operational details. The prototype will be used by two engineers on Apple Silicon laptops. Evaluate whether MLX is a reasonable first runtime.**

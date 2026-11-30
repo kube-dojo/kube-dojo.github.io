@@ -801,25 +801,25 @@ For security-sensitive exposure, prefer named services and scoped sources before
 ## Quiz
 
 <details>
-<summary>Question 1: A junior admin configured a server with `nmcli`. It can reach other machines in `10.0.5.0/24`, but it cannot communicate with the internet or any other subnet. What configuration is missing, and how would you verify this?</summary>
+<summary>Question 1: A junior admin configured a server with <code>nmcli</code>. It can reach other machines in <code>10.0.5.0/24</code>, but it cannot communicate with the internet or any other subnet. What configuration is missing, and how would you verify this?</summary>
 
 The default gateway is the most likely missing configuration. Verify with `ip route show` and look for a route beginning with `default via`, because local subnet communication can succeed without any gateway. The kernel knows that addresses inside `10.0.5.0/24` are directly reachable, but it needs a next hop for destinations outside that prefix. If the default route is absent, fix the NetworkManager profile rather than only adding a temporary route.
 </details>
 
 <details>
-<summary>Question 2: You add `sudo firewall-cmd --add-port=8443/tcp --permanent`, but clients still cannot connect to the application. What step was forgotten, and why did traffic still fail?</summary>
+<summary>Question 2: You add <code>sudo firewall-cmd --add-port=8443/tcp --permanent</code>, but clients still cannot connect to the application. What step was forgotten, and why did traffic still fail?</summary>
 
 The missing step is applying the permanent change to runtime state, usually with `sudo firewall-cmd --reload`. The `--permanent` flag writes the rule to disk for future loads, but it does not automatically change what the kernel is enforcing right now. Traffic still failed because the active ruleset did not yet include port `8443/tcp`. A safer live workflow is to add the runtime rule, test the connection, then persist the working runtime configuration.
 </details>
 
 <details>
-<summary>Question 3: A switch carries guest traffic on VLAN 20 and internal traffic on VLAN 10. Your server must use one physical interface, `eth0`, for the internal network. What should you configure on Linux and what must be true on the switch?</summary>
+<summary>Question 3: A switch carries guest traffic on VLAN 20 and internal traffic on VLAN 10. Your server must use one physical interface, <code>eth0</code>, for the internal network. What should you configure on Linux and what must be true on the switch?</summary>
 
 Configure a VLAN connection with `nmcli` using type `vlan`, parent device `eth0`, and VLAN ID 10, which creates an interface such as `eth0.10`. The Linux host will tag outgoing frames for VLAN 10 and accept incoming frames with that tag. The switch port must also carry VLAN 10, usually as an allowed tagged VLAN on a trunk or equivalent port mode. If the switch is not configured for that VLAN, the Linux interface can exist locally while peer reachability still fails.
 </details>
 
 <details>
-<summary>Question 4: An application team sees intermittent drops and you suspect a failing cable on `eth1`. You want `eth2` to take over without asking the network team for switch changes. What should you deploy?</summary>
+<summary>Question 4: An application team sees intermittent drops and you suspect a failing cable on <code>eth1</code>. You want <code>eth2</code> to take over without asking the network team for switch changes. What should you deploy?</summary>
 
 Deploy Linux bonding in mode 1, active-backup. This gives the applications a stable logical interface while only one physical link carries traffic at a time. When the active link fails, the bond can move traffic to the backup link without requiring LACP or a switch port channel. You should verify the result in `/proc/net/bonding/bond0`, because ordinary link-up checks do not prove which slave is active or whether failover occurred.
 </details>

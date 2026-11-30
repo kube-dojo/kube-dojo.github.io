@@ -768,14 +768,18 @@ The features are backing each other up. When one feature is permuted, the model 
 The team knows loan amount is tightly coupled to product type and underwriting channel. What should they check before trusting the curve?
 
 <details><summary>Answer</summary>
+
 They should check whether the PDP is creating unsupported combinations of `loan_amount`, product type, and underwriting channel. PDP varies one feature while holding the others as observed, which assumes the feature of interest is independent of the complement features. When that assumption fails, the plot can average predictions over impossible rows. ICE curves, correlation checks, and slice-specific PDPs can help, but the core answer is to restrict interpretation to regions supported by the data.
+
 </details>
 
 4. A team has a gradient-boosted tree model and wants row-level explanations for
 hundreds of validation examples. One engineer proposes KernelSHAP because it is model agnostic. What is the better first choice?
 
 <details><summary>Answer</summary>
+
 Use TreeSHAP through SHAP's tree-aware explainer path. KernelSHAP is useful when the model is arbitrary and no structured explainer is available, but for tree ensembles it is slower and approximate compared with the tree-specific method. The better first choice is `shap.Explainer(model, background)` or an explicit tree explainer, then waterfall plots for representative rows and global summaries such as mean absolute SHAP or beeswarm plots.
+
 </details>
 
 5. A LIME explanation for one rejected application changes substantially across

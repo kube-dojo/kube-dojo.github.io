@@ -600,7 +600,7 @@ For KCNA-level reasoning, the important habit is to keep connecting symptoms bac
 ## Quiz
 
 <details>
-<summary>1. Your team deploys a real-time recommendation model as a Deployment with three replicas. During a traffic spike, the HPA creates more replicas, but the new Pods stay Pending with `Insufficient nvidia.com/gpu`. What should you investigate first?</summary>
+<summary>1. Your team deploys a real-time recommendation model as a Deployment with three replicas. During a traffic spike, the HPA creates more replicas, but the new Pods stay Pending with <code>Insufficient nvidia.com/gpu</code>. What should you investigate first?</summary>
 
 Investigate whether GPU node groups and the device plugin expose enough allocatable accelerator capacity. Pending means the Pod has not been scheduled, so image dependencies and runtime crashes are not the first issue. The event names the missing extended resource, which points to GPU capacity, device plugin health, existing allocations, or autoscaler configuration for GPU nodes. The web tier can scale normally because CPU nodes do not satisfy a GPU request.
 </details>
@@ -642,7 +642,7 @@ Configure GPU time-slicing for suitable development workloads and document that 
 </details>
 
 <details>
-<summary>8. An inference Deployment requests `nvidia.com/gpu: 1` and the cluster has a GPU node with allocatable capacity. The Pod is still Pending, and node inspection shows the taint `accelerator=gpu:NoSchedule`. What is the most likely fix?</summary>
+<summary>8. An inference Deployment requests <code>nvidia.com/gpu: 1</code> and the cluster has a GPU node with allocatable capacity. The Pod is still Pending, and node inspection shows the taint <code>accelerator=gpu:NoSchedule</code>. What is the most likely fix?</summary>
 
 Add a matching toleration to the Pod, and optionally add node selection or affinity to make the intended GPU node pool explicit. A taint repels Pods unless they have a matching toleration, even if the node has the resource the Pod requests. The GPU limit reserves the device, while the toleration permits scheduling onto the tainted node. Selectors or affinity then make the placement intent easier to review and debug.
 </details>

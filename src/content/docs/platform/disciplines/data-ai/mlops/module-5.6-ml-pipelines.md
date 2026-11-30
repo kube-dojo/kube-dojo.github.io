@@ -1069,45 +1069,54 @@ At scale, pipeline platforms also need tenancy boundaries: separate namespaces o
 Test your understanding with scenario-based questions.
 
 <details>
-<summary>1. Your team copied a Kubeflow example into a module, but every component decorator now looks like a documentation path instead of `@component(...)`. The pipeline will not compile. What should you fix first, and why?</summary>
+<summary>1. Your team copied a Kubeflow example into a module, but every component decorator now looks like a documentation path instead of <code>@component(...)</code>. The pipeline will not compile. What should you fix first, and why?</summary>
+
 **Answer:** Fix the decorators first because the file is invalid Python before Kubeflow can reason about pipeline structure. Each component should use a valid decorator such as `@component(base_image="python:3.11", packages_to_install=[...])`. A local documentation path is not a Python decorator and not a Kubeflow component definition. Once the syntax is valid, you can compile the pipeline and then debug task inputs, outputs, packages, and runtime behavior.
 
 </details>
 <details>
-<summary>2. A GitHub Actions workflow contains `uses: @scripts/train_model.py` in a training step. The repository has that script, but the workflow fails before training starts. How should the step be rewritten?</summary>
+<summary>2. A GitHub Actions workflow contains <code>uses: @scripts/train_model.py</code> in a training step. The repository has that script, but the workflow fails before training starts. How should the step be rewritten?</summary>
+
 **Answer:** `uses:` is for GitHub Actions references such as `actions/checkout@v4` or `actions/setup-python@v5`. A local Python script should run under a `run:` step, for example `run: python scripts/train_model.py`. The workflow should use actions for checkout, Python setup, artifact upload, and artifact download, while repository scripts should be executed as shell commands.
 
 </details>
 <details>
-<summary>3. A nightly pipeline loads the latest rows from a warehouse, trains a model, and writes `model.pkl`. The deployment step fails. A rerun succeeds, but the model metrics are different. What design flaw makes the incident hard to debug?</summary>
+<summary>3. A nightly pipeline loads the latest rows from a warehouse, trains a model, and writes <code>model.pkl</code>. The deployment step fails. A rerun succeeds, but the model metrics are different. What design flaw makes the incident hard to debug?</summary>
+
 **Answer:** The pipeline is not reproducible. It uses mutable "latest" data and overwrites the model path, so the rerun does not necessarily use the same inputs or produce comparable artifacts. The fix is to pass an immutable data version or snapshot into the pipeline, write outputs to a unique run path, record parameters and code version, and compare metrics against the exact failed run.
 
 </details>
 <details>
 <summary>4. A recommendation model's click-through rate drops after a major marketing campaign in a new country. The next scheduled retraining run is several days away. What trigger strategy should the team add?</summary>
+
 **Answer:** The team should add performance-driven or data-driven triggers, ideally as part of a hybrid strategy. Monitoring should detect the click-through-rate drop or input distribution shift and trigger a retraining decision pipeline. That pipeline should still validate fresh data and candidate model metrics before deployment. The trigger starts investigation and candidate creation; it should not blindly promote a new model.
 
 </details>
 <details>
 <summary>5. A model candidate beats the minimum accuracy threshold but performs worse than the current production model on F1 score. The product team wants to ship because the pipeline is green on unit tests. What should the release gate do?</summary>
+
 **Answer:** The release gate should reject or hold the candidate because unit tests do not prove model quality. A production promotion gate should compare the candidate against absolute thresholds and the current baseline. If F1 score is a required business or reliability metric, underperforming the baseline is enough reason to block deployment until the team understands the tradeoff and explicitly approves the risk.
 
 </details>
 <details>
 <summary>6. A training task frequently fails because object storage occasionally times out. A data validation task frequently fails because required columns are missing. Which task should get retries, and which should fail fast?</summary>
+
 **Answer:** The training task may deserve retries if the timeout is transient infrastructure uncertainty. The data validation task should fail fast because missing required columns are bad evidence, not a transient execution problem. Retrying a schema failure wastes compute and can hide a broken upstream data contract. The right fix is to repair the producer or adjust the contract deliberately.
 
 </details>
 <details>
 <summary>7. Your platform team supports six ML teams. Each team wants custom training logic, but security wants consistent secrets handling and deployment gates. How should the pipeline ownership model be structured?</summary>
+
 **Answer:** Shared platform templates should own common concerns such as base images, identity, secrets handling, resource policy, artifact storage, registry integration, and deployment gates. Individual ML teams should own domain-specific feature logic, model code, and metric choices within those guardrails. This provides self-service without allowing every team to invent separate production safety controls.
 
 </details>
 <details>
 <summary>8. A canary deployment passes service health checks but business conversion drops for the canary cohort. The model artifact had strong offline validation metrics. What should the pipeline do next?</summary>
+
 **Answer:** The pipeline should stop promotion and either roll back or hold the canary for investigation, depending on the severity and policy. Offline metrics are necessary but not sufficient. Online business metrics can reveal issues caused by serving context, feature skew, user behavior, or metric mismatch. The incident evidence should link the model version, canary cohort, online metrics, and rollback decision.
 
 </details>
+
 ## Hands-On Exercise: Build and Debug an End-to-End ML Pipeline
 In this exercise, you will build a small but realistic pipeline structure. You will compile a Kubeflow pipeline. You will test the validation logic locally. You will inspect how gates prevent unsafe promotion. The goal is not to operate a full Kubeflow cluster. The goal is to practice the design habits that make ML pipelines safe.
 

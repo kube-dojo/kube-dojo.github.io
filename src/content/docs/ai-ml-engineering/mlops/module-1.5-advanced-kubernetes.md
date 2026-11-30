@@ -901,19 +901,25 @@ An analogy: Kubernetes is like having a commercial kitchen. KServe is like havin
 2. **A team is deploying a new recommendation model but is concerned about a sudden drop in performance affecting users. They want to route 5% of traffic to the new model and monitor it before a full rollout. Which tool and feature best solves this?**
    <details>
    <summary>Answer</summary>
+
    KServe with canary deployments is the right tool here, using `canaryTrafficPercent: 5` in the InferenceService spec. KServe natively handles fractional traffic routing because it uses Knative Serving under the hood, which has traffic-splitting built into its revision model. This is fundamentally different from vanilla Kubernetes, where you would have to manually deploy two separate Deployments and a Service with weighted backends—a fragile setup that requires custom logic to adjust the split. With KServe, increasing from 5% to 50% is a single field update, and rolling back to 0% is equally instant. The blast radius of a bad model is bounded to exactly 5% of users until you have confidence to proceed.
+
    </details>
 
 3. **Your team must train a PyTorch model across four GPUs on Kubernetes without rewriting the training loop for manual gradient synchronization. Which tool and API abstraction should you use?**
    <details>
    <summary>Answer</summary>
+
    Use Ray Train with `TorchTrainer` and `ScalingConfig`. Ray Train wraps the model in DistributedDataParallel via `train.torch.prepare_model`, shards data with `prepare_data_loader`, and handles worker placement on GPU nodes. You keep a single-machine training function shape while Ray distributes execution across the RayCluster workers you defined with the KubeRay operator.
+
    </details>
 
 4. **Your machine learning team has a text classification pipeline: Tokenizer → BERT Encoder → Postprocessor. The tokenizer runs efficiently on CPU, but BERT needs GPU. How can you optimize inference without writing a custom microservice for each stage?**
    <details>
    <summary>Answer</summary>
+
    Use NVIDIA Triton Inference Server's Model Ensembles. Triton lets you declare a pipeline of models as a single ensemble endpoint, where each stage has its own `instance_group` configuration—tokenizer routed to CPU, BERT to GPU. Clients send raw text to one endpoint and receive predictions back; Triton handles all inter-stage routing internally. Triton applies dynamic batching across the entire pipeline: requests accumulate at each stage until a preferred batch size is reached, increasing GPU utilization compared with three separate microservices you would batch by hand.
+
    </details>
 
 5. **You are executing a hyperparameter optimization job across 100 different configurations. Many configurations perform poorly after just a few epochs. Which component should you use to efficiently kill poor performers and allocate compute to promising ones?**
@@ -931,7 +937,9 @@ An analogy: Kubernetes is like having a commercial kitchen. KServe is like havin
 7. **GPU training Jobs queue indefinitely even though cluster CPU capacity is available. Which Kubernetes-layer controls should you verify before blaming Kubeflow or Ray?**
    <details>
    <summary>Answer</summary>
+
    Verify that nodes advertise `nvidia.com/gpu`, the GPU Operator/device plugin is healthy, accelerator node pools have matching taints and Pod tolerations, resource requests include GPU limits, and queue systems such as Kueue admit workloads within quota. Pending Pods with `Insufficient nvidia.com/gpu` events point to scheduling capacity, not platform orchestration bugs.
+
    </details>
 
 8. **A production InferenceService passes Kubernetes readiness probes but returns errors on real predict requests. What is the most likely class of failure, and what verification step catches it early?**

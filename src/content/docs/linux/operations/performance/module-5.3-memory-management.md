@@ -613,7 +613,7 @@ If swap activity is sustained, decide whether slow survival is acceptable. For i
 
 Use these scenarios to test whether you can connect Linux memory evidence to the right operational decision. Each answer explains the reasoning because memory troubleshooting is mostly about choosing the correct model before choosing the command.
 
-<details><summary>Question 1: A database host has 150MB free out of 64GB, but `MemAvailable` is 21GB and PSI is quiet. What should you change first?</summary>
+<details><summary>Question 1: A database host has 150MB free out of 64GB, but <code>MemAvailable</code> is 21GB and PSI is quiet. What should you change first?</summary>
 
 This is most likely a false positive caused by alerting on raw `free` memory. Linux intentionally fills spare RAM with file cache, and `MemAvailable` estimates the memory that can be reclaimed for new work without serious pressure. The first change should be the alert rule, not the database. A better alert would combine low available memory with pressure signals, swap activity, or OOM evidence.
 
@@ -631,25 +631,25 @@ The BestEffort pod is at greater risk because Kubernetes assigns it the highest 
 
 </details>
 
-<details><summary>Question 4: `vmstat 1` shows sustained high `si` and `so`, CPU is low, and users report frozen requests. What state is likely?</summary>
+<details><summary>Question 4: <code>vmstat 1</code> shows sustained high <code>si</code> and <code>so</code>, CPU is low, and users report frozen requests. What state is likely?</summary>
 
 The system is likely thrashing because active pages are moving between RAM and swap repeatedly. CPU can look low because tasks are blocked waiting for storage-backed memory pages rather than executing useful work. The immediate diagnosis should include available memory, PSI, top anonymous consumers, and recent workload changes. The durable fix is to reduce the working set, resize capacity, or change swap policy based on workload tolerance.
 
 </details>
 
-<details><summary>Question 5: A pod reads large files and `kubectl top pod` stays below the memory limit, yet the pod is OOMKilled. What metric can explain the gap?</summary>
+<details><summary>Question 5: A pod reads large files and <code>kubectl top pod</code> stays below the memory limit, yet the pod is OOMKilled. What metric can explain the gap?</summary>
 
 The missing evidence is cgroup memory accounting, especially `memory.current` and `memory.stat`. Some dashboards emphasize RSS or working set, while the kernel enforces the cgroup limit using the memory charged to that cgroup. File cache can count against the container limit, so heavy file I/O can push the total over the boundary even when application heap looks safe. Compare `anon` and `file` in `memory.stat` before changing only heap settings.
 
 </details>
 
-<details><summary>Question 6: A node reports `MemoryPressure`, then evicts a Burstable pod even though no kernel OOM log appears. Is this contradictory?</summary>
+<details><summary>Question 6: A node reports <code>MemoryPressure</code>, then evicts a Burstable pod even though no kernel OOM log appears. Is this contradictory?</summary>
 
 No, because kubelet eviction and kernel OOM killing are different mechanisms. The kubelet can terminate pods proactively when eviction thresholds are crossed so the node stays usable. A kernel OOM log appears when the kernel itself cannot satisfy allocation and must choose a process victim. In this case, inspect kubelet events, eviction thresholds, QoS, and node allocatable memory rather than searching only for kernel OOM lines.
 
 </details>
 
-<details><summary>Question 7: A service's RSS grows for ten minutes after deploy and then plateaus, while `Cached` also grows during warm traffic. Is that enough to call it a leak?</summary>
+<details><summary>Question 7: A service's RSS grows for ten minutes after deploy and then plateaus, while <code>Cached</code> also grows during warm traffic. Is that enough to call it a leak?</summary>
 
 No, a leak requires retained memory that should have been released, not just growth during warmup. A stable plateau can be normal runtime initialization, cache population, or traffic-driven allocation that reaches a steady state. Continue by comparing RSS, cgroup `anon`, cgroup `file`, application heap telemetry, and request volume. A real leak usually keeps growing under comparable workload until pressure or restart interrupts it.
 

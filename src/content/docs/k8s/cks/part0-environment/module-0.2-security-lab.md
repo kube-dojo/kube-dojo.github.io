@@ -672,25 +672,25 @@ Most lab failures are ordinary setup mistakes disguised as security complexity. 
 Use these scenarios to test whether you can route a lab problem to the right layer before changing commands.
 
 <details>
-<summary>1. Exercise scenario: You run `trivy image nginx:latest` and get over 140 vulnerabilities. A teammate wants to switch every workload to Alpine-based images immediately. Is that the right response, and what would you do first?</summary>
+<summary>1. Exercise scenario: You run <code>trivy image nginx:latest</code> and get over 140 vulnerabilities. A teammate wants to switch every workload to Alpine-based images immediately. Is that the right response, and what would you do first?</summary>
 
 Switching base images may reduce the number of packages, but it is not automatically the right response. First, filter the report by severity, fixed version availability, package location, and whether the vulnerable component is reachable in the workload. Alpine, distroless, and slim images each have tradeoffs, so the safer action is to evaluate the findings, update or replace the base image deliberately, and re-scan to prove the remediation changed the risk rather than just changing the count.
 </details>
 
 <details>
-<summary>2. Exercise scenario: You create a custom seccomp profile under `/etc/seccomp/profiles/`, reference it from a pod, and the pod fails during container creation. What went wrong?</summary>
+<summary>2. Exercise scenario: You create a custom seccomp profile under <code>/etc/seccomp/profiles/</code>, reference it from a pod, and the pod fails during container creation. What went wrong?</summary>
 
 Kubernetes localhost seccomp profiles are resolved relative to the kubelet seccomp directory, commonly `/var/lib/kubelet/seccomp/`, on the node that runs the pod. Placing the file under a general operating-system path does not make it available to kubelet or the container runtime. Move the profile under the kubelet path, reference it with the correct localhost profile name, and make sure the pod schedules onto a node where the file actually exists.
 </details>
 
 <details>
-<summary>3. Exercise scenario: A reviewer notices `vulnerables/web-dvwa` in the `insecure-apps` namespace and asks why the lab deploys a deliberately vulnerable image. How do you justify it safely?</summary>
+<summary>3. Exercise scenario: A reviewer notices <code>vulnerables/web-dvwa</code> in the <code>insecure-apps</code> namespace and asks why the lab deploys a deliberately vulnerable image. How do you justify it safely?</summary>
 
 The image is a controlled practice target, not a production dependency. It gives Trivy real findings to report and gives the learner a concrete workload to harden with security context, admission policy, and network controls. The safe justification depends on isolation: the namespace must be clearly for lab use, the cluster must not hold real credentials, external exposure must be avoided, and cleanup must be part of the exercise.
 </details>
 
 <details>
-<summary>4. Exercise scenario: Falco was installed with `driver.kind=modern_ebpf`, but every Falco pod enters `CrashLoopBackOff` and logs mention unsupported kernel features. How do you diagnose and fix it?</summary>
+<summary>4. Exercise scenario: Falco was installed with <code>driver.kind=modern_ebpf</code>, but every Falco pod enters <code>CrashLoopBackOff</code> and logs mention unsupported kernel features. How do you diagnose and fix it?</summary>
 
 Start with the pod logs and events because the Helm release can exist even when the driver cannot load. The error points to node capability, so upgrading random chart values is unlikely to help. Choose a driver that matches the lab host, such as the kernel module path when appropriate, or move the lab to a host kernel that supports the modern eBPF requirements. After changing the driver, verify with pod status and a simple runtime event.
 </details>
@@ -708,7 +708,7 @@ Check the relationship between the API server flags, mounted policy file, mounte
 </details>
 
 <details>
-<summary>7. Exercise scenario: kubesec flags a pod for `runAsUser: 0`, but the pod is already running in your lab. What is the security lesson and what action would you practice?</summary>
+<summary>7. Exercise scenario: kubesec flags a pod for <code>runAsUser: 0</code>, but the pod is already running in your lab. What is the security lesson and what action would you practice?</summary>
 
 kubesec is static analysis, so it tells you the manifest is risky; it does not retroactively prevent a running pod. The lesson is to separate detection from enforcement. Practice updating the manifest to run as a non-root user, add a stronger security context, and then consider which admission control would block the risky form before it reaches the cluster. Re-run the static scan and inspect the pod spec after redeployment to confirm the change.
 </details>

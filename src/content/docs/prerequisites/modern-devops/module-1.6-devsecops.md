@@ -638,7 +638,7 @@ Scanning only the final image delays feedback until the team has already built, 
 
 </details>
 
-<details><summary>A developer sets `runAsUser: 0` because the application installs packages at startup. What is the primary risk, and what change should you make?</summary>
+<details><summary>A developer sets <code>runAsUser: 0</code> because the application installs packages at startup. What is the primary risk, and what change should you make?</summary>
 
 Running as user zero gives an attacker more power inside the container after any application exploit. Installing packages at startup also means the runtime environment is mutable, harder to reproduce, and dependent on network package repositories during deployment. The safer fix is to install packages during the image build, create a dedicated non-root user, and enforce `runAsNonRoot`, dropped capabilities, and no privilege escalation in the pod security context. This moves setup into CI and keeps production execution constrained.
 

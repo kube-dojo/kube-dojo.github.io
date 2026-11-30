@@ -877,7 +877,7 @@ The WAF probably matched legitimate file upload payloads against a generic explo
 </details>
 
 <details>
-<summary>4. Your platform team is migrating from legacy Ingress to Gateway API. An application team wants to route requests with `X-Customer-Tier: premium` to high-performance pods and all other traffic to standard pods. Why does Gateway API make this easier to implement and manage?</summary>
+<summary>4. Your platform team is migrating from legacy Ingress to Gateway API. An application team wants to route requests with <code>X-Customer-Tier: premium</code> to high-performance pods and all other traffic to standard pods. Why does Gateway API make this easier to implement and manage?</summary>
 
 Gateway API provides structured header matching directly in `HTTPRoute`, so the route expresses the desired behavior without controller-specific annotation tricks. The API server can validate the object shape, reviewers can read the rule clearly, and the platform team can separate listener ownership from application route ownership. With legacy Ingress, the team would often rely on annotations whose syntax and behavior vary by controller. That makes the route harder to test and more expensive to migrate later.
 </details>
@@ -895,7 +895,7 @@ The calls fail because gRPC depends on HTTP/2 semantics, including multiplexed s
 </details>
 
 <details>
-<summary>7. A penetration test finds that requests with forged `X-User-Email` headers can reach an internal service and impersonate other users. The team already has OAuth2 Proxy deployed. What architecture mistake should you diagnose first, and what fix should you implement?</summary>
+<summary>7. A penetration test finds that requests with forged <code>X-User-Email</code> headers can reach an internal service and impersonate other users. The team already has OAuth2 Proxy deployed. What architecture mistake should you diagnose first, and what fix should you implement?</summary>
 
 The first thing to diagnose is whether there is a direct network path to the service that bypasses OAuth2 Proxy or the gateway. If clients can reach the application through a debug load balancer, NodePort, or permissive ingress, they can set identity headers themselves. The fix is to restrict the service so only the trusted gateway path can reach it, and to strip or overwrite identity headers at the gateway before forwarding. For higher assurance, downstream services can validate a signed internal assertion instead of trusting plain headers.
 </details>

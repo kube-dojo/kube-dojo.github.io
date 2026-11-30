@@ -277,7 +277,7 @@ You can also use the framework as a pre-merge review checklist for new internal 
 
 ## Quiz
 
-<details><summary>Question 1: Your team is hit by a noisy alert storm after a node pool starts behaving oddly. One SRE wants to use AI to correlate `Pending` pods, recent `OOMKilled` events, and related logs across namespaces so the team can form hypotheses faster. Another SRE suggests letting the AI pick and execute the fix immediately. Which approach fits safe AI assistance boundaries for a Kubernetes incident workflow?</summary>
+<details><summary>Question 1: Your team is hit by a noisy alert storm after a node pool starts behaving oddly. One SRE wants to use AI to correlate <code>Pending</code> pods, recent <code>OOMKilled</code> events, and related logs across namespaces so the team can form hypotheses faster. Another SRE suggests letting the AI pick and execute the fix immediately. Which approach fits safe AI assistance boundaries for a Kubernetes incident workflow?</summary>
 
 Use AI to summarize and correlate the evidence, but do not let it choose or execute the remediation on its own. The correlation task is a good workflow target because it organizes signals for human hypothesis testing. The execution task crosses the accountability boundary because production changes require human approval, deterministic checks, and risk ownership. A safe response packet would include observed symptoms, likely correlations, unknowns, and immediate verification checks.
 </details>

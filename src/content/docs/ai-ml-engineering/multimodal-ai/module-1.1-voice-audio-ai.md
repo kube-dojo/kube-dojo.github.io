@@ -1141,7 +1141,7 @@ Evaluate self-hosted batch transcription with faster-whisper on GPU-backed Kuber
 </details>
 
 <details>
-<summary>3. Your Kubernetes Whisper pod is running, but transcription latency is far worse than expected. The pod logs show `device=cpu` even though the node has GPUs. What do you inspect and change?</summary>
+<summary>3. Your Kubernetes Whisper pod is running, but transcription latency is far worse than expected. The pod logs show <code>device=cpu</code> even though the node has GPUs. What do you inspect and change?</summary>
 
 Inspect the pod resource requests, node labels, NVIDIA device plugin or GPU operator status, container CUDA compatibility, and environment variables passed to the serving process. The manifest should request and limit `nvidia.com/gpu: "1"` and schedule onto GPU-capable nodes. The application should fail readiness if it expects CUDA but cannot load the model on the GPU.
 </details>

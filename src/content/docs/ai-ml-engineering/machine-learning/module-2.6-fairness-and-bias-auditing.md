@@ -610,9 +610,11 @@ move is not to declare victory or failure from one chart. It is to tie the metri
    and what should the team do next?
 
 <details><summary>Answer</summary>
+
 The most likely explanation is proxy structure. Other features carried enough group information for the model to reproduce the disparity. The next step is to keep the
 sensitive attribute in the assessment pipeline, inspect the relevant group metrics with `MetricFrame`, and decide whether preprocessing, in-processing, post-processing,
 or deeper redesign is warranted.
+
 </details>
 
 3. A stakeholder insists on demographic parity, equalized odds, and calibration within group for a deployment where observed event rates differ by group. What is the
@@ -626,8 +628,10 @@ result, and choose which criterion has governance priority for the deployment ra
 4. Your team can only access the sensitive attribute offline for audit, not at inference time. Which mitigation family becomes less attractive, and why?
 
 <details><summary>Answer</summary>
+
 Post-processing becomes less attractive because methods such as `ThresholdOptimizer` generally need the sensitive attribute at prediction time to apply group-conditioned
 thresholds. If inference-time access is unavailable or unacceptable, pre-processing or in-processing methods may be more feasible.
+
 </details>
 
 5. A fairness mitigation closes a demographic parity gap but drops overall utility enough that the operations team can no longer rely on the model for automated

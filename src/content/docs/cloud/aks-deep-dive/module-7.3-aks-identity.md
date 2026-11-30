@@ -763,7 +763,7 @@ The developer is ignoring the inherent fragility and security risks of the Pod I
 </details>
 
 <details>
-<summary>2. You have deployed a new payment processing pod with Workload Identity configured. However, the pod's logs show `AADSTS70021: No matching federated identity record found for presented assertion subject` when trying to access Azure SQL. You verified the Managed Identity has the correct SQL permissions. What configuration mistake likely caused this failure?</summary>
+<summary>2. You have deployed a new payment processing pod with Workload Identity configured. However, the pod's logs show <code>AADSTS70021: No matching federated identity record found for presented assertion subject</code> when trying to access Azure SQL. You verified the Managed Identity has the correct SQL permissions. What configuration mistake likely caused this failure?</summary>
 
 This failure is almost certainly caused by a mismatch in the federated identity credential's subject string. When the Azure SDK attempts to exchange the Kubernetes service account token for an Azure access token, Entra ID strictly validates the token's subject claim against the configured federation. If there is even a minor typo in the namespace or service account name (e.g., using `default` instead of `payments`), Entra ID rejects the exchange. You must ensure the subject format exactly matches `system:serviceaccount:{namespace}:{service-account-name}`.
 </details>
@@ -787,7 +787,7 @@ This assignment violates the principle of least privilege and significantly expa
 </details>
 
 <details>
-<summary>6. You deploy a pod that references a ServiceAccount configured with the `azure.workload.identity/client-id` annotation. However, the pod fails to authenticate, and you notice that the `AZURE_CLIENT_ID` environment variable and the token volume mount are entirely missing from the running pod spec. What missing configuration caused this silent failure?</summary>
+<summary>6. You deploy a pod that references a ServiceAccount configured with the <code>azure.workload.identity/client-id</code> annotation. However, the pod fails to authenticate, and you notice that the <code>AZURE_CLIENT_ID</code> environment variable and the token volume mount are entirely missing from the running pod spec. What missing configuration caused this silent failure?</summary>
 
 The silent failure occurred because the **pod template is missing the required `azure.workload.identity/use: "true"` label**. The two pieces of configuration live in different places: the `azure.workload.identity/client-id` annotation belongs on the **ServiceAccount** (it tells Entra *which* Managed Identity to federate to), while the `use: "true"` label must be on the **pod spec** (under `spec.template.metadata.labels` for a Deployment). That label is the specific trigger that tells the AKS Workload Identity mutating webhook to inject `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and the projected token volume into the pod at admission time. Without the label on the pod, the webhook ignores it entirely — no env vars, no token mount, hence the silent failure. The fix is to keep the client-id annotation on the ServiceAccount and add the `use: "true"` label to the pod template.
 </details>

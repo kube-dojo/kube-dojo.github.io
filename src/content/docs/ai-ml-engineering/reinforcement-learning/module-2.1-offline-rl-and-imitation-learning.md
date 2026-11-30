@@ -736,7 +736,9 @@ Production teams sometimes treat offline RL as a way to skip the uncomfortable p
 
    <details>
    <summary>Answer</summary>
+
    Train behavior cloning first as the imitation baseline, then a conservative method such as CQL with `CQLConfig(...).create()`, using `get_minari` for the fixed dataset and evaluators such as `EnvironmentEvaluator` plus FQE for off-policy value estimation. Before any online experiment, decide whether the candidate policy stays near logged action support, whether FQE and coverage diagnostics agree, and what guarded rollout evidence would be required if offline scores look promising.
+
    </details>
 
 ## Hands-On Exercise

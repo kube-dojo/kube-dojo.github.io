@@ -653,19 +653,19 @@ The framework deliberately asks practical questions instead of naming tools firs
 
 ## Quiz
 
-<details><summary>1. An application team deploys an image based on `ubuntu:22.04` with 146 known CVEs and two Critical findings. They say they need Ubuntu for `apt-get` access during debugging. How would you reduce the attack surface while addressing their debugging needs?</summary>
+<details><summary>1. An application team deploys an image based on <code>ubuntu:22.04</code> with 146 known CVEs and two Critical findings. They say they need Ubuntu for <code>apt-get</code> access during debugging. How would you reduce the attack surface while addressing their debugging needs?</summary>
 
 Use a multi-stage build so the build or debug stage can contain Ubuntu and tools, while the runtime stage contains only the application and required runtime files. For production debugging, prefer logs, metrics, traces, and controlled ephemeral debug containers instead of shipping a permanent shell and package manager. If a shell is genuinely required for a short period, use a separate staging-only debug variant with clear policy boundaries. The key reasoning is that runtime images should not carry tools merely because they are convenient during development.
 
 </details>
 
-<details><summary>2. Your admission controller blocks images outside your private registry. A developer pushes `myregistry.io/app:v2.0` in the afternoon, and later a new node pulls the same tag after an attacker has replaced the tag. Would the new node get the compromised image, and what prevents this?</summary>
+<details><summary>2. Your admission controller blocks images outside your private registry. A developer pushes <code>myregistry.io/app:v2.0</code> in the afternoon, and later a new node pulls the same tag after an attacker has replaced the tag. Would the new node get the compromised image, and what prevents this?</summary>
 
 Yes, if the deployment references only the mutable tag, the new node can pull whatever bytes the tag points to at pull time. Private registry location does not protect against tag replacement by a compromised credential or overly broad push permission. The stronger controls are immutable tags, deployment by digest, and signature verification tied to trusted build identity. Digest references prevent the content from changing silently because the image name identifies the exact bytes.
 
 </details>
 
-<details><summary>3. Your Dockerfile once contained a database password in an `ENV` instruction, then a later layer removed it. The password has since been rotated. Is the old value still a security concern?</summary>
+<details><summary>3. Your Dockerfile once contained a database password in an <code>ENV</code> instruction, then a later layer removed it. The password has since been rotated. Is the old value still a security concern?</summary>
 
 Yes, because image layers preserve history rather than only the final filesystem view. The old value may remain in the image layer data, registry storage, node image caches, build logs, and any exported image artifacts. Rotation reduces live database risk, but it does not erase the leaked historical artifact. The fix is to remove the secret from the Dockerfile and build context, rotate affected credentials, purge or quarantine the image where possible, and move runtime configuration into Kubernetes Secrets or an external secret manager.
 
@@ -677,13 +677,13 @@ Automation should update scan records, identify running workloads by digest, not
 
 </details>
 
-<details><summary>5. A Kyverno policy requires images to come from `gcr.io/my-project/*`, but a team needs an open-source Envoy sidecar currently published on Docker Hub. How do you handle this without weakening the registry restriction?</summary>
+<details><summary>5. A Kyverno policy requires images to come from <code>gcr.io/my-project/*</code>, but a team needs an open-source Envoy sidecar currently published on Docker Hub. How do you handle this without weakening the registry restriction?</summary>
 
 Mirror the required Envoy image into the trusted registry through the same promotion process used for internal images. That process should pull the upstream digest, scan it, sign or attest to the promoted artifact, and publish a private-registry reference for the team. The admission policy remains intact because production still pulls from the trusted registry. This also improves availability and repeatability because the cluster no longer depends directly on Docker Hub behavior during deployment.
 
 </details>
 
-<details><summary>6. A Pod fails after you enable `readOnlyRootFilesystem: true`. The application logs show it cannot create files under `/tmp/cache`. Do you remove the read-only setting?</summary>
+<details><summary>6. A Pod fails after you enable <code>readOnlyRootFilesystem: true</code>. The application logs show it cannot create files under <code>/tmp/cache</code>. Do you remove the read-only setting?</summary>
 
 Removing the read-only setting should not be the first fix because the failure revealed an image contract problem. Add an explicit writable volume such as `emptyDir` for `/tmp/cache`, or change the application to write to a documented writable path. Then keep `readOnlyRootFilesystem: true` so attackers cannot persist changes into the image layer. This preserves the security control while giving the application the narrow write access it actually needs.
 

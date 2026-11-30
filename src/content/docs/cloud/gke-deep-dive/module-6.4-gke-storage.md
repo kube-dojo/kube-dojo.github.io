@@ -901,7 +901,7 @@ With a zonal Persistent Disk, your database goes completely offline and cannot b
 </details>
 
 <details>
-<summary>2. You deploy a new application to a regional GKE cluster using a StorageClass with `Immediate` volume binding. The PersistentVolumeClaim bounds successfully, but the pod remains in a `Pending` state indefinitely, with an error citing a zone mismatch. Why did this happen, and how does changing the binding mode resolve the underlying issue?</summary>
+<summary>2. You deploy a new application to a regional GKE cluster using a StorageClass with <code>Immediate</code> volume binding. The PersistentVolumeClaim bounds successfully, but the pod remains in a <code>Pending</code> state indefinitely, with an error citing a zone mismatch. Why did this happen, and how does changing the binding mode resolve the underlying issue?</summary>
 
 This happens because `Immediate` binding causes the Persistent Disk CSI driver to provision the storage early, picking a zone for the disk before the Kubernetes scheduler has decided where the pod will run. If the scheduler later places the pod on a node in a different zone than the newly created disk, the pod cannot mount it due to the strict zonal affinity of standard persistent disks. By changing the StorageClass to use `WaitForFirstConsumer`, you instruct the CSI driver to delay volume creation until the pod is actually scheduled. This ensures the scheduler picks the optimal node first, and the disk is subsequently provisioned in the exact same zone, guaranteeing they are physically co-located and mountable.
 </details>
@@ -931,7 +931,7 @@ Filestore rejects the configuration because it enforces hard minimum capacity re
 </details>
 
 <details>
-<summary>7. Your platform team provisions a 30 GiB `pd-balanced` volume for a latency-sensitive API cache on an `e2-standard-4` node. Under load testing, measured read IOPS plateau far below the 6 IOPS/GiB × 30 GiB expectation. Which two factors from Google’s performance model most likely explain the gap, and what would you change first?</summary>
+<summary>7. Your platform team provisions a 30 GiB <code>pd-balanced</code> volume for a latency-sensitive API cache on an <code>e2-standard-4</code> node. Under load testing, measured read IOPS plateau far below the 6 IOPS/GiB × 30 GiB expectation. Which two factors from Google’s performance model most likely explain the gap, and what would you change first?</summary>
 
 Persistent Disk performance is capped by **both** per-GiB scaling and **per-instance** limits tied to machine type and vCPU count, plus the need for sufficient I/O queue depth. On smaller instances, the instance-level ceiling (and low parallel I/O) often binds before the theoretical per-GiB maximum—Google documents baseline plus per-GiB formulas and machine-specific tables in [Persistent Disk performance](https://cloud.google.com/compute/docs/disks/performance). First changes: move to a machine family with higher PD limits (more vCPUs), increase disk size if headroom allows, and verify the benchmark issues enough concurrent I/O; only then jump to `pd-ssd` or provisioned Hyperdisk IOPS.
 </details>

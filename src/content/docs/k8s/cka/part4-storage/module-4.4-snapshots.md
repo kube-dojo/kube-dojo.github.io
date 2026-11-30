@@ -569,7 +569,7 @@ Restore from the snapshot. A clone would copy the source PVC's current state, wh
 </details>
 
 <details>
-<summary>Question 2: A developer creates a VolumeSnapshot, but it stays at `readyToUse: false`. `kubectl get volumesnapshotclass` returns no resources, and the cluster uses the AWS EBS CSI driver for normal PVCs. What is missing?</summary>
+<summary>Question 2: A developer creates a VolumeSnapshot, but it stays at <code>readyToUse: false</code>. <code>kubectl get volumesnapshotclass</code> returns no resources, and the cluster uses the AWS EBS CSI driver for normal PVCs. What is missing?</summary>
 
 The snapshot infrastructure is incomplete. Normal PVC provisioning through the EBS CSI driver does not automatically prove that snapshot CRDs, the snapshot controller, the CSI snapshotter sidecar, and a matching `VolumeSnapshotClass` are installed. The developer should verify the CRDs, deploy or inspect the snapshot controller, and create a class whose `driver` matches `ebs.csi.aws.com`. Recreating the same `VolumeSnapshot` without those pieces will not make it ready.
 
@@ -583,7 +583,7 @@ The clone failed because normal PVC cloning requires the source and destination 
 </details>
 
 <details>
-<summary>Question 4: A snapshot of a `100Gi` PVC contains only `5Gi` of files. A restore PVC requests `10Gi` and remains pending. What should you check and change?</summary>
+<summary>Question 4: A snapshot of a <code>100Gi</code> PVC contains only <code>5Gi</code> of files. A restore PVC requests <code>10Gi</code> and remains pending. What should you check and change?</summary>
 
 Check the `VolumeSnapshot` status and read `.status.restoreSize`. The restore size reflects the volume size required by the snapshot restore path, not merely the amount of data that the filesystem currently stores. If the snapshot reports `100Gi`, the destination PVC must request at least `100Gi` or the provisioner can reject it. Increasing the request to the restore size addresses the destination contract; it does not require recreating the source snapshot.
 
@@ -599,7 +599,7 @@ A stronger snapshot-based backup validation strategy for stateful workloads woul
 </details>
 
 <details>
-<summary>Question 6: A restore PVC is pending. The snapshot is `readyToUse: true`, the class exists, and the PVC events mention the provisioner waiting for a first consumer. Is the snapshot broken?</summary>
+<summary>Question 6: A restore PVC is pending. The snapshot is <code>readyToUse: true</code>, the class exists, and the PVC events mention the provisioner waiting for a first consumer. Is the snapshot broken?</summary>
 
 Not necessarily. The snapshot source may be valid while the destination PVC is delayed by normal provisioning behavior, especially when the StorageClass uses `WaitForFirstConsumer`. The next step is to create or inspect the pod that will consume the restored claim and then read scheduling and PVC events together. If the pod appears and provisioning still fails, continue with destination class, topology, and driver logs. Do not recreate a good snapshot just because the restore PVC is waiting on a separate condition.
 

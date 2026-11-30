@@ -591,7 +591,7 @@ Finally, decide how the finding should be encoded so the same failure does not r
 ## Quiz
 
 <details>
-<summary>A developer moves a legacy service from a CentOS-based virtual machine into a CentOS-based container image. The service checks `uname -r`, sees the host's modern kernel instead of the old release it expected, and refuses to start. How would you diagnose the mismatch, and what design decision should the team make next?</summary>
+<summary>A developer moves a legacy service from a CentOS-based virtual machine into a CentOS-based container image. The service checks <code>uname -r</code>, sees the host's modern kernel instead of the old release it expected, and refuses to start. How would you diagnose the mismatch, and what design decision should the team make next?</summary>
 
 The container is using the host kernel because Linux containers package user space, not a separate guest kernel. Verify this by comparing `uname -r` on the host and inside the container, then explain that the container image cannot provide the old kernel ABI by itself. The team should either update the application to support the host kernel, run it on a compatible node pool if that is safe, or keep it in a virtual machine if it truly requires its own older guest kernel. The reasoning matters because changing the image base alone cannot change the kernel serving the process.
 </details>
@@ -609,7 +609,7 @@ Use tools such as `strace -c` on a representative process or a safe reproduction
 </details>
 
 <details>
-<summary>A bare-metal server reboots after a kernel update and stops at a `grub>` prompt. Another engineer starts investigating kubelet configuration because the node disappeared from the cluster. Which boot stage failed, and why is kubelet investigation premature?</summary>
+<summary>A bare-metal server reboots after a kernel update and stops at a <code>grub&gt;</code> prompt. Another engineer starts investigating kubelet configuration because the node disappeared from the cluster. Which boot stage failed, and why is kubelet investigation premature?</summary>
 
 The failure is at the bootloader stage. Firmware found a boot path and reached GRUB, but GRUB could not proceed to load the configured kernel image, `initramfs`, or configuration. Kubelet has not started because the kernel and user-space service startup have not completed. The correct investigation starts with bootloader configuration, boot partition contents, kernel image paths, and `initramfs` availability.
 </details>

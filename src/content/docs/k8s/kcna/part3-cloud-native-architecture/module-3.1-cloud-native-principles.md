@@ -555,7 +555,7 @@ Use the framework as a conversation tool with application teams. Instead of aski
 
 Test your judgment on these architecture scenarios before moving into the refactoring exercise.
 
-<details><summary>Your team moved a legacy monolith into a container and deployed it on Kubernetes. The app still writes uploads to `/app/uploads`, reads a hardcoded database URL, and exposes no readiness endpoint. Is it cloud native, and what would you change first?</summary>
+<details><summary>Your team moved a legacy monolith into a container and deployed it on Kubernetes. The app still writes uploads to <code>/app/uploads</code>, reads a hardcoded database URL, and exposes no readiness endpoint. Is it cloud native, and what would you change first?</summary>
 
 It is containerized, but it is not yet cloud native in the operational sense. The local upload path violates stateless process design because Pod replacement can lose data, and the hardcoded database URL violates externalized configuration and backing-service attachment. I would first move durable files to object storage or another backing service, inject the database URL through a Secret, and add readiness so Services only route to instances that can handle traffic.
 </details>
@@ -570,7 +570,7 @@ The workload violates the stateless process expectation behind cloud native conc
 The design is likely premature because it adds distributed-system complexity before the team has boundaries, ownership, and operations in place. A modular monolith can still be cloud native if it uses external configuration, stdout logging, replicas, probes, and durable backing services. I would split only the capabilities that already have distinct scaling pressure, release cadence, failure impact, or ownership.
 </details>
 
-<details><summary>An engineer runs `k scale deployment checkout --replicas=5` during a traffic spike, but the manifest in Git still says three replicas. What risk did the team create?</summary>
+<details><summary>An engineer runs <code>k scale deployment checkout --replicas=5</code> during a traffic spike, but the manifest in Git still says three replicas. What risk did the team create?</summary>
 
 The manual scale may be reasonable as a temporary incident action, but it created drift between actual state and declared desired state. The next automated apply can return the Deployment to three replicas with no obvious link to the incident decision. The durable fix is to update the version-controlled manifest or autoscaling policy so Kubernetes reconciliation reflects reviewed intent.
 </details>

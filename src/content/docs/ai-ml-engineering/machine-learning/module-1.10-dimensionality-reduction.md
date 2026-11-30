@@ -979,6 +979,7 @@ discipline it applies to model hyperparameters elsewhere.
    What is the structural problem with this design?
 
 <details><summary>Answer</summary>
+
 t-SNE is a stochastic embedding method that is fit jointly over all
 rows.
 It does not have a stable `transform` for new data and its coordinates
@@ -990,6 +991,7 @@ The fix is to remove t-SNE from the pipeline and replace it with PCA or
 TruncatedSVD if dimensionality reduction is genuinely needed, or to
 abandon dimensionality reduction entirely and rely on better feature
 engineering and a more flexible classifier.
+
 </details>
 
 2. A practitioner fits PCA on a dataset with one column representing
@@ -999,6 +1001,7 @@ engineering and a more flexible classifier.
    Is this informative?
 
 <details><summary>Answer</summary>
+
 No.
 PCA maximizes variance, and revenue measured in dollars has a far larger
 absolute variance than age measured in years for trivial reasons of
@@ -1007,6 +1010,7 @@ The first component is a near-restatement of the revenue column.
 The fix is to put `StandardScaler` upstream of PCA so all features
 contribute on comparable scales, after which the components reflect
 joint structure rather than the largest unit.
+
 </details>
 
 3. A researcher runs t-SNE three times on the same dataset with the
@@ -1034,6 +1038,7 @@ groups are.
    Which method is the right default and why?
 
 <details><summary>Answer</summary>
+
 TruncatedSVD is the right default.
 It does not center the data, which preserves the sparsity of the
 TF-IDF matrix and avoids densifying it into a much larger memory
@@ -1045,6 +1050,7 @@ appropriate either, because it has no out-of-sample `transform` and is a
 visualization tool rather than a feature extractor. UMAP does expose a
 `transform`, but its stochastic non-linear embedding is better suited to
 exploration than to a stable, reproducible production feature pipeline.
+
 </details>
 
 5. A practitioner sets `n_components=0.95` in PCA and is surprised to
@@ -1053,6 +1059,7 @@ exploration than to a stable, reproducible production feature pipeline.
    Should they worry?
 
 <details><summary>Answer</summary>
+
 Probably not.
 A float value for `n_components` tells PCA to keep enough components to
 explain ninety-five percent of the variance in the training portion of
@@ -1062,6 +1069,7 @@ For most production work this is acceptable.
 If absolute reproducibility across folds is required, fix
 `n_components` to a specific integer chosen from a prior exploration on
 the full training set.
+
 </details>
 
 6. A small dataset with two interlocking spirals will not separate
@@ -1072,6 +1080,7 @@ the full training set.
    What is the difference in role between these three?
 
 <details><summary>Answer</summary>
+
 KernelPCA is a non-linear projection: it produces a deterministic
 forward map via the kernel trick and supports `transform` on new data,
 which makes it usable as a supervised preprocessing step on small
@@ -1082,6 +1091,7 @@ perplexity or `n_neighbors` and `min_dist`.
 For visualizing the spirals, t-SNE or UMAP will likely produce the most
 striking image; for using the reduced representation as a feature in a
 supervised pipeline, KernelPCA is the safer choice on a small dataset.
+
 </details>
 
 7. A team observes that running PCA before logistic regression hurts
@@ -1089,6 +1099,7 @@ supervised pipeline, KernelPCA is the safer choice on a small dataset.
    What is a likely explanation, and what should they try?
 
 <details><summary>Answer</summary>
+
 The most common explanation is that the target signal lives along a
 direction that does not have particularly large variance in the inputs.
 PCA orders components by variance, so a low-variance but
@@ -1100,6 +1111,7 @@ regularized logistic regression from
 [Module 1.2: Linear & Logistic Regression with Regularization](../module-1.2-linear-and-logistic-regression-with-regularization/),
 which addresses multicollinearity without rotating the feature space
 away from the target.
+
 </details>
 
 8. A team has feature data that arrives in batches over many days and
@@ -1108,6 +1120,7 @@ away from the target.
    Which estimator should they reach for, and what is the trade-off?
 
 <details><summary>Answer</summary>
+
 IncrementalPCA is the natural choice.
 It exposes a `partial_fit` method that updates the component estimates
 batch by batch, so memory cost is proportional to the batch size and
@@ -1116,6 +1129,7 @@ The trade-off is a small loss of statistical accuracy compared to a
 full-data SVD; for most practitioner use cases the gap is small enough
 to ignore, but it is worth verifying that the explained-variance ratio
 profile looks similar to a regular PCA on a representative sample.
+
 </details>
 
 ## Hands-On Exercise

@@ -472,42 +472,42 @@ The boundary between basic and advanced debugging is therefore a handoff, not a 
 ## Quiz
 
 <details>
-<summary>Your team deploys a new API version, and all new pods show `CrashLoopBackOff` while the old pods remain Ready. What evidence should you collect first, and what kind of root cause are you testing?</summary>
+<summary>Your team deploys a new API version, and all new pods show <code>CrashLoopBackOff</code> while the old pods remain Ready. What evidence should you collect first, and what kind of root cause are you testing?</summary>
 
 Start with `k logs <new-pod> -n <namespace> -p` because the container has already run and crashed, and the previous instance usually contains the real startup error. Then use `k describe pod <new-pod> -n <namespace>` to confirm last state, exit code, environment references, probes, and events. Because every new replica fails while old replicas work, you are testing a shared new-template problem such as image behavior, command or args, configuration, Secret or ConfigMap references, or a dependency required during startup. This is a debug path for an unhealthy workload because it follows observable evidence rather than guessing.
 
 </details>
 
 <details>
-<summary>A pod has been `Pending` for several minutes, has no node assigned, and `k logs` returns an error because the container is not available. What should you check next, and why?</summary>
+<summary>A pod has been <code>Pending</code> for several minutes, has no node assigned, and <code>k logs</code> returns an error because the container is not available. What should you check next, and why?</summary>
 
 Run `k describe pod <pod> -n <namespace>` and read the Events section. A pod with no node assigned has not reached the point where application logs can exist, so the scheduler's event messages are the primary evidence. The likely causes include insufficient CPU or memory, untolerated taints, unmatched affinity or node selectors, topology constraints, or an unbound PersistentVolumeClaim. This analyzes pod phase and scheduler evidence before looking at container state.
 
 </details>
 
 <details>
-<summary>A Service receives no traffic for a new pod even though `k get pods` shows the pod as `Running` with zero restarts. The `READY` column says `0/1`. How do you debug without being misled by the `Running` phase?</summary>
+<summary>A Service receives no traffic for a new pod even though <code>k get pods</code> shows the pod as <code>Running</code> with zero restarts. The <code>READY</code> column says <code>0/1</code>. How do you debug without being misled by the <code>Running</code> phase?</summary>
 
 Treat this as a readiness problem until evidence says otherwise. Use `k describe pod <pod> -n <namespace>` to inspect conditions and probe events, then check whether readiness is failing because of the wrong path, port, scheme, startup delay, timeout, or dependency. You can also inspect `k get endpoints <service> -n <namespace>` to verify whether the pod is excluded from Service routing. The key is to separate pod phase from traffic readiness because `Running` does not mean the workload is usable.
 
 </details>
 
 <details>
-<summary>A container repeatedly terminates with reason `OOMKilled`, and the team proposes a rollout restart. Why is that unlikely to be a complete fix, and what should you evaluate instead?</summary>
+<summary>A container repeatedly terminates with reason <code>OOMKilled</code>, and the team proposes a rollout restart. Why is that unlikely to be a complete fix, and what should you evaluate instead?</summary>
 
 A rollout restart starts the same process under the same memory limit, so it usually reproduces the same kill after memory usage grows again. You should inspect the pod's memory limit in `k describe pod`, compare it with expected application memory needs, and evaluate whether the limit is too low, the application leaks memory, the runtime heap is misconfigured, or the workload is loading too much data. A limit increase can be a mitigation, but it should match evidence rather than guesswork. This compares OOM evidence with crash and rollout evidence so the action targets the right owner.
 
 </details>
 
 <details>
-<summary>An image reference looks correct in the manifest, but the pod shows `ImagePullBackOff`. Your teammate wants to exec into the pod to test registry access. What is wrong with that plan, and what should you do instead?</summary>
+<summary>An image reference looks correct in the manifest, but the pod shows <code>ImagePullBackOff</code>. Your teammate wants to exec into the pod to test registry access. What is wrong with that plan, and what should you do instead?</summary>
 
 You cannot exec into a container that has not been created, and an image pull failure means the application process never started. Use `k describe pod <pod> -n <namespace>` and read the kubelet event messages for the exact pull failure. The message should point toward a missing tag, registry authentication failure, permission problem, DNS or network timeout, or incorrect registry path. This compares image pull failures with runtime failures by asking which evidence exists at that lifecycle stage.
 
 </details>
 
 <details>
-<summary>Three unrelated workloads become unhealthy at about the same time, and all affected pods are on `worker-b`. Pods for the same Deployments on other nodes remain healthy. How should you widen the investigation?</summary>
+<summary>Three unrelated workloads become unhealthy at about the same time, and all affected pods are on <code>worker-b</code>. Pods for the same Deployments on other nodes remain healthy. How should you widen the investigation?</summary>
 
 This pattern suggests a node-scoped problem rather than three independent application bugs. Use `k get pods -A -o wide` to confirm placement, then inspect `k describe node worker-b` for conditions such as memory pressure, disk pressure, PID pressure, network unavailable, taints, and recent node events. You should still preserve pod-level evidence, but the shared node is the strongest clue. This evaluates whether the problem belongs to the node instead of the application, pod spec, scheduler, or controller rollout.
 

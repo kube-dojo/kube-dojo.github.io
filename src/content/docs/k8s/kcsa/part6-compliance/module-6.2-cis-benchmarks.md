@@ -686,7 +686,7 @@ The team should not try to enable PodSecurityPolicy because it was removed in Ku
 </details>
 
 <details>
-<summary>After enabling `protectKernelDefaults: true` on a test node, the kubelet fails to start. What does that tell you about Level 2 controls?</summary>
+<summary>After enabling <code>protectKernelDefaults: true</code> on a test node, the kubelet fails to start. What does that tell you about Level 2 controls?</summary>
 
 It shows why Level 2 controls require testing instead of blind rollout. The kubelet refused to run because the node's kernel settings did not match the kubelet's expected defaults, which is exactly the kind of functional impact Level 2 warnings are meant to flag. The next step is to compare the node sysctl configuration with kubelet requirements, update the node image or bootstrap process, and retest before touching production. The control may still be valuable, but the rollout has prerequisites.
 

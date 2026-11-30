@@ -459,7 +459,7 @@ Pull-through caches remain the right default when operational simplicity outweig
 ## Quiz
 
 <details>
-<summary>1. Scenario: A 600-node rollout saturates Harbor ingress despite healthy scans and correct digests. Pods show slow pulls but not `ImagePullBackOff`. Where does Dragonfly fit, and what must remain at Harbor?</summary>
+<summary>1. Scenario: A 600-node rollout saturates Harbor ingress despite healthy scans and correct digests. Pods show slow pulls but not <code>ImagePullBackOff</code>. Where does Dragonfly fit, and what must remain at Harbor?</summary>
 
 Harbor should remain the authoritative registry for vulnerability results, RBAC, signing, and promotion workflows described in [Module 13.1](../module-13.1-harbor/). Dragonfly belongs between containerd and Harbor to reduce duplicate blob transfers during the concurrent rollout. Deploy dfdaemon as a DaemonSet, configure seeds to perform the limited back-to-source pulls, and verify mirrors route blob traffic through the mesh. Harbor still stores content and enforces policy; Dragonfly reshapes delivery economics without replacing registry governance.
 </details>

@@ -424,7 +424,7 @@ A rolling update is the right choice because the scenario explicitly says the ch
 </details>
 
 <details>
-<summary>Question 2: A payment service rewrite changes a database schema so old code is unable to read new rows and new code is unable to read old rows. The team asks whether a rolling update with `maxSurge: 1` and `maxUnavailable: 0` is safe. What do you diagnose?</summary>
+<summary>Question 2: A payment service rewrite changes a database schema so old code is unable to read new rows and new code is unable to read old rows. The team asks whether a rolling update with <code>maxSurge: 1</code> and <code>maxUnavailable: 0</code> is safe. What do you diagnose?</summary>
 
 The rollout settings preserve availability at the Pod level, but they do not solve mixed-version data incompatibility. During a rolling update, old and new Pods run at the same time, so both versions may read or write data the other is unable to interpret. The safer answer is to redesign the migration with an expand-and-contract sequence or use a coordinated blue/green switch only after the data rollback boundary is understood. This diagnosis focuses on Deployment mechanics, readiness, `maxSurge`, `maxUnavailable`, and the limits of rollout history when the data contract is broken.
 </details>

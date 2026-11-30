@@ -623,7 +623,7 @@ Use this mental flow during troubleshooting as well as design. If a claim is `Pe
 ## Quiz
 
 <details>
-<summary>Question 1: A developer creates a PVC in `frontend`, then mounts the same claim name from a Pod in `backend`. The PV is cluster-scoped and already bound. Why does the Pod fail, and what should you change?</summary>
+<summary>Question 1: A developer creates a PVC in <code>frontend</code>, then mounts the same claim name from a Pod in <code>backend</code>. The PV is cluster-scoped and already bound. Why does the Pod fail, and what should you change?</summary>
 
 The Pod fails because it resolves the PVC name inside its own namespace. The PV being cluster-scoped does not let a Pod bypass the namespaced PVC lookup. Create the consuming Pod in the same namespace as the claim, or create a separate PVC in `backend` that can bind to its own compatible PV. This tests the design boundary between cluster-scoped storage capacity and namespaced storage consumption.
 
@@ -637,28 +637,28 @@ No. Kubernetes binds the entire PV to one PVC, even when the claim requested les
 </details>
 
 <details>
-<summary>Question 3: A three-replica Deployment mounts one RWO PVC. One Pod runs on `node-a`, and another Pod on `node-b` reports a multi-attach error. What is the root cause, and what are two valid fixes?</summary>
+<summary>Question 3: A three-replica Deployment mounts one RWO PVC. One Pod runs on <code>node-a</code>, and another Pod on <code>node-b</code> reports a multi-attach error. What is the root cause, and what are two valid fixes?</summary>
 
 The root cause is that the selected backend and RWO access mode do not support simultaneous read-write attachment from multiple nodes. One fix is to use storage that supports RWX, such as an appropriate shared filesystem, and request `ReadWriteMany`. Another fix is to redesign the workload as a StatefulSet with `volumeClaimTemplates` so each replica receives its own PVC and PV. `ReadWriteOncePod` would be stricter, not a solution for shared writers.
 
 </details>
 
 <details>
-<summary>Question 4: A production PVC is deleted, and its PV shows `Released` with `persistentVolumeReclaimPolicy: Retain`. A new claim with the same name remains `Pending`. What blocks recovery?</summary>
+<summary>Question 4: A production PVC is deleted, and its PV shows <code>Released</code> with <code>persistentVolumeReclaimPolicy: Retain</code>. A new claim with the same name remains <code>Pending</code>. What blocks recovery?</summary>
 
 The retained PV still has a `claimRef` to the old PVC identity, so it is not treated as freely available for the new claim. First verify whether the data should be preserved or scrubbed, because the backend still contains the old data. For recovery, remove the stale `claimRef` or recreate the PV around the same backend storage, then create a compatible PVC, often with `volumeName` to force the intended bind. The Retain policy preserved the data, but it did not automatically approve reuse.
 
 </details>
 
 <details>
-<summary>Question 5: A cluster has a default StorageClass. An administrator creates a manual PV with `storageClassName: ""`, but a developer's PVC omits `storageClassName` and triggers dynamic provisioning. Why?</summary>
+<summary>Question 5: A cluster has a default StorageClass. An administrator creates a manual PV with <code>storageClassName: ""</code>, but a developer's PVC omits <code>storageClassName</code> and triggers dynamic provisioning. Why?</summary>
 
 Omitting `storageClassName` lets defaulting assign the cluster's default StorageClass when that admission behavior is enabled. An explicit empty string is different: it requests a no-class PV and prevents default class assignment. To bind to the manual PV, set `storageClassName: ""` on the PVC as well. This is one of the highest-value CKA storage distinctions because both manifests can look superficially reasonable.
 
 </details>
 
 <details>
-<summary>Question 6: A local PV points at `/mnt/disks/ssd1` on `worker-node-1`, but the Pod schedules to `worker-node-2` and fails to mount. What field is missing, and why is it not needed for NFS?</summary>
+<summary>Question 6: A local PV points at <code>/mnt/disks/ssd1</code> on <code>worker-node-1</code>, but the Pod schedules to <code>worker-node-2</code> and fails to mount. What field is missing, and why is it not needed for NFS?</summary>
 
 The local PV is missing required node affinity that tells the scheduler where the physical disk exists. NFS is network-accessible when correctly configured, so the storage path is not tied to one Kubernetes node in the same way. Add node affinity for `kubernetes.io/hostname=worker-node-1`, and prefer `WaitForFirstConsumer` for local storage classes so scheduling and binding happen with topology in mind.
 
@@ -676,7 +676,7 @@ nodeAffinity:
 </details>
 
 <details>
-<summary>Question 7: A team creates a PVC from a VolumeSnapshot, but the claim remains `Pending`. The StorageClass uses an old in-tree style volume plugin. What should you investigate first?</summary>
+<summary>Question 7: A team creates a PVC from a VolumeSnapshot, but the claim remains <code>Pending</code>. The StorageClass uses an old in-tree style volume plugin. What should you investigate first?</summary>
 
 Investigate whether the workload is actually using a CSI driver with snapshot support and the required snapshot CRDs and controllers installed. VolumeSnapshot support is part of the CSI snapshot ecosystem, not a universal feature of every legacy plugin. The PVC may be valid YAML while the provisioner cannot satisfy the `dataSource`. The fix is to use a supported CSI driver and snapshot setup, not to keep recreating the same claim.
 

@@ -158,7 +158,9 @@ spec:
 2. **Яка команда змінює власника файлу?**
    <details>
    <summary>Відповідь</summary>
+
    `chown`.
+
    </details>
 
 3. **Навіщо потрібен sticky bit на директорії /tmp?**

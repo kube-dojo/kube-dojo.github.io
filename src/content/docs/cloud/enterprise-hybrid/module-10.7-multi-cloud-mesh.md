@@ -976,7 +976,7 @@ Running a multi-cluster mesh across a standard VPN introduces significant latenc
 </details>
 
 <details>
-<summary>Question 7: Your security team wants to stop copying root CA private keys into every cluster's `cacerts` secret and instead use SPIFFE/SPIRE federation. What changes in the trust model, and what Istio integration path should you plan?</summary>
+<summary>Question 7: Your security team wants to stop copying root CA private keys into every cluster's <code>cacerts</code> secret and instead use SPIFFE/SPIRE federation. What changes in the trust model, and what Istio integration path should you plan?</summary>
 
 SPIRE servers issue short-lived SVIDs to workloads and exchange federated trust bundles between trust domains, so clusters do not need identical long-lived intermediate keys stored in Kubernetes secrets. The trust model shifts from "shared static CA material replicated everywhere" to "dynamic workload identities validated against federated bundle endpoints." Plan SPIRE Server HA per cluster (or per region), node agents on every pool, federation between SPIRE servers that represent distinct trust domains, and Istio integration via a SPIRE CA plugin or custom CA that signs Envoy certificates from SVIDs. Authorization policies should move to SPIFFE ID patterns (`spiffe://...`) and you should run a trust-domain migration window where `cluster.local` aliases still work. Evaluate operational cost: SPIRE adds controllers and federation endpoints, but reduces manual openssl-style rotation toil and narrows blast radius when one cluster's signing key is compromised.
 </details>

@@ -126,7 +126,9 @@ sudo sysctl --system
 1. **Яка команда показує ВСІ доступні параметри ядра?**
    <details>
    <summary>Відповідь</summary>
+
    `sysctl -a`.
+
    </details>
 
 2. **Що робить параметр `net.ipv4.ip_forward = 1`?**
@@ -144,7 +146,9 @@ sudo sysctl --system
 4. **Де в Linux зберігаються параметри ядра як віртуальні файли?**
    <details>
    <summary>Відповідь</summary>
+
    У директорії `/proc/sys/`.
+
    </details>
 
 ---

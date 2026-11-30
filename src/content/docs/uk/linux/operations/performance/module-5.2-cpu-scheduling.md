@@ -120,7 +120,9 @@ cat /sys/fs/cgroup/cpu/cpu.stat
 2. **Яка різниця між CPU requests та CPU limits у Kubernetes?**
    <details>
    <summary>Відповідь</summary>
+
    Requests — це гарантована частка ресурсів під час високого навантаження на вузол (через `cpu.shares`). Limits — це жорстке обмеження, яке ніколи не дозволяє поду споживати більше вказаного, навіть якщо процесор вільний (через `cpu.cfs_quota_us`).
+
    </details>
 
 3. **Чому низький % CPU може супроводжуватися високими затримками (latency)?**
@@ -132,7 +134,9 @@ cat /sys/fs/cgroup/cpu/cpu.stat
 4. **Яка команда показує кількість ядер CPU в системі?**
    <details>
    <summary>Відповідь</summary>
+
    `nproc` або `lscpu`.
+
    </details>
 
 ---

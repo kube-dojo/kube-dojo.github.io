@@ -664,7 +664,7 @@ When the choice still feels ambiguous, write down the value, the reader, the con
 
 ## Quiz
 
-<details><summary>Your team updates a ConfigMap key from `LOG_LEVEL=debug` to `LOG_LEVEL=info`, but a running Pod still prints debug logs. The Deployment injects the key as an environment variable. What should you check and what action should you take?</summary>
+<details><summary>Your team updates a ConfigMap key from <code>LOG_LEVEL=debug</code> to <code>LOG_LEVEL=info</code>, but a running Pod still prints debug logs. The Deployment injects the key as an environment variable. What should you check and what action should you take?</summary>
 
 Environment variables are fixed when the container process starts, so the running Pod will not see the new ConfigMap value. Check the Pod spec to confirm the value comes from `env` or `envFrom`, then restart or roll out the workload so new Pods receive the updated environment. If the team needs reload without restart, redesign the application to read a mounted file and reload it safely. This diagnoses configuration drift across the object, Pod spec, and process layers.
 
@@ -676,7 +676,7 @@ Move the token into a Secret because disclosure would grant access to an externa
 
 </details>
 
-<details><summary>A TLS-enabled application expects certificate files under `/etc/tls` and can reload them from disk. The team currently passes certificate text through environment variables. Which consumption method is better and why?</summary>
+<details><summary>A TLS-enabled application expects certificate files under <code>/etc/tls</code> and can reload them from disk. The team currently passes certificate text through environment variables. Which consumption method is better and why?</summary>
 
 A read-only Secret volume mount is the better fit because TLS libraries commonly expect certificate and key material as files. Mounted files keep multi-line certificate material out of the process environment and can support reload workflows when the application rereads the files. Environment variables would require a restart and can leak through diagnostics more easily. The Secret should still be protected with RBAC and storage encryption.
 
@@ -688,7 +688,7 @@ Use an immutable ConfigMap or Secret, depending on whether the data is sensitive
 
 </details>
 
-<details><summary>A developer mounts a ConfigMap at `/etc/app`, and the application suddenly cannot find files that were built into the image at that directory. What happened?</summary>
+<details><summary>A developer mounts a ConfigMap at <code>/etc/app</code>, and the application suddenly cannot find files that were built into the image at that directory. What happened?</summary>
 
 The projected volume mounted at `/etc/app` hid the files that were already present in the container image at the same path. Kubernetes did not delete the image files, but the mount changed what the process sees at that directory. Mount the ConfigMap into a dedicated directory, or project specific keys to specific paths that do not cover existing application assets. This is a volume-design issue, not a ConfigMap data issue.
 

@@ -597,7 +597,7 @@ The final decision rule is ownership. A platform team can own ClusterRoles, name
 ## Quiz
 
 <details>
-<summary>1. Your CI ServiceAccount can patch Deployments in the `payments` namespace, but an audit shows it is bound to a wildcard ClusterRole through a ClusterRoleBinding. How do you implement a safer replacement without breaking releases?</summary>
+<summary>1. Your CI ServiceAccount can patch Deployments in the <code>payments</code> namespace, but an audit shows it is bound to a wildcard ClusterRole through a ClusterRoleBinding. How do you implement a safer replacement without breaking releases?</summary>
 
 Create a namespaced Role in `payments` that grants only the verbs and resources the pipeline needs, such as patching Deployments and reading rollout status if required. Bind that Role to the CI ServiceAccount with a RoleBinding, verify the allowed deployment operation with `kubectl auth can-i`, and verify that Secrets and RBAC writes are denied. The wildcard ClusterRoleBinding should be removed only after the narrow binding is proven to support the release workflow. This implements least privilege while preserving the business function.
 </details>
@@ -609,31 +609,31 @@ Start by tracing the effective RBAC grants for the ServiceAccount, especially Cl
 </details>
 
 <details>
-<summary>3. A developer has `create pods` in a namespace that contains a ServiceAccount bound to `cluster-admin`. They cannot update RBAC directly. Explain the escalation risk and the controls you would check.</summary>
+<summary>3. A developer has <code>create pods</code> in a namespace that contains a ServiceAccount bound to <code>cluster-admin</code>. They cannot update RBAC directly. Explain the escalation risk and the controls you would check.</summary>
 
 The developer may be able to create a pod that runs as the powerful ServiceAccount and then use the mounted token to call the API with that stronger identity. RBAC did not grant RBAC write access directly, but pod creation became an indirect path to another credential. Check whether admission policy restricts ServiceAccount selection, whether Pod Security Admission blocks dangerous pod settings, and whether powerful ServiceAccounts exist in that namespace. The safer design separates workloads, narrows ServiceAccounts, and grants pod creation only where those guardrails are in place.
 </details>
 
 <details>
-<summary>4. Your team receives a `forbidden` error when an operator tries to create Events, and a teammate suggests binding the operator to `edit`. How do you diagnose and repair the denial more precisely?</summary>
+<summary>4. Your team receives a <code>forbidden</code> error when an operator tries to create Events, and a teammate suggests binding the operator to <code>edit</code>. How do you diagnose and repair the denial more precisely?</summary>
 
 Read the forbidden message to identify the verb, resource, API group, and namespace, then test the same action with `kubectl auth can-i create events --as=<subject> -n <namespace>`. If creating Events is part of the operator's responsibility, add a narrow rule for `create` on `events` in the core API group or the relevant Events API group used by the cluster version. Avoid `edit` because it grants many unrelated workload mutation permissions. After the change, verify that Event creation succeeds and unrelated actions such as reading Secrets still fail.
 </details>
 
 <details>
-<summary>5. A Role contains `resourceNames: ["app-config"]` with `verbs: ["get"]` on ConfigMaps, but the application fails when it tries to watch ConfigMaps by label. Is the Role wrong, or is the application requirement different?</summary>
+<summary>5. A Role contains <code>resourceNames: ["app-config"]</code> with <code>verbs: ["get"]</code> on ConfigMaps, but the application fails when it tries to watch ConfigMaps by label. Is the Role wrong, or is the application requirement different?</summary>
 
 The Role is correct for reading a known ConfigMap by name, but it does not match a discovery workflow that watches a dynamic set of ConfigMaps. `resourceNames` works best when the client names the object in the request, while list and watch operations usually need broader access to observe sets. You should decide whether the application truly needs discovery; if it does, grant the narrowest namespace-scoped list or watch rule that supports that behavior. If it does not, change the application configuration so it requests the named ConfigMap directly.
 </details>
 
 <details>
-<summary>6. During a review, you find a ClusterRole with `bind` and `escalate` on RBAC resources assigned to a namespace automation account. What makes this different from ordinary create or update access?</summary>
+<summary>6. During a review, you find a ClusterRole with <code>bind</code> and <code>escalate</code> on RBAC resources assigned to a namespace automation account. What makes this different from ordinary create or update access?</summary>
 
 The `bind` verb allows a subject to create bindings to roles whose permissions it may not otherwise hold, and `escalate` allows role changes that grant permissions beyond the subject's current authority. Those verbs are specifically about crossing authorization boundaries, so they are more sensitive than routine writes to ordinary namespaced resources. A namespace automation account rarely needs them because namespace-scoped deployment work can usually be handled with narrow Roles and RoleBindings. Remove or isolate those verbs unless the account is a tightly controlled administrative identity with an explicit RBAC management responsibility.
 </details>
 
 <details>
-<summary>7. You trace a suspicious `yes` from `kubectl auth can-i get secrets --as=system:serviceaccount:default:default` but cannot find a RoleBinding in the `default` namespace. What should you check next?</summary>
+<summary>7. You trace a suspicious <code>yes</code> from <code>kubectl auth can-i get secrets --as=system:serviceaccount:default:default</code> but cannot find a RoleBinding in the <code>default</code> namespace. What should you check next?</summary>
 
 Check ClusterRoleBindings because they can grant cluster-wide permissions to a ServiceAccount even when no namespaced RoleBinding exists. Also inspect group subjects if the identity provider or bootstrap process mapped the subject into a privileged group, although ServiceAccounts are usually easiest to trace by their full `system:serviceaccount` name. Once you find the binding, inspect the referenced ClusterRole for Secret rules and replace the grant with a namespace RoleBinding only if Secret access is truly required. The key is tracing the effective permission backward rather than assuming the namespace contains the source.
 </details>

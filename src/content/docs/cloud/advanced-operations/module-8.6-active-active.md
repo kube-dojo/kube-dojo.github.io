@@ -861,7 +861,7 @@ Active-active failures rarely look like mysterious kernel panics. They look like
 The questions below mix architecture judgment with operational detail you will need in design reviews and game days. Read each scenario fully before opening the answer — the distractors are plausible mistakes teams make during their first active-active migration. At least four items are scenario-based; use them to rehearse explanations you would give a principal engineer or CFO.
 
 <details>
-<summary>1. Your team wants to expand your primary application from `us-east-1` to `eu-west-1` to serve European customers better. A junior engineer suggests just deploying the exact same stateless manifests and pointing a Route53 weighted record at both. Why will this approach likely cause a massive incident if user databases are involved?</summary>
+<summary>1. Your team wants to expand your primary application from <code>us-east-1</code> to <code>eu-west-1</code> to serve European customers better. A junior engineer suggests just deploying the exact same stateless manifests and pointing a Route53 weighted record at both. Why will this approach likely cause a massive incident if user databases are involved?</summary>
 
 Stateless services alone are insufficient because the underlying data stores (like databases) do not automatically synchronize writes globally. If you route writes to both regions without explicitly designing for multi-master replication, you can quickly create data conflicts and split-brain scenarios. Furthermore, replication lag between regions means a read in one region won't immediately see a write from another region. You must explicitly choose a strategy like single-writer or geo-sharding to manage this distributed state, otherwise user data will be corrupted or lost.
 </details>
@@ -873,7 +873,7 @@ Geo-sharding is the ideal choice here because the data naturally partitions by g
 </details>
 
 <details>
-<summary>3. A European customer just placed an item in their shopping cart and navigated to the checkout page. The checkout page, reading from the `eu-west-1` replica, claims their cart is empty. They immediately retry and accidentally order two items. What distributed systems reality caused this, and what architectural pattern prevents it?</summary>
+<summary>3. A European customer just placed an item in their shopping cart and navigated to the checkout page. The checkout page, reading from the <code>eu-west-1</code> replica, claims their cart is empty. They immediately retry and accidentally order two items. What distributed systems reality caused this, and what architectural pattern prevents it?</summary>
 
 This issue is caused by cross-region replication lag, which physically takes time to propagate the write from the primary database to the regional read replica. Because active-active architectures often rely on asynchronous replication to maintain availability and low latency, a read immediately following a write may hit a stale replica. To prevent this, implement the 'read-your-own-writes' pattern using a distributed cache flag. When a user modifies their cart, cache a session flag that temporarily forces all subsequent reads for that specific user to bypass the replica and read directly from the primary for a few seconds until replication catches up.
 </details>

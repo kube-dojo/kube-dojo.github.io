@@ -646,13 +646,13 @@ The mistakes below are specific failure modes you should be able to recognize du
 Use these scenarios to test whether you can choose the right layer of control. Each answer explains the mechanism, the fix, and the reason a tempting alternative is incomplete.
 
 <details>
-<summary>Question 1: A penetration tester on your corporate network runs `curl http://worker-node-ip:10255/pods` and receives pod inventory from a worker node. Your namespace NetworkPolicies are strict. How did the tester bypass them, and what should you change?</summary>
+<summary>Question 1: A penetration tester on your corporate network runs <code>curl http://worker-node-ip:10255/pods</code> and receives pod inventory from a worker node. Your namespace NetworkPolicies are strict. How did the tester bypass them, and what should you change?</summary>
 
 The tester reached the kubelet read-only port on the host network, so the request never depended on pod-to-pod traffic governed by NetworkPolicy. Disable the endpoint with `readOnlyPort: 0`, restart kubelet, and verify that 10255 is no longer listening. Add a host firewall drop as defense in depth, but do not treat filtering as the only fix because the unauthenticated endpoint should not exist. NetworkPolicy remains useful for workload traffic, but it is the wrong control plane for host sockets.
 </details>
 
 <details>
-<summary>Question 2: Your team labels application namespaces with the Pod Security `restricted` profile, but kube-proxy and the CNI still run with `hostNetwork: true` in system namespaces. Is that a policy failure?</summary>
+<summary>Question 2: Your team labels application namespaces with the Pod Security <code>restricted</code> profile, but kube-proxy and the CNI still run with <code>hostNetwork: true</code> in system namespaces. Is that a policy failure?</summary>
 
 No, this can be a correct separation of duties if the exception is limited to system namespaces with clear ownership. Some infrastructure components need host networking to implement node networking, proxying, or observation, while application workloads usually do not. Keep application namespaces restricted, avoid applying privileged labels broadly, and audit system namespaces separately. The wrong fix would be to relax every namespace just because one system DaemonSet needs host access.
 </details>
@@ -682,7 +682,7 @@ Inspect `net.ipv4.conf.*.accept_redirects`, `net.ipv4.conf.*.send_redirects`, an
 </details>
 
 <details>
-<summary>Question 7: You run `ss -tlnp` and find a service listening on `0.0.0.0:9100` on every node. How should you evaluate it before deciding whether to block it?</summary>
+<summary>Question 7: You run <code>ss -tlnp</code> and find a service listening on <code>0.0.0.0:9100</code> on every node. How should you evaluate it before deciding whether to block it?</summary>
 
 First identify the owning process and whether it is expected, such as a node exporter or monitoring agent. Then decide which monitoring systems should reach it and whether it should bind to a private interface, loopback, or a restricted source range. Test from an allowed monitoring source and from an untrusted source after applying the control. Blocking blindly can break observability, but leaving an inventory endpoint broadly reachable creates unnecessary reconnaissance value.
 </details>

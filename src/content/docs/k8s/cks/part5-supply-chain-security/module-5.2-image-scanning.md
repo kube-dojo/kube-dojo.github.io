@@ -436,14 +436,18 @@ Aqua Security also has a commercial platform around cloud-native security, while
 
    <details>
    <summary>Answer</summary>
+
    NVD often scores the upstream vulnerability generically, while an OS vendor may account for package build options, backported patches, disabled code paths, or distribution-specific exposure. Trivy can prefer vendor severity sources for OS packages and exposes source selection through `--vuln-severity-source`. The right response is to read the severity source and package family rather than assuming the highest number is always the best operational priority.
+
    </details>
 
 3. **Your GitHub Actions workflow uses `aquasecurity/trivy-action@v0.36.0`. Why might a security reviewer ask for a full commit SHA instead?**
 
    <details>
    <summary>Answer</summary>
+
    A version tag is mutable in Git and can be force-pushed if the maintainer account or release process is compromised. Aqua's March 2026 advisory for the Trivy ecosystem compromise described force-pushed `trivy-action` tags, which makes SHA pinning a practical control for security-sensitive actions. SHA pinning does not eliminate all supply-chain risk, but it makes the reviewed action reference immutable until the repository intentionally updates it.
+
    </details>
 
 4. **When should you use `trivy config --helm-values values-prod.yaml ./charts/my-api` instead of `trivy image my-api:1.2.3`?**
@@ -457,28 +461,36 @@ Aqua Security also has a commercial platform around cloud-native security, while
 
    <details>
    <summary>Answer</summary>
+
    Not always. An empty fixed version means the scanner does not know an available package update for that advisory in the detected source, so an immediate rebuild may not remove the finding. The team still needs triage: change base image, remove the package, apply a vendor mitigation, add a time-bound exception, or block if exposure is severe enough. `--ignore-unfixed` can reduce unfixable noise, but it must be paired with a vulnerability-management process for high-impact cases.
+
    </details>
 
 6. **What is the difference between `.trivyignore` and a VEX statement in a mature vulnerability workflow?**
 
    <details>
    <summary>Answer</summary>
+
    A `.trivyignore` entry suppresses a finding ID for the scan context, usually with limited structure unless the team adds review conventions. A VEX statement is machine-readable exploitability information that explains whether a product is affected, not affected, fixed, or under investigation for a vulnerability. VEX is better for cross-tool auditability, while `.trivyignore` remains useful for local, carefully reviewed exceptions.
+
    </details>
 
 7. **Why does cluster scanning with `trivy k8s` complement CI image scanning instead of replacing it?**
 
    <details>
    <summary>Answer</summary>
+
    CI image scanning checks the artifact before deployment, but clusters can drift through manual deploys, old ReplicaSets, init containers, injected sidecars, scheduled Jobs, and images that predate the current gate. `trivy k8s` inspects what is running or configured through Kubernetes, which catches runtime inventory gaps. It should be scoped carefully with namespace and report flags so the scan is useful without overloading cluster operations.
+
    </details>
 
 8. **A scan finds `CVE-2024-3094` (NVD CVSS v3.1 10.0 Critical, the xz-utils backdoor) in an image approved for an offline batch namespace with no egress. What is the correct triage sequence before changing gates?**
 
    <details>
    <summary>Answer</summary>
+
    First, verify severity from authoritative sources — read `SeveritySource` in JSON output and confirm the NVD record — before treating the finding as anything less than Critical. Then classify reachability: is the affected package actually executed in the container, and do compensating controls (no egress, read-only root filesystem, non-root execution, admission policy) break the attack chain? A Critical backdoor in an offline batch namespace still needs far stronger justification than a Medium finding: executive incident-response ownership, a documented rebuild or base-image migration plan with a short expiry, and explicit compensating-control evidence. Only after that review should you consider a time-bound exception in `.trivyignore.yaml` or VEX, never a silent flat-file suppression. Align the gate with namespace risk, but do not downgrade Critical supply-chain findings without verified severity and ownership.
+
    </details>
 
 ## Hands-On Exercise

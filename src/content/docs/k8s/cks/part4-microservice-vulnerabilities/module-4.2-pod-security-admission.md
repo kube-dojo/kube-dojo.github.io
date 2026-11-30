@@ -460,25 +460,25 @@ For the CKS exam, prefer the smallest tool that exactly matches the task. If the
 
 ## Quiz
 
-<details><summary>1. Your namespace enforces baseline and warns restricted. A pod uses `runAsUser: 0` but does not request host networking, privileged mode, or dangerous added capabilities. Should the pod be admitted, and what feedback should the developer see?</summary>
+<details><summary>1. Your namespace enforces baseline and warns restricted. A pod uses <code>runAsUser: 0</code> but does not request host networking, privileged mode, or dangerous added capabilities. Should the pod be admitted, and what feedback should the developer see?</summary>
 
 The pod should be admitted because baseline allows containers to run as root when no other baseline violation is present. The developer should see a warning if the restricted profile is configured in warn mode, because restricted does not allow root execution and expects non-root settings. This is the normal migration pattern: baseline enforcement blocks the most dangerous specs while restricted warnings identify the next hardening tasks.
 
 </details>
 
-<details><summary>2. A Deployment rollout starts failing after a namespace label changes to `pod-security.kubernetes.io/enforce: restricted`. The error mentions `allowPrivilegeEscalation != false` and `unrestricted capabilities`. Which pod-spec changes are the smallest likely fix?</summary>
+<details><summary>2. A Deployment rollout starts failing after a namespace label changes to <code>pod-security.kubernetes.io/enforce: restricted</code>. The error mentions <code>allowPrivilegeEscalation != false</code> and <code>unrestricted capabilities</code>. Which pod-spec changes are the smallest likely fix?</summary>
 
 Set `securityContext.allowPrivilegeEscalation: false` for each Linux container that lacks it, and set `securityContext.capabilities.drop: ["ALL"]` for the relevant containers. Do not add unrelated settings first, because the admission message already names the failed checks. After that, reapply or restart the controller so a new pod creation request goes through admission with the corrected template.
 
 </details>
 
-<details><summary>3. During a PSP migration, you discover old workloads passed because PSP defaulted seccomp settings. Under PSA restricted, the same manifests are rejected for missing `seccompProfile`. Why did this happen?</summary>
+<details><summary>3. During a PSP migration, you discover old workloads passed because PSP defaulted seccomp settings. Under PSA restricted, the same manifests are rejected for missing <code>seccompProfile</code>. Why did this happen?</summary>
 
 PSA validates the submitted pod; it does not mutate missing fields into compliance. PSP could include defaulting behavior, so workloads may have depended on policy mutation rather than declaring their own security context. The fix is to add `seccompProfile.type: RuntimeDefault` or `Localhost` to the pod or container spec, or use a separate mutating admission layer before relying on PSA enforcement.
 
 </details>
 
-<details><summary>4. Your platform team wants every new unlabeled namespace to enforce baseline, warn restricted, and exempt `kube-system`. Should you solve this with namespace labels only?</summary>
+<details><summary>4. Your platform team wants every new unlabeled namespace to enforce baseline, warn restricted, and exempt <code>kube-system</code>. Should you solve this with namespace labels only?</summary>
 
 Namespace labels are not enough because the requirement applies before a namespace owner adds labels and includes a cluster-level exemption. Use the PodSecurity AdmissionConfiguration loaded by the kube-apiserver to set defaults and exemptions, then allow namespace labels to override the defaults when appropriate. In a managed cluster, check whether the provider exposes that configuration; otherwise, combine provider defaults with namespace automation.
 
@@ -490,7 +490,7 @@ Use PSA for the restricted pod security fields because that is exactly what the 
 
 </details>
 
-<details><summary>6. A namespace currently has `enforce: restricted` with no version label. The cluster is being upgraded, and the team wants deterministic policy behavior during the change. What should you do?</summary>
+<details><summary>6. A namespace currently has <code>enforce: restricted</code> with no version label. The cluster is being upgraded, and the team wants deterministic policy behavior during the change. What should you do?</summary>
 
 Add the matching `pod-security.kubernetes.io/enforce-version` label, such as `v1.35` for a Kubernetes 1.35 target, and do the same for warn and audit labels when they are present. Without version labels, the policy version follows default behavior that can change with the API server version. Pinning turns policy updates into an explicit rollout step rather than an accidental side effect of a cluster upgrade.
 

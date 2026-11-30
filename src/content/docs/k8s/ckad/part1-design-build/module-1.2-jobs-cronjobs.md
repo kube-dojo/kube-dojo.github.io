@@ -497,7 +497,7 @@ For production speed, make the template readable enough that the next engineer c
 
 ## Quiz
 
-<details><summary>Your team deploys a database migration as a Job, but the manifest uses `restartPolicy: Always` because it was copied from a Deployment. What happens, and what should you change?</summary>
+<details><summary>Your team deploys a database migration as a Job, but the manifest uses <code>restartPolicy: Always</code> because it was copied from a Deployment. What happens, and what should you change?</summary>
 
 The API server rejects the Job because the Pod template for a Job must use `Never` or `OnFailure`. A Job needs Pods that can finish so the controller can count completions, and `Always` describes long-running behavior instead. Use `Never` if you want each failed attempt preserved as a separate Pod for easier postmortem inspection. Use `OnFailure` if restarting inside the same Pod is acceptable and you want fewer replacement Pods.
 
@@ -527,7 +527,7 @@ First inspect the CronJob with `k describe cronjob` and check `status.lastSchedu
 
 </details>
 
-<details><summary>A Job with `restartPolicy: Never` and a failing command has several failed Pods. A teammate wants to delete the Job and recreate it immediately. What should you inspect first?</summary>
+<details><summary>A Job with <code>restartPolicy: Never</code> and a failing command has several failed Pods. A teammate wants to delete the Job and recreate it immediately. What should you inspect first?</summary>
 
 Inspect `k describe job`, list Pods with `k get pods -l job-name=<name>`, and read logs from the failed Pods before deleting evidence. With `restartPolicy: Never`, each failed attempt can preserve a different event or log sequence, especially if scheduling, image pull, and application failures happened at different times. You should also check `backoffLimit` and any deadline fields to understand whether Kubernetes stopped retrying as configured. Recreating the Job too quickly can erase the trail that explains the root cause.
 

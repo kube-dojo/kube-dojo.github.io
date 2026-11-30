@@ -556,13 +556,13 @@ The final decision should produce a clear outcome: reject the Pod, accept it und
 
 ## Quiz
 
-<details><summary>Your team finds a production Pod with `privileged: true`, `hostPID: true`, and a hostPath mount to `/`. The owner says it is used only during incidents. How do you evaluate the risk and what safer path do you propose?</summary>
+<details><summary>Your team finds a production Pod with <code>privileged: true</code>, <code>hostPID: true</code>, and a hostPath mount to <code>/</code>. The owner says it is used only during incidents. How do you evaluate the risk and what safer path do you propose?</summary>
 
 This is a high-risk escape path because it combines broad capability, host process visibility, and direct host filesystem access. The temporary nature does not remove the risk, since any identity that can deploy or reuse the manifest can recreate the host-access path. A safer approach is to remove the Pod from application namespaces, use controlled debugging workflows such as approved ephemeral containers where possible, and require short-lived, audited access for true node-level debugging. The key reasoning is that incident speed should not leave a reusable privileged workload in normal deployment paths.
 
 </details>
 
-<details><summary>A non-root container drops all capabilities but mounts `/var/run/docker.sock`. Can the attacker still escape after compromising the app, and why?</summary>
+<details><summary>A non-root container drops all capabilities but mounts <code>/var/run/docker.sock</code>. Can the attacker still escape after compromising the app, and why?</summary>
 
 Yes, if the process can access the socket, the risk remains severe. The socket exposes a privileged API to the container runtime, so the attacker may be able to ask the daemon to create a new container with stronger host access. The process UID and capability set inside the original container help only if they prevent access to that socket. This is why runtime socket mounts are reviewed as host-control delegation, not as ordinary file mounts.
 
@@ -574,7 +574,7 @@ You first check node image versions, patch availability, and which nodes run wor
 
 </details>
 
-<details><summary>A monitoring vendor requests `hostNetwork: true` for a DaemonSet. What escape-adjacent risks does that create even if the container is not privileged?</summary>
+<details><summary>A monitoring vendor requests <code>hostNetwork: true</code> for a DaemonSet. What escape-adjacent risks does that create even if the container is not privileged?</summary>
 
 Host networking places the workload in the node network namespace, which expands what it can see and reach. It may bind host ports, reach localhost-only node services, bypass Pod-network assumptions, and avoid NetworkPolicy rules written for normal Pod traffic. That does not automatically grant host filesystem access, but it increases lateral movement and impersonation risk after compromise. The safer design is a dedicated namespace, narrow RBAC, documented need, and monitoring around expected network behavior.
 
@@ -592,7 +592,7 @@ Standard hardening is still required: drop capabilities, avoid privileged mode, 
 
 </details>
 
-<details><summary>A reviewer sees `SYS_PTRACE` in a Pod spec but no `hostPID`. Is that automatically a node escape, and what follow-up question should they ask?</summary>
+<details><summary>A reviewer sees <code>SYS_PTRACE</code> in a Pod spec but no <code>hostPID</code>. Is that automatically a node escape, and what follow-up question should they ask?</summary>
 
 It is not automatically a node escape, because the capability may apply only within the container's process namespace. The reviewer should ask why the workload needs tracing and whether it can inspect only its own processes. They should also check for combinations such as `hostPID`, privileged mode, broad hostPath, or sensitive tokens that would increase blast radius. The reasoning matters because capabilities become much more dangerous when paired with widened namespaces or host resources.
 

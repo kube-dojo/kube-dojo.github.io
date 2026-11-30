@@ -375,7 +375,7 @@ Escalation paths belong in the matrix, not in ad-hoc Slack urgency. Define numer
 ## Quiz
 
 <details>
-<summary>Scenario: An agent's manifest passes a regex that looks for the string `runAsNonRoot`, but production still runs as root. What failed?</summary>
+<summary>Scenario: An agent's manifest passes a regex that looks for the string <code>runAsNonRoot</code>, but production still runs as root. What failed?</summary>
 
 The guardrail was lexical, not structural. Regex on rendered YAML can match comments, strings, or empty objects. Replace it with JSON Schema or a typed parser that requires `runAsNonRoot: true` on the correct path, plus admission policy as a backstop. Prompt text should point to the schema file, not paraphrase fields.
 
@@ -403,14 +403,14 @@ Mechanical validation outside the model window. OWASP LLM01 classifies instructi
 </details>
 
 <details>
-<summary>Scenario: Two agents share a runner with the same `GITHUB_TOKEN`. One task exfiltrates an issue body into a fork. What boundary failed?</summary>
+<summary>Scenario: Two agents share a runner with the same <code>GITHUB_TOKEN</code>. One task exfiltrates an issue body into a fork. What boundary failed?</summary>
 
 Least-privilege environment isolation. Tokens should be scoped per task or per issue, with read-only defaults and no shared parent env. Audit logs should record which task ID used the token without echoing the secret in remediation output.
 
 </details>
 
 <details>
-<summary>Scenario: Your service health endpoint returns `200 OK` with body `all good`. Agents cannot tell degraded queue depth. What do you change?</summary>
+<summary>Scenario: Your service health endpoint returns <code>200 OK</code> with body <code>all good</code>. Agents cannot tell degraded queue depth. What do you change?</summary>
 
 Publish agent-legible JSON with per-check objects, stable keys, and explicit `error_code` fields when degraded. Keep human dashboards if needed, but add a documented schema contract in the repo map so tools parse health without NLP on prose.
 
@@ -424,7 +424,7 @@ Document mandatory `pre_commit run` (or equivalent) in the agent command checkli
 </details>
 
 <details>
-<summary>Scenario: Gatekeeper audit mode is off; an agent applies a disallowed `hostPath` volume. The prompt forbade it. What two gates were missing?</summary>
+<summary>Scenario: Gatekeeper audit mode is off; an agent applies a disallowed <code>hostPath</code> volume. The prompt forbade it. What two gates were missing?</summary>
 
 Repo-side schema/policy test before apply, and cluster admission enforcement. Turn on audit to measure violations, then enforce. Prompts are advisory; Rego or CEL policies are mechanical.
 

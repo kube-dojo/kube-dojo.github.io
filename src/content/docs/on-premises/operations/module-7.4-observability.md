@@ -452,7 +452,7 @@ Keep a Prometheus HA pair with short local retention for current alerting and de
 </details>
 
 <details>
-<summary>3. A developer adds `request_id` as a Loki label so they can find one failing request faster. Ingestion starts rejecting streams. What is the correct response?</summary>
+<summary>3. A developer adds <code>request_id</code> as a Loki label so they can find one failing request faster. Ingestion starts rejecting streams. What is the correct response?</summary>
 
 Remove `request_id` from the label set immediately because it creates a new stream for nearly every request. Raising stream limits only moves the failure point and increases shared cost for every tenant. Keep the request ID inside the structured log body, ensure traces carry the same ID or trace ID, and teach the debugging path to start from a metric exemplar, trace lookup, or parsed log query. Labels should describe stable infrastructure dimensions, not per-request values.
 </details>

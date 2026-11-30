@@ -477,13 +477,13 @@ Finally, review cleanup and ownership as part of the design. An HPA left behind 
 ## Quiz
 
 <details>
-<summary>Question 1: Your HPA shows `TARGETS: &lt;unknown&gt;/80%` for a Deployment that is under load. What sequence do you follow before changing the target percentage?</summary>
+<summary>Question 1: Your HPA shows <code>TARGETS: &lt;unknown&gt;/80%</code> for a Deployment that is under load. What sequence do you follow before changing the target percentage?</summary>
 
 First verify the resource metrics pipeline with `kubectl top nodes` and `kubectl top pods`, because an unavailable metrics API is the most common reason for unknown targets. Then inspect the Deployment pod template for CPU requests, because CPU utilization can't be computed without requests. Next describe the HPA to read conditions and events, which may identify missing metrics, target reference problems, or pods not ready long enough to count. Changing the target percentage does not fix missing data; it only changes the desired threshold after the controller can read metrics.
 </details>
 
 <details>
-<summary>Question 2: A Deployment has four replicas averaging 90 percent CPU with a target of 50 percent, `minReplicas: 2`, and `maxReplicas: 10`. What desired replica count should you expect, and what could still delay the visible result?</summary>
+<summary>Question 2: A Deployment has four replicas averaging 90 percent CPU with a target of 50 percent, <code>minReplicas: 2</code>, and <code>maxReplicas: 10</code>. What desired replica count should you expect, and what could still delay the visible result?</summary>
 
 The raw calculation is `ceil(4 * 90 / 50)`, so the desired count is eight, which falls within the configured bounds. The visible result can still be delayed by the controller sync interval, metrics freshness, scaling policies, and the Deployment controller creating pods. If new pods can't schedule, the HPA may have updated the scale target while actual running capacity remains lower. That is why you check both HPA status and pod events.
 </details>
@@ -507,7 +507,7 @@ The instability happens because VPA changes CPU requests, and HPA uses CPU reque
 </details>
 
 <details>
-<summary>Question 6: Your load test shows no scale-up, but `kubectl top pods` works and the HPA target is visible. The nginx pods use very little CPU while the BusyBox loop is running. What does this tell you?</summary>
+<summary>Question 6: Your load test shows no scale-up, but <code>kubectl top pods</code> works and the HPA target is visible. The nginx pods use very little CPU while the BusyBox loop is running. What does this tell you?</summary>
 
 It tells you that the test may not be generating the metric pressure you expected. A simple nginx response can be too cheap to push CPU above the configured target, especially with a low request count or fast local networking. You can still use the test to practice HPA inspection, but you should not conclude that HPA is broken solely because replicas did not increase. For a stronger test, use an application endpoint that burns CPU or scale on a metric closer to the work you care about.
 </details>

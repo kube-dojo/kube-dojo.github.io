@@ -375,7 +375,9 @@ Your platform team operates fifty AWS Lambda functions behind API Gateway, and e
 
 <details>
 <summary>Answer</summary>
+
 Add a connection pooler or managed database proxy between the functions and PostgreSQL so thousands of short client sessions multiplex onto a smaller set of server backends. PgBouncer, RDS Proxy, or a vendor proxy tier is designed for this mismatch. Also cap per-function pool sizes so a single cold start cannot open unbounded sessions. Direct connections might work in development but fail abruptly in production when `max_connections` is exhausted.
+
 </details>
 
 ### Question 2

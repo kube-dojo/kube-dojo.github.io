@@ -618,7 +618,7 @@ Use a Deployment because the checkout API replicas should be replaceable service
 
 </details>
 
-<details><summary>A database cluster needs members named `db-0`, `db-1`, and `db-2`, and each member must keep its own volume after rescheduling. Why is a StatefulSet a better fit than a Deployment?</summary>
+<details><summary>A database cluster needs members named <code>db-0</code>, <code>db-1</code>, and <code>db-2</code>, and each member must keep its own volume after rescheduling. Why is a StatefulSet a better fit than a Deployment?</summary>
 
 A StatefulSet is better because it preserves stable Pod identity through ordinal names and can create per-replica PersistentVolumeClaims from a template. A Deployment treats replicas as interchangeable and gives Pods generated names that can change across replacement. For clustered databases, names and volumes often participate in replication, quorum, and recovery logic, so random replacement can break assumptions the database makes. The controller choice is about identity and storage guarantees, not about whether databases are important.
 
@@ -648,7 +648,7 @@ Evaluate `concurrencyPolicy`, especially `Forbid` if a new run should be skipped
 
 </details>
 
-<details><summary>You apply a Deployment manifest, then `k get pods` shows Pods but `k rollout status deployment/web` never completes. What do you inspect next, and why?</summary>
+<details><summary>You apply a Deployment manifest, then <code>k get pods</code> shows Pods but <code>k rollout status deployment/web</code> never completes. What do you inspect next, and why?</summary>
 
 Inspect the Deployment and ReplicaSet conditions with `k describe deployment web`, `k get rs -l app=web`, and Pod details for readiness, image pull, or scheduling failures. The Pod list shows that objects exist, but rollout status depends on updated and available replicas becoming ready according to the Deployment's rules. A readiness probe failure can leave Pods running but unavailable, while an image pull problem can keep new Pods from starting at all. Diagnosing the controller first keeps you focused on desired state and rollout progress.
 

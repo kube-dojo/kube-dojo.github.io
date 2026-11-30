@@ -654,7 +654,7 @@ The `lastTransitionTime` for the `Ready` condition is almost certainly being res
 </details>
 
 <details>
-<summary>A custom resource with finalizer `app.example.com/cleanup` has had `deletionTimestamp` set for 45 minutes. The resource is still present. Operator logs show no recent errors. What sequence of events should you investigate, and what commands would you run?</summary>
+<summary>A custom resource with finalizer <code>app.example.com/cleanup</code> has had <code>deletionTimestamp</code> set for 45 minutes. The resource is still present. Operator logs show no recent errors. What sequence of events should you investigate, and what commands would you run?</summary>
 
 The most common explanation is that the finalizer role is not completing successfully from the SDK's perspective, even if one cleanup task appears to have handled the external resource. Start by checking whether the deletion role is being triggered at all by searching operator logs for the CR name around the `deletionTimestamp` time. Then inspect the role output for any later task failure, undefined variable, missing collection, or `failed_when` mismatch after the external cleanup step. Finally, verify that `watches.yaml` has a `finalizer.role` entry and that the deletion role only deletes external resources idempotently; it should not clear the CR finalizer list itself, because the SDK removes the configured finalizer after the role completes successfully.
 
@@ -682,7 +682,7 @@ Two distinct risks deserve explicit flags. First, `AllNamespaces` mode with Serv
 </details>
 
 <details>
-<summary>Your operator manages 8,000 DemoApp CRs with `--max-concurrent-reconciles=20`. After a cluster version upgrade, all 8,000 CRs are requeued simultaneously. What do you expect to observe, and what changes would you make before the next planned upgrade?</summary>
+<summary>Your operator manages 8,000 DemoApp CRs with <code>--max-concurrent-reconciles=20</code>. After a cluster version upgrade, all 8,000 CRs are requeued simultaneously. What do you expect to observe, and what changes would you make before the next planned upgrade?</summary>
 
 With 8,000 CRs queued and 20 concurrent workers, and assuming each reconcile takes approximately 4 seconds, the queue drains at roughly 5 reconciles per second. Full queue drain takes over 26 minutes. During that window, CRs near the end of the queue have stale status, and the operator's status-update metric will show a sustained burst of activity that may look like an incident to any SLO alerts configured on status freshness. The API server will receive 20 simultaneous Ansible-runner processes each making several calls. Before the next upgrade, three changes are worth making: first, add a small random `requeue_after` value to spread the initial burst across the first few minutes instead of hitting the queue simultaneously; second, increase `--max-concurrent-reconciles` from 20 to 40 only after profiling that the API server can handle the increased throughput; third, add a Prometheus alert on `workqueue_depth` labeled by controller `name` so the team is notified when the queue grows unusually long and can distinguish a planned upgrade burst from an unexpected problem.
 

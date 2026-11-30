@@ -760,13 +760,13 @@ Use whole GPUs with topology-aware placement for four-GPU training because throu
 </details>
 
 <details>
-<summary>Question 3: A namespace can request two `nvidia.com/gpu.shared` replicas on a time-sliced node, but latency becomes worse instead of better. What likely happened?</summary>
+<summary>Question 3: A namespace can request two <code>nvidia.com/gpu.shared</code> replicas on a time-sliced node, but latency becomes worse instead of better. What likely happened?</summary>
 
 Multiple time-sliced replicas do not guarantee twice the compute share, especially when the replicas point at the same physical device. The Pod may simply consume more scheduler inventory while still competing in the same rotation and sharing the same VRAM pool. The safer configuration is `failRequestsGreaterThanOne: true`, plus application-level concurrency and memory limits. If the workload truly needs stronger guarantees, move it to MIG or an exclusive GPU rather than trying to buy performance with more shared replicas.
 </details>
 
 <details>
-<summary>Question 4: You configure an A100 node with `all-1g.10gb`, then a user complains that a full-GPU training job no longer schedules there. Is that a bug?</summary>
+<summary>Question 4: You configure an A100 node with <code>all-1g.10gb</code>, then a user complains that a full-GPU training job no longer schedules there. Is that a bug?</summary>
 
 It is expected behavior. Once the node is partitioned into MIG instances, the device plugin advertises profile-specific resources rather than a full `nvidia.com/gpu` on that device. A full-GPU job should target an unpartitioned training pool or a profile such as `7g.80gb` if that is how your platform represents the full device. The fix is not to weaken the job request, but to route the workload to a node pool whose advertised resources match the training requirement.
 </details>

@@ -637,7 +637,7 @@ Current service logs mostly show successful startup after the failure, so they c
 
 </details>
 
-<details><summary>Question 3: A newly deployed service logs `database connection timeout` several times, but the team does not know whether it is a constant failure or a short burst. How would you evaluate the pattern before naming a root cause?</summary>
+<details><summary>Question 3: A newly deployed service logs <code>database connection timeout</code> several times, but the team does not know whether it is a constant failure or a short burst. How would you evaluate the pattern before naming a root cause?</summary>
 
 First count the occurrences with a focused search, then group them by timestamp bucket using tools such as `grep`, `awk`, `sort`, and `uniq -c`.
 
@@ -653,7 +653,7 @@ A raw count tells you impact, while a per-minute or per-hour distribution tells 
 
 </details>
 
-<details><summary>Question 4: You find an `Out of Memory` line in an application log, but it does not identify the request that caused it. What should you inspect next to correlate the event across sources?</summary>
+<details><summary>Question 4: You find an <code>Out of Memory</code> line in an application log, but it does not identify the request that caused it. What should you inspect next to correlate the event across sources?</summary>
 
 Use context around the application line with `grep -C`, then query the same timestamp window in `journalctl`, especially kernel logs with `journalctl -k`.
 
@@ -666,7 +666,7 @@ The application may report memory failure after the kernel has already recorded 
 
 </details>
 
-<details><summary>Question 5: A developer runs `k logs pod-name` for a pod that restarted twice and sees only normal startup messages. What should they check, and what common assumption caused the misleading result?</summary>
+<details><summary>Question 5: A developer runs <code>k logs pod-name</code> for a pod that restarted twice and sees only normal startup messages. What should they check, and what common assumption caused the misleading result?</summary>
 
 They should run `k logs pod-name --previous` for the terminated container, and specify `-c container-name` if the pod has multiple containers. The misleading assumption is that the current log stream contains the crash, but Kubernetes exposes the restarted container's current stdout by default. Previous container logs often contain the panic, configuration error, or dependency failure that happened before the new process started. If previous logs are unavailable, move to pod events, kubelet logs, and centralized aggregation.
 
@@ -678,7 +678,7 @@ Check `/var/log/auth.log` or `/var/log/secure`, then compare with `journalctl _C
 
 </details>
 
-<details><summary>Question 7: A disk usage alert shows `/var/log` is nearly full during an incident. The quickest fix is to vacuum or delete logs, but what should you do first and why?</summary>
+<details><summary>Question 7: A disk usage alert shows <code>/var/log</code> is nearly full during an incident. The quickest fix is to vacuum or delete logs, but what should you do first and why?</summary>
 
 Export or preserve the incident time window before deleting, rotating, or vacuuming logs. Disk recovery may be necessary, but removing evidence too early can make root-cause analysis impossible and may weaken the post-incident review. After preserving evidence, inspect `journalctl --disk-usage`, logrotate configuration, and the largest files under `/var/log` to identify the noisy source. This connects log management design with troubleshooting because retention choices affect whether future evidence exists.
 

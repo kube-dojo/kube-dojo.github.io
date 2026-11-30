@@ -444,28 +444,28 @@ For production review, add ownership and blast radius to the same decision. A Cl
 ## Quiz
 
 <details>
-<summary>Question 1: A developer creates a Service with `port: 80` and `targetPort: 8080`. Clients connect to the Service on port `80` but get connection refused, and the pods are Running with the application listening on port `80`. What is wrong and how do you fix it?</summary>
+<summary>Question 1: A developer creates a Service with <code>port: 80</code> and <code>targetPort: 8080</code>. Clients connect to the Service on port <code>80</code> but get connection refused, and the pods are Running with the application listening on port <code>80</code>. What is wrong and how do you fix it?</summary>
 
 The Service is forwarding traffic to the wrong backend port. `port` is the client-facing Service port, while `targetPort` is the pod-side port, so this Service sends traffic to `8080` even though the container listens on `80`. Fix the Service so `targetPort: 80`, then verify endpoints and test from an in-cluster pod. Recreating the pods is not the primary fix because the mismatch is in the Service mapping, not pod scheduling.
 
 </details>
 
 <details>
-<summary>Question 2: After deploying a new application, `kubectl get endpoints myservice` shows `<none>` even though three pods are Running and Ready. The Service was created with `kubectl expose deployment myapp --port=80`. What is the most likely cause, and what two commands would you run next?</summary>
+<summary>Question 2: After deploying a new application, <code>kubectl get endpoints myservice</code> shows <code>&lt;none&gt;</code> even though three pods are Running and Ready. The Service was created with <code>kubectl expose deployment myapp --port=80</code>. What is the most likely cause, and what two commands would you run next?</summary>
 
 The most likely cause is a selector and label mismatch, especially if the pods were created separately or the pod template labels changed after the Service was created. Run `kubectl describe svc myservice` to inspect the selector, then run `kubectl get pods --show-labels` to compare the actual pod labels. If the labels do not match, patch the Service selector or correct the pod labels so the endpoint controller can publish ready backend addresses. DNS and ClusterIP checks are less useful until the Service has endpoints.
 
 </details>
 
 <details>
-<summary>Question 3: A pod in the `orders` namespace needs to call a Service named `payments` in the `billing` namespace. The developer tries `curl http://payments:80` and gets a DNS resolution failure. What URL should they use, and why?</summary>
+<summary>Question 3: A pod in the <code>orders</code> namespace needs to call a Service named <code>payments</code> in the <code>billing</code> namespace. The developer tries <code>curl http://payments:80</code> and gets a DNS resolution failure. What URL should they use, and why?</summary>
 
 They should use `http://payments.billing:80` or the full name `http://payments.billing.svc.cluster.local:80`. The short name `payments` is resolved using the caller pod's namespace search path, so a pod in `orders` first looks for a Service named `payments` in `orders`. Adding the namespace tells cluster DNS which Service object to resolve. Changing the Service type would not solve this specific failure because the client has not resolved the correct name yet.
 
 </details>
 
 <details>
-<summary>Question 4: A team exposes an application with a NodePort Service. External users can reach `node1:30080` but not `node2:30080`, while both nodes are Ready and the Service has endpoints. What should you check before changing the Deployment?</summary>
+<summary>Question 4: A team exposes an application with a NodePort Service. External users can reach <code>node1:30080</code> but not <code>node2:30080</code>, while both nodes are Ready and the Service has endpoints. What should you check before changing the Deployment?</summary>
 
 Check the external path to `node2`, especially firewall rules, cloud security groups, and node-level data-plane health for the assigned node port. A NodePort Service should listen on each node by default, even when the selected pod runs elsewhere, so a one-node failure often points outside the Deployment. Confirm the node port with `kubectl get svc`, verify endpoints, then compare connectivity to each node. Changing replicas or image versions would not address a blocked node-level entry path.
 
@@ -479,14 +479,14 @@ For member discovery, a headless Service is usually the better fit because the c
 </details>
 
 <details>
-<summary>Question 6: A Service exposes both application traffic and metrics. The manifest has two `ports` entries but no names, and the API server rejects it. What change should you make, and what names would be reasonable?</summary>
+<summary>Question 6: A Service exposes both application traffic and metrics. The manifest has two <code>ports</code> entries but no names, and the API server rejects it. What change should you make, and what names would be reasonable?</summary>
 
 Add a unique `name` field to every port entry in the multi-port Service. Reasonable names would be `http` for the application listener and `metrics` for the scrape endpoint, or `https` if the second port carries TLS traffic. Kubernetes requires names for multi-port Services so each mapping is unambiguous to clients, controllers, and humans reading the object. Changing the selector would not fix this validation error because the problem is in the Service port list.
 
 </details>
 
 <details>
-<summary>Question 7: An application team enables `sessionAffinity: ClientIP` because users sometimes lose state when requests land on different pods. What risk should you call out in review, and what stronger design should they consider?</summary>
+<summary>Question 7: An application team enables <code>sessionAffinity: ClientIP</code> because users sometimes lose state when requests land on different pods. What risk should you call out in review, and what stronger design should they consider?</summary>
 
 ClientIP affinity can reduce churn, but it can also create uneven backend load and hide the deeper problem that user state lives inside individual pods. If many users arrive through the same NAT address, they may stick to the same backend and overload it. A stronger design stores session state outside the pod or makes the application stateless, then lets the Service distribute traffic normally. Affinity can be a temporary compatibility choice, but it should not be treated as a substitute for application design.
 

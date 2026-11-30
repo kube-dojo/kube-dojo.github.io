@@ -1456,7 +1456,7 @@ violation.
 </details>
 
 <details>
-<summary>An analyst says Athena is broken because yesterday's query cost much more today. The table is partitioned by `event_hour`, but the query filters only on `ts`. What do you check?</summary>
+<summary>An analyst says Athena is broken because yesterday's query cost much more today. The table is partitioned by <code>event_hour</code>, but the query filters only on <code>ts</code>. What do you check?</summary>
 
 Check the query plan and processed bytes to
 confirm whether partition pruning happened.

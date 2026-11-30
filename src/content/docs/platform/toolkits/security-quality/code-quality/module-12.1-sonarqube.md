@@ -906,7 +906,7 @@ You should change the gate to focus on coverage for new code rather than overall
 </details>
 
 <details>
-<summary>2. A scanner job completes successfully, but the SonarQube project shows zero coverage for a Python service. CI logs show that `coverage.xml` was created. What do you check next?</summary>
+<summary>2. A scanner job completes successfully, but the SonarQube project shows zero coverage for a Python service. CI logs show that <code>coverage.xml</code> was created. What do you check next?</summary>
 
 Check the working directory of the scan job, the `sonar.python.coverage.reportPaths` value, and the source paths inside the coverage report. The scanner must be able to read the file at the configured path, and the report paths must match files included by `sonar.sources`. Also inspect exclusions, because a broad pattern such as `**/src/**` or a misplaced test exclusion can remove measured files before coverage attaches.
 </details>
@@ -918,7 +918,7 @@ You should keep the hotspot review requirement because signature verification is
 </details>
 
 <details>
-<summary>4. A GitHub Actions workflow uses `uses: ./scripts/run-sonar.py@main` for the scan step and fails with an action resolution error. What is the correct fix?</summary>
+<summary>4. A GitHub Actions workflow uses <code>uses: ./scripts/run-sonar.py@main</code> for the scan step and fails with an action resolution error. What is the correct fix?</summary>
 
 Replace the invalid `uses` reference with a real action or run the script as a shell command. For SonarQube scanning, a valid action reference would be `SonarSource/sonarqube-scan-action@v7.1.0`, with `SONAR_TOKEN` and `SONAR_HOST_URL` passed through secrets. If the organization wraps scanning in an internal script, the step should use `run: ./scripts/run-sonar.py` after checkout rather than pretending the script is a GitHub Action.
 </details>
