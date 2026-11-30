@@ -642,11 +642,11 @@ spec:
 
 ### Завдання 4: Додавання залежності ConfigMap
 
-Додайте третій ресурс на самий початок файлу, перед Deployment. ConfigMap повинен мати ім'я `app-config` і містити один ключ, `welcome-message`, зі значенням `"Hello KubeDojo!"`. Зберігайте розділювач між ConfigMap та Deployment, щоб кожен об'єкт залишався незалежним.
+Додайте третій ресурс на початок файлу, перед Deployment. ConfigMap повинен мати ім'я `app-config` і містити один ключ, `welcome-message`, зі значенням `"Hello KubeDojo!"`. Зберігайте розділювач між ConfigMap та Deployment, щоб кожен об'єкт залишався незалежним.
 
 <details><summary>Рішення 4</summary>
 
-Додайте це на самий початок `dojo-app.yaml` і відокремте його від Deployment за допомогою `---`.
+Додайте це на початок `dojo-app.yaml` і відокремте його від Deployment за допомогою `---`.
 
 ```text
 apiVersion: v1
