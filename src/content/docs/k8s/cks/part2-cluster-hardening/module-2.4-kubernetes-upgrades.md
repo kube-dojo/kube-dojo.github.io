@@ -215,7 +215,7 @@ fi
 # client pair kubeadm generates for etcdctl; the --cert-file and --key-file flags
 # in etcd.yaml name etcd's own server pair, so do not copy those.
 # Proceed only after the OK line: no readable snapshot means no upgrade.
-ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \
+etcdctl --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
   --key=/etc/kubernetes/pki/etcd/healthcheck-client.key \
@@ -1610,6 +1610,7 @@ Success criteria:
 - https://learn.microsoft.com/en-us/azure/aks/auto-upgrade-cluster
 - https://learn.microsoft.com/en-us/azure/aks/upgrade-aks-cluster
 - https://learn.microsoft.com/en-us/azure/aks/node-image-upgrade
+- https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md
 
 ## Next Module
 

@@ -699,11 +699,12 @@ This exercise maps the control plane from two sides, the API and the node's own 
 
 This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (node commands run with `docker exec` inside the kind node container, never on your own machine; `systemctl`, `journalctl` and `crictl` below all run inside that container), kind v0.33.0, `jq`, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig and its context `kind-<cluster name>` on every call, and `cplab_node` runs a command inside this run's verified node container. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, and `cplab_node` runs a command inside this run's verified node container. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 cplab() {
   command kubectl --kubeconfig "${CPLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$CPLAB_DIR/cache" \
     --context "kind-${CPLAB_CLUSTER:?run the Setup block first}" "$@"
 }
 cplab_node() {
@@ -826,7 +827,7 @@ Move the scheduler manifest out of the watched directory, but keep it inside the
 cplab create namespace cplab-work
 cplab_node mkdir -p /etc/kubernetes/cplab-backup
 cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/
-for i in $(seq 1 30); do cplab_node crictl ps --name kube-scheduler -q | grep -q . || break; sleep 2; done
+for i in $(seq 1 30); do ids=$(cplab_node crictl ps --name kube-scheduler -q) && [[ -z $ids ]] && break; sleep 2; done
 cplab_node crictl ps --name kube-scheduler
 cplab -n kube-system get pods -l component=kube-scheduler
 cplab -n cplab-work run drill-pod --image=nginx:1.30
@@ -863,7 +864,7 @@ Repeat the pattern with the controller manager. Predict which objects will exist
 
 ```bash
 cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/
-for i in $(seq 1 30); do cplab_node crictl ps --name kube-controller-manager -q | grep -q . || break; sleep 2; done
+for i in $(seq 1 30); do ids=$(cplab_node crictl ps --name kube-controller-manager -q) && [[ -z $ids ]] && break; sleep 2; done
 cplab -n kube-system get pods -l component=kube-controller-manager
 cplab -n cplab-work create deployment drill-deploy --image=nginx:1.30 --replicas=2
 sleep 15
@@ -1103,7 +1104,8 @@ sudo crictl ps --name kube-scheduler
 # 2. Move the manifest out, wait until the container is gone, move it back
 sudo mkdir -p /etc/kubernetes/backup
 sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/backup/
-while sudo crictl ps --name kube-scheduler -q | grep -q .; do sleep 2; done
+# Keep waiting while crictl fails: an error is not proof that the container is gone
+until ids=$(sudo crictl ps --name kube-scheduler -q) && [[ -z $ids ]]; do sleep 2; done
 sudo mv /etc/kubernetes/backup/kube-scheduler.yaml /etc/kubernetes/manifests/
 
 # 3. Verify recovery
@@ -1164,7 +1166,7 @@ Failure layer: diagnosing a broad API storage symptom as a narrow placement symp
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the kubeconfig file and the empty directory. It never touches another kind cluster or your usual kubeconfig.
+Remove only what Setup created: this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 cplab_cleanup() {
@@ -1179,7 +1181,7 @@ cplab_cleanup() {
   if grep -qx -- "$CPLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $CPLAB_CLUSTER; run cplab_cleanup again." >&2; return 1
   fi
-  rm -f -- "$CPLAB_DIR/kubeconfig" && rmdir -- "$CPLAB_DIR" || return
+  rm -rf -- "$CPLAB_DIR/cache" && rm -f -- "$CPLAB_DIR/kubeconfig" && rmdir -- "$CPLAB_DIR" || return
   echo "Removed kind cluster $CPLAB_CLUSTER and $CPLAB_DIR."
   unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_NODE cplab_minor cplab_before cplab_after
   unset -f cplab cplab_node

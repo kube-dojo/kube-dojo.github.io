@@ -971,11 +971,12 @@ The exercise intentionally repeats render commands more often than a rushed oper
 
 You need Docker with a running daemon, kind v0.33.0, network access to pull the `nginx` images, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The expected results assume the Kustomize v5.8.1 that the 1.36 and 1.37 clients embed; if `kubectl version --client` reports another Kustomize version, compare its release notes before trusting the expected output. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It defines `kzlab`, which runs `kubectl` with this run's kubeconfig and its context `kind-<cluster name>` on every call, prints the versions, and finally changes into the run's directory, where every later step creates its files. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It defines `kzlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, prints the versions, and finally changes into the run's directory, where every later step creates its files. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 kzlab() {
   command kubectl --kubeconfig "${KZLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$KZLAB_DIR/cache" \
     --context "kind-${KZLAB_CLUSTER:?run the Setup block first}" "$@"
 }
 kzlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
@@ -1375,7 +1376,7 @@ Failure layer: misunderstanding Kustomize transformation execution ordering and 
 
 ### Cleanup
 
-If you plan to do the Practice Drills below, do them before this block: they use `kzlab` and this cluster. Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and the exercise files. The function refuses to run unless this session created the cluster, returns to the directory you started Setup from, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the exercise's own files and the empty directory. It never touches another kind cluster or your usual kubeconfig.
+If you plan to do the Practice Drills below, do them before this block: they use `kzlab` and this cluster. Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and the exercise files. The function refuses to run unless this session created the cluster, returns to the directory you started Setup from, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the exercise's own files, the run's `kubectl` cache directory and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 kzlab_cleanup() {
@@ -1391,7 +1392,8 @@ kzlab_cleanup() {
   if grep -qx -- "$KZLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $KZLAB_CLUSTER; run kzlab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$KZLAB_DIR/webapp" "$KZLAB_DIR/drill-preview" "$KZLAB_DIR/drill-patch" "$KZLAB_DIR/drill-generator" &&
+  rm -rf -- "$KZLAB_DIR/webapp" "$KZLAB_DIR/drill-preview" "$KZLAB_DIR/drill-patch" "$KZLAB_DIR/drill-generator" \
+    "$KZLAB_DIR/cache" &&
     rm -f -- "$KZLAB_DIR/kubeconfig" "$KZLAB_DIR/prod-kustomization.good" &&
     rmdir -- "$KZLAB_DIR" || return
   echo "Removed kind cluster $KZLAB_CLUSTER and $KZLAB_DIR."
@@ -1401,7 +1403,7 @@ kzlab_cleanup() {
 kzlab_cleanup
 ```
 
-Expected: kind prints `Deleting cluster "cka-kz-..."`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$KZLAB_DIR"` yourself rather than deleting them. If you lose the Bash session, `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists leftover `cka-kz-` clusters; delete one with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name <name>` only when you know this exercise created it.
+Expected: kind prints `Deleting cluster "cka-kz-..."`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$KZLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If you lose the Bash session, `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists leftover `cka-kz-` clusters; delete one with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name <name>` only when you know this exercise created it.
 
 ---
 

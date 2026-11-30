@@ -483,7 +483,7 @@ if "${k[@]}" create namespace "$PROBE_NS"; then
   if "${k[@]}" -n "$PROBE_NS" create deployment test --image=registry.k8s.io/pause:3.10.2; then
     rs_seen=0
     for _ in {1..30}; do
-      if [[ -n "$("${k[@]}" -n "$PROBE_NS" get rs -l app=test -o name)" ]]; then rs_seen=1; break; fi
+      if rs=$("${k[@]}" -n "$PROBE_NS" get rs -l app=test -o name) && [[ -n "$rs" ]]; then rs_seen=1; break; fi
       sleep 2
     done
     if [[ "$rs_seen" -eq 1 ]]; then
@@ -586,7 +586,7 @@ kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-
 kubectl --kubeconfig "${API_KUBECONFIG:?}" --context "${API_CONTEXT:?}" -n kube-system logs "etcd-${CP_NODE_NAME:?}"
 
 # Check etcd health with etcdctl from the control plane node.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
@@ -594,7 +594,7 @@ sudo ETCDCTL_API=3 etcdctl \
   endpoint health
 
 # Check etcd member list.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
@@ -615,23 +615,22 @@ curl -sS --fail-with-body --max-time 5 http://127.0.0.1:2381/readyz
 A healthy response from one local endpoint is encouraging, but it is not the whole story in a distributed etcd topology. You still need to know whether the member list matches the intended cluster, whether peer URLs are reachable, and whether any alarms indicate backend quota or corruption risk. During practice, run health, status, and member list together so you build the habit of seeing both liveness and membership. During production response, record the exact endpoint set you queried so other responders do not confuse a local check with a full quorum assessment.
 
 ```bash
-sudo ETCDCTL_API=3 etcdctl endpoint health \
+sudo etcdctl endpoint health \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
   --key=/etc/kubernetes/pki/etcd/healthcheck-client.key
 ```
 
-Environment variables can make repeated etcd commands less noisy during a controlled practice session, but avoid hiding the TLS context from yourself while learning. In incident notes and runbooks, the fully expanded command is easier for another engineer to audit. If you use a shell variable wrapper interactively, write down exactly which endpoint and certificates it includes before taking recovery actions.
+Environment variables can make repeated etcd commands less noisy during a controlled practice session, but avoid hiding the TLS context from yourself while learning. In incident notes and runbooks, the fully expanded command is easier for another engineer to audit. If you use a shell variable wrapper interactively, write down exactly which endpoint and certificates it includes before taking recovery actions. Older guides also set `ETCDCTL_API=3`; leave it out. The v3 API has been the `etcdctl` default since etcd 3.4, and the etcd 3.7 `etcdctl` that kubeadm 1.37 deploys has no other API, so it does not read the variable and only logs it as an unrecognized environment variable. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
-export ETCDCTL_API=3
 export ETCDCTL_ENDPOINTS=https://127.0.0.1:2379
 export ETCDCTL_CACERT=/etc/kubernetes/pki/etcd/ca.crt
 export ETCDCTL_CERT=/etc/kubernetes/pki/etcd/healthcheck-client.crt
 export ETCDCTL_KEY=/etc/kubernetes/pki/etcd/healthcheck-client.key
 
-sudo --preserve-env=ETCDCTL_API,ETCDCTL_ENDPOINTS,ETCDCTL_CACERT,ETCDCTL_CERT,ETCDCTL_KEY etcdctl endpoint health
+sudo --preserve-env=ETCDCTL_ENDPOINTS,ETCDCTL_CACERT,ETCDCTL_CERT,ETCDCTL_KEY etcdctl endpoint health
 ```
 
 | Issue | Symptom | Fix |
@@ -850,7 +849,7 @@ Record expiration output, the affected certificate and consumer, and the actual 
 <details>
 <summary>Question 3: Evaluate etcd quorum when API server logs say <code>etcd cluster is unavailable</code>. Why is restarting the API server not the first fix?</summary>
 
-The API server is reporting that its storage dependency is unhealthy, so a stateless restart may only remove useful logs while leaving the database failure intact. Use authenticated etcd diagnostics such as `sudo ETCDCTL_API=3 etcdctl endpoint health --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt --key=/etc/kubernetes/pki/etcd/healthcheck-client.key`. If health or member checks fail, investigate quorum, disk, TLS, peer networking, and recent data-directory changes before modifying the API server.
+The API server is reporting that its storage dependency is unhealthy, so a stateless restart may only remove useful logs while leaving the database failure intact. Use authenticated etcd diagnostics such as `sudo etcdctl endpoint health --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt --key=/etc/kubernetes/pki/etcd/healthcheck-client.key`. If health or member checks fail, investigate quorum, disk, TLS, peer networking, and recent data-directory changes before modifying the API server.
 </details>
 
 <details>
@@ -958,7 +957,7 @@ On the identified fixture, record the actual authenticated health, membership an
 
 ```bash
 # Use etcdctl to check health with explicit authentication.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
@@ -966,7 +965,7 @@ sudo ETCDCTL_API=3 etcdctl \
   endpoint health
 
 # Check member list.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
@@ -974,7 +973,7 @@ sudo ETCDCTL_API=3 etcdctl \
   member list
 
 # Check cluster status.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
@@ -987,7 +986,7 @@ sudo ETCDCTL_API=3 etcdctl \
 
 The hosted Killercoda lab does not execute this local experiment. Use it only when Docker, kind, kubectl, and jq are installed, a Docker daemon is available, and the kubectl client is 1.36 to 1.38 ([version-skew policy](https://kubernetes.io/releases/version-skew-policy/#kubectl)). The fixture's node image is the Kubernetes 1.37 kind image from `docs/pins/kubernetes.yaml`, pinned by tag and digest: `kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`. That digest is the one the [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) publish for this image, so use kind v0.33.0, and pull the image once beforehand with `docker pull kindest/node@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`; the script refuses to start without it and checks that the new cluster's server is 1.37. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The fixture pins the Docker provider and that image, creates a uniquely named cluster with a private kubeconfig, names that cluster's context (`kind-<cluster>`) on every `kubectl` call, and changes a scheduler manifest only inside that fixture's verified control-plane container. It never changes the user's kubeconfig or a host path, and its cleanup removes only the namespace, cluster and kubeconfig it created. Run the complete Bash block as one script so its interruption trap remains active. Moving the manifest out of the watched directory and back is the static Pod restart method the kubeadm documentation describes. The Pod checks test scheduling: `PodScheduled` and `spec.nodeName` are the signals. The Pod need not become `Ready`: its `pause` image (`registry.k8s.io/pause:3.10.2`, the kubeadm 1.37 default) is configured not to pull, and if the node image does not hold that tag the container reports an image error while the Pod stays scheduled. <!-- exam-version-literal: example 1.37 -->
+The fixture pins the Docker provider and that image, creates a uniquely named cluster with a private kubeconfig and a private `kubectl` cache directory beside it (passed with `--cache-dir` on every `kubectl` call, so discovery and HTTP caches never land in `~/.kube/cache`), names that cluster's context (`kind-<cluster>`) on every `kubectl` call, and changes a scheduler manifest only inside that fixture's verified control-plane container. It never changes the user's kubeconfig or a host path, and its cleanup removes only the namespace, cluster, kubeconfig and cache directory it created. Run the complete Bash block as one script so its interruption trap remains active. Moving the manifest out of the watched directory and back is the static Pod restart method the kubeadm documentation describes. The Pod checks test scheduling: `PodScheduled` and `spec.nodeName` are the signals. The Pod need not become `Ready`: its `pause` image (`registry.k8s.io/pause:3.10.2`, the kubeadm 1.37 default) is configured not to pull, and if the node image does not hold that tag the container reports an image error while the Pod stays scheduled. <!-- exam-version-literal: example 1.37 -->
 
 <details>
 <summary>View Solution</summary>
@@ -997,10 +996,11 @@ set -Eeuo pipefail
 RUN_ID="$(date -u +%Y%m%d%H%M%S)-$$"
 CLUSTER="cka53-scheduler-${RUN_ID}"
 KUBE_CONTEXT="kind-${CLUSTER}"
-NODE_IMAGE_DIGEST="sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
-NODE_IMAGE="kindest/node:v1.37.0@${NODE_IMAGE_DIGEST}"
+NODE_IMAGE="kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
+NODE_IMAGE_DIGEST="${NODE_IMAGE#*@}"
 NAMESPACE="cka53-${RUN_ID}"
 KUBECONFIG_PATH="$PWD/.cka53-${RUN_ID}.kubeconfig"
+KUBE_CACHE_DIR="$PWD/.cka53-${RUN_ID}.kube-cache"
 CONTROL_PLANE=""
 MANIFEST=/etc/kubernetes/manifests/kube-scheduler.yaml
 HOLD_DIR="/tmp/cka53-scheduler-${RUN_ID}"
@@ -1062,10 +1062,10 @@ wait_scheduler() {
   done
   return 1
 }
-api_ready() { kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get --raw=/readyz >/dev/null; }
+api_ready() { kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s get --raw=/readyz >/dev/null; }
 create_probe_pod() {
   local name=$1
-  kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s create -f - >/dev/null <<EOF
+  kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s create -f - >/dev/null <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1089,7 +1089,7 @@ cleanup() {
     exit 1
   fi
   if [[ "$NAMESPACE_ATTEMPTED" -eq 1 ]]; then
-    if ! kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s delete namespace "$NAMESPACE" --wait=true --timeout=30s >/dev/null; then
+    if ! kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s delete namespace "$NAMESPACE" --wait=true --timeout=30s >/dev/null; then
       printf 'Cleanup failed for owned namespace %s; preserving the named cluster/config boundary.\n' "$NAMESPACE" >&2
       cleanup_rc=1
       namespace_cleanup_ok=0
@@ -1121,6 +1121,9 @@ cleanup() {
   if [[ "$CONFIG_OWNED" -eq 1 && "$cluster_deleted" -eq 1 && -e "$KUBECONFIG_PATH" ]]; then
     rm -f -- "$KUBECONFIG_PATH" || cleanup_rc=1
   fi
+  if [[ "$CONFIG_OWNED" -eq 1 && "$cluster_deleted" -eq 1 && -e "$KUBE_CACHE_DIR" ]]; then
+    rm -rf -- "$KUBE_CACHE_DIR" || cleanup_rc=1
+  fi
   if [[ "$cleanup_rc" -ne 0 ]]; then exit 1; fi
   exit "$rc"
 }
@@ -1131,6 +1134,7 @@ kubectl version --client=true -o json | jq -e '(.clientVersion.major == "1") and
 docker info >/dev/null || die 'Docker daemon is unavailable'
 docker image inspect "kindest/node@${NODE_IMAGE_DIGEST}" >/dev/null || die "pinned node image kindest/node@${NODE_IMAGE_DIGEST} is not available locally"
 [[ ! -e "$KUBECONFIG_PATH" ]] || die "refusing existing kubeconfig path: $KUBECONFIG_PATH"
+[[ ! -e "$KUBE_CACHE_DIR" ]] || die "refusing existing kubectl cache path: $KUBE_CACHE_DIR"
 if ! existing_clusters="$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null)"; then die 'cannot inspect existing kind clusters'; fi
 if printf '%s\n' "$existing_clusters" | grep -Fxq "$CLUSTER"; then die "refusing existing cluster: $CLUSTER"; fi
 CONFIG_OWNED=1
@@ -1141,32 +1145,32 @@ nodes="$(docker ps --filter "label=io.x-k8s.kind.cluster=$CLUSTER" --format '{{.
 CONTROL_PLANE="$(printf '%s\n' "$nodes" | sed -n '1p')"
 [[ "$(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.cluster" }}' "$CONTROL_PLANE")" == "$CLUSTER" ]] || die 'control-plane cluster label mismatch'
 [[ "$(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.role" }}' "$CONTROL_PLANE")" == control-plane ]] || die 'control-plane role label mismatch'
-kubectl --kubeconfig "$KUBECONFIG_PATH" config current-context | grep -Fxq "$KUBE_CONTEXT" || die 'private kubeconfig context mismatch'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s version -o json | jq -e '.serverVersion.major == "1" and .serverVersion.minor == "37"' >/dev/null || die 'fixture server is not Kubernetes 1.37'
+kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" config current-context | grep -Fxq "$KUBE_CONTEXT" || die 'private kubeconfig context mismatch'
+kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s version -o json | jq -e '.serverVersion.major == "1" and .serverVersion.minor == "37"' >/dev/null || die 'fixture server is not Kubernetes 1.37'
 docker exec "$CONTROL_PLANE" sh -c 'command -v crictl >/dev/null && test -f /etc/kubernetes/manifests/kube-scheduler.yaml' || die 'fixture lacks crictl or scheduler manifest'
 docker exec "$CONTROL_PLANE" sh -c 'mkdir -p "$1" && test ! -e "$2"' sh "$HOLD_DIR" "$HOLD" || die 'owned hold path is not clean'
 [[ "$(file_state)" == present ]] || die 'scheduler manifest state is not unambiguous'
 scheduler_present || die 'scheduler presence is unknown before the experiment'
-NAMESPACE_ATTEMPTED=1; kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s create namespace "$NAMESPACE" >/dev/null
+NAMESPACE_ATTEMPTED=1; kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s create namespace "$NAMESPACE" >/dev/null
 create_probe_pod "$BASE_POD"
 api_ready || die 'API readiness failed before scheduler test'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BASE_POD" --timeout=30s >/dev/null
+kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BASE_POD" --timeout=30s >/dev/null
 MANIFEST_MOVE_ATTEMPTED=1; docker exec "$CONTROL_PLANE" sh -c 'manifest=$1; hold=$2; test -f "$manifest" && test ! -e "$hold" && mv "$manifest" "$hold"' sh "$MANIFEST" "$HOLD"
 wait_scheduler absent || die 'scheduler absence was not proven by valid empty crictl JSON'
 create_probe_pod "$BLOCKED_POD"
 api_pending=0
 for _ in {1..30}; do
-  phase="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.status.phase}')" || die 'could not read blocked Pod'
-  node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not read Pod assignment'
+  phase="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.status.phase}')" || die 'could not read blocked Pod'
+  node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not read Pod assignment'
   if api_ready && [[ "$phase" == Pending && -z "$node" ]]; then api_pending=1; break; fi
   sleep 1
 done
 [[ "$api_pending" -eq 1 ]] || die 'blocked Pod did not demonstrate an API-ready unassigned Pending state'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s describe pod "$BLOCKED_POD" -n "$NAMESPACE"
+kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s describe pod "$BLOCKED_POD" -n "$NAMESPACE"
 restore_manifest || die 'scheduler manifest restoration failed'
 wait_scheduler present || die 'scheduler recovery was not proven by valid crictl JSON'
-kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BLOCKED_POD" --timeout=60s >/dev/null
-node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not verify recovered Pod assignment'
+kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s wait -n "$NAMESPACE" --for=condition=PodScheduled "pod/$BLOCKED_POD" --timeout=60s >/dev/null
+node="$(kubectl --kubeconfig "$KUBECONFIG_PATH" --cache-dir "$KUBE_CACHE_DIR" --context "$KUBE_CONTEXT" --request-timeout=10s get pod "$BLOCKED_POD" -n "$NAMESPACE" -o jsonpath='{.spec.nodeName}')" || die 'could not verify recovered Pod assignment'
 [[ -n "$node" ]] || die 'scheduler recovered without a node assignment'
 printf 'Scheduler failure/recovery observation complete in owned cluster %s; cleanup follows on exit.\n' "$CLUSTER"
 ```
@@ -1174,7 +1178,7 @@ printf 'Scheduler failure/recovery observation complete in owned cluster %s; cle
 
 ### Cleanup
 
-The script owns its namespace, kind cluster, private kubeconfig, and in-container hold path. Its exit and interrupt traps restore the scheduler manifest before deleting those resources. If restoration or ownership cannot be confirmed, it preserves the named resources and prints a recovery boundary; it never deletes a host scheduler path or the user's kubeconfig. `crictl` errors, malformed JSON, missing `containers`, or a non-array `containers` field are unknown states, not proof of scheduler absence.
+The script owns its namespace, kind cluster, private kubeconfig, private `kubectl` cache directory, and in-container hold path. Its exit and interrupt traps restore the scheduler manifest before deleting those resources. If restoration or ownership cannot be confirmed, it preserves the named resources and prints a recovery boundary; it never deletes a host scheduler path or the user's kubeconfig. `crictl` errors, malformed JSON, missing `containers`, or a non-array `containers` field are unknown states, not proof of scheduler absence.
 
 <details>
 <summary>View Solution</summary>
@@ -1219,7 +1223,7 @@ sudo cat /etc/kubernetes/manifests/kube-scheduler.yaml
 
 ```bash
 # Task: Check etcd endpoint health.
-sudo ETCDCTL_API=3 etcdctl endpoint health \
+sudo etcdctl endpoint health \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
@@ -1336,6 +1340,7 @@ Each entry names what it backs. Kubernetes behaviour was checked against Kuberne
 - [kube-scheduler command reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler) — scheduler flags such as `--kubeconfig` and `--leader-elect`.
 - [Operating etcd clusters for Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/) — authenticated `etcdctl` access from the control plane.
 - [etcdctl endpoint health, etcd v3.7.0](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/ctlv3/command/ep_command.go) — reads the key `health`, then marks the endpoint unhealthy on active `NOSPACE` or `CORRUPT` alarms.
+- [etcd v3.4 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md) — "Make `ETCDCTL_API=3 etcdctl` default". In etcd v3.7.0, [`etcdctl/ctlv3/command/global.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/ctlv3/command/global.go) reads `ETCDCTL_` variables only for existing flags, and [`pkg/flags/flag.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/pkg/flags/flag.go) logs any other one as "unrecognized environment variable".
 - [etcd v3.6 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.6.md) — removed `etcdctl snapshot status` and `etcdctl snapshot restore`.
 - [etcd 3.7 disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/) — `etcdctl snapshot save`, `etcdutl snapshot status` and `restore`, `--bump-revision` and `--mark-compacted`.
 - [Debug clusters](https://kubernetes.io/docs/tasks/debug/debug-cluster/) — the general cluster troubleshooting entry point.

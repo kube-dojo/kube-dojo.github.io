@@ -436,7 +436,7 @@ Verification must read from etcd rather than merely checking that the API server
 kubectl create secret generic test-secret --from-literal=key=value
 
 # Check etcd directly (should be encrypted)
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -785,6 +785,7 @@ Before moving on, explain why verifying encryption at rest requires reading raw 
 - https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/
 - https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/
 - https://etcd.io/docs/v3.6/op-guide/security/
+- https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md
 
 ## Next Module
 

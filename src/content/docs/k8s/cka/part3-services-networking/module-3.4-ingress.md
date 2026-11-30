@@ -168,7 +168,8 @@ helm install contour contour/contour \
 
 # Local kind cluster with extraPortMappings (Option A in Task 2 only):
 # Run this INSTEAD of the install above after creating the kind cluster with kind-config.yaml:
-#   kind create cluster --image kindest/node:v1.37.0 --config kind-config.yaml
+#   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --config kind-config.yaml \
+#     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 #   helm install contour contour/contour \
 #     --version 0.9.0 \
 #     --namespace projectcontour \

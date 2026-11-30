@@ -824,7 +824,7 @@ Read each task as a miniature troubleshooting lab, not just a typing exercise. A
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. It also defines `crdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. It also defines `crdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 crdlab() {
@@ -833,9 +833,11 @@ crdlab() {
     --context "kind-${CRDLAB_CLUSTER:?run the Setup block first}" --namespace crd-lab "$@"
 }
 crdlab_wait_discovery() {  # usage: crdlab_wait_discovery <api group> <expected `-o name` output, or ''>
-  local attempt
+  local attempt names
   for attempt in {1..30}; do
-    [[ $(crdlab api-resources --api-group="$1" -o name) == "$2" ]] && return 0
+    if names=$(crdlab api-resources --api-group="$1" -o name) && [[ $names == "$2" ]]; then
+      return 0
+    fi
     sleep 2
   done
   echo "Discovery for $1 did not show '${2:-nothing}' within a minute." >&2
