@@ -1005,30 +1005,34 @@ _TABLE_ROW_RE = re.compile(r" {0,3}\|.*\|[ \t]*$")
 # Element structure is read from a view of the block in which comments and
 # quoted attribute values are blanked, so "<code>" in a comment or in
 # title="..." opens nothing. A tag token reads quotes: title="x < y" stays in it.
-# One left-to-right pass reads the markup the way the HTML parser does: a tag
-# token takes its quoted attribute values with it (a "<!--" in title="..." is
-# no comment), a comment runs to "-->" or the end, and the text of a raw-text
-# element (script, style, textarea, title) runs to its closing tag.
+# One left-to-right pass over complete comments and tag tokens: a tag token
+# takes its quoted attribute values with it (a "<!--" in title="..." starts no
+# comment), and its name ends at whitespace, "/" or ">", as in the HTML
+# tokenizer. Only a complete comment hides text: an unclosed "<!--" (or one
+# inside script, style or textarea text) hides nothing, so Markdown after it
+# is still judged.
 _STRUCTURE_TOKEN_RE = re.compile(
-    r"<!--(?:(?!-->)[\s\S])*(?:-->|$)|<(/?)([A-Za-z][A-Za-z0-9-]*)(?:\"[^\"]*\"|'[^']*'|[^<>\"'])*>"
+    r"<!--(?:(?!-->)[\s\S])*-->|</?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])(?:\"[^\"]*\"|'[^']*'|[^<>\"'])*>"
 )
 _QUOTED_RE = re.compile(r"\"[^\"]*\"|'[^']*'")
-HTML_RAW_TEXT_TAGS = frozenset({"script", "style", "textarea", "title"})
-# Elements that may span lines of a block; one left open runs to the block's end.
+# Elements that may span lines of a block. A summary left open runs to the
+# block's end and is judged as summary text. Only a complete <pre> or <code>
+# element sets its text aside: like an unclosed comment, an unclosed one (for
+# example "<code>" written inside style text) hides nothing.
 _SUMMARY_SPAN_RE = re.compile(
-    r"<summary\b[^<>]*>((?:(?!</summary)[\s\S])*)(?:</summary\s*>|$)", re.IGNORECASE
+    r"<summary(?=[\s/>])[^<>]*>((?:(?!</summary[\s/>])[\s\S])*)(?:</summary\s*>|$)", re.IGNORECASE
 )
 _CODE_ELEMENT_SPAN_RE = re.compile(
-    r"<(pre|code)\b[^<>]*>(?:(?!</\1\b)[\s\S])*(?:</\1\s*>|$)", re.IGNORECASE
+    r"<(pre|code)(?=[\s/>])[^<>]*>(?:(?!</\1[\s/>])[\s\S])*</\1\s*>", re.IGNORECASE
 )
 # Each alternative stops at its own first closer, so a line splits into these
 # tokens one way only: no backtracking blow-up on "<!--" + "--><!--" * n.
 _HTML_COMMENT = r"<!--(?:(?!-->)[\s\S])*-->"
-_SUMMARY_ELEMENT = r"<summary\b[^>]*>(?:(?!</summary)[\s\S])*</summary\s*>"
+_SUMMARY_ELEMENT = r"<summary(?=[\s/>])[^>]*>(?:(?!</summary[\s/>])[\s\S])*</summary\s*>"
 _STRUCTURE_RE = re.compile(
-    rf"(?:\s|</?details\b[^>]*>|{_SUMMARY_ELEMENT}|{_HTML_COMMENT})*$", re.IGNORECASE
+    rf"(?:\s|</?details(?=[\s/>])[^>]*>|{_SUMMARY_ELEMENT}|{_HTML_COMMENT})*$", re.IGNORECASE
 )
-_HTML_CODE_RE = re.compile(r"(<(code|pre)\b[^>]*>)(.*?)(</\2\s*>)", re.IGNORECASE | re.DOTALL)
+_HTML_CODE_RE = re.compile(r"(<(code|pre)(?=[\s/>])[^>]*>)(.*?)(</\2\s*>)", re.IGNORECASE | re.DOTALL)
 _HTML_TAG_OR_COMMENT_RE = re.compile(r"<!--.*?-->|</?[A-Za-z][^>]*>", re.DOTALL)
 _LINK_RE = re.compile(r"!?\[[^\]\n]+\]\([^)\s]*(?:\s+(?:\"[^\"]*\"|'[^']*'))?\)")
 _BACKTICK_RUN_RE = re.compile(r"`+")
@@ -1078,25 +1082,14 @@ def _blank(chars: list[str], start: int, end: int) -> None:
 
 
 def _structure_view(text: str) -> str:
-    """The text with comments, quoted attribute values and raw-text element text blanked.
-
-    Offsets (and so line numbers) are kept. A comment or raw-text element left
-    open runs to the end, as the HTML parser reads it.
-    """
+    """The text with complete comments and quoted attribute values blanked, offsets kept."""
     chars = list(text)
-    position = 0
-    while match := _STRUCTURE_TOKEN_RE.search(text, position):
-        position = match.end()
-        if match.group(2) is None:  # a comment
+    for match in _STRUCTURE_TOKEN_RE.finditer(text):
+        if match.group(0).startswith("<!--"):
             _blank(chars, match.start(), match.end())
-            continue
-        for quoted in _QUOTED_RE.finditer(match.group(0)):
-            _blank(chars, match.start() + quoted.start(), match.start() + quoted.end())
-        if not match.group(1) and match.group(2).lower() in HTML_RAW_TEXT_TAGS:
-            close = re.compile(rf"</{match.group(2)}\b", re.IGNORECASE).search(text, position)
-            end = close.start() if close else len(text)
-            _blank(chars, position, end)
-            position = end
+        else:
+            for quoted in _QUOTED_RE.finditer(match.group(0)):
+                _blank(chars, match.start() + quoted.start(), match.start() + quoted.end())
     return "".join(chars)
 
 
@@ -1371,7 +1364,7 @@ def find_quiz_html_markdown(content: str) -> list[tuple[int, str]]:
         for (number, _line), rest, viewed in zip(block, "".join(answer).split("\n"), view.split("\n")):
             if not rest.strip() or _STRUCTURE_RE.match(rest):
                 continue
-            if re.search(r"</?(?:details|summary)\b", viewed, re.IGNORECASE):
+            if re.search(r"</?(?:details|summary)(?=[\s/>]|$)", viewed, re.IGNORECASE):
                 if inline_markdown_kinds(rest):
                     problems.append((number, "c-tag-line"))
             elif inline_markdown_kinds(rest) or _block_markdown(rest):
