@@ -406,19 +406,19 @@ For time management, keep a short mental checklist. First, identify whether the 
 ## Quiz
 
 <details>
-<summary>A Pod sets `spec.securityContext.runAsNonRoot: true` but none of its containers set `readOnlyRootFilesystem`. Is the root filesystem immutable?</summary>
+<summary>A Pod sets <code>spec.securityContext.runAsNonRoot: true</code> but none of its containers set <code>readOnlyRootFilesystem</code>. Is the root filesystem immutable?</summary>
 
 No. `runAsNonRoot` controls the runtime user expectation, while `readOnlyRootFilesystem` is a container-level `securityContext` field that mounts that container's root filesystem read-only. The correct fix is to keep useful Pod-level defaults such as `runAsNonRoot` and `seccompProfile`, then set `containers[*].securityContext.readOnlyRootFilesystem: true` for each application container that should be immutable.
 </details>
 
 <details>
-<summary>An application fails after hardening because it writes a PID file under `/var/run/app/app.pid`. What is the smallest secure fix?</summary>
+<summary>An application fails after hardening because it writes a PID file under <code>/var/run/app/app.pid</code>. What is the smallest secure fix?</summary>
 
 Mount an `emptyDir`, usually memory-backed, at `/var/run/app` or a more exact runtime directory and keep the rest of the root filesystem read-only. Reopening `/var` or disabling `readOnlyRootFilesystem` would solve the symptom by removing the control. The better answer classifies the path as runtime scratch, gives it a named writable mount, and caps the size where appropriate.
 </details>
 
 <details>
-<summary>A team says `imagePullPolicy: Always` makes `registry.example.com/api:prod` safe because the kubelet always pulls the newest image. What is wrong with that reasoning?</summary>
+<summary>A team says <code>imagePullPolicy: Always</code> makes <code>registry.example.com/api:prod</code> safe because the kubelet always pulls the newest image. What is wrong with that reasoning?</summary>
 
 It confuses freshness with immutability. A tag can move, so `Always` may pull different bytes at different times while the manifest still appears unchanged. A digest-pinned reference identifies the exact image content, and a signature verifies who vouched for that content. Use `Always` only for pull behavior, not as the deployed identity.
 </details>
@@ -436,7 +436,7 @@ No. The signature can prove the signed image content and signer identity, and th
 </details>
 
 <details>
-<summary>During an incident, Falco reports a shell process and investigators find downloaded tools under `/tmp`. Did the immutable design fail?</summary>
+<summary>During an incident, Falco reports a shell process and investigators find downloaded tools under <code>/tmp</code>. Did the immutable design fail?</summary>
 
 Not necessarily. `/tmp` may be an intentionally writable `emptyDir` so the application can function. The immutable root still protected image paths such as `/usr`, `/bin`, and `/etc`. The response is to inspect whether `/tmp` was required, whether its size and lifecycle were constrained, whether Falco rules monitored suspicious writes or executions there, and whether the attacker could persist beyond the Pod lifetime.
 </details>

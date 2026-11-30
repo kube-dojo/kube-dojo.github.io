@@ -870,7 +870,7 @@ This framework is intentionally conservative. The fastest command is not always 
 
 ## Quiz
 
-<details><summary>Question 1: A web application on `/var/www/html` is running out of space, and the path is an ext4 filesystem on `/dev/vg_web/lv_data`. You attached `/dev/sdc` and need to add 50 GB without downtime. What sequence do you use, and why?</summary>
+<details><summary>Question 1: A web application on <code>/var/www/html</code> is running out of space, and the path is an ext4 filesystem on <code>/dev/vg_web/lv_data</code>. You attached <code>/dev/sdc</code> and need to add 50 GB without downtime. What sequence do you use, and why?</summary>
 
 The safe sequence is to add the disk to LVM, extend the existing volume group, and grow the logical volume plus filesystem in one operation. Use `sudo pvcreate /dev/sdc`, `sudo vgextend vg_web /dev/sdc`, and `sudo lvextend -L +50G -r /dev/vg_web/lv_data`. The plus sign matters because it adds capacity rather than setting the total size, and `-r` matters because the application reads filesystem capacity, not just LV capacity. Verify with `lvs`, `df -h /var/www/html`, and `findmnt /var/www/html`.
 
@@ -920,13 +920,13 @@ echo "UUID=$UUID  /appdata  ext4  defaults  0  2" | sudo tee -a /etc/fstab
 
 </details>
 
-<details><summary>Question 2: A build host reports 70% block usage in `df -h`, but Docker pulls fail with "No space left on device" and `df -i` shows the container filesystem at 100%. What is happening, and what do you check first?</summary>
+<details><summary>Question 2: A build host reports 70% block usage in <code>df -h</code>, but Docker pulls fail with "No space left on device" and <code>df -i</code> shows the container filesystem at 100%. What is happening, and what do you check first?</summary>
 
 This is inode exhaustion, not block exhaustion. The filesystem still has data blocks available, but it has no remaining inode records for new files or directories, which commonly happens with container layers, build caches, and many tiny artifacts. Start by confirming `df -i`, then identify directories with the highest file counts under the affected mount, such as with `find /var/lib/docker -xdev -printf '%h\n' | sort | uniq -c | sort -rh | head -10`. Remove safe caches or old images first, then consider a filesystem layout with more inodes if the workload repeatedly creates tiny files.
 
 </details>
 
-<details><summary>Question 3: After a reboot, a database directory appears empty, but `lsblk -f` shows the expected XFS filesystem on an LVM logical volume. What should you do before starting the database?</summary>
+<details><summary>Question 3: After a reboot, a database directory appears empty, but <code>lsblk -f</code> shows the expected XFS filesystem on an LVM logical volume. What should you do before starting the database?</summary>
 
 Do not start the database until you prove whether the correct filesystem is mounted at the data path. Use `findmnt /var/lib/postgresql/data`, `blkid`, and the boot journal to confirm whether the fstab entry failed or was missing. If the filesystem is intact, mount it by UUID at the expected directory, verify ownership and contents, and only then start the service. Starting the database too early can create new files in the underlying directory and complicate recovery.
 
@@ -964,7 +964,7 @@ They probably noticed that the mdadm configuration and initramfs update were mis
 
 </details>
 
-<details><summary>Question 8: A team asks for a persistent Kubernetes volume and suggests `hostPath` because it is quick. How do you evaluate that request?</summary>
+<details><summary>Question 8: A team asks for a persistent Kubernetes volume and suggests <code>hostPath</code> because it is quick. How do you evaluate that request?</summary>
 
 Start by asking whether the data must survive pod rescheduling, node replacement, and ordinary maintenance. If the answer is yes, `hostPath` is usually the wrong abstraction because it ties the pod to one node's directory layout and hides storage lifecycle from Kubernetes. A PVC backed by a CSI StorageClass is the normal answer for portable persistence, while a local PV can be justified for workloads that explicitly accept node affinity and have a recovery plan. The design should make the failure mode visible instead of relying on a path that only works on one host.
 

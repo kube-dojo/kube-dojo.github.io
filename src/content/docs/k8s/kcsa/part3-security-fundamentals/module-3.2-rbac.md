@@ -571,13 +571,13 @@ Create one ClusterRole with `get`, `list`, and `watch` on Deployments and Servic
 
 </details>
 
-<details><summary>Question 2: During an audit, you find a CI ServiceAccount with `create pods` and `get secrets` in the same namespace. The team says both permissions are needed for deployments. What risk do you explain first?</summary>
+<details><summary>Question 2: During an audit, you find a CI ServiceAccount with <code>create pods</code> and <code>get secrets</code> in the same namespace. The team says both permissions are needed for deployments. What risk do you explain first?</summary>
 
 The immediate risk is that the CI token can read credentials directly and may also create Pods that mount sensitive data or request dangerous runtime settings. Even if the team removed direct `get secrets`, Pod creation could still be an indirect path to secret exposure unless admission policy and namespace design prevent it. A safer design is a dedicated deployment identity with narrow verbs on Deployments, Services, and required ConfigMaps in the target namespace. Secret access should be separated, minimized, and tested with negative authorization checks.
 
 </details>
 
-<details><summary>Question 3: A ServiceAccount has the built-in `view` role through a RoleBinding and also has a second Role granting `get secrets`. What is the effective permission and why?</summary>
+<details><summary>Question 3: A ServiceAccount has the built-in <code>view</code> role through a RoleBinding and also has a second Role granting <code>get secrets</code>. What is the effective permission and why?</summary>
 
 The ServiceAccount can read Secrets because Kubernetes RBAC is additive. The `view` role excludes Secrets, but that exclusion is not a deny rule and does not cancel another grant. The second Role contributes `get secrets` to the effective permission set, so the final decision allows the request. This is why reviewers must inspect all bindings for a subject rather than judging access from one familiar role name.
 
@@ -589,7 +589,7 @@ Choose a ClusterRoleBinding when the tool is centrally operated, highly trusted,
 
 </details>
 
-<details><summary>Question 5: A contractor group must never receive `cluster-admin`, but RBAC has no deny rules. How do you enforce that policy?</summary>
+<details><summary>Question 5: A contractor group must never receive <code>cluster-admin</code>, but RBAC has no deny rules. How do you enforce that policy?</summary>
 
 You enforce it outside plain RBAC by controlling who can create or update ClusterRoleBindings and by using admission policy to reject bindings that attach `cluster-admin` to the contractor group. GitOps review can also block unsafe manifests before they reach the API server. Audit alerts should notify the platform team if a high-privilege binding appears despite the preventive controls. The key reasoning is that additive RBAC cannot express "never allow this subject," so another control plane must enforce the prohibition.
 
@@ -601,7 +601,7 @@ Only trusted automation or administrators should be able to create ClusterRoles 
 
 </details>
 
-<details><summary>Question 7: A developer can successfully run `k auth can-i get pods -n dev --as alice`, but production access is also returning yes unexpectedly. What should you check?</summary>
+<details><summary>Question 7: A developer can successfully run <code>k auth can-i get pods -n dev --as alice</code>, but production access is also returning yes unexpectedly. What should you check?</summary>
 
 Check for ClusterRoleBindings that apply to Alice directly or to any group supplied with her authentication context. A namespaced RoleBinding in `dev` would not explain production access, so a broader binding is likely involved. Also check whether Alice belongs to a group such as `developers` that has a cluster-wide grant. The diagnosis should trace the subject, all matching groups, the referenced role, and the binding scope.
 

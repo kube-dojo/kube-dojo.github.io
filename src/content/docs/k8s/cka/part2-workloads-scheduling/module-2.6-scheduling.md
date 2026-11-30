@@ -587,42 +587,42 @@ For production design, write down the owner of each scheduling label and taint. 
 ## Quiz
 
 <details>
-<summary>Question 1: Your team needs pods to run on SSD nodes but also accept NVMe nodes. A junior engineer used `nodeSelector: {disk: ssd}`, which excludes NVMe nodes. What rule should you write, and why?</summary>
+<summary>Question 1: Your team needs pods to run on SSD nodes but also accept NVMe nodes. A junior engineer used <code>nodeSelector: {disk: ssd}</code>, which excludes NVMe nodes. What rule should you write, and why?</summary>
 
 Use `requiredDuringSchedulingIgnoredDuringExecution` node affinity with `operator: In` and values `ssd` and `nvme`. This is a hard requirement because the workload must use one of those disk classes, but it needs OR logic that `nodeSelector` cannot express for a single key. A preferred rule would allow non-SSD and non-NVMe nodes, which violates the requirement. A toleration would not help because taints control permission onto nodes rather than selecting disk labels.
 
 </details>
 
 <details>
-<summary>Question 2: A pod tolerates `gpu=nvidia:NoSchedule`. The cluster has one node with that taint, one node with `dedicated=ml-team:NoSchedule`, and one untainted node. Where can the pod schedule, and what extra rule would make it use only GPU nodes?</summary>
+<summary>Question 2: A pod tolerates <code>gpu=nvidia:NoSchedule</code>. The cluster has one node with that taint, one node with <code>dedicated=ml-team:NoSchedule</code>, and one untainted node. Where can the pod schedule, and what extra rule would make it use only GPU nodes?</summary>
 
 The pod can schedule on the GPU-tainted node because it has a matching toleration, and it can also schedule on the untainted node because no toleration is needed there. It cannot schedule on the `dedicated=ml-team` node because that taint is different and remains untolerated. To make the pod use only GPU nodes, add node affinity or a nodeSelector for a GPU label such as `gpu=nvidia`. The toleration grants permission, while the label rule creates attraction or a hard requirement.
 
 </details>
 
 <details>
-<summary>Question 3: You deploy six web replicas across three zones with required pod anti-affinity using `topology.kubernetes.io/zone`, and later replicas stay Pending. What went wrong, and what should you use instead?</summary>
+<summary>Question 3: You deploy six web replicas across three zones with required pod anti-affinity using <code>topology.kubernetes.io/zone</code>, and later replicas stay Pending. What went wrong, and what should you use instead?</summary>
 
 Required zone anti-affinity says that no two matching pods may share a zone, so it can schedule at most three replicas across three zones. The fourth and later replicas have no legal zone even if every zone has spare CPU and memory. Topology spread constraints are the better fit because they balance counts across zones instead of enforcing one-per-zone uniqueness. With `maxSkew: 1`, six replicas can settle into an even two-per-zone shape when capacity exists.
 
 </details>
 
 <details>
-<summary>Question 4: During a CKA task, `kubectl describe pod` shows `0/3 nodes are available: 2 Insufficient cpu, 1 node(s) had untolerated taint`. What are the two separate problems, and how do you decide which fix is appropriate?</summary>
+<summary>Question 4: During a CKA task, <code>kubectl describe pod</code> shows <code>0/3 nodes are available: 2 Insufficient cpu, 1 node(s) had untolerated taint</code>. What are the two separate problems, and how do you decide which fix is appropriate?</summary>
 
 Two nodes failed the resource filter because the pod's CPU request cannot fit there, so you can reduce the request, free capacity, or add capacity if that matches the task. The remaining node failed the taint filter because the pod lacks a matching toleration. Adding a toleration is appropriate only if that workload is supposed to run on the tainted node, such as an infrastructure pod on a reserved node. The key is that both reasons are independent filters, and a complete fix must leave at least one node satisfying all constraints.
 
 </details>
 
 <details>
-<summary>Question 5: A Deployment has preferred node affinity for `zone=us-east-1a`, but a pod lands in another zone. A teammate says Kubernetes ignored the manifest. How do you explain the behavior?</summary>
+<summary>Question 5: A Deployment has preferred node affinity for <code>zone=us-east-1a</code>, but a pod lands in another zone. A teammate says Kubernetes ignored the manifest. How do you explain the behavior?</summary>
 
 Preferred node affinity affects scoring, not feasibility, so the scheduler is allowed to bind the pod to another eligible node. That can happen when no node in `us-east-1a` passes hard filters, or when other scoring factors outweigh the preference. If the zone is required for correctness, change the rule to required node affinity and accept that the pod may remain Pending when that zone lacks capacity. If the zone is only a cost or latency preference, the current behavior is expected.
 
 </details>
 
 <details>
-<summary>Question 6: A cache client uses required pod affinity to run on the same node as `app=cache`, but the cache Deployment is temporarily scaled to zero. What happens, and what design would be less fragile?</summary>
+<summary>Question 6: A cache client uses required pod affinity to run on the same node as <code>app=cache</code>, but the cache Deployment is temporarily scaled to zero. What happens, and what design would be less fragile?</summary>
 
 The client pod can remain Pending because there is no matching cache pod that satisfies the required affinity term. Required pod affinity depends on existing matching pods in the specified topology domain, so startup ordering and scale-to-zero events matter. A less fragile design is preferred pod affinity if proximity is beneficial but not mandatory. If the containers truly must run together, place them in the same pod as separate containers instead of relying on scheduler co-location.
 

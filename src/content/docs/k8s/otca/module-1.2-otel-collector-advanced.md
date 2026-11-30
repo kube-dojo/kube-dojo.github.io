@@ -880,7 +880,7 @@ The framework is deliberately compact because real incidents do not wait while y
 ## Quiz
 
 <details>
-<summary>Question 1: Your team designs a multi-pipeline Collector configuration for traces, metrics, and logs, but the new `filter/healthz` processor is not changing trace output. What do you check first?</summary>
+<summary>Question 1: Your team designs a multi-pipeline Collector configuration for traces, metrics, and logs, but the new <code>filter/healthz</code> processor is not changing trace output. What do you check first?</summary>
 
 Check whether `filter/healthz` is listed under `service.pipelines.traces.processors`, not merely declared under the top-level `processors` block. A Collector component exists only as inventory until a pipeline references it. If the processor is present in the wrong signal pipeline, it still will not affect traces, even though the configuration can load successfully. After confirming pipeline wiring, use the debug exporter to compare records before and after the processor.
 </details>

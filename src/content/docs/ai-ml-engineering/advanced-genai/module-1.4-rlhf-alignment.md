@@ -711,7 +711,7 @@ This occurred because SFT acts as behavioral cloning. The model learned to optim
 </details>
 
 <details>
-<summary>4. You are inspecting the loss curves for a DPO training run. You notice that the `chosen_rewards` and `rejected_rewards` are both decreasing, but the overall DPO loss is also decreasing. Is this a successful training run, and why?</summary>
+<summary>4. You are inspecting the loss curves for a DPO training run. You notice that the <code>chosen_rewards</code> and <code>rejected_rewards</code> are both decreasing, but the overall DPO loss is also decreasing. Is this a successful training run, and why?</summary>
 
 Yes, this can be a successful training run. DPO optimizes for the *margin* between the chosen and rejected log probabilities, not the absolute values. As long as the policy log probabilities for the rejected responses are decreasing faster than the log probabilities for the chosen responses, the relative preference margin is widening. This satisfies the DPO objective and decreases the overall loss, indicating successful alignment.
 </details>

@@ -810,7 +810,7 @@ Start by comparing the interactive shell environment with cron's minimal environ
 </details>
 
 <details>
-<summary>A restore test finds that `/mnt/backup/html/index.html` exists, but the application expects `/mnt/backup/index.html`. Which rsync behavior caused this, and how do you prevent it?</summary>
+<summary>A restore test finds that <code>/mnt/backup/html/index.html</code> exists, but the application expects <code>/mnt/backup/index.html</code>. Which rsync behavior caused this, and how do you prevent it?</summary>
 
 The source path was copied without a trailing slash, so rsync copied the `html` directory itself into the destination instead of copying the contents of `html`. The corrected command uses a trailing slash on the source, such as `rsync -av /var/www/html/ /mnt/backup/`. This is not cosmetic; the slash changes the restore layout. Test destination structure in a temporary directory before combining rsync with `--delete` or production restore steps.
 </details>
@@ -822,13 +822,13 @@ The restore needs the Sunday full backup plus every incremental from Monday thro
 </details>
 
 <details>
-<summary>A database dump command is written as `pg_dump production_db > backup.sql; gzip backup.sql`, and the resulting archive is tiny after a database restart. Why did the workflow appear successful?</summary>
+<summary>A database dump command is written as <code>pg_dump production_db &gt; backup.sql; gzip backup.sql</code>, and the resulting archive is tiny after a database restart. Why did the workflow appear successful?</summary>
 
 The semicolon caused `gzip` to run regardless of whether `pg_dump` succeeded. If the dump failed and left an empty or partial file, gzip could still compress that file and return success, making the wrapper appear healthy. Rewrite the workflow so dependent commands are connected with `&&`, or use strict shell settings and pipeline failure handling. Also add archive-size and restore-content checks so the script validates the artifact, not just the process exit.
 </details>
 
 <details>
-<summary>Your Kubernetes 1.35+ cluster has CronJobs for application exports and an etcd snapshot process. Does `k get cronjobs -A` prove the cluster is backed up?</summary>
+<summary>Your Kubernetes 1.35+ cluster has CronJobs for application exports and an etcd snapshot process. Does <code>k get cronjobs -A</code> prove the cluster is backed up?</summary>
 
 No. After introducing `alias k=kubectl`, `k get cronjobs -A` only shows scheduled Kubernetes CronJob objects; it does not prove that jobs succeeded, that artifacts are restorable, or that application data outside etcd was captured. Etcd snapshots protect Kubernetes API state, while application data may live in databases, PersistentVolumes, or external services. A restore-ready design verifies the CronJob history, the snapshot artifact, offsite retention, and an actual recovery test.
 </details>

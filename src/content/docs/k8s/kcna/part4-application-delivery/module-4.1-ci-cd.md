@@ -497,7 +497,7 @@ The pipeline should halt promotion and roll back or remove the canary even thoug
 </details>
 
 <details>
-<summary>An engineer fixes a production Deployment with `k edit`, but Argo CD later changes it back. Diagnose what happened and how the durable fix should be made.</summary>
+<summary>An engineer fixes a production Deployment with <code>k edit</code>, but Argo CD later changes it back. Diagnose what happened and how the durable fix should be made.</summary>
 
 Argo CD reconciled the live cluster back to the desired state recorded in Git. The manual edit changed live state only, so it created drift rather than a durable production fix. The lasting correction should be committed to the Git repository that Argo CD watches, reviewed, and then reconciled into the cluster. In a true emergency, the team may suspend reconciliation temporarily, but that should be an intentional break-glass action with follow-up in Git.
 </details>

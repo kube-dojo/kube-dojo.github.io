@@ -916,7 +916,7 @@ The chunking strategy severed the pronoun/subject relationship. The sentence exp
 </details>
 
 <details>
-<summary>Question 5: A financial RAG application requires the LLM to compare Q1 revenue to Q2 revenue. The vector search is configured to return the top `k=3` results. The LLM consistently states it cannot find Q1 data. Why?</summary>
+<summary>Question 5: A financial RAG application requires the LLM to compare Q1 revenue to Q2 revenue. The vector search is configured to return the top <code>k=3</code> results. The LLM consistently states it cannot find Q1 data. Why?</summary>
 
 The value for `k` is too restrictive. A query requiring a comparison across multiple distinct documents (Q1 reports and Q2 reports) requires a broader context window. If the top three semantically matched chunks all happen to belong to the Q2 report, the Q1 data is starved out of the prompt. The system must increase the `k` retrieval limit, or implement query expansion to run separate parallel searches for "Q1 revenue" and "Q2 revenue."
 </details>

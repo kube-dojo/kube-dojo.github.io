@@ -332,7 +332,7 @@ First determine whether privileged mode is actually required. If it is accidenta
 </details>
 
 <details>
-<summary>Question 3: A workload receives `forbidden` when trying to read one ConfigMap in its own namespace. Which remediation best preserves the platform security posture?</summary>
+<summary>Question 3: A workload receives <code>forbidden</code> when trying to read one ConfigMap in its own namespace. Which remediation best preserves the platform security posture?</summary>
 
 Create or update a namespace-scoped Role that grants the specific verb on the specific resource, then bind it to the workload's service account. A cluster-wide binding or broad resource access would make the immediate error disappear while expanding blast radius beyond the evidence. You should verify with `kubectl auth can-i` using the service account identity and then confirm the application recovers. This answer maps the symptom to RBAC authorization rather than admission or runtime policy.
 </details>

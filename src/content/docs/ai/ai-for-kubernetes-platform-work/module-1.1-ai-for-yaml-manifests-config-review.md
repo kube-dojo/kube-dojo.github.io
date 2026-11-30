@@ -509,14 +509,14 @@ The skipped step was verification of workload and image compatibility before acc
 </details>
 
 <details>
-<summary>Q3. Your AI review says a Deployment will be rejected by restricted Pod Security because it lacks `runAsNonRoot: true`. The namespace labels are not included in the prompt. What should you classify as confirmed, what remains uncertain, and what check would you run to debug the manifest review?</summary>
+<summary>Q3. Your AI review says a Deployment will be rejected by restricted Pod Security because it lacks <code>runAsNonRoot: true</code>. The namespace labels are not included in the prompt. What should you classify as confirmed, what remains uncertain, and what check would you run to debug the manifest review?</summary>
 
 It is confirmed only if the manifest visibly lacks `runAsNonRoot: true` or another relevant security context. The rejection claim remains uncertain because namespace enforcement mode and admission configuration are external to the manifest. A reviewer should inspect namespace labels, applicable admission policies, and use server-side dry-run in the target namespace before claiming rejection.
 
 </details>
 
 <details>
-<summary>Q4. A model suggests adding CPU request `100m` and memory request `128Mi` to every container because "these are safe defaults." Your team runs latency-sensitive services with uneven traffic. What is the right way to compare this suggestion with a human-owned sizing workflow?</summary>
+<summary>Q4. A model suggests adding CPU request <code>100m</code> and memory request <code>128Mi</code> to every container because "these are safe defaults." Your team runs latency-sensitive services with uneven traffic. What is the right way to compare this suggestion with a human-owned sizing workflow?</summary>
 
 The presence of requests is a valid scheduling concern, but the exact values require workload evidence. The reviewer should treat the numbers as placeholders, compare them with metrics, load tests, historical usage, service objectives, and team baselines, then choose values that express real scheduling intent. Accepting generic values blindly could cause under-reservation, poor placement, or misleading capacity planning.
 

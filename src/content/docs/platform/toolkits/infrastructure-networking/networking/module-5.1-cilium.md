@@ -411,7 +411,7 @@ eBPF maps replace linear iptables chain walks with constant-time Service and pol
 </details>
 
 <details>
-<summary><strong>Question 2</strong>: A pod cannot reach `api.stripe.com`. Which Hubble filters separate DNS failure from egress denial?</summary>
+<summary><strong>Question 2</strong>: A pod cannot reach <code>api.stripe.com</code>. Which Hubble filters separate DNS failure from egress denial?</summary>
 
 Run `hubble observe --from-pod <pod> --protocol dns` to see whether queries reach CoreDNS and return answers. Then run `hubble observe --from-pod <pod> --verdict DROPPED` to see whether TCP/443 to resolved IPs is denied. DNS success with TCP drops indicates missing or overly narrow `toFQDNs` rules; DNS drops indicate missing DNS egress allowances.
 
@@ -439,7 +439,7 @@ Inspect which network devices Cilium programs for NodePort handling via `cilium 
 </details>
 
 <details>
-<summary><strong>Question 6</strong>: An L7 CiliumNetworkPolicy allows only `GET /api/v1/products.*` but `hubble_drop_total` rises while application error rates stay flat. What might be happening?</summary>
+<summary><strong>Question 6</strong>: An L7 CiliumNetworkPolicy allows only <code>GET /api/v1/products.*</code> but <code>hubble_drop_total</code> rises while application error rates stay flat. What might be happening?</summary>
 
 Traffic that previously reached the app and returned 404 may now be dropped at L7 without hitting application metrics—health checks, metrics scrapes, or internal jobs calling unlisted paths. Use `hubble observe --verdict DROPPED --protocol http` to read denied methods and URLs, then either extend the policy for legitimate paths or confirm the drops are desirable security signal.
 

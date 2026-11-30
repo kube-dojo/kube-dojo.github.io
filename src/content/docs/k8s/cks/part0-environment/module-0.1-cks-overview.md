@@ -396,7 +396,7 @@ You should shift more time toward Supply Chain Security and Monitoring, Logging,
 </details>
 
 <details>
-<summary>3. A Pod reaches `Running`, its Service routes traffic, and application logs are clean. A CKS-style review still rejects the deployment. What security evidence would you inspect before disagreeing?</summary>
+<summary>3. A Pod reaches <code>Running</code>, its Service routes traffic, and application logs are clean. A CKS-style review still rejects the deployment. What security evidence would you inspect before disagreeing?</summary>
 
 You should inspect the Pod security context, container security context, ServiceAccount, mounted secrets, namespace Pod Security Admission labels, and NetworkPolicies before treating the deployment as acceptable. A running Pod can still run as root, hold excessive capabilities, use a powerful token, accept broad network traffic, or mount sensitive data. You should also consider image and runtime evidence if the task points to supply chain or detection concerns. The CKS mindset is that availability is only one property, not proof of secure configuration.
 
@@ -410,7 +410,7 @@ You misunderstood that CKS has a specific allowed-resource list beyond the core 
 </details>
 
 <details>
-<summary>5. Your first practice scan shows no NetworkPolicies, unset `runAsNonRoot` fields, and namespaces without Pod Security Admission labels. Why is this a useful diagnostic rather than just a list of failures?</summary>
+<summary>5. Your first practice scan shows no NetworkPolicies, unset <code>runAsNonRoot</code> fields, and namespaces without Pod Security Admission labels. Why is this a useful diagnostic rather than just a list of failures?</summary>
 
 It shows which security controls are absent from the current cluster posture and gives you a study map tied to real evidence. No NetworkPolicies suggest unrestricted pod-to-pod communication unless the CNI enforces other controls. Unset `runAsNonRoot` and missing Pod Security labels point to workload-hardening gaps that the CKS microservice domain tests heavily. Treating the scan as a diagnostic helps you convert observations into prioritized practice tasks.
 

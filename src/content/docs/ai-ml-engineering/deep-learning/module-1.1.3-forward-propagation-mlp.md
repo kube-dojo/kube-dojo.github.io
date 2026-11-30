@@ -444,21 +444,27 @@ The backward pass requires roughly twice the compute of the forward pass: at eac
 
    <details>
    <summary>Answer</summary>
+
    `W` has shape `(10, 6)` — one row per input feature, one column per output unit. `b` has shape `(6,)` — one scalar bias per output unit. For a batch of 32 samples, `X @ W` computes `(32, 10) @ (10, 6)` = `(32, 6)`, and broadcasting adds `b` to each row. The layer's pre-activation Z and activation A both have shape `(32, 6)`.
+
    </details>
 
 2. **You pass a single sample `x` of shape `(10,)` through a layer with `W` of shape `(10, 4)`. The forward pass executes `x @ W + b` without error, producing output of shape `(4,)`. You then pass this output to another layer expecting `(N, 4)`. What goes wrong?**
 
    <details>
    <summary>Answer</summary>
+
    The first layer's output is 1D — shape `(4,)` rather than the expected `(1, 4)`. NumPy treated `(10,) @ (10, 4)` as a vector-matrix product, which is valid but produces a 1D result instead of the expected 2D batch. The second layer receives `(4,)` and may produce subtly wrong results or an outright error because the batch dimension was lost mid-pipeline and subsequent operations that expect a 2D tensor fail or broadcast incorrectly. The fix is `x.reshape(1, -1)` to preserve the batch axis: `(1, 10) @ (10, 4)` = `(1, 4)`.
+
    </details>
 
 3. **The ReLU activation of the second hidden layer in a batch of 64 samples produces an output tensor of shape `(64, 128)`. You forget to cache `Z₂` but do cache `A₂`. Assuming the backward pass still has the previous activation and upstream gradient, does missing `Z₂` prevent you from computing the standard ReLU derivative? What information did you lose by caching only `A₂`?**
 
    <details>
    <summary>Answer</summary>
+
    No, missing Z₂ does not prevent the standard ReLU derivative if A₂ is available: compute it with `(A₂ > 0)`, because positive activations came from positive Z₂ entries while zeros came from negative or zero Z₂ entries under the usual derivative-at-zero convention. A₂ alone is not enough to compute the full weight gradient — you still need the previous activation and the upstream gradient — but it is enough for this activation derivative. What A₂ cannot tell you is the original negative magnitude: `Z₂ = -3.0` and `Z₂ = -0.5` both become `A₂ = 0.0`. That lost information matters for diagnostics, activation variants, and a uniform micro-framework cache, so the better engineering habit is still to store Z₂ even though this specific ReLU derivative can be recovered from A₂.
+
    </details>
 
 4. **An MLP has layer dimensions `[784 → 256 → 128 → 10]`, a typical MNIST digit classifier. Using batch size 64, compute the total number of trainable parameters and the total forward-pass FLOPs for matrix multiplications only. With 60,000 training examples and a target of 10 training epochs, estimate the total FLOPs (forward + backward) for the full training run.**
@@ -491,6 +497,7 @@ The backward pass requires roughly twice the compute of the forward pass: at eac
 
    <details>
    <summary>Answer</summary>
+
    Hidden unit h1 detects "at least one input is 1" — it fires (produces a positive value) for inputs (0,1), (1,0), and (1,1), outputting the sum minus 0.5. Hidden unit h2 detects "both inputs are 1" — it only fires for input (1,1), where the sum of 2 exceeds the 1.5 threshold. In the hidden space (h1, h2), the four XOR points map to: (0,0)→(0,0), (0,1)→(0.5,0), (1,0)→(0.5,0), (1,1)→(1.5,0.5). The output layer draws the decision line `1·h1 − 4·h2 = 0` in this 2D hidden space. For (0,1) and (1,0), h1=0.5 and h2=0, so the logit is 0.5 (positive → class 1). For (1,1), h1=1.5 and h2=0.5, so the logit is 1.5 − 2.0 = −0.5 (negative → class 0). For (0,0), both are zero, logit is 0 and σ(0)=0.5, which maps to class 0 because the code predicts class 1 only when the output probability is greater than 0.5.
 
    A single layer without hidden units fails because it can only draw one straight line in the original (x₁,x₂) input space. No single line can put (0,0) and (1,1) on one side while putting (0,1) and (1,0) on the other. The hidden layer solves this by applying a nonlinear transformation — the ReLU fold — that maps the four points to new coordinates where they become linearly separable. The two hidden units effectively create a new coordinate system in which the XOR pattern collapses to a linearly separable arrangement, and the output layer's line in that new coordinate system cleanly divides the classes. This is the geometric essence of why depth works: each hidden layer learns a coordinate transformation that makes the remaining classification problem simpler for the next layer.

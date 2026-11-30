@@ -186,7 +186,9 @@ ss -tulpn
 3. **Яка команда в Linux показує IP-адреси на мережевих інтерфейсах?**
    <details>
    <summary>Відповідь</summary>
+
    `ip addr` (або застаріла `ifconfig`).
+
    </details>
 
 4. **Що таке Default Gateway?**

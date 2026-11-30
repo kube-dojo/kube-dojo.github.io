@@ -941,14 +941,14 @@ This framework also helps you answer exam questions without overbuilding. If a p
 ## Quiz
 
 <details>
-<summary>1. A developer has a Service with `port: 80` and `targetPort: 8080`, but their app container listens on port 80. Users report connection refused when hitting the Service. What went wrong and how would you fix it?</summary>
+<summary>1. A developer has a Service with <code>port: 80</code> and <code>targetPort: 8080</code>, but their app container listens on port 80. Users report connection refused when hitting the Service. What went wrong and how would you fix it?</summary>
 
 The Service is accepting traffic on port 80 and then forwarding it to port 8080 on each selected Pod. If the container listens on port 80, nothing is accepting traffic on 8080, so the connection can be refused even though DNS and endpoint selection are working. Fix the Service by changing `targetPort` to 80, or change the application and container port definition so the app really listens on 8080. The key distinction is that `port` is the client-facing Service port, while `targetPort` is the backend Pod socket.
 
 </details>
 
 <details>
-<summary>2. You deploy a new microservice and create a Service for it, but `kubectl get endpoints` shows `<none>`. The Pods are running and show `1/1 READY`. Walk through your debugging process.</summary>
+<summary>2. You deploy a new microservice and create a Service for it, but <code>kubectl get endpoints</code> shows <code>&lt;none&gt;</code>. The Pods are running and show <code>1/1 READY</code>. Walk through your debugging process.</summary>
 
 Running Pods with no endpoints usually means the Service selector does not match ready Pods in the same namespace. First inspect the Service selector with `kubectl get svc <name> -o yaml`, then compare it with `kubectl get pods --show-labels` or a targeted `kubectl get pods --selector=...`. Confirm the Service and Pods are in the same namespace, because Services do not select Pods across namespaces. If labels match and endpoints are still empty, check readiness gates and EndpointSlices for more precise backend state.
 
@@ -962,28 +962,28 @@ ClusterIP is intentionally internal-only, so outside clients cannot reach it dir
 </details>
 
 <details>
-<summary>4. During a CKA task, you need to expose `payment-api` as a NodePort Service on Service port 80, target container port 3000, and NodePort 30100. What would you create, and what happens if you omit `targetPort`?</summary>
+<summary>4. During a CKA task, you need to expose <code>payment-api</code> as a NodePort Service on Service port 80, target container port 3000, and NodePort 30100. What would you create, and what happens if you omit <code>targetPort</code>?</summary>
 
 Use a NodePort Service manifest so you can set `nodePort: 30100` explicitly under the Service port. The Service should select the `payment-api` Pods, expose `port: 80`, and forward to `targetPort: 3000`. If you omit `targetPort`, Kubernetes defaults it to the same value as `port`, so traffic goes to port 80 on the Pod instead of port 3000. That would fail if the application only listens on 3000.
 
 </details>
 
 <details>
-<summary>5. A Pod in namespace `frontend` can reach `api.backend`, but `api` fails. Explain why and when you would use the full FQDN.</summary>
+<summary>5. A Pod in namespace <code>frontend</code> can reach <code>api.backend</code>, but <code>api</code> fails. Explain why and when you would use the full FQDN.</summary>
 
 The short name `api` is resolved relative to the caller's namespace first, so Kubernetes DNS looks for `api.frontend.svc.cluster.local`. The name `api.backend` includes the target namespace, so it resolves to the Service in `backend`. In production configuration, the full name `api.backend.svc.cluster.local` can be clearer because it removes namespace ambiguity and does not depend on search-path assumptions. Short names are convenient inside one namespace, but they are a poor cross-namespace contract.
 
 </details>
 
 <details>
-<summary>6. Your team enables `externalTrafficPolicy: Local` on a NodePort Service, then some node IPs intermittently drop traffic. What should you inspect before changing DNS?</summary>
+<summary>6. Your team enables <code>externalTrafficPolicy: Local</code> on a NodePort Service, then some node IPs intermittently drop traffic. What should you inspect before changing DNS?</summary>
 
 With `externalTrafficPolicy: Local`, a node only forwards external traffic to local ready endpoints. If the load balancer or client sends traffic to a node that has no local backend Pod, the traffic can be dropped even though DNS points to a valid node address. Inspect Pod placement, EndpointSlices, Service policy fields, and any cloud load-balancer health checks that decide which nodes receive traffic. The fix may be to adjust Pod spread, change the policy, or configure health checks to target only nodes with local endpoints.
 
 </details>
 
 <details>
-<summary>7. A latency-sensitive cache Service uses `trafficDistribution: PreferSameNode` in Kubernetes v1.35, but clients still sometimes reach remote Pods. Is the Service broken?</summary>
+<summary>7. A latency-sensitive cache Service uses <code>trafficDistribution: PreferSameNode</code> in Kubernetes v1.35, but clients still sometimes reach remote Pods. Is the Service broken?</summary>
 
 No, the word `Prefer` is important. `PreferSameNode` asks Kubernetes to prefer same-node endpoints when they are available, but it can fall back to remote endpoints when local choices do not exist or are not suitable. Verify EndpointSlices and Pod placement before assuming a bug. If strict locality is required, combine the Service behavior with scheduling, topology spread, and policy choices that ensure local endpoints exist where clients run.
 

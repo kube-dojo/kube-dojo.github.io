@@ -723,7 +723,7 @@ You should implement ACR Tasks and configure base image triggers for your applic
 </details>
 
 <details>
-<summary>5. A developer on your team configures their Kubernetes Deployment manifest to use the `webapp:latest` image tag. During a routine node upgrade, several pods are rescheduled, but they suddenly start failing crash loop backoffs. Explain the operational danger of this tagging strategy and how it caused the outage.</summary>
+<summary>5. A developer on your team configures their Kubernetes Deployment manifest to use the <code>webapp:latest</code> image tag. During a routine node upgrade, several pods are rescheduled, but they suddenly start failing crash loop backoffs. Explain the operational danger of this tagging strategy and how it caused the outage.</summary>
 
 Deploying the `:latest` tag introduces catastrophic non-determinism into production environments because it acts as a highly mutable, floating pointer rather than a fixed artifact. During the node upgrade, when the kubelet rescheduled the pods, it reached out to the registry and blindly pulled whatever newly built image was currently tagged as `:latest`. The team likely pushed a breaking, untested change to `:latest` in the background, meaning the newly scheduled pods received a completely different application version than the pods running on the older nodes. To prevent this split-brain behavior and ensure reliable rollbacks, you should use immutable semantic version tags (e.g., `v1.2.4`) or exact Git SHA commit hashes in your production manifests.
 </details>
@@ -741,7 +741,7 @@ The root cause of the latency is the physical limitation of transmitting massive
 </details>
 
 <details>
-<summary>8. A security audit reveals that your development team has been using the `:latest` tag for all production deployments. Evaluate the risks associated with this practice and design a remediation strategy.</summary>
+<summary>8. A security audit reveals that your development team has been using the <code>:latest</code> tag for all production deployments. Evaluate the risks associated with this practice and design a remediation strategy.</summary>
 
 The primary risk is a severe lack of operational determinism. Because `:latest` is continuously overwritten, horizontal pod autoscaling events may inadvertently deploy a mix of different application versions simultaneously, leading to split-brain application behavior and corrupted data schemas. To remediate this, you must implement a strict semantic versioning policy (e.g., `v1.2.4`) or inject the unique Git SHA commit hash directly into the image tag during the CI pipeline build phase. Additionally, you should execute an `az acr repository update --write-enabled false` command against specific production tags to render them cryptographically immutable, preventing any accidental overwrites or malicious tampering by compromised pipelines.
 </details>

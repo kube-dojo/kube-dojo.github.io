@@ -680,28 +680,36 @@ The equivalent concerns apply to W&B's SaaS platform: teams configure access con
 
 <details>
 <summary>Answer</summary>
+
 They should have tracked the dataset version, hyperparameters, preprocessing context, random seed, evaluation metrics, and the model artifact itself. In MLflow, that means logging items such as `dataset_version` and `random_seed` with `mlflow.log_param()`, logging outcomes like accuracy and F1 with `mlflow.log_metric()`, and storing the trained model with `mlflow.sklearn.log_model()`. Artifacts such as a confusion matrix or feature importance report should also have been saved with `mlflow.log_artifact()`. The module's core point is that Git alone tracks code, not the full experimental state needed to reproduce a model later.
+
 </details>
 
 **Q2.** An NLP researcher on your team is iterating quickly in PyTorch and keeps forgetting to manually log optimizer settings, loss curves, and checkpoints. She wants the fewest possible code changes while still capturing most training metadata. What is the best feature to use, and what kinds of information will it record automatically?
 
 <details>
 <summary>Answer</summary>
+
 She should use MLflow autologging, such as `mlflow.pytorch.autolog()`. According to the module, autologging automatically captures items like model architecture, optimizer settings, loss curves, validation metrics, model checkpoints, and training time. This is the right choice because it reduces manual logging overhead while still recording the majority of useful experiment metadata.
+
 </details>
 
 **Q3.** Your company has a fraud-detection model that passed offline evaluation, but compliance requires a documented promotion path before anything serves live traffic. You want one clear source of truth for which version is still under validation and which version is actually live. How should you use the current MLflow Model Registry workflow to manage this safely?
 
 <details>
 <summary>Answer</summary>
+
 You should register the model after training, tag the version with validation metadata such as `validation_status=pending`, update the tag to `validation_status=passed` after testing succeeds, and then assign or move the `champion` alias to that version. The module explains that MLflow's current Registry workflow uses aliases and tags rather than the deprecated fixed stages API. This avoids the "which file is live?" problem because serving systems can load `models:/ModelName@champion` instead of depending on ambiguous folder names.
+
 </details>
 
 **Q4.** A distributed training job is running overnight on a remote GPU server, and product managers want to watch validation accuracy evolve in real time from their laptops. The team also wants built-in dashboards without writing custom visualization scripts. Which platform is the better fit for this workflow, and why?
 
 <details>
 <summary>Answer</summary>
+
 Weights & Biases is the better fit because the module highlights its real-time visualization and collaboration strengths. With `wandb.log()`, metrics appear immediately in the dashboard, so teammates can monitor training live and compare runs without building custom plotting tools. This matches W&B's SaaS-first philosophy of instant charts, shared dashboards, and collaborative experiment analysis.
+
 </details>
 
 **Q5.** You need to search over learning rate, batch size, hidden size, and dropout for a text classifier, but you do not want to waste compute finishing clearly bad runs. Which W&B capability should you use, and how does it avoid wasting resources?
@@ -715,7 +723,9 @@ You should use W&B Sweeps. The module explains that Sweeps can define a search s
 
 <details>
 <summary>Answer</summary>
+
 A disciplined tagging strategy makes that possible. The module recommends tagging runs with structured metadata such as team, owner, dataset version, model family, model base, GPU type, business use case, and status flags like `production_candidate`. With consistent tags, runs become searchable and comparable instead of disappearing into vague experiment names and folder structures.
+
 </details>
 
 **Q7.** Your organization already uses Git and CI/CD for application code, but model experiments, dataset provenance, and model versions are still managed manually in notebooks and shared folders. Training is repeatable only through individual tribal knowledge. According to the module's maturity model, what level are you at now, and what is the next practical milestone?

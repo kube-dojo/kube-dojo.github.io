@@ -553,49 +553,63 @@ Keep the boundary between A6 and A7 clear. A6 does not promise that XOR converge
 
    <details>
    <summary>Answer</summary>
+
    `dL_dW = X.T @ G` has shape `(10,32) @ (32,4) = (10,4)`, matching `W`. `dL_db = np.sum(G, axis=0)` has shape `(4,)`, matching `b`. `dL_dX = G @ W.T` has shape `(32,4) @ (4,10) = (32,10)`, matching `X`.
+
    </details>
 
 2. **Why do we sum the bias gradient across the batch dimension instead of averaging automatically inside `Layer.backward()`?**
 
    <details>
    <summary>Answer</summary>
+
    The layer backward rule should reflect the upstream gradient it receives. If the loss object has already averaged the batch loss, then `dL_dY` already contains the `1/N` scale, and summing over the batch produces the correct mean-loss bias gradient. If the loss object represents a summed batch loss, then no `1/N` is present, and summing produces the correct summed-loss bias gradient. Averaging inside the layer would silently impose a loss reduction choice that belongs to the loss function.
+
    </details>
 
 3. **A ReLU activation receives `dL_dA = [[2.0, -3.0, 1.0]]` and cached `Z = [[-1.0, 0.0, 4.0]]`. Using the convention that ReLU's derivative at zero is zero, what is `dL_dZ`?**
 
    <details>
    <summary>Answer</summary>
+
    The local derivative mask is `[[0.0, 0.0, 1.0]]` because only the positive pre-activation passes gradient. Elementwise multiplication gives `dL_dZ = [[0.0, -0.0, 1.0]]`, usually written as `[[0.0, 0.0, 1.0]]`.
+
    </details>
 
 4. **Your gradient check reports a maximum relative error of `0.5`, and the worst parameter is a bias entry. The analytic `db` has shape `(d_out,)`, but every value is about one-fourth of the numerical gradient for a batch of four samples. What is the most likely bug?**
 
    <details>
    <summary>Answer</summary>
+
    The most likely bug is a reduction mismatch: the analytic path divided by `N` one extra time or the numerical loss is a sum while the analytic gradient is a mean. Because the factor matches the batch size, inspect where `1/N` is applied. The loss reduction and `dL_dlogits` scaling must agree; `Layer.backward()` should only sum the upstream bias gradient across the batch axis.
+
    </details>
 
 5. **Why does reverse-mode backpropagation avoid materializing the full Jacobian for a dense layer?**
 
    <details>
    <summary>Answer</summary>
+
    The full Jacobian of a batched dense layer is huge and mostly unnecessary. The previous layer only needs `dL_dX`, not every partial derivative stored separately, and the optimizer only needs gradients shaped like `W` and `b`. The VJP formulas `X.T @ G`, `sum(G, axis=0)`, and `G @ W.T` compute exactly those arrays with ordinary matrix operations.
+
    </details>
 
 6. **Debug this common backpropagation failure: a full-network gradient check fails only when batch size is greater than one, the loss sometimes rises after SGD, and the error is concentrated in `db`. Which missing bias sum or loss-scaling mismatch should you investigate first, and why?**
 
    <details>
    <summary>Answer</summary>
+
    Investigate the bias reduction first. Bias is broadcast across samples in the forward pass, so its backward rule must sum the upstream gradient over `axis=0`. If the implementation keeps a per-sample bias gradient, averages in the wrong place, or sums over `axis=1`, the bug may not appear for `N=1` but will show up immediately when several samples share the same bias parameter.
+
    </details>
 
 7. **Trace the order of backward calls for a network `X -> Layer1(ReLU) -> Layer2(Tanh) -> Layer3(Identity logits) -> SoftmaxCrossEntropy`. What gradient enters `Layer3`, and what gradient should `Layer1.backward()` return?**
 
    <details>
    <summary>Answer</summary>
+
    The loss supplies the first upstream gradient: for a mean softmax-cross-entropy batch, `dL_dlogits = (p - y) / N`. `Layer3.backward()` consumes that gradient, fills `dW3` and `db3`, and returns `dL_dA2`. `Layer2.backward()` converts that through tanh and its dense transform, returning `dL_dA1`. `Layer1.backward()` converts that through ReLU and the first dense transform, fills `dW1` and `db1`, and returns `dL_dX`, a gradient with the same shape as the original input batch `X`.
+
    </details>
 
 ## Hands-On Exercise

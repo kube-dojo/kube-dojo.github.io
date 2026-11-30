@@ -474,13 +474,17 @@ nn.init.normal_(embed.weight, mean=0.0, std=0.02)  # common transformer-scale in
 2. **How do you verify in PyTorch that `nn.Embedding(k)` equals `one_hot(k) @ W` for a shared weight matrix?**
    <details>
    <summary>Answer</summary>
+
    Copy the same `W` into `nn.Embedding.weight`, compute `F.one_hot(k, V) @ W` and `embed(k)`, then assert `torch.allclose` on a handful of indices. Shape check: one-hot is `(V,)`, matmul yields `(D,)`, embedding returns `(D,)` for a scalar index.
+
    </details>
 
 3. **After backprop on a batch containing token IDs `[2, 2, 5]`, which rows of `embed.weight.grad` are non-zero, and how does that connect to A6/A8?**
    <details>
    <summary>Answer</summary>
+
    Only rows `2` and `5` receive gradient — row `2` accumulates two contributions. This is the gather/sparse VJP pattern: autograd routes upstream signal only through indices used in the forward lookup, exactly like a one-hot matmul would.
+
    </details>
 
 4. **How do word2vec skip-gram/CBOW and GloVe differ from modern end-to-end embedding training, and when should you choose pretrained versus frozen versus fine-tuned tables?**
@@ -492,7 +496,9 @@ nn.init.normal_(embed.weight, mean=0.0, std=0.02)  # common transformer-scale in
 5. **Which embedding-layer knobs — `padding_idx`, dimension, weight tying, initialization — affect training stability, and how do they connect to module 1.3.1?**
    <details>
    <summary>Answer</summary>
+
    `padding_idx` prevents pad rows from accumulating junk gradients; dimension must fit downstream head splits; tying shares input/output weights for regularization and memory; init scale controls initial activation norm before LayerNorm/attention. All are capacity and signal-propagation choices in the same spirit as He/Xavier init analysis.
+
    </details>
 
 6. **Why do transformers often use subword tokenization before embedding lookup?**

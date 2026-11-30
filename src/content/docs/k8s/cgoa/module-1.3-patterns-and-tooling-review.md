@@ -395,7 +395,7 @@ The final decision is rarely permanent. Teams often begin with one repository, K
 
 ## Quiz
 
-<details><summary>Your team uses Helm charts in Git and a CI job runs `helm upgrade` against production after every merge. Which GitOps boundary is missing?</summary>
+<details><summary>Your team uses Helm charts in Git and a CI job runs <code>helm upgrade</code> against production after every merge. Which GitOps boundary is missing?</summary>
 
 The missing boundary is continuous pull-based reconciliation from a declared source of truth into the cluster. Helm is packaging and rendering, and `helm upgrade` can deploy resources, but the CI job is acting as the direct deployment authority. A GitOps answer would usually have CI build or propose a reviewed change, then ArgoCD or Flux would reconcile the approved state from Git. This maps to the outcome about diagnosing rendering versus reconciliation responsibilities.
 
@@ -413,7 +413,7 @@ The team should render the final manifests and review the diff before the contro
 
 </details>
 
-<details><summary>An incident responder runs `kubectl edit deployment checkout-api` to hotfix production while ArgoCD automated sync is enabled. The change disappears a few minutes later. What happened?</summary>
+<details><summary>An incident responder runs <code>kubectl edit deployment checkout-api</code> to hotfix production while ArgoCD automated sync is enabled. The change disappears a few minutes later. What happened?</summary>
 
 The direct cluster edit created drift from the desired state stored in Git, and the GitOps controller reconciled the live Deployment back to the repository version. That is expected behavior unless the controller is paused or the desired state is changed in Git. The durable fix is to commit the intended state or record the emergency change back into the GitOps source after stabilizing the service. This tests diagnosis of reconciliation behavior.
 

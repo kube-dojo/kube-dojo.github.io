@@ -365,7 +365,9 @@ Kafka assigns each partition to only one active consumer inside a consumer group
 
 <details>
 <summary>Answer</summary>
+
 With one broker offline, two in-sync replicas can remain, so producers using `acks=all` can still receive acknowledgments if the leader and another replica are healthy. If a second in-sync replica disappears, the topic can fall below `min.insync.replicas`, and Kafka should reject writes rather than acknowledge records that do not meet the durability policy. That rejection is an intentional availability tradeoff. This answer probes the outcome about designing topologies that balance throughput, durability, and availability.
+
 </details>
 
 **Question 3:** A fraud detection service writes alerts to another Kafka topic after reading `orders.events`. The team wants exactly-once behavior and also writes each alert to an external case-management API. Which part can Kafka transactions protect, and which part still needs application-level idempotency?

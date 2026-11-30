@@ -1119,6 +1119,7 @@ Treat this timeline as a scaffold rather than as a complete chronology. Every en
 
 <details>
 <summary>Answer</summary>
+
 The more likely explanation is that the problem has an XOR-like structure, which a single-layer perceptron cannot learn because it is not linearly separable. This limitation is associated with the perceptron critique made famous by Marvin Minsky and Seymour Papert's 1969 book *Perceptrons*.
 
 The issue is not merely bad data. It is a fundamental architectural limitation of a single linear decision boundary. The practical lesson is to inspect the structure of the target function before assuming that more examples will fix an underpowered model class.

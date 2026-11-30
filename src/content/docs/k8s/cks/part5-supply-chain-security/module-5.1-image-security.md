@@ -262,28 +262,36 @@ kubectl -n image-lab get pod private-app -o jsonpath='{.status.containerStatuses
 
    <details>
    <summary>Answer</summary>
+
    Inspect each Pod's `status.containerStatuses[].imageID` to compare the resolved digests, because the spec tag can be identical while cached node content differs. The root issue is a mutable tag combined with `IfNotPresent`, which lets nodes reuse whatever local image already matches the tag. The durable fix is to promote the exact scanned digest, such as `registry.example.com/payments/api@sha256:...`, and deploy that digest consistently. If tags must remain in a development path, use `Always` there and keep production on digest-based promotion.
+
    </details>
 
 2. **A Dockerfile copies `.env` during build and later runs `rm .env` before the final `CMD`. The image scanner reports no active secret file in the final filesystem. Why is this still unsafe, and what Dockerfile pattern fixes it?**
 
    <details>
    <summary>Answer</summary>
+
    Docker image layers and build cache can preserve files that were copied in an earlier layer, even if a later layer removes them from the merged filesystem. The secret may also have been sent to a remote builder as part of the build context. The fix is to keep `.env` out of the context with `.dockerignore`, avoid copying broad source trees before filtering, and use runtime Kubernetes Secrets or build secret mounts for values needed only during build. A multi-stage build helps, but only if the secret never crosses into a persisted stage.
+
    </details>
 
 3. **A Pod using `gcr.io/distroless/static-debian12:nonroot` starts successfully, but `kubectl exec pod/app -- sh` fails during troubleshooting. What should the responder do without weakening the production image?**
 
    <details>
    <summary>Answer</summary>
+
    The failure is expected because distroless images intentionally omit shells and debugging utilities. The responder should use logs, metrics, readiness probes, and an ephemeral debug container or a separate debug image rather than adding a shell to the production image. If process inspection is required, enable or use process namespace sharing where appropriate and attach a tool image through `kubectl debug`. The security point is that production runtime images stay minimal while diagnostics are supplied through a controlled break-glass path.
+
    </details>
 
 4. **A private registry Pod is stuck in `ImagePullBackOff`. The Secret `registry-creds` exists in namespace `default`, while the Pod runs in namespace `payments` and uses `payments-registry.local/api:v1`. What commands and checks are most relevant?**
 
    <details>
    <summary>Answer</summary>
+
    First inspect `kubectl -n payments describe pod <name>` for the exact pull error. Then ensure a Docker registry Secret exists in the `payments` namespace with a `--docker-server` value matching `payments-registry.local`, and attach it through `imagePullSecrets` or the Pod's ServiceAccount. A Secret in `default` is not available to Pods in `payments`. After patching the ServiceAccount or Pod template, restart the Pod so kubelet retries with the correct namespace-scoped credentials.
+
    </details>
 
 5. **Your CI system signs images with cosign, but the Kubernetes manifest still deploys `app:stable`. An attacker obtains registry push rights and replaces the `stable` tag with an unsigned image. Which controls should block or limit the attack?**
@@ -297,14 +305,18 @@ kubectl -n image-lab get pod private-app -o jsonpath='{.status.containerStatuses
 
    <details>
    <summary>Answer</summary>
+
    Use a multi-stage build. Keep `golang:1.22` as the builder stage, compile the binary there, then copy only the binary into a minimal final stage such as `gcr.io/distroless/static-debian12:nonroot` or `scratch` if the binary and certificates requirements allow it. Set `USER nonroot:nonroot` where the base supports it, and use exec-form `ENTRYPOINT`. This removes compilers and package tools from the production filesystem while preserving the same build commands in the builder stage.
+
    </details>
 
 7. **A reviewer sees `imagePullPolicy: Always` and says the cluster will download the image on every restart, so the team should switch to `IfNotPresent` for performance. What correction should you make?**
 
    <details>
    <summary>Answer</summary>
+
    `Always` makes kubelet resolve the image name to a digest whenever it launches the container, but if the exact digest is already cached locally, kubelet can use the cached content. The performance concern is real only when registry resolution, credentials, or missing layers slow startup. The policy decision should be based on whether the reference is mutable. For digest-pinned production images, `IfNotPresent` is usually reasonable; for mutable development tags, `Always` makes tag movement visible at restart time.
+
    </details>
 
 ## Hands-On Exercise

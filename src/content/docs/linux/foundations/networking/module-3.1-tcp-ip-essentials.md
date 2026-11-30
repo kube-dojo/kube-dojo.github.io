@@ -436,7 +436,7 @@ The pattern behind these mistakes is premature conclusion. Each command proves o
 
 ## Knowledge Check
 
-<details><summary>Question 1: A client gets `connection refused` to a ClusterIP Service, but `kubectl get endpointslices` shows ready pods. What is your first split?</summary>
+<details><summary>Question 1: A client gets <code>connection refused</code> to a ClusterIP Service, but <code>kubectl get endpointslices</code> shows ready pods. What is your first split?</summary>
 
 Separate Service translation from backend socket state. `connection refused` usually means a RST returned, so inspect whether the selected backend pod actually has a listener on the targetPort with `ss -tlnp` in the correct namespace or debug container. Then inspect Service port to targetPort mapping and kube-proxy rules. Do not start with MTU or DNS; the refusal is transport evidence. For endpoint selection on Kubernetes 1.35+, use `kubectl get endpointslices` rather than the legacy Endpoints API.
 
@@ -448,19 +448,19 @@ Test MTU and PMTUD. VXLAN adds outer headers, so the inner pod MTU must leave ro
 
 </details>
 
-<details><summary>Question 3: A node has `192.168.10.20/24`, and a teammate adds `192.168.11.30/16` to another node on a different VLAN. Why can return traffic fail?</summary>
+<details><summary>Question 3: A node has <code>192.168.10.20/24</code>, and a teammate adds <code>192.168.11.30/16</code> to another node on a different VLAN. Why can return traffic fail?</summary>
 
 The two nodes disagree about what is local. The `/16` node treats `192.168.10.20` as on-link and may ARP instead of using a gateway, while the `/24` node treats `192.168.11.30` as remote. That creates asymmetric route and neighbor behavior. Calculate both prefixes, then prove each direction with `ip route get` and `ip neigh`.
 
 </details>
 
-<details><summary>Question 4: An ingress enables HTTP/3 on UDP/443. `ss -tan` shows no established connections for those clients, but traffic is flowing. Is that wrong?</summary>
+<details><summary>Question 4: An ingress enables HTTP/3 on UDP/443. <code>ss -tan</code> shows no established connections for those clients, but traffic is flowing. Is that wrong?</summary>
 
 No. QUIC runs over UDP, so TCP state output is the wrong evidence surface. Inspect `ss -uanp`, UDP packet captures on port 443, ingress HTTP/3 or QUIC metrics, and load balancer UDP health. TCP `ESTAB` sockets are relevant for HTTPS over TCP, not for QUIC connections carried in UDP datagrams.
 
 </details>
 
-<details><summary>Question 5: A pod resolves `api.example.com` slowly, and CoreDNS logs show multiple failed cluster-suffix queries first. What configuration explains this?</summary>
+<details><summary>Question 5: A pod resolves <code>api.example.com</code> slowly, and CoreDNS logs show multiple failed cluster-suffix queries first. What configuration explains this?</summary>
 
 Kubernetes pod DNS commonly includes search domains and `options ndots:5`. A name with fewer dots than the threshold can be tried through search domains before an absolute query, depending on resolver behavior. Inspect the pod's `/etc/resolv.conf`, repeat with a trailing dot (`api.example.com.`), and decide whether the application, pod `dnsConfig`, or resolver strategy should change.
 

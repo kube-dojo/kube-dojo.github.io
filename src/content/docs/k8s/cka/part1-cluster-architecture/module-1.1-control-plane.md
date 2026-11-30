@@ -639,14 +639,14 @@ This decision framework is not a replacement for documentation or deeper debuggi
 ## Quiz
 
 <details>
-<summary>Question 1: Your monitoring alert says etcd latency is high, and developers report that `kubectl` commands are slow or timing out. Why does etcd latency affect `kubectl`, and which other cluster behaviors would degrade?</summary>
+<summary>Question 1: Your monitoring alert says etcd latency is high, and developers report that <code>kubectl</code> commands are slow or timing out. Why does etcd latency affect <code>kubectl</code>, and which other cluster behaviors would degrade?</summary>
 
 The API server is the only Kubernetes component that persists API objects into etcd, and every normal `kubectl` request goes through the API server. When etcd is slow, the API server can block on reads or writes, so clients experience timeouts even if the API server process is still alive. Scheduler binding decisions, controller status updates, kubelet status reports, and admission paths that require persisted state can all degrade. The key diagnostic clue is that many unrelated resource operations become slow together, which points to the shared API-to-etcd path rather than one workload controller.
 
 </details>
 
 <details>
-<summary>Question 2: A developer reports that a new Deployment shows `0/3` replicas ready. You run `kubectl get pods` and see three Pods stuck in `Pending`, while the scheduler Pod is Running. What are the most likely causes, and how would you investigate?</summary>
+<summary>Question 2: A developer reports that a new Deployment shows <code>0/3</code> replicas ready. You run <code>kubectl get pods</code> and see three Pods stuck in <code>Pending</code>, while the scheduler Pod is Running. What are the most likely causes, and how would you investigate?</summary>
 
 A Running scheduler does not guarantee that any node is eligible for the Pods. Start with `kubectl describe pod <pod-name>` and read the Events section because it will usually mention insufficient CPU or memory, untolerated taints, node selector mismatches, affinity failures, or unbound PersistentVolumeClaims. Then compare those messages against node labels, taints, allocatable resources, and storage state. Restarting the scheduler would be premature unless Events or scheduler logs show the scheduler itself is unhealthy.
 
@@ -660,14 +660,14 @@ Existing containers keep running because kubelet and the container runtime manag
 </details>
 
 <details>
-<summary>Question 4: A colleague accidentally deleted `/etc/kubernetes/manifests/kube-scheduler.yaml`. They delete the scheduler mirror Pod in `kube-system` with `kubectl delete pod` to restart it, but scheduling stays broken. What went wrong, and what is the correct fix?</summary>
+<summary>Question 4: A colleague accidentally deleted <code>/etc/kubernetes/manifests/kube-scheduler.yaml</code>. They delete the scheduler mirror Pod in <code>kube-system</code> with <code>kubectl delete pod</code> to restart it, but scheduling stays broken. What went wrong, and what is the correct fix?</summary>
 
 The scheduler in a kubeadm control plane is commonly a static Pod managed by kubelet from the manifest file. The Pod visible through `kubectl` is a mirror Pod, so deleting it does not recreate the missing source manifest. The correct fix is to restore `/etc/kubernetes/manifests/kube-scheduler.yaml` from backup or from a healthy control plane node, then watch kubelet recreate the static Pod. After the scheduler is Running, verify that Pending Pods receive node assignments.
 
 </details>
 
 <details>
-<summary>Question 5: `kubectl run test --image=nginx` succeeds, the Pod gets a `nodeName`, but the container never starts and kubelet reports image pull failures. Which component owns the next diagnostic step, and why?</summary>
+<summary>Question 5: <code>kubectl run test --image=nginx</code> succeeds, the Pod gets a <code>nodeName</code>, but the container never starts and kubelet reports image pull failures. Which component owns the next diagnostic step, and why?</summary>
 
 The API server and scheduler have already done their parts because the Pod exists and has been assigned to a node. The next owner is the kubelet on the selected node, working with the container runtime to pull the image and create the container. You should inspect `kubectl describe pod` for image events, then move to `journalctl -u kubelet` and runtime commands such as `crictl ps` or `crictl images` on that node. The scheduler is not the first suspect because binding already happened.
 
@@ -681,7 +681,7 @@ Because the Pods are Running and Ready, the control plane has already accepted, 
 </details>
 
 <details>
-<summary>Question 7: The API server is down, and `kubectl logs` for the API server Pod in `kube-system` cannot connect. What should you do next, and why?</summary>
+<summary>Question 7: The API server is down, and <code>kubectl logs</code> for the API server Pod in <code>kube-system</code> cannot connect. What should you do next, and why?</summary>
 
 When the API server is down, `kubectl logs` depends on the failed path, so it is the wrong tool for the next step. SSH to the control plane node and inspect local state: `journalctl -u kubelet`, the static manifest at `/etc/kubernetes/manifests/kube-apiserver.yaml`, and runtime logs through `crictl` if needed. This works because kubelet and the runtime are local processes that can still expose evidence even when the Kubernetes API is unavailable. The goal is to find whether the static Pod is missing, crash-looping, misconfigured, or unable to reach etcd.
 

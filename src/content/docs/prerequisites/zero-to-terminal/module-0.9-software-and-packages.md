@@ -449,13 +449,13 @@ Metadata also teaches humility about cross-platform instructions. A package name
 
 Use these scenarios to test whether you can reason about package management rather than only recall command names. Each answer explains the operational tradeoff, because real troubleshooting usually depends on why the command is appropriate.
 
-<details><summary>Question 1: You need to execute software installations for `htop`, `tree`, and a Kubernetes client on an Ubuntu learning machine. A friend suggests downloading random binaries from search results because it seems faster. What package-management approach should you choose first, and why?</summary>
+<details><summary>Question 1: You need to execute software installations for <code>htop</code>, <code>tree</code>, and a Kubernetes client on an Ubuntu learning machine. A friend suggests downloading random binaries from search results because it seems faster. What package-management approach should you choose first, and why?</summary>
 
 Start with the operating system package manager or the official vendor installation instructions, not random search-result binaries. A package manager gives you a repeatable command, dependency handling, version metadata, and a removal or upgrade path. For Kubernetes tooling, official documentation matters because client version compatibility can affect later Kubernetes 1.35+ exercises. The faster-looking manual download creates more uncertainty about source, updates, and which binary your shell will run.
 
 </details>
 
-<details><summary>Question 2: You compare package managers across two machines: Ubuntu uses `apt`, macOS uses `brew`, and Fedora documentation mentions `dnf`. What should stay conceptually the same even though the commands differ?</summary>
+<details><summary>Question 2: You compare package managers across two machines: Ubuntu uses <code>apt</code>, macOS uses <code>brew</code>, and Fedora documentation mentions <code>dnf</code>. What should stay conceptually the same even though the commands differ?</summary>
 
 The shared concept is that these package managers can search configured catalogs, handle dependencies, install packages, and provide update and removal commands. The command syntax and privilege model differ, so copying `sudo apt install` onto macOS is the wrong translation. Refresh metadata, inspect package details, choose a source, and verify the result.
 
@@ -479,7 +479,7 @@ Not automatically. Extra packages may be required dependencies, such as librarie
 
 </details>
 
-<details><summary>Question 6: You need to diagnose dependency requirements for `htop` before documenting a lab setup. Which commands would you use on Ubuntu and macOS, and what information are you looking for?</summary>
+<details><summary>Question 6: You need to diagnose dependency requirements for <code>htop</code> before documenting a lab setup. Which commands would you use on Ubuntu and macOS, and what information are you looking for?</summary>
 
 On Ubuntu, use `apt show htop` and optionally `apt-cache depends htop`; on macOS, use `brew info htop`. Look for version, description, dependencies, and any available source or installation details. Metadata helps investigate differences, but it does not by itself prove why behavior differs or show the complete installation plan.
 

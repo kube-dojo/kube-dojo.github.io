@@ -536,13 +536,13 @@ When two mitigations compete for the same sprint, prefer the one that closes the
 
 ## Quiz
 
-<details><summary>1. Your team deployed `payments-api` from a private registry, and admission accepted it because the image was signed. Later, security discovers the release workflow signs images from any branch, including unreviewed feature branches. What should you check first, and what policy change best reduces the risk?</summary>
+<details><summary>1. Your team deployed <code>payments-api</code> from a private registry, and admission accepted it because the image was signed. Later, security discovers the release workflow signs images from any branch, including unreviewed feature branches. What should you check first, and what policy change best reduces the risk?</summary>
 
 Check the provenance for the running image digest: source repository, branch, workflow identity, builder identity, and build trigger. The signature proves that a trusted identity signed the image, but it does not prove the image came from an approved release path. The best policy change is to make admission verify signed provenance claims, such as protected branch or release tag, approved workflow, and trusted builder, instead of accepting any image signed by the CI system.
 
 </details>
 
-<details><summary>2. Your team deployed a service using `registry.example.com/orders:stable`. During an incident, the digest behind `stable` differs from the digest recorded in the release ticket. What trust boundary failed, and what would you change before the next deployment?</summary>
+<details><summary>2. Your team deployed a service using <code>registry.example.com/orders:stable</code>. During an incident, the digest behind <code>stable</code> differs from the digest recorded in the release ticket. What trust boundary failed, and what would you change before the next deployment?</summary>
 
 The Build-to-Registry or Registry-to-Cluster boundary failed because a mutable tag allowed the artifact reference to drift after review. Before the next deployment, require production workloads to reference images by digest, enable immutable tags for release repositories, restrict push permissions, and make admission verify that the requested digest matches policy and provenance evidence. Scanning alone does not fix the identity problem because the wrong artifact may still be scanned and admitted.
 

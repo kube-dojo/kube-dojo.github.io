@@ -502,13 +502,13 @@ The framework is not a replacement for detailed runbooks, but it gives those run
 
 ## Quiz
 
-<details><summary>1. Your team deploys a new service, and Pods stay `Pending` with no node name. Which component do you investigate first, and why is kubelet probably not the first suspect?</summary>
+<details><summary>1. Your team deploys a new service, and Pods stay <code>Pending</code> with no node name. Which component do you investigate first, and why is kubelet probably not the first suspect?</summary>
 
 Start with scheduling constraints because the Pod has not yet been assigned to a node. The kubelet watches for Pods already bound to its own node, so it cannot act on a Pod that has no `nodeName`. Check events for resource shortages, taints without tolerations, node selectors, affinity rules, and admission decisions. Once the scheduler binds the Pod, kubelet and the runtime become relevant to container startup.
 
 </details>
 
-<details><summary>2. A Pod is assigned to `worker-a`, but it sits in `ImagePullBackOff`. How would you trace the failure through kubelet and the container runtime?</summary>
+<details><summary>2. A Pod is assigned to <code>worker-a</code>, but it sits in <code>ImagePullBackOff</code>. How would you trace the failure through kubelet and the container runtime?</summary>
 
 The scheduler has already done its job because the Pod has a node assignment. The target kubelet is now reconciling the Pod and asking the CRI runtime to pull the image, so inspect `k describe pod` events first for registry, tag, or credential errors. Then check the node's runtime version and, if you have node access, use CRI tooling to confirm image pull behavior. The fix is usually an image reference, registry access, credential, or node storage issue rather than a scheduling change.
 
@@ -520,7 +520,7 @@ Existing containers usually keep running because kubelet and the runtime can con
 
 </details>
 
-<details><summary>4. A Service has a ClusterIP, but `k get endpointslices` shows no ready addresses. Why is restarting kube-proxy unlikely to solve the problem?</summary>
+<details><summary>4. A Service has a ClusterIP, but <code>k get endpointslices</code> shows no ready addresses. Why is restarting kube-proxy unlikely to solve the problem?</summary>
 
 kube-proxy can only route to endpoints that exist in the Service endpoint data it watches. If EndpointSlices have no ready addresses, the likely causes are selector mismatch, Pods failing readiness, wrong labels, or target Pods not existing. Restarting kube-proxy may refresh local rules, but it will not invent endpoints that the API does not publish. Fix the selector or readiness problem first, then verify that EndpointSlices contain the expected Pod IPs.
 
@@ -532,7 +532,7 @@ iptables mode is broadly compatible and common, which makes it a practical defau
 
 </details>
 
-<details><summary>6. A node shows `DiskPressure=True`, and several Pods were evicted overnight. How do you diagnose the problem without blaming the applications too early?</summary>
+<details><summary>6. A node shows <code>DiskPressure=True</code>, and several Pods were evicted overnight. How do you diagnose the problem without blaming the applications too early?</summary>
 
 Start with `k describe node` to confirm the pressure condition, allocatable storage signals, and recent events. Then inspect Pods on that node, especially ephemeral storage usage, log growth, image churn, and workloads without appropriate requests or limits. Kubelet may evict Pods to protect the node when local storage is exhausted, so evictions can be a node safety response rather than an application crash. The fix may involve log rotation, image cleanup, ephemeral storage requests, or replacing an undersized node.
 

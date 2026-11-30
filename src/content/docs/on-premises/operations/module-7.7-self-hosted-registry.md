@@ -260,7 +260,7 @@ flowchart TD
 ## Quiz
 
 <details>
-<summary>Q1: Scenario: your organization blocks direct internet egress from bare metal nodes, but deployment manifests still reference `postgres:15`. Which architecture preserves those manifests while routing pulls internally?</summary>
+<summary>Q1: Scenario: your organization blocks direct internet egress from bare metal nodes, but deployment manifests still reference <code>postgres:15</code>. Which architecture preserves those manifests while routing pulls internally?</summary>
 
 **Answer:** Configure containerd registry host configuration on every node so `docker.io` pulls are resolved through an internal mirror or proxy cache. A Harbor proxy cache project can work, but path handling must be tested with `hosts.toml` and `override_path` before rollout. Rewriting every manifest to an internal prefix is operationally valid, but it does not preserve the original manifests. A generic HTTP proxy is not enough because OCI clients still need registry authentication, digest resolution, and TLS trust to behave correctly.
 </details>
@@ -278,13 +278,13 @@ flowchart TD
 </details>
 
 <details>
-<summary>Q4: Scenario: a pipeline signs `app:v1.0.0`, then another compromised job overwrites the same tag with different bytes. What happens when admission verifies the new image by digest?</summary>
+<summary>Q4: Scenario: a pipeline signs <code>app:v1.0.0</code>, then another compromised job overwrites the same tag with different bytes. What happens when admission verifies the new image by digest?</summary>
 
 **Answer:** The original signature does not validate the new digest because Cosign signs the immutable content identity, not the mutable tag string. If admission policy resolves the tag to the new digest, it must find a valid signature for that digest and trusted identity. This is exactly why digest pinning and signature verification belong together. Tag immutability in the registry can reduce the risk, but cryptographic verification is what proves the bytes are the approved bytes.
 </details>
 
 <details>
-<summary>Q5: Scenario: a registry is fronted by a trusted internal CA, Docker pulls work from an engineer laptop, but Kubernetes Pods fail with `ImagePullBackOff` on every worker node. Where should you debug?</summary>
+<summary>Q5: Scenario: a registry is fronted by a trusted internal CA, Docker pulls work from an engineer laptop, but Kubernetes Pods fail with <code>ImagePullBackOff</code> on every worker node. Where should you debug?</summary>
 
 **Answer:** Debug the node runtime trust store and containerd registry host configuration, not the laptop Docker configuration. Kubernetes image pulls are performed by the kubelet through the node's container runtime, so the worker must trust the registry CA and have the correct `hosts.toml` or credential configuration. A successful laptop pull only proves the laptop trusts the registry. Verify from a worker with `crictl pull` and inspect containerd logs before changing application manifests.
 </details>

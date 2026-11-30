@@ -594,37 +594,37 @@ fi
 
 ## Quiz
 
-<details><summary>Question 1: Your script uses `name = "John"` and the shell prints `name: command not found`. Why does this happen, and how do you fix it?</summary>
+<details><summary>Question 1: Your script uses <code>name = "John"</code> and the shell prints <code>name: command not found</code>. Why does this happen, and how do you fix it?</summary>
 
 Bash parses `name` as the command to execute because assignment syntax forbids spaces around `=`. The tokens `=` and `"John"` are passed as arguments to the non-existent `name` command. The fix is `name="John"` — no spaces — which the shell recognises as a variable assignment rather than a command invocation. This distinction between assignment syntax and comparison syntax (`[ "$name" = "John" ]`) is fundamental to reading any Bash script, and the ShellCheck rule [SC1068](https://www.shellcheck.net/wiki/SC1068) (archived in newer ShellCheck versions) documents the spaces-around-assignment error.
 
 </details>
 
-<details><summary>Question 2: A backup script receives a file path from `$1`, and the next command will read from it. How should the script validate this argument before proceeding, and what should the failure message include?</summary>
+<details><summary>Question 2: A backup script receives a file path from <code>$1</code>, and the next command will read from it. How should the script validate this argument before proceeding, and what should the failure message include?</summary>
 
 The script should check both existence and readability before any operation depends on the file. `[[ -f "$1" && -r "$1" ]]` verifies that the argument is a regular file and is readable; `[[ -r "$1" ]]` alone is sufficient when readability is the only requirement and the file type is not constrained. The failure message should include the script name (`$0`), the failing path, and a description of what was expected — for example, `echo "$0: config file not readable: $1" >&2`. Including the actual path value saves the next operator from having to reproduce the environment to understand why the script stopped.
 
 </details>
 
-<details><summary>Question 3: A CI pipeline runs `curl -s https://api.example.com/data | jq '.items' > output.json`. The `curl` command fails with a timeout, but the pipeline step reports success. Why does `set -e` not catch this, and what additional option prevents it?</summary>
+<details><summary>Question 3: A CI pipeline runs <code>curl -s https://api.example.com/data | jq '.items' &gt; output.json</code>. The <code>curl</code> command fails with a timeout, but the pipeline step reports success. Why does <code>set -e</code> not catch this, and what additional option prevents it?</summary>
 
 Without `set -o pipefail`, a pipeline's exit status is the status of the last command only. If `jq` receives empty input from the failed `curl`, it may exit successfully (producing `null` or an empty output), masking the `curl` failure. Adding `set -o pipefail` changes the pipeline exit status to the rightmost non-zero exit status, so a `curl` failure propagates. The broader discussion in the Bash manual section on Pipelines documents that `pipefail` is essential for any pipeline where an intermediate command failure should not be silently ignored.
 
 </details>
 
-<details><summary>Question 4: A deployment script loops over file paths passed as arguments, and one argument is `report 2023.pdf`. Which expansion syntax preserves this as a single argument through the loop?</summary>
+<details><summary>Question 4: A deployment script loops over file paths passed as arguments, and one argument is <code>report 2023.pdf</code>. Which expansion syntax preserves this as a single argument through the loop?</summary>
 
 Use `for file in "$@"; do ...; done`. The quoted `"$@"` expands each positional parameter as a separate word without performing word splitting, so a path containing spaces remains one iteration of the loop. Unquoted `$@` or `"$*"` would split `report 2023.pdf` into two words. This behaviour is documented in the [Bash manual section on Special Parameters](https://www.gnu.org/software/bash/manual/html_node/Special-Parameters.html) and is the standard pattern for argument forwarding in wrapper scripts that pass user-supplied paths to downstream commands.
 
 </details>
 
-<details><summary>Question 5: A helper function sets `status=failed` without `local`, and later the main script reads an unexpected value from `$status`. What Bash behaviour causes this, and how should the function be corrected?</summary>
+<details><summary>Question 5: A helper function sets <code>status=failed</code> without <code>local</code>, and later the main script reads an unexpected value from <code>$status</code>. What Bash behaviour causes this, and how should the function be corrected?</summary>
 
 Variables in Bash functions are global by default unless declared with `local`. The assignment `status=failed` inside the function overwrites the caller's `status` variable at global scope. The fix is to declare `local status=failed` so the variable is scoped to the function. The [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html#s7.2-variable-names) and the [Greg's Wiki article on Bash variable scope](https://mywiki.wooledge.org/BashGuide/CompoundCommands#Functions) both emphasise that every function variable should be declared `local`.
 
 </details>
 
-<details><summary>Question 6: A script uses `grep "error" /var/log/app.log` under `set -e`, and the absence of matching lines causes the script to exit. Is the script wrong, or is the error handling too aggressive?</summary>
+<details><summary>Question 6: A script uses <code>grep "error" /var/log/app.log</code> under <code>set -e</code>, and the absence of matching lines causes the script to exit. Is the script wrong, or is the error handling too aggressive?</summary>
 
 The script is treating an expected non-match as an unhandled failure. `grep` returns exit code 1 when it finds no matches, and `set -e` treats non-zero exits from unchecked commands as fatal errors. The correct approach depends on the operational meaning: if "no errors" is a valid and expected outcome, wrap the `grep` in an explicit conditional — `if grep -q "error" /var/log/app.log; then handle_errors; fi`. If the `grep` is a guard that should stop the script when no matches exist, the behaviour is correct but should be documented with a comment explaining that a non-match is a failure condition. The [Bash manual section on Pipelines](https://www.gnu.org/software/bash/manual/html_node/Pipelines.html) and the ShellCheck wiki page for [SC2143](https://www.shellcheck.net/wiki/SC2143) both discuss the grep-under-set-e interaction.
 

@@ -413,43 +413,43 @@ Use the deeper alternatives when the first evidence points there. If DNS resolve
 
 ## Quiz
 
-<details><summary>Question 1: Your friend says their new laptop's address is `192.168.1.42` and asks you to connect to it from your house. You try, but it fails. Based on the type of address provided, why did this not work?</summary>
+<details><summary>Question 1: Your friend says their new laptop's address is <code>192.168.1.42</code> and asks you to connect to it from your house. You try, but it fails. Based on the type of address provided, why did this not work?</summary>
 
 `192.168.1.42` is a private IPv4 address and is not globally reachable through the public internet. Separate private networks can be connected by an appropriate route, such as a VPN, or through a public endpoint configured to forward traffic. The failed attempt alone does not prove the laptop is broken.
 
 </details>
 
-<details><summary>Question 2: You can successfully run `ping 203.0.113.55` and receive replies, but `curl http://203.0.113.55` times out. What does each result show, what remains open, and what would you check next?</summary>
+<details><summary>Question 2: You can successfully run <code>ping 203.0.113.55</code> and receive replies, but <code>curl http://203.0.113.55</code> times out. What does each result show, what remains open, and what would you check next?</summary>
 
 The ping result shows echo replies arrived; it does not prove a web service is available. `curl http://203.0.113.55` attempts HTTP on port 80, but the timeout does not identify its cause. A firewall or a service problem is possible. Check the intended endpoint, application port, and path before changing configuration.
 
 </details>
 
-<details><summary>Question 3: A user cannot access `api.example.com`. `nslookup api.example.com` says the name cannot be resolved, but `curl http://203.0.113.100` returns `200 OK`. What should you diagnose first?</summary>
+<details><summary>Question 3: A user cannot access <code>api.example.com</code>. <code>nslookup api.example.com</code> says the name cannot be resolved, but <code>curl http://203.0.113.100</code> returns <code>200 OK</code>. What should you diagnose first?</summary>
 
 The queried resolver could not resolve the name. The direct-IP response shows an HTTP responder reported success for that request; it may be a different virtual host or intermediary and does not establish that the named application works. Check the resolver's answer and compare it with the expected DNS records and endpoint.
 
 </details>
 
-<details><summary>Question 4: A customer says the website is down. You run `curl -I https://example.com` and receive `500 Internal Server Error`. What does the response show, what remains open, and what would you check next?</summary>
+<details><summary>Question 4: A customer says the website is down. You run <code>curl -I https://example.com</code> and receive <code>500 Internal Server Error</code>. What does the response show, what remains open, and what would you check next?</summary>
 
 An HTTP responder reported an unexpected condition for this request. It could be a gateway or another intermediary, so the response alone does not prove that the intended application was reached or that DNS selected the expected endpoint. Compare the destination with the expected endpoint and inspect gateway and application logs.
 
 </details>
 
-<details><summary>Question 5: A junior developer runs `ping -c 4 api.example.com`, sees only request timeouts, and declares the API server completely down. You run `curl -I https://api.example.com` and get `HTTP/1.1 200 OK`. Why was the conclusion wrong?</summary>
+<details><summary>Question 5: A junior developer runs <code>ping -c 4 api.example.com</code>, sees only request timeouts, and declares the API server completely down. You run <code>curl -I https://api.example.com</code> and get <code>HTTP/1.1 200 OK</code>. Why was the conclusion wrong?</summary>
 
 The conclusion treated ping as a complete application health check. The HTTPS request received a successful response, while the echo probes received no replies. Filtering or ignored ICMP is one hypothesis; destination selection, timing, and other path differences also need checking. These observations do not establish complete API health or the cause of the missing echo replies.
 
 </details>
 
-<details><summary>Question 6: An application should connect to a database at `10.0.5.50:5432`, but the logs say `Connection refused to 10.0.5.50 on port 80`. What is the most likely configuration error?</summary>
+<details><summary>Question 6: An application should connect to a database at <code>10.0.5.50:5432</code>, but the logs say <code>Connection refused to 10.0.5.50 on port 80</code>. What is the most likely configuration error?</summary>
 
 The logged attempt uses the expected address but the wrong port. Port 80 is the conventional HTTP port, while the scenario specifies port 5432 for the database. A refusal can result from a missing listener or an active rejection. Check the connection configuration and verify the intended database endpoint before changing it.
 
 </details>
 
-<details><summary>Question 7: Your team launched `promo.company.com`, but `nslookup promo.company.com` returns `NXDOMAIN`. The lead engineer says the server is running at `198.51.100.22`. What system needs attention?</summary>
+<details><summary>Question 7: Your team launched <code>promo.company.com</code>, but <code>nslookup promo.company.com</code> returns <code>NXDOMAIN</code>. The lead engineer says the server is running at <code>198.51.100.22</code>. What system needs attention?</summary>
 
 The queried resolver reported that the name does not exist. Check the spelling, resolver and authoritative DNS records (the records held by the servers responsible for the zone) before changing them; a cached or resolver-specific answer does not establish what every client sees. The response says nothing about the health of the server at `198.51.100.22`.
 

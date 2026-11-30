@@ -265,7 +265,7 @@ When you review an architecture proposal, ask what happens during the second epo
 ## Quiz
 
 <details>
-<summary>1. Your team trains on 14 million individual 50 KiB images. GPU utilization averages 35%, worker nodes show high `iowait`, and network traffic to NFS stays far below link capacity. What should you diagnose first, and what architectural fix is most likely to help?</summary>
+<summary>1. Your team trains on 14 million individual 50 KiB images. GPU utilization averages 35%, worker nodes show high <code>iowait</code>, and network traffic to NFS stays far below link capacity. What should you diagnose first, and what architectural fix is most likely to help?</summary>
 
 A) Diagnose network saturation and upgrade the switch fabric.
 B) Diagnose metadata pressure from file opens and convert the dataset into sequential shards.
@@ -331,7 +331,7 @@ D) A generic ephemeral volume for durable model state.
 </details>
 
 <details>
-<summary>7. A security review finds that two pods on the same node can write the same checkpoint PVC, even though the claim uses `ReadWriteOnce`. Which access mode should you consider when the CSI driver and Kubernetes version support it?</summary>
+<summary>7. A security review finds that two pods on the same node can write the same checkpoint PVC, even though the claim uses <code>ReadWriteOnce</code>. Which access mode should you consider when the CSI driver and Kubernetes version support it?</summary>
 
 A) ReadOnlyMany
 B) ReadWriteMany

@@ -308,42 +308,42 @@ That classification habit is valuable beyond exams because it improves how teams
 ## Knowledge Check
 
 <details>
-<summary>Question 1: Your company uses `myapp:production` as the image tag for all deployments. A developer pushes a new build to the same tag. What security risk does this create, and how would you address it?</summary>
+<summary>Question 1: Your company uses <code>myapp:production</code> as the image tag for all deployments. A developer pushes a new build to the same tag. What security risk does this create, and how would you address it?</summary>
 
 Mutable tags mean the image content can change without the reference changing. A deployment using `myapp:production` might pull a different image on each node or after a restart, potentially running untested or compromised code. This also breaks reproducibility because responders cannot tell which exact image is running from the manifest alone. The fix is to reference production images by their content-addressable digest and use automation to update that digest through review when a new build is approved.
 
 </details>
 
 <details>
-<summary>Question 2: An intern deployed a pod with `privileged: true`. What risks does this create, and which runtime control should catch it?</summary>
+<summary>Question 2: An intern deployed a pod with <code>privileged: true</code>. What risks does this create, and which runtime control should catch it?</summary>
 
 A privileged container receives broad access to Linux capabilities and host-level operations that ordinary application pods should not need. If an attacker compromises the application, privileged mode can turn that application flaw into node compromise or container escape. Pod Security Admission enforcing Baseline or Restricted should reject this for normal workloads, while a review process should require a specific infrastructure reason for any exception. The remediation is to remove privileged mode and adjust the application to run within a safer Pod Security Standard.
 
 </details>
 
 <details>
-<summary>Question 3: A team creates a single ClusterRole with `resources: ["*"]` and `verbs: ["*"]`, then binds it to all developers through a ClusterRoleBinding. Why is this a problem?</summary>
+<summary>Question 3: A team creates a single ClusterRole with <code>resources: ["*"]</code> and <code>verbs: ["*"]</code>, then binds it to all developers through a ClusterRoleBinding. Why is this a problem?</summary>
 
 This grants every developer full administrative reach across resources and namespaces, including the ability to read Secrets, delete workloads, change RBAC, and possibly escalate further. The problem is not only that the permissions are broad; it is that the blast radius of one compromised credential becomes cluster-wide. A better design starts with namespace-scoped Roles for routine work and reserves cluster-scoped permissions for a smaller operational workflow. The team should verify the new policy with `k auth can-i` checks before removing the old binding.
 
 </details>
 
 <details>
-<summary>Question 4: Your cluster has no NetworkPolicies configured. A pod in the `frontend` namespace is compromised. What can the attacker reach?</summary>
+<summary>Question 4: Your cluster has no NetworkPolicies configured. A pod in the <code>frontend</code> namespace is compromised. What can the attacker reach?</summary>
 
 Without NetworkPolicies, Kubernetes networking is commonly open enough that the attacker can attempt connections to pods in other namespaces, including backend databases, internal APIs, and monitoring tools. If the pod also has a useful ServiceAccount token, the Kubernetes API server may become another target. The mitigation is to create default-deny policies in sensitive namespaces and then add narrow allow rules for required application flows. This does not fix the original compromise, but it reduces lateral movement.
 
 </details>
 
 <details>
-<summary>Question 5: A security audit finds that many pods in the `analytics` namespace use the `default` ServiceAccount, and that ServiceAccount is bound to a ClusterRole that grants `get` and `list` on Secrets cluster-wide through a ClusterRoleBinding named `default-secret-reader`. What is the blast radius, and how would you remediate it?</summary>
+<summary>Question 5: A security audit finds that many pods in the <code>analytics</code> namespace use the <code>default</code> ServiceAccount, and that ServiceAccount is bound to a ClusterRole that grants <code>get</code> and <code>list</code> on Secrets cluster-wide through a ClusterRoleBinding named <code>default-secret-reader</code>. What is the blast radius, and how would you remediate it?</summary>
 
 The blast radius is severe because compromising any pod in `analytics` that mounts that token could expose Secrets across the entire cluster, not just within the namespace. Each namespace has its own `default` ServiceAccount, but a ClusterRoleBinding applies cluster-wide regardless of which namespace the subject lives in. The immediate fix is to remove or narrow the ClusterRoleBinding so the default ServiceAccount no longer inherits cluster-wide Secret access. The durable fix is to create dedicated ServiceAccounts for workloads that need the API and set no meaningful permissions for workloads that do not. For pods that never call the API, disabling automatic token mounting further reduces the value of a compromise.
 
 </details>
 
 <details>
-<summary>Question 6: A developer authenticates successfully and has an RBAC Role allowing them to create Pods, but the API server rejects a Pod using `hostNetwork: true`. Compare authentication, authorization, and admission control in this scenario. Which layer blocked the request?</summary>
+<summary>Question 6: A developer authenticates successfully and has an RBAC Role allowing them to create Pods, but the API server rejects a Pod using <code>hostNetwork: true</code>. Compare authentication, authorization, and admission control in this scenario. Which layer blocked the request?</summary>
 
 Authentication succeeded because the API server recognized the developer's identity. Authorization also succeeded because RBAC allowed that identity to create Pod objects. Admission control blocked the request after inspecting the content of the pod spec and finding a setting that violated policy. This is why RBAC and admission are complementary: RBAC decides whether you may access the endpoint, while admission decides whether this particular object is acceptable.
 

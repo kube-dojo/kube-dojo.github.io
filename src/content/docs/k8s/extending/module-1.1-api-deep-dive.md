@@ -946,25 +946,25 @@ There are edge cases, but the defaults should be conservative. CRDs are the norm
 ## Quiz
 
 <details>
-<summary>Scenario: A controller receives `403 Forbidden` when patching Pods, but the ServiceAccount token is valid. Which API Server stage should you investigate first, and why?</summary>
+<summary>Scenario: A controller receives <code>403 Forbidden</code> when patching Pods, but the ServiceAccount token is valid. Which API Server stage should you investigate first, and why?</summary>
 
 Investigate authorization first because valid authentication only proves the ServiceAccount identity was accepted. A `403` during a patch often means RBAC does not allow the `patch` verb for Pods in the target namespace, so the request never reaches mutating admission, validating admission, or etcd persistence. Confirm with `kubectl auth can-i patch pods --as=system:serviceaccount:<namespace>:<name> --namespace=<namespace>`. If RBAC allows the request, then inspect audit logs and admission messages because admission can also deny a request after authorization succeeds.
 </details>
 
 <details>
-<summary>Scenario: A junior engineer proposes `kubectl get pods -o json` every second to monitor Pod phase changes. How do you evaluate that design?</summary>
+<summary>Scenario: A junior engineer proposes <code>kubectl get pods -o json</code> every second to monitor Pod phase changes. How do you evaluate that design?</summary>
 
 Reject the polling design for anything beyond a quick local experiment because it repeatedly asks the API Server to list and serialize the same collection. The better pattern is an informer, which performs an initial list, opens a watch stream, and maintains a local cache that can be read through a lister. This reduces API Server and etcd load while still delivering changes promptly. The tradeoff is that the program must follow controller patterns such as cache sync, event handlers, and watch recovery instead of a simple loop.
 </details>
 
 <details>
-<summary>Scenario: An informer `UpdateFunc` runs a slow database query before returning. What architectural component is missing, and what failure mode does it create?</summary>
+<summary>Scenario: An informer <code>UpdateFunc</code> runs a slow database query before returning. What architectural component is missing, and what failure mode does it create?</summary>
 
 The missing component is a workqueue that decouples event receipt from reconciliation work. Running slow operations inside the event handler blocks the informer path that drains and dispatches events, so the controller can fall behind during bursts or external dependency delays. A workqueue lets the handler enqueue the object key quickly and return, while workers process keys with retry and rate limiting. This also gives you metrics such as queue depth and retry count, which are much easier to operate than hidden handler latency.
 </details>
 
 <details>
-<summary>Scenario: A raw watch connection drops, and your local cache misses several Pod updates after reconnecting. How does `resourceVersion` change your recovery strategy?</summary>
+<summary>Scenario: A raw watch connection drops, and your local cache misses several Pod updates after reconnecting. How does <code>resourceVersion</code> change your recovery strategy?</summary>
 
 Track the latest resource version from the last event your program successfully applied, then reconnect the watch from that version so the API Server can send later changes. If the stored revision is too old because compaction removed the history, the server can respond with `410 Gone`, and your client must perform a fresh list before starting a new watch. This is the reason production controllers rely on client-go reflectors rather than ad hoc watch loops. The recovery strategy is list, remember the collection resource version, watch from there, and relist when the watch history is no longer available.
 </details>
@@ -976,13 +976,13 @@ The request is rejected after mutation because validating admission evaluates th
 </details>
 
 <details>
-<summary>Scenario: You need a new `Database` API with desired spec, observed status, RBAC, watches, and `kubectl` discovery. Which extension mechanism should you evaluate first?</summary>
+<summary>Scenario: You need a new <code>Database</code> API with desired spec, observed status, RBAC, watches, and <code>kubectl</code> discovery. Which extension mechanism should you evaluate first?</summary>
 
 Evaluate a CRD with a controller first because the requirement is a new declarative resource type stored through the Kubernetes API. CRDs give you discovery, schema validation, RBAC integration, watch support, and status subresources without writing a full aggregated API server. API aggregation is worth evaluating only if you need custom storage or REST behavior that CRDs cannot represent. Admission webhooks may still support the design by validating or defaulting the custom resource, but they are not the primary storage mechanism.
 </details>
 
 <details>
-<summary>Scenario: An audit event shows `ResponseComplete`, `verb=create`, a Pod `objectRef`, and response code `201`. What can you conclude, and what can you not conclude?</summary>
+<summary>Scenario: An audit event shows <code>ResponseComplete</code>, <code>verb=create</code>, a Pod <code>objectRef</code>, and response code <code>201</code>. What can you conclude, and what can you not conclude?</summary>
 
 You can conclude that the create request completed successfully and the object was accepted through the pipeline and persisted. The authenticated user, request URI, source IPs, and user agent identify who made the request and what they targeted. You cannot conclude that the Pod became Ready, because scheduling, image pulls, kubelet execution, and readiness probes happen after API persistence. To diagnose runtime state, follow the persisted Pod through scheduler and kubelet events rather than staying inside admission and audit evidence.
 </details>

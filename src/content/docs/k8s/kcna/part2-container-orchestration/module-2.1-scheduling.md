@@ -364,27 +364,27 @@ The framework is intentionally conservative because schedulers work best when th
 
 ## Quiz: Operational Scenarios
 
-<details><summary>Question 1: A payment Pod is `Pending`, and `k describe pod` reports `0/8 nodes are available: 3 node(s) didn't match Pod's node affinity/selector, 5 Insufficient cpu`. Dashboards show the five CPU-failing nodes are only ten percent busy. What should you check before changing the Deployment?</summary>
+<details><summary>Question 1: A payment Pod is <code>Pending</code>, and <code>k describe pod</code> reports <code>0/8 nodes are available: 3 node(s) didn't match Pod's node affinity/selector, 5 Insufficient cpu</code>. Dashboards show the five CPU-failing nodes are only ten percent busy. What should you check before changing the Deployment?</summary>
 
 Check the requested CPU already assigned to those nodes, not only real-time CPU usage. The scheduler filters by allocatable capacity minus existing requests, so a node can look quiet while being full on paper. You should compare the new Pod's CPU request with node allocated resources and decide whether existing requests are inflated, the new request is inflated, or more capacity is required. The event also says three nodes failed affinity or selector rules, so labels and required affinity should be inspected separately.
 </details>
 
-<details><summary>Question 2: Your team wants three replicas of a customer-facing API to survive a zone outage, but the current anti-affinity rule uses `kubernetes.io/hostname`. The rollout looks healthy. What risk remains?</summary>
+<details><summary>Question 2: Your team wants three replicas of a customer-facing API to survive a zone outage, but the current anti-affinity rule uses <code>kubernetes.io/hostname</code>. The rollout looks healthy. What risk remains?</summary>
 
 The replicas may be on different nodes while still sharing the same availability zone. Hostname anti-affinity protects against a single node failure, but it does not guarantee zone diversity. To protect against zone loss, use `topology.kubernetes.io/zone` in a suitable anti-affinity or topology spread rule. You should verify node labels and actual Pod placement with `k get pods -o wide` during the rollout.
 </details>
 
-<details><summary>Question 3: A machine learning job uses required node affinity for `accelerator=nvidia`, but ordinary web Pods are also running on the GPU nodes and blocking new jobs. Which scheduling mechanism is missing?</summary>
+<details><summary>Question 3: A machine learning job uses required node affinity for <code>accelerator=nvidia</code>, but ordinary web Pods are also running on the GPU nodes and blocking new jobs. Which scheduling mechanism is missing?</summary>
 
 The GPU nodes need a taint, and the ML Pods need a matching toleration. Node affinity pulls ML workloads toward the GPU nodes, but it does not repel unrelated workloads. A taint such as `dedicated=machine-learning:NoSchedule` keeps ordinary Pods away unless they tolerate it. The ML Pods should also keep their node selection rule so they both tolerate and target the dedicated pool.
 </details>
 
-<details><summary>Question 4: A Deployment sets CPU request to `4000m` and memory limit to `50Mi`, while the app normally needs `200m` CPU and `500Mi` memory. What happens during scheduling and runtime?</summary>
+<details><summary>Question 4: A Deployment sets CPU request to <code>4000m</code> and memory limit to <code>50Mi</code>, while the app normally needs <code>200m</code> CPU and <code>500Mi</code> memory. What happens during scheduling and runtime?</summary>
 
 During scheduling, the Pod demands four full CPU cores of unreserved capacity, so it may stay `Pending` even though the application usually needs far less CPU. If it does schedule, the memory limit is far below the application's actual startup need. The process will exceed an incompressible memory boundary and can be OOMKilled by the kernel. This is a combined placement and runtime sizing failure, not a single scheduler issue.
 </details>
 
-<details><summary>Question 5: An administrator applies `disk-failure=true:NoExecute` to a node with five running Pods, and none of those Pods has a matching toleration. What should controllers and operators expect?</summary>
+<details><summary>Question 5: An administrator applies <code>disk-failure=true:NoExecute</code> to a node with five running Pods, and none of those Pods has a matching toleration. What should controllers and operators expect?</summary>
 
 `NoExecute` affects running Pods as well as future scheduling, so the non-tolerating Pods are evicted from the node. If those Pods are managed by controllers such as Deployments or ReplicaSets, the controllers create replacements. The scheduler then places replacements on nodes that pass their constraints. Operators should still confirm that enough healthy capacity exists, because eviction only starts recovery; it does not guarantee successful replacement placement.
 </details>

@@ -602,49 +602,63 @@ The production equivalent is also a good reminder that an encoder block and a de
 
    <details>
    <summary>Answer</summary>
+
    A convenient registered buffer shape is `(1, max_len, d_model)`. During the forward pass, slice it to `(1, T, d_model)` and add it to `(B, T, d_model)`. Broadcasting copies the same position rows across the batch dimension while preserving token-specific embeddings.
+
    </details>
 
 3. **Why does the sinusoidal formula use `2i / d_model` in the exponent denominator?**
 
    <details>
    <summary>Answer</summary>
+
    The even feature index is `2i`, so each sine/cosine pair receives a frequency determined by that even index relative to the model width. In code, `torch.arange(0, d_model, 2) * (-log(10000) / d_model)` implements the inverse denominator `10000^(-2i / d_model)`.
+
    </details>
 
 4. **What is the difference between learned absolute positions and sinusoidal positions?**
 
    <details>
    <summary>Answer</summary>
+
    Learned absolute positions are trainable rows in an `nn.Embedding(max_len, d_model)` table, so gradients update position vectors for the trained context window. Sinusoidal positions are deterministic buffers, not parameters, and can be generated for arbitrary positions, though extrapolation quality still depends on the model's learned behavior.
+
    </details>
 
 5. **Why does the FFN usually expand to `d_ff` and then contract back to `d_model`?**
 
    <details>
    <summary>Answer</summary>
+
    The expansion gives each position a wider nonlinear workspace, while the contraction restores the residual-stream width required for addition. If the FFN returned `d_ff`, the block could not add the update back to `x` without a projection to `d_model`.
+
    </details>
 
 6. **How does pre-norm differ from post-norm in one line of code?**
 
    <details>
    <summary>Answer</summary>
+
    Post-norm is `x = LN(x + sublayer(x))`, while pre-norm is `x = x + sublayer(LN(x))`. Pre-norm normalizes the sublayer input but keeps the residual stream itself on a cleaner additive path through depth.
+
    </details>
 
 7. **Which PyTorch flags make `nn.TransformerEncoderLayer` match the block layout used in this module?**
 
    <details>
    <summary>Answer</summary>
+
    Use `batch_first=True` so inputs and outputs are `(B, T, d_model)`, and use `norm_first=True` so LayerNorm happens before attention and feed-forward operations. Set `activation="gelu"` and `dim_feedforward=d_ff` when you want the FFN to mirror the module's `Linear -> GELU -> Linear` design.
+
    </details>
 
 8. **A block returns `(B, T, d_model)` but training leaks future-token information. What should you inspect first?**
 
    <details>
    <summary>Answer</summary>
+
    Inspect the causal mask semantics before blaming the FFN or LayerNorm. In the `nn.MultiheadAttention` path used here, a boolean attention mask uses `True` for blocked query-key pairs, so the upper triangle should be `True` for decoder-style causal attention. Also verify that padding masks use shape `(B, T)` and mark ignored key positions with `True`.
+
    </details>
 
 ## Hands-On Exercise

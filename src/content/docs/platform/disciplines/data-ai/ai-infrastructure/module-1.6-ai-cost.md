@@ -882,7 +882,7 @@ Put the teams' ClusterQueues into a cohort and allow borrowing with an explicit 
 </details>
 
 <details>
-<summary>Question 4: A platform engineer proposes `WhenEmptyOrUnderutilized` consolidation for long-running distributed training nodes. Why might you reject that policy for the training pool?</summary>
+<summary>Question 4: A platform engineer proposes <code>WhenEmptyOrUnderutilized</code> consolidation for long-running distributed training nodes. Why might you reject that policy for the training pool?</summary>
 
 Long-running GPU training jobs are expensive to interrupt because a move usually means terminating the worker, loading data and model state again, and relying on checkpoint recovery. A node can look underutilized during a phase of the training loop even though disrupting it would waste useful progress. For training pools, `WhenEmpty` is often the safer default because it still scales down after jobs finish without treating live workers as movable web replicas. More aggressive consolidation can be reserved for development or serving pools that have appropriate redundancy.
 </details>

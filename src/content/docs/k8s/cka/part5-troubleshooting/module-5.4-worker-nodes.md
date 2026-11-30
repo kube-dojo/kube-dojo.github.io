@@ -674,7 +674,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 ## Quiz
 
 <details>
-<summary>Question 1: A worker node shows `NotReady`, its `Ready` condition is `Unknown` with reason `NodeStatusUnknown`, and the application team says some clients are still reaching pods on that node by pod IP. What should you conclude first?</summary>
+<summary>Question 1: A worker node shows <code>NotReady</code>, its <code>Ready</code> condition is <code>Unknown</code> with reason <code>NodeStatusUnknown</code>, and the application team says some clients are still reaching pods on that node by pod IP. What should you conclude first?</summary>
 
 1. All containers on the node have definitely stopped.
 2. The control plane has lost reliable heartbeat visibility, but local containers may still be running.
@@ -685,7 +685,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 </details>
 
 <details>
-<summary>Question 2: During a CKA task, `kubectl describe node worker-2` shows `MemoryPressure=True`, and a newly created `BestEffort` pod remains pending. What should you investigate and why?</summary>
+<summary>Question 2: During a CKA task, <code>kubectl describe node worker-2</code> shows <code>MemoryPressure=True</code>, and a newly created <code>BestEffort</code> pod remains pending. What should you investigate and why?</summary>
 
 1. Investigate memory usage, pod requests, the `node.kubernetes.io/memory-pressure` taint, and kubelet eviction events.
 2. Delete the kube-system namespace because the scheduler is stuck.
@@ -696,7 +696,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 </details>
 
 <details>
-<summary>Question 3: A node's `Ready` condition is `False` with the message `container runtime is down`, and kubelet logs repeatedly show connection errors for `unix:///run/containerd/containerd.sock`. Which action gives the strongest next signal?</summary>
+<summary>Question 3: A node's <code>Ready</code> condition is <code>False</code> with the message <code>container runtime is down</code>, and kubelet logs repeatedly show connection errors for <code>unix:///run/containerd/containerd.sock</code>. Which action gives the strongest next signal?</summary>
 
 1. Restart kubelet immediately and ignore the runtime logs.
 2. Check `systemctl status containerd`, verify the socket path, and inspect containerd logs.
@@ -718,7 +718,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 </details>
 
 <details>
-<summary>Question 5: The API server answers your other requests, but `kubectl logs` fails for a pod on a damaged worker with an error naming port 10250. SSH to the worker works. How can you inspect local container logs?</summary>
+<summary>Question 5: The API server answers your other requests, but <code>kubectl logs</code> fails for a pod on a damaged worker with an error naming port 10250. SSH to the worker works. How can you inspect local container logs?</summary>
 
 1. Use `sudo crictl ps` to find the container and `sudo crictl logs <container-id>` on the node.
 2. Run `kubectl logs` repeatedly until the timeout clears.
@@ -729,7 +729,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 </details>
 
 <details>
-<summary>Question 6: A node has `DiskPressure=True`, image pulls are failing, and `/var/log` is very large. Which remediation is safest as an initial step?</summary>
+<summary>Question 6: A node has <code>DiskPressure=True</code>, image pulls are failing, and <code>/var/log</code> is very large. Which remediation is safest as an initial step?</summary>
 
 1. Remove random directories under `/var/lib/containerd` with `rm -rf`.
 2. Vacuum old journald logs, prune unused images with `crictl`, and verify free space and inodes.
@@ -740,7 +740,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 </details>
 
 <details>
-<summary>Question 7: From a worker, `curl -k https://<api-server>:6443/livez` times out, while kubelet and containerd are active locally. What should you compare next?</summary>
+<summary>Question 7: From a worker, <code>curl -k https://&lt;api-server&gt;:6443/livez</code> times out, while kubelet and containerd are active locally. What should you compare next?</summary>
 
 1. Routes, firewall rules, DNS, interface addresses, and API reachability against a healthy node.
 2. Only application pod logs, because the node services are healthy.
@@ -751,7 +751,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 </details>
 
 <details>
-<summary>Question 8: To make a node evict earlier, an operator sets only `evictionHard: {memory.available: "500Mi"}` in the kubelet configuration and leaves `mergeDefaultEvictionSettings` unset. Weeks later the node's disk fills to 100% with no `DiskPressure`. Why?</summary>
+<summary>Question 8: To make a node evict earlier, an operator sets only <code>evictionHard: {memory.available: "500Mi"}</code> in the kubelet configuration and leaves <code>mergeDefaultEvictionSettings</code> unset. Weeks later the node's disk fills to 100% with no <code>DiskPressure</code>. Why?</summary>
 
 1. `DiskPressure` only appears after a node reboot.
 2. Setting one `evictionHard` signal set every unlisted default signal, including the disk ones, to zero.

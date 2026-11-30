@@ -731,42 +731,42 @@ Use this sequence during design reviews. First, decide whether the traffic is HT
 ## Quiz
 
 <details>
-<summary>Question 1: Your team runs several HTTPS web services and proposes one `LoadBalancer` Service per workload. What design would you recommend, and what tradeoff should you mention?</summary>
+<summary>Question 1: Your team runs several HTTPS web services and proposes one <code>LoadBalancer</code> Service per workload. What design would you recommend, and what tradeoff should you mention?</summary>
 
 Use a Gateway API route or an Ingress through a shared maintained controller when the traffic is HTTP or HTTPS and the platform needs host-based or path-based routing. A separate `LoadBalancer` per workload can be valid for dedicated endpoints, but it increases external IPs, cloud load balancer cost, certificate duplication, and operational surface area. For a new Kubernetes platform, mention that the Ingress API is frozen and the Kubernetes project recommends Gateway API, while Ingress remains supported for existing routing on maintained controllers.
 
 </details>
 
 <details>
-<summary>Question 2: You apply an Ingress and `kubectl get ingress` shows no address after several minutes. What should you inspect first?</summary>
+<summary>Question 2: You apply an Ingress and <code>kubectl get ingress</code> shows no address after several minutes. What should you inspect first?</summary>
 
 Start by checking whether an Ingress controller is installed and healthy, because the API server does not route traffic by itself. Then inspect `kubectl get ingressclass` (which displays a `(default)` marker in Kubernetes 1.36+) and compare the class name with `spec.ingressClassName` on the Ingress. If the controller and class look correct, describe the Ingress and inspect controller logs to see whether the controller rejected the resource or lacks permission to update status. <!-- exam-version-literal: historical 1.36 -->
 
 </details>
 
 <details>
-<summary>Question 3: Requests to `/api/users` are returning the frontend page, while `/` is meant for the frontend and `/api` is meant for the API. What is the likely routing mistake?</summary>
+<summary>Question 3: Requests to <code>/api/users</code> are returning the frontend page, while <code>/</code> is meant for the frontend and <code>/api</code> is meant for the API. What is the likely routing mistake?</summary>
 
 The most likely mistake is that the `/api` path uses `Exact`, is attached to a different host rule, or is not being matched because the test request lacks the expected host header. With `pathType: Prefix`, `/api/users` should match `/api` and beat the `/` prefix because Kubernetes uses longest-path precedence. After checking the path type and host, inspect the rendered Ingress with `kubectl describe ingress` and confirm the backend Service name and port.
 
 </details>
 
 <details>
-<summary>Question 4: A TLS Ingress references `secretName: prod-tls`, but clients see a default certificate. What namespace rule should you verify?</summary>
+<summary>Question 4: A TLS Ingress references <code>secretName: prod-tls</code>, but clients see a default certificate. What namespace rule should you verify?</summary>
 
 Verify that `prod-tls` exists in the same namespace as the Ingress object. The Ingress API does not let a route in one namespace directly reference a TLS Secret in another namespace. If the Secret is missing, in the wrong namespace, malformed, or not a Kubernetes TLS Secret, the controller may serve a fallback certificate or report an error in events and logs.
 
 </details>
 
 <details>
-<summary>Question 5: A backend serves `/dashboard`, but users visit `/app/dashboard` through Ingress and receive an application 404. How do you diagnose the difference between Ingress routing and application routing?</summary>
+<summary>Question 5: A backend serves <code>/dashboard</code>, but users visit <code>/app/dashboard</code> through Ingress and receive an application 404. How do you diagnose the difference between Ingress routing and application routing?</summary>
 
 First confirm whether the request reaches the intended backend by checking controller access logs, Service endpoints, and a direct in-cluster request to the Service. If the backend receives `/app/dashboard` but only serves `/dashboard`, the Ingress matched correctly and the remaining problem is URL shape. Because the frozen Ingress v1 API has no built-in rewrite field, some controllers expose a controller-specific rewrite annotation, while Contour requires its `HTTPProxy` CRD rather than an Ingress annotation; Gateway API standardizes rewrites via the `HTTPRoute` `URLRewrite` filter (an Extended-support feature supported by conformant implementations that enable Extended path rewriting).
 
 </details>
 
 <details>
-<summary>Question 6: A platform has both public and private Ingress controllers. Why is an explicit `ingressClassName` part of the security posture?</summary>
+<summary>Question 6: A platform has both public and private Ingress controllers. Why is an explicit <code>ingressClassName</code> part of the security posture?</summary>
 
 An explicit class prevents a route from being claimed by whichever controller is default or by no controller at all. In a public/private split, the class can encode whether a route is internet-facing or internal, which is an infrastructure ownership decision rather than a small YAML detail. Admission policy can require allowed class names so application teams cannot accidentally publish an internal service through the public controller.
 
@@ -780,7 +780,7 @@ A 503 usually means the controller matched the route but could not reach healthy
 </details>
 
 <details>
-<summary>Question 8: A colleague says "Ingress was removed after `ingress-nginx` retired in March 2026." What is accurate and what is inaccurate about that statement?</summary>
+<summary>Question 8: A colleague says "Ingress was removed after <code>ingress-nginx</code> retired in March 2026." What is accurate and what is inaccurate about that statement?</summary>
 
 The community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retired in March 2026 with no further releases, bug fixes, or security patches, so clusters still running it are exposed to unpatched vulnerabilities and must migrate. However, the `networking.k8s.io/v1` Ingress API itself was **not** removed—it is **frozen**, meaning it remains GA with stability guarantees and no plans for removal, but receives no new features. The Kubernetes project recommends Gateway API for new deployments, or an actively maintained Ingress controller (such as Project Contour or Traefik) where Ingress is still needed.
 

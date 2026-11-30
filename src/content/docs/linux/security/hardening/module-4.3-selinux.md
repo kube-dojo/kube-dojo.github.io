@@ -561,7 +561,7 @@ Good teams also remove obsolete SELinux customizations. When an application is r
 ## Quiz
 
 <details>
-<summary>Question 1: A web application can read `/srv/web/index.html` after `chcon -t httpd_sys_content_t`, but the failure returns after a maintenance relabel. What should you change?</summary>
+<summary>Question 1: A web application can read <code>/srv/web/index.html</code> after <code>chcon -t httpd_sys_content_t</code>, but the failure returns after a maintenance relabel. What should you change?</summary>
 
 The fix reverted because `chcon` changed only the current file label and did not update the default labeling rule for that path. A relabel or `restorecon` reapplied the policy default, so the file returned to the type SELinux expected for `/srv/web`, not the type the web server needed. Add a persistent rule with `semanage fcontext -a -t httpd_sys_content_t "/srv/web(/.*)?"` and apply it with `restorecon -Rv /srv/web`. This maps directly to the learning outcome about implementing persistent file-context fixes rather than relying on temporary metadata.
 
@@ -575,7 +575,7 @@ Check recent AVC denials and inspect the relevant `httpd` booleans, especially `
 </details>
 
 <details>
-<summary>Question 3: Two pods run as `container_t` on the same SELinux-enabled node, yet one cannot read the other's private mounted files. What mechanism explains the denial?</summary>
+<summary>Question 3: Two pods run as <code>container_t</code> on the same SELinux-enabled node, yet one cannot read the other's private mounted files. What mechanism explains the denial?</summary>
 
 The isolation comes from MCS categories in the SELinux level field, not only from the base `container_t` type. The runtime assigns different category pairs, such as `s0:c1,c2` and `s0:c3,c4`, so policy can distinguish workloads that share the same broad container domain. When the categories do not match, access to private container content is denied. This is why Kubernetes and container SELinux labels must be evaluated as type plus level, especially on Kubernetes 1.35+ nodes using host-mounted storage.
 
@@ -589,7 +589,7 @@ Start by confirming SELinux mode with `getenforce` or `sestatus`, then reproduce
 </details>
 
 <details>
-<summary>Question 5: A Podman command uses `-v /opt/analytics_data:/data:Z` and fixes a private container mount. Why would the same flag be risky on a shared system directory?</summary>
+<summary>Question 5: A Podman command uses <code>-v /opt/analytics_data:/data:Z</code> and fixes a private container mount. Why would the same flag be risky on a shared system directory?</summary>
 
 The uppercase `:Z` flag performs a private relabel for the specific container, including the container's MCS categories. That is appropriate for a purpose-built private data directory because it aligns host content with one container's label. On a shared system directory, it can change labels that the host and other services depend on, causing unrelated failures. A safer design uses a dedicated mount path or a shared label only when the data is intentionally shared among multiple containers.
 
@@ -603,7 +603,7 @@ From Kubernetes, identify the scheduled node with `k get pod -o wide` and inspec
 </details>
 
 <details>
-<summary>Question 7: An audit record shows `httpd_t` denied reading `admin_home_t:file`. Why is a generated allow rule probably the wrong first fix?</summary>
+<summary>Question 7: An audit record shows <code>httpd_t</code> denied reading <code>admin_home_t:file</code>. Why is a generated allow rule probably the wrong first fix?</summary>
 
 The target type suggests the web server is trying to read content labeled for an administrator home area, which is rarely the intended design for public web content. A generated allow rule would teach policy to permit a suspicious boundary crossing instead of correcting the data placement or label. The better first step is to determine whether the file belongs under a web content path or needs a persistent `httpd_sys_content_t` default context. This answer tests the habit of evaluating intent before repair.
 

@@ -657,7 +657,7 @@ Start with the service dashboard's dependency latency panels, then pivot into Ex
 
 </details>
 
-<details><summary>A dashboard variable uses `service="$service"` and the owner enables multi-select with an `All` option. What failure mode should you expect?</summary>
+<details><summary>A dashboard variable uses <code>service="$service"</code> and the owner enables multi-select with an <code>All</code> option. What failure mode should you expect?</summary>
 
 The query may stop matching correctly because a multi-value variable often expands into a regular expression rather than one exact label value. In PromQL, that usually requires `service=~"$service"` instead of equality. The safer fix is to review the variable's expansion behavior, constrain the allowed values, and test the query in Explore across single, multiple, and all selections. This protects both correctness and query cost.
 

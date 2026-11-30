@@ -582,21 +582,21 @@ No application manifest rewrite is normally required just because the CNI implem
 </details>
 
 <details>
-<summary>2. After a node reboot, new Pods on that node stay in `ContainerCreating` with `FailedCreatePodSandBox` events. The node contains both `10-calico.conflist` and `05-flannel.conflist` under `/etc/cni/net.d/`. What is the likely problem and fix?</summary>
+<summary>2. After a node reboot, new Pods on that node stay in <code>ContainerCreating</code> with <code>FailedCreatePodSandBox</code> events. The node contains both <code>10-calico.conflist</code> and <code>05-flannel.conflist</code> under <code>/etc/cni/net.d/</code>. What is the likely problem and fix?</summary>
 
 The likely problem is stale CNI configuration selection. The runtime uses the first file in lexical order, and `05-flannel.conflist` sorts before `10-calico.conflist`, so sandbox network setup runs a Flannel plugin chain that does not match the installed Calico agents. The fix is to remove the stale configuration, confirm only the intended CNI config remains, and recreate the affected Pods once the runtime invokes the correct plugin. You should also check node bootstrap or image-building steps so the same stale file does not return on replacement nodes.
 
 </details>
 
 <details>
-<summary>3. A PersistentVolumeClaim has been Pending for several minutes. `kubectl get csidrivers` lists the expected driver and the controller Pods are Running. Where do you look next?</summary>
+<summary>3. A PersistentVolumeClaim has been Pending for several minutes. <code>kubectl get csidrivers</code> lists the expected driver and the controller Pods are Running. Where do you look next?</summary>
 
 Start with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer. Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors. Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. The fact that `CSIDriver` exists proves registration, not successful volume creation.
 
 </details>
 
 <details>
-<summary>4. A colleague upgrades from Kubernetes 1.23 to a newer release and panics because `docker ps` no longer works on nodes, even though Pods are still Running. What do you tell them? <!-- exam-version-literal: historical 1.23 --></summary>
+<summary>4. A colleague upgrades from Kubernetes 1.23 to a newer release and panics because <code>docker ps</code> no longer works on nodes, even though Pods are still Running. What do you tell them? <!-- exam-version-literal: historical 1.23 --></summary>
 
 Tell them that losing the Docker CLI path does not mean containers or images disappeared. Kubernetes removed dockershim in 1.24, so kubelet no longer talks to Docker Engine as its runtime. Current nodes commonly use containerd or CRI-O through CRI, and `crictl ps` is the right node-side inspection tool. Docker-built images still work when they are OCI-compatible, because the image artifact and the kubelet runtime interface are separate concerns. <!-- exam-version-literal: historical 1.24 -->
 
@@ -617,7 +617,7 @@ Inspect the CSI node plugin on the worker where the Pod was scheduled, along wit
 </details>
 
 <details>
-<summary>7. A new worker joins a {{exam-version cka}} cluster. Its kubelet configuration says `cgroupDriver: cgroupfs`, but the runtime is containerd 2.x configured with `SystemdCgroup = true`. Which driver does the kubelet use, and how do you prove it?</summary>
+<summary>7. A new worker joins a {{exam-version cka}} cluster. Its kubelet configuration says <code>cgroupDriver: cgroupfs</code>, but the runtime is containerd 2.x configured with <code>SystemdCgroup = true</code>. Which driver does the kubelet use, and how do you prove it?</summary>
 
 The kubelet uses `systemd`. On current runtimes the kubelet asks the runtime through the `RuntimeConfig` CRI call and adopts the driver the runtime reports, so the kubelet's own `cgroupDriver` setting is only a fallback for runtimes such as containerd 1.7 that lack that call. Prove it from the kubelet log, which records `Using cgroup driver setting received from the CRI runtime` with `cgroupDriver="systemd"`. The fix for a wrong driver is therefore in the runtime configuration, not in the kubelet file.
 

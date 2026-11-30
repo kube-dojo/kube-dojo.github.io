@@ -647,31 +647,31 @@ Every module from 1.2 onward swaps the *algorithm* (the `clf` step) and the *fea
 Six scenario-based questions. Click each `<details>` to see the worked answer.
 
 <details>
-<summary>1. A teammate ships a churn model with 0.93 AUC on a held-out test split. Production AUC is 0.71. Their preprocessing notebook calls `MinMaxScaler().fit_transform(df)` once at the top, then splits into train and test. What is the most likely cause and what is the minimal fix?</summary>
+<summary>1. A teammate ships a churn model with 0.93 AUC on a held-out test split. Production AUC is 0.71. Their preprocessing notebook calls <code>MinMaxScaler().fit_transform(df)</code> once at the top, then splits into train and test. What is the most likely cause and what is the minimal fix?</summary>
 
 The scaler peeks at the test set during fit. `min_` and `scale_` are computed over rows that are about to become the held-out test, so the test distribution is normalized using its own statistics. The minimal fix is to put the scaler inside a `Pipeline` so its `fit` runs only on the training fold. After the fix, the offline AUC will drop somewhat — that drop is the leakage being removed, and the new number is an honest estimate of production performance.
 </details>
 
 <details>
-<summary>2. You have a hospital readmission dataset with multiple admissions per patient. You use `StratifiedKFold(n_splits=5, shuffle=True)` and report a 0.89 AUC. A clinical reviewer calls the result implausible. What did the splitter do wrong?</summary>
+<summary>2. You have a hospital readmission dataset with multiple admissions per patient. You use <code>StratifiedKFold(n_splits=5, shuffle=True)</code> and report a 0.89 AUC. A clinical reviewer calls the result implausible. What did the splitter do wrong?</summary>
 
 `StratifiedKFold` preserves class balance but assumes rows are independent. Multiple admissions per patient violate that assumption: the same patient appears in both training and validation folds, and the model can memorize patient-level signal (chronic conditions, demographics) rather than learning generalizable patterns. The honest splitter is `StratifiedGroupKFold` keyed on `patient_id`, which guarantees no patient appears in both train and validation within a fold.
 </details>
 
 <details>
-<summary>3. You write a custom transformer `LogPlusOne` and inside `__init__` you do `self.eps_ = max(epsilon, 1e-12)`. Cross-validation with this transformer produces inconsistent scores between runs even with `random_state` fixed. Why?</summary>
+<summary>3. You write a custom transformer <code>LogPlusOne</code> and inside <code>__init__</code> you do <code>self.eps_ = max(epsilon, 1e-12)</code>. Cross-validation with this transformer produces inconsistent scores between runs even with <code>random_state</code> fixed. Why?</summary>
 
 `__init__` mutated its argument and stored a derived value (`eps_`, with the trailing underscore that signals fitted state). `clone(estimator)` reads `get_params` (which sees `epsilon`) and re-instantiates — but the cloned object's `eps_` is recomputed from `epsilon`, and any code path that reads `eps_` before `fit` runs sees an inconsistent value. The fix: store only `self.epsilon = epsilon` in `__init__` and compute `self.eps_ = max(self.epsilon, 1e-12)` inside `fit`. Trailing-underscore attributes are fitted state; non-underscore attributes are hyperparameters.
 </details>
 
 <details>
-<summary>4. You wrap a `RandomForestClassifier` in a `Pipeline` with a `StandardScaler` first. The model trains fine, but a code reviewer asks why the scaler is there. What is the right answer?</summary>
+<summary>4. You wrap a <code>RandomForestClassifier</code> in a <code>Pipeline</code> with a <code>StandardScaler</code> first. The model trains fine, but a code reviewer asks why the scaler is there. What is the right answer?</summary>
 
 It is unnecessary and worth removing. Tree-based models split on feature values and are invariant to monotonic rescaling, so `StandardScaler` does nothing useful and adds latency at inference time. The pipeline pattern is correct — it just contains a no-op step. Linear models, distance-based models (k-NN, k-means), and neural networks need scaling; tree ensembles do not. Module 1.5 (Trees and Forests) treats this in depth.
 </details>
 
 <details>
-<summary>5. You run `GridSearchCV` over a four-parameter grid with five values each, on a dataset that takes 90 seconds per fit, with `cv=5`. How long does the search take, and what would you change?</summary>
+<summary>5. You run <code>GridSearchCV</code> over a four-parameter grid with five values each, on a dataset that takes 90 seconds per fit, with <code>cv=5</code>. How long does the search take, and what would you change?</summary>
 
 Five raised to the fourth is six hundred and twenty-five combinations; times five folds is over three thousand fits; times ninety seconds is on the order of three days of single-process compute. Two changes help. First, `n_jobs=-1` parallelizes folds across CPU cores. Second, `RandomizedSearchCV` with `n_iter=60` (or a halving variant) usually finds a near-best configuration far faster, because most parameters do not contribute equally — random sampling concentrates compute on configurations the grid would never reach. Module 1.11 (Hyperparameter Optimization) covers when to escalate to Bayesian or population-based search.
 </details>

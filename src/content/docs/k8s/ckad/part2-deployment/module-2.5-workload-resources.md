@@ -475,7 +475,7 @@ Which approach would you choose here and why: a team wants a stateless metrics s
 ## Quiz
 
 <details>
-<summary>1. A distributed key-value store runs three replicas on network-attached storage. Each replica needs its own persistent disk that stays bound to the same member across Pod restarts and rescheduling, and peers must discover each other at fixed DNS names (`kv-0`, `kv-1`, `kv-2`), even during initial bootstrap. Which workload resource and companion Service do you deploy, and why does a Deployment fail here?</summary>
+<summary>1. A distributed key-value store runs three replicas on network-attached storage. Each replica needs its own persistent disk that stays bound to the same member across Pod restarts and rescheduling, and peers must discover each other at fixed DNS names (<code>kv-0</code>, <code>kv-1</code>, <code>kv-2</code>), even during initial bootstrap. Which workload resource and companion Service do you deploy, and why does a Deployment fail here?</summary>
 
 Deploy a **StatefulSet** (`apps/v1`) paired with a **Headless Service** (`clusterIP: None`) referenced by `spec.serviceName` (with `publishNotReadyAddresses: true` if peers need DNS discovery before passing readiness probes), and declare the per-Pod storage inside `spec.volumeClaimTemplates`. The StatefulSet preserves the ordinal-to-PVC association (`data-kv-N` to `kv-N`), while the network-attached storage backend allows cross-node reattachment (unlike a node-pinned local PV). A Deployment fails because its Pods are interchangeable with random suffixes, share any PVC declared in `spec.template.spec.volumes` (causing `ReadWriteOnce` mount conflicts across nodes), and do not receive stable per-ordinal DNS records.
 
@@ -489,35 +489,35 @@ Use a **DaemonSet** (`apps/v1`), which automatically creates a Pod with `nodeAff
 </details>
 
 <details>
-<summary>3. During a CKAD task, you are asked to create a StatefulSet named `db` and expose its Pods via a Headless Service named `db-svc`. You run `kubectl create statefulset db ...` and `kubectl expose sts db ...`. Why do both commands fail, and what is the fastest valid workflow?</summary>
+<summary>3. During a CKAD task, you are asked to create a StatefulSet named <code>db</code> and expose its Pods via a Headless Service named <code>db-svc</code>. You run <code>kubectl create statefulset db ...</code> and <code>kubectl expose sts db ...</code>. Why do both commands fail, and what is the fastest valid workflow?</summary>
 
 Both commands fail because `kubectl` has no `create statefulset` subcommand and `kubectl expose` only supports `pod`, `service`, `replicationcontroller`, `deployment`, and `replicaset`. The fastest valid workflow is to generate a Deployment template with `kubectl create deployment db --image=... --replicas=... --dry-run=client -o yaml > sts.yaml`, change `kind:` to `StatefulSet`, remove `strategy:`, add `serviceName: db-svc` (and `volumeClaimTemplates:` if needed), and generate the Headless Service with `kubectl create service clusterip db-svc --clusterip=None --tcp=... --dry-run=client -o yaml > svc.yaml` while verifying its `spec.selector` matches the StatefulSet's Pod labels.
 
 </details>
 
 <details>
-<summary>4. A 4-replica StatefulSet using the default start ordinal (`spec.ordinals.start: 0`, Pods `web-0` through `web-3`) has `updateStrategy.type: RollingUpdate` and `updateStrategy.rollingUpdate.partition: 3`. You update the container image from `v1` to `v2`. Which Pods are updated, and how do you complete the rollout after verifying `v2`?</summary>
+<summary>4. A 4-replica StatefulSet using the default start ordinal (<code>spec.ordinals.start: 0</code>, Pods <code>web-0</code> through <code>web-3</code>) has <code>updateStrategy.type: RollingUpdate</code> and <code>updateStrategy.rollingUpdate.partition: 3</code>. You update the container image from <code>v1</code> to <code>v2</code>. Which Pods are updated, and how do you complete the rollout after verifying <code>v2</code>?</summary>
 
 Only `web-3` is updated to `v2` because with the default zero-based start ordinal, a partitioned rolling update applies only to Pods whose ordinal is greater than or equal to `spec.ordinals.start + partition` (`0 + 3 = 3`). Pods `web-0`, `web-1`, and `web-2` stay on `v1`, letting you canary-test `v2` on one stateful member. Once `web-3` is verified healthy, patch `spec.updateStrategy.rollingUpdate.partition` down to `0` so the controller updates `web-2`, `web-1`, and `web-0` in reverse ordinal order.
 
 </details>
 
 <details>
-<summary>5. A team sets `updateStrategy.rollingUpdate.maxSurge: 1` on a DaemonSet whose containers bind `hostPort: 9100`. Why does the rolling update stall on every node?</summary>
+<summary>5. A team sets <code>updateStrategy.rollingUpdate.maxSurge: 1</code> on a DaemonSet whose containers bind <code>hostPort: 9100</code>. Why does the rolling update stall on every node?</summary>
 
 `maxSurge: 1` tells the DaemonSet controller to launch the new Pod on a node before terminating the existing Pod on that same node. Because two Pods on one node cannot bind the same `hostPort` (`9100`), the replacement Pod cannot start while the old Pod still holds the port. For DaemonSets that use `hostPort`, keep `maxSurge: 0` and use `maxUnavailable: 1` (or higher) so the old Pod terminates before the replacement binds the port.
 
 </details>
 
 <details>
-<summary>6. You scale a StatefulSet from 3 replicas down to 1 replica and then delete the StatefulSet, yet `kubectl get pvc` still shows three bound PVCs (`data-app-0`, `data-app-1`, `data-app-2`). Is this a bug, and how can you control this behavior declaratively?</summary>
+<summary>6. You scale a StatefulSet from 3 replicas down to 1 replica and then delete the StatefulSet, yet <code>kubectl get pvc</code> still shows three bound PVCs (<code>data-app-0</code>, <code>data-app-1</code>, <code>data-app-2</code>). Is this a bug, and how can you control this behavior declaratively?</summary>
 
 This is expected default behavior, not a bug. To protect stateful data from accidental deletion during scale-down or object removal, StatefulSets default to retaining PVCs created from `volumeClaimTemplates`. You can control this declaratively with `spec.persistentVolumeClaimRetentionPolicy` (Stable since Kubernetes 1.32), setting `whenDeleted` and/or `whenScaled` to `Delete` or `Retain`, or remove unneeded PVCs manually with `kubectl delete pvc`. <!-- exam-version-literal: historical 1.32 -->
 
 </details>
 
 <details>
-<summary>7. A developer updates `spec.template.spec.containers[0].image` on a standalone ReplicaSet from `nginx:1.26` to `nginx:1.27`, waits two minutes, and sees all three running Pods still on `nginx:1.26`. What explains this behavior, and which controller should replace the standalone ReplicaSet?</summary><!-- exam-version-literal: example 1.26 1.27 -->
+<summary>7. A developer updates <code>spec.template.spec.containers[0].image</code> on a standalone ReplicaSet from <code>nginx:1.26</code> to <code>nginx:1.27</code>, waits two minutes, and sees all three running Pods still on <code>nginx:1.26</code>. What explains this behavior, and which controller should replace the standalone ReplicaSet?</summary><!-- exam-version-literal: example 1.26 1.27 -->
 
 A ReplicaSet reconciles Pod count, not Pod template revisions; existing Pods are left untouched until they are deleted or scaled down and replaced. Replacing the standalone ReplicaSet with a **Deployment** solves the problem because the Deployment creates a new ReplicaSet whenever `spec.template` changes and performs a controlled rolling update with rollback history.
 

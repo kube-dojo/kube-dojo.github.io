@@ -372,13 +372,13 @@ If you are unsure whether to involve AI, ask what artifact you want from it. A s
 ## Quiz
 
 <details>
-<summary>Question 1: Your team says, "The cluster is broken," after a payment service rollout stalls. You have Pod events, a `kubectl describe` output, node allocatable capacity, and a Deployment diff showing an image and resource change. What is the best way to ask AI for help so it improves the investigation instead of guessing?</summary>
+<summary>Question 1: Your team says, "The cluster is broken," after a payment service rollout stalls. You have Pod events, a <code>kubectl describe</code> output, node allocatable capacity, and a Deployment diff showing an image and resource change. What is the best way to ask AI for help so it improves the investigation instead of guessing?</summary>
 
 Provide a structured, evidence-first prompt that includes the exact facts, pasted evidence, scope, recent change, and a narrow request such as symptoms, ranked hypotheses, the next three checks, and what not to assume yet. This is better than asking for "the fix" because the model can organize Kubernetes evidence without pretending to know cluster state it has not seen. The prompt should also ask the model to separate observations from inference so the team can audit whether each recommendation is grounded in the packet.
 </details>
 
 <details>
-<summary>Question 2: A new set of Pods is stuck in `Pending` after a rollout, while the old Pods are still healthy. An AI assistant immediately says, "This is definitely a DNS issue." How should you treat that response?</summary>
+<summary>Question 2: A new set of Pods is stuck in <code>Pending</code> after a rollout, while the old Pods are still healthy. An AI assistant immediately says, "This is definitely a DNS issue." How should you treat that response?</summary>
 
 Treat the response as a process failure unless the evidence directly supports DNS as the cause. `Pending` means the investigation is probably still near scheduling, admission, quota, storage binding, or node-selection logic, while DNS usually matters after a Pod is running and making network calls. The correct move is to ask for ranked hypotheses tied to the actual Pod events and to run a discriminating check that separates scheduler-related branches.
 </details>

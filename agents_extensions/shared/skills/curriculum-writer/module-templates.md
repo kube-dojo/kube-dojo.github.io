@@ -141,10 +141,14 @@ slug: "module-X.Y-topic-name" # Set the published path; preserve filename dots.
 1. **[Question]**
    <details>
    <summary>Answer</summary>
-   [Detailed answer explaining why]
+
+   [Detailed answer explaining why, in Markdown: `code`, **bold** and lists render here]
+
    </details>
 
 [6–8 scenario-based questions total]
+
+[The `<summary>` line is raw HTML, so Markdown inside it shows as typed: write `<code>kubectl get pods</code>`, `<strong>`, `<em>` there, escaping `<placeholder>` as `&lt;placeholder&gt;`. Keep the blank line after the `<summary>` line and before `</details>`, or the answer shows as raw text. `scripts/check_site_health.py` refuses both mistakes.]
 
 ---
 

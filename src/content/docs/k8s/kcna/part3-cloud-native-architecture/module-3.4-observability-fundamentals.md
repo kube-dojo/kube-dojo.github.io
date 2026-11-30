@@ -532,7 +532,7 @@ Start with the metric to confirm the symptom, measure severity, and determine wh
 
 </details>
 
-<details><summary>A developer wants to add `user_id` to `http_requests_total` so support can investigate individual customers. How would you evaluate the cardinality and security tradeoffs?</summary>
+<details><summary>A developer wants to add <code>user_id</code> to <code>http_requests_total</code> so support can investigate individual customers. How would you evaluate the cardinality and security tradeoffs?</summary>
 
 Adding `user_id` as a metric label creates an unbounded or very high-cardinality dimension, which can multiply the number of time series and make the metrics backend expensive or unstable. Individual customer investigation is a valid need, but it fits better in structured logs or traces where targeted search, retention controls, and access restrictions can be applied. The team should also review whether the identifier is sensitive and whether it must be hashed, redacted, or protected by stricter permissions. A safe design preserves debugging value without turning every user into a permanent metric series.
 

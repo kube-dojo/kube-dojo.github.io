@@ -402,31 +402,31 @@ The framework is intentionally compact because you should be able to apply it du
 ## Knowledge Check
 
 <details>
-<summary>1. A junior engineer runs `find /var/log -name *.log` and receives an error stating "find: paths must precede expression". Why did this happen and how do you fix it?</summary>
+<summary>1. A junior engineer runs <code>find /var/log -name *.log</code> and receives an error stating "find: paths must precede expression". Why did this happen and how do you fix it?</summary>
 
 This error occurs because the shell expands the unquoted `*.log` glob into a list of filenames present in the current directory before executing `find`. If the current directory contains `error.log` and `access.log`, the command can become `find /var/log -name access.log error.log`, which gives `find` more arguments than the `-name` predicate expects. The correct fix is to quote the glob as `find /var/log -name "*.log"` so `find` receives the pattern and applies it under `/var/log`. This diagnoses a quoting failure, not a missing log directory.
 </details>
 
 <details>
-<summary>2. You need to move a 50GB database file from `/data1` to `/data2`. Both directories reside on the same XFS partition. Will this operation consume heavy CPU or I/O, and why?</summary>
+<summary>2. You need to move a 50GB database file from <code>/data1</code> to <code>/data2</code>. Both directories reside on the same XFS partition. Will this operation consume heavy CPU or I/O, and why?</summary>
 
 No, the operation should be nearly instantaneous compared with copying the payload because the source and destination are on the same filesystem. In that case, `mv` updates directory entries so the existing inode is reachable at the new path, rather than reading and writing 50GB of file data. You should still verify the filesystem assumption because crossing a mount boundary changes the behavior into copy-then-remove. The right proof is to inspect mounts or device identifiers before the move and verify the final path after it.
 </details>
 
 <details>
-<summary>3. You execute a backup script using `script.sh 2>&1 > output.log`. You expect all execution errors to be written to the log, but the errors appear on your terminal. Why?</summary>
+<summary>3. You execute a backup script using <code>script.sh 2&gt;&amp;1 &gt; output.log</code>. You expect all execution errors to be written to the log, but the errors appear on your terminal. Why?</summary>
 
 The shell processes redirections from left to right, so `2>&1` first points stderr at the current stdout, which is still the terminal. The later `> output.log` changes stdout only; it does not revisit stderr and move it into the file. The correct combined-log form is `script.sh > output.log 2>&1` because stdout is redirected first and stderr is then copied to the new stdout destination. This is a redirection ordering problem, not a problem with the script itself.
 </details>
 
 <details>
-<summary>4. You are under time pressure to archive a web directory located at `/var/www/app`. You want the archive to extract cleanly. You use `tar -czf backup.tar.gz -C /backup /var/www/app`. Will this work as intended?</summary>
+<summary>4. You are under time pressure to archive a web directory located at <code>/var/www/app</code>. You want the archive to extract cleanly. You use <code>tar -czf backup.tar.gz -C /backup /var/www/app</code>. Will this work as intended?</summary>
 
 Because `/var/www/app` is absolute, `-C /backup` is ignored for path resolution; `tar` still archives it but strips the leading `/`, so the archive stores `var/www/app/…` (with a *Removing leading /* warning) instead of a clean relative `app/`. Use `tar -czf backup.tar.gz -C /var/www app` so it stores `app/`. List with `tar -tzf backup.tar.gz` to verify layout before you need to restore it.
 </details>
 
 <details>
-<summary>5. A service fails after you copied its configuration file into place. `ls -l` looks close enough, but the service still cannot read the file. What should you inspect next?</summary>
+<summary>5. A service fails after you copied its configuration file into place. <code>ls -l</code> looks close enough, but the service still cannot read the file. What should you inspect next?</summary>
 
 Use `stat` to inspect the exact mode, owner, group, inode, and timestamps for the source and destination files. `ls -l` is useful for human scanning, but it is not the strongest verification tool when a service depends on exact metadata. If the destination was created by plain `cp`, ownership or mode may differ from the original, so a metadata-preserving copy such as `cp -p` or `cp -a` may be needed. The fix should be followed by another `stat` check rather than another visual guess.
 </details>
@@ -438,7 +438,7 @@ A symbolic link is its own filesystem object containing a path to the target, so
 </details>
 
 <details>
-<summary>7. You need to extract configuration lines 15 through 30 from a massive 10GB log file and redirect them to a new file. Why should you use `sed` instead of opening the file in an interactive editor?</summary>
+<summary>7. You need to extract configuration lines 15 through 30 from a massive 10GB log file and redirect them to a new file. Why should you use <code>sed</code> instead of opening the file in an interactive editor?</summary>
 
 An interactive editor may spend time and memory building buffers for a huge file, and manual selection creates unnecessary error risk under pressure. A stream editor such as `sed -n '15,30p' file.log > output.txt` reads predictably and writes only the requested range. This implements the extraction with a command that can be repeated, reviewed, and redirected cleanly. The right follow-up is to check the output file with `wc -l` or a bounded `sed -n` display.
 </details>

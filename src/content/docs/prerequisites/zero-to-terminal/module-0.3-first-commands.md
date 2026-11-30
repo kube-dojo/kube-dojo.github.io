@@ -466,25 +466,25 @@ Use pipes when your problem is too much output rather than too little output. A 
 ## Quiz
 
 <details>
-<summary>1. Your team runs `mkdir projects`, but the folder appears in a completely unexpected location. What should you have checked before creating it, and how do you diagnose the mistake afterward?</summary>
+<summary>1. Your team runs <code>mkdir projects</code>, but the folder appears in a completely unexpected location. What should you have checked before creating it, and how do you diagnose the mistake afterward?</summary>
 
 You should have run `pwd` before `mkdir` to confirm your current working directory. `mkdir projects` creates the folder relative to where the shell is standing, so a successful command can still create the folder in the wrong place. Afterward, run `pwd` to see where you are, then use `ls` in that location to confirm whether `projects` was created there. The fix is not to guess harder; it is to restore the navigation loop of `pwd`, `ls`, and `cd`.
 </details>
 
 <details>
-<summary>2. You need a logo file to remain in `assets/` while another copy goes into `public/`, and later you need a config file relocated without leaving a duplicate. Which command fits each task, and why?</summary>
+<summary>2. You need a logo file to remain in <code>assets/</code> while another copy goes into <code>public/</code>, and later you need a config file relocated without leaving a duplicate. Which command fits each task, and why?</summary>
 
 Use `cp` for the logo because the requirement explicitly needs two files: the original in `assets/` and a duplicate in `public/`. Use `mv` for the config file because the requirement says it should be relocated without leaving a duplicate behind. The important comparison is copy versus move behavior, not the spelling of the commands. If you choose `mv` for the logo, you break the original location; if you choose `cp` for the config, you may leave stale configuration behind.
 </details>
 
 <details>
-<summary>3. You are cleaning old logs and accidentally type `rm production-db.sql` instead of `rm production.log`. What happens next, and what habit would have reduced the risk?</summary>
+<summary>3. You are cleaning old logs and accidentally type <code>rm production-db.sql</code> instead of <code>rm production.log</code>. What happens next, and what habit would have reduced the risk?</summary>
 
 The terminal does not give you a normal desktop Undo button or Trash recovery path for `rm`. The file name is removed immediately, and ordinary users should assume recovery is unreliable unless a backup or version-control copy exists. The safer habit is to run `pwd` and `ls` first, read the target name slowly, and remove only the exact file you intended. For higher-risk cleanup, move files into a temporary holding directory first, then delete after verification.
 </details>
 
 <details>
-<summary>4. You need to create `app/frontend/components/buttons/`, but none of the parent folders exist yet. You try plain `mkdir app/frontend/components/buttons/` and it fails. What command should you use, and why?</summary>
+<summary>4. You need to create <code>app/frontend/components/buttons/</code>, but none of the parent folders exist yet. You try plain <code>mkdir app/frontend/components/buttons/</code> and it fails. What command should you use, and why?</summary>
 
 Use `mkdir -p app/frontend/components/buttons/`. Plain `mkdir` can create one directory only when its parent already exists, so it fails when `app`, `frontend`, or `components` is missing. The `-p` flag tells `mkdir` to create missing parent directories along the path. This is useful for repeatable setup because the same command can succeed even when part of the structure already exists.
 </details>
@@ -496,13 +496,13 @@ First run `pwd` to print the current working directory and diagnose where the sh
 </details>
 
 <details>
-<summary>6. You run `history | grep "mkdir"` and nothing appears, even though the command itself did not show an error. How should you interpret that result?</summary>
+<summary>6. You run <code>history | grep "mkdir"</code> and nothing appears, even though the command itself did not show an error. How should you interpret that result?</summary>
 
 Empty output from a pipeline often means the filter found no matching lines, not that the shell failed. In this case, `history` produced text, and `grep "mkdir"` kept only lines containing the word `mkdir`; if no such lines exist in the visible history, the final output is empty. To diagnose, run `history` by itself or search for a broader term such as `mk`. This question tests command output filtering, because pipes answer exactly the pattern you ask for.
 </details>
 
 <details>
-<summary>7. You copied a practice directory with `cp -r restaurant restaurant-copy`, experimented in the copy, and now want to clean up only the duplicate. What should you inspect, and what removal command fits?</summary>
+<summary>7. You copied a practice directory with <code>cp -r restaurant restaurant-copy</code>, experimented in the copy, and now want to clean up only the duplicate. What should you inspect, and what removal command fits?</summary>
 
 Run `ls` to confirm that both `restaurant` and `restaurant-copy` exist, and use `ls restaurant-copy` if you want to inspect the duplicate before deleting it. The correct cleanup command is `rm -r restaurant-copy`, because you are removing a directory tree rather than a single file. Do not remove `restaurant` unless that original folder is also disposable. The reasoning is the same as all safe deletion: confirm location, confirm target, then run the narrowest command that matches your intent.
 </details>

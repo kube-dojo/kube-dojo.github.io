@@ -439,37 +439,37 @@ without skipping the original actor retest, you can debug most "permission denie
 ## Quiz
 
 <details>
-<summary>Analyze UID/GID resolution: `getent passwd appsvc` returns an LDAP user, but `/etc/passwd` has no `appsvc` line. A service owned by `appsvc` fails after boot when LDAP is unavailable. What do you investigate first?</summary>
+<summary>Analyze UID/GID resolution: <code>getent passwd appsvc</code> returns an LDAP user, but <code>/etc/passwd</code> has no <code>appsvc</code> line. A service owned by <code>appsvc</code> fails after boot when LDAP is unavailable. What do you investigate first?</summary>
 
 Start with `/etc/nsswitch.conf`, SSSD status, cache behavior, and whether the service starts before network identity is available. The absence of a local `/etc/passwd` line is not itself a bug if NSS resolves the account from SSSD or LDAP. The operational question is whether boot-time startup can rely on remote identity, whether SSSD caching is configured, and whether the service should use a local system account instead.
 </details>
 
 <details>
-<summary>Diagnose permission denials: a process running as UID `10001` gets `EACCES` reading `/srv/app/current/config.yml`, which is `root:deploy` mode `640`. `id` shows no `deploy` group. What is the smallest safe fix?</summary>
+<summary>Diagnose permission denials: a process running as UID <code>10001</code> gets <code>EACCES</code> reading <code>/srv/app/current/config.yml</code>, which is <code>root:deploy</code> mode <code>640</code>. <code>id</code> shows no <code>deploy</code> group. What is the smallest safe fix?</summary>
 
 Add the process identity to the `deploy` group or choose a narrower ACL for UID `10001`, then restart or recreate the process so the new group list is effective. Do not change the file to `644` unless every local and mapped container user should read it. Do not change ownership away from root if root ownership is the intended control boundary.
 </details>
 
 <details>
-<summary>Design file modes and ACLs: a shared release directory must let deployers create files but preserve group ownership for future deployers. Which mode pattern is better than recursive `chown` after every release?</summary>
+<summary>Design file modes and ACLs: a shared release directory must let deployers create files but preserve group ownership for future deployers. Which mode pattern is better than recursive <code>chown</code> after every release?</summary>
 
 Use a directory owned by `root:deploy` with setgid, such as `2775`, and pair it with a suitable `umask` or default ACL so new files keep group access. The setgid directory makes new entries inherit the directory group. Recursive `chown` is slower, easier to over-scope, and can damage unrelated ownership if the release path is wrong.
 </details>
 
 <details>
-<summary>Evaluate capabilities: a container cannot bind port `80`, and a teammate proposes privileged mode. What should you propose instead, and when would you avoid even that?</summary>
+<summary>Evaluate capabilities: a container cannot bind port <code>80</code>, and a teammate proposes privileged mode. What should you propose instead, and when would you avoid even that?</summary>
 
 Prefer listening on an unprivileged port behind a Kubernetes Service. If the workload truly must bind a low port, add back only `NET_BIND_SERVICE` while still dropping `ALL` first and keeping `allowPrivilegeEscalation: false`. Avoid even that add-back when a simple port remap satisfies the requirement, because every added capability increases the runtime authority you must defend.
 </details>
 
 <details>
-<summary>Evaluate sudo and PAM policy: a sudoers drop-in grants `releasebot ALL=(root) NOPASSWD: /usr/bin/vi /etc/app.conf`. Why is that not a narrow file-edit rule?</summary>
+<summary>Evaluate sudo and PAM policy: a sudoers drop-in grants <code>releasebot ALL=(root) NOPASSWD: /usr/bin/vi /etc/app.conf</code>. Why is that not a narrow file-edit rule?</summary>
 
 `vi` is an interactive editor that can often write other files or launch commands, so the rule can become a shell or broad file-write path. A safer design is a constrained helper, a validated deployment command, or a `sudoedit` workflow with careful environment handling and logging. The rule should authorize the required operation, not a general-purpose interactive tool.
 </details>
 
 <details>
-<summary>Implement Kubernetes SecurityContext: a Pod uses `runAsUser: 10001`, `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, and a PVC mounted at `/data`, but the app cannot write. What evidence do you collect before changing YAML?</summary>
+<summary>Implement Kubernetes SecurityContext: a Pod uses <code>runAsUser: 10001</code>, <code>runAsNonRoot: true</code>, <code>readOnlyRootFilesystem: true</code>, and a PVC mounted at <code>/data</code>, but the app cannot write. What evidence do you collect before changing YAML?</summary>
 
 Collect `id` from the container, `stat` and `getfacl` on `/data`, the Pod security context, volume type, storage driver notes, and any `fsGroup` or `fsGroupChangePolicy` settings. The likely issue is that the mounted path is not writable by UID `10001` or any group the process has. Choose image ownership, `fsGroup`, init setup, or a storage-side permission change based on the evidence.
 </details>

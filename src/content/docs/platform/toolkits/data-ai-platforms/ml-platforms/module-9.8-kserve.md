@@ -997,7 +997,7 @@ Move to InferenceGraph when request composition becomes the design problem.
 ## Quiz
 
 <details>
-<summary>Your `InferenceService` shows `Ready=False`, and the events mention that no runtime supports `modelFormat: sklearn`. What do you check first?</summary>
+<summary>Your <code>InferenceService</code> shows <code>Ready=False</code>, and the events mention that no runtime supports <code>modelFormat: sklearn</code>. What do you check first?</summary>
 
 Check `k get clusterservingruntime` and `k get servingruntime -n <namespace>` to confirm that a runtime supporting sklearn is installed.
 Then inspect whether the `InferenceService` specifies a runtime name that actually exists.
@@ -1017,7 +1017,7 @@ The likely fix is to use raw mode or set a serverless minimum replica count that
 </details>
 
 <details>
-<summary>Your canary has `canaryTrafficPercent: 10`, pods are ready, and error rate is normal, but model-quality metrics drop for the canary tag. What should you do?</summary>
+<summary>Your canary has <code>canaryTrafficPercent: 10</code>, pods are ready, and error rate is normal, but model-quality metrics drop for the canary tag. What should you do?</summary>
 
 Do not promote the canary just because infrastructure health looks good.
 Set canary traffic back to zero or keep it low while the model team investigates.

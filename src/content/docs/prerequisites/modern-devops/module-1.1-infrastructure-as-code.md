@@ -520,7 +520,7 @@ Do not approve the change just because the syntax is valid. A replacement means 
 
 </details>
 
-<details><summary>2. A developer says Kubernetes cannot satisfy the audit rule because they use `kubectl run` and `kubectl edit` during normal releases. How do you correct the workflow?</summary>
+<details><summary>2. A developer says Kubernetes cannot satisfy the audit rule because they use <code>kubectl run</code> and <code>kubectl edit</code> during normal releases. How do you correct the workflow?</summary>
 
 The problem is not Kubernetes; the problem is using imperative commands as the release mechanism. Kubernetes supports declarative Infrastructure as Code when Deployments, Services, ConfigMaps, and policies are stored as manifests and applied through a reviewed pipeline. The corrected workflow is to implement Kubernetes changes in files, review them in Git, apply them with `kubectl apply`, and verify the rollout. That gives the organization a durable audit trail and makes the cluster rebuildable from code.
 

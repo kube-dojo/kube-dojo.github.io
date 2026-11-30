@@ -823,7 +823,7 @@ The practical recommendation is to choose one primary editor before the exam and
 ## Quiz
 
 <details>
-<summary>Scenario: Your Deployment manifest fails after you add an environment variable. The error points near the `env:` block, and you notice the new variable has `value: true` without quotes. The task requires the application to receive the literal string `true`. What should you change, and how would you validate the fix?</summary>
+<summary>Scenario: Your Deployment manifest fails after you add an environment variable. The error points near the <code>env:</code> block, and you notice the new variable has <code>value: true</code> without quotes. The task requires the application to receive the literal string <code>true</code>. What should you change, and how would you validate the fix?</summary>
 
 Change the value to `value: "true"` because environment variable values in Kubernetes are strings, and an unquoted YAML boolean can be interpreted as a boolean before schema validation. Save the file and run `kubectl apply -f deployment.yaml --dry-run=client`. If validation passes, inspect the relevant block to confirm you changed the environment variable value, not a different field with similar text. This answer works because it separates YAML parsing from Kubernetes schema rules and then confirms that the intended field changed.
 </details>
@@ -835,31 +835,31 @@ Press `Esc`, then `u` to undo the bad paste. Run `:set paste`, paste the manifes
 </details>
 
 <details>
-<summary>Scenario: A Service is not selecting Pods after you edit a Deployment. The Deployment YAML validates successfully. You changed `metadata.labels.app` at the top of the Deployment but did not inspect `spec.template.metadata.labels` or the Service selector. What should you compare, and what editor workflow helps you avoid missing the right block?</summary>
+<summary>Scenario: A Service is not selecting Pods after you edit a Deployment. The Deployment YAML validates successfully. You changed <code>metadata.labels.app</code> at the top of the Deployment but did not inspect <code>spec.template.metadata.labels</code> or the Service selector. What should you compare, and what editor workflow helps you avoid missing the right block?</summary>
 
 Compare the Service selector with the Pod template labels under `spec.template.metadata.labels`, not just the Deployment object's top-level labels. In vim, search for `labels:` and move through each match with `n`, checking the parent path around each label block. This avoids a valid-but-wrong edit where the object metadata changes but the Pods still carry the old label. The important distinction is that validation proves the object is acceptable to the API, not that the edited label controls the workload behavior you intended.
 </details>
 
 <details>
-<summary>Scenario: You need to remove one environment variable from a container. The variable is represented by two lines, `- name: DEBUG` and `value: "true"`. What vim command can remove it efficiently, and what should you verify afterward?</summary>
+<summary>Scenario: You need to remove one environment variable from a container. The variable is represented by two lines, <code>- name: DEBUG</code> and <code>value: "true"</code>. What vim command can remove it efficiently, and what should you verify afterward?</summary>
 
 Move to the `- name: DEBUG` line in Normal mode and type `2dd`. Then validate with `kubectl apply -f file.yaml --dry-run=client` and inspect the surrounding `env:` list to confirm no orphaned `value` line remains. The command is efficient because it deletes the complete two-line list item rather than characters inside it. If the wrong lines disappear, undo immediately with `u` before attempting a manual reconstruction.
 </details>
 
 <details>
-<summary>Scenario: You run `cat -A pod.yaml` and see `^I` before several YAML fields. The file looked aligned in vim, but `kubectl` reports a parsing problem. What is the likely root cause, and how can vim repair it?</summary>
+<summary>Scenario: You run <code>cat -A pod.yaml</code> and see <code>^I</code> before several YAML fields. The file looked aligned in vim, but <code>kubectl</code> reports a parsing problem. What is the likely root cause, and how can vim repair it?</summary>
 
 `^I` indicates literal tab characters. YAML indentation should use spaces, and visual alignment can be misleading when tabs are displayed with a convenient width. In vim, run `:%s/\t/  /g` to replace tabs with two spaces, then inspect the structure and validate again. For prevention, use `set expandtab`, `set softtabstop=2`, and `set shiftwidth=2` in `~/.vimrc`, because those settings change what the editor writes instead of only changing how indentation appears.
 </details>
 
 <details>
-<summary>Scenario: A task asks you to update only the nginx image from `nginx:1.25` to `nginx:1.26`. The same file also contains `busybox:1.25` in a sidecar. Why is `:%s/1.25/1.26/g` risky, and what command is safer?</summary>
+<summary>Scenario: A task asks you to update only the nginx image from <code>nginx:1.25</code> to <code>nginx:1.26</code>. The same file also contains <code>busybox:1.25</code> in a sidecar. Why is <code>:%s/1.25/1.26/g</code> risky, and what command is safer?</summary>
 
 The broad command changes every `1.25` occurrence, including the busybox sidecar if it uses the same tag. A safer command is `:%s/nginx:1.25/nginx:1.26/g` because it ties the replacement to the exact image that the task mentions. After saving, search for `image:` or use `grep` to verify that only the intended image changed. Kubernetes validation cannot prove this intent by itself because both image tags can be syntactically and structurally valid.
 </details>
 
 <details>
-<summary>Scenario: You generated a Pod manifest with `kubectl run --dry-run=client -o yaml`, opened it in vim, and added a `ports` block. Validation now says `containerPort` has the wrong type. The line reads `containerPort: "80"`. How do you reason about the fix?</summary>
+<summary>Scenario: You generated a Pod manifest with <code>kubectl run --dry-run=client -o yaml</code>, opened it in vim, and added a <code>ports</code> block. Validation now says <code>containerPort</code> has the wrong type. The line reads <code>containerPort: "80"</code>. How do you reason about the fix?</summary>
 
 The file is readable YAML, but Kubernetes schema expects `containerPort` to be an integer, not a string. Remove the quotes so the line reads `containerPort: 80`, save, and run `kubectl apply -f file.yaml --dry-run=client`. The reasoning separates YAML syntax from Kubernetes API schema: quoted strings can be valid YAML while still being wrong for a specific Kubernetes field. The same logic explains why environment variable values often need quotes even though port numbers do not.
 </details>

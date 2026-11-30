@@ -529,13 +529,13 @@ AppArmor is the likely layer because mandatory path policy can deny a write even
 </details>
 
 <details>
-<summary>A workload fails after enabling `RuntimeDefault` seccomp, and the owner wants to set `seccompProfile.type: Unconfined`. How do you evaluate that request?</summary>
+<summary>A workload fails after enabling <code>RuntimeDefault</code> seccomp, and the owner wants to set <code>seccompProfile.type: Unconfined</code>. How do you evaluate that request?</summary>
 
 Treat the unconfined request as a temporary exception, not as the fix. Identify the denied syscall through logs, tracing, or runtime diagnostics, then decide whether the syscall is truly required during normal operation. If it is legitimate and the default profile is too strict for this workload, a targeted local seccomp profile is safer than removing syscall filtering entirely.
 </details>
 
 <details>
-<summary>A containerized VPN client needs a tunnel device and network configuration access, and `--privileged` makes it work. What safer design should you propose?</summary>
+<summary>A containerized VPN client needs a tunnel device and network configuration access, and <code>--privileged</code> makes it work. What safer design should you propose?</summary>
 
 Start by granting only the specific device and capability the VPN requires, commonly `/dev/net/tun` plus `CAP_NET_ADMIN`, instead of granting every capability and exposing all host devices. Keep seccomp and AppArmor enabled unless there is a separate, documented denial that requires tuning. This approach acknowledges that the workload is special while still preserving isolation boundaries unrelated to tunnel creation.
 </details>
@@ -547,7 +547,7 @@ Verify that every eligible node has the referenced local AppArmor or seccomp pro
 </details>
 
 <details>
-<summary>An incident ticket says only `operation not permitted` after a hardening change. How do you evaluate whether capabilities, AppArmor, or seccomp caused it?</summary>
+<summary>An incident ticket says only <code>operation not permitted</code> after a hardening change. How do you evaluate whether capabilities, AppArmor, or seccomp caused it?</summary>
 
 Work by layer instead of guessing. Confirm the process user and file permissions, inspect capability sets for the specific privilege involved, check AppArmor or SELinux denials for path or label policy, and review seccomp status or logs for syscall filtering. The same error text can come from different kernel decisions, so the correct fix depends on which layer produced the denial.
 </details>

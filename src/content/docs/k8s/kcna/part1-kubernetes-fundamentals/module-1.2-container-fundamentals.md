@@ -509,7 +509,7 @@ Start with the mount namespace and the container filesystem view. Containers nor
 </details>
 
 <details>
-<summary>A service restarts only during traffic spikes, and `k describe pod` shows the previous container state as OOMKilled. Which Linux feature is involved, and what should the team change?</summary>
+<summary>A service restarts only during traffic spikes, and <code>k describe pod</code> shows the previous container state as OOMKilled. Which Linux feature is involved, and what should the team change?</summary>
 
 The relevant feature is cgroups, because the kernel is enforcing the container's memory boundary. The restart means the process exceeded its configured memory limit or ran on a node where memory pressure exposed an unrealistic setting. The team should inspect real memory use, tune requests and limits, and fix leaks or excessive buffering in the application. Raising limits without understanding usage may hide the symptom while leaving the workload inefficient.
 </details>
@@ -521,7 +521,7 @@ Yes, the image can run if it is OCI-compatible, which ordinary Docker-built imag
 </details>
 
 <details>
-<summary>A production Deployment uses `myapp:latest`, and after a node replacement only one replica starts failing. How do you evaluate the image reference problem?</summary>
+<summary>A production Deployment uses <code>myapp:latest</code>, and after a node replacement only one replica starts failing. How do you evaluate the image reference problem?</summary>
 
 The mutable tag is the likely source of inconsistency because the replacement node may have pulled different content than the older nodes. Tags are human-friendly labels, but they can be moved, so `latest` does not guarantee identical bytes across time. The fix is to deploy explicit version tags or digests and record the image ID that actually ran. That gives rollback, audit, and debugging workflows a stable target.
 </details>

@@ -654,7 +654,7 @@ This is risky because two override layers can fight over the same field, making 
 
 </details>
 
-<details><summary>A CI pipeline validates raw YAML with `k apply --dry-run=server`, but the team moves to Helm charts. What should change in the validation stage?</summary>
+<details><summary>A CI pipeline validates raw YAML with <code>k apply --dry-run=server</code>, but the team moves to Helm charts. What should change in the validation stage?</summary>
 
 The pipeline should render the Helm chart with the exact values intended for the environment, then validate the rendered YAML. Validating only the templates or only a default values file misses the object Kubernetes will receive. A strong pipeline runs `helm template`, stores or streams the output, performs schema and policy checks, and then uses server-side dry run or an equivalent validation step against a suitable cluster API. The goal is the same as before: verify the final manifests before they change live state.
 

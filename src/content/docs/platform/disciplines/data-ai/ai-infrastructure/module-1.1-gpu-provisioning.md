@@ -530,25 +530,25 @@ For mature platforms, the decision framework should feed a service catalog. User
 ## Quiz
 
 <details>
-<summary>Question 1: A Pod is stuck in `Pending` with `Insufficient nvidia.com/gpu`, but `lspci` on the node shows NVIDIA hardware and the driver is loaded. Which layer do you inspect first, and why?</summary>
+<summary>Question 1: A Pod is stuck in <code>Pending</code> with <code>Insufficient nvidia.com/gpu</code>, but <code>lspci</code> on the node shows NVIDIA hardware and the driver is loaded. Which layer do you inspect first, and why?</summary>
 
 Inspect the NVIDIA device plugin registration and `ListAndWatch` path first, especially the device plugin DaemonSet logs and kubelet device plugin socket directory. The scheduler can only consider `nvidia.com/gpu` after kubelet reports that extended resource in node capacity, and kubelet learns that from the plugin rather than from PCI directly. Driver evidence proves the hardware is visible to Linux, but it does not prove Kubernetes has received a healthy device inventory. If the plugin is failing, the fix is to restore registration and health reporting before changing the workload manifest.
 </details>
 
 <details>
-<summary>Question 2: A developer requests `nvidia.com/gpu: 0.5` for a lightweight inference Pod and the API rejects the manifest. How do you explain the failure and propose a production-safe alternative?</summary>
+<summary>Question 2: A developer requests <code>nvidia.com/gpu: 0.5</code> for a lightweight inference Pod and the API rejects the manifest. How do you explain the failure and propose a production-safe alternative?</summary>
 
 The standard extended resource request for `nvidia.com/gpu` represents whole devices, so Kubernetes expects an integer quantity and does not divide the accelerator the way it divides CPU. A production-safe alternative depends on hardware and isolation needs: MIG can expose partitioned GPU instances on supported cards, while time-slicing can improve utilization when weaker isolation is acceptable. The platform should advertise those sharing modes through explicit configuration and documentation rather than letting users invent fractional quantities. The key is to make the sharing boundary visible in scheduling and monitoring.
 </details>
 
 <details>
-<summary>Question 3: A new autoscaled node group joins with A100 GPUs, but large training jobs using `nvidia.com/gpu.product: NVIDIA-A100-SXM4-80GB` remain pending. What do you check before changing the training manifest?</summary>
+<summary>Question 3: A new autoscaled node group joins with A100 GPUs, but large training jobs using <code>nvidia.com/gpu.product: NVIDIA-A100-SXM4-80GB</code> remain pending. What do you check before changing the training manifest?</summary>
 
 Check whether Node Feature Discovery and GPU Feature Discovery ran successfully on the new nodes and applied the expected product labels. The training manifest may be correct if the workload truly requires that accelerator family, while the node state may be incomplete because discovery DaemonSets are unhealthy, taints are missing tolerations, or the new hardware reports a slightly different product string. You should compare labels on old working nodes and new nodes, inspect discovery logs, and confirm GPU capacity exists. Only relax the manifest if the workload can actually run on the reported hardware.
 </details>
 
 <details>
-<summary>Question 4: A CUDA validation Pod schedules successfully, but `nvidia-smi` inside the container cannot find NVIDIA devices. Which provisioning layer is most suspicious?</summary>
+<summary>Question 4: A CUDA validation Pod schedules successfully, but <code>nvidia-smi</code> inside the container cannot find NVIDIA devices. Which provisioning layer is most suspicious?</summary>
 
 The most suspicious layer is container runtime integration through the NVIDIA Container Toolkit or CDI configuration. Scheduling proves the device plugin advertised capacity and kubelet allocated a GPU, but the container still needs device nodes and driver libraries injected at start. Inspect the toolkit DaemonSet, containerd or CRI-O runtime configuration, generated CDI specs if used, and kubelet allocation logs. Reinstalling the application image is unlikely to help unless the image also lacks compatible CUDA user-space components.
 </details>
@@ -560,7 +560,7 @@ Start by correlating the low-utilization GPU with the owning Pod, process, and t
 </details>
 
 <details>
-<summary>Question 6: An alert fires for `DCGM_FI_DEV_XID_ERRORS` on a node running a critical training job. The Pod restarts, but the alert returns after a few minutes. What should the runbook do?</summary>
+<summary>Question 6: An alert fires for <code>DCGM_FI_DEV_XID_ERRORS</code> on a node running a critical training job. The Pod restarts, but the alert returns after a few minutes. What should the runbook do?</summary>
 
 The runbook should treat recurring Xid errors as a node or device health problem, not merely an application crash. Cordon the node to stop new GPU placements, drain or reschedule affected workloads according to the job's recovery policy, and collect driver logs and DCGM evidence for hardware analysis. If the error indicates device loss or persists after reboot, mark the node for repair or replacement. Repeated container restarts can hide the hardware fault while wasting training time.
 </details>

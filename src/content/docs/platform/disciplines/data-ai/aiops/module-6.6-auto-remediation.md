@@ -455,7 +455,7 @@ You should reject it as a first autonomous action because high diagnostic confid
 </details>
 
 <details>
-<summary>2. Scenario: A remediator deletes a pod in `CrashLoopBackOff`, logs success, and exits. Five minutes later the replacement pod is also crashing, so the same runbook fires again. After several attempts, the service is still down. Which design failures do you investigate first?</summary>
+<summary>2. Scenario: A remediator deletes a pod in <code>CrashLoopBackOff</code>, logs success, and exits. Five minutes later the replacement pod is also crashing, so the same runbook fires again. After several attempts, the service is still down. Which design failures do you investigate first?</summary>
 
 The first failure is weak verification: deleting the pod was treated as success even though the replacement never became Ready or restored the service symptom. The second failure is a missing or ineffective circuit breaker, because repeated verification failures should stop the runbook and escalate. A rate limit or cooldown may also be missing if the action is allowed to run frequently. The correct fix is to verify replacement health, record failed verification as a runbook failure, trip the breaker after a small threshold, and page a human with the evidence collected so far.
 </details>

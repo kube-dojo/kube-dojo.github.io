@@ -372,25 +372,25 @@ flowchart TD
 
 ## Quiz
 
-<details><summary>**Scenario:** Your RAG assistant answers confidently but cites runbooks from last year's deprecated API. Retrieval logs show high similarity scores. Where should you intervene first?</summary>
+<details><summary><strong>Scenario:</strong> Your RAG assistant answers confidently but cites runbooks from last year's deprecated API. Retrieval logs show high similarity scores. Where should you intervene first?</summary>
 
 Start with retrieval metadata and corpus freshness, not the generator temperature. High similarity with stale content usually means missing version filters, outdated chunks still indexed, or chunk boundaries that dropped the deprecation notice away from the procedure text. Add metadata filters for document version, run a reindex job after deprecations, and expand your evaluation set to include questions that should only match current docs. Prompting alone cannot remove wrong context that you keep injecting.
 
 </details>
 
-<details><summary>**Scenario:** A platform team must integrate Qdrant running as a StatefulSet while keeping API pods stateless. Which architectural outcome does this design support?</summary>
+<details><summary><strong>Scenario:</strong> A platform team must integrate Qdrant running as a StatefulSet while keeping API pods stateless. Which architectural outcome does this design support?</summary>
 
 This is the standard pattern for deploying LangChain and LlamaIndex applications on Kubernetes with scalable RAG pipeline architectures. Stateless API Deployments can scale horizontally behind a Service, while Qdrant retains vector data on persistent volumes with its own lifecycle. Ingestion Jobs write collections; query pods only need network access and credentials. The split lets you roll application code without copying vectors and lets you scale inference replicas independently from storage capacity planning.
 
 </details>
 
-<details><summary>**Scenario:** Traces show retrieval completing in fifty milliseconds but end-to-end latency exceeds eight seconds. What layers should you inspect next?</summary>
+<details><summary><strong>Scenario:</strong> Traces show retrieval completing in fifty milliseconds but end-to-end latency exceeds eight seconds. What layers should you inspect next?</summary>
 
 Inspect generator latency, tool calls, serialization, and queueing before blaming the vector database. Implement LLM application monitoring with trace collection and evaluation metrics so spans separate embedding, retrieval, reranking, and generation token throughput. Compare p95 generator time across models, verify whether you are waiting on an overloaded vLLM Service, and check for synchronous agents issuing sequential tool calls. Without span boundaries, teams mis-scale vector stores while GPUs sit idle.
 
 </details>
 
-<details><summary>**Scenario:** After switching embedding models, answer quality drops even though prompts are unchanged. What is the most likely cause?</summary>
+<details><summary><strong>Scenario:</strong> After switching embedding models, answer quality drops even though prompts are unchanged. What is the most likely cause?</summary>
 
 You are probably querying a collection that mixes vectors from incompatible embedding revisions or forgot to reindex entirely. Optimize RAG pipeline performance by treating embedding changes like database schema migrations: build a new collection, re-embed all chunks, shadow-test recall against a golden question set, then cut traffic. Chunking strategies and retrieval tuning cannot compensate for vectors that are not comparable in the same space.
 
@@ -408,7 +408,7 @@ LlamaIndex often owns ingestion, node parsing, indexing, and retrieval strategie
 
 </details>
 
-<details><summary>**Scenario:** Milvus and Weaviate are both available in your cluster. What capability should drive the vector database integration choice?</summary>
+<details><summary><strong>Scenario:</strong> Milvus and Weaviate are both available in your cluster. What capability should drive the vector database integration choice?</summary>
 
 Configure vector database integrations based on operational fit, not slogans. Compare metadata filtering ergonomics, Kubernetes operator maturity in your environment, backup tooling, expected vector cardinality, and whether you need hybrid keyword search native to the store. Milvus targets large-scale vector deployments; Weaviate emphasizes schema-rich APIs and modular vectorizers; Qdrant emphasizes filtered vector search with a compact operations profile. Run a proof of concept with your real corpus size and query mix.
 

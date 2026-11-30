@@ -944,14 +944,14 @@ spec:
 </details>
 
 <details>
-<summary>3. A DENY policy blocks `/admin/*`, and a later ALLOW policy appears to permit your service account. Why does the request still fail?</summary>
+<summary>3. A DENY policy blocks <code>/admin/*</code>, and a later ALLOW policy appears to permit your service account. Why does the request still fail?</summary>
 
 The request still fails because Istio evaluates DENY policies before ALLOW policies. Once the DENY rule matches the request path and source conditions, evaluation short-circuits and the ALLOW rule never gets a chance to permit the request. The right fix is not to broaden the ALLOW rule; it is to narrow the DENY rule or adjust the administrative path policy after confirming the match in access logs. This is why policy debugging always starts with the action evaluation order.
 
 </details>
 
 <details>
-<summary>4. You need only the `frontend` service account to call `backend` with GET requests on `/api/*`. What policy shape matches that requirement?</summary>
+<summary>4. You need only the <code>frontend</code> service account to call <code>backend</code> with GET requests on <code>/api/*</code>. What policy shape matches that requirement?</summary>
 
 Use an ALLOW policy selected onto the backend workload, with a `principals` match for the frontend service account and an operation match for the GET method and `/api/*` path. This policy works because it expresses the trust relationship in workload identity rather than Pod IP address, and it limits the allowed operation to the API path instead of opening the whole service. Any non-matching caller or method is denied because an applicable ALLOW policy exists.
 
@@ -979,14 +979,14 @@ spec:
 </details>
 
 <details>
-<summary>5. A service returns `503 no healthy upstream` after a VirtualService change. Which Istio tools separate a route problem from an endpoint problem?</summary>
+<summary>5. A service returns <code>503 no healthy upstream</code> after a VirtualService change. Which Istio tools separate a route problem from an endpoint problem?</summary>
 
 Run `istioctl analyze` first to catch missing subset or host references, then inspect the client proxy with `istioctl proxy-config routes` and `istioctl proxy-config endpoints`. If the route points at a subset that does not exist, analysis should usually identify the missing DestinationRule subset before runtime inspection. If the route exists but endpoints are empty, the problem is more likely Service selectors, readiness, endpoint discovery, or stale EDS. This separation matters because rewriting AuthorizationPolicy will not fix an upstream cluster with no healthy endpoints.
 
 </details>
 
 <details>
-<summary>6. `istioctl proxy-status` shows one workload with STALE EDS while other columns are SYNCED. What does that imply?</summary>
+<summary>6. <code>istioctl proxy-status</code> shows one workload with STALE EDS while other columns are SYNCED. What does that imply?</summary>
 
 It implies the proxy has not acknowledged the latest endpoint discovery configuration, even if other configuration types are current. The workload may still have valid listeners and routes while using stale endpoint data for upstream service selection. Check istiod connectivity, proxy health, and whether restarting only the affected Pod causes a fresh sync. Do not assume the Service or DestinationRule is wrong until you know whether the local proxy has the latest endpoint view.
 

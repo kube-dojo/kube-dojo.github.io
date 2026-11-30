@@ -592,7 +592,7 @@ The missing idea is packaging ownership. kubeadm assembles Kubernetes on a host 
 </details>
 
 <details>
-<summary>2. When should you choose `controller`, `worker`, or `controller+worker`?</summary>
+<summary>2. When should you choose <code>controller</code>, <code>worker</code>, or <code>controller+worker</code>?</summary>
 
 Choose `controller` for nodes that should run the control plane and datastore without hosting normal workloads. Choose `worker` for nodes that should run kubelet, runtime, CNI, and application pods. Choose `controller+worker` only when a node must do both, such as a lab, laptop, small appliance, or constrained edge site. The combined role is a topology decision because it couples workload risk to control-plane risk.
 </details>
@@ -604,7 +604,7 @@ The Kubernetes API server often needs to reach kubelets for logs, exec, port-for
 </details>
 
 <details>
-<summary>4. A one-node k0s cluster may grow later. Why might `--single` be the wrong demo command?</summary>
+<summary>4. A one-node k0s cluster may grow later. Why might <code>--single</code> be the wrong demo command?</summary>
 
 The `--single` flag is ideal for a disposable one-node cluster because it creates a controller and worker in one easy step. The drawback is that the upstream docs describe it as disabling features needed for multi-node clusters. If the node may later become the first node in a larger lab, installing a controller with worker components enabled is a better starting shape than using single-node mode.
 </details>

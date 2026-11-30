@@ -1013,7 +1013,7 @@ a baseline exception with product sign-off.
 </details>
 
 <details>
-<summary>Scenario: Unit tests pass and staging `/health` is green, but users report wrong kubectl advice after a Qdrant reindex. Which eval dataset and metric would have caught this earliest?</summary>
+<summary>Scenario: Unit tests pass and staging <code>/health</code> is green, but users report wrong kubectl advice after a Qdrant reindex. Which eval dataset and metric would have caught this earliest?</summary>
 
 A golden set with references tied to current internal docs, scored with
 faithfulness and context precision, would likely catch answers unsupported by

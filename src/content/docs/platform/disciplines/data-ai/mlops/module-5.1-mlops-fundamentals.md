@@ -654,7 +654,7 @@ Test your ability to apply the concepts.
 </details>
 
 <details>
-<summary>4. At 3:00 AM, a data pipeline bug causes the `user_age` feature to be set to `0` for all incoming requests. The ML model continues to return predictions, and your standard APM dashboards show green across the board. How should a proper MLOps monitoring setup have caught this?</summary>
+<summary>4. At 3:00 AM, a data pipeline bug causes the <code>user_age</code> feature to be set to <code>0</code> for all incoming requests. The ML model continues to return predictions, and your standard APM dashboards show green across the board. How should a proper MLOps monitoring setup have caught this?</summary>
 
 **Answer**: A proper MLOps monitoring setup tracks data quality and feature distributions, not just infrastructure health. Traditional APM tools correctly report that the service is up and processing requests, but they do not understand whether `user_age` has a valid distribution. ML monitoring should compare current feature values against a training or recent production baseline, detect that `user_age` became constant, and alert on the distribution shift or schema-quality violation. For a critical feature, the system might also reject the batch, route to fallback logic, or require manual review before predictions are used.
 

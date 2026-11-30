@@ -528,14 +528,14 @@ Use time pressure as a reason to narrow the question, not as a reason to skip th
 ## Quiz
 
 <details>
-<summary>Question 1: Your pod is Pending, and `kubectl describe pod` reports that none of the nodes have enough CPU. What should you diagnose first, and what edit is most likely to help?</summary>
+<summary>Question 1: Your pod is Pending, and <code>kubectl describe pod</code> reports that none of the nodes have enough CPU. What should you diagnose first, and what edit is most likely to help?</summary>
 
 Start with scheduling evidence, not logs, because the container has not started. The scheduler event says the resource request cannot fit on the available nodes, so the first useful checks are pod requests, node allocatable resources, and placement rules such as selectors or affinity. The smallest exam fix is usually to reduce an excessive request or remove an unintended placement constraint. Restarting the pod without changing those declarations will produce the same scheduling decision.
 
 </details>
 
 <details>
-<summary>Question 2: A pod named `api-server` is in CrashLoopBackOff. Current logs show only a new startup line, but the restart count is increasing. How do you find the real failure?</summary>
+<summary>Question 2: A pod named <code>api-server</code> is in CrashLoopBackOff. Current logs show only a new startup line, but the restart count is increasing. How do you find the real failure?</summary>
 
 Use `kubectl logs api-server --previous` because the previous container instance is the one that exited. If `--previous` returns no logs during a fast crash loop, fall back to `kubectl describe pod api-server | grep -A5 "Last State"` for termination reason, exit code, and terminationMessage. Then inspect liveness probe events in the same describe output. Current logs can be incomplete during a crash loop because they belong to the newest attempt. The fix depends on what the evidence says: application error, missing config, OOMKilled, wrong command, or an aggressive probe.
 
@@ -549,7 +549,7 @@ Read the Events section from `kubectl describe pod` because the kubelet records 
 </details>
 
 <details>
-<summary>Question 4: Users cannot reach an application through a Service. Pods are Running, but `kubectl get endpoints myservice` returns no addresses. What is the most likely root cause?</summary>
+<summary>Question 4: Users cannot reach an application through a Service. Pods are Running, but <code>kubectl get endpoints myservice</code> returns no addresses. What is the most likely root cause?</summary>
 
 The most likely causes are a Service selector that matches no pods or readiness that excludes the selected pods. Compare the Service selector from `kubectl describe svc myservice` with actual pod labels from `kubectl get pods --show-labels`, then check the `READY` column and readiness events. DNS and HTTP tests are later checks because an empty endpoint list means the Service has no backend membership yet. Fix the selector or readiness probe before investigating dataplane routing.
 

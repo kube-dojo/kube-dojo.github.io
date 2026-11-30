@@ -583,19 +583,19 @@ Use the same language when you write tickets or change requests. Instead of sayi
 
 ## Quiz
 
-<details><summary>1. Your security scanner reports that worker nodes accept anonymous kubelet requests and use `AlwaysAllow` authorization. The nodes are reachable from an internal application subnet. What is the likely attack path, and which settings change the outcome?</summary>
+<details><summary>1. Your security scanner reports that worker nodes accept anonymous kubelet requests and use <code>AlwaysAllow</code> authorization. The nodes are reachable from an internal application subnet. What is the likely attack path, and which settings change the outcome?</summary>
 
 An attacker who reaches the kubelet HTTPS endpoint can attempt to list pods, read logs, and potentially execute commands through kubelet APIs without a meaningful identity or authorization decision. The immediate fixes are to disable anonymous authentication and set kubelet authorization to Webhook so authenticated requests are checked through the API server authorization path. Network segmentation still matters because kubelet ports should not be broadly reachable from application subnets. The reasoning is boundary-based: authentication decides who is calling, authorization decides what they can do, and network controls reduce who can try.
 
 </details>
 
-<details><summary>2. A product team asks for `hostPID: true`, `hostNetwork: true`, `privileged: true`, and a writable host root mount so they can troubleshoot latency. How would you assess the risk and propose a safer path?</summary>
+<details><summary>2. A product team asks for <code>hostPID: true</code>, <code>hostNetwork: true</code>, <code>privileged: true</code>, and a writable host root mount so they can troubleshoot latency. How would you assess the risk and propose a safer path?</summary>
 
 That pod combines several node boundary removals at once, giving a compromised container visibility into host processes, direct use of the host network stack, broad device and kernel-related power, and write access to the host filesystem. It is not acceptable as a normal production application deployment. A safer path is to use supported observability data first, then a temporary audited debug workflow if host access is truly required. If an exception is approved, it should be time-bound, owned by the platform team, isolated to the affected nodes, and removed after the incident.
 
 </details>
 
-<details><summary>3. A monitoring service account needs kubelet metrics, and a proposed ClusterRole grants wildcard access to `nodes/proxy`. What should you check before approving it?</summary>
+<details><summary>3. A monitoring service account needs kubelet metrics, and a proposed ClusterRole grants wildcard access to <code>nodes/proxy</code>. What should you check before approving it?</summary>
 
 You should verify exactly which node subresources the agent needs and whether metrics access can be granted without general proxy access. Broad `nodes/proxy` permissions can authorize access to kubelet APIs that are not merely read-only, including paths associated with active container operations depending on kubelet behavior and authorization mapping. Run `k auth can-i` checks as the service account for `nodes/stats`, `nodes/metrics`, and `nodes/proxy`, then reduce the role to the narrowest working set. The approval should also consider network reachability to kubelet ports and whether the agent namespace is tightly controlled.
 

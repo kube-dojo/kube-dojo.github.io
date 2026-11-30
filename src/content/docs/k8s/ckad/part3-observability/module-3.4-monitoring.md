@@ -395,13 +395,13 @@ First compare the hot pod's usage to its CPU request and limit to see whether it
 </details>
 
 <details>
-<summary>A Java pod with `limits.memory: 256Mi` shows 240Mi in `kubectl top pods`, but it has not restarted yet. How should you evaluate the risk?</summary>
+<summary>A Java pod with <code>limits.memory: 256Mi</code> shows 240Mi in <code>kubectl top pods</code>, but it has not restarted yet. How should you evaluate the risk?</summary>
 
 The pod is close to a hard memory boundary, so the risk is high even without a current restart. Memory above the limit can result in an OOM kill, unlike CPU pressure that usually appears as throttling. You should inspect `kubectl describe pod` for previous OOM kills and review whether the cache or heap has a configured maximum. A reasonable fix may include more headroom plus application-level memory tuning.
 </details>
 
 <details>
-<summary>You run `kubectl top nodes` and receive `Metrics API not available`, while `kubectl get pods` still works. What does that tell you?</summary>
+<summary>You run <code>kubectl top nodes</code> and receive <code>Metrics API not available</code>, while <code>kubectl get pods</code> still works. What does that tell you?</summary>
 
 The core Kubernetes API is reachable, but the resource metrics API is not serving data to your request. The missing component is usually Metrics Server, an unhealthy Metrics Server deployment, an APIService problem, or a permission issue. This does not prove that application pods are unhealthy. It tells you that `kubectl top` currently lacks its data source, so you must verify the metrics pipeline before using resource metrics.
 </details>
@@ -419,7 +419,7 @@ No, this is consistent because a memory request is not a maximum. The request he
 </details>
 
 <details>
-<summary>After checking `kubectl top pods`, CPU and memory both look low, but readiness failures continue. What should you do next?</summary>
+<summary>After checking <code>kubectl top pods</code>, CPU and memory both look low, but readiness failures continue. What should you do next?</summary>
 
 Low CPU and memory make resource pressure less likely as the primary cause, so you should widen the investigation. Check pod events, readiness probe configuration, application logs, service endpoints, DNS, network policy, and dependency health. Monitoring has still helped because it removed one class of explanation. The mistake would be raising resources simply because the application is unhealthy.
 </details>

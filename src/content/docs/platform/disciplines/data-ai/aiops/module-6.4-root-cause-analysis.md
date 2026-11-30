@@ -880,7 +880,7 @@ The most important branch in the flowchart is the one labeled "insufficient data
 </details>
 
 <details>
-<summary>2. During a Black Friday traffic spike, your topology-based RCA correctly identifies the `checkout-service` as the root cause of a site-wide slowdown. However, your team still doesn't know what to fix until the change correlation engine points to a configuration update made ten minutes prior. How does change correlation complement the topology findings in this specific incident?</summary>
+<summary>2. During a Black Friday traffic spike, your topology-based RCA correctly identifies the <code>checkout-service</code> as the root cause of a site-wide slowdown. However, your team still doesn't know what to fix until the change correlation engine points to a configuration update made ten minutes prior. How does change correlation complement the topology findings in this specific incident?</summary>
 
 **Answer**: Topology-based RCA is excellent at finding *what* part of the system failed, but it cannot explain the underlying reason *why* it failed. In this scenario, knowing the `checkout-service` is broken doesn't provide a remediation path on its own. Change correlation bridges this gap by identifying the exact trigger—in this case, the recent configuration update. Together, they provide both the location of the failure and an immediate path to resolution, such as rolling back the bad config.
 </details>

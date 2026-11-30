@@ -532,7 +532,7 @@ Treat the task as having moved from medium to complex unless your next step is c
 </details>
 
 <details>
-<summary>3. You completed an RBAC task, but `kubectl auth can-i` shows the ServiceAccount cannot list Pods. What should you inspect before rewriting everything?</summary>
+<summary>3. You completed an RBAC task, but <code>kubectl auth can-i</code> shows the ServiceAccount cannot list Pods. What should you inspect before rewriting everything?</summary>
 
 Inspect the RoleBinding subject, namespace, and role reference before deleting or recreating the whole answer. Common failures include binding the wrong ServiceAccount namespace, using the wrong Role name, or creating the binding in a different namespace from the Role. Targeted inspection follows the diagnostic loop and preserves work that is already correct. Rewriting everything wastes time and may introduce a new mistake.
 

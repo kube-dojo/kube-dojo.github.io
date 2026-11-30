@@ -437,49 +437,49 @@ Most SecurityContext mistakes are small YAML choices with large runtime effects.
 ## Quiz
 
 <details>
-<summary>Question 1: Your pod sets `runAsNonRoot: true`, but the container fails with a message saying the image will run as root. What is the problem, and what manifest change should you make?</summary>
+<summary>Question 1: Your pod sets <code>runAsNonRoot: true</code>, but the container fails with a message saying the image will run as root. What is the problem, and what manifest change should you make?</summary>
 
 `runAsNonRoot: true` is a validation check, not a UID assignment. Kubernetes is refusing to start the container because the effective image user is root or cannot be accepted as non-root. Add an explicit numeric non-zero `runAsUser`, such as `1000`, at the pod or container level that matches the workload. If the image then hits file permission errors, keep the non-root setting and repair writable paths or image ownership instead of removing the guardrail.
 
 </details>
 
 <details>
-<summary>Question 2: After enabling `readOnlyRootFilesystem: true`, an nginx container fails while writing `/var/cache/nginx`. How do you keep the security benefit and make the pod start?</summary>
+<summary>Question 2: After enabling <code>readOnlyRootFilesystem: true</code>, an nginx container fails while writing <code>/var/cache/nginx</code>. How do you keep the security benefit and make the pod start?</summary>
 
 Keep the read-only root filesystem and mount a writable volume at the specific path that needs runtime writes. For this image shape, an `emptyDir` at `/var/cache/nginx` is appropriate, and the manifest may also need writable mounts at `/tmp` and `/var/run`. Disabling `readOnlyRootFilesystem` would make the whole image layer mutable again, which is a broader change than the symptom requires. The correct fix preserves the restriction and documents the expected writable directories.
 
 </details>
 
 <details>
-<summary>Question 3: A pod has `spec.securityContext.runAsUser: 1000`. Container A has no container SecurityContext, while Container B sets `runAsUser: 2000`. Which UID does each container use, and what should you inspect next if a shared volume is not writable?</summary>
+<summary>Question 3: A pod has <code>spec.securityContext.runAsUser: 1000</code>. Container A has no container SecurityContext, while Container B sets <code>runAsUser: 2000</code>. Which UID does each container use, and what should you inspect next if a shared volume is not writable?</summary>
 
 Container A inherits UID `1000` from the pod-level SecurityContext, while Container B runs as UID `2000` because the container-level field overrides the pod default for that container. If a shared volume is not writable, inspect the pod-level `fsGroup`, the process groups with `id`, and the directory ownership with `ls -la`. The UID override explains process identity, but volume access often depends on group ownership. Changing both containers to root would hide the real volume permission issue.
 
 </details>
 
 <details>
-<summary>Question 4: Your team needs a container to bind a low-numbered port, and someone proposes `privileged: true`. What is the least-privilege SecurityContext approach?</summary>
+<summary>Question 4: Your team needs a container to bind a low-numbered port, and someone proposes <code>privileged: true</code>. What is the least-privilege SecurityContext approach?</summary>
 
 Do not use privileged mode for a narrow port-binding requirement. Drop all capabilities first, then add `NET_BIND_SERVICE` if the process truly must bind a port below `1024`. This grants the specific kernel permission without broad host access. You should also consider whether the application can listen on a higher container port and let the Service expose the desired port, because avoiding the capability entirely is even simpler when the application supports it.
 
 </details>
 
 <details>
-<summary>Question 5: A pod starts successfully as UID `1000`, but `touch /data/file` fails with permission denied on an `emptyDir` mounted at `/data`. What do you check and change?</summary>
+<summary>Question 5: A pod starts successfully as UID <code>1000</code>, but <code>touch /data/file</code> fails with permission denied on an <code>emptyDir</code> mounted at <code>/data</code>. What do you check and change?</summary>
 
 First run `id` inside the container and `ls -la /data` to compare the process UID and groups with the directory ownership and mode. If the directory needs group access for the pod, set a pod-level `fsGroup` that matches the intended group ownership. `fsGroup` is the right lever for supported mounted volumes, while `runAsUser` controls the process UID. If the path were inside the image rather than a volume, an image ownership fix or writable mount would be more appropriate.
 
 </details>
 
 <details>
-<summary>Question 6: You inspect a manifest and find `fsGroup` under `containers[0].securityContext`. Why is that suspicious, and where should the setting live?</summary>
+<summary>Question 6: You inspect a manifest and find <code>fsGroup</code> under <code>containers[0].securityContext</code>. Why is that suspicious, and where should the setting live?</summary>
 
 `fsGroup` is pod-scoped because it affects supported mounted volumes for the pod, not just one container's process. It belongs under `spec.securityContext`, alongside other pod-level defaults. Container-level SecurityContext is the place for fields such as `allowPrivilegeEscalation`, `readOnlyRootFilesystem`, and per-container capability changes. Moving `fsGroup` to the pod level makes the scope match the resource being configured.
 
 </details>
 
 <details>
-<summary>Question 7: A restricted namespace rejects a pod that sets `privileged: true`, but the workload only needs to inspect its own process identity and write temporary files. How would you redesign the pod?</summary>
+<summary>Question 7: A restricted namespace rejects a pod that sets <code>privileged: true</code>, but the workload only needs to inspect its own process identity and write temporary files. How would you redesign the pod?</summary>
 
 Remove `privileged: true` because the described workload does not need host-level access. Set a non-root UID with `runAsUser` and `runAsNonRoot`, disable privilege escalation, drop all capabilities, and enable a read-only root filesystem if the image can support it. Add an `emptyDir` at `/tmp` or any other documented temporary path. This design satisfies the actual needs while aligning with restricted policy expectations.
 

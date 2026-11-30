@@ -470,7 +470,7 @@ Another practical metric is "bypass visibility." Count direct `kubectl` applies 
 ## Quiz
 
 <details>
-<summary>A Deployment scans with `kubesec` and receives a large negative score because one container sets `privileged: true`. Why is adding resource limits not enough to make this manifest safe?</summary>
+<summary>A Deployment scans with <code>kubesec</code> and receives a large negative score because one container sets <code>privileged: true</code>. Why is adding resource limits not enough to make this manifest safe?</summary>
 
 Resource limits improve scheduling and noisy-neighbor control, but they do not undo privileged container execution. A privileged container can bypass many isolation boundaries and reach host-level capabilities that ordinary application workloads should not have. The correct remediation starts by removing or tightly justifying `privileged: true`, then adding defense-in-depth fields such as non-root execution, dropped capabilities, a runtime default seccomp profile, and a read-only root filesystem where the application supports it.
 </details>
@@ -500,7 +500,7 @@ ValidatingAdmissionPolicy reached general availability in Kubernetes 1.30 and is
 </details>
 
 <details>
-<summary>Why is `conftest test --policy policy deployment.yaml` useful before installing a Gatekeeper policy?</summary>
+<summary>Why is <code>conftest test --policy policy deployment.yaml</code> useful before installing a Gatekeeper policy?</summary>
 
 Conftest lets you exercise Rego against local structured files before the cluster sees the manifest. That catches input-shape mistakes, missing fields, and organization-specific policy failures in CI. For Gatekeeper-specific packages, `gator test` or `gator verify` is even closer to the admission artifact because it evaluates ConstraintTemplates and Constraints together.
 </details>

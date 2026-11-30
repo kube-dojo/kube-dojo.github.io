@@ -138,7 +138,9 @@ RUN apt-get update && \
 4. **Яка команда Docker дозволяє побачити шари образу?**
    <details>
    <summary>Відповідь</summary>
+
    `docker history <назва_образу>`.
+
    </details>
 
 ---

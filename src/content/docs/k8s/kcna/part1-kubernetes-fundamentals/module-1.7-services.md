@@ -512,7 +512,7 @@ The failure is a broken dependency on ephemeral Pod identity. Pod IPs can change
 
 </details>
 
-<details><summary>A Service named `checkout-service` has a ClusterIP, but `k get endpoints checkout-service` shows no addresses while two checkout Pods are Running. What do you inspect first?</summary>
+<details><summary>A Service named <code>checkout-service</code> has a ClusterIP, but <code>k get endpoints checkout-service</code> shows no addresses while two checkout Pods are Running. What do you inspect first?</summary>
 
 Inspect the Service selector and the Pod labels before digging into application logs. A normal ClusterIP only proves the Service object exists; it does not prove any Pods match the selector or are ready. Use `k describe svc checkout-service` and `k get pods --show-labels` to compare the exact key-value pairs. If labels match, move next to readiness probes and EndpointSlice conditions.
 
@@ -524,7 +524,7 @@ Kubernetes requested an external load balancer, but no cloud controller or bare-
 
 </details>
 
-<details><summary>A frontend in namespace `web` tries to call `postgres:5432`, but the database Service lives in namespace `data`. DNS resolution fails. What should the connection string use?</summary>
+<details><summary>A frontend in namespace <code>web</code> tries to call <code>postgres:5432</code>, but the database Service lives in namespace <code>data</code>. DNS resolution fails. What should the connection string use?</summary>
 
 The short name `postgres` is resolved in the caller's namespace first, so the frontend is looking for `postgres.web.svc.cluster.local`. Cross-namespace communication should include the target namespace, such as `postgres.data` or the full `postgres.data.svc.cluster.local`. This design prevents a Service in one namespace from accidentally selecting or shadowing resources in another namespace. It also makes dependency ownership clearer in configuration reviews.
 
@@ -536,7 +536,7 @@ Use a headless Service with `clusterIP: None` and pair it with the StatefulSet's
 
 </details>
 
-<details><summary>A legacy worker expects `PAYMENTS_SERVICE_HOST`, but the Payments Service was created after the worker Pods. The variable is missing even though DNS works. What happened?</summary>
+<details><summary>A legacy worker expects <code>PAYMENTS_SERVICE_HOST</code>, but the Payments Service was created after the worker Pods. The variable is missing even though DNS works. What happened?</summary>
 
 Service environment variables are injected when the Pod starts, so they represent a startup snapshot rather than live discovery. Because the Payments Service did not exist at worker creation time, the kubelet had no variable to inject into those already-running Pods. Restarting the workers can restore the expected variables, but the better design is to configure the application to use DNS so discovery does not depend on strict creation order.
 

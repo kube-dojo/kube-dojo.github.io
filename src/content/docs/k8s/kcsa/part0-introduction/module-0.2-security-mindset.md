@@ -393,13 +393,13 @@ Defense in depth is the key principle because RBAC protects the Kubernetes API b
 
 </details>
 
-<details><summary>A security review finds that developers in namespace `team-alpha` have `cluster-admin` through a ClusterRoleBinding because they sometimes debug workloads in other namespaces. Which principles does this violate, and what would you recommend?</summary>
+<details><summary>A security review finds that developers in namespace <code>team-alpha</code> have <code>cluster-admin</code> through a ClusterRoleBinding because they sometimes debug workloads in other namespaces. Which principles does this violate, and what would you recommend?</summary>
 
 This violates least privilege because cluster-admin grants far more than log inspection or pod debugging requires. It also weakens zero trust because team membership becomes a broad implicit trust decision across the whole cluster. A better design is a narrow Role or ClusterRole with only the required verbs and resources, then RoleBindings in the namespaces where access is justified. If temporary cross-namespace debugging is necessary, make it time-limited and audited rather than permanent.
 
 </details>
 
-<details><summary>An exam scenario shows a pod with `hostNetwork: true`, `runAsUser: 0`, and no network policies. The question asks for the most significant security concern. How should you reason through it?</summary>
+<details><summary>An exam scenario shows a pod with <code>hostNetwork: true</code>, <code>runAsUser: 0</code>, and no network policies. The question asks for the most significant security concern. How should you reason through it?</summary>
 
 Think from the attacker's next move. `hostNetwork: true` is especially dangerous because it places the pod in the host network namespace and can bypass normal pod network assumptions. Running as root increases the damage possible inside the container, and missing network policies make lateral movement easier, but host networking weakens a major isolation boundary. The best answer explains why the setting creates broader reach after compromise, not merely that it looks risky.
 

@@ -631,7 +631,7 @@ Keeping the exact count would create false alarms and teach the team to distrust
 </details>
 
 <details>
-<summary>A pull request updates `dvc.lock` and also adds `BTC` to the accepted `currency_code` set. What review questions should block approval until answered?</summary>
+<summary>A pull request updates <code>dvc.lock</code> and also adds <code>BTC</code> to the accepted <code>currency_code</code> set. What review questions should block approval until answered?</summary>
 
 Ask whether `BTC` is a legitimate product change or contaminated input.
 Ask whether feature engineering and serving code can encode the new value consistently.
@@ -667,7 +667,7 @@ Add region-aware validation or monitoring where that slice matters.
 </details>
 
 <details>
-<summary>A bootstrap script copied from an old tutorial uses `RuntimeBatchRequest` and `context.add_or_update_checkpoint`, while the rest of the project uses GX Core `1.16.1`. What is the risk?</summary>
+<summary>A bootstrap script copied from an old tutorial uses <code>RuntimeBatchRequest</code> and <code>context.add_or_update_checkpoint</code>, while the rest of the project uses GX Core <code>1.16.1</code>. What is the risk?</summary>
 
 The project is mixing legacy V3-era examples with the current GX Core object model.
 That can create brittle configuration, confusing file layout, and APIs that do not match the installed package.

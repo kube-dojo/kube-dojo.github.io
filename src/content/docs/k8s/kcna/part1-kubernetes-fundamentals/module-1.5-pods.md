@@ -508,13 +508,13 @@ The design failed because a direct Pod records one desired runtime object but do
 </details>
 
 <details>
-<summary>A Pod is `Running`, but the Service has no ready endpoints and users receive 503 responses. What do you inspect first, and why is the Pod phase not enough?</summary>
+<summary>A Pod is <code>Running</code>, but the Service has no ready endpoints and users receive 503 responses. What do you inspect first, and why is the Pod phase not enough?</summary>
 
 Start by checking readiness status, Service selectors, endpoint objects, and `k describe pod` events. The `Running` phase only says the Pod is bound to a node and at least one container is running or starting; it does not prove the application passed its readiness probe. A wrong selector can also keep healthy Pods out of the Service. The right diagnosis compares the Pod labels, readiness condition, and Service endpoint membership instead of treating the phase as availability.
 </details>
 
 <details>
-<summary>An application writes logs to `/var/log/app.log`, and a log shipper must send that file to a central system. Should the shipper be a sidecar or a separate shared service?</summary>
+<summary>An application writes logs to <code>/var/log/app.log</code>, and a log shipper must send that file to a central system. Should the shipper be a sidecar or a separate shared service?</summary>
 
 A sidecar is a strong fit when the shipper is tied to one application replica and needs direct access to a shared volume path. The application writes the file, the sidecar reads the same mounted volume, and both containers follow the same replica lifecycle. A separate shared service would need another mechanism to read the file, which usually means broader permissions or a more complicated storage design. The sidecar still needs resource limits and health behavior because a broken helper can affect every replica.
 </details>
@@ -526,7 +526,7 @@ Containers in the same Pod share one network namespace, so they behave like proc
 </details>
 
 <details>
-<summary>A Job Pod ends in `Succeeded`, but a Deployment Pod ending in `Succeeded` would be suspicious. Why do those cases mean different things?</summary>
+<summary>A Job Pod ends in <code>Succeeded</code>, but a Deployment Pod ending in <code>Succeeded</code> would be suspicious. Why do those cases mean different things?</summary>
 
 A Job is designed for finite work, so `Succeeded` means the task completed with successful container exits. A Deployment usually represents a long-running service, so a Pod that exits successfully may mean the application process ended when it was expected to keep serving. The same Pod phase must be interpreted through the owner and workload type. That is why lifecycle debugging includes owner references and controller intent, not only the phase string.
 </details>
@@ -538,7 +538,7 @@ Putting Redis in every API Pod couples cache lifecycle and scale to API replicas
 </details>
 
 <details>
-<summary>A Pod stays `Pending` after creation. Which categories of evidence help you debug the lifecycle issue before changing the application image?</summary>
+<summary>A Pod stays <code>Pending</code> after creation. Which categories of evidence help you debug the lifecycle issue before changing the application image?</summary>
 
 Inspect scheduling and kubelet evidence before changing application code. `k describe pod` events can show insufficient CPU or memory, node selector mismatch, untolerated taints, quota problems, image pull errors, or volume mount failures. `k get pod -o wide` can show whether a node has been assigned. A pending Pod often means the platform cannot place or prepare the Pod, so rebuilding the image may be unrelated to the actual blocker.
 </details>

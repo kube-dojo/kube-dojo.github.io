@@ -492,10 +492,12 @@ The next module moves to the setting many practitioners actually face first: lea
 
 1. A team has a large logged dataset of states and the correct human action for each case, but it cannot safely explore new actions in production. Someone proposes PPO because "the system is sequential." What would you recommend first, and why?
 <details><summary>Answer</summary>
+
 Start with supervised learning or prepare for offline RL or imitation learning rather than online PPO.
 The key facts are that the labels already exist and safe exploration is unavailable.
 RL only earns its complexity when interactive data collection and long-horizon consequences are the real problem.
 If online exploration is not possible, the problem has already shifted toward the setting in [Module 2.1: Offline RL & Imitation Learning](../module-2.1-offline-rl-and-imitation-learning/).
+
 </details>
 
 2. You are controlling a simulator with four discrete actions, cheap resets, and low-dimensional observations. Interaction is abundant, but the reward is sparse. Which family would you try first between PPO, DQN, and SAC, and what is the first non-algorithm question you would ask?
@@ -508,9 +510,11 @@ You would inspect whether the sparse reward needs safer shaping or a clearer tas
 
 3. A continuous-control task uses a real-valued torque vector and every simulator step is expensive. A colleague wants DQN because it worked on a previous game project. What is the flaw in that reasoning?
 <details><summary>Answer</summary>
+
 DQN is built for discrete action spaces, so it is mismatched before training starts.
 For a continuous `Box` action space with expensive interaction, SAC is often the more relevant family because it reuses experience and is designed for continuous control.
 The main flaw is reusing an algorithm label from a different interface rather than checking the current environment contract.
+
 </details>
 
 4. You add a shaping reward to make learning faster, and the curve improves immediately. During manual inspection, the agent seems to prefer a stable intermediate behavior rather than completing the actual task consistently. What happened, and what should you do next?

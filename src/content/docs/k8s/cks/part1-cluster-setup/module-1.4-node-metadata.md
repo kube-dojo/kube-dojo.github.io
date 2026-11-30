@@ -573,7 +573,9 @@ The final layer is documentation for exceptions. Every namespace or workload tha
 1. **A penetration tester gets a shell in an application pod and runs `curl http://169.254.169.254/latest/meta-data/iam/security-credentials/node-role`. The response contains temporary AWS credentials. What failed, and what two changes would you make first?**
    <details>
    <summary>Answer</summary>
+
    The pod could reach the node metadata service, and the node role had useful permissions. First, apply an egress NetworkPolicy to the workload namespace that allows normal destinations except `169.254.169.254/32`, then verify with a pod selected by the policy. Second, enforce IMDSv2 on the node group and move application permissions to IRSA or EKS Pod Identity so the pod does not need the node role. The network fix blocks the route; the identity fix reduces blast radius.
+
    </details>
 
 2. **A teammate applies the metadata-blocking policy to every namespace, including `kube-system`. A cloud controller starts failing. Should you remove all metadata protection or create an exception?**
@@ -585,25 +587,33 @@ The final layer is documentation for exceptions. Every namespace or workload tha
 3. **Your AWS nodes require IMDSv2 and use a hop limit of 1. A reviewer says metadata NetworkPolicies are redundant. Is that correct for all pods?**
    <details>
    <summary>Answer</summary>
+
    No. IMDSv2 reduces risk, but it is an AWS-specific provider control and does not replace Kubernetes egress policy. Host-network pods and node processes have different network placement, and configuration drift can weaken metadata options on future nodes. Keep NetworkPolicy for ordinary workload namespaces, enforce IMDSv2 at the provider layer, and audit `hostNetwork: true` pods separately.
+
    </details>
 
 4. **A GKE pod cannot access `http://169.254.169.254/computeMetadata/v1/` with a plain GET. Your teammate concludes metadata is protected. What extra test should you run?**
    <details>
    <summary>Answer</summary>
+
    Run a provider-shaped request with `Metadata-Flavor: Google`, and include `?recursive=true` if you are checking whether metadata trees can be listed. A plain GET can fail because the required header is missing, not because the network path is blocked. The reliable signal is a timeout or connection failure from a selected pod when the request includes the correct provider header.
+
    </details>
 
 5. **You write an egress NetworkPolicy with only a DNS allow rule. Metadata is blocked, but the application cannot reach its external API. What did the policy do?**
    <details>
    <summary>Answer</summary>
+
    The selected pods became egress-isolated, and only DNS traffic matched an allow rule. NetworkPolicy does not start from "allow everything except my deny"; it starts allowing only the traffic you explicitly describe once isolation applies. Add a second egress rule that allows the required destinations, such as `0.0.0.0/0` with `except: 169.254.169.254/32`, or a narrower CIDR set if the application has fixed destinations.
+
    </details>
 
 6. **A security team blocks `169.254.0.0/16` for every pod. After migration to EKS Pod Identity, some workloads cannot obtain credentials from the Pod Identity Agent. What likely happened?**
    <details>
    <summary>Answer</summary>
+
    The policy was broader than the EC2 metadata endpoint. EKS Pod Identity uses a link-local address that is not `169.254.169.254`, so a blanket link-local block can break legitimate provider identity plumbing. Use the precise metadata `/32` for the node metadata service unless you have mapped every legitimate link-local dependency and created explicit exceptions.
+
    </details>
 
 7. **A workload namespace has the correct metadata-blocking policy, but one privileged DaemonSet with `hostNetwork: true` can still reach metadata. Is the NetworkPolicy broken?**

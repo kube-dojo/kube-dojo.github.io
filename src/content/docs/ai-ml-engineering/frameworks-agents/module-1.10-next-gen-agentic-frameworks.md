@@ -471,12 +471,16 @@ Letta is the ideal architecture for a long-running virtual companion. Its OS-lik
 
 <details>
 <summary>3. In an AutoGen setup, you notice that your Coder agent and Reviewer agent are stuck in an endless loop. The Reviewer constantly asks for minor stylistic changes, and the Coder complies, but introduces new stylistic errors. How do you resolve this?</summary>
+
 This is the "Infinite Debate Loop" mistake. To resolve it, configure a `max_turns` limit on the team to force a hard stop. Additionally, update the Supervisor's system prompt to enforce a maximum number of revision cycles, or explicitly instruct the Reviewer to ignore minor stylistic issues and only flag functional bugs. By capping turns, the system is forced to yield back to the supervisor or user for a final decision.
+
 </details>
 
 <details>
 <summary>4. When designing a CrewAI system, a developer notices that tasks are taking significantly longer to complete, and logs show workers assigning tasks back and forth to each other endlessly. What configuration is missing?</summary>
+
 The developer has likely left `allow_delegation=True` on the worker agents without implementing a clear hierarchy. This causes Cross-Delegation Chaos, where peers delegate tasks to each other in a loop to avoid doing the work. The fix is to set `allow_delegation=False` on the workers and utilize a Hierarchical process where only the Manager dictates task assignment. This ensures strict oversight and a clear chain of command during execution.
+
 </details>
 
 <details>
@@ -486,7 +490,9 @@ The event-driven architecture introduced in AutoGen 0.4+ is best suited for this
 
 <details>
 <summary>6. Your multi-agent system is tasked with writing a tutorial on Linux process management. Midway through generation, the workflow stops and marks complete even though only half the tutorial is written. You use the string 'TERMINATE' as your completion flag. What likely caused this premature shutdown, and how should you redesign the completion criteria?</summary>
+
 Parsing raw text is fragile because the LLM might emit the keyword inside a code comment, hypothetical example, or log line. That triggers premature termination. The robust solution is structured output schemas (like JSON) where completion is signaled via a dedicated boolean field, or a tool call such as `finish_task` that the orchestrator alone interprets.
+
 </details>
 
 <details>
@@ -496,7 +502,9 @@ LangGraph manages ephemeral execution state between nodes for a single run (ofte
 
 <details>
 <summary>8. Your observability dashboard shows token usage growing super-linearly while answer quality plateaus. Agents are in a pub/sub topology with no turn cap. Which durable guardrail combination addresses both cost and quality?</summary>
+
 Combine event deduplication keys (prevent cyclic republication), a global `max_turns` or hop count, summarization between fan-in stages, and structured supervisor JSON completion. Pub/sub solves coupling, not termination—loop safety primitives remain mandatory.
+
 </details>
 
 ## Hands-On Exercise

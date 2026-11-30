@@ -373,7 +373,7 @@ Plan the return path as well as the interruption. A saved stash may need conflic
 ## Quiz
 
 <details>
-<summary>Question 1: You are deep into modifying a Helm chart for a reliability upgrade when an urgent production image patch must be made on `main`. Your current directory has uncommitted YAML and generated test fixtures. What workflow should you choose, and why?</summary>
+<summary>Question 1: You are deep into modifying a Helm chart for a reliability upgrade when an urgent production image patch must be made on <code>main</code>. Your current directory has uncommitted YAML and generated test fixtures. What workflow should you choose, and why?</summary>
 
 Use `git worktree add -b hotfix/image-patch ../project-hotfix main` and make the production patch in that new directory. The hotfix needs a clean working tree, and the feature includes state you want to leave in place. A separate index lets you commit only hotfix changes while keeping the unfinished feature edits in the original directory. Return there and verify those edits without reapplying a stash.
 </details>
@@ -385,13 +385,13 @@ First inspect and preserve the conflicted working tree; a direct `git stash bran
 </details>
 
 <details>
-<summary>Question 3: A teammate deleted `../testing-env` with the file manager. Now Git refuses to check out `test-deployment`, saying it "is already used by worktree at" that path. How do you diagnose and repair the state?</summary>
+<summary>Question 3: A teammate deleted <code>../testing-env</code> with the file manager. Now Git refuses to check out <code>test-deployment</code>, saying it "is already used by worktree at" that path. How do you diagnose and repair the state?</summary>
 
 Run `git worktree list` and `git worktree prune -n -v`. Confirm the path was actually deleted, rather than moved or temporarily unmounted, then run `git worktree prune`. Prune removes stale metadata; it cannot recover deleted uncommitted files. Use `repair <new-path>` for a moved directory and lock portable worktrees before disconnection. Future cleanup should use `git worktree remove` so Git can protect dirty files and update metadata together.
 </details>
 
 <details>
-<summary>Question 4: You created a new Python script but did not run `git add`. After `git stash` and a branch switch, the script is still present in the new branch. Why did that happen, and how would you avoid it?</summary>
+<summary>Question 4: You created a new Python script but did not run <code>git add</code>. After <code>git stash</code> and a branch switch, the script is still present in the new branch. Why did that happen, and how would you avoid it?</summary>
 
 Plain `git stash` does not include untracked files. The new script had no index entry, so Git left it in the working directory during the stash operation. If the target branch did not have a tracked file at the same path, the file remained visible after the switch. Use `git stash push -u -m "message"` when new source files are part of the temporary state.
 </details>
@@ -403,7 +403,7 @@ A worktree isolates the working directory and index, but it still shares the rep
 </details>
 
 <details>
-<summary>Question 6: You have three stashes and suspect `stash@{1}` contains database migration work. Your current branch is clean, but applying the wrong stash would waste time. What should you do before restoring it?</summary>
+<summary>Question 6: You have three stashes and suspect <code>stash@{1}</code> contains database migration work. Your current branch is clean, but applying the wrong stash would waste time. What should you do before restoring it?</summary>
 
 Run `git stash list`, then `git stash show -p --include-untracked stash@{1}`. These inspection commands leave your working files unchanged. The explicit flag includes saved untracked files, which plain `show -p` normally omits. Confirm the intended files and contents, apply the inspected entry, and verify the result before dropping it. Add `--index` if restoring its staging state matters.
 </details>

@@ -216,13 +216,17 @@ systemctl disable nginx        # Вимкнути
 3. **Яка команда показує дерево процесів?**
    <details>
    <summary>Відповідь</summary>
+
    `pstree -p`.
+
    </details>
 
 4. **Як зробити так, щоб сервіс запускався автоматично при старті системи?**
    <details>
    <summary>Відповідь</summary>
+
    Використати команду `systemctl enable назва_сервісу`.
+
    </details>
 
 ---

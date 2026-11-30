@@ -505,7 +505,7 @@ A Deployment manages long-running replicated Pods, while the scenario describes 
 </details>
 
 <details>
-<summary>Question 5: You apply a manifest successfully, but `kubectl get pods` shows the Pod in the wrong namespace. The task named a namespace in the first sentence. What exam workflow mistake caused this, and how do you prevent it?</summary>
+<summary>Question 5: You apply a manifest successfully, but <code>kubectl get pods</code> shows the Pod in the wrong namespace. The task named a namespace in the first sentence. What exam workflow mistake caused this, and how do you prevent it?</summary>
 
 The mistake was treating context and namespace as background setup instead of part of the task. A successful API response only proves the object was accepted somewhere, not that it was accepted in the required target. Prevent it by checking the current context, setting or passing the namespace before applying resources, and verifying with the same namespace immediately afterward. This is a workflow bug, not a Kubernetes concept gap.
 </details>

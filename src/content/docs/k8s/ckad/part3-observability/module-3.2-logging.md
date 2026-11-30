@@ -405,31 +405,31 @@ For production, the framework has a second layer: decide whether the information
 
 ## Quiz
 
-<details><summary>Question 1: Your `checkout` pod has restarted twice. `kubectl logs checkout` shows only a clean startup message from the current instance, but you need the error that caused the last exit. What command do you run, and why?</summary>
+<details><summary>Question 1: Your <code>checkout</code> pod has restarted twice. <code>kubectl logs checkout</code> shows only a clean startup message from the current instance, but you need the error that caused the last exit. What command do you run, and why?</summary>
 
 Run `kubectl logs checkout --previous`, adding `-c CONTAINER` if the pod has more than one container. The normal command reads the current container instance, which may have started after the failure. `--previous` asks for the immediately prior terminated instance, so it is the right first response for a recent crash. It will not recover an unlimited restart history, which is why production systems need central log retention.
 
 </details>
 
-<details><summary>Question 2: A developer says `kubectl logs my-pod` returns an error that a container name must be specified. The pod is Running and has no restarts. What is the likely pod shape, and how should the developer proceed?</summary>
+<details><summary>Question 2: A developer says <code>kubectl logs my-pod</code> returns an error that a container name must be specified. The pod is Running and has no restarts. What is the likely pod shape, and how should the developer proceed?</summary>
 
 The pod almost certainly has multiple regular containers, such as an app container plus a sidecar. Kubernetes cannot infer which stdout or stderr stream the developer wants, so the developer should list container names with JSONPath and rerun the command with `-c container-name`. If the goal is only a quick survey, `--all-containers=true` is acceptable, but it mixes streams and should not replace precise selection during diagnosis.
 
 </details>
 
-<details><summary>Question 3: Your team deployed eight `checkout` replicas with label `app=checkout`, and errors began during the last half hour. You need a bounded view across replicas without flooding your terminal. What command shape should you choose?</summary>
+<details><summary>Question 3: Your team deployed eight <code>checkout</code> replicas with label <code>app=checkout</code>, and errors began during the last half hour. You need a bounded view across replicas without flooding your terminal. What command shape should you choose?</summary>
 
 Use a label selector with a time bound and a line bound, for example `kubectl logs -l app=checkout --since=30m --tail=100 --timestamps`. If you follow the logs live, consider `--max-log-requests` because selector-based following has a default concurrency limit. The selector answers the replica-scope question, while the time and tail filters keep the output small enough to reason about. Timestamps help correlate lines across different pods.
 
 </details>
 
-<details><summary>Question 4: An application writes to `/var/log/app.log` inside the container, and `kubectl logs` is empty even though the file is growing. What is wrong with the logging pattern, and what are two practical fixes?</summary>
+<details><summary>Question 4: An application writes to <code>/var/log/app.log</code> inside the container, and <code>kubectl logs</code> is empty even though the file is growing. What is wrong with the logging pattern, and what are two practical fixes?</summary>
 
 `kubectl logs` reads stdout and stderr streams exposed through the kubelet path; it does not inspect arbitrary private files inside the container filesystem. The preferred fix is to configure the application to write structured events to stdout and stderr. If the application cannot be changed immediately, a sidecar can read the shared log file and write the lines to its own stdout. The sidecar bridge should be treated as a migration aid because it adds another moving part.
 
 </details>
 
-<details><summary>Question 5: A pod uses an init container named `init-setup` to prepare configuration, but the application container never starts. Reading `kubectl logs init-demo -c app` gives no clue. What should you check next?</summary>
+<details><summary>Question 5: A pod uses an init container named <code>init-setup</code> to prepare configuration, but the application container never starts. Reading <code>kubectl logs init-demo -c app</code> gives no clue. What should you check next?</summary>
 
 Check the init container stream with `kubectl logs init-demo -c init-setup`. Init containers run before regular containers, so a setup failure can block the app from ever producing logs. This is not a previous-instance problem unless a specific container restarted; it is a container-selection problem. If the init container repeatedly fails, its output is the first place to look for missing configuration, DNS failures, or permission errors.
 
@@ -441,7 +441,7 @@ That proposal risks destroying the most useful local evidence. A Deployment repl
 
 </details>
 
-<details><summary>Question 7: You need to decide between `kubectl logs`, exporting a local file, and querying a logging backend for a customer-impacting issue reported yesterday. Which tool should lead, and why?</summary>
+<details><summary>Question 7: You need to decide between <code>kubectl logs</code>, exporting a local file, and querying a logging backend for a customer-impacting issue reported yesterday. Which tool should lead, and why?</summary>
 
 The logging backend should lead because the question is historical and may outlive the node or pod that originally produced the log lines. `kubectl logs` is still useful if the pod is running and you need a quick current comparison, but it is not a durable archive. Exporting a local file can preserve a small excerpt during live work, yet it should not become the authoritative incident record. The backend is the right system for retention, access control, and cross-replica queries.
 

@@ -1216,43 +1216,43 @@ Finally, design your controller's feedback surfaces before incidents force the d
 ## Quiz
 
 <details>
-<summary>Scenario: Your controller has been down for ten minutes due to a node failure. During this time, users created many `WebApp` resources and deleted several others. When your controller restarts, it does not receive the historical stream of `ADDED` and `DELETED` events. How does it still manage to converge the cluster to the correct state?</summary>
+<summary>Scenario: Your controller has been down for ten minutes due to a node failure. During this time, users created many <code>WebApp</code> resources and deleted several others. When your controller restarts, it does not receive the historical stream of <code>ADDED</code> and <code>DELETED</code> events. How does it still manage to converge the cluster to the correct state?</summary>
 
 Kubernetes controllers use level-triggered reconciliation rather than edge-triggered logic, meaning they react to the current state difference rather than individual change events. When the controller restarts, its Informers perform a LIST operation to populate the local cache with the current state of all `WebApp` resources. The controller then compares this desired state against the actual state of existing Deployments and Services. Because it does not rely on historical event replays, it self-heals and processes the net result of all changes that occurred during downtime.
 </details>
 
 <details>
-<summary>Scenario: A user runs a script that patches the same `WebApp` resource many times in a few seconds to update annotations. Your controller's Informer receives many `MODIFIED` events. Why should the controller avoid reconciling every intermediate object version?</summary>
+<summary>Scenario: A user runs a script that patches the same <code>WebApp</code> resource many times in a few seconds to update annotations. Your controller's Informer receives many <code>MODIFIED</code> events. Why should the controller avoid reconciling every intermediate object version?</summary>
 
 Controllers enqueue string keys such as `namespace/name` rather than passing full resource objects directly to the workqueue. The workqueue deduplicates identical keys that are added before a worker processes them, which reduces unnecessary work during bursts. By the time a worker dequeues the key and fetches the object from the Informer's local cache, it reads the latest version of the resource. This makes reconciliation focus on current state rather than noisy intermediate transitions.
 </details>
 
 <details>
-<summary>Scenario: You decommission a `WebApp` named `frontend-app` with `kubectl delete webapp frontend-app`. The controller's `syncHandler` notices the deletion, but the code does not explicitly delete the associated Deployment and Service. How do the child resources get cleaned up?</summary>
+<summary>Scenario: You decommission a <code>WebApp</code> named <code>frontend-app</code> with <code>kubectl delete webapp frontend-app</code>. The controller's <code>syncHandler</code> notices the deletion, but the code does not explicitly delete the associated Deployment and Service. How do the child resources get cleaned up?</summary>
 
 The child resources are cleaned up by the Kubernetes garbage collector, not by custom deletion code in this controller. When the controller initially created the Deployment and Service, it attached an `OwnerReference` pointing back to the parent `WebApp` resource. When the API server processes deletion of the `WebApp`, the garbage collector detects those references and initiates cascading deletion of dependents. This mechanism gives reliable cleanup without requiring finalizers for this simple parent-child relationship.
 </details>
 
 <details>
-<summary>Scenario: You remove `cache.WaitForCacheSync` from `Run` to speed startup. On restart, workers immediately process `WebApp` keys, and the controller starts creating Deployments that already exist. Why did this happen?</summary>
+<summary>Scenario: You remove <code>cache.WaitForCacheSync</code> from <code>Run</code> to speed startup. On restart, workers immediately process <code>WebApp</code> keys, and the controller starts creating Deployments that already exist. Why did this happen?</summary>
 
 Without waiting for cache synchronization, workers begin the Analyze phase while local Informer caches are empty or partially populated. When `syncHandler` asks the `deploymentLister` if a Deployment exists, the cache can incorrectly return not-found because it has not finished listing state from the API server. The controller interprets that missing cache entry as missing actual state and issues a Create call. `WaitForCacheSync` protects the controller from acting on a partial worldview.
 </details>
 
 <details>
-<summary>Scenario: Your controller tries to create a Deployment for a `WebApp`, but the API server rejects the request because an admission webhook times out. The `syncHandler` returns an error. How should the workqueue retry this without overwhelming the API server?</summary>
+<summary>Scenario: Your controller tries to create a Deployment for a <code>WebApp</code>, but the API server rejects the request because an admission webhook times out. The <code>syncHandler</code> returns an error. How should the workqueue retry this without overwhelming the API server?</summary>
 
 When `syncHandler` returns a retryable error, the worker should call `AddRateLimited` to place the key back into the workqueue under backoff. The rate limiter delays the next attempt for that key and prevents a tight loop from hammering the API server during a transient outage. If failures continue past the configured retry budget, the controller should forget or classify the key and expose enough status or Events for operators to see the problem. The important behavior is bounded retry with useful feedback, not infinite immediate reprocessing.
 </details>
 
 <details>
-<summary>Scenario: An administrator runs `kubectl scale deployment my-webapp --replicas=0`, overriding the Deployment owned by a `WebApp` whose spec asks for three replicas. The Deployment soon scales back up. How did the controller detect and repair this drift?</summary>
+<summary>Scenario: An administrator runs <code>kubectl scale deployment my-webapp --replicas=0</code>, overriding the Deployment owned by a <code>WebApp</code> whose spec asks for three replicas. The Deployment soon scales back up. How did the controller detect and repair this drift?</summary>
 
 The controller watches secondary resources such as Deployments and Services in addition to the primary `WebApp` resource. When the administrator scaled the Deployment, the API server emitted a modified event for that Deployment, and the Deployment Informer delivered it to the controller. The event handler examined the Deployment's owner reference, identified the parent `WebApp`, and enqueued the parent key. The next reconciliation compared desired replicas with actual replicas and updated the Deployment back to the managed state.
 </details>
 
 <details>
-<summary>Scenario: A worker successfully reconciles a `WebApp` and calls `queue.Done(key)` but forgets `queue.Forget(key)`. Later, the same key fails once due to a conflict and receives a surprisingly long retry delay. What caused the delay?</summary>
+<summary>Scenario: A worker successfully reconciles a <code>WebApp</code> and calls <code>queue.Done(key)</code> but forgets <code>queue.Forget(key)</code>. Later, the same key fails once due to a conflict and receives a surprisingly long retry delay. What caused the delay?</summary>
 
 `queue.Done(key)` signals that the worker has finished processing the item, but it does not clear the rate limiter's failure history for that key. `queue.Forget(key)` is responsible for resetting the backoff state after success. If a successful reconciliation omits `Forget`, the rate limiter can remember previous failures and apply a larger delay to a later unrelated failure. Controllers should call `Forget` after successful reconciliation so new failures start with the intended initial backoff.
 </details>

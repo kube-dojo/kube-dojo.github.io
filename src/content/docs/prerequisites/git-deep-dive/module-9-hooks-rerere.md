@@ -580,14 +580,14 @@ The rule belongs in a `commit-msg` hook because that phase receives the proposed
 </details>
 
 <details>
-<summary><strong>Question 3:</strong> During a long rebase, you resolve the same conflict in `deployment.yaml` three separate times. Which Git feature should you evaluate, and what review habit should remain even after the feature helps?</summary>
+<summary><strong>Question 3:</strong> During a long rebase, you resolve the same conflict in <code>deployment.yaml</code> three separate times. Which Git feature should you evaluate, and what review habit should remain even after the feature helps?</summary>
 
 You should evaluate Git rerere, which records a conflict preimage and the resolved postimage so Git can reuse the recorded resolution when the same conflict geometry returns. It is valuable for repeated merge conflicts on long-lived branches and patch queues. Even when rerere says it reused a previous resolution, you should inspect `git diff` before staging or continuing. The reused text may be correct mechanically while still needing a different semantic decision in the new context.
 
 </details>
 
 <details>
-<summary><strong>Question 4:</strong> A platform team wants every engineer to receive the same hooks automatically after cloning a repository. Someone suggests committing files directly under `.git/hooks`. Compare that method with tracked hook frameworks and Git template directories.</summary>
+<summary><strong>Question 4:</strong> A platform team wants every engineer to receive the same hooks automatically after cloning a repository. Someone suggests committing files directly under <code>.git/hooks</code>. Compare that method with tracked hook frameworks and Git template directories.</summary>
 
 Committing files under `.git/hooks` will not work because `.git` is local metadata and is not transferred as repository content. A tracked hook framework keeps configuration in normal versioned files and gives every contributor an install path, which is usually best for project-specific policy. Git template directories copy hooks into newly initialized repositories on one machine, which is useful for personal or managed-workstation defaults. The strongest team design combines tracked configuration with CI enforcement so the repository declares its expectations.
 
@@ -601,14 +601,14 @@ First inspect the hook's exit behavior. Printing an error message does not rejec
 </details>
 
 <details>
-<summary><strong>Question 6:</strong> Your `pre-push` hook blocks direct pushes to `main`, but a teammate argues that remote branch protection already exists. How should you evaluate whether the local hook is still useful?</summary>
+<summary><strong>Question 6:</strong> Your <code>pre-push</code> hook blocks direct pushes to <code>main</code>, but a teammate argues that remote branch protection already exists. How should you evaluate whether the local hook is still useful?</summary>
 
 The local hook is still useful if it gives faster and clearer feedback than waiting for the remote to reject the push. It can prevent the network transfer, explain the team workflow, and nudge the developer toward pushing a feature branch. However, it should not be treated as enforcement because it can be bypassed or missing. Remote branch protection remains the mandatory control, while the local hook improves the developer experience around that control.
 
 </details>
 
 <details>
-<summary><strong>Question 7:</strong> A new hire says their hook works in the terminal but fails from an IDE with "command not found" for `yamllint`. How do you diagnose the hook execution context without weakening the check?</summary>
+<summary><strong>Question 7:</strong> A new hire says their hook works in the terminal but fails from an IDE with "command not found" for <code>yamllint</code>. How do you diagnose the hook execution context without weakening the check?</summary>
 
 Hooks may run with a different PATH or shell environment than an interactive terminal, especially from graphical Git clients. Add temporary diagnostics that print `pwd`, `PATH`, the hook arguments, and the result of `command -v yamllint` so you can see what Git actually provides. Then fix the installation or call a documented tool path instead of silently skipping the check. The goal is to make dependencies reliable, not to hide the environment problem by allowing invalid commits.
 

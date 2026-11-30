@@ -605,7 +605,7 @@ When telemetry is missing, resist the urge to change several things at once. Add
 ## Quiz
 
 <details>
-<summary>1. Your team deploys auto-instrumentation and sees HTTP spans, but all services appear as `unknown_service`. What do you check and how do you fix it?</summary>
+<summary>1. Your team deploys auto-instrumentation and sees HTTP spans, but all services appear as <code>unknown_service</code>. What do you check and how do you fix it?</summary>
 
 Check resource attributes first, especially `service.name`, `service.version`, and `deployment.environment`. The instrumentation may be creating spans correctly, but the backend cannot group them under useful service identities. Fix the SDK, agent environment variables, OpenTelemetry Operator configuration, or Collector `resource` processor so every workload emits a stable `service.name`. Then send one request and verify the debug exporter or backend shows the corrected resource.
 </details>
@@ -629,13 +629,13 @@ First add or enable a `debug` exporter in the same traces pipeline to prove span
 </details>
 
 <details>
-<summary>5. A developer adds `user.id` and full request URL labels to a latency histogram so incidents are easier to debug. What do you recommend?</summary>
+<summary>5. A developer adds <code>user.id</code> and full request URL labels to a latency histogram so incidents are easier to debug. What do you recommend?</summary>
 
 Do not put unbounded identifiers into metric attributes. They create high-cardinality series that increase cost and slow queries. Use route templates such as `/orders/{id}`, bounded dimensions such as method and status code, and keep unique identifiers in traces or logs where they support point investigation. If a user-specific investigation is required, link from metrics to exemplars or traces rather than turning every user into a metric series.
 </details>
 
 <details>
-<summary>6. Your app exports to `http://otel-collector:4317`, but the SDK is configured for OTLP/HTTP. The Collector has gRPC on `4317` and HTTP on `4318`. What symptom do you expect and what is the fix?</summary>
+<summary>6. Your app exports to <code>http://otel-collector:4317</code>, but the SDK is configured for OTLP/HTTP. The Collector has gRPC on <code>4317</code> and HTTP on <code>4318</code>. What symptom do you expect and what is the fix?</summary>
 
 The application will likely fail export with connection, protocol, or parsing errors because OTLP/HTTP is being sent to the gRPC receiver. Change the endpoint to `http://otel-collector:4318` for OTLP/HTTP, or change the exporter to OTLP/gRPC if you want to use `4317`. After changing it, verify accepted spans or metrics in Collector logs or self-metrics.
 </details>

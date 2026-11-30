@@ -316,7 +316,7 @@ By now you should have a repeatable diagnostic question: "What evidence would co
 ## Quiz
 
 <details>
-<summary>Question 1: A team deploys `registry.internal/payments:v2.8.0` and scans that tag before release. Two days later the same tag points to a different digest. Which control would have made the deployment evidence stable?</summary>
+<summary>Question 1: A team deploys <code>registry.internal/payments:v2.8.0</code> and scans that tag before release. Two days later the same tag points to a different digest. Which control would have made the deployment evidence stable?</summary>
 
 The stable control is digest-based deployment, preferably combined with signing and provenance for that digest. A scan result for a tag describes what the tag pointed to at scan time, not what it points to later. If the manifest used `registry.internal/payments@sha256:...`, the cluster would ask for exact content and the scan, SBOM, signature, and provenance could all refer to the same artifact. Registry tag immutability helps too, but Kubernetes policy should still prefer immutable digests for production.
 </details>
@@ -334,7 +334,7 @@ The SBOM store can answer which released image digests contain the package and v
 </details>
 
 <details>
-<summary>Question 4: A GitHub Actions workflow uses `owner/action@v3`, has repository write permission, and can read cloud deployment secrets. Which supply chain incident pattern does this resemble, and what are the first fixes?</summary>
+<summary>Question 4: A GitHub Actions workflow uses <code>owner/action@v3</code>, has repository write permission, and can read cloud deployment secrets. Which supply chain incident pattern does this resemble, and what are the first fixes?</summary>
 
 It resembles the tag-mutation and compromised-action pattern seen in tj-actions/changed-files and actions-cool. The first fixes are full commit SHA pinning for `uses:` references, job-level least privilege, secret isolation, and Dependabot cooldown for action updates. Repository write and cloud deployment permissions should not be available to a third-party action unless the job truly needs them. If the action may have run during a compromise window, rotate exposed credentials and inspect workflow logs.
 </details>
@@ -346,7 +346,7 @@ It can be unsafe because scanner severity does not always equal exploitable prod
 </details>
 
 <details>
-<summary>Question 6: A GitOps controller has cluster-admin and applies every merge to `main`. The application images are signed and scanned. What supply chain risk remains?</summary>
+<summary>Question 6: A GitOps controller has cluster-admin and applies every merge to <code>main</code>. The application images are signed and scanned. What supply chain risk remains?</summary>
 
 The deployment repository and GitOps controller are still a production control plane. A malicious chart value, RBAC object, operator custom resource, or namespace-wide policy change could be applied even if the application image itself is clean. Branch protection, review rules, controller RBAC minimization, rendered manifest checks, and admission policy are still required. Image evidence protects the container artifact; it does not automatically protect every Kubernetes object that deploys it.
 </details>

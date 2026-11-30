@@ -348,7 +348,9 @@ L4 parallel or manager-surface delegation fits best. Google Antigravity primaril
 
 <details>
 <summary>Answer</summary>
+
 Review artifacts first when available: implementation_plan.md, task checklist, code_diff or per-file diffs, test or verification reports, and screenshots. Also run `git status` for new files the diff view might not highlight.
+
 </details>
 
 **Q3.** During debugging you say "that fix failed" and want the assistant to recall terminal errors and prior attempts. Which durable concept matters most, and which peer emphasizes it?
@@ -390,7 +392,9 @@ Understanding debt — output outran comprehension. Mitigations: smaller scoped 
 
 <details>
 <summary>Answer</summary>
+
 Autocomplete-first inline ghost-text is L0; agent-first parallel manager surfaces are L4. Review depth must scale: L0 needs local accept/reject, while L4 needs artifact streams, merge coordination, and new-file checks. Harness ⟂ model refutes model-only safety — terminal review mode with deny lists and mandatory artifact plus `git status` review matter more than model vintage.
+
 </details>
 
 ## Hands-On Exercises

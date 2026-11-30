@@ -357,7 +357,7 @@ If a rollout changes Falco rules, drivers, or outputs, run a small regression pa
 ## Quiz
 
 <details>
-<summary>A team says Kubernetes audit logging already records `kubectl exec`, so Falco is unnecessary. What is the missing runtime signal?</summary>
+<summary>A team says Kubernetes audit logging already records <code>kubectl exec</code>, so Falco is unnecessary. What is the missing runtime signal?</summary>
 
 Audit logging can record the API request for the `pods/exec` subresource, including the identity and target Pod when the policy selects that request. It does not record every process the user starts after the exec channel opens. Falco can observe the shell process and later file or network activity through kernel events, so the best answer is to use audit logs for API identity and Falco for runtime behavior inside the container.
 </details>
@@ -369,7 +369,7 @@ Choose `modern_ebpf` first because current Falco documents it as the default dri
 </details>
 
 <details>
-<summary>The `Terminal shell in container` rule does not fire for a planned exec into `kube-system/coredns-*`, but it fires elsewhere. What should you inspect?</summary>
+<summary>The <code>Terminal shell in container</code> rule does not fire for a planned exec into <code>kube-system/coredns-*</code>, but it fires elsewhere. What should you inspect?</summary>
 
 Inspect the rule's exceptions and appended local conditions before changing the driver or output. A narrow exception on fields such as `k8s.ns.name`, `k8s.pod.name`, and `proc.name` can suppress exactly that expected shell while leaving the rule active for other Pods. If the behavior is approved, keep the exception narrow and documented; if it is not approved, remove the exception and retest.
 </details>
@@ -381,7 +381,7 @@ Use Falco HTTP output to send structured JSON alerts to Falcosidekick, then let 
 </details>
 
 <details>
-<summary>A custom rule in `rules.d/custom.yaml` defines the same rule name as an upstream rule but omits `override`. What risk does that create?</summary>
+<summary>A custom rule in <code>rules.d/custom.yaml</code> defines the same rule name as an upstream rule but omits <code>override</code>. What risk does that create?</summary>
 
 It can replace or conflict with the upstream rule in a way that hides the operator's intent and makes upgrades difficult to review. The safer pattern is to use an explicit `override` section with `append` or `replace` for the specific keys being changed, or to create a uniquely named custom rule when the detection is genuinely separate from the upstream rule.
 </details>

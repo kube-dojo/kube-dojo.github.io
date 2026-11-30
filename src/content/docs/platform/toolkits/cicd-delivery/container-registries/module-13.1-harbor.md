@@ -280,19 +280,19 @@ When you review an architecture diagram that shows Kubernetes at the center and 
 ## Quiz
 
 <details>
-<summary>1. A rolling update stalls halfway: some nodes pulled `harbor.internal/production/api:v2` and others show `ImagePullBackOff` with rate-limit errors pointing at a public registry. What architectural mistake likely occurred?</summary>
+<summary>1. A rolling update stalls halfway: some nodes pulled <code>harbor.internal/production/api:v2</code> and others show <code>ImagePullBackOff</code> with rate-limit errors pointing at a public registry. What architectural mistake likely occurred?</summary>
 
 The deployment still references a public upstream registry or an image path that resolves outside Harbor, so part of the fleet depended on upstream rate limits instead of the self-hosted registry. Correct the image reference to the Harbor production project, ensure pull secrets and admission policies allow only the internal registry, and verify proxy cache or replication actually contains the promoted digest. Production nodes should not need outbound access to a throttled public registry during rollout.
 </details>
 
 <details>
-<summary>2. CI pushes successfully to `team-backend/api-server:build-442` but the pipeline fails when querying scan results. The image appears in the UI without CVE data. What Harbor project settings and components should you verify first?</summary>
+<summary>2. CI pushes successfully to <code>team-backend/api-server:build-442</code> but the pipeline fails when querying scan results. The image appears in the UI without CVE data. What Harbor project settings and components should you verify first?</summary>
 
 Confirm the target project has **Automatically scan images on push** enabled in [project configuration](https://goharbor.io/docs/2.15.0/working-with-projects/project-configuration/), verify the Trivy adapter is healthy and can reach vulnerability databases, and inspect job service logs for queued scan failures. Push success only proves registry storage; scanning is asynchronous and can fail independently when scanner pods are undersized or offline.
 </details>
 
 <details>
-<summary>3. Security asks you to ensure only signed images run in `production`, but Harbor already scans images. What additional controls belong in the pipeline and cluster?</summary>
+<summary>3. Security asks you to ensure only signed images run in <code>production</code>, but Harbor already scans images. What additional controls belong in the pipeline and cluster?</summary>
 
 Add Cosign or Notation signing in CI after scan gates pass, store signatures as OCI artifacts in Harbor, pin deployment manifests to digests, and enforce registry prefix plus signature verification in an admission policy. Scanning alone does not prove publisher identity or detect post-push tampering if tags move; signing plus admission closes that gap.
 </details>
@@ -322,7 +322,7 @@ Evaluate [Zot](../module-13.2-zot/) or another minimal OCI registry because Harb
 </details>
 
 <details>
-<summary>8. Admission policy requires images from `harbor.internal/production/**` but a hotfix Pod using `docker.io/library/nginx:1.27` still schedules. What failed?</summary>
+<summary>8. Admission policy requires images from <code>harbor.internal/production/**</code> but a hotfix Pod using <code>docker.io/library/nginx:1.27</code> still schedules. What failed?</summary>
 
 Admission policy is missing, misconfigured, or not enrolled on the namespace. Harbor controls what it stores and serves; Kubernetes admission enforces what may run. Verify the webhook or policy engine is active, test a deliberate bad image in a staging cluster, and ensure emergency break-glass processes still route through signed internal mirrors rather than public bypass.
 </details>

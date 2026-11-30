@@ -928,28 +928,28 @@ You cannot implement transparent encryption in this scenario. The official docum
 </details>
 
 <details markdown="1">
-<summary>Question 2: You configure an Egress Gateway using `CiliumEgressGatewayPolicy` to guarantee that external databases see a stable source IP address from your pods. To ensure high availability, you simultaneously attempt to stretch this service across two geographical regions using Cilium Cluster Mesh. However, traffic routing begins failing sporadically. Why?</summary>
+<summary>Question 2: You configure an Egress Gateway using <code>CiliumEgressGatewayPolicy</code> to guarantee that external databases see a stable source IP address from your pods. To ensure high availability, you simultaneously attempt to stretch this service across two geographical regions using Cilium Cluster Mesh. However, traffic routing begins failing sporadically. Why?</summary>
 
 Cilium Egress Gateway is functionally incompatible with Cluster Mesh. While both are powerful features, Egress Gateway relies on strict BPF masquerading and specific node redirection logic that inherently conflicts with the cross-cluster identity synchronization and datapath routing requirements of Cluster Mesh. The official documentation explicitly states that these two features cannot be active simultaneously in the same cluster. You must redesign the architecture to avoid overlapping these components, perhaps by dedicating specific standalone clusters purely to egress handling.
 
 </details>
 
 <details markdown="1">
-<summary>Question 3: A developer deploys a `CiliumNetworkPolicy` to restrict traffic for their web application, allowing only `GET /api/v1/products` via an L7 HTTP rule. An automated script later attempts a `POST /api/v1/products` request to the same pod. At what layer is the connection severed, and how?</summary>
+<summary>Question 3: A developer deploys a <code>CiliumNetworkPolicy</code> to restrict traffic for their web application, allowing only <code>GET /api/v1/products</code> via an L7 HTTP rule. An automated script later attempts a <code>POST /api/v1/products</code> request to the same pod. At what layer is the connection severed, and how?</summary>
 
 The L3/L4 TCP connection to the pod is actually successfully established. However, because an L7 HTTP policy is present, Cilium securely redirects the inbound traffic through its node-level Envoy proxy before it reaches the pod. Envoy parses the HTTP request, identifies the unapproved POST method, and immediately returns an HTTP 403 Forbidden response. Hubble then logs this specific flow as a dropped L7 policy verdict, accurately reflecting that the application layer was blocked.
 
 </details>
 
 <details markdown="1">
-<summary>Question 4: You have configured a global service across two clusters connected via Cluster Mesh. The service in Cluster A is annotated with `service.cilium.io/affinity: "local"`. A client pod in Cluster A sends a request to this service. Under what specific conditions will the request be routed to Cluster B?</summary>
+<summary>Question 4: You have configured a global service across two clusters connected via Cluster Mesh. The service in Cluster A is annotated with <code>service.cilium.io/affinity: "local"</code>. A client pod in Cluster A sends a request to this service. Under what specific conditions will the request be routed to Cluster B?</summary>
 
 The request will only be routed to Cluster B if there are absolutely zero healthy, active endpoints for the service available in Cluster A. The `local` affinity setting prioritizes minimizing cross-cluster latency by keeping traffic internal whenever possible. It utilizes the remote cluster strictly as a failover mechanism for when the local deployment is exhausted, scaled to zero, or entirely unhealthy. As long as at least one pod is ready and passing health checks in Cluster A, the Cilium datapath will continuously prefer that local destination over forwarding the packets across the cluster mesh.
 
 </details>
 
 <details markdown="1">
-<summary>Question 5: You are configuring BGPv2 with a `CiliumBGPAdvertisement` to communicate with a top-of-rack router. You want the individual IPs of pods scheduled on worker nodes to be directly routable from external corporate networks without relying on NodePort or LoadBalancer translation. Which advertisement must you include?</summary>
+<summary>Question 5: You are configuring BGPv2 with a <code>CiliumBGPAdvertisement</code> to communicate with a top-of-rack router. You want the individual IPs of pods scheduled on worker nodes to be directly routable from external corporate networks without relying on NodePort or LoadBalancer translation. Which advertisement must you include?</summary>
 
 You must include a `CiliumBGPAdvertisement` entry with `advertisementType: "PodCIDR"`. That tells BGP peers how to reach pod address blocks on nodes matched by your `CiliumBGPClusterConfig` selector. Common distractors that do **not** solve direct pod reachability: advertising only `Service` VIPs (LoadBalancerIP or ClusterIP), enabling BGP on nodes without the matching `bgp: enabled` label, or assuming an `established` BGP session alone publishes pod routes. Without the PodCIDR advertisement, the session may come up while external routers still have no path to individual pod IPs.
 

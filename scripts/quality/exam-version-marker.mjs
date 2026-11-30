@@ -58,6 +58,25 @@ export function loadExamVersions(pinFile = examPinFile()) {
   return versions;
 }
 
+const HTML_CODE_OPEN = /<(pre|code)\b[^>]*>/gi;
+
+/**
+ * True when a marker in raw HTML sits inside a <pre> or <code> element. An
+ * element left open in this node runs to its end, as an inline tag in a
+ * paragraph does. A marker beside the element, such as in a quiz summary that
+ * also shows a command in <code>, is prose.
+ */
+function markerInHtmlCode(value) {
+  const markers = [...value.matchAll(new RegExp(MARKER_START, 'g'))].map((match) => match.index);
+  for (const open of value.matchAll(HTML_CODE_OPEN)) {
+    const start = open.index + open[0].length;
+    const close = value.slice(start).search(new RegExp(`</${open[1]}\\s*>`, 'i'));
+    const end = close === -1 ? value.length : start + close;
+    if (markers.some((at) => at >= start && at < end)) return true;
+  }
+  return false;
+}
+
 function resolveMarkers(value, versions, where) {
   const replaced = value.replace(MARKER, (_marker, key) => {
     if (!Object.hasOwn(versions, key)) {
@@ -103,7 +122,7 @@ export function remarkExamVersion(options = {}) {
         if (inHeading) {
           throw new Error(`${here}: exam-version markers are not allowed in headings (the heading anchor would change on every exam bump)`);
         }
-        if (node.type === 'html' && /<(?:pre|code)\b/i.test(node.value)) {
+        if (node.type === 'html' && markerInHtmlCode(node.value)) {
           throw new Error(`${here}: exam-version markers are not allowed in raw HTML code; use Markdown prose`);
         }
         node.value = resolveMarkers(node.value, versions, here);

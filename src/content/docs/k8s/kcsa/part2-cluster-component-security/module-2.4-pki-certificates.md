@@ -524,19 +524,19 @@ The final decision question is who owns the lifecycle. A security policy that sa
 
 ## Quiz
 
-<details><summary>Your team rotated the API server serving certificate, but `k get nodes` from operator laptops now fails with a certificate trust error. The API server pod is running. What do you check first, and why?</summary>
+<details><summary>Your team rotated the API server serving certificate, but <code>k get nodes</code> from operator laptops now fails with a certificate trust error. The API server pod is running. What do you check first, and why?</summary>
 
 Start by checking whether the new API server certificate chains to the CA that client kubeconfigs trust and whether its subject alternative names include the endpoint clients use. A running API server only proves the process started; it does not prove clients trust the presented certificate. If the certificate was signed by the wrong CA or lacks the load balancer DNS name, clients reject the TLS handshake before Kubernetes authentication or RBAC can matter. The fix is to issue a serving certificate with the correct issuer and SANs, then restart the component if it does not reload the file automatically.
 
 </details>
 
-<details><summary>A kubelet on `worker-5` stops updating status shortly after its client certificate expires. Existing pods still appear to serve traffic for a while. How do you explain the symptom and the blast radius?</summary>
+<details><summary>A kubelet on <code>worker-5</code> stops updating status shortly after its client certificate expires. Existing pods still appear to serve traffic for a while. How do you explain the symptom and the blast radius?</summary>
 
 The kubelet needs a valid client certificate to authenticate to the API server, so expiration breaks the node's management channel even if already-running containers continue executing on the node. The control plane may mark the node unhealthy, stop receiving fresh status, and fail operations that require kubelet API communication such as logs or exec. The blast radius is primarily the affected node unless the same rotation problem exists across many nodes. The durable fix is to renew the certificate and correct kubelet rotation or CSR approval so the failure does not repeat.
 
 </details>
 
-<details><summary>An engineer requests approval for a CSR whose subject includes `O=system:masters`, saying it is needed for quick troubleshooting. What is the security decision?</summary>
+<details><summary>An engineer requests approval for a CSR whose subject includes <code>O=system:masters</code>, saying it is needed for quick troubleshooting. What is the security decision?</summary>
 
 Do not approve it as a routine troubleshooting credential because Kubernetes maps the Organization field to groups, and `system:masters` is broadly privileged in standard clusters. Approving the CSR would mint a cluster-admin-style client certificate that remains useful until it expires, and Kubernetes does not offer a simple universal revocation switch for that certificate. The better decision is to provide a scoped role for the troubleshooting task or use a documented break-glass process with short lifetime, approval, and audit. Urgency changes the process speed, not the risk represented by that group.
 
@@ -548,7 +548,7 @@ No. Provider-managed control-plane PKI reduces exposure to the provider-owned CA
 
 </details>
 
-<details><summary>A security scan finds many `kubernetes.io/service-account-token` Secrets created before the cluster moved to Kubernetes 1.35+. What risk do they pose, and what migration path should you choose?</summary>
+<details><summary>A security scan finds many <code>kubernetes.io/service-account-token</code> Secrets created before the cluster moved to Kubernetes 1.35+. What risk do they pose, and what migration path should you choose?</summary>
 
 Legacy ServiceAccount token Secrets are risky because they can be long-lived, reusable, and detached from the lifecycle of the pod that originally needed API access. If one leaks through logs, backups, or overly broad Secret read permissions, it can remain useful until manually removed or its permissions are reduced. The migration path is to identify consumers, replace them with projected bounded tokens where possible, scope RBAC tightly, and then delete unused static tokens. Deleting first without checking consumers can break old automation, so inventory comes before cleanup.
 

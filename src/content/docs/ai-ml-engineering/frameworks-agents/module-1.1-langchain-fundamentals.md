@@ -1055,7 +1055,7 @@ A mature LangChain engineer does not ask "Can I chain this?" first. They ask "Wh
 </details>
 
 <details>
-<summary><strong>Question 4</strong>: A chain renders the correct prompt, but the final application receives an empty string about once per batch. The custom parser catches all exceptions and returns `""`. What change should you make?</summary>
+<summary><strong>Question 4</strong>: A chain renders the correct prompt, but the final application receives an empty string about once per batch. The custom parser catches all exceptions and returns <code>""</code>. What change should you make?</summary>
 <br>
 <strong>Answer</strong>: Replace the silent catch with explicit error handling. Log the safely redacted raw model output, raise a structured parser error, and trigger a retry or fallback path when appropriate. Silent empty strings make observability dishonest because the request appears successful while the application receives unusable data.
 </details>
@@ -1063,7 +1063,7 @@ A mature LangChain engineer does not ask "Can I chain this?" first. They ask "Wh
 <details>
 <summary><strong>Question 5</strong>: A document-processing workflow performs summarization, sentiment analysis, keyword extraction, and final report formatting. Each of the first three steps reads the original document, and the report formatter needs their outputs. How should you redesign the LCEL pipeline?</summary>
 <br>
-<strong>Answer</strong>: Run summarization, sentiment analysis, and keyword extraction in parallel with `RunnableParallel`, then pass the combined result into the report formatter. This reduces latency from the sum of the three independent calls to roughly the slowest branch plus formatting time. The design follows the dependency graph instead of the order in which the developer happened to write the functions.
+<strong>Answer</strong>: Run summarization, sentiment analysis, and keyword extraction in parallel with <code>RunnableParallel</code>, then pass the combined result into the report formatter. This reduces latency from the sum of the three independent calls to roughly the slowest branch plus formatting time. The design follows the dependency graph instead of the order in which the developer happened to write the functions.
 </details>
 
 <details>

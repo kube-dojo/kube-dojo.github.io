@@ -286,7 +286,7 @@ Then choose the operating strategy. For mutable OS fleets, require a local packa
 <details><summary>A retail edge site is online most days but loses WAN access during storms, and it pays high overage fees after a monthly data cap. Which operating modes apply, and what two controls should you prioritize?</summary>
 Both intermittent and low-bandwidth modes apply. The site needs polling-based reconciliation and local last-known-good behavior for storm outages, but it also needs byte budgeting, image caching, batching, and telemetry prioritization because the link is expensive even when healthy. A proxy cache alone is insufficient because it does not define catch-up behavior after an outage. A GitOps interval alone is insufficient because it does not reduce large image or telemetry transfers.</details>
 
-<details><summary>Your team mirrored all workload images into Harbor, but an offline Helm install still creates Pods that try to pull from `quay.io`. What did the import pipeline miss?</summary>
+<details><summary>Your team mirrored all workload images into Harbor, but an offline Helm install still creates Pods that try to pull from <code>quay.io</code>. What did the import pipeline miss?</summary>
 The pipeline mirrored image blobs but did not close over chart-rendered image references and values. Helm charts can contain default repositories, subcharts, init containers, hooks, and CRDs that reference external images. The fix is to render the chart during import, extract every image reference, rewrite values to the local registry, and verify pulls against the disconnected registry before approving the release.</details>
 
 <details><summary>A GitOps controller at an edge site cannot receive webhooks from the central Git provider. Is GitOps unusable there?</summary>
@@ -328,7 +328,7 @@ EOF
 ```
 
 <details><summary>Solution</summary>
-The task is complete when both files exist and every image has an owner and reason. In production, add digest resolution with `skopeo inspect`, `crane digest`, or your approved registry tooling so the import process does not depend on mutable tags.</details>
+The task is complete when both files exist and every image has an owner and reason. In production, add digest resolution with <code>skopeo inspect</code>, <code>crane digest</code>, or your approved registry tooling so the import process does not depend on mutable tags.</details>
 
 ### Task 2: Pre-warm Harbor from the connected side
 
@@ -369,7 +369,7 @@ YAML
 ```
 
 <details><summary>Solution</summary>
-The configuration is in place when every schedulable k3s node has the same `registries.yaml` and trusts the Harbor CA. For a stronger test, add `--disable-default-registry-endpoint` to the k3s service configuration on supported versions and restart during a maintenance window.</details>
+The configuration is in place when every schedulable k3s node has the same <code>registries.yaml</code> and trusts the Harbor CA. For a stronger test, add <code>--disable-default-registry-endpoint</code> to the k3s service configuration on supported versions and restart during a maintenance window.</details>
 
 ### Task 4: Prove a mirrored image can run
 

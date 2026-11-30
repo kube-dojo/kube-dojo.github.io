@@ -1054,7 +1054,7 @@ Success criteria:
 - [ ] `gh repo view --web` opens the repo and the badge is clickable
 
 <details>
-<summary>If `gh repo create` fails</summary>
+<summary>If <code>gh repo create</code> fails</summary>
 
 You can do the equivalent in the browser: create a new public repo named `cde-lab` on GitHub, then in the local clone run `git remote add origin git@github.com:YOUR_USER/cde-lab.git && git push -u origin main`. The CLI is faster but not load-bearing for the lab.
 </details>

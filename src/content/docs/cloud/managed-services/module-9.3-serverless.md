@@ -739,7 +739,7 @@ You should deploy this service as an AWS Lambda function (or similar serverless 
 </details>
 
 <details>
-<summary>2. A developer on your team deploys a Knative Service configured with `min-scale: "0"`. During a load test, they notice that the very first request after a period of inactivity takes 4 seconds to respond, while subsequent requests take 50ms. They believe Knative is broken. How do you explain what is happening and the role of the Knative architecture in this behavior?</summary>
+<summary>2. A developer on your team deploys a Knative Service configured with <code>min-scale: "0"</code>. During a load test, they notice that the very first request after a period of inactivity takes 4 seconds to respond, while subsequent requests take 50ms. They believe Knative is broken. How do you explain what is happening and the role of the Knative architecture in this behavior?</summary>
 
 Knative is functioning exactly as designed, demonstrating a "cold start" inherent to scale-to-zero serverless architectures. When the service scaled to zero, the Knative Activator intercepted the new incoming request because no pods were running to handle it. The Activator buffered this request, signaled the Autoscaler to spin up a new pod, and waited for the pod to become ready before forwarding the request. The 4-second delay is the time it took Kubernetes to schedule the pod, pull the image, and start the container application; to mitigate this, the developer could set `min-scale: "1"` if strict latency is required for all requests.
 </details>

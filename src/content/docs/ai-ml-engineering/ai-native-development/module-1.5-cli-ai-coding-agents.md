@@ -674,7 +674,7 @@ The tool was executed without the `-p` (non-interactive) flag, causing it to dro
 </details>
 
 <details>
-<summary>2. Your team uses `pytest` for testing and requires 80% coverage. You notice that your CLI coding agent consistently generates code without accompanying tests, violating your conventions. What is the most robust way to resolve this globally for the project?</summary>
+<summary>2. Your team uses <code>pytest</code> for testing and requires 80% coverage. You notice that your CLI coding agent consistently generates code without accompanying tests, violating your conventions. What is the most robust way to resolve this globally for the project?</summary>
 
 You must establish a foundational `CLAUDE.md` context file in the root of the repository, which the agent reads before every session begins. This file serves as persistent global memory that the agent parses prior to execution, eliminating the need to repeat architectural constraints in every individual prompt. By defining strict testing constraints — coverage thresholds, the test framework in use, and the convention of co-locating tests with source files — within this document, the agent is forced to align its output with enterprise mandates during every invocation. Without this file, the agent operates with no project-specific knowledge and defaults to generic patterns that may contradict your standards. Think of `CLAUDE.md` as the equivalent of an onboarding document you would give a new engineer on their first day — it establishes the non-negotiable ground rules before any work begins.
 </details>
@@ -692,7 +692,7 @@ The auto-update mechanism was left on its default `latest` channel, which causes
 </details>
 
 <details>
-<summary>5. A critical production database is displaying unexpected query latency. You instruct an AI agent to analyze the schema, but it hallucinates table names because it lacks real-time database access. Why is configuring the Model Context Protocol (MCP) with `mcp-postgres` a more secure architectural choice to solve this than installing a custom community plugin into the agent?</summary>
+<summary>5. A critical production database is displaying unexpected query latency. You instruct an AI agent to analyze the schema, but it hallucinates table names because it lacks real-time database access. Why is configuring the Model Context Protocol (MCP) with <code>mcp-postgres</code> a more secure architectural choice to solve this than installing a custom community plugin into the agent?</summary>
 
 MCP standardizes the connection mechanism as a discrete external server process rather than embedding database access logic directly inside the agent's execution environment. This separation of concerns means the MCP server process can be granted narrowly scoped, read-only database credentials without those credentials ever being embedded in agent configuration files or accessible to the agent's core memory space. A custom community plugin, by contrast, typically executes arbitrary code within the agent process itself, expanding the attack surface: a malicious or buggy plugin can exfiltrate credentials, execute unintended writes, or escalate privileges. MCP servers are also independently auditable and replaceable — you can swap `mcp-postgres` for an internal hardened implementation without modifying the agent configuration. The protocol's open standard design means integrations can be reviewed, version-pinned, and patched independently of the agent release cycle, which is essential in regulated production environments where all data access paths must be documented and approved.
 </details>
@@ -757,7 +757,9 @@ git commit -m "Initial commit of user service"
 
 <details>
 <summary>Checkpoint Verification</summary>
+
 Run `git status` to confirm the working tree is completely clean and `user_service.py` is safely tracked. The output must state: `nothing to commit, working tree clean`.
+
 </details>
 
 ### Task 2: Automated Refactoring with Aider
@@ -774,7 +776,9 @@ aider --yes user_service.py --message "Convert this functional script into a Use
 
 <details>
 <summary>Checkpoint Verification</summary>
+
 Run `git log -n 1`. You will see that Aider automatically generated a semantic commit message detailing the exact structural modifications it applied to the codebase. Execute `cat user_service.py` to observe the generated dataclass.
+
 </details>
 
 ### Task 3: Building a Testing Harness
@@ -801,7 +805,9 @@ pytest test_user_service.py
 
 <details>
 <summary>Checkpoint Verification</summary>
+
 The pytest runner will output a clean pass if the AI correctly implemented the `status` property in Task 2. If it fails, you are perfectly positioned for the next automation loop.
+
 </details>
 
 ### Task 4: Constructing a Self-Healing Pipeline

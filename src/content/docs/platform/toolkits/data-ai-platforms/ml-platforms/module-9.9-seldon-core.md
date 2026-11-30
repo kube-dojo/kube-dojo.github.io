@@ -1064,7 +1064,7 @@ That number matters during incident response because control-plane status update
 ## Quiz
 
 <details>
-<summary>Your team deploys an sklearn model with `requirements: ["sklearn"]`, but the `Model` never becomes ready. The MLServer pods are running. What do you check first?</summary>
+<summary>Your team deploys an sklearn model with <code>requirements: ["sklearn"]</code>, but the <code>Model</code> never becomes ready. The MLServer pods are running. What do you check first?</summary>
 
 Start with the `Model` status and the available `Server` resources in the namespace.
 The pods being up only proves runtime capacity exists, not that the Scheduler found a server whose capabilities match the model requirements.
@@ -1082,7 +1082,7 @@ Define the operational response to drift separately, such as alerting, investiga
 </details>
 
 <details>
-<summary>Your organization already has 40 KServe `InferenceService` resources and needs a simple sequence from preprocessor to classifier. Should you introduce Seldon Core 2 just for that graph?</summary>
+<summary>Your organization already has 40 KServe <code>InferenceService</code> resources and needs a simple sequence from preprocessor to classifier. Should you introduce Seldon Core 2 just for that graph?</summary>
 
 Probably not.
 KServe `InferenceGraph` can express a sequence over existing KServe services, so adopting Seldon would add another serving platform for limited benefit.
@@ -1109,7 +1109,7 @@ If the model is stateful per replica, the model design needs to change before re
 </details>
 
 <details>
-<summary>A pipeline step fails because the first model emits `OUTPUT0`, but the second model expects `INPUT0`. Where should this be fixed?</summary>
+<summary>A pipeline step fails because the first model emits <code>OUTPUT0</code>, but the second model expects <code>INPUT0</code>. Where should this be fixed?</summary>
 
 Fix it in the `Pipeline` with `tensorMap`.
 The graph is the right place to describe how data moves between steps.

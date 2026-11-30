@@ -534,17 +534,17 @@ The framework also tells you when YAML is not the real problem. If server-side d
 
 ## Quiz
 
-<details><summary>1. Scenario: A colleague asks you to review a pull request where a Kubernetes Secret containing a private TLS certificate fails to parse in the ingress controller. You notice the certificate data is defined with the `>` YAML operator. Why is this causing the failure, and how do you fix it?</summary>
+<details><summary>1. Scenario: A colleague asks you to review a pull request where a Kubernetes Secret containing a private TLS certificate fails to parse in the ingress controller. You notice the certificate data is defined with the <code>&gt;</code> YAML operator. Why is this causing the failure, and how do you fix it?</summary>
 
 **Answer:** The folded block scalar `>` converts ordinary line breaks into spaces, altering the PEM text even though the YAML document can still parse successfully. In this scenario the consumer rejects that altered text; other parsers may behave differently. Use the literal block scalar `|` to preserve the line structure, and compare the decoded value with the intended certificate. This answer tests the outcome about constructing manifests with the correct multi-line string form and diagnosing failures where valid YAML carries altered application data.
 </details>
 
-<details><summary>2. Scenario: During a production hotfix, an engineer runs `kubectl apply -f hotfix.yaml` and receives `error converting YAML to JSON: yaml: line 22: did not find expected key`. Line 22 contains `image: nginx:alpine`, which looks harmless. What should they inspect first?</summary>
+<details><summary>2. Scenario: During a production hotfix, an engineer runs <code>kubectl apply -f hotfix.yaml</code> and receives <code>error converting YAML to JSON: yaml: line 22: did not find expected key</code>. Line 22 contains <code>image: nginx:alpine</code>, which looks harmless. What should they inspect first?</summary>
 
 **Answer:** Inspect indentation and sequence structure around `containers`, including the surrounding text, before deciding which edit is needed. A misplaced sequence marker or `name` field can change the resulting structure.
 </details>
 
-<details><summary>3. Scenario: You are in an air-gapped cluster and need to mount a PersistentVolumeClaim, but you cannot remember whether `readOnly` belongs under `volumes` or `volumeMounts`. How do you find the correct field path without web access?</summary>
+<details><summary>3. Scenario: You are in an air-gapped cluster and need to mount a PersistentVolumeClaim, but you cannot remember whether <code>readOnly</code> belongs under <code>volumes</code> or <code>volumeMounts</code>. How do you find the correct field path without web access?</summary>
 
 **Answer:** Compare `kubectl explain pod.spec.volumes.persistentVolumeClaim` with `kubectl explain pod.spec.containers.volumeMounts`. A PVC volume source and a container mount both have `readOnly`; the source setting can force mounts read-only, while the mount setting applies to that mount. Read the descriptions and types for your target version.
 </details>
@@ -554,12 +554,12 @@ The framework also tells you when YAML is not the real problem. If server-side d
 **Answer:** Verify `apiVersion` and `kind`, then `metadata.name` and the expected body. Kubectl uses discovery to map a group/version/kind before submitting an object. For a custom resource, confirm the version is served by the installed CRD; discovery may itself contact the API server.
 </details>
 
-<details><summary>5. Scenario: A 500-line application bundle passes `kubectl apply --dry-run=client -f app.yaml`, but the real apply is rejected by an admission policy for a required label. Why did client-side validation miss it, and what should the pipeline do?</summary>
+<details><summary>5. Scenario: A 500-line application bundle passes <code>kubectl apply --dry-run=client -f app.yaml</code>, but the real apply is rejected by an admission policy for a required label. Why did client-side validation miss it, and what should the pipeline do?</summary>
 
 **Answer:** Client dry run may contact the API server for discovery or schema information, but it does not send the object through server-side dry-run admission, so it misses the required-label admission policy. Run `kubectl apply --dry-run=server -f app.yaml` against a representative cluster before applying the change. That checks the request against the server's validation and admission path; it does not establish runtime behavior or prove dependent objects will be available.
 </details>
 
-<details><summary>6. Scenario: A Service is valid and a Deployment is valid, but the Service has no endpoints after deployment. The Service selector is `app: frontend` and `tier: web`, while the pod template labels are `app: frontend` and `tier: ui`. What is wrong?</summary>
+<details><summary>6. Scenario: A Service is valid and a Deployment is valid, but the Service has no endpoints after deployment. The Service selector is <code>app: frontend</code> and <code>tier: web</code>, while the pod template labels are <code>app: frontend</code> and <code>tier: ui</code>. What is wrong?</summary>
 
 **Answer:** The YAML and schemas can both be valid while the semantic relationship is broken. A Service selector is an AND match across all selector keys, so pods must have both `app: frontend` and `tier: web` to become endpoints. Since the pods have `tier: ui`, the Service selects nothing. Fix either the Service selector or the pod template labels so the intended label contract matches, then inspect membership for a Service named `frontend-svc` in the current namespace with `kubectl get endpointslices -l kubernetes.io/service-name=frontend-svc`. The legacy Endpoints API has been deprecated since Kubernetes 1.33.
 </details>

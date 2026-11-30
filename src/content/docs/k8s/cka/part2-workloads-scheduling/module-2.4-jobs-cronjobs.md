@@ -539,35 +539,35 @@ Finally, check whether the workload needs a stable network identity. Jobs and Cr
 ## Quiz
 
 <details>
-<summary>Question 1: A developer creates a Job with `restartPolicy: Always`, and the API rejects it. They say retrying should mean restarting forever. How do you explain the rejection, and which restart policy would you choose for easy failure inspection?</summary>
+<summary>Question 1: A developer creates a Job with <code>restartPolicy: Always</code>, and the API rejects it. They say retrying should mean restarting forever. How do you explain the rejection, and which restart policy would you choose for easy failure inspection?</summary>
 
 `restartPolicy: Always` is invalid for a Job because a Job needs pod termination to represent progress toward completion or failure. A container that always restarts can never clearly say "this task finished successfully." For easy failure inspection, choose `Never` because each failed attempt normally leaves a separate failed pod with its own status and logs. `OnFailure` can still be valid, but it restarts the container in the same pod, so you may need restart counts and previous logs to understand repeated failures.
 
 </details>
 
 <details>
-<summary>Question 2: Your data pipeline needs to process one hundred independent objects, and each object takes about thirty seconds. You want to finish in under ten minutes without overwhelming the backing API. What `completions` and `parallelism` would you start with, and what happens if one pod fails?</summary>
+<summary>Question 2: Your data pipeline needs to process one hundred independent objects, and each object takes about thirty seconds. You want to finish in under ten minutes without overwhelming the backing API. What <code>completions</code> and <code>parallelism</code> would you start with, and what happens if one pod fails?</summary>
 
 Use `completions: 100` because the success target is one hundred completed units of work. A starting `parallelism` of six or eight is reasonable if the backing API can handle that many concurrent workers; it should finish under ten minutes while leaving room for scheduling overhead. If a pod fails, that failed attempt does not count toward the one hundred completions, and the Job controller creates another attempt if the retry budget allows it. The application still must make retries safe, because Kubernetes cannot prevent duplicate side effects inside your business logic.
 
 </details>
 
 <details>
-<summary>Question 3: It is early morning and a backup CronJob with schedule `0 2 * * *` shows `LAST SCHEDULE: <none>`. How do you investigate the schedule problem, and how do you run the backup immediately while you continue debugging?</summary>
+<summary>Question 3: It is early morning and a backup CronJob with schedule <code>0 2 * * *</code> shows <code>LAST SCHEDULE: &lt;none&gt;</code>. How do you investigate the schedule problem, and how do you run the backup immediately while you continue debugging?</summary>
 
 First inspect the CronJob rather than the pod layer, because no scheduled Job appears to have been created. Check whether `spec.suspend` is true, verify the cron expression, confirm the expected time zone, and read `kubectl describe cronjob backup` for controller events. To run the backup immediately, create a Job from the CronJob template with `kubectl create job --from=cronjob/backup backup-manual`. That manual Job gives you normal Job status and logs while preserving the scheduled template for the root-cause fix.
 
 </details>
 
 <details>
-<summary>Question 4: A metrics aggregation CronJob runs every five minutes, but some runs take seven minutes. With `Allow`, you see duplicate data. You switch to `Forbid`, and now some schedules are skipped. How do you evaluate `Forbid` versus `Replace`?</summary>
+<summary>Question 4: A metrics aggregation CronJob runs every five minutes, but some runs take seven minutes. With <code>Allow</code>, you see duplicate data. You switch to <code>Forbid</code>, and now some schedules are skipped. How do you evaluate <code>Forbid</code> versus <code>Replace</code>?</summary>
 
 `Forbid` prevents overlap by skipping a new scheduled run when the prior Job is still active, so it protects shared state but can miss schedule ticks. `Replace` terminates the active Job and starts a new one, so it favors the newest run but discards work already in progress. For metrics aggregation, `Forbid` is usually safer if each long run eventually covers its intended interval. The better long-term fix is to shorten the task, increase the interval, or make aggregation idempotent enough that overlap no longer creates duplicates.
 
 </details>
 
 <details>
-<summary>Question 5: A Job is marked failed, and `kubectl logs job/import` shows only a short error from one pod. The team wants to delete and recreate it. What should you inspect before deletion, and why?</summary>
+<summary>Question 5: A Job is marked failed, and <code>kubectl logs job/import</code> shows only a short error from one pod. The team wants to delete and recreate it. What should you inspect before deletion, and why?</summary>
 
 List the pods with `kubectl get pods -l job-name=import` so you can see every attempt, not just the pod selected by the logs shortcut. Describe the Job to read conditions, retry counts, and controller events, then describe failed pods for image, scheduling, volume, and command details. If containers restarted in place, check previous logs on the pod as well. Deleting the Job removes dependent pods, so capturing evidence first prevents you from erasing the information needed to fix the manifest or command.
 

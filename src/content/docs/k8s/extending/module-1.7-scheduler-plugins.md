@@ -894,25 +894,25 @@ Use a Filter plugin for the approved accelerator class and a Score plugin for th
 </details>
 
 <details>
-<summary>Question 2: A Deployment creates GPU pods, but the pod template omits `schedulerName`. The `gpu-scheduler` deployment is healthy and has the right profile. What happens, and what should you inspect first?</summary>
+<summary>Question 2: A Deployment creates GPU pods, but the pod template omits <code>schedulerName</code>. The <code>gpu-scheduler</code> deployment is healthy and has the right profile. What happens, and what should you inspect first?</summary>
 
 The pods are handled by `default-scheduler`, because pods without an explicit scheduler name use the default scheduler. The custom scheduler will ignore them unless their `spec.schedulerName` matches its profile, so the first inspection should be the rendered pod template and a live pod's `.spec.schedulerName`. If the workload is managed by a Deployment, fix the pod template rather than patching individual pods. Events may still show ordinary default-scheduler failures, which can mislead you unless you confirm the scheduler name first.
 </details>
 
 <details>
-<summary>Question 3: A Filter plugin parses a large annotation payload inside `Filter`, and scheduling slows down on a large node pool. How should you redesign the plugin?</summary>
+<summary>Question 3: A Filter plugin parses a large annotation payload inside <code>Filter</code>, and scheduling slows down on a large node pool. How should you redesign the plugin?</summary>
 
 Move the expensive parsing into `PreFilter` and store the result in `CycleState`. `Filter` runs per node, so repeated parsing multiplies by the number of candidate nodes for each pod. `PreFilter` runs once for the pod's scheduling cycle, which makes it the right place for validation and reusable derived state. The Filter function should then read the prepared state and perform only the cheap per-node comparison.
 </details>
 
 <details>
-<summary>Question 4: A Score plugin gives premium nodes a raw score of `500`, but placement looks inconsistent after other built-in scores are included. What framework rule did the plugin violate?</summary>
+<summary>Question 4: A Score plugin gives premium nodes a raw score of <code>500</code>, but placement looks inconsistent after other built-in scores are included. What framework rule did the plugin violate?</summary>
 
 The plugin violated the shared score scale. Scheduler Score plugins must return values in the framework range or normalize their internal values to that range with `NormalizeScore`. If a plugin uses a private scale without normalization, its score cannot be combined predictably with built-in plugins and configured weights. The fix is to map the internal tier values into `0` to `100` and then tune the plugin weight intentionally.
 </details>
 
 <details>
-<summary>Question 5: A pod specifies `schedulerName: fast-scheduler`, but that scheduler has zero running replicas. The default scheduler is healthy. Will the pod be scheduled by the default scheduler?</summary>
+<summary>Question 5: A pod specifies <code>schedulerName: fast-scheduler</code>, but that scheduler has zero running replicas. The default scheduler is healthy. Will the pod be scheduled by the default scheduler?</summary>
 
 No. Scheduler assignment is an explicit contract, so `default-scheduler` ignores pods that request another scheduler name. The pod remains Pending until a scheduler with the matching profile is running and able to bind it. This behavior prevents two schedulers from racing to bind the same pod, but it means custom schedulers need health monitoring and rollout discipline. Restore the scheduler or change the pod template to a valid scheduler name if the policy allows that fallback.
 </details>

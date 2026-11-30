@@ -659,17 +659,19 @@ Reject the ConfigMap approach because it turns a short-lived credential workflow
 </details>
 
 <details>
-<summary>3. Compare `kubectl proxy`, port-forwarding, NodePort, LoadBalancer, and Ingress for a Dashboard needed by five platform engineers. Which access method is the safest default?</summary>
+<summary>3. Compare <code>kubectl proxy</code>, port-forwarding, NodePort, LoadBalancer, and Ingress for a Dashboard needed by five platform engineers. Which access method is the safest default?</summary>
+
 `kubectl proxy` is the safest default because it requires the engineer to have kubeconfig access and keeps the dashboard off the network as a published application. Port-forwarding is also narrow, but it exposes a direct local port to the service and needs careful binding. NodePort and LoadBalancer create broad service reachability, while Ingress creates a web portal that needs extra controls such as mTLS. For five technical users, the operational cost of proxy access is low and the security benefit is high.
+
 </details>
 
 <details>
-<summary>4. You need to design an incident response plan for a Dashboard with an unsafe `cluster-admin` binding and unknown token exposure. What concrete steps belong in the plan?</summary>
+<summary>4. You need to design an incident response plan for a Dashboard with an unsafe <code>cluster-admin</code> binding and unknown token exposure. What concrete steps belong in the plan?</summary>
 Scale down or block the dashboard first if active compromise is possible. Delete the unsafe binding, create a minimal read-only role, and bind only the intended dashboard ServiceAccount. Rotate static tokens, prefer short-lived token issuance, and review API audit logs for suspicious actions by the affected identities. Add or tighten NetworkPolicy before restoring access so a compromised workload cannot immediately probe the dashboard again.
 </details>
 
 <details>
-<summary>5. A support manager asks whether to remove the cluster-resident Dashboard and use client-side alternatives such as `kubectl`, Lens, or K9s. What criteria should drive the decision?</summary>
+<summary>5. A support manager asks whether to remove the cluster-resident Dashboard and use client-side alternatives such as <code>kubectl</code>, Lens, or K9s. What criteria should drive the decision?</summary>
 Remove the cluster-resident dashboard when the team can meet the workflow with local tools and per-user kubeconfig access. Client-side alternatives reduce cluster attack surface because they do not leave dashboard pods, Services, or Ingress objects behind. They still require least-privilege user RBAC and secure kubeconfig handling, so they are not a magic exemption from access control. The decision should compare user need, auditability, operational cost, and the organization's ability to maintain dashboard hardening.
 </details>
 
@@ -771,17 +773,23 @@ kubectl delete namespace kubernetes-dashboard
 
 <details>
 <summary>Solution guidance for the diagnosis task</summary>
+
 Start with the Service because it tells you whether the dashboard is reachable through ClusterIP, NodePort, LoadBalancer, or Ingress. Then inspect ServiceAccounts and ClusterRoleBindings with names that include `dashboard`, because those objects reveal whether the UI can act with broad authority. A secure answer should identify both the network path and the authorization path; finding only one misses half of the attack chain.
+
 </details>
 
 <details>
 <summary>Solution guidance for the hardening task</summary>
+
 The restricted ClusterRole should allow only the resource types needed for viewing and should avoid mutation verbs. The token should come from `kubectl create token` rather than a long-lived Secret unless the lab specifically asks you to audit the old behavior. The NetworkPolicy should select the dashboard pods and deny or narrowly allow ingress; when ingress is fully denied, verify access with `kubectl port-forward` rather than `kubectl proxy`.
+
 </details>
 
 <details>
 <summary>Solution guidance for the exposure comparison task</summary>
+
 A local port-forward requires a user with kubeconfig access to initiate the path, while NodePort opens a service port on every node. That difference changes who can even try to reach the login page. Your explanation should mention that RBAC still matters after login, but the port-forward greatly reduces unauthenticated network probing compared with a routable NodePort, and that deny-all ingress NetworkPolicy blocks `kubectl proxy` but not kubelet-based port-forwarding.
+
 </details>
 
 <details>

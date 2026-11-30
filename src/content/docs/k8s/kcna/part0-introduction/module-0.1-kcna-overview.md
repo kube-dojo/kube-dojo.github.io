@@ -314,7 +314,7 @@ Scheduling gets workloads placed, but observability tells teams whether those wo
 </details>
 
 <details>
-<summary>Question 8: Your team is adopting GitOps, but some members prefer manual `kubectl` changes because they feel faster. How does GitOps improve delivery, and why is it tested?</summary>
+<summary>Question 8: Your team is adopting GitOps, but some members prefer manual <code>kubectl</code> changes because they feel faster. How does GitOps improve delivery, and why is it tested?</summary>
 
 GitOps improves delivery by making version control the source of truth for desired state and using automation to reconcile that state into the cluster. Manual changes may feel faster in the moment, but they are harder to review, reproduce, audit, and roll back consistently. KCNA tests GitOps under application delivery because modern Kubernetes work includes how changes reach the cluster, not only what resources exist once they arrive. The best answer connects declarative state, automation, review history, and reduced configuration drift.
 </details>

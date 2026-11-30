@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import glob as globlib
+import html
 import json
 import re
 import shlex
@@ -26,6 +27,9 @@ MD_LINK_RE = re.compile(r"\[[^\]]*\]\((https?://[^)\s]+)\)")
 BARE_URL_RE = re.compile(r"(?<![(\[])\bhttps?://[^\s)<>\]]+")
 LIST_RE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
 TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$")
+# Inline markup a raw-HTML quiz summary carries in place of Markdown (#2280):
+# its tag names are not words of the question.
+QUIZ_INLINE_TAG_RE = re.compile(r"</?(?:a|code|del|em|strong)\b[^>]*>", re.IGNORECASE)
 FORBIDDEN_TOKENS = [
     "TBD",
     "TODO",
@@ -1628,7 +1632,7 @@ def alignment_metrics(text: str) -> dict[str, object]:
         body, HANDS_ON_PREFIX_HEADINGS, prefix=True
     )
     assessment_items = [
-        (f"quiz_{idx}", f"{question} {block}")
+        (f"quiz_{idx}", html.unescape(QUIZ_INLINE_TAG_RE.sub(" ", f"{question} {block}")))
         for idx, (question, block) in enumerate(_quiz_items(quiz), 1)
     ]
     assessment_items.extend(

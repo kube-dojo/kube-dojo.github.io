@@ -631,7 +631,9 @@ The team should evaluate moving this workflow to the Claude Agent SDK because th
 
 <details>
 <summary>Answer</summary>
+
 The control layer is weak because the agent has broader execution power than the task requires. The redesign should restrict edits to `docs/`, allow only the verifier command needed for the documentation workflow, block destructive or unrelated shell commands, and log every changed file. A pre-tool hook can block writes outside the allowed path, while a stop condition can require verification after the final edit.
+
 </details>
 
 **Q3.** An incident assistant needs to read local Kubernetes manifests, check whether a cloud load balancer exists, and create a ticket in the company's incident system. One engineer suggests doing all three through Bash commands. How would you divide the tool boundary, and why?
