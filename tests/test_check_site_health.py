@@ -271,8 +271,24 @@ def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):
             [],
             id="fixed-form-passes",
         ),
+        pytest.param(
+            "<details>\n<summary>\nWhy does `kubectl get` help?\n</summary>\n\nAnswer.\n\n</details>\n",
+            [(2, "multi-line-summary")],
+            id="multi-line-summary-is-refused",
+        ),
+        pytest.param(
+            "<details>\n<summary>Which listing?</summary>\n<pre>\nkubectl get pods **-o wide**\n</pre>\n</details>\n",
+            [(3, "multi-line-code")],
+            id="multi-line-pre-is-refused",
+        ),
+        pytest.param(
+            "<details>\n<summary>Which command?</summary>\n<!-- note\n-->Run `kubectl get pods`.\n</details>\n",
+            [(3, "multi-line-comment")],
+            id="multi-line-comment-is-refused",
+        ),
     ],
 )
 def test_quiz_html_markdown_is_refused_until_fixed(markdown, expected):
-    """Raw-HTML Markdown regressions slipping past site health: code spans, emphasis and unseparated answers."""
+    """Raw-HTML Markdown regressions slipping past site health: code spans, emphasis, unseparated answers,
+    and multi-line summaries, comments or <pre>/<code> elements read across lines (refused, never paired)."""
     assert csh.find_quiz_html_markdown(_page(body=markdown)) == [(line + 4, kind) for line, kind in expected]
