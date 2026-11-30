@@ -63,16 +63,6 @@ files:
     - {literal: "1.35", context: "Kubernetes 1.35+ still follows this separatio", kind: claim}
     - {literal: "1.35", context: "ect etcd checks on Kubernetes 1.35+ clusters", kind: claim}
 
-  "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md":
-    - {literal: "1.35", context: "drivers on a live Kubernetes 1.35+ cluster using node fields, c", kind: claim}
-    - {literal: "1.24", context: "kubelet runtime in Kubernetes 1.24", kind: historical}
-    - {literal: "1.24", context: "n. What Kubernetes removed in 1.24 was dockershim, the in-tree a", kind: historical}
-    - {literal: "1.35", context: "on a kubeadm-style Kubernetes 1.35+ cluster? If your answer incl", kind: example}
-    - {literal: "1.35", context: "Kubernetes 1.35+ nodes using CRI runtimes", kind: claim}
-    - {literal: "1.24", context: "nued to work after Kubernetes 1.24 removed dockershim because th", kind: historical}
-    - {literal: "1.23", context: "ague upgrades from Kubernetes 1.23 to a newer release and panics", kind: historical}
-    - {literal: "1.24", context: "ernetes removed dockershim in 1.24, so kubelet no longer needs t", kind: historical}
-
   "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md":
     - {literal: "1.35", context: "ial exam skill for Kubernetes 1.35+", kind: claim}
     - {literal: "1.35", context: "nginx release in a Kubernetes 1.35+ practice cluster. The goal i", kind: claim}
