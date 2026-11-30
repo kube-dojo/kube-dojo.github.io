@@ -13,11 +13,15 @@ lab:
   environment: kubernetes
 ---
 
-> **Complexity**: `[MEDIUM]` - Essential CKA skill for Kubernetes 1.35+
+> **Complexity**: `[MEDIUM]` - Essential CKA skill; Kustomize is built into `kubectl`
 >
-> **Time to Complete**: 40-55 minutes
+> **Time to Complete**: 40-55 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation and image pulls are excluded.
 >
 > **Prerequisites**: Module 0.1 (working cluster), basic YAML knowledge, comfortable reading Deployments and Services
+>
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked on 2026-11-30 against the Kubernetes 1.37 documentation and source and against Kustomize v5.8.1, the version built into `kubectl` v1.37.0; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: example 1.37 -->
+
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-1.4) (7 units, browser-only progress, no analytics).
 
 ---
 
@@ -29,7 +33,7 @@ After this module, you will be able to:
 - **Apply** Kustomize transformations for namespaces, names, labels, images, ConfigMaps, Secrets, and patches without editing the base resources.
 - **Debug** rendered Kustomize output before applying it to a cluster, using `kubectl kustomize`, `kubectl diff -k`, and dry-run validation.
 - **Evaluate** when Kustomize is the right tool compared with Helm, plain `kubectl apply`, or a GitOps controller.
-- **Repair** common overlay failures such as bad relative paths, patch target mismatches, selector label damage, and generator hash surprises.
+- **Repair** common overlay failures such as bad relative paths, patch target mismatches, selector label damage, generator hash surprises, and the deprecated fields that current Kustomize warns about.
 
 ---
 
@@ -49,7 +53,7 @@ For the CKA, Kustomize matters because it is built into `kubectl` and appears in
 
 ## Part 1: The Mental Model
 
-Kustomize is not a package manager and it is not a template engine. [It is a manifest renderer that reads Kubernetes resources, applies transformations, applies patches, runs generators, and prints the final YAML.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) That distinction matters because Kustomize does not install release history, manage chart dependencies, or remember a previous deployment. It produces manifests; `kubectl apply -k` then applies those manifests.
+Kustomize is not a package manager and it is not a template engine. [It is a manifest renderer that reads Kubernetes resources, runs generators, applies patches and transformations, and prints the final YAML.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) That distinction matters because Kustomize does not install release history, manage chart dependencies, or remember a previous deployment. It produces manifests; `kubectl apply -k` then applies those manifests.
 
 The first habit to build is previewing the rendered output before you apply it. The command `kubectl kustomize <directory>` prints the YAML that Kustomize would generate. The command `kubectl apply -k <directory>` renders and applies that same output. In the exam and in real clusters, previewing first catches broken paths, incorrect names, unwanted selector changes, and surprising generated names before they become API objects.
 
@@ -91,7 +95,7 @@ A useful review question is whether a future teammate could read the base withou
 |------|---------------|----------------|
 | **Base** | A directory containing reusable Kubernetes resources and a `kustomization.yaml` that lists them. | Could another environment reuse this without copying files? |
 | **Overlay** | A directory with its own `kustomization.yaml` that references a base and adds environment-specific changes. | Does this contain only what differs for one environment? |
-| **Patch** | A partial YAML document or JSON patch that modifies a matching resource in the rendered set. | Does the target match the resource kind and original name? |
+| **Patch** | A partial YAML document or JSON patch that modifies a matching resource in the rendered set. | Does the target match the resource kind and its name as it arrives from the base? |
 | **Transformer** | A Kustomize feature that changes many resources, such as names, namespaces, labels, annotations, or images. | Would it apply consistently across all included resources? |
 | **Generator** | A feature that creates ConfigMaps or Secrets from literals, files, or environment files. | Does the generated object name change when content changes? |
 | **Rendered output** | The final YAML produced by Kustomize before it is applied to Kubernetes. | Did you inspect this before changing the cluster? |
@@ -113,13 +117,15 @@ Evaluating which fields belong in shared foundations versus environment customiz
 
 A base directory starts with normal Kubernetes manifests. There is no special syntax inside the Deployment or Service just because Kustomize will render them. This is one reason Kustomize works well for teams that already know Kubernetes YAML: the base remains readable by standard Kubernetes tooling, code review, and documentation.
 
-The base also needs a `kustomization.yaml` file. This file is the local build recipe. It tells Kustomize which resources belong in this unit and which transformations or generators should run. [If a directory has YAML files but no `kustomization.yaml`, `kubectl apply -k` does not know how to treat it as a Kustomize package.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/)
+The base also needs a kustomization file. This file is the local build recipe. It tells Kustomize which resources belong in this unit and which transformations or generators should run. [The directory you pass to `kubectl kustomize` or `kubectl apply -k` must contain one.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/) Kustomize accepts exactly one of three names, `kustomization.yaml`, `kustomization.yml`, or `Kustomization`: with none it fails with an error that says `unable to find one of` and lists those names, and with two it refuses to guess (`Found multiple kustomization files`).
 
 A common convention in interactive shells is to shorten `kubectl`, but that habit is risky in training material and copied scripts because aliases often do not expand in non-interactive execution. The CKA environment may also start from a clean shell, so this module uses the full `kubectl` command everywhere. Before you begin a timed task, a safer readiness check is to confirm that the real binary is available and that its client version prints as expected.
 
 ```bash
 kubectl version --client
 ```
+
+On a `kubectl` `v1.37.0` client this prints two lines, `Client Version: v1.37.0` and `Kustomize Version: v5.8.1`. The second line matters more than it looks. `kubectl kustomize` and `kubectl apply -k` run the Kustomize library compiled into your client, not anything installed on the cluster, so the client decides which Kustomize fields, warnings, and flags you get. Part 7 keeps a dated snapshot of which client carries which Kustomize.
 
 The following base defines a small web application. It deliberately keeps the namespace out of the base because namespaces usually differ by environment. It also uses stable labels for selectors and pod matching. Later sections will explain why changing selector labels casually is one of the easiest ways to break an otherwise valid overlay.
 
@@ -233,11 +239,12 @@ labels:
       environment: dev
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: false
+    includeTemplates: true
 ```
 
-The `labels` transformer is safer here than a blind selector-changing label strategy. Environment labels are useful on object metadata and pod templates, but adding them to selectors can make Services and Deployments select a narrower set of pods than you intended. For a new workload, selector changes may work. For an existing workload, selector mutations can fail because Deployment selectors are immutable.
+The `labels` field is safer here than a selector-changing label strategy, and its two switches decide exactly where the labels land. [With neither switch set, Kustomize adds the pairs only to each object's own `metadata.labels`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) `includeTemplates: true` also adds them to pod templates such as a Deployment's `spec.template.metadata.labels`, so the running Pods carry `environment: dev` and `kubectl get pods -l environment=dev` finds them, while selectors stay untouched. `includeSelectors: true` adds them to selectors as well as templates, which narrows what Services and Deployments select. For a new workload that may work. For an existing workload it changes the Deployment selector, which the API server rejects.
 
-The important phrase in that paragraph is "for an existing workload." Kubernetes allows many fields to change over time, but [it treats a Deployment selector as identity, not decoration](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/). If a label transformer changes selectors after the Deployment already exists, the API server may reject the update because the controller would no longer own the same pod set. Even if an object is new and the apply succeeds, selector changes can still surprise operators because the Service and Deployment may stop agreeing about which pods are part of the application.
+The important phrase in that paragraph is "for an existing workload." Kubernetes allows many fields to change over time, but [in `apps/v1` a Deployment's `.spec.selector` is immutable after creation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/): the selector is identity, not decoration. If a label transformer changes selectors after the Deployment already exists, the API server rejects the update because the controller would no longer own the same pod set. Even if an object is new and the apply succeeds, selector changes can still surprise operators because the Service and Deployment may stop agreeing about which pods are part of the application.
 
 **Pause and predict:** When Kustomize renders an overlay configured with `namePrefix: dev-` targeting a base with a Service named `webapp`, will the resulting Service be named `webapp`, `dev-webapp`, or `webapp-dev`?
 
@@ -274,6 +281,7 @@ labels:
       environment: production
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: false
+    includeTemplates: true
 
 images:
   - name: nginx
@@ -314,7 +322,7 @@ spec:
               cpu: "500m"
 ```
 
-Notice the patch target name: `webapp`, not `prod-webapp`. [Kustomize matches patches against the original resource identity before the name prefix is applied.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) This surprises learners because the final object name includes the prefix, but the patch file still describes the base resource it wants to modify.
+Notice the patch target name: `webapp`, not `prod-webapp`. [Inside one kustomization, Kustomize runs `patches` before `namespace`, `namePrefix`, and `nameSuffix`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go), so a patch names the resource as it arrives from `resources`: `Deployment/webapp`, with no namespace. This surprises learners because the final object name includes the prefix, but the patch still describes the resource before this overlay renames it. For the same reason, do not copy the overlay's `namespace: production` into a patch's `metadata`: at patch time the resource has no namespace yet, so the patch would match nothing.
 
 Preview production and inspect the output carefully. The final Deployment name should include the prefix, the namespace should be production, the image tag should be changed, and the replica count should be five. If any of those are missing, fix the render before applying to a cluster.
 
@@ -371,7 +379,7 @@ resources:
 namespace: production
 ```
 
-The image transformer is the preferred way to change image tags when the image name already exists in the base. It avoids writing a patch against the nested container list, and it is easier to scan during review. It can change the tag, the registry, or both.
+The image transformer is the preferred way to change image tags when the image name already exists in the base. It avoids writing a patch against the nested container list, and it is easier to scan during review. [Each entry matches containers by the original image `name` and can set a new name or registry (`newName`), a new tag (`newTag`), or a pinned `digest`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/image.go)
 
 ```yaml
 # Example image transformation
@@ -387,7 +395,7 @@ images:
     newTag: "1.25-alpine"
 ```
 
-Labels deserve special care. Older examples often use `commonLabels`, which can add labels to selectors as well as object metadata. That can be acceptable when creating a brand-new workload, but it is dangerous when updating a live Deployment because selector fields are immutable. [Prefer the newer `labels` transformer when you need control over whether selector fields are included.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)
+Labels deserve special care. Older examples use `commonLabels`, which always adds its labels to selectors as well as to object metadata and pod templates. That can be acceptable when creating a brand-new workload, but it is dangerous when updating a live Deployment because selector fields are immutable. [Current Kustomize deprecates `commonLabels` in favour of `labels`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go): it still renders the old field but prints a warning, and Part 5 shows how to migrate it. Use `labels` and decide explicitly whether templates and selectors are included.
 
 ```yaml
 # Safer label transformation for environment metadata
@@ -401,7 +409,8 @@ labels:
   - pairs:
       environment: production
       team: platform
-    includeSelectors: false
+    includeSelectors: false   # leave selectors alone
+    includeTemplates: true    # also label the Pods
 ```
 
 | Transformer | What it changes | Main risk | Safer habit |
@@ -410,8 +419,8 @@ labels:
 | `nameSuffix` | Resource names and known references. | Long names may exceed Kubernetes name length limits. | Keep suffixes short and environment-oriented. |
 | `namespace` | Namespaced resource metadata. | Cluster-scoped resources remain cluster-scoped. | Preview mixed resource sets before applying. |
 | `images` | Container image references matching the original image name. | A name mismatch leaves the image unchanged. | Preview and search rendered output for `image:`. |
-| `labels` | Metadata, selectors, and templates depending on options. | Selector changes can break or be rejected. | Use `includeSelectors: false` for operational labels. |
-| `commonAnnotations` | Object annotations. | Sensitive values may be exposed in metadata. | Keep secrets in Secret data, not annotations. |
+| `labels` | Object metadata only by default; also pod templates with `includeTemplates: true`; also selectors with `includeSelectors: true`. | Selector changes can break or be rejected. | Leave `includeSelectors` false for operational labels; add `includeTemplates: true` when Pods need the label. |
+| `commonAnnotations` | Object annotations, and the pod template annotations of workloads. | Changing a value changes every pod template, so every workload rolls; sensitive values become visible metadata. | Keep secrets in Secret data, and change shared annotations deliberately. |
 
 A senior-level Kustomize review asks whether the transformer expresses intent better than a patch. If you are changing every resource in the overlay, a transformer is clearer. If you are changing one field on one object, a patch is often clearer. If you are changing behavior that Kubernetes treats as immutable, you need to plan a migration instead of assuming the renderer can force it through.
 
@@ -421,7 +430,7 @@ The review should also ask whether the rendered output will be understandable to
 
 ## Part 5: Patches and Why Names Matter
 
-Patches are how overlays make targeted changes to resources from the base. The two practical patch styles you will see most often are strategic merge patches and JSON 6902 patches. Strategic merge patches look like partial Kubernetes objects. [JSON patches look like a list of operations against JSON paths.](https://www.rfc-editor.org/rfc/rfc6902) Both are useful, but they solve different problems.
+Patches are how overlays make targeted changes to resources from the base. The two practical patch styles you will see most often are strategic merge patches and JSON 6902 patches. Strategic merge patches look like partial Kubernetes objects. [JSON patches look like a list of operations against JSON paths.](https://www.rfc-editor.org/rfc/rfc6902) Both go in the same `patches` field, and Kustomize tells them apart by their content. Both are useful, but they solve different problems.
 
 The strongest reason to use a patch is that the change belongs to one object, not to the whole overlay. A replica count, readiness probe, resource limit, or pod security setting may be production-specific, but it does not necessarily need a transformer that touches every resource. Patches let you keep the base readable while expressing the operational difference near the environment that owns it. The trade-off is that patch identity must be exact: the kind, name, API version, and list merge keys have to match what Kustomize is rendering.
 
@@ -446,11 +455,11 @@ spec:
             periodSeconds: 10
 ```
 
-[If the base container is named `webapp` and the patch uses `app`, the strategic merge patch can add a second container instead of modifying the existing one.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) That rendered YAML may even be valid Kubernetes YAML while still being operationally wrong. This is why previewing the full output and reading the container list matters.
+[If the base container is named `webapp` and the patch uses `app`, the strategic merge patch adds a second container instead of modifying the existing one.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) The render succeeds either way, and what happens at apply time depends on what the patch carried. A patch with only resource settings leaves the new `app` container without an image, which the API server rejects because every container needs one. A patch that also sets an image produces a valid Deployment with an unintended second container, which is worse because nothing fails. This is why previewing the full output and reading the container list matters.
 
-> **What would happen if:** Your production patch references a container named `app`, but the base Deployment's container is named `webapp`. Before running the command, decide whether you expect a validation error, a new container, or a modified existing container. Then render the overlay and inspect `spec.template.spec.containers`.
+> **What would happen if:** Your production patch references a container named `app`, but the base Deployment's container is named `webapp`. Before running the command, decide whether you expect a render error, a new container, or a modified existing container. Then render the overlay and inspect `spec.template.spec.containers`.
 
-JSON 6902 patches are better when you need exact operations, especially against scalar fields or lists where strategic merge behavior is not what you want. They are also useful when you want the patch to fail if a path is missing, because a `replace` operation expects the target path to exist.
+JSON 6902 patches are better when you need exact operations, especially against scalar fields or lists where strategic merge behavior is not what you want. They are also useful when you want the patch to fail if a path is missing, because a `replace` operation expects the target path to exist. A JSON patch has no `metadata` of its own, so it always needs a `target`; without one the build fails with `must specify a target for JSON patch`.
 
 ```yaml
 # webapp/overlays/prod/kustomization.yaml fragment
@@ -487,16 +496,55 @@ patches:
       labelSelector: "app.kubernetes.io/component=frontend"
 ```
 
+How a patch fails to match tells you where to look. [A strategic merge patch without a `target` must match exactly one resource by its own kind, API version, name, and namespace; when it matches none, the build stops](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go) with an error such as `no resource matches strategic merge patch "Deployment.v1.apps/prod-webapp.[noNs]"`. A patch with a `target` selector that selects nothing is not an error at all: the render succeeds and the change is simply missing. So an error points at the patch file's own `metadata`, and a silent miss points at the `target`.
+
 | Patch style | Best use | Example decision | Failure mode to check |
 |-------------|----------|------------------|-----------------------|
 | Strategic merge | Kubernetes-native objects where partial YAML is readable. | Add resources, probes, replicas, or pod security context. | Wrong list merge key creates a new list item. |
 | JSON 6902 | Precise operations against exact paths. | Replace `/spec/replicas` or add a single annotation. | Wrong path fails or modifies an unintended path. |
-| Targeted patch | One resource needs a known change. | Patch only `Deployment/webapp`. | Target name uses rendered name instead of base name. |
-| Label-selected patch | A class of resources needs the same change. | Patch all frontend Deployments. | Selector matches more resources than intended. |
+| Patch without `target` | One resource, named in the patch's own `metadata`. | Patch only `Deployment/webapp`. | A prefixed or namespaced name fails the build: `no resource matches strategic merge patch`. |
+| Patch with `target` | A resource or class of resources picked by a selector. | Patch all frontend Deployments. | A selector that matches nothing changes nothing, silently; one that matches too much changes too much. |
 
 The senior habit is to make patch intent obvious during review. A patch file named `patch.yaml` forces reviewers to open it before they know what risk it carries. A patch named `patch-resources.yaml` or `patch-readiness-probe.yaml` tells the reviewer what behavior should change and makes accidental scope creep easier to spot.
 
 Patch files should be small enough that a reviewer can answer two questions quickly. What resource is this patch supposed to match, and what behavior is it supposed to change? If a patch changes replicas, resources, probes, labels, and annotations at the same time, it is harder to detect an accidental selector mutation or a container-name mismatch. Splitting patches by intent is not ceremony; it is a way to make rendered-output review faster and more reliable when a repository grows beyond one application.
+
+### Deprecated Fields You Will Still Meet
+
+Old repositories, blog posts, and some practice tasks still use fields from earlier Kustomize releases. [Current Kustomize still reads them and prints one warning per field on standard error](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go), for example `# Warning: 'patchesStrategicMerge' is deprecated. Please use 'patches' instead. Run 'kustomize edit fix' to update your Kustomization automatically.` The render still succeeds. Only two of the old fields are simply renamed as Kustomize loads the file: `bases` entries are added to `resources` and `imageTags` entries to `images`. [The other four keep their own code paths, and `patchesJson6902` runs at a different point in the build than `patches` does.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) So recognise these fields when you read them, write the current ones yourself, and compare renders to prove each migration. The Kubernetes documentation's Kustomize feature list still lists several of them without a deprecation note, so do not take their presence there as a recommendation.
+
+| Deprecated field | Current field | What to keep in mind when migrating |
+|------------------|---------------|-------------------------------------|
+| `bases` | `resources` | List the base directories under `resources`; nothing else changes. |
+| `commonLabels` | `labels` with `includeSelectors: true` | That is the exact equivalent, selectors and templates included. Leaving out `includeSelectors` removes the labels from selectors, which is also a selector change that a live Deployment rejects. |
+| `patchesStrategicMerge` | `patches` with `path:` (or inline `patch:`) | Each file becomes one `patches` entry. Both fields run before `namespace` and `namePrefix`, so the patch files need no change. |
+| `patchesJson6902` | `patches` with `target` plus `path` or `patch` | Not the same target. `patchesJson6902` runs after `namespace`, `namePrefix`, `nameSuffix`, `labels`, and `commonAnnotations`, while `patches` runs before them, so a target that names the prefixed or namespaced resource selects nothing after the move and the patch is silently skipped; a patch that touched labels or annotations also now runs before those transformers. Retarget each entry to the resource as it arrives from `resources`, then compare renders. |
+| `imageTags` | `images` | Same entries under the current name. |
+| `vars` | `replacements` | A different mechanism; Kustomize marks the automatic conversion experimental. |
+
+```yaml
+# Deprecated: renders, with one warning each for bases, commonLabels and patchesStrategicMerge
+bases:
+  - ../../base
+commonLabels:
+  environment: prod
+patchesStrategicMerge:
+  - patch-replicas.yaml
+```
+
+```yaml
+# Current fields with the same rendered output
+resources:
+  - ../../base
+labels:
+  - pairs:
+      environment: prod
+    includeSelectors: true
+patches:
+  - path: patch-replicas.yaml
+```
+
+[`kustomize edit fix` rewrites `patchesStrategicMerge`, `patchesJson6902`, and `commonLabels` in place, and `kustomize edit fix --vars` also attempts `vars`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/edit/fix/fix.go); it re-renders afterwards and warns if the output changed, but it moves `patchesJson6902` entries without retargeting them, so that warning is the one to read. That command exists only in the standalone `kustomize` binary. `kubectl` embeds the build step alone, so in the exam you migrate fields by hand and prove the result by rendering before and after: identical output means a faithful migration.
 
 ---
 
@@ -506,14 +554,16 @@ Generators create ConfigMaps and Secrets from files, literals, or environment fi
 
 Generators also make configuration changes visible in the same review as workload changes. If a production overlay changes a timeout file and a resource limit patch together, reviewers can reason about both effects before the manifest is applied. Without a generator, teams often hand-create ConfigMaps in a separate folder or apply them manually, which weakens the link between the application version and the configuration it expects. Kustomize does not solve every configuration-management problem, but it gives you a clean way to keep ordinary ConfigMap and Secret inputs inside the overlay boundary.
 
-The most important generator behavior is the hash suffix. By default, Kustomize appends a content hash to generated ConfigMap and Secret names. When the content changes, the generated name changes. If a Deployment references that generated object through Kustomize-managed name references, the Pod template changes too, which triggers a rollout.
+The most important generator behavior is the hash suffix. [By default, Kustomize appends a 10-character hash of the generated object's name and data to its name](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/hasher/hasher.go), after every prefix and suffix, as the last step of the build. When the content changes, the generated name changes. If a Deployment references that generated object through Kustomize-managed name references, the Pod template changes too, which triggers a rollout.
+
+[Where the keys come from depends on the source type.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kvpairsources.go) `literals` makes one key per `KEY=value` entry. `envs` reads a file with one `KEY=value` pair per line and makes one key per line. `files` makes one key per file, named after the file (or `key=path` to choose the name), whose value is the whole file. Match the source to how the container reads it: a container that uses `envFrom` gets one environment variable per key, so feed it `literals` or `envs`; a `files` ConfigMap belongs in a volume mount for an application that reads a configuration file.
 
 ```bash
 mkdir -p webapp/overlays/prod/config
 ```
 
 ```bash
-cat > webapp/overlays/prod/config/app.properties << 'EOF'
+cat > webapp/overlays/prod/config/app.env << 'EOF'
 LOG_LEVEL=info
 FEATURE_FLAGS=checkout-v2
 REQUEST_TIMEOUT_SECONDS=10
@@ -524,8 +574,8 @@ EOF
 # webapp/overlays/prod/kustomization.yaml fragment
 configMapGenerator:
   - name: webapp-config
-    files:
-      - config/app.properties
+    envs:
+      - config/app.env
 ```
 
 A Deployment can consume that generated ConfigMap by the logical name from the generator. [Kustomize rewrites the reference to the hashed rendered name.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) This is the useful part: you write the stable logical name, and Kustomize keeps the applied name content-addressed.
@@ -538,23 +588,25 @@ envFrom:
 ```
 
 ```text
-┌──────────────────────────┐
-│ Generator logical name   │
-│ webapp-config            │
-└─────────────┬────────────┘
+┌──────────────────────────────┐
+│ Generator logical name       │
+│ webapp-config                │
+└─────────────┬────────────────┘
               │ content changes
               ▼
-┌──────────────────────────┐
-│ Rendered ConfigMap name  │
-│ webapp-config-abc123     │
-└─────────────┬────────────┘
+┌──────────────────────────────┐
+│ Rendered ConfigMap name      │
+│ webapp-config-<10-char hash> │
+└─────────────┬────────────────┘
               │ Deployment reference rewritten
               ▼
-┌──────────────────────────┐
-│ Pod template changes     │
-│ rollout is triggered     │
-└──────────────────────────┘
+┌──────────────────────────────┐
+│ Pod template changes         │
+│ rollout is triggered         │
+└──────────────────────────────┘
 ```
+
+When the base already generates `webapp-config`, as the base in the hands-on exercise does, an overlay entry with the same name must say how to combine the two. [The `behavior` field decides](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/resmap/reswrangler.go): `create`, the default, fails because the name already exists (`behavior must be merge or replace`); `merge` keeps the base's keys and lets the overlay's value win for any key both define; `replace` discards the base's data and keeps only the overlay's keys. `merge` and `replace` in turn fail when no object of that name exists yet.
 
 Secrets can be generated the same way, but generating a Secret does not make secret handling secure by itself. If you commit plaintext password files to Git, Kustomize will faithfully create Secrets from leaked material. For real environments, use sealed secrets, external secret operators, SOPS, or another secret management workflow. For the CKA, you only need to understand the Kustomize mechanics.
 
@@ -595,9 +647,9 @@ generatorOptions:
   disableNameSuffixHash: true
 ```
 
-[The field name is `disableNameSuffixHash`, not `disableNameSuffix`.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) This detail matters in troubleshooting because examples from memory or outdated notes can lead to a kustomization that does not behave as expected. When in doubt, render output and inspect the generated names instead of assuming the option worked.
+[The field name is `disableNameSuffixHash`, not `disableNameSuffix`.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) This detail matters in troubleshooting because examples from memory or outdated notes can lead to a kustomization that does not behave as expected. When in doubt, render output and inspect the generated names instead of assuming the option worked. [`generatorOptions` applies to every generator in the kustomization, and a generator's own `options` block can set the same fields for that generator alone: `labels`, `annotations`, `disableNameSuffixHash`, and `immutable`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/generatoroptions.go)
 
-Hash suffixes are worth keeping unless you can name the system that truly requires stable generated object names. With the suffix enabled, a ConfigMap content change becomes a name change, and a rewritten pod template reference gives the Deployment controller a reason to create new Pods. With the suffix disabled, the object data can change while the pod template stays identical, so existing Pods may continue running with older environment-derived configuration until something else restarts them. That difference is easy to miss if you only inspect the ConfigMap and forget to inspect the Deployment template.
+Hash suffixes are worth keeping unless you can name the system that truly requires stable generated object names. With the suffix enabled, a ConfigMap content change becomes a name change, and a rewritten pod template reference gives the Deployment controller a reason to create new Pods. With the suffix disabled, the object data can change while the pod template stays identical, and [ConfigMaps consumed as environment variables are not updated automatically and require a pod restart](https://kubernetes.io/docs/concepts/configuration/configmap/), so existing Pods keep the older values until something else restarts them. That difference is easy to miss if you only inspect the ConfigMap and forget to inspect the Deployment template.
 
 ---
 
@@ -617,7 +669,7 @@ Use `grep` or `yq` if available to inspect a specific field quickly, but do not 
 kubectl kustomize webapp/overlays/prod/ | grep -E "name:|namespace:|image:|replicas:"
 ```
 
-Dry-run validation catches API-level mistakes without creating resources. It is not a full server-side admission test when using client dry-run, but it catches many structural errors. Server dry-run can be stronger when the API server is reachable and supports the resource types involved.
+Dry-run validation catches API-level mistakes without creating resources. It is not a full server-side admission test when using client dry-run, but it catches many structural errors. Server dry-run is stronger because the API server runs validation and admission without persisting anything, but it needs the target namespaces to exist and, for updates, compares against the live objects.
 
 ```bash
 kubectl kustomize webapp/overlays/prod/ | kubectl apply --dry-run=client -f -
@@ -627,7 +679,7 @@ kubectl kustomize webapp/overlays/prod/ | kubectl apply --dry-run=client -f -
 kubectl apply --dry-run=server -k webapp/overlays/prod/
 ```
 
-[Diff shows what would change compared with the current cluster.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) This is useful when a rendered overlay is valid but may update existing objects in surprising ways. In a GitOps workflow, the controller may perform the apply, but the human still benefits from rendering and diffing locally during review.
+[Diff shows what would change compared with the current cluster.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) It exits with status 0 when there are no differences, 1 when it found differences, and more than 1 when `kubectl` or `diff` failed, so a script can tell "nothing to do" from "something will change". This is useful when a rendered overlay is valid but may update existing objects in surprising ways. In a GitOps workflow, the controller may perform the apply, but the human still benefits from rendering and diffing locally during review.
 
 ```bash
 kubectl diff -k webapp/overlays/prod/
@@ -669,9 +721,29 @@ A good troubleshooting sequence is intentionally repetitive. First, prove the pa
 └──────────────────────────────┘
 ```
 
-When an overlay fails with a resource accumulation error, read the path in the error message literally. It usually tells you which file or directory Kustomize tried to load. When a patch appears to do nothing, check the target kind, target name, API version, and container names. When a generated ConfigMap does not roll pods, inspect whether the Deployment reference was rewritten and whether hash suffixing was disabled.
+When an overlay fails with a resource accumulation error, read the path in the error message literally. It usually tells you which file or directory Kustomize tried to load. When a patch fails with `no resource matches strategic merge patch`, compare the patch's kind, name, and namespace with the resource as it arrives from `resources`. When a patch appears to do nothing, check its `target` selector and the container names. When a generated ConfigMap does not roll pods, inspect whether the Deployment reference was rewritten and whether hash suffixing was disabled.
 
 For CKA practice, build a habit of writing down the intended field before you run the command. If the task says production should have five replicas, ask where that number should appear in the rendered Deployment and then verify exactly that field. If the task says the production image should use a specific tag, search for `image:` in the rendered output and confirm that the tag changed in the container you intended. This small pause turns Kustomize debugging from "look at a wall of YAML" into "prove or disprove one expectation at a time."
+
+### Where kubectl and the Standalone Binary Differ
+
+[`kubectl kustomize DIR` is the standalone `kustomize build DIR` command compiled into `kubectl`, with the same build flags.](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/kustomize/kustomize.go) [`kubectl apply -k`, `diff -k`, `delete -k`, and `get -k` run the same library with fixed default options and accept none of those flags.](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go) Three differences follow from that:
+
+- **Load restrictions.** By default a kustomization may load files only from inside its own directory tree. Another kustomization directory such as `../../base` is fine, because each directory with a kustomization file is its own root, but a file reference that escapes the tree, such as `resources: [../../base/deployment.yaml]`, fails with `security; file '...' is not in or below '...'`. `kubectl kustomize --load-restrictor LoadRestrictionsNone DIR` lifts the restriction for one render; `kubectl apply -k` cannot. Prefer referencing the base directory or moving the file under the kustomization.
+- **Helm charts.** A `helmCharts` entry inflates a chart by running the `helm` binary, so it needs `kubectl kustomize --enable-helm DIR`, plus `--helm-command` when `helm` is not on your `PATH`. Without the flag, and always under `kubectl apply -k`, the build fails with `must specify --enable-helm`. To apply such an overlay, pipe the render: `kubectl kustomize --enable-helm DIR | kubectl apply -f -`.
+- **Editing commands.** The standalone binary also has `kustomize edit` (including `edit fix`), `kustomize create`, and `kustomize localize`. `kubectl` has none of them, so in the exam you write `kustomization.yaml` by hand.
+
+Deprecation warnings appear on standard error in both, so piping a render into `kubectl apply -f -` still shows them on your terminal.
+
+> **Kustomize in `kubectl`: snapshot as of 2026-11.** This changes with each `kubectl` minor release; run `kubectl version --client` before relying on it. The Kubernetes 1.36 changelog records the move to v5.8.1, and the 1.37 changelog records no Kustomize change. <!-- exam-version-literal: example 1.36 1.37 -->
+
+| `kubectl` client | Embedded Kustomize | Notable for this module |
+|------------------|--------------------|-------------------------|
+| `v1.37.0` | `v5.8.1` | The behaviour this lesson teaches. |
+| `v1.36.0` | `v5.8.1` | Same Kustomize as `v1.37.0`. |
+| `v1.35.0` | `v5.7.1` | Older Kustomize; check its release notes before relying on the Helm details below. |
+
+Kustomize v5.8.0 (November 2025) made the `namespace` field propagate into `helmCharts` and let `replacements` edit values inside embedded YAML or JSON; v5.8.1 (February 2026) fixed a namespace-propagation regression in v5.8.0 and added support for Helm v4 alongside Helm v3.
 
 ---
 
@@ -695,7 +767,7 @@ The wrong decision often shows up as friction during change. If every environmen
 | Drift control | Manual unless paired with GitOps. | Strong repository structure, stronger with GitOps. | Stronger release model, stronger with GitOps. |
 | Exam speed | Fast for simple resources. | Fast for overlays and patch tasks. | Useful when chart tasks are explicit. |
 
-For the CKA, choose the tool the task asks for. If the task says apply a Kustomize configuration, use `kubectl apply -k`. If it asks you to preview a Kustomize directory, use `kubectl kustomize`. If it asks for a Helm release, use Helm. Do not convert a Kustomize task into a Helm task because you prefer Helm; the grader expects a specific cluster outcome and sometimes a specific workflow.
+For the CKA, choose the tool the task asks for. If the task says apply a Kustomize configuration, use `kubectl apply -k`. If it asks you to preview a Kustomize directory, use `kubectl kustomize`. If it asks for a Helm release, use Helm. Do not convert a Kustomize task into a Helm task because you prefer Helm; the grader expects a specific cluster outcome and sometimes a specific workflow. Kustomize's `helmCharts` field (Part 7) can render a chart inside an overlay, but it does so by running `helm template` (and `helm pull` for a remote chart): it creates no Helm release and keeps no release history.
 
 In real teams, Kustomize often pairs with GitOps controllers such as Argo CD or Flux. The repository contains bases and overlays. [The controller watches an overlay path and applies the rendered output.](https://fluxcd.io/flux/components/kustomize/kustomizations/) Rollback then comes from Git history or controller sync behavior, not from Kustomize itself. That division is healthy: Kustomize renders configuration, while GitOps manages continuous reconciliation.
 
@@ -719,7 +791,7 @@ namePrefix: prod-
 namespace: production
 ```
 
-The overlay lives at `webapp/overlays/prod/`. From there, `../base` means `webapp/overlays/base`, which does not exist. The correct path is `../../base`, because the overlay must go up to `overlays`, then up to `webapp`, then down into `base`.
+The overlay lives at `webapp/overlays/prod/`. From there, `../base` means `webapp/overlays/base`, which does not exist. Kustomize first tries the entry as a file, then as a directory, and its error says so: an `accumulating resources` error that quotes `accumulating resources from '../base'`. The correct path is `../../base`, because the overlay must go up to `overlays`, then up to `webapp`, then down into `base`.
 
 Corrected overlay:
 
@@ -782,10 +854,10 @@ That reasoning path scales beyond the example because it keeps the question narr
 
 ## Did You Know?
 
-- **[Kustomize has been built into `kubectl` since Kubernetes v1.14](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)**: That makes it practical in exam environments because you can use `kubectl kustomize` and `kubectl apply -k` without installing a separate binary.
+- **[Kustomize has been built into `kubectl` since Kubernetes v1.14](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)**: That makes it practical in exam environments because you can use `kubectl kustomize` and `kubectl apply -k` without installing a separate binary, and `kubectl version --client` names the Kustomize version your client carries. <!-- exam-version-literal: historical 1.14 -->
 - **GitOps tools commonly understand Kustomize paths directly**: [Argo CD](https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/) and Flux can watch an overlay directory, render it, and continuously reconcile the resulting resources to a cluster.
-- **Generated ConfigMap and Secret names are content-sensitive by default**: The hash suffix changes when generator input changes, which helps trigger Deployment rollouts when Pod template references are rewritten.
-- **[Kustomize can be combined with Helm in advanced workflows](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/)**: Teams sometimes render or inflate Helm chart output and then apply Kustomize overlays, but this adds complexity and should be justified by a real need.
+- **Generated ConfigMap and Secret names are content-sensitive by default**: The 10-character hash covers the generated object's name and data, not its labels or annotations, so editing a value renames the object and rolls the Pods that reference it, while relabelling it does neither.
+- **[Kustomize can inflate Helm charts](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/)**: `kubectl kustomize --enable-helm` renders charts listed under `helmCharts` by running your local `helm` binary and then applies the overlay's transformations to the result. This adds a second tool to every render and should be justified by a real need; `kubectl apply -k` never inflates charts.
 
 ---
 
@@ -793,11 +865,14 @@ That reasoning path scales beyond the example because it keeps the question narr
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|--------------|---------------|
-| Referencing the base with the wrong relative path | Kustomize fails before Kubernetes sees any resource, often with an accumulation or "must resolve to a file" error. | Count from the overlay directory and verify with `kubectl kustomize <overlay>`. |
-| Forgetting a `kustomization.yaml` file in the base or overlay | A directory full of YAML is not automatically a Kustomize unit. | Add `apiVersion`, `kind: Kustomization`, and a `resources` list to each Kustomize directory. |
-| Writing patches against rendered prefixed names | Patches do not match because Kustomize targets the original base resource name. | Use `metadata.name` from the base, then verify the final prefixed name in rendered output. |
-| Using broad label transformations that mutate selectors | Deployment selectors are immutable after creation, and Services may stop selecting the intended pods. | Prefer the `labels` transformer with `includeSelectors: false` for environment metadata. |
+| Referencing the base with the wrong relative path | Kustomize fails before Kubernetes sees any resource, with an `accumulating resources` error that names the path. | Count from the overlay directory and verify with `kubectl kustomize <overlay>`. |
+| Forgetting a kustomization file in the base or overlay | A directory full of YAML is not automatically a Kustomize unit; Kustomize reports `unable to find one of` the three accepted file names. | Add `apiVersion`, `kind: Kustomization`, and a `resources` list to each Kustomize directory. |
+| Writing patches against rendered prefixed names | Kustomize runs an overlay's patches before its `namePrefix`, so a patch without `target` fails with `no resource matches strategic merge patch`, and a `target` with the prefixed name silently matches nothing. | Use `metadata.name` from the base, then verify the final prefixed name in rendered output. |
+| Using broad label transformations that mutate selectors | Deployment selectors are immutable after creation, and Services may stop selecting the intended pods. | Prefer `labels` with `includeSelectors: false`, plus `includeTemplates: true` when Pods need the label. |
+| Keeping deprecated fields such as `commonLabels` or `patchesStrategicMerge` | Old examples still render, with only a warning on standard error, so the habit survives. | Write `labels` and `patches`; migrate `commonLabels` to `labels` with `includeSelectors: true` when live selectors already carry the label, retarget moved `patchesJson6902` entries to the pre-prefix name, and compare renders before and after. |
+| Feeding `envFrom` from a `files` generator | `files` makes one key per file holding the whole file, so the container gets no variable per setting. | Use `envs` or `literals` for environment variables; mount a `files` ConfigMap as a volume. |
 | Disabling generator hash suffixes without understanding the rollout impact | Pods may keep running with old configuration because the referenced object name does not change. | Keep hash suffixes enabled unless a legacy integration requires stable names, then plan restarts separately. |
+| Expecting `kubectl apply -k` to inflate `helmCharts` or load files outside the directory | `apply -k` uses fixed defaults: Helm disabled and the load restriction on. | Render with `kubectl kustomize --enable-helm` (or `--load-restrictor LoadRestrictionsNone`) and pipe the result to `kubectl apply -f -`. |
 | Applying before rendering | Valid YAML can still be the wrong YAML, and apply makes mistakes live. | Run `kubectl kustomize`, then dry-run or diff before `kubectl apply -k`. |
 | Treating Kustomize like Helm | Kustomize has no release history, rollback command, chart dependencies, or templating language. | Use Git history or GitOps for rollback, and choose Helm when package management is the requirement. |
 | Copying base manifests into every overlay | Shared changes drift across environments, recreating the problem Kustomize is meant to solve. | Keep the base as the source of shared resources and put only differences in overlays. |
@@ -817,7 +892,7 @@ Use these questions as reasoning drills rather than recall checks. In each one, 
 
    </details>
 
-2. **During a CKA task, `kubectl apply -k webapp/overlays/staging/` fails with a message that Kustomize cannot accumulate resources from `../base`. The base directory is `webapp/base`, and the overlay is `webapp/overlays/staging`. What should you check and change before trying to apply again?**
+2. **During a CKA task, `kubectl apply -k webapp/overlays/staging/` fails with an `accumulating resources` error that quotes `../base`. The base directory is `webapp/base`, and the overlay is `webapp/overlays/staging`. What should you check and change before trying to apply again?**
 
    <details>
    <summary>Answer</summary>
@@ -826,21 +901,21 @@ Use these questions as reasoning drills rather than recall checks. In each one, 
 
    </details>
 
-3. **A production overlay uses `namePrefix: prod-`. A patch file targets `metadata.name: prod-webapp`, but the rendered Deployment still has the old replica count. The final object is named `prod-webapp`. Why did the patch not work, and what is the correct patch target name?**
+3. **A production overlay uses `namePrefix: prod-` and lists `patch-replicas.yaml` under `patches` with `target: {kind: Deployment, name: prod-webapp}`. The render succeeds, but the Deployment still has one replica. Why, what would have happened without the `target`, and what is the fix?**
 
    <details>
    <summary>Answer</summary>
 
-   Kustomize matches patches against the base resource identity before applying the name prefix. Even though the final rendered object is named `prod-webapp`, the patch should target the base resource name, usually `webapp`. Change the patch file to `metadata.name: webapp`, render with `kubectl kustomize`, and confirm that `spec.replicas` changed in the final output.
+   An overlay's patches run before its `namePrefix`, so at patch time the Deployment is still named `webapp`. A `target` selector that matches nothing is not an error, so the render succeeds and the patch is silently skipped. Without the `target`, Kustomize would match the patch by its own `metadata.name`; if that also said `prod-webapp`, the build would fail with `no resource matches strategic merge patch`. Fix the selector to `name: webapp` (or drop the `target` and keep `metadata.name: webapp` in the patch file), render with `kubectl kustomize`, and confirm that `spec.replicas` changed in the final output.
 
    </details>
 
-4. **A team adds `commonLabels: { environment: prod }` to an overlay for an existing Deployment. The apply fails because the Deployment selector is immutable. What happened, and how should the team add environment labels more safely?**
+4. **A team adds `commonLabels: { environment: prod }` to an overlay for an existing Deployment. Rendering prints a warning, and the apply fails because the Deployment selector is immutable. What happened, and how should the team add environment labels more safely?**
 
    <details>
    <summary>Answer</summary>
 
-   The label transformation likely tried to add the environment label to selector fields as well as metadata. Deployment selectors are immutable after the Deployment exists, so Kubernetes rejected the update. Use the `labels` transformer with `includeSelectors: false` when adding operational metadata that should not change selectors. Then render the output and verify that metadata and pod template labels are appropriate while immutable selectors remain unchanged.
+   `commonLabels` always adds its labels to selectors as well as metadata and pod templates, so the rendered Deployment carries a new `spec.selector`, and Kubernetes rejects selector changes on an existing `apps/v1` Deployment. The warning was Kustomize saying that `commonLabels` is deprecated in favour of `labels`. Use `labels` with `includeSelectors: false` for operational metadata, and add `includeTemplates: true` if the Pods should carry the label too. Then render the output and verify that metadata and pod template labels changed while the selectors stayed exactly as they are in the cluster.
 
    </details>
 
@@ -849,7 +924,7 @@ Use these questions as reasoning drills rather than recall checks. In each one, 
    <details>
    <summary>Answer</summary>
 
-   First, inspect whether generator hash suffixing is enabled. If `generatorOptions.disableNameSuffixHash: true` is set, the ConfigMap name stays stable and may not trigger a Pod template change. Second, inspect whether the Deployment reference is managed in a way Kustomize can rewrite to the generated name. Render the overlay and compare the generated ConfigMap name with the name referenced by the Deployment. If the reference does not change, Kubernetes has no reason to roll the Pods.
+   First, inspect whether generator hash suffixing is enabled. If `generatorOptions.disableNameSuffixHash: true` is set, or the generator's own `options` sets it, the ConfigMap name stays stable and does not change the Pod template. Second, inspect whether the Deployment reference is managed in a way Kustomize can rewrite to the generated name. Render the overlay and compare the generated ConfigMap name with the name referenced by the Deployment. If the reference does not change, Kubernetes has no reason to roll the Pods.
 
    </details>
 
@@ -858,16 +933,25 @@ Use these questions as reasoning drills rather than recall checks. In each one, 
    <details>
    <summary>Answer</summary>
 
-   Kustomize is strongest when the team owns the manifests and needs environment overlays. A third-party monitoring stack with chart dependencies and expected rollback history is often a better fit for Helm. Helm provides chart packaging, values, dependencies, and release revisions. Kustomize could still be used to customize rendered output in an advanced workflow, but that adds complexity. The recommendation should be based on the operational requirement: if package management and release history are central, Helm is likely the better primary tool.
+   Kustomize is strongest when the team owns the manifests and needs environment overlays. A third-party monitoring stack with chart dependencies and expected rollback history is often a better fit for Helm. Helm provides chart packaging, values, dependencies, and release revisions. Kustomize could still customize the chart's rendered output in an advanced workflow, for example through `helmCharts` and `kubectl kustomize --enable-helm`, but that creates no Helm release and adds complexity. The recommendation should be based on the operational requirement: if package management and release history are central, Helm is likely the better primary tool.
 
    </details>
 
-7. **You render a production overlay and notice two containers in the Deployment: `webapp` and `app`. The base originally had only `webapp`, and your patch was meant to add resource limits. What likely caused the second container, and how do you repair it?**
+7. **You render a production overlay and notice two containers in the Deployment: `webapp` and `app`. The base originally had only `webapp`, and your patch was meant to add resource limits. What likely caused the second container, what happens if you apply it, and how do you repair it?**
 
    <details>
    <summary>Answer</summary>
 
-   The strategic merge patch probably used the wrong container name. Kubernetes strategic merge uses `name` as the merge key for the container list, so a patch entry named `app` does not modify the existing `webapp` container; it can create a new container entry. Repair the patch by changing the container name to `webapp`, render the overlay again, and verify that there is one container with the expected resource requests and limits.
+   The strategic merge patch used the wrong container name. Strategic merge uses `name` as the merge key for the container list, so a patch entry named `app` does not modify the existing `webapp` container; it adds a new container entry. Because the patch carried only resource limits, the new container has no image, and the API server rejects the Deployment when you apply it. Repair the patch by changing the container name to `webapp`, render the overlay again, and verify that there is one container with the expected resource requests and limits.
+
+   </details>
+
+8. **An overlay lists a chart under `helmCharts`. `kubectl kustomize --enable-helm overlays/prod` renders it, but `kubectl apply -k overlays/prod` fails with `must specify --enable-helm`. Why, and how do you apply the overlay?**
+
+   <details>
+   <summary>Answer</summary>
+
+   `kubectl kustomize` accepts the standalone build flags, including `--enable-helm`, but `kubectl apply -k` runs Kustomize with fixed defaults in which Helm chart inflation is disabled, and it has no flag to turn it on. Render with Helm enabled and pipe the result into apply: `kubectl kustomize --enable-helm overlays/prod | kubectl apply -f -`. Preview the render first, as always, and remember that this creates ordinary objects, not a Helm release.
 
    </details>
 
@@ -875,11 +959,51 @@ Use these questions as reasoning drills rather than recall checks. In each one, 
 
 ## Hands-On Exercise
 
-**Task**: Build, inspect, apply, and troubleshoot a Kustomize structure for a web application with development and production overlays.
+**Task**: Build, inspect, apply, and troubleshoot a Kustomize structure for a web application with development and production overlays, then meet a deprecated field and a broken path without damaging what is running.
 
-This exercise follows the same progression you should use in the exam: create the base, add a simple overlay, add a production overlay, render before applying, validate with dry-run, apply only after the output is correct, and then clean up. The commands are written to run in a shell with `kubectl` available and a working Kubernetes cluster.
+This exercise follows the same progression you should use in the exam: create the base, add a simple overlay, add a production overlay, render before applying, validate with dry-run and diff, apply only after the output is correct, and then clean up. It runs in a disposable kind cluster that the Setup block creates for this run only, and it never touches another cluster or your usual kubeconfig.
+
+This exercise was NOT EXECUTED for this revision of the lesson. Each step states the expected result, derived from the Kubernetes 1.37 and Kustomize v5.8.1 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 The exercise intentionally repeats render commands more often than a rushed operator might. That repetition is the point. You are training yourself to treat rendered YAML as the contract between the repository and the cluster, not as an optional diagnostic artifact. When the output looks wrong, stop in the repository and repair the Kustomize input. When the output looks right but the API server rejects it, move your attention to cluster constraints such as namespaces, immutable fields, admission policy, and permissions.
+
+### Setup
+
+You need Docker with a running daemon, kind v0.33.0, network access to pull the `nginx` images, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The expected results assume the Kustomize v5.8.1 that the 1.36 and 1.37 clients embed; if `kubectl version --client` reports another Kustomize version, compare its release notes before trusting the expected output. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It defines `kzlab`, which runs `kubectl` with this run's kubeconfig and its context `kind-<cluster name>` on every call, prints the versions, and finally changes into the run's directory, where every later step creates its files. <!-- exam-version-literal: example 1.36 1.38 -->
+
+```bash
+kzlab() {
+  command kubectl --kubeconfig "${KZLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --context "kind-${KZLAB_CLUSTER:?run the Setup block first}" "$@"
+}
+kzlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+if [[ -n ${KZLAB_CREATED:-} || -n ${KZLAB_DIR:-} ]]; then
+  echo "This shell already records lab cluster '${KZLAB_CLUSTER:-unknown}'; run kzlab_cleanup first." >&2
+elif [[ -z $kzlab_minor || $kzlab_minor -lt 36 || $kzlab_minor -gt 38 ]]; then
+  echo "kubectl client minor '${kzlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+elif ! docker info >/dev/null 2>&1; then
+  echo 'This lab needs a running Docker daemon; start it first.' >&2
+else
+  KZLAB_HOME=$PWD &&
+    KZLAB_DIR=$(mktemp -d /tmp/cka-kustomize.XXXXXXXX) &&
+    KZLAB_CLUSTER=cka-kz-$(printf %s "${KZLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf 'KZLAB_DIR=%s\nKZLAB_CLUSTER=%s\n' "$KZLAB_DIR" "$KZLAB_CLUSTER" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$KZLAB_CLUSTER" \
+      --kubeconfig "$KZLAB_DIR/kubeconfig" \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    KZLAB_CREATED=true &&
+    kzlab version &&
+    cd -- "$KZLAB_DIR"
+fi
+```
+
+Continue only when the block printed the `KZLAB_DIR=...` and `KZLAB_CLUSTER=...` lines, kind reported the cluster ready, `kzlab version` printed a `Kustomize Version` line and a server version of `v1.37.0`, and `pwd` now prints the run's directory. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$KZLAB_DIR"`, run `unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` that the name is not listed, then run the Cleanup block below only if `KZLAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$KZLAB_DIR/kubeconfig"; rmdir "$KZLAB_DIR"` and `unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME`.
+
+`kzlab` refuses to run when `KZLAB_DIR` or `KZLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `KZLAB_DIR: run the Setup block first` and runs nothing. `kzlab kustomize` is `kubectl kustomize` with this run's kubeconfig and context; rendering never contacts the cluster, so in the exam you type `kubectl kustomize` the same way. `kzlab` sets no default namespace: `apply -k` takes each object's namespace from the rendered output, and the `get` commands name their namespace with `-n`. Stay in the run's directory: the steps use relative paths such as `webapp/overlays/prod/`, exactly as an exam task would.
+
+Steps 1 to 4, 6, and 8 to 10 only write files. Expected for each of them: no output and a zero exit status; the render step that follows each group (Steps 5, 7, and 11) shows what the files produce.
 
 ### Step 1: Create the directory structure
 
@@ -971,10 +1095,11 @@ EOF
 ### Step 5: Render the base and inspect generated names
 
 ```bash
-kubectl kustomize webapp/base/
+kzlab kustomize webapp/base/
+kzlab kustomize webapp/base/ | grep 'webapp-config'
 ```
 
-Look for the generated ConfigMap name and the Deployment reference to that name. They should match after Kustomize rewrites the reference. If the Deployment still references plain `webapp-config` while the generated ConfigMap has a suffix, stop and inspect the YAML before moving on.
+Expected: three objects, a ConfigMap, a Service named `webapp`, and a Deployment named `webapp`, with no namespace on any of them. The ConfigMap is named `webapp-config-` followed by a 10-character hash and holds `FEATURE_FLAGS: local` and `LOG_LEVEL: debug`. The `grep` prints two lines with the same hashed name: the ConfigMap's own `name:` and the Deployment's `configMapRef` name, which Kustomize rewrote. If the Deployment still references plain `webapp-config` while the generated ConfigMap has a suffix, stop and inspect the YAML before moving on.
 
 ### Step 6: Create the development overlay
 
@@ -994,6 +1119,7 @@ labels:
       environment: dev
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: false
+    includeTemplates: true
 
 images:
   - name: nginx
@@ -1004,15 +1130,16 @@ EOF
 ### Step 7: Render development and verify the transformation
 
 ```bash
-kubectl kustomize webapp/overlays/dev/
+kzlab kustomize webapp/overlays/dev/
+kzlab kustomize webapp/overlays/dev/ | grep -A 3 -E 'selector:|matchLabels:'
 ```
 
-Confirm that names begin with `dev-`, namespaced resources use `development`, the image is `nginx:1.25`, and the selector labels still match the pod template labels needed by the Service and Deployment.
+Expected: the three objects are named `dev-webapp-config-<hash>`, `dev-webapp` (Service), and `dev-webapp` (Deployment), each with `namespace: development` and with `environment: dev` and `app.kubernetes.io/managed-by: kustomize` in its `metadata.labels`. The Deployment's pod template labels carry the same two pairs, because of `includeTemplates: true`, and the image is `nginx:1.25`. The second command shows that the Service `selector` and the Deployment `matchLabels` still contain only `app.kubernetes.io/name: webapp` and `app.kubernetes.io/component: frontend`. The hash differs from Step 5 because the generated name, which the hash covers, now has the `dev-` prefix.
 
 ### Step 8: Create production configuration input
 
 ```bash
-cat > webapp/overlays/prod/config/app.properties << 'EOF'
+cat > webapp/overlays/prod/config/app.env << 'EOF'
 LOG_LEVEL=info
 FEATURE_FLAGS=checkout-v2
 REQUEST_TIMEOUT_SECONDS=10
@@ -1071,6 +1198,7 @@ labels:
       environment: production
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: false
+    includeTemplates: true
 
 images:
   - name: nginx
@@ -1079,8 +1207,8 @@ images:
 configMapGenerator:
   - name: webapp-config
     behavior: replace
-    files:
-      - config/app.properties
+    envs:
+      - config/app.env
 
 patches:
   - path: patch-replicas.yaml
@@ -1088,62 +1216,114 @@ patches:
 EOF
 ```
 
+`behavior: replace` is required here because the base already generates `webapp-config`; without it the default `create` fails with `behavior must be merge or replace`. `envs` turns each line of `app.env` into its own key, which is what the Deployment's `envFrom` needs.
+
 ### Step 11: Render production and verify specific fields
 
 ```bash
-kubectl kustomize webapp/overlays/prod/
+kzlab kustomize webapp/overlays/prod/
+kzlab kustomize webapp/overlays/prod/ | grep -E "name:|namespace:|replicas:|image:|memory:|cpu:|LOG_LEVEL|FEATURE_FLAGS|TIMEOUT"
 ```
+
+Expected: the Deployment is named `prod-webapp` in the `production` namespace, with five replicas, the image `nginx:1.25-alpine`, requests of `256Mi` and `250m`, and limits of `512Mi` and `500m`. The ConfigMap `prod-webapp-config-<hash>` holds exactly three keys, `LOG_LEVEL` (`info`), `FEATURE_FLAGS` (`checkout-v2`), and `REQUEST_TIMEOUT_SECONDS` (`"10"`, a string), and nothing from the base's `debug` and `local` values, because `replace` discarded them. The Deployment's `configMapRef` names the same hashed ConfigMap.
+
+### Step 12: Validate without changing the cluster, then prepare namespaces
 
 ```bash
-kubectl kustomize webapp/overlays/prod/ | grep -E "name:|namespace:|replicas:|image:|memory:|cpu:"
+kzlab apply --dry-run=client -k webapp/overlays/prod/
+kzlab create namespace development
+kzlab create namespace production
+kzlab apply --dry-run=server -k webapp/overlays/prod/
+kzlab diff -k webapp/overlays/prod/; echo "diff exit status: $?"
 ```
 
-The production Deployment should be named with a `prod-` prefix, run in the `production` namespace, use five replicas, use `nginx:1.25-alpine`, and include the stronger resource requests and limits.
-
-### Step 12: Validate without changing the cluster
-
-```bash
-kubectl apply --dry-run=client -k webapp/overlays/prod/
-```
-
-If your cluster supports the relevant server-side validation, also run:
-
-```bash
-kubectl apply --dry-run=server -k webapp/overlays/prod/
-```
+Expected: the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`, `service/prod-webapp`, and `deployment.apps/prod-webapp`. The two `create namespace` commands print `namespace/development created` and `namespace/production created`; the server dry run needs the namespace to exist, which is why it runs after them, and prints the same three objects ending in `created (server dry run)`. The diff shows all three objects as additions and ends with `diff exit status: 1`, meaning "differences found"; 0 would mean no change, and more than 1 an error.
 
 ### Step 13: Apply development and production
 
 ```bash
-kubectl create namespace development
-kubectl create namespace production
-kubectl apply -k webapp/overlays/dev/
-kubectl apply -k webapp/overlays/prod/
+kzlab apply -k webapp/overlays/dev/
+kzlab apply -k webapp/overlays/prod/
+kzlab rollout status deployment/dev-webapp -n development --timeout=180s
+kzlab rollout status deployment/prod-webapp -n production --timeout=180s
 ```
 
-If either namespace already exists, the create command may report that it already exists. In a practice environment, you can continue if the namespace is present and you have permission to use it.
+Expected: each apply prints three `created` lines, for the overlay's ConfigMap, Service, and Deployment, and both rollouts end with `successfully rolled out`. The five production replicas request `1250m` of CPU between them (five times `250m`), on top of what the control plane components request. If the production rollout times out, `kzlab get pods -n production` shows some Pods `Pending`, and `kzlab describe pod -n production <pending pod>` names `Insufficient cpu`: give Docker more CPUs, or treat it as an extra troubleshooting exercise.
 
 ### Step 14: Verify cluster state
 
 ```bash
-kubectl get deploy,svc,configmap -n development
-kubectl get deploy,svc,configmap -n production
+kzlab get deploy,svc,configmap -n development
+kzlab get deploy,svc,configmap -n production
+kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{"\n"}'
+kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+kzlab get pods -n production -l environment=production
+kzlab exec -n production deploy/prod-webapp -- printenv LOG_LEVEL
 ```
+
+Expected: each namespace lists its Deployment (`dev-webapp` at `1/1`, `prod-webapp` at `5/5`), its Service, its hashed ConfigMap, and the `kube-root-ca.crt` ConfigMap that Kubernetes creates in every namespace. The jsonpath commands print `5` and `nginx:1.25-alpine`. The label query lists the five production Pods, which proves `includeTemplates: true` reached the pod template, and `printenv` prints `info`, the production value that replaced the base's `debug`.
+
+### Step 15: Meet a deprecated field without changing the cluster
+
+This step writes a throwaway overlay in the style of an old repository, on top of the live development overlay, and lets the API server judge it with a server dry run, which validates the update against the live objects without storing anything.
 
 ```bash
-kubectl get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{"\n"}'
-kubectl get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+mkdir -p webapp/overlays/legacy
+cat > webapp/overlays/legacy/kustomization.yaml << 'EOF'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+bases:
+  - ../dev
+
+commonLabels:
+  team: web
+EOF
+kzlab kustomize webapp/overlays/legacy/ > webapp/legacy-old.yaml
+kzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'
+kzlab apply --dry-run=server -k webapp/overlays/legacy/
 ```
 
-### Step 15: Break and repair one overlay on purpose
+Expected: each render prints two warnings on standard error, `# Warning: 'bases' is deprecated. Please use 'resources' instead.` and `# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`, each followed by `Run 'kustomize edit fix' to update your Kustomization automatically.` The `grep` shows `team: web` inside the Service `selector` and the Deployment `matchLabels`. The server dry run reports the ConfigMap and Service as `configured (server dry run)` and rejects the Deployment: `The Deployment "dev-webapp" is invalid`, naming `spec.selector` and `field is immutable`. The ConfigMap keeps its name, because the hash covers its name and data, not its labels.
 
-Edit `webapp/overlays/prod/kustomization.yaml` and temporarily change `../../base` to `../base`. Then run:
+Now write the same overlay with current fields and compare the renders:
 
 ```bash
-kubectl kustomize webapp/overlays/prod/
+cat > webapp/overlays/legacy/kustomization.yaml << 'EOF'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../dev
+
+labels:
+  - pairs:
+      team: web
+    includeSelectors: true
+EOF
+kzlab kustomize webapp/overlays/legacy/ > webapp/legacy-new.yaml
+diff webapp/legacy-old.yaml webapp/legacy-new.yaml && echo 'renders identical'
+kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}{"\n"}'
 ```
 
-Read the error message, repair the path, and render again. This deliberate failure builds the diagnostic habit you need under exam pressure.
+Expected: no warnings this time, then `renders identical`, because `labels` with `includeSelectors: true` is exactly what `commonLabels` meant; that is also why the migration alone would not make this overlay safe to apply. The final command shows the live selector unchanged, with only `app.kubernetes.io/component` and `app.kubernetes.io/name`, because a server dry run stores nothing. Apply neither version: to add a team label safely you would set `includeSelectors: false` and `includeTemplates: true`.
+
+### Step 16: Break and repair one overlay on purpose
+
+```bash
+cp webapp/overlays/prod/kustomization.yaml prod-kustomization.good
+sed 's|^  - \.\./\.\./base$|  - ../base|' prod-kustomization.good > webapp/overlays/prod/kustomization.yaml
+kzlab kustomize webapp/overlays/prod/
+```
+
+Expected: no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`, the path Kustomize could not load from `webapp/overlays/prod/`. Read the error message, then restore the overlay and prove that the restored render is exactly what is running:
+
+```bash
+cp prod-kustomization.good webapp/overlays/prod/kustomization.yaml
+kzlab diff -k webapp/overlays/prod/; echo "diff exit status: $?"
+```
+
+Expected: no diff output and `diff exit status: 0`, which proves the restored overlay renders the objects that are already live. This deliberate failure builds the diagnostic habit you need under exam pressure.
 
 **Card A: Copying three environment folders is safer than overlays.** An engineer decides that cloning full directory trees for development, staging, and production avoids the complexity of inheritance and patch composition. They believe that having independent, completely detached manifest files in each environment eliminates the risk of unintentional shared changes reaching production unexpectedly. Over time, critical security patches, health probe adjustments, and standard label updates applied to development are never backported to production manifests because there is no shared source of truth.
 
@@ -1163,16 +1343,16 @@ Failure layer: confusing client-side overlay composition with raw file applicati
 
 </details>
 
-**Card C: `commonLabels` is always safe on a live Deployment.** A cluster administrator adds `commonLabels` to a production kustomization file to enforce consistent environment tracking tags across all existing workloads. They expect the transformer to annotate all resources smoothly without disrupting active controller operations or workload reconciliation cycles. When the update is applied, the API server rejects the modified Deployment specification because the transformer mutated the immutable selector field on an existing workload.
+**Card C: `commonLabels` is always safe on a live Deployment.** A cluster administrator adds `commonLabels` to a production kustomization file to enforce consistent environment tracking tags across all existing workloads. They expect the transformer to annotate all resources smoothly without disrupting active controller operations or workload reconciliation cycles. When the update is applied, Kustomize prints a deprecation warning and the API server rejects the modified Deployment specification because the transformer mutated the immutable selector field on an existing workload.
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: violating Kubernetes Deployment selector immutability rules through broad label transformation. Next action: use the modern `labels` field with `includeSelectors: false` to apply organizational metadata safely to metadata and pod templates without altering immutable selector fields.
+Failure layer: violating Kubernetes Deployment selector immutability rules through broad label transformation. Next action: use the current `labels` field with `includeSelectors: false`, adding `includeTemplates: true` when the Pods should carry the label, so organizational metadata reaches object metadata and pod templates without altering immutable selector fields.
 
 </details>
 
-**Card D: Overlay patches must target the already-prefixed name (`prod-webapp`).** A platform developer prepares a patch to increase replica counts for a production overlay that declares `namePrefix: prod-`. Seeing that the final workload will be named `prod-webapp` in the cluster, they write the patch's `metadata.name` as `prod-webapp` to match the anticipated object identifier. When Kustomize compiles the overlay, it reports an error because patches are evaluated against the original base resource name before prefix transformers take effect.
+**Card D: Overlay patches must target the already-prefixed name (`prod-webapp`).** A platform developer prepares a patch to increase replica counts for a production overlay that declares `namePrefix: prod-`. Seeing that the final workload will be named `prod-webapp` in the cluster, they write the patch's `metadata.name` as `prod-webapp` to match the anticipated object identifier. When Kustomize compiles the overlay, the build fails with `no resource matches strategic merge patch`, because the overlay's patches run before its `namePrefix` takes effect.
 
 <details>
 <summary>Check your prediction</summary>
@@ -1188,26 +1368,50 @@ Failure layer: misunderstanding Kustomize transformation execution ordering and 
 - [ ] You can use `namePrefix`, `namespace`, `labels`, `images`, patches, and generators in a working overlay.
 - [ ] You can explain why production patches target `metadata.name: webapp` instead of `prod-webapp`.
 - [ ] You can verify that generated ConfigMap names and Deployment references match in rendered output.
-- [ ] You can diagnose and repair a broken relative path in an overlay.
+- [ ] You can recognise a deprecated field from its warning and write its current replacement.
+- [ ] You can diagnose and repair a broken relative path in an overlay and prove the repair with `kubectl diff -k`.
 - [ ] You can validate with dry-run before applying resources to the cluster.
 - [ ] You can clean up everything created by the exercise.
 
 ### Cleanup
 
+If you plan to do the Practice Drills below, do them before this block: they use `kzlab` and this cluster. Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and the exercise files. The function refuses to run unless this session created the cluster, returns to the directory you started Setup from, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the exercise's own files and the empty directory. It never touches another kind cluster or your usual kubeconfig.
+
 ```bash
-kubectl delete -k webapp/overlays/dev/
-kubectl delete -k webapp/overlays/prod/
-kubectl delete namespace development production
-rm -rf webapp/
+kzlab_cleanup() {
+  local clusters
+  [[ ${KZLAB_CREATED:-} == true && -n ${KZLAB_CLUSTER:-} && -d ${KZLAB_DIR:-} ]] || {
+    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
+  }
+  cd -- "${KZLAB_HOME:-$HOME}" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$KZLAB_CLUSTER" --kubeconfig "$KZLAB_DIR/kubeconfig" || return
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || {
+    echo "Cannot list kind clusters; kept $KZLAB_DIR until deletion of $KZLAB_CLUSTER is confirmed." >&2; return 1;
+  }
+  if grep -qx -- "$KZLAB_CLUSTER" <<<"$clusters"; then
+    echo "kind still lists $KZLAB_CLUSTER; run kzlab_cleanup again." >&2; return 1
+  fi
+  rm -rf -- "$KZLAB_DIR/webapp" "$KZLAB_DIR/drill-preview" "$KZLAB_DIR/drill-patch" "$KZLAB_DIR/drill-generator" &&
+    rm -f -- "$KZLAB_DIR/kubeconfig" "$KZLAB_DIR/prod-kustomization.good" &&
+    rmdir -- "$KZLAB_DIR" || return
+  echo "Removed kind cluster $KZLAB_CLUSTER and $KZLAB_DIR."
+  unset KZLAB_CREATED KZLAB_CLUSTER KZLAB_DIR KZLAB_HOME kzlab_minor
+  unset -f kzlab
+}
+kzlab_cleanup
 ```
+
+Expected: kind prints `Deleting cluster "cka-kz-..."`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$KZLAB_DIR"` yourself rather than deleting them. If you lose the Bash session, `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists leftover `cka-kz-` clusters; delete one with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name <name>` only when you know this exercise created it.
 
 ---
 
 ## Practice Drills
 
+These drills run in the exercise's directory with `kzlab`, before its Cleanup block; if you already cleaned up, run Setup again first and Cleanup afterwards. Cleanup removes the drill directories along with the rest of the run's files.
+
 ### Drill 1: Preview Before Apply
 
-Create a tiny Kustomize base and prove to yourself that previewing does not change the cluster. This drill trains the safest first move for any exam task involving `-k`.
+Create a tiny Kustomize base and prove to yourself that previewing does not change the cluster. This drill trains the safest first move for any exam task involving `-k`. The kustomization sets no namespace, so the Deployment goes to the namespace the commands name, `default`.
 
 ```bash
 mkdir -p drill-preview
@@ -1239,17 +1443,18 @@ resources:
   - deployment.yaml
 EOF
 
-kubectl kustomize drill-preview/
-kubectl get deploy preview-demo
-kubectl apply -k drill-preview/
-kubectl get deploy preview-demo
-kubectl delete -k drill-preview/
-rm -rf drill-preview
+kzlab kustomize drill-preview/
+kzlab get deploy preview-demo -n default
+kzlab apply -k drill-preview/ -n default
+kzlab get deploy preview-demo -n default
+kzlab delete -k drill-preview/ -n default
 ```
+
+Expected: the render prints the Deployment; the first `get` fails with `Error from server (NotFound)` because rendering created nothing; the apply prints `deployment.apps/preview-demo created`; the second `get` lists the Deployment; and the delete prints `deployment.apps "preview-demo" deleted from default namespace`.
 
 ### Drill 2: Repair a Patch Name
 
-This drill creates a patch that targets the wrong name. Your job is to render, observe that the change is missing, repair the patch target, and render again.
+This drill creates a patch that targets the wrong name. Your job is to render, read the error, repair the patch target, and render again.
 
 ```bash
 mkdir -p drill-patch/base drill-patch/overlay
@@ -1303,14 +1508,10 @@ patches:
   - path: patch-replicas.yaml
 EOF
 
-kubectl kustomize drill-patch/overlay/
+kzlab kustomize drill-patch/overlay/
 ```
 
-Repair `patch-replicas.yaml` so the target name is `api`, then render again and confirm that the final `prod-api` Deployment has three replicas.
-
-```bash
-rm -rf drill-patch
-```
+Expected: no YAML, and the error `no resource matches strategic merge patch "Deployment.v1.apps/prod-api.[noNs]"`, which also says `failed to find unique target for patch`. Here `../base` is correct, because this overlay sits one level below `drill-patch/`. Repair `patch-replicas.yaml` so the target name is `api`, then render again and confirm that the final `prod-api` Deployment has three replicas.
 
 ### Drill 3: Generator Hash Observation
 
@@ -1328,7 +1529,7 @@ configMapGenerator:
       - LOG_LEVEL=info
 EOF
 
-kubectl kustomize drill-generator/
+kzlab kustomize drill-generator/
 
 cat > drill-generator/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -1340,9 +1541,10 @@ configMapGenerator:
       - LOG_LEVEL=debug
 EOF
 
-kubectl kustomize drill-generator/
-rm -rf drill-generator
+kzlab kustomize drill-generator/
 ```
+
+Expected: both renders produce one ConfigMap named `app-config-` plus a 10-character hash, and the two hashes differ because the data changed. Rendering the first version again would reproduce the first hash exactly.
 
 ### Drill 4: Choose the Right Tool
 
@@ -1363,31 +1565,30 @@ Plain manifests are enough for the quick debug Pod because there is no reusable 
 
 ## Sources
 
-- https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/
-- https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/
-- https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/
-- https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/
-- https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
-- https://kubernetes.io/docs/concepts/services-networking/service/
-- https://kubernetes.io/docs/concepts/configuration/configmap/
-- https://kubernetes.io/docs/concepts/configuration/secret/
-- https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
-- https://kubernetes.io/docs/concepts/overview/working-with-objects/names/
-- https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/
-- https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/
-- https://fluxcd.io/flux/components/kustomize/kustomizations/
+Checked on 2026-11-30. Kubernetes behaviour was checked against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the `v1.37.0` source tag and the 1.35 to 1.37 changelogs; Kustomize behaviour against the `kustomize/v5.8.1` source tag and its release notes; kind behaviour against the kind v0.33.0 release notes. Each entry names what it backs. <!-- exam-version-literal: example 1.35 1.37 -->
 
----
-- [kubernetes.io: kustomization](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) — The Kubernetes Kustomize task page directly states that kubectl has supported kustomization files since 1.14 and shows the exact commands.
-- [kubernetes.io: kubectl kustomize](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/) — The kubectl kustomize reference explicitly says the directory argument must contain `kustomization.yaml`.
-- [kubernetes.io: deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) — The Deployment docs directly state both the selector/template-label matching requirement and selector immutability.
-- [kubernetes.io: namespaces](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) — The namespaces documentation explicitly distinguishes namespaced objects from cluster-wide objects.
-- [kubernetes.io: update api object kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) — The kubectl patch task shows that container lists use strategic merge with `name` as the merge key and demonstrates list-merging behavior.
-- [rfc-editor.org: rfc6902](https://www.rfc-editor.org/rfc/rfc6902) — RFC 6902 is the primary standard defining JSON Patch documents as ordered sequences of operations over JSON locations.
-- [kubernetes.io: kubectl diff](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) — The kubectl diff reference defines diff exactly in those terms and documents `-k/--kustomize`.
-- [argo-cd.readthedocs.io: kustomize](https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/) — The Argo CD Kustomize guide directly says Argo renders with Kustomize when the path contains `kustomization.yaml` and says to point path to the overlay.
-- [fluxcd.io: kustomizations](https://fluxcd.io/flux/components/kustomize/kustomizations/) — The Flux Kustomization documentation directly describes build-from-path, namespace handling, validation, and apply behavior.
-- [helm.sh: charts](https://helm.sh/docs/topics/charts/) — The Helm charts documentation directly covers Go-template rendering, values files, and chart dependencies.
+- [`kubectl` `go.mod` at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/go.mod) — `sigs.k8s.io/kustomize/kustomize/v5 v5.8.1`; the same file at [`v1.36.0`](https://github.com/kubernetes/kubernetes/blob/v1.36.0/staging/src/k8s.io/kubectl/go.mod) pins `v5.8.1` and at [`v1.35.0`](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/kubectl/go.mod) pins `v5.7.1` (the snapshot table).
+- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — "Updated kustomize dependency to `v5.8.1`" (#136892); the [v1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) and [v1.35](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) changelogs record no Kustomize change. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
+- [`kubectl version` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go) — the `Client Version:` and `Kustomize Version:` lines of `kubectl version --client`.
+- [`kubectl kustomize` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/kustomize/kustomize.go) — the command is Kustomize's own build command; [`KustomizeVisitor`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/kustomizevisitor.go) — `apply -k` and the other `-k` commands run Kustomize with default options (load restriction on, plugins and Helm off) and take no build flags.
+- [Kustomize v5.8.1 release notes](https://github.com/kubernetes-sigs/kustomize/releases/tag/kustomize%2Fv5.8.1) and [v5.8.0 release notes](https://github.com/kubernetes-sigs/kustomize/releases/tag/kustomize%2Fv5.8.0) — Helm v4 support beside v3 and the namespace-propagation fix; namespace propagation into `helmCharts` and `replacements` into structured data.
+- [`api/types/kustomization.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go) — the deprecated fields (`bases`, `commonLabels`, `imageTags`, `patchesJson6902`, `patchesStrategicMerge`, `vars`), their warning texts, and the load-time rewrite of `bases` into `resources` and `imageTags` into `images` (the only two); [`api/types/labels.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go) — `includeSelectors`, `includeTemplates`, and `commonLabels` converting to `labels` with `includeSelectors: true`.
+- [`api/internal/target/kusttarget_configplugin.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) — the builtin transformer order (`patchesStrategicMerge` and `patches`, then namespace, prefix, suffix, labels, annotations, then `patchesJson6902`, replicas, images, replacements), each deprecated patch field read by its own transformer, and where `labels` lands for each switch; [`api/internal/target/kusttarget.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go) — generators before transformers, name hashes added last, deprecation warnings printed on standard error, and the missing-kustomization error.
+- [`plugin/builtin/patchtransformer/PatchTransformer.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go) — `no resource matches strategic merge patch` for an unmatched patch without `target`, `must specify a target for JSON patch`, and a `target` selector that may select nothing; [`api/resmap/reswrangler.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/resmap/reswrangler.go) — `failed to find unique target for patch`, and generator `behavior` `create`, `merge` (overlay value wins), and `replace`.
+- [`api/hasher/hasher.go`, kustomize/v5.8.1](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/hasher/hasher.go) — the 10-character suffix over a ConfigMap's name, `data`, and `binaryData`, and over a Secret's `type`, name, `data`, and `stringData`; [`api/types/kvpairsources.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kvpairsources.go) — `literals`, `files` (`[key=]path`, value is the whole file), and `envs` (one pair per line); [`api/types/generatoroptions.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/generatoroptions.go) — `labels`, `annotations`, `disableNameSuffixHash`, `immutable`; [`api/types/image.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/image.go) — `newName`, `newTag`, `digest`.
+- [`kustomize/commands/build/flagenablehelm.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/build/flagenablehelm.go) and [`flagloadrestrictor.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/build/flagloadrestrictor.go), kustomize/v5.8.1 — `--enable-helm`, `--helm-command`, and `--load-restrictor` with its default `LoadRestrictionsRootOnly`; the [Helm generator](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/helmchartinflationgenerator/HelmChartInflationGenerator.go) — `must specify --enable-helm`, Helm v3 or v4; [`api/internal/loader/loadrestrictions.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/loader/loadrestrictions.go) — `security; file '...' is not in or below '...'`; [`kustomize/commands/edit/fix/fix.go`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/edit/fix/fix.go) — what `kustomize edit fix` and `--vars` rewrite.
+- [Declarative Management of Kubernetes Objects Using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) — `kubectl` support for kustomization files since 1.14, `kubectl kustomize` and `apply -k`, generators and `disableNameSuffixHash`, generated-name reference rewriting, bases and overlays, and the feature list that still shows deprecated fields. <!-- exam-version-literal: historical 1.14 -->
+- [`kubectl kustomize` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/) — the DIR argument must contain a kustomization file; `--enable-helm`, `--helm-command`, and `--load-restrictor` with its default.
+- [`kubectl apply` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/) and [`kubectl diff` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) — `-k`, `--dry-run=client|server`, and the diff exit statuses 0, 1, and greater than 1; [`kubectl delete` source at `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go) — the `deleted from <namespace> namespace` line that Drill 1 expects, as in Module 5.6.
+- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) — selector and pod template labels must match, and `.spec.selector` is immutable after creation in `apps/v1`.
+- [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) — `envFrom`, and ConfigMaps consumed as environment variables are not updated automatically and require a Pod restart.
+- [Namespaces](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) — namespaced versus cluster-scoped objects.
+- [Update API Objects in Place Using kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) — strategic merge on container lists uses `name` as the merge key.
+- [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) — JSON Patch operations, and `replace` requiring an existing target location.
+- [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — `kubectl` is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`).
+- [Argo CD: Kustomize](https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/) and [Flux: Kustomization](https://fluxcd.io/flux/components/kustomize/kustomizations/) — GitOps controllers render an overlay path and reconcile the result.
+- [Helm: Charts](https://helm.sh/docs/topics/charts/) — Go-template rendering, values files, and chart dependencies.
 
 ## Next Module
 
