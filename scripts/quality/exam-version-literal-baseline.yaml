@@ -359,13 +359,6 @@ files:
     - {literal: "v1.35", context: "es.io: v1.35 — The Kubernetes v1.35 API reference lists these res", kind: example}
     - {literal: "v1.35", context: "s.io: deprecation guide — The v1.35 deprecation guide documents r", kind: historical}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.1-configmaps.md":
-    - {literal: "1.35", context: "able, and supports Kubernetes 1.35 operations.", kind: claim}
-    - {literal: "1.35", context: "s and Debugging in Kubernetes 1.35", kind: claim}
-    - {literal: "1.35", context: "Kubernetes 1.35 still treats ConfigMaps as or", kind: claim}
-    - {literal: "1.21", context: "d became stable in Kubernetes 1.21. It can protect stable config", kind: historical}
-    - {literal: "1.35", context: "e from Secrets for Kubernetes 1.35 workloads.", kind: claim}
-
   "src/content/docs/k8s/ckad/part4-environment/module-4.2-secrets.md":
     - {literal: "1.35", context: "n clusters running Kubernetes 1.35 and later.", kind: claim}
     - {literal: "1.35", context: "rity boundaries in Kubernetes 1.35+, including base64 encoding,", kind: claim}
