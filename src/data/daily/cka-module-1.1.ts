@@ -120,7 +120,7 @@ export const CKA_MODULE_1_1_UNITS: readonly DailyUnit[] = [
     checks: [
       {
         id: 'cka-1-1-request-path-q1',
-        prompt: 'kubectl create pod returns "pod/test created". What does that prove?',
+        prompt: 'kubectl run test --image=nginx:1.30 returns "pod/test created". What does that prove?',
         options: [
           {
             id: 'a',

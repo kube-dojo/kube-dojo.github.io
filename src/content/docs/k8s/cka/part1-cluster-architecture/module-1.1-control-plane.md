@@ -660,14 +660,14 @@ Existing containers keep running because kubelet and the container runtime manag
 </details>
 
 <details>
-<summary>Question 4: A colleague accidentally deleted `/etc/kubernetes/manifests/kube-scheduler.yaml`. They try `kubectl delete pod -n kube-system kube-scheduler-<node>` to restart it, but scheduling stays broken. What went wrong, and what is the correct fix?</summary>
+<summary>Question 4: A colleague accidentally deleted `/etc/kubernetes/manifests/kube-scheduler.yaml`. They delete the scheduler mirror Pod in `kube-system` with `kubectl delete pod` to restart it, but scheduling stays broken. What went wrong, and what is the correct fix?</summary>
 
 The scheduler in a kubeadm control plane is commonly a static Pod managed by kubelet from the manifest file. The Pod visible through `kubectl` is a mirror Pod, so deleting it does not recreate the missing source manifest. The correct fix is to restore `/etc/kubernetes/manifests/kube-scheduler.yaml` from backup or from a healthy control plane node, then watch kubelet recreate the static Pod. After the scheduler is Running, verify that Pending Pods receive node assignments.
 
 </details>
 
 <details>
-<summary>Question 5: `kubectl create pod` succeeds, the Pod gets a `nodeName`, but the container never starts and kubelet reports image pull failures. Which component owns the next diagnostic step, and why?</summary>
+<summary>Question 5: `kubectl run test --image=nginx` succeeds, the Pod gets a `nodeName`, but the container never starts and kubelet reports image pull failures. Which component owns the next diagnostic step, and why?</summary>
 
 The API server and scheduler have already done their parts because the Pod exists and has been assigned to a node. The next owner is the kubelet on the selected node, working with the container runtime to pull the image and create the container. You should inspect `kubectl describe pod` for image events, then move to `journalctl -u kubelet` and runtime commands such as `crictl ps` or `crictl images` on that node. The scheduler is not the first suspect because binding already happened.
 
@@ -681,7 +681,7 @@ Because the Pods are Running and Ready, the control plane has already accepted, 
 </details>
 
 <details>
-<summary>Question 7: The API server is down, and `kubectl logs -n kube-system kube-apiserver-<node>` cannot connect. What should you do next, and why?</summary>
+<summary>Question 7: The API server is down, and `kubectl logs` for the API server Pod in `kube-system` cannot connect. What should you do next, and why?</summary>
 
 When the API server is down, `kubectl logs` depends on the failed path, so it is the wrong tool for the next step. SSH to the control plane node and inspect local state: `journalctl -u kubelet`, the static manifest at `/etc/kubernetes/manifests/kube-apiserver.yaml`, and runtime logs through `crictl` if needed. This works because kubelet and the runtime are local processes that can still expose evidence even when the Kubernetes API is unavailable. The goal is to find whether the static Pod is missing, crash-looping, misconfigured, or unable to reach etcd.
 
@@ -731,7 +731,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_NODE=...` lines, kind reported the cluster ready, and `cplab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$CPLAB_DIR"`, run `unset CPLAB_DIR CPLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `kind get clusters` that the name is not listed, then run the Cleanup block below only if `CPLAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$CPLAB_DIR/kubeconfig"; rmdir "$CPLAB_DIR"` and `unset CPLAB_DIR CPLAB_CLUSTER`. If no `CPLAB_NODE=` line appeared after the cluster was created, the container check failed: do not run node commands, and run the Cleanup block.
+Continue only when the block printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_NODE=...` lines, kind reported the cluster ready, and `cplab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. kind refuses a cluster name that already exists; that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$CPLAB_DIR"`, run `unset CPLAB_DIR CPLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, kind removes the nodes it started (unless you passed `--retain`); confirm with `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` that the name is not listed, then run the Cleanup block below only if `CPLAB_CREATED` is `true`, otherwise remove the run's directory with `rm -f "$CPLAB_DIR/kubeconfig"; rmdir "$CPLAB_DIR"` and `unset CPLAB_DIR CPLAB_CLUSTER`. If no `CPLAB_NODE=` line appeared after the cluster was created, the container check failed: do not run node commands, and run the Cleanup block.
 
 `cplab` and `cplab_node` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `CPLAB_DIR: run the Setup block first` (or the same for `CPLAB_NODE`) and runs nothing. kind removes the control-plane taint when a cluster has only one node, so ordinary Pods in this lab schedule onto the control plane node.
 
@@ -1164,15 +1164,19 @@ Failure layer: diagnosing a broad API storage symptom as a narrow placement symp
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the run's kubeconfig, confirms that kind no longer lists it, and only then removes the kubeconfig file and the empty directory. It never touches another kind cluster or your usual kubeconfig.
+Remove only what Setup created: this run's kind cluster (which also removes the `cplab-work` namespace, the backup directory inside the node, and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the kubeconfig file and the empty directory. It never touches another kind cluster or your usual kubeconfig.
 
 ```bash
 cplab_cleanup() {
+  local clusters
   [[ ${CPLAB_CREATED:-} == true && -n ${CPLAB_CLUSTER:-} && -d ${CPLAB_DIR:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
-  kind delete cluster --name "$CPLAB_CLUSTER" --kubeconfig "$CPLAB_DIR/kubeconfig" || return
-  if kind get clusters 2>/dev/null | grep -qx -- "$CPLAB_CLUSTER"; then
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CPLAB_CLUSTER" --kubeconfig "$CPLAB_DIR/kubeconfig" || return
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || {
+    echo "Cannot list kind clusters; kept $CPLAB_DIR until deletion of $CPLAB_CLUSTER is confirmed." >&2; return 1;
+  }
+  if grep -qx -- "$CPLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $CPLAB_CLUSTER; run cplab_cleanup again." >&2; return 1
   fi
   rm -f -- "$CPLAB_DIR/kubeconfig" && rmdir -- "$CPLAB_DIR" || return
@@ -1183,7 +1187,7 @@ cplab_cleanup() {
 cplab_cleanup
 ```
 
-Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$CPLAB_DIR"` yourself rather than deleting them. If you lose the Bash session, `kind get clusters` lists leftover `cka-cplab-` clusters; delete one with `kind delete cluster --name <name>` only when you know this exercise created it.
+Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$CPLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If you lose the Bash session, `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists leftover `cka-cplab-` clusters; delete one with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name <name>` only when you know this exercise created it.
 
 ---
 
