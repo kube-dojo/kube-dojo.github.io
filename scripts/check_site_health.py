@@ -27,6 +27,7 @@ the merge base with ``origin/main``).
 """
 
 import argparse
+import bisect
 import html
 import posixpath
 import re
@@ -1001,9 +1002,13 @@ _THEMATIC_BREAK_RE = re.compile(r" {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 _SETEXT_RE = re.compile(r" {0,3}(?:=+|-+)[ \t]*$")
 _ATX_RE = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
 _TABLE_ROW_RE = re.compile(r" {0,3}\|.*\|[ \t]*$")
-_SUMMARY_RE = re.compile(r"<summary\b[^>]*>(.*?)</summary\s*>", re.IGNORECASE)
-_SUMMARY_OPEN_RE = re.compile(r"<summary\b[^<>]*>(.*)$", re.IGNORECASE)
-_SUMMARY_CLOSE_RE = re.compile(r"</summary", re.IGNORECASE)
+# Elements that may span lines of a block; one left open runs to the block's end.
+_SUMMARY_SPAN_RE = re.compile(
+    r"<summary\b[^<>]*>((?:(?!</summary)[\s\S])*)(?:</summary\s*>|$)", re.IGNORECASE
+)
+_CODE_ELEMENT_SPAN_RE = re.compile(
+    r"<(pre|code)\b[^<>]*>(?:(?!</\1\b)[\s\S])*(?:</\1\s*>|$)", re.IGNORECASE
+)
 # Each alternative stops at its own first closer, so a line splits into these
 # tokens one way only: no backtracking blow-up on "<!--" + "--><!--" * n.
 _HTML_COMMENT = r"<!--(?:(?!-->)[\s\S])*-->"
@@ -1051,6 +1056,13 @@ def _expand_tabs(line: str) -> str:
 
 def _indent(text: str) -> int:
     return len(text) - len(text.lstrip(" "))
+
+
+def _blank(chars: list[str], start: int, end: int) -> None:
+    """Blank chars[start:end] in place, keeping line breaks (and so line numbers)."""
+    for index in range(start, end):
+        if chars[index] != "\n":
+            chars[index] = " "
 
 
 def _mask_html(text: str) -> str:
@@ -1302,36 +1314,29 @@ def find_quiz_html_markdown(content: str) -> list[tuple[int, str]]:
     """
     problems: list[tuple[int, str]] = []
     for block in quiz_html_blocks(content):
-        roles = []
-        for _number, text in block:
-            if _STRUCTURE_RE.match(text):
-                roles.append("structure")
-            elif re.search(r"</?(?:details|summary)\b", text, re.IGNORECASE):
-                roles.append("tag-line")
-            else:
-                roles.append("body")
-        in_summary = False
-        for (number, text), role in zip(block, roles):
-            summaries = [m.group(1) for m in _SUMMARY_RE.finditer(text)]
-            # A summary left open on this line: the first opener after the last close.
-            last_close = max((m.end() for m in _SUMMARY_CLOSE_RE.finditer(text)), default=0)
-            opens = _SUMMARY_OPEN_RE.search(text, last_close)
-            if in_summary:
-                summaries.append(re.split(r"</summary", text, flags=re.IGNORECASE)[0])
-            if opens:
-                summaries.append(opens.group(1))
-            in_summary = bool(opens) or (in_summary and not re.search(r"</summary", text, re.IGNORECASE))
-            kinds: set[str] = set()
-            for summary in summaries:
-                kinds |= inline_markdown_kinds(summary)
-            problems.extend((number, kind) for kind in sorted(kinds))
-            if role == "tag-line":
-                answer = _SUMMARY_RE.sub(" ", text)
-                if inline_markdown_kinds(answer):
+        text = "\n".join(line for _number, line in block)
+        line_starts = [0]
+        for line in block[:-1]:
+            line_starts.append(line_starts[-1] + len(line[1]) + 1)
+        # A summary is judged once, as a whole, at its opening line; then it and
+        # every <pre>/<code> element (all may span lines) are blanked, so only
+        # answer text is judged below.
+        answer = list(text)
+        for match in _SUMMARY_SPAN_RE.finditer(text):
+            opening_line = block[bisect.bisect_right(line_starts, match.start()) - 1][0]
+            problems.extend((opening_line, kind) for kind in sorted(inline_markdown_kinds(match.group(1))))
+            _blank(answer, match.start(), match.end())
+        for match in _CODE_ELEMENT_SPAN_RE.finditer(text):
+            _blank(answer, match.start(), match.end())
+        for (number, line), rest in zip(block, "".join(answer).split("\n")):
+            if not rest.strip() or _STRUCTURE_RE.match(rest):
+                continue
+            if re.search(r"</?(?:details|summary)\b", line, re.IGNORECASE):
+                if inline_markdown_kinds(rest):
                     problems.append((number, "c-tag-line"))
-            elif role == "body" and (inline_markdown_kinds(text) or _block_markdown(text)):
+            elif inline_markdown_kinds(rest) or _block_markdown(rest):
                 problems.append((number, "c"))
-    return problems
+    return sorted(problems)
 
 
 def check_quiz_html_markdown() -> None:

@@ -477,7 +477,7 @@ Finally, review cleanup and ownership as part of the design. An HPA left behind 
 ## Quiz
 
 <details>
-<summary>Question 1: Your HPA shows <code>TARGETS: &amp;lt;unknown&amp;gt;/80%</code> for a Deployment that is under load. What sequence do you follow before changing the target percentage?</summary>
+<summary>Question 1: Your HPA shows <code>TARGETS: &lt;unknown&gt;/80%</code> for a Deployment that is under load. What sequence do you follow before changing the target percentage?</summary>
 
 First verify the resource metrics pipeline with `kubectl top nodes` and `kubectl top pods`, because an unavailable metrics API is the most common reason for unknown targets. Then inspect the Deployment pod template for CPU requests, because CPU utilization can't be computed without requests. Next describe the HPA to read conditions and events, which may identify missing metrics, target reference problems, or pods not ready long enough to count. Changing the target percentage does not fix missing data; it only changes the desired threshold after the controller can read metrics.
 </details>

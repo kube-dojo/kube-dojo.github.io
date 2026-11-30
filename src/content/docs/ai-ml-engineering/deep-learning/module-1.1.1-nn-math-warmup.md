@@ -370,9 +370,7 @@ Keep the API boring on purpose. Karpathy’s teaching stacks work because each l
 2. **Why do we prefer centered differences `(f(x+ε)-f(x-ε))/(2ε)` over forward differences `(f(x+ε)-f(x))/ε`?**
    <details>
    <summary>Answer</summary>
-
-   Centered formulas cancel first-order bias terms in the Taylor expansion, giving \(O(\varepsilon^2)\) error instead of \(O(\varepsilon)\) for smooth functions. That means you can pick a moderate `ε` without systematically over- or under-estimating the slope.
-
+   Centered formulas cancel first-order bias terms in the Taylor expansion, giving \(O(\varepsilon^2)\) error instead of \(O(\varepsilon)\) for smooth functions. That means you can pick a moderate <code>ε</code> without systematically over- or under-estimating the slope.
    </details>
 
 3. **For `y = (2x+1)^3` at `x=1`, what is `dy/dx` using the chain rule?**
