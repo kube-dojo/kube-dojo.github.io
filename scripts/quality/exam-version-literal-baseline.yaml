@@ -290,13 +290,6 @@ files:
     - {literal: "v1.35", context: "es.io: v1.35 — The Kubernetes v1.35 API reference lists these res", kind: example}
     - {literal: "v1.35", context: "s.io: deprecation guide — The v1.35 deprecation guide documents r", kind: historical}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.2-secrets.md":
-    - {literal: "1.35", context: "n clusters running Kubernetes 1.35 and later.", kind: claim}
-    - {literal: "1.35", context: "rity boundaries in Kubernetes 1.35+, including base64 encoding,", kind: claim}
-    - {literal: "1.35", context: "rity Boundaries in Kubernetes 1.35+", kind: claim}
-    - {literal: "1.35", context: "ing changed before Kubernetes 1.35. Since Kubernetes v1.24, clus", kind: historical}
-    - {literal: "v1.24", context: "rnetes 1.35. Since Kubernetes v1.24, clusters no longer automatic", kind: historical}
-
   "src/content/docs/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
     - {literal: "1.35", context: "volumes and passes Kubernetes 1.35+ Pod Security expectations", kind: claim}
     - {literal: "1.35", context: "Kubernetes 1.35+ work should use Pod Security", kind: claim}
