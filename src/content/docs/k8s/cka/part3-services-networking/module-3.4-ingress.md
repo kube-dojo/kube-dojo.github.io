@@ -1297,6 +1297,8 @@ inglab delete deployment drill-app --namespace drills
 inglab delete svc drill-app --namespace drills
 ```
 
+Expected results: `namespace/drills`, `deployment.apps/drill-app`, `service/drill-app`, and `ingress.networking.k8s.io/drill-ingress` are created. `inglab get ingress` prints `CLASS` `contour`, `HOSTS` `*`, blank `ADDRESS` (on kind), and `PORTS` `80`; `inglab describe ingress` shows `Ingress Class: contour`, `Default backend: <default>`, and rule `*` `/` -> `drill-app:80` (showing `()` before the Pod is Ready, or `<pod-ip>:80` once Ready). The final three commands delete `drill-ingress`, the `drill-app` Deployment, and the `drill-app` Service from `drills` while keeping the `drills` namespace for the remaining drills.
+
 #### Drill 2: Multi-Path Ingress
 
 ```bash
@@ -1337,6 +1339,8 @@ inglab delete ingress multi-path --namespace drills
 inglab delete deployment api web --namespace drills
 inglab delete svc api web --namespace drills
 ```
+
+Expected results: `api` and `web` Deployments and Services and `ingress.networking.k8s.io/multi-path` are created. `inglab describe ingress` shows `Ingress Class: contour`, `Default backend: <default>`, and host `*` routing `/api` -> `api:80` and `/` -> `web:80` (endpoints `()` until the Pods are Ready, or `<pod-ip>:80` once Ready). The final three commands delete `multi-path`, both Deployments, and both Services from `drills`.
 
 #### Drill 3: Host-Based Ingress
 
@@ -1383,6 +1387,8 @@ inglab delete ingress host-based --namespace drills
 inglab delete deployment app1 app2 --namespace drills
 inglab delete svc app1 app2 --namespace drills
 ```
+
+Expected results: `app1` and `app2` Deployments and Services and `ingress.networking.k8s.io/host-based` are created. `inglab get ingress` prints `CLASS` `contour`, `HOSTS` `app1.example.com,app2.example.com`, blank `ADDRESS`, and `PORTS` `80`; `inglab describe ingress` lists two separate host rules—`app1.example.com` `/` -> `app1:80` and `app2.example.com` `/` -> `app2:80` (endpoints `()` until Ready, or `<pod-ip>:80` once Ready). The final three commands delete `host-based`, both Deployments, and both Services from `drills`.
 
 #### Drill 4: TLS Ingress
 
@@ -1432,6 +1438,8 @@ inglab delete secret tls-secret --namespace drills
 rm -f -- "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
 ```
 
+Expected results: `secure-app` Deployment and Service are created, `openssl` writes `drill-tls.key` and `drill-tls.crt` into `$INGLAB_DIR`, and `secret/tls-secret` and `ingress.networking.k8s.io/tls-ingress` are created in `drills`. `inglab describe ingress` shows `Ingress Class: contour`, `TLS: tls-secret terminates secure.local`, and host `secure.local` `/` -> `secure-app:80` (endpoints `()` until Ready, or `<pod-ip>:80` once Ready). The cleanup lines delete `tls-ingress`, the `secure-app` Deployment and Service, `tls-secret`, and the temporary key/cert files in `$INGLAB_DIR`.
+
 #### Drill 5: Check IngressClass
 
 ```bash
@@ -1445,6 +1453,8 @@ inglab describe ingressclass contour
 # shows "true" on any default class, or "<none>" on the non-default contour class created in Task 1)
 inglab get ingressclass -o 'custom-columns=NAME:.metadata.name,DEFAULT:.metadata.annotations.ingressclass\.kubernetes\.io/is-default-class'
 ```
+
+Expected results: `inglab get ingressclass` lists `contour` with `CONTROLLER` `projectcontour.io/ingress-controller`, `PARAMETERS` `<none>`, and no `(default)` marker because Task 1 created `contour` as a non-default class. `inglab describe ingressclass contour` shows `Annotations: <none>` and `Controller: projectcontour.io/ingress-controller`. The custom-columns query prints `NAME` `contour` and `DEFAULT` `<none>`.
 
 #### Drill 6: Ingress with Annotations
 
@@ -1482,6 +1492,8 @@ inglab delete deployment annotated-app --namespace drills
 inglab delete svc annotated-app --namespace drills
 ```
 
+Expected results: `annotated-app` Deployment and Service and `ingress.networking.k8s.io/annotated-ingress` are created. The `grep -A5 annotations` pipeline prints `metadata.annotations`, including `kubectl.kubernetes.io/last-applied-configuration` followed by all three Contour annotations (`projectcontour.io/num-retries: "2"`, `projectcontour.io/response-timeout: 30s`, and `projectcontour.io/retry-on: 5xx`). The final three commands delete `annotated-ingress`, the `annotated-app` Deployment, and the `annotated-app` Service from `drills`.
+
 #### Drill 7: Debug Ingress
 
 ```bash
@@ -1516,6 +1528,8 @@ inglab delete ingress broken-ingress --namespace drills
 inglab delete deployment fix-app --namespace drills
 inglab delete svc nonexistent-service --namespace drills
 ```
+
+Expected results: `ingress.networking.k8s.io/broken-ingress` is created, and the first `inglab describe ingress` shows `/` -> `nonexistent-service:80 (<error: services "nonexistent-service" not found>)`. `inglab logs --namespace projectcontour -l app=contour --tail=10` prints recent logs from the two `contour` Pods, including `level=error msg="unresolved service reference" context=IngressProcessor error="service \"drills/nonexistent-service\" not found" name=broken-ingress namespace=drills` once Contour reconciles the object. After creating `fix-app` and exposing it as `nonexistent-service`, the second `describe` replaces the missing-service error with `nonexistent-service:80 ()` (or `<pod-ip>:80` once the Pod is Ready), and the final three commands delete `broken-ingress`, `fix-app`, and `nonexistent-service` from `drills`.
 
 #### Drill 8: Challenge - Complete Ingress Setup
 
@@ -1614,6 +1628,8 @@ inglab describe ingress challenge-ingress --namespace drills
 inglab delete namespace drills
 rm -f -- "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
 ```
+
+Expected results: `api` and `frontend` Deployments and Services are created, and `challenge-ingress` is first `created` and then `configured` with TLS after `openssl` writes `$INGLAB_DIR/drill-tls.{key,crt}` and creates `secret/myapp-tls`. `inglab describe ingress challenge-ingress` shows `Ingress Class: contour`, `TLS: myapp-tls terminates myapp.local`, and host `myapp.local` routing `/api` -> `api:80` and `/` -> `frontend:80` (each showing `<pod-ip>:80` once Ready, or `()` before Ready). The final two commands print `namespace "drills" deleted` (removing all drill resources) and delete `drill-tls.key` and `drill-tls.crt` from `$INGLAB_DIR`.
 
 </details>
 
