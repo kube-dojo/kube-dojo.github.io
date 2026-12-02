@@ -117,7 +117,7 @@ Gateway API is an add-on, not a default data plane: Kubernetes does not ship its
 
 Because the CRDs are released by the Gateway API project, not by Kubernetes, a Kubernetes minor release does not change Gateway API: the Kubernetes changelogs for 1.35 to 1.37 contain no Gateway API changes. Each Gateway API release supports the five most recent Kubernetes minor versions, so the question for a cluster is "which Gateway API release and channel are installed, and does my controller support them?", not "which Kubernetes version added this field?" <!-- exam-version-literal: historical 1.35 1.37 -->
 
-The Gateway API release process is channel-based. The Standard channel holds the GA and beta resources and fields with strong compatibility expectations; the Experimental channel adds alpha resources and fields that can change or be removed. The Standard CRDs are a subset of the Experimental ones for the same release. Since Gateway API v1.5, the release also installs a ValidatingAdmissionPolicy named `safe-upgrades.gateway.networking.k8s.io` that refuses to install Experimental CRDs over Standard ones and refuses to downgrade below v1.5, so a careless re-install from the wrong URL fails loudly instead of silently changing the channel.
+The Gateway API release process is channel-based. The Standard channel holds the GA and beta resources and fields with strong compatibility expectations; the Experimental channel adds alpha resources and fields that can change or be removed. The Standard CRDs are a subset of the Experimental ones for the same release. Since Gateway API v1.5, the release also installs a ValidatingAdmissionPolicy named `safe-upgrades.gateway.networking.k8s.io`. It refuses to replace a Standard CRD with an Experimental one (replacing Experimental CRDs with Standard ones is allowed), and it refuses CRD bundles older than a release-specific floor, shown in the snapshot below. A careless re-install from the wrong URL therefore fails loudly instead of silently changing the channel or downgrading the API.
 
 > **Landscape snapshot — as of 2026-12. This changes fast; verify against the Gateway API releases and your controller's documentation before relying on specifics.**
 >
@@ -127,6 +127,7 @@ The Gateway API release process is channel-based. The Standard channel holds the
 > | Standard channel kinds at `v1` in `v1.7.0` | GatewayClass, Gateway, HTTPRoute, GRPCRoute, TLSRoute, TCPRoute, UDPRoute, ListenerSet, BackendTLSPolicy, ReferenceGrant |
 > | Recent graduations | `v1.5.0`: TLSRoute `v1` and ListenerSet to Standard, ReferenceGrant gains `v1`; `v1.6.0`: TCPRoute and UDPRoute to `v1` (their `v1alpha2` is no longer served by the Standard channel); `v1.7.0`: HTTPRoute retries to Standard |
 > | Still served for compatibility | `v1beta1` of GatewayClass, Gateway, HTTPRoute and ReferenceGrant |
+> | `safe-upgrades` policy in `v1.7.0` | Both channels refuse Experimental CRDs over Standard ones; the Standard policy refuses CRD bundles older than `v1.7.0`, the Experimental policy bundles older than `v1.5` |
 > | Experimental-only kinds in `v1.7.0` | `XBackend`, `XBackendTrafficPolicy`, `XMesh`, `XTelemetryPolicy` (group `gateway.networking.x-k8s.io`) |
 > | Controller used in this module's lab | Envoy Gateway `v1.10.0`: built against Gateway API `v1.6.1`, tested on Kubernetes `v1.34` to `v1.37`; its `install.yaml` bundles the `v1.6.1` **Experimental** CRDs |
 >
@@ -137,8 +138,14 @@ The Gateway API release process is channel-based. The Standard channel holds the
 # Server-side apply avoids the size limit of the client-side last-applied annotation.
 kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
 
-# Read which kinds and versions the cluster now serves.
+# Read which kinds exist and the preferred version of each.
 kubectl api-resources --api-group=gateway.networking.k8s.io
+
+# Read every version one CRD serves; api-resources prints only the preferred one.
+kubectl get crd tcproutes.gateway.networking.k8s.io \
+  -o jsonpath='{range .spec.versions[*]}{.name} served={.served}{"\n"}{end}'
+# v1 served=true
+# v1alpha2 served=false
 
 # Read the release and channel the CRDs came from.
 kubectl get crd gateways.gateway.networking.k8s.io \
@@ -146,11 +153,11 @@ kubectl get crd gateways.gateway.networking.k8s.io \
 # v1.7.0 standard
 ```
 
-The two CRD annotations are the fastest way to answer "what does this cluster run?" on a cluster you did not build. `kubectl api-resources` then shows which kinds exist and the preferred version of each, so you know whether a `TCPRoute` manifest should say `gateway.networking.k8s.io/v1` or whether the kind is missing entirely. Older examples on the web still pin releases such as `v1.0.0`; they teach the shape of the API, while the release notes decide the exact version you install.
+The two CRD annotations are the fastest way to answer "what does this cluster run?" on a cluster you did not build. `kubectl api-resources` then shows which kinds exist and the preferred version of each, and a CRD's `.spec.versions` lists every version with its `served` flag, so you know whether an older `TCPRoute` manifest still works, must be rewritten as `gateway.networking.k8s.io/v1`, or targets a kind that is missing entirely. `api-resources` alone cannot answer the second question: it prints one preferred version even when the CRD also serves an older one, as ReferenceGrant still serves `v1beta1`. Older examples on the web still pin releases such as `v1.0.0`; they teach the shape of the API, while the release notes decide the exact version you install.
 
 The controller decides the release as much as you do. Pin the Gateway API release your controller documents: Envoy Gateway's single-file `install.yaml` installs its own Gateway API CRDs, and its documentation says not to use that file when the cluster provider already manages compatible Gateway API CRDs. Install the CRDs one way, record the release and channel, and check the controller's compatibility matrix before upgrading either side.
 
-If you install the Experimental channel only because one tutorial used it, you may expose your cluster to APIs your platform team never intended to support, and the safe-upgrades policy will refuse to put Standard CRDs back without a deliberate removal of the policy. If you install a release older than your manifests expect, the API server rejects a kind or version it does not serve. Neither result is mysterious once you remember that the release and channel decide which CRDs exist. Treat them as part of the platform contract, not as an incidental download URL.
+If you install the Experimental channel only because one tutorial used it, you may expose your cluster to APIs your platform team never intended to support, and moving back to Standard later means first migrating every object that uses an Experimental-only kind, field or version, because the Standard CRDs do not serve them. If you install a release older than your manifests expect, the API server rejects a kind or version it does not serve. Neither result is mysterious once you remember that the release and channel decide which CRDs exist. Treat them as part of the platform contract, not as an incidental download URL.
 
 | Implementation | Data plane | Typical context |
 |----------------|------------|-----------------|
@@ -268,7 +275,7 @@ kubectl get gateway example-gateway \
   -o jsonpath='{range .status.listeners[*]}{.name} attachedRoutes={.attachedRoutes}{"\n"}{end}'
 ```
 
-A Gateway reports two top-level conditions. `Accepted` says whether the controller considers the configuration valid (reason `ListenersNotValid`, `UnsupportedAddress` or `InvalidParameters` when it does not), and `Programmed` says whether the configuration has been sent to the data plane and an address is ready (reasons such as `AddressNotAssigned`, `AddressNotUsable` or `NoResources` when it has not). Each listener has its own `Accepted`, `Programmed`, `ResolvedRefs` and `Conflicted` conditions plus an `attachedRoutes` count. Do not wait for a `Ready` condition: the API reserves `Ready` for future use and tells implementations not to set it, so a query for it returns nothing on current controllers.
+A Gateway reports two top-level conditions. `Accepted` says whether the controller considers the configuration valid (reason `ListenersNotValid`, `UnsupportedAddress` or `InvalidParameters` when it does not), and `Programmed` says whether the controller has generated configuration that it expects the data plane to have ready soon (`False` reasons include `Invalid`, `Pending`, `NoResources` and `AddressNotAssigned`). What a controller checks before it sets `Programmed: True` is implementation-specific: Envoy Gateway, used in the lab, also requires an assigned address and an available Envoy replica, while another implementation may check less. Treat `Programmed: True` as the controller's summary, then confirm the address and send a request. Each listener has its own `Accepted`, `Programmed`, `ResolvedRefs` and `Conflicted` conditions plus an `attachedRoutes` count. Do not wait for a `Ready` condition: the API reserves `Ready` for future use and tells implementations not to set it, so a query for it returns nothing on current controllers.
 
 That distinction matters during time-sensitive troubleshooting. Editing an HTTPRoute because a Gateway has no address yet only adds noise, and restarting a controller because a route references the wrong parent wastes the signal the API already gave you. Gateway API's status model rewards a patient read of conditions. Look for who rejected the object, what relationship failed, and whether the failure is about attachment, reference resolution, listener compatibility, or data-plane programming.
 
@@ -321,7 +328,7 @@ spec:
       port: 80
 ```
 
-Path routing is the first place where rule ordering and specificity matter. Gateway API does not leave the order to the controller: across all rules of all routes attached to the same listener, precedence goes to an `Exact` path match, then the longest `PathPrefix` match, then a method match, then the largest number of header matches, then the largest number of query parameter matches. Remaining ties go to the oldest route, then to the route first in `namespace/name` order, then to the first matching rule in list order. A request that matches no attached rule gets HTTP 404.
+Path routing is the first place where rule ordering and specificity matter, and Gateway API does not leave the order to the controller. When several routes on the same listener claim intersecting hostnames, such as `shop.example.com` and `*.example.com`, the rules of the route with the more specific matching hostname win first: the most characters in a matching non-wildcard hostname, then the most characters in any matching hostname. Among the rules that remain, precedence goes to an `Exact` path match, then the longest `PathPrefix` match, then a method match, then the largest number of header matches, then the largest number of query parameter matches. Remaining ties go to the oldest route, then to the route first in `namespace/name` order, then to the first matching rule in list order. A request that matches no attached rule gets HTTP 404.
 
 `PathPrefix` matches whole path elements, split on `/`: `/api` matches `/api` and `/api/v1/users`, but not `/apiary`. A trailing `/` in the value is ignored. Path matching is case-sensitive. `Exact` and `PathPrefix` are Core features every implementation supports, while `RegularExpression` is implementation-specific, including its precedence.
 
@@ -696,7 +703,7 @@ kubectl get httproute my-route \
   -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
 ```
 
-Route status lives under `status.parents`, one entry per parent Gateway that the controller evaluated, and each entry names the controller that wrote it. An HTTPRoute with no `status.parents` at all means no controller has processed it: its parent reference names a Gateway no running controller owns, or the controller is down.
+Route status lives under `status.parents`, one entry per parent reference an implementation has processed, and each entry names its `parentRef` and the `controllerName` that wrote it. An empty `status.parents` only says that the route is not attached to any Gateway, and it has several causes: the route has no `parentRefs` entry, the entry names a Gateway that does not exist or sits in another namespace without `namespace:`, or no running controller owns that Gateway's class. Implementations do not add parent references they cannot resolve, so check the `parentRefs` and the parent Gateway before you suspect the controller.
 
 | Symptom | Likely cause | Next action |
 |---------|--------------|-------------|
@@ -705,7 +712,8 @@ Route status lives under `status.parents`, one entry per parent Gateway that the
 | Route `Accepted` `False`, reason `NotAllowedByListeners` | The listener's `allowedRoutes` does not admit this namespace or kind | Fix the namespace selector or the route's namespace |
 | Route `Accepted` `False`, reason `NoMatchingParent` or `NoMatchingListenerHostname` | Wrong `sectionName` or port, or route hostnames outside the listener's hostname | Fix `parentRefs` or `hostnames` |
 | Route `ResolvedRefs` `False`, reason `RefNotPermitted` | Cross-namespace backend without a matching ReferenceGrant | Create a narrow ReferenceGrant in the target namespace |
-| Route `ResolvedRefs` `False`, reason `BackendNotFound` | Service name, namespace or port is wrong | Fix the `backendRefs` entry |
+| Route `ResolvedRefs` `False`, reason `BackendNotFound` | The referenced Service does not exist (wrong name or namespace) | Fix the `backendRefs` entry |
+| Route `ResolvedRefs` `False`, an implementation-specific reason such as Envoy Gateway's `PortNotFound` | The Service exists but has no port matching `backendRefs[].port` | Use a port the Service defines |
 | HTTP 404 from the Gateway | No attached rule matches the host and path | Check hostnames, paths and attachment |
 | HTTP 500 from the Gateway | The matching rule's backend reference is invalid | Read `ResolvedRefs` |
 | HTTP 503 from the Gateway | The backend Service has no ready endpoints (implementations should return 503) | Check the Service's EndpointSlices and Pod readiness |
@@ -730,7 +738,7 @@ Another reliable pattern is to make listener names meaningful and stable. Routes
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
 | One giant route owns every path | Reviewers cannot identify ownership or rollback safely | Split routes by application boundary and hostname |
-| Experimental CRDs in production by accident | Alpha fields and kinds change across releases, and the safe-upgrades policy blocks a return to Standard | Install Experimental CRDs only through an explicit platform decision |
+| Experimental CRDs in production by accident | Alpha fields and kinds change across releases, and returning to Standard means migrating every object that uses them first | Install Experimental CRDs only through an explicit platform decision |
 | Cross-namespace references without grants | Routes fail with unresolved references and unclear ownership | Create ReferenceGrant in the target namespace with narrow scope |
 | Controller-specific assumptions hidden in routes | Manifests appear portable but depend on one implementation | Check conformance for every Extended feature and document implementation-specific ones |
 
@@ -776,7 +784,7 @@ For the CKA exam, practice explaining the tradeoff in operational language. A st
 | Listener does not allow the namespace | `allowedRoutes` defaults to `Same`, so routes from other namespaces are refused with `NotAllowedByListeners` | Set `from: Selector` or `from: All` deliberately on the listener |
 | Cross-namespace backend without consent | Cross-namespace routing fails because ownership was assumed | Create a narrow ReferenceGrant in the target namespace |
 | Wrong path type | Requests do not match because `Exact`, `PathPrefix`, and regex semantics differ | Choose the match type deliberately and test representative paths, including near misses such as `/apiary` |
-| Mixing release channels or old API versions | The cluster lacks a kind, or no longer serves a version such as TCPRoute `v1alpha2` on Standard | Use one release and channel, read the CRD annotations, and write current `v1` manifests |
+| Mixing release channels or old API versions | The cluster lacks a kind, or no longer serves a version such as TCPRoute `v1alpha2` on Standard | Use one release and channel, read the CRD annotations and served versions, and write current `v1` manifests |
 | Testing routing without a controller | CRDs apply successfully, but no data plane programs traffic | Install or select a conformant controller, such as Envoy Gateway, Contour, Istio, Cilium or Traefik |
 | Expecting an external IP on a local cluster | The controller asks for a `LoadBalancer` Service that nothing fulfills | Use a ClusterIP or NodePort Service through the controller's parameters, or add a load-balancer provider |
 | Treating headers as identity | A route trusts a client-supplied header that anyone can send | Use header routing only as a routing signal unless another layer authenticates it |
@@ -821,7 +829,7 @@ HTTPRoute has standard header match fields, so the routing intent is visible in 
 <details>
 <summary>Question 6: A copied manifest says <code>apiVersion: gateway.networking.k8s.io/v1alpha2</code> and <code>kind: TCPRoute</code>. The cluster runs the Standard channel of a current Gateway API release, and <code>kubectl apply</code> fails with "no matches for kind" for that version. What should you check before changing anything else?</summary>
 
-Check which versions the cluster serves with `kubectl api-resources --api-group=gateway.networking.k8s.io` and read the CRD's `bundle-version` and `channel` annotations. TCPRoute and UDPRoute graduated to `v1` in Gateway API v1.6.0, and the Standard channel no longer serves `v1alpha2`, so the fix is to write the manifest as `gateway.networking.k8s.io/v1`, not to install the Experimental channel. Then confirm that the controller supports TCPRoute before you rely on it.
+Read which versions the TCPRoute CRD serves from its `.spec.versions` entries with `served: true` (`kubectl api-resources` shows only the preferred version), and read the CRD's `bundle-version` and `channel` annotations. TCPRoute and UDPRoute graduated to `v1` in Gateway API v1.6.0, and the Standard channel no longer serves `v1alpha2`, so the fix is to write the manifest as `gateway.networking.k8s.io/v1`, not to install the Experimental channel. Then confirm that the controller supports TCPRoute before you rely on it.
 
 </details>
 
@@ -1007,11 +1015,25 @@ EOF
 gwlab wait gateway/demo-lb --namespace infra --for=condition=Programmed=false --timeout=120s
 gwlab get gateway demo-lb --namespace infra \
   -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
-gwlab get service --namespace envoy-gateway-system -l gateway.envoyproxy.io/owning-gateway-name=demo-lb
-gwlab delete gateway demo-lb --namespace infra
+gwlab_demo_ok=false
+for gwlab_try in {1..30}; do
+  if gwlab_demo_type=$(gwlab get service --namespace envoy-gateway-system \
+      -l gateway.envoyproxy.io/owning-gateway-name=demo-lb -o jsonpath='{.items[*].spec.type}') &&
+    [[ $gwlab_demo_type == LoadBalancer ]]; then
+    gwlab_demo_ok=true
+    break
+  fi
+  sleep 2
+done
+if [[ $gwlab_demo_ok == true ]]; then
+  gwlab get service --namespace envoy-gateway-system -l gateway.envoyproxy.io/owning-gateway-name=demo-lb &&
+    gwlab delete gateway demo-lb --namespace infra
+else
+  echo 'FAIL: no LoadBalancer Service for demo-lb after about 60 seconds; kept the Gateway for inspection.' >&2
+fi
 ```
 
-Expected results: `namespace/infra created`, `gateway.gateway.networking.k8s.io/demo-lb created`, and `condition met`. The conditions read `Accepted=True Accepted: ...` and `Programmed=False AddressNotAssigned: No addresses have been assigned to the Gateway`. The Service table shows one `envoy-infra-demo-lb-<hash>` Service of `TYPE` `LoadBalancer` with `EXTERNAL-IP` `<pending>`: Envoy Gateway asked for a load balancer, and a kind cluster has none to give, so the Gateway has no address. Nothing about routing is wrong. Deleting the Gateway also makes the controller remove its Envoy Deployment and Service.
+Expected results: `namespace/infra created`, `gateway.gateway.networking.k8s.io/demo-lb created`, and `condition met`. The conditions read `Accepted=True Accepted: ...` and `Programmed=False AddressNotAssigned: No addresses have been assigned to the Gateway`. Envoy Gateway reports `AddressNotAssigned` both before it has created the Gateway's Service and when that Service has no external address, so the wait can return before the Service exists; the loop then polls for up to a minute, checking each `kubectl` call's exit status, until the `LoadBalancer` Service appears. The Service table shows one `envoy-infra-demo-lb-<hash>` Service of `TYPE` `LoadBalancer` with `EXTERNAL-IP` `<pending>`: Envoy Gateway asked for a load balancer, and a kind cluster has none to give, so the Gateway has no address. Nothing about routing is wrong. Deleting the Gateway also makes the controller remove its Envoy Deployment and Service.
 
 ```bash
 gwlab apply --namespace infra -f - <<'EOF'
@@ -1511,7 +1533,7 @@ gwlab_cleanup() {
     rm -f -- "$GWLAB_DIR/kubeconfig" &&
     rmdir -- "$GWLAB_DIR" || return
   echo "Removed kind cluster $GWLAB_CLUSTER and $GWLAB_DIR."
-  unset GWLAB_CREATED GWLAB_CLUSTER GWLAB_DIR GWLAB_ADDR gwlab_minor gwlab_split
+  unset GWLAB_CREATED GWLAB_CLUSTER GWLAB_DIR GWLAB_ADDR gwlab_minor gwlab_split gwlab_demo_ok gwlab_demo_type gwlab_try
   unset -f gwlab gwlab_expect_route gwlab_backend gwlab_curl gwlab_expect_http
 }
 gwlab_cleanup

@@ -123,7 +123,7 @@ export const CKA_MODULE_3_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Kubernetes ships no Gateway API CRDs; the Gateway API project releases them on its own schedule, and each release supports the five most recent Kubernetes minors. Every release comes in two channels. Standard holds the GA and beta kinds and fields; Experimental adds alpha ones that can change or disappear. Recent releases moved TLSRoute and ListenerSet into Standard, gave ReferenceGrant a v1 version, and graduated TCPRoute and UDPRoute to v1, after which the Standard channel stopped serving their v1alpha2 form. So on an unfamiliar cluster, read before you write: kubectl api-resources --api-group=gateway.networking.k8s.io lists the kinds and their preferred version, and each CRD carries bundle-version and channel annotations. Install CRDs with kubectl apply --server-side, pin the release your controller documents, and remember that a safe-upgrades admission policy refuses Experimental CRDs over Standard ones.',
+      'Kubernetes ships no Gateway API CRDs; the Gateway API project releases them on its own schedule, and each release supports the five most recent Kubernetes minors. Every release comes in two channels. Standard holds the GA and beta kinds and fields; Experimental adds alpha ones that can change or disappear. Recent releases moved TLSRoute and ListenerSet into Standard, gave ReferenceGrant a v1 version, and graduated TCPRoute and UDPRoute to v1, after which the Standard channel stopped serving their v1alpha2 form. So on an unfamiliar cluster, read before you write: kubectl api-resources --api-group=gateway.networking.k8s.io lists the kinds and only their preferred version, a CRD\'s spec.versions lists every version with its served flag, and each CRD carries bundle-version and channel annotations. Install CRDs with kubectl apply --server-side, pin the release your controller documents, and remember that a safe-upgrades admission policy refuses Experimental CRDs over Standard ones.',
     workedExample: {
       title: 'Two reads before any manifest',
       language: 'bash',
@@ -133,6 +133,8 @@ export const CKA_MODULE_3_5_UNITS: readonly DailyUnit[] = [
         '# tcproutes               gateway.networking.k8s.io/v1  true        TCPRoute',
         "kubectl get crd gateways.gateway.networking.k8s.io -o jsonpath='{.metadata.annotations.gateway\\.networking\\.k8s\\.io/channel}'",
         '# standard',
+        "kubectl get crd tcproutes.gateway.networking.k8s.io -o jsonpath='{range .spec.versions[*]}{.name}={.served} {end}'",
+        '# v1=true v1alpha2=false',
       ].join('\n'),
       takeaway:
         'The CRD annotations and api-resources answer "what can this cluster store?" faster than any tutorial.',
@@ -150,7 +152,7 @@ export const CKA_MODULE_3_5_UNITS: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Check api-resources, then write the manifest as gateway.networking.k8s.io/v1.',
+            label: 'Check the CRD\'s served versions, then write the manifest as gateway.networking.k8s.io/v1.',
             correct: true,
             explanation: 'Correct. TCPRoute is v1 in current Standard releases; v1alpha2 is no longer served there.',
           },
@@ -170,7 +172,7 @@ export const CKA_MODULE_3_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Every GatewayClass starts with the CRD default status Accepted Unknown, reason Pending, message "Waiting for controller". The controller whose name matches controllerName replaces it with True, or False with a reason such as InvalidParameters. A class that stays Unknown has no controller, so no Gateway of that class will ever work. A Gateway reports two conditions: Accepted (is the configuration valid?) and Programmed (has it reached the data plane, with an address?). kubectl get gateway shows both the ADDRESS and PROGRAMMED columns. Do not wait for Ready: the API reserves that condition for future use and tells implementations not to set it. A common local-cluster failure is Programmed False with reason AddressNotAssigned: the controller asked for a LoadBalancer Service and nothing assigned an IP. That is infrastructure, not routing, so fix the Service type or add a load balancer instead of editing routes.',
+      'Every GatewayClass starts with the CRD default status Accepted Unknown, reason Pending, message "Waiting for controller". The controller whose name matches controllerName replaces it with True, or False with a reason such as InvalidParameters. A class that stays Unknown has no controller, so no Gateway of that class will ever work. A Gateway reports two conditions: Accepted (is the configuration valid?) and Programmed (has the controller generated configuration it expects the data plane to have ready soon?). What a controller checks before Programmed True is implementation-specific, so also read the ADDRESS column and send a request. Do not wait for Ready: the API reserves that condition for future use and tells implementations not to set it. A common local-cluster failure is Programmed False with reason AddressNotAssigned: with Envoy Gateway, the controller asked for a LoadBalancer Service and nothing assigned an IP. That is infrastructure, not routing, so fix the Service type or add a load balancer instead of editing routes.',
     workedExample: {
       title: 'Reading the two conditions',
       language: 'bash',
@@ -223,7 +225,7 @@ export const CKA_MODULE_3_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'A route attaches to a Gateway through parentRefs, and the Gateway\'s listener decides whether to allow it. allowedRoutes.namespaces.from defaults to Same, so out of the box only routes in the Gateway\'s own namespace attach. All opens the listener to every namespace; Selector with a label selector opens it to chosen ones. A parentRefs entry defaults to the route\'s own namespace, so a route reaching a shared Gateway elsewhere must name the Gateway\'s namespace, and sectionName targets one listener. When the listener refuses, the route\'s status.parents entry reports Accepted False with reason NotAllowedByListeners. The fix belongs to whoever owns the Gateway (adjust the selector) or the namespace labels, not to the route\'s rules. A route with no status.parents at all was never processed: no running controller owns the Gateway it names.',
+      'A route attaches to a Gateway through parentRefs, and the Gateway\'s listener decides whether to allow it. allowedRoutes.namespaces.from defaults to Same, so out of the box only routes in the Gateway\'s own namespace attach. All opens the listener to every namespace; Selector with a label selector opens it to chosen ones. A parentRefs entry defaults to the route\'s own namespace, so a route reaching a shared Gateway elsewhere must name the Gateway\'s namespace, and sectionName targets one listener. When the listener refuses, the route\'s status.parents entry reports Accepted False with reason NotAllowedByListeners. The fix belongs to whoever owns the Gateway (adjust the selector) or the namespace labels, not to the route\'s rules. An empty status.parents only says the route is attached nowhere: check that parentRefs exists, names a real Gateway (with its namespace), and that a running controller owns that Gateway\'s class.',
     workedExample: {
       title: 'Refused, then admitted by a label',
       language: 'bash',
@@ -269,7 +271,7 @@ export const CKA_MODULE_3_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'A rule with no matches defaults to PathPrefix /, so it catches everything that reaches the listener and hostname. When several rules match a request, Gateway API fixes the order across all routes on the listener: an Exact path beats any prefix, a longer PathPrefix beats a shorter one, then a method match wins, then the most header matches, then the most query parameter matches. Remaining ties go to the oldest route, then namespace/name order, then the first rule in the list. Inside one matches entry, path and headers are ANDed. PathPrefix compares whole path elements: /api matches /api and /api/orders but not /apiary. Header names match case-insensitively. A request that matches no attached rule gets HTTP 404 from the Gateway. Exact and PathPrefix are Core; RegularExpression and its precedence are implementation-specific.',
+      'A rule with no matches defaults to PathPrefix /, so it catches everything that reaches the listener and hostname. When routes on a listener claim overlapping hostnames, the route with the more specific matching hostname (shop.example.com over *.example.com) wins first. Among the remaining rules, Gateway API fixes the order: an Exact path beats any prefix, a longer PathPrefix beats a shorter one, then a method match wins, then the most header matches, then the most query parameter matches. Remaining ties go to the oldest route, then namespace/name order, then the first rule in the list. Inside one matches entry, path and headers are ANDed. PathPrefix compares whole path elements: /api matches /api and /api/orders but not /apiary. Header names match case-insensitively. A request that matches no attached rule gets HTTP 404 from the Gateway. Exact and PathPrefix are Core; RegularExpression and its precedence are implementation-specific.',
     workedExample: {
       title: 'Same path, one header decides',
       language: 'yaml',
