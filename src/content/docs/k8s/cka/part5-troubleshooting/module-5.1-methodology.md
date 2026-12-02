@@ -1074,6 +1074,7 @@ elif ! LAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB
 else
   LAB_DIR=$(mktemp -d /tmp/cka-method.XXXXXXXX) &&
     LAB_CLUSTER=cka-method-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id" &&
     printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\nLAB_DOCKER_ID=%s\n' "$LAB_DIR" "$LAB_CLUSTER" "$LAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -1084,7 +1085,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `LAB_DIR=...` and `LAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/troubleshoot created` appeared, and `lab version` shows a server version of `v1.37.0`. The block must also have printed the `LAB_DOCKER_ID=...` line. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$LAB_DIR"`, run `unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$LAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `LAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$LAB_DIR/kubeconfig"; rmdir "$LAB_DIR"` and run `unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID`.
+Continue only when the block printed the `LAB_DIR=...` and `LAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/troubleshoot created` appeared, and `lab version` shows a server version of `v1.37.0`. The block must also have printed the `LAB_DOCKER_ID=...` line. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$LAB_DIR/docker-id"); rm -f "$LAB_DIR/docker-id" && rmdir "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$LAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `LAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$LAB_DIR/kubeconfig"; kept_id=$(<"$LAB_DIR/docker-id"); rm -f "$LAB_DIR/docker-id" && rmdir "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LAB_DIR/docker-id"; false; }`.
 
 `lab` refuses to run when `LAB_DIR` or `LAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `LAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
 
@@ -1315,7 +1316,7 @@ Remove only what Setup created: this run's kind cluster (which also removes the 
 
 ```bash
 lab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${LAB_CREATED:-} == true && -n ${LAB_CLUSTER:-} && -d ${LAB_DIR:-} && -n ${LAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1323,8 +1324,11 @@ lab_cleanup() {
     $LAB_CLUSTER != "cka-method-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$LAB_DIR and $LAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$LAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($LAB_DOCKER_ID); point Docker back at it and run lab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$LAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$LAB_DOCKER_ID" ]]; then
+    echo "The daemon record $LAB_DIR/docker-id is missing or differs from LAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run lab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1333,7 +1337,7 @@ lab_cleanup() {
   if grep -qx -- "$LAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $LAB_CLUSTER; run lab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" && rmdir -- "$LAB_DIR" || return
+  rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" && if ! extra=$(find "$LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" || { printf '%s\n' "$recorded" > "$LAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $LAB_CLUSTER and $LAB_DIR."
   unset LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID lab_minor
   unset -f lab
@@ -1343,7 +1347,7 @@ if ! lab_cleanup; then
 fi
 ```
 
-There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$LAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `LAB_DIR=...`, `LAB_CLUSTER=...` and `LAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-method.*` shows run directories, and each cluster name is `cka-method-` plus its directory's suffix in lower case; set `LAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `LAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `LAB_DIR=...`, `LAB_CLUSTER=...` and `LAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-method.*` shows run directories, and each cluster name is `cka-method-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `LAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ### Exercise Reflection
 

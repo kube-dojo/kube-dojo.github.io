@@ -633,7 +633,7 @@ D) Yes, because `ResourceQuota` only checks Pods after they are scheduled onto a
 
 Simulation: run this time-boxed 15-minute drill in a disposable practice cluster where you have administrative permissions to create namespaces, RBAC objects, and cluster-scoped `ValidatingAdmissionPolicy` resources. Expected outputs below are illustrative; exact timestamps and event wording vary by cluster.
 
-To use a kind cluster, run the optional block below first. It refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered (`AUTHLAB_DOCKER_ID`), so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon, and stops if Docker reports none. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`), writing the kubeconfig into that directory. Only after creation succeeds does it export `KUBECONFIG` for that kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so the drill's `kubectl` commands reach this cluster and keep their discovery and HTTP caches out of `~/.kube/cache`. It records the context as `AUTHLAB_CONTEXT`, and every `kubectl` command in the drill passes `--context "${AUTHLAB_CONTEXT:?}"`: in a terminal without that variable Bash refuses to run the command, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist, so no command can fall back to your default cluster. Run the whole drill in this terminal. If you use another disposable cluster, skip the block and set `AUTHLAB_CONTEXT` to that cluster's context. If `kind create cluster` fails, `AUTHLAB_CREATED` stays unset, but the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the directory with `rm -f "$AUTHLAB_DIR/kubeconfig"; rmdir "$AUTHLAB_DIR"`, run `unset AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_DOCKER_ID`, and run the block again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$AUTHLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name (`echo "$AUTHLAB_CLUSTER"`). When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `AUTHLAB_CREATED=true` and then the last block in Cleanup, which deletes it. If the listing succeeds and does not show the name, remove the directory and variables as for a name clash.
+To use a kind cluster, run the optional block below first. It refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered (`AUTHLAB_DOCKER_ID`), so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon, and stops if Docker reports none. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`), writing the kubeconfig into that directory. Only after creation succeeds does it export `KUBECONFIG` for that kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so the drill's `kubectl` commands reach this cluster and keep their discovery and HTTP caches out of `~/.kube/cache`. It records the context as `AUTHLAB_CONTEXT`, and every `kubectl` command in the drill passes `--context "${AUTHLAB_CONTEXT:?}"`: in a terminal without that variable Bash refuses to run the command, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist, so no command can fall back to your default cluster. Run the whole drill in this terminal. If you use another disposable cluster, skip the block and set `AUTHLAB_CONTEXT` to that cluster's context. If `kind create cluster` fails, `AUTHLAB_CREATED` stays unset, but the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the directory with `rm -f "$AUTHLAB_DIR/kubeconfig"; kept_id=$(<"$AUTHLAB_DIR/docker-id"); rm -f "$AUTHLAB_DIR/docker-id" && rmdir "$AUTHLAB_DIR" && unset AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$AUTHLAB_DIR/docker-id"; false; }`, and run the block again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$AUTHLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name (`echo "$AUTHLAB_CLUSTER"`). When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `AUTHLAB_CREATED=true` and then the last block in Cleanup, which deletes it. If the listing succeeds and does not show the name, remove the directory and variables as for a name clash.
 
 ```bash
 [[ -z ${AUTHLAB_CREATED:-} && -z ${AUTHLAB_DIR:-} ]] ||
@@ -643,6 +643,7 @@ To use a kind cluster, run the optional block below first. It refuses to run whi
       unset AUTHLAB_DOCKER_ID; false; }; } &&
   AUTHLAB_DIR=$(mktemp -d /tmp/ckad-authlab.XXXXXXXX) &&
   AUTHLAB_CLUSTER=ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+  printf '%s\n' "$AUTHLAB_DOCKER_ID" > "$AUTHLAB_DIR/docker-id" &&
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$AUTHLAB_CLUSTER" \
     --kubeconfig "$AUTHLAB_DIR/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -684,19 +685,24 @@ kubectl --context "${AUTHLAB_CONTEXT:?}" create rolebinding app-reader-binding -
 Inspect the impersonated ServiceAccount identity (noting the default groups `system:serviceaccounts`, `system:serviceaccounts:auth-lab`, and `system:authenticated` that `kube-apiserver` populates when `--as-group` is omitted), then verify the expected outcomes of this lab fixture's grants (positive Pod, ConfigMap, and `pods/log` checks, plus negative `pods/log` `list`, Secret, and cross-namespace checks; remember `can-i` evaluates all effective permissions of that identity and its groups, not only a single binding):
 
 ```bash
+authlab_must_fail() {  # usage: authlab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* || ( $1 == no && $out == *[[:space:]]* ) || ( $1 == no && $out != *no ) ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 kubectl --context "${AUTHLAB_CONTEXT:?}" auth whoami --as=system:serviceaccount:auth-lab:app-reader
 kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list configmaps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i get pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
-if kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab; then
-  echo 'UNEXPECTED: app-reader may list pods/log in auth-lab.' >&2
-fi
-if kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i get secrets --as=system:serviceaccount:auth-lab:app-reader -n auth-lab; then
-  echo 'UNEXPECTED: app-reader may get Secrets in auth-lab.' >&2
-fi
-if kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n default; then
-  echo 'UNEXPECTED: app-reader may list Pods in default.' >&2
-fi
+authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i get secrets --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n default
 ```
 
 Expected results (in a clean disposable cluster with only these lab grants): `yes`, `yes`, `yes`, `no`, `no`, `no`. Each expected `no` (which `kubectl auth can-i` reports with exit status 1) sits in an `if`, so a denial is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server granted something it should have refused, so stop and explain it.
@@ -709,6 +715,17 @@ Create a ClusterRole `deploy-viewer` that allows `get` and `list` on `deployment
 <summary>Solution guidance for Task 2</summary>
 
 ```bash
+authlab_must_fail() {  # usage: authlab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* || ( $1 == no && $out == *[[:space:]]* ) || ( $1 == no && $out != *no ) ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 kubectl --context "${AUTHLAB_CONTEXT:?}" create clusterrole deploy-viewer \
   --verb=get,list \
   --resource=deployments.apps
@@ -720,9 +737,7 @@ kubectl --context "${AUTHLAB_CONTEXT:?}" create rolebinding deploy-viewer-auth-l
 kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 # Expected: yes (from this RoleBinding in auth-lab)
 # Expected: no (in a clean lab cluster without other grants; RoleBinding scopes ClusterRole to auth-lab)
-if kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default; then
-  echo 'UNEXPECTED: app-reader may list Deployments in default.' >&2
-fi
+authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default
 ```
 
 Because a `RoleBinding` scopes a `ClusterRole` to the binding's namespace, this binding grants `app-reader` Deployment read access in `auth-lab` and nowhere else.
@@ -893,6 +908,17 @@ Label `auth-lab` with `environment=staging`, create a `ValidatingAdmissionPolicy
 <summary>Solution guidance for Task 4</summary>
 
 ```bash
+authlab_must_fail() {  # usage: authlab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* || ( $1 == no && $out == *[[:space:]]* ) || ( $1 == no && $out != *no ) ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 kubectl --context "${AUTHLAB_CONTEXT:?}" label namespace auth-lab environment=staging
 
 cat << 'EOF' | kubectl --context "${AUTHLAB_CONTEXT:?}" apply -f -
@@ -944,9 +970,8 @@ EOF
 
   if [ "$active" -eq 1 ]; then
     # Expected to be denied by ValidatingAdmissionPolicy (live UPDATE on deployments)
-    if kubectl --context "${AUTHLAB_CONTEXT:?}" patch deploy/web-check -n auth-lab --request-timeout=10s --type=merge -p '{"spec":{"replicas":4}}'; then
-      echo 'UNEXPECTED: the live 4-replica patch was accepted.' >&2
-    fi
+    authlab_must_fail "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas." \
+      kubectl --context "${AUTHLAB_CONTEXT:?}" patch deploy/web-check -n auth-lab --request-timeout=10s --type=merge -p '{"spec":{"replicas":4}}'
 
     # Expected to succeed
     kubectl --context "${AUTHLAB_CONTEXT:?}" patch deploy/web-check -n auth-lab --request-timeout=10s --type=merge -p '{"spec":{"replicas":2}}'
@@ -973,19 +998,21 @@ kubectl --context "${AUTHLAB_CONTEXT:?}" delete clusterrole deploy-viewer
 kubectl --context "${AUTHLAB_CONTEXT:?}" delete namespace auth-lab
 ```
 
-If the optional block created this run's kind cluster, remove it last. The block refuses to run unless this session created the cluster and `AUTHLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `AUTHLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. If it reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. The block deletes only that per-run cluster, with the same Docker provider, then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$AUTHLAB_DIR/kubeconfig" "$AUTHLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`.
+If the optional block created this run's kind cluster, remove it last. The block refuses to run unless this session created the cluster and `AUTHLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `AUTHLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. If it reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. The block deletes only that per-run cluster, with the same Docker provider, then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$AUTHLAB_DIR/kubeconfig" "$AUTHLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`. If you lose the Bash session, recover in a new one with the `AUTHLAB_DIR=...`, `AUTHLAB_CLUSTER=...` and `AUTHLAB_DOCKER_ID=...` lines the block printed (if you no longer have them, `ls -d /tmp/ckad-authlab.*` shows run directories, and each cluster name is `ckad-authlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `AUTHLAB_DOCKER_ID=$(<"$AUTHLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `AUTHLAB_CREATED=true` and the Cleanup block. Do this only for a run directory and cluster you know this exercise created.
 
 ```bash
 if [[ ${AUTHLAB_CREATED:-} == true && -n ${AUTHLAB_CLUSTER:-} && -d ${AUTHLAB_DIR:-} && -n ${AUTHLAB_DOCKER_ID:-} ]]; then
   if [[ ! $AUTHLAB_DIR =~ ^/tmp/ckad-authlab\.[[:alnum:]]{8}$ ||
     $AUTHLAB_CLUSTER != "ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$AUTHLAB_DIR and $AUTHLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
-  elif ! authlab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $authlab_daemon != "$AUTHLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($AUTHLAB_DOCKER_ID); point Docker back at it and run this block again." >&2
+  elif ! recorded=$(<"$AUTHLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$AUTHLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $AUTHLAB_DIR/docker-id is missing or differs from AUTHLAB_DOCKER_ID; nothing removed." >&2
+  elif ! authlab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $authlab_daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run this block again." >&2
   elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$AUTHLAB_CLUSTER" --kubeconfig "$AUTHLAB_DIR/kubeconfig" &&
     authlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$AUTHLAB_CLUSTER" <<<"$authlab_clusters"; then
-    rm -rf -- "$AUTHLAB_DIR/cache" && rm -f -- "$AUTHLAB_DIR/kubeconfig" && rmdir -- "$AUTHLAB_DIR" &&
+    rm -rf -- "$AUTHLAB_DIR/cache" && rm -f -- "$AUTHLAB_DIR/kubeconfig" && if ! extra=$(find "$AUTHLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $AUTHLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$AUTHLAB_DIR/docker-id" && rmdir -- "$AUTHLAB_DIR"; then true; else printf '%s\n' "$recorded" > "$AUTHLAB_DIR/docker-id"; false; fi &&
       unset KUBECONFIG KUBECACHEDIR AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_CREATED AUTHLAB_CONTEXT AUTHLAB_DOCKER_ID authlab_clusters authlab_daemon
   else
     echo "Could not confirm that kind deleted $AUTHLAB_CLUSTER; kept $AUTHLAB_DIR. Fix the error and run this block again." >&2

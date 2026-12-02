@@ -570,6 +570,17 @@ salab() {
     --cache-dir "$SALAB_DIR/cache" \
     --context "kind-${SALAB_CLUSTER:?run the Setup block first}" "$@"
 }
+salab_must_fail() {  # usage: salab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* || ( $1 == no && $out == *[[:space:]]* ) || ( $1 == no && $out != *no ) ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 salab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${SALAB_CREATED:-} || -n ${SALAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${SALAB_CLUSTER:-unknown}'; run salab_cleanup first." >&2; false
@@ -585,6 +596,7 @@ elif ! SALAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $S
 else
   SALAB_DIR=$(mktemp -d /tmp/ckad-salab.XXXXXXXX) &&
     SALAB_CLUSTER=ckad-salab-$(printf %s "${SALAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$SALAB_DOCKER_ID" > "$SALAB_DIR/docker-id" &&
     printf 'SALAB_DIR=%s\nSALAB_CLUSTER=%s\nSALAB_DOCKER_ID=%s\n' "$SALAB_DIR" "$SALAB_CLUSTER" "$SALAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SALAB_CLUSTER" \
       --kubeconfig "$SALAB_DIR/kubeconfig" \
@@ -596,7 +608,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `SALAB_DIR=...`, `SALAB_CLUSTER=...` and `SALAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/sa-lab created` and `serviceaccount/default condition met` appeared, and `salab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SALAB_DIR"`, run `unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SALAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SALAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SALAB_DIR/kubeconfig"; rmdir "$SALAB_DIR"` and run `unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID`.
+Continue only when the block printed the `SALAB_DIR=...`, `SALAB_CLUSTER=...` and `SALAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/sa-lab created` and `serviceaccount/default condition met` appeared, and `salab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$SALAB_DIR/docker-id"); rm -f "$SALAB_DIR/docker-id" && rmdir "$SALAB_DIR" && unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SALAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SALAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SALAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SALAB_DIR/kubeconfig"; kept_id=$(<"$SALAB_DIR/docker-id"); rm -f "$SALAB_DIR/docker-id" && rmdir "$SALAB_DIR" && unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SALAB_DIR/docker-id"; false; }`.
 
 `salab` refuses to run when `SALAB_DIR` or `SALAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SALAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster. The single kind node is named `<cluster name>-control-plane`, and kind removes the control-plane scheduling taint from a one-node cluster, so lab Pods run on it.
 
@@ -688,16 +700,15 @@ exp in 364 days; warnafter in <between about 12 and 60> minutes
 Call the API from inside `sa-reader` with the mounted token. Predict the HTTP status before running the first block.
 
 ```bash
-if salab exec sa-reader --namespace sa-lab -- sh -c '
+salab_must_fail 'pods is forbidden: User \"system:serviceaccount:sa-lab:dojo-reader\" cannot list resource \"pods\"' \
+  salab exec sa-reader --namespace sa-lab -- sh -c '
   d=/var/run/secrets/kubernetes.io/serviceaccount
   curl -sS --fail-with-body --max-time 15 --cacert "$d/ca.crt" \
     -H "Authorization: Bearer $(cat "$d/token")" \
-    "https://kubernetes.default.svc/api/v1/namespaces/$(cat "$d/namespace")/pods"'; then
-  echo 'UNEXPECTED: dojo-reader listed Pods before any RoleBinding existed.' >&2
-fi
+    "https://kubernetes.default.svc/api/v1/namespaces/$(cat "$d/namespace")/pods"'
 ```
 
-The expected refusal sits in an `if`, so it is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server allowed the call, so stop and look for a broader binding. Expected results: curl prints the API server's `Status` object with `"reason": "Forbidden"`, `"code": 403` and a message that reads (with its inner quotes escaped as `\"` in the JSON) `pods is forbidden: User "system:serviceaccount:sa-lab:dojo-reader" cannot list resource "pods" in API group "" in the namespace "sa-lab"`, then `curl: (22) The requested URL returned error: 403`, and `salab` reports `command terminated with exit code 22`. The message names `dojo-reader`, which proves authentication succeeded: the token is fine, and only RBAC said no.
+The expected refusal runs through `salab_must_fail`, which requires the forbidden message below, so it is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server allowed the call, so stop and look for a broader binding. Expected results: curl prints the API server's `Status` object with `"reason": "Forbidden"`, `"code": 403` and a message that reads (with its inner quotes escaped as `\"` in the JSON) `pods is forbidden: User "system:serviceaccount:sa-lab:dojo-reader" cannot list resource "pods" in API group "" in the namespace "sa-lab"`, then `curl: (22) The requested URL returned error: 403`, and `salab` reports `command terminated with exit code 22`. The message names `dojo-reader`, which proves authentication succeeded: the token is fine, and only RBAC said no.
 
 Now grant only Pod reads in `sa-lab`, wait until the authorizer sees the binding, and call again:
 
@@ -739,12 +750,10 @@ Ask the API server, as your admin user impersonating the ServiceAccount, who the
 ```bash
 salab auth whoami --as=system:serviceaccount:sa-lab:dojo-reader &&
   salab auth can-i list pods --namespace sa-lab --as=system:serviceaccount:sa-lab:dojo-reader
-if salab auth can-i get secrets --namespace sa-lab --as=system:serviceaccount:sa-lab:dojo-reader; then
-  echo 'UNEXPECTED: dojo-reader may read Secrets.' >&2
-fi
+salab_must_fail no salab auth can-i get secrets --namespace sa-lab --as=system:serviceaccount:sa-lab:dojo-reader
 ```
 
-Expected results: `whoami` prints a table whose `Username` is `system:serviceaccount:sa-lab:dojo-reader` and whose `Groups` are `system:serviceaccounts`, `system:serviceaccounts:sa-lab` and `system:authenticated`. The first `can-i` prints `yes`. The second prints `no` and exits 1, which the `if` treats as the expected path; `UNEXPECTED:` would mean some binding grants Secret reads.
+Expected results: `whoami` prints a table whose `Username` is `system:serviceaccount:sa-lab:dojo-reader` and whose `Groups` are `system:serviceaccounts`, `system:serviceaccounts:sa-lab` and `system:authenticated`. The first `can-i` prints `yes`. The second prints `no` and exits 1, which `salab_must_fail` accepts only when the output is `no`; `UNEXPECTED:` would mean some binding grants Secret reads.
 
 - [ ] Recorded the username and groups the API server resolved.
 - [ ] Matched the `yes` and the `no` to the Role's rules.
@@ -770,14 +779,19 @@ EOF
 salab wait --namespace sa-lab --for=condition=Ready pod/dojo-no-api --timeout=180s &&
   salab get pod dojo-no-api --namespace sa-lab \
     -o jsonpath='sa={.spec.serviceAccountName} automount={.spec.automountServiceAccountToken} volumes={.spec.volumes}{"\n"}' &&
-  salab exec dojo-no-api --namespace sa-lab -- timeout 20 sh -c '
+  if out=$(salab exec dojo-no-api --namespace sa-lab -- timeout 20 sh -c '
     if test -e /var/run/secrets/kubernetes.io/serviceaccount/token; then
-      echo "UNEXPECTED: a ServiceAccount token file exists" >&2; exit 1
+      echo "token file exists" >&2; exit 1
     fi
-    echo "no ServiceAccount token file"'
+    echo "no ServiceAccount token file"' 2>&1); then
+    printf '%s\n' "$out"
+  elif [[ $out != *'no ServiceAccount token file'* ]]; then
+    printf 'UNEXPECTED: the token check failed without "no ServiceAccount token file":\n%s\n' "$out" >&2
+    false
+  fi
 ```
 
-Expected results: `pod/dojo-no-api created`, `pod/dojo-no-api condition met`, then `sa=default automount=false volumes=` and `no ServiceAccount token file`, and the block exits 0. Admission still assigned the `default` identity but added no volume, and the file is absent inside the container. Each command runs only when the one before it succeeded, so the empty `volumes=` and the final line come from a readable Pod, not from a failed command. The in-container check prints its success line only when the file is missing; if a token file exists it prints an `UNEXPECTED:` line and exits 1, and `salab` reports `command terminated with exit code 1`, so the block's exit status, not only its output, tells you which happened.
+Expected results: `pod/dojo-no-api created`, `pod/dojo-no-api condition met`, then `sa=default automount=false volumes=` and `no ServiceAccount token file`, and the block exits 0. Admission still assigned the `default` identity but added no volume, and the file is absent inside the container. Each command runs only when the one before it succeeded, so the empty `volumes=` and the final line come from a readable Pod, not from a failed command. The in-container check prints its success line only when the file is missing; if a token file exists the check fails and prints an `UNEXPECTED:` line, and `salab` reports `command terminated with exit code 1`, so the block's exit status, not only its output, tells you which happened.
 
 - [ ] Explained why the Pod still has an identity but no credential.
 - [ ] Proved the absence from the stored spec and from the container filesystem.
@@ -788,7 +802,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 salab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${SALAB_CREATED:-} == true && -n ${SALAB_CLUSTER:-} && -d ${SALAB_DIR:-} && -n ${SALAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -796,8 +810,11 @@ salab_cleanup() {
     $SALAB_CLUSTER != "ckad-salab-$(printf %s "${SALAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$SALAB_DIR and $SALAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$SALAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($SALAB_DOCKER_ID); point Docker back at it and run salab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$SALAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$SALAB_DOCKER_ID" ]]; then
+    echo "The daemon record $SALAB_DIR/docker-id is missing or differs from SALAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run salab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SALAB_CLUSTER" --kubeconfig "$SALAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -806,18 +823,17 @@ salab_cleanup() {
   if grep -qx -- "$SALAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $SALAB_CLUSTER; run salab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$SALAB_DIR/cache" && rm -f -- "$SALAB_DIR/kubeconfig" &&
-    rmdir -- "$SALAB_DIR" || return
+  rm -rf -- "$SALAB_DIR/cache" && rm -f -- "$SALAB_DIR/kubeconfig" && if ! extra=$(find "$SALAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SALAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SALAB_DIR/docker-id" && rmdir -- "$SALAB_DIR" || { printf '%s\n' "$recorded" > "$SALAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $SALAB_CLUSTER and $SALAB_DIR."
   unset SALAB_CREATED SALAB_CLUSTER SALAB_DIR SALAB_DOCKER_ID salab_minor salab_cgroup salab_granted salab_try
-  unset -f salab
+  unset -f salab salab_must_fail
 }
 if ! salab_cleanup; then
   echo "salab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-salab-..."`, then the final line reads `Removed kind cluster ckad-salab-<suffix> and /tmp/ckad-salab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SALAB_DIR/kubeconfig" "$SALAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SALAB_DIR=...`, `SALAB_CLUSTER=...` and `SALAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-salab.*` shows run directories, and each cluster name is `ckad-salab-` plus its directory's suffix in lower case; set `SALAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SALAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SALAB_CLUSTER" --kubeconfig "$SALAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-salab-..."`, then the final line reads `Removed kind cluster ckad-salab-<suffix> and /tmp/ckad-salab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SALAB_DIR/kubeconfig" "$SALAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SALAB_DIR=...`, `SALAB_CLUSTER=...` and `SALAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-salab.*` shows run directories, and each cluster name is `ckad-salab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SALAB_DOCKER_ID=$(<"$SALAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SALAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SALAB_CLUSTER" --kubeconfig "$SALAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 

@@ -27,6 +27,7 @@ Create separate clusters per minor (do not skew control plane vs workers beyond 
   KD_DIR=$(mktemp -d /tmp/kd-matrix.XXXXXXXX) &&
   KD_RUN=$(printf %s "${KD_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
   KD_CREATED=() &&
+  printf '%s\n' "$KD_DOCKER_ID" > "$KD_DIR/docker-id" &&
   printf 'KD_DIR=%s\nKD_RUN=%s\nKD_DOCKER_ID=%s\n' "$KD_DIR" "$KD_RUN" "$KD_DOCKER_ID"
 kd_create() {  # usage: kd_create <minor without the dot, e.g. 137> <pinned node image>
   local daemon
@@ -67,11 +68,11 @@ Good first drills:
 
 ## Cleanup
 
-Delete only the clusters this run created. The function refuses to run unless `KD_RUN` is the suffix Setup derives from the `mktemp` directory in `KD_DIR` and every name in `KD_CREATED` is `kd-<minor>-` plus that suffix, so a directory and names restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. The function deletes each name in `KD_CREATED` with the Docker provider, stores the output of `kind get clusters`, and removes the run's kubeconfigs, `kubectl` cache and directory only when kind can list clusters and lists none of those names; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock that cluster's kubeconfig, for example after a `kd_create` whose kubeconfig export failed part-way, and the function stopped before it checked anything: remove that file and its lock, for example `rm -f "$KD_DIR/kd-137.kubeconfig" "$KD_DIR/kd-137.kubeconfig.lock"` for the cluster kind named, and run `kd_cleanup` again. kind reads a missing kubeconfig as empty, deleting a cluster that is already gone succeeds, and the function still confirms that kind lists none of the names before it removes anything else. If `kd_cleanup` reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `KD_DIR=...`, `KD_RUN=...` and `KD_DOCKER_ID=...` lines Setup printed (set `KD_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on), then set `KD_CREATED` to this run's names that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists, for example `KD_CREATED=("kd-135-$KD_RUN" "kd-137-$KD_RUN")`, and run the Cleanup block: it refuses a directory and names that Setup did not make together. Do this only for a run directory and clusters you know this matrix created.
+Delete only the clusters this run created. The function refuses to run unless `KD_RUN` is the suffix Setup derives from the `mktemp` directory in `KD_DIR` and every name in `KD_CREATED` is `kd-<minor>-` plus that suffix, so a directory and names restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. The function deletes each name in `KD_CREATED` with the Docker provider, stores the output of `kind get clusters`, and removes the run's kubeconfigs, `kubectl` cache and directory only when kind can list clusters and lists none of those names; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock that cluster's kubeconfig, for example after a `kd_create` whose kubeconfig export failed part-way, and the function stopped before it checked anything: remove that file and its lock, for example `rm -f "$KD_DIR/kd-137.kubeconfig" "$KD_DIR/kd-137.kubeconfig.lock"` for the cluster kind named, and run `kd_cleanup` again. kind reads a missing kubeconfig as empty, deleting a cluster that is already gone succeeds, and the function still confirms that kind lists none of the names before it removes anything else. If `kd_cleanup` reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `KD_DIR=...`, `KD_RUN=...` and `KD_DOCKER_ID=...` lines Setup printed (take the daemon ID from the run's own record with `KD_DOCKER_ID=$(<"$KD_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone), then set `KD_CREATED` to this run's names that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists, for example `KD_CREATED=("kd-135-$KD_RUN" "kd-137-$KD_RUN")`, and run the Cleanup block: it refuses a directory and names that Setup did not make together. Do this only for a run directory and clusters you know this matrix created.
 
 ```bash
 kd_cleanup() {
-  local name clusters daemon
+  local name clusters daemon recorded extra
   [[ -d ${KD_DIR:-} && -n ${KD_RUN:-} && -n ${KD_DOCKER_ID:-} ]] || { echo 'This session recorded no matrix run; nothing removed.' >&2; return 1; }
   if [[ ! $KD_DIR =~ ^/tmp/kd-matrix\.[[:alnum:]]{8}$ ||
     $KD_RUN != "$(printf %s "${KD_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
@@ -82,8 +83,11 @@ kd_cleanup() {
       echo "$name is not a cluster name kd_create makes for run $KD_RUN; nothing removed." >&2; return 1
     fi
   done
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$KD_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($KD_DOCKER_ID); point Docker back at it and run kd_cleanup again." >&2; return 1
+  if ! recorded=$(<"$KD_DIR/docker-id") || [[ -z $recorded || $recorded != "$KD_DOCKER_ID" ]]; then
+    echo "The daemon record $KD_DIR/docker-id is missing or differs from KD_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run kd_cleanup again." >&2; return 1
   fi
   for name in "${KD_CREATED[@]}"; do
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$name" \
@@ -98,8 +102,7 @@ kd_cleanup() {
     fi
   done
   rm -rf -- "$KD_DIR/cache" &&
-    rm -f -- "$KD_DIR/kd-135.kubeconfig" "$KD_DIR/kd-136.kubeconfig" "$KD_DIR/kd-137.kubeconfig" &&
-    rmdir -- "$KD_DIR" || return
+    rm -f -- "$KD_DIR/kd-135.kubeconfig" "$KD_DIR/kd-136.kubeconfig" "$KD_DIR/kd-137.kubeconfig" && if ! extra=$(find "$KD_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $KD_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$KD_DIR/docker-id" && rmdir -- "$KD_DIR" || { printf '%s\n' "$recorded" > "$KD_DIR/docker-id"; false; } || return
   echo "Removed ${#KD_CREATED[@]} kind cluster(s) and $KD_DIR."
   unset KD_DIR KD_RUN KD_CREATED KD_DOCKER_ID
   unset -f kd_create kd kd_cleanup
