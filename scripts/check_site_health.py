@@ -23,10 +23,11 @@ Checks:
   18. Such a lab (English pages) deletes its kind cluster only after checking that Docker
       answers from the daemon Setup recorded (`docker info --format '{{.ID}}'`)
   19. On the converted kind-lab pages (CKA 1.1–1.7 and 3.1–3.3, 3.5–3.8; CKA 5.1,
-      5.2, 5.4 and 5.6; CKAD 4.2–4.5 and 4.7; CKS 4.5 and 5.4; the release practice-kind
+      5.2, 5.4 and 5.6; CKAD 4.1–4.5 and 4.7; CKS 4.5 and 5.4; the release practice-kind
       matrix), an expected refusal matches the message the task names, and lost-session
-      recovery reads the docker-id file Setup wrote. CKA 5.5 and CKAD 4.1 stay out until
-      their own conversion lands.
+      recovery reads the docker-id file Setup wrote. On those pages, and on CKA 2.1 and
+      CKAD 4.6, Setup-failure guidance that removes that file writes it back when
+      directory removal fails. CKA 5.5 stays out until that sentence is guarded there.
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -1746,8 +1747,11 @@ def check_kind_cleanup_docker_daemon(docs: Mapping[str, str]) -> None:
 # text (`failed without`). Lost-session recovery on the same pages told the learner to
 # set the daemon id from `docker info`, which is whichever daemon the CLI selects now.
 # Setup writes that id to `docker-id` before it creates the cluster, and recovery reads
-# the file. The check is limited to LAB_REFUSAL_SCOPE. CKA 5.5 and CKAD 4.1 are still
-# owned by other work and are not errors here.
+# the file. The same pages' Setup-failure guidance used to `rm` that file and then
+# `rmdir`. If `rmdir` fails, the id is already gone, so the next attempt cannot put it
+# back. The guarded form reads the id first and writes it back when `rmdir` or `unset`
+# fails (the wording CKAD 4.2 uses). CKA 5.5 still has the unguarded sentence and is
+# not in this check.
 
 LAB_REFUSAL_SCOPE = (
     "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
@@ -1768,6 +1772,7 @@ LAB_REFUSAL_SCOPE = (
     "k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
     "k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
     "k8s/cka/part5-troubleshooting/module-5.6-services.md",
+    "k8s/ckad/part4-environment/module-4.1-configmaps.md",
     "k8s/ckad/part4-environment/module-4.2-secrets.md",
     "k8s/ckad/part4-environment/module-4.3-resources.md",
     "k8s/ckad/part4-environment/module-4.4-securitycontext.md",
@@ -1777,6 +1782,12 @@ LAB_REFUSAL_SCOPE = (
     "k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md",
     "k8s/releases/practice-kind-matrix.md",
 )
+# CKA 2.1 and CKAD 4.6 already match a refusal message. Check 19 reads their
+# Setup-failure sentence without re-checking the refusal matcher.
+LAB_SETUP_FAILURE_SCOPE = LAB_REFUSAL_SCOPE + (
+    "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
+    "k8s/ckad/part4-environment/module-4.6-crds.md",
+)
 _MSG_COND_RE = re.compile(r"\[\[\s+\$\w+\s+!=\s+\*")
 _STATUS_143_RE = re.compile(r"-(?:eq|ne)\s+143\b")
 _STATUS_ZERO_RE = re.compile(r"-eq\s+0\b")
@@ -1784,6 +1795,10 @@ _CAPTURE_COND_RE = re.compile(r"\bout=\$\(")
 _DOCKER_ID_WRITE_RE = re.compile(r"> \"\$[A-Z0-9_]+/docker-id\"")
 _RECORDED_READ_RE = re.compile(r"""[A-Z0-9_]+_DOCKER_ID=\$\(<"\$[A-Z0-9_]+/docker-id"\)""")
 _LIVE_DAEMON_READ = "docker info --format '{{.ID}}'"
+_KEPT_ID_READ_RE = re.compile(r"""kept_id=\$\(<"\$[A-Z0-9_]+/docker-id"\)""")
+_KEPT_ID_RESTORE_RE = re.compile(
+    r"""printf '%s\\n' "\$kept_id" > "\$[A-Z0-9_]+/docker-id\""""
+)
 
 
 def _fenced_blocks(text: str) -> list[tuple[int, str]]:
@@ -1897,41 +1912,83 @@ def _unmatched_unexpected_offsets(body: str) -> list[int]:
     return unmatched
 
 
+def _mask_fenced_blocks(text: str) -> str:
+    """Fence bodies replaced with spaces, newlines kept, so prose offsets still match."""
+    masked = list(text)
+    line_at = [0]
+    for line in text.split("\n")[:-1]:
+        line_at.append(line_at[-1] + len(line) + 1)
+    for start, body in _fenced_blocks(text):
+        begin = line_at[start - 1]
+        end = min(begin + len(body), len(masked))
+        for index in range(begin, end):
+            if masked[index] != "\n":
+                masked[index] = " "
+    return "".join(masked)
+
+
+def _unguarded_setup_failure_lines(text: str) -> list[int]:
+    """Lines whose prose tells the learner to remove docker-id without restoring it.
+
+    A fenced Cleanup block also removes the file. That removal is not this sentence:
+    the fence is masked out. The guarded sentence reads the id into ``kept_id`` and
+    writes it back when ``rmdir`` or ``unset`` fails.
+    """
+    masked = _mask_fenced_blocks(text)
+    lines: list[int] = []
+    for match in re.finditer(r"`([^`]*)`", masked):
+        span = match.group(1)
+        if "docker-id" not in span or re.search(r"\brm\b", span) is None:
+            continue
+        if _KEPT_ID_READ_RE.search(span) and _KEPT_ID_RESTORE_RE.search(span):
+            continue
+        lines.append(masked.count("\n", 0, match.start()) + 1)
+    return lines
+
+
 def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) -> list[str]:
-    """One ``file:line: reason`` per unmatched UNEXPECTED guard or live-daemon recovery
-    on a page in ``LAB_REFUSAL_SCOPE``. Other pages are not read."""
+    """One ``file:line: reason`` per unmatched UNEXPECTED guard, live-daemon recovery,
+    or unguarded Setup-failure removal of the recorded daemon id. Refusal and recovery
+    are read on ``LAB_REFUSAL_SCOPE``. The Setup-failure sentence is read on
+    ``LAB_SETUP_FAILURE_SCOPE``. Other pages are not read."""
     problems: list[str] = []
-    for rel in sorted(docs):
-        if rel not in LAB_REFUSAL_SCOPE:
+    for rel in sorted(set(LAB_REFUSAL_SCOPE) | set(LAB_SETUP_FAILURE_SCOPE)):
+        if rel not in docs:
             continue
         text = docs[rel]
-        for start, body in _fenced_blocks(text):
-            for offset in _unmatched_unexpected_offsets(body):
+        if rel in LAB_REFUSAL_SCOPE:
+            for start, body in _fenced_blocks(text):
+                for offset in _unmatched_unexpected_offsets(body):
+                    problems.append(
+                        f"{DOCS_PREFIX}{rel}:{start + offset}: unmatched UNEXPECTED guard "
+                        "(the refusal accepts any failure)"
+                    )
+            lose_at = text.find("If you lose the Bash session")
+            if lose_at < 0:
                 problems.append(
-                    f"{DOCS_PREFIX}{rel}:{start + offset}: unmatched UNEXPECTED guard "
-                    "(the refusal accepts any failure)"
+                    f"{DOCS_PREFIX}{rel}:1: lost-session recovery does not read the daemon id Setup recorded"
                 )
-        lose_at = text.find("If you lose the Bash session")
-        if lose_at < 0:
-            problems.append(
-                f"{DOCS_PREFIX}{rel}:1: lost-session recovery does not read the daemon id Setup recorded"
-            )
-        else:
-            line_no = text.count("\n", 0, lose_at) + 1
-            end = text.find("Do this only", lose_at)
-            span = text[lose_at : end if end != -1 else lose_at + 1600]
-            if _LIVE_DAEMON_READ in span:
+            else:
+                line_no = text.count("\n", 0, lose_at) + 1
+                end = text.find("Do this only", lose_at)
+                span = text[lose_at : end if end != -1 else lose_at + 1600]
+                if _LIVE_DAEMON_READ in span:
+                    problems.append(
+                        f"{DOCS_PREFIX}{rel}:{line_no}: recovery reads the current daemon"
+                    )
+                if _RECORDED_READ_RE.search(span) is None:
+                    problems.append(
+                        f"{DOCS_PREFIX}{rel}:{line_no}: recovery does not read the daemon id Setup recorded"
+                    )
+            if _DOCKER_ID_WRITE_RE.search(text) is None:
                 problems.append(
-                    f"{DOCS_PREFIX}{rel}:{line_no}: recovery reads the current daemon"
+                    f"{DOCS_PREFIX}{rel}:1: Setup does not write the docker-id file recovery reads"
                 )
-            if _RECORDED_READ_RE.search(span) is None:
+        if rel in LAB_SETUP_FAILURE_SCOPE:
+            for line_no in _unguarded_setup_failure_lines(text):
                 problems.append(
-                    f"{DOCS_PREFIX}{rel}:{line_no}: recovery does not read the daemon id Setup recorded"
+                    f"{DOCS_PREFIX}{rel}:{line_no}: Setup-failure guidance removes the daemon id unguarded"
                 )
-        if _DOCKER_ID_WRITE_RE.search(text) is None:
-            problems.append(
-                f"{DOCS_PREFIX}{rel}:1: Setup does not write the docker-id file recovery reads"
-            )
     return problems
 
 
@@ -1945,8 +2002,10 @@ def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
     if problems:
         print(
             f"    {len(problems)} lab refusal or recovery defects on the pages "
-            "this check covers: an UNEXPECTED guard must require the task's message, and "
-            "lost-session recovery must read the docker-id file Setup wrote, as CKAD 4.6 does"
+            "this check covers: an UNEXPECTED guard must require the task's message, "
+            "lost-session recovery must read the docker-id file Setup wrote, as CKAD 4.6 does, "
+            "and Setup-failure guidance must write that id back when directory removal fails, "
+            "as CKAD 4.2 does"
         )
     else:
         print("    Scoped labs match the expected refusal and read the recorded daemon id")
@@ -1962,7 +2021,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "no Markdown inside raw-HTML <details>/<summary> quiz blocks, kind labs that "
             "delete their cluster through the run's kubeconfig and only on the Docker daemon "
             "Setup recorded, and, on the converted kind-lab pages, a refusal that "
-            "matches the expected message and a recovery that reads Setup's docker-id file.\n"
+            "matches the expected message, a recovery that reads Setup's docker-id file, "
+            "and Setup-failure guidance that writes that id back when directory removal fails.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),

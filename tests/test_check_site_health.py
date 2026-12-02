@@ -6,7 +6,8 @@ that carries userinfo (user@ before the domain); Markdown inside a raw-HTML
 <details>/<summary> quiz block, which the site shows as typed; and lab cleanup
 that deletes a kind cluster through the learner's default kubeconfig; and, on the
 converted kind-lab pages, a refusal that accepts any failure or a
-lost-session recovery that reads the live Docker daemon.
+lost-session recovery that reads the live Docker daemon; and Setup-failure
+guidance that removes a recorded daemon id without writing it back.
 """
 
 import importlib.util
@@ -421,6 +422,45 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     ]
     assert later_page not in "\n".join(problems)
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
+
+
+def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
+    """Defect class: a lab page tells learners to remove a daemon id unguarded and the check stays green.
+
+    Setup-failure guidance that runs ``rm`` on the docker-id file and then ``rmdir``
+    drops the record first. When ``rmdir`` fails, the next attempt cannot put the id
+    back. The guarded form reads the id first and writes it back when ``rmdir`` or
+    ``unset`` fails. A removal inside a fenced Cleanup block is not this sentence.
+    CKA 5.5 still carries the sentence and is outside this check.
+    """
+    page = "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
+    outside = "k8s/cka/part5-troubleshooting/module-5.5-networking.md"
+    unguarded = _page(body=(
+        "Stop if `kind create cluster` fails. "
+        "remove the empty directory with "
+        '`rm -f "$PODLAB_DIR/docker-id"; rmdir "$PODLAB_DIR"`, '
+        "run `unset PODLAB_DIR PODLAB_CLUSTER PODLAB_DOCKER_ID`. "
+        "If the listing succeeds and does not show the name, remove the run's directory with "
+        '`rm -rf "$PODLAB_DIR/cache"; rm -f "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/docker-id"; '
+        'rmdir "$PODLAB_DIR"` and run `unset PODLAB_DIR PODLAB_CLUSTER PODLAB_DOCKER_ID`.\n'
+    ))
+    guarded = _page(body=(
+        "Stop if `kind create cluster` fails. "
+        "remove the empty directory with "
+        '`kept_id=$(<"$PODLAB_DIR/docker-id"); rm -f "$PODLAB_DIR/docker-id" && '
+        "rmdir \"$PODLAB_DIR\" && unset PODLAB_DIR PODLAB_CLUSTER PODLAB_DOCKER_ID || "
+        "{ printf '%s\\n' \"$kept_id\" > \"$PODLAB_DIR/docker-id\"; false; }`.\n"
+        "```bash\n"
+        'rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR"\n'
+        "```\n"
+    ))
+    reason = "Setup-failure guidance removes the daemon id unguarded"
+    problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery({page: unguarded, outside: unguarded})
+    assert problems == [
+        f"src/content/docs/{page}:5: {reason}",
+        f"src/content/docs/{page}:5: {reason}",
+    ]
+    assert csh.find_unmatched_lab_refusal_or_live_daemon_recovery({page: guarded}) == []
 
 
 def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):

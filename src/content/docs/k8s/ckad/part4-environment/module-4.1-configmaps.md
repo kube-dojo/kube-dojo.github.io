@@ -653,7 +653,7 @@ This exercise was NOT EXECUTED for this revision of the lesson. Each task states
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `cm-lab` namespace. The block defines `cmlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `cm-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. It writes that ID into a `docker-id` file in the run directory before it creates the cluster, so the record survives a lost shell. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `cm-lab` namespace. The block defines `cmlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `cm-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
 
 Every Pod in the exercise uses the `busybox:1.37.0` image pinned by its Docker Hub index digest; that tag is a BusyBox release, not a Kubernetes version.
 
@@ -662,6 +662,17 @@ cmlab() {
   command kubectl --kubeconfig "${CMLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$CMLAB_DIR/cache" \
     --context "kind-${CMLAB_CLUSTER:?run the Setup block first}" --namespace cm-lab "$@"
+}
+cmlab_must_fail() {  # usage: cmlab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
 }
 cmlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${CMLAB_CREATED:-} || -n ${CMLAB_DIR:-} ]]; then
@@ -676,6 +687,7 @@ elif ! CMLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $C
 else
   CMLAB_DIR=$(mktemp -d /tmp/ckad-cmlab.XXXXXXXX) &&
     CMLAB_CLUSTER=ckad-cmlab-$(printf %s "${CMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$CMLAB_DOCKER_ID" > "$CMLAB_DIR/docker-id" &&
     printf 'CMLAB_DIR=%s\nCMLAB_CLUSTER=%s\nCMLAB_DOCKER_ID=%s\n' "$CMLAB_DIR" "$CMLAB_CLUSTER" "$CMLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CMLAB_CLUSTER" \
       --kubeconfig "$CMLAB_DIR/kubeconfig" \
@@ -687,9 +699,11 @@ else
 fi
 ```
 
-Continue only when the block printed the `CMLAB_DIR=...`, `CMLAB_CLUSTER=...` and `CMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/cm-lab created` appeared, and `cmlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$CMLAB_DIR"`, run `unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CMLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CMLAB_DIR/kubeconfig"; rmdir "$CMLAB_DIR"` and run `unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID`.
+Continue only when the block printed the `CMLAB_DIR=...`, `CMLAB_CLUSTER=...` and `CMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/cm-lab created` appeared, and `cmlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CMLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CMLAB_DIR/kubeconfig"; kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`.
 
 `cmlab` refuses to run when `CMLAB_DIR` or `CMLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `CMLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
+
+Every command this exercise expects `kubectl` or the API server to refuse runs through `cmlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. An `UNEXPECTED:` line means the command was accepted or failed for a different reason: stop and explain the difference before going on.
 
 ### Task 1: Create ConfigMaps From Every Source
 
@@ -714,22 +728,17 @@ Expected results: four `configmap/<name> created` lines. The `dir-config` keys a
 Now try three commands that should fail, and a dry run that should create nothing.
 
 ```bash
-if cmlab create configmap dup-config --from-literal=MODE=a --from-literal=MODE=b; then
-  echo 'UNEXPECTED: dup-config was created with a duplicate key.' >&2
-fi
-if cmlab create configmap mixed-config --from-env-file="$CMLAB_DIR/files/app.env" --from-literal=EXTRA=1; then
-  echo 'UNEXPECTED: mixed-config was created from an env file and a literal.' >&2
-fi
-if cmlab create configmap bad-key --from-literal='bad key=1'; then
-  echo 'UNEXPECTED: bad-key was created with an invalid key name.' >&2
-fi
-cmlab create configmap dry-config --from-literal=K=v --dry-run=client -o yaml
-if cmlab get configmap dry-config; then
-  echo 'UNEXPECTED: the dry run stored dry-config.' >&2
-fi
+cmlab_must_fail 'cannot add key "MODE", another key by that name already exists' \
+  cmlab create configmap dup-config --from-literal=MODE=a --from-literal=MODE=b &&
+cmlab_must_fail 'from-env-file cannot be combined with from-file or from-literal' \
+  cmlab create configmap mixed-config --from-env-file="$CMLAB_DIR/files/app.env" --from-literal=EXTRA=1 &&
+cmlab_must_fail '"bad key" is not a valid key name for a ConfigMap' \
+  cmlab create configmap bad-key --from-literal='bad key=1' &&
+cmlab create configmap dry-config --from-literal=K=v --dry-run=client -o yaml &&
+cmlab_must_fail 'configmaps "dry-config" not found' cmlab get configmap dry-config
 ```
 
-Each expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means `kubectl` or the API server accepted something it should have refused, so stop and explain it. Expected results: the first fails with `error: cannot add key "MODE", another key by that name already exists in Data for ConfigMap "dup-config"`; the second with `error: from-env-file cannot be combined with from-file or from-literal`; the third with an error that starts `error: "bad key" is not a valid key name for a ConfigMap` and quotes the allowed characters. The dry run prints a ConfigMap manifest named `dry-config` in namespace `cm-lab` with `K: v` under `data`, and the final `get` fails with `Error from server (NotFound): configmaps "dry-config" not found`, proving nothing was sent.
+Each refusal runs through `cmlab_must_fail`, which requires the task's message, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means `kubectl` or the API server accepted something it should have refused, or refused it for a different reason, so stop and explain it. Expected results: each refusal prints `Failed as expected:` and the error text. The first contains `error: cannot add key "MODE", another key by that name already exists in Data for ConfigMap "dup-config"`; the second `error: from-env-file cannot be combined with from-file or from-literal`; the third starts `error: "bad key" is not a valid key name for a ConfigMap` and quotes the allowed characters. The dry run prints a ConfigMap manifest named `dry-config` in namespace `cm-lab` with `K: v` under `data`, and the final `get` fails with `Error from server (NotFound): configmaps "dry-config" not found`, proving nothing was sent.
 
 - [ ] Predicted the keys of `dir-config` before reading them.
 - [ ] Explained why `GREETING` keeps its quotes.
@@ -852,12 +861,11 @@ cmlab rollout status deployment/live --timeout=180s
 cmlab_show_live
 cmlab exec deploy/live -- ls -la /etc/live
 cmlab exec deploy/live -- stat -L -c '%a %n' /etc/live/message
-if cmlab exec deploy/live -- sh -c 'echo changed >/etc/live/message'; then
-  echo 'UNEXPECTED: the write to the ConfigMap volume succeeded.' >&2
-fi
+cmlab_must_fail 'Read-only file system' \
+  cmlab exec deploy/live -- sh -c 'echo changed >/etc/live/message'
 ```
 
-Expected results: the rollout reports `deployment "live" successfully rolled out`, and `cmlab_show_live` prints `env=v1 volume=v1 subPath=v1`. The listing of `/etc/live` shows `message -> ..data/message`, a `..data` symlink pointing at a hidden directory whose name starts with `..` and the current date, and that directory itself. `stat` prints `440 /etc/live/message`, the `defaultMode` you set. The write fails with a shell error that ends in `Read-only file system`, and `kubectl` reports that the command terminated with a non-zero exit code; as in Task 1, the write sits in an `if`, and an `UNEXPECTED:` line means the volume accepted it.
+Expected results: the rollout reports `deployment "live" successfully rolled out`, and `cmlab_show_live` prints `env=v1 volume=v1 subPath=v1`. The listing of `/etc/live` shows `message -> ..data/message`, a `..data` symlink pointing at a hidden directory whose name starts with `..` and the current date, and that directory itself. `stat` prints `440 /etc/live/message`, the `defaultMode` you set. The write fails with a shell error that ends in `Read-only file system`, and `kubectl` reports that the command terminated with a non-zero exit code. The write runs through `cmlab_must_fail`, which requires `Read-only file system`, so the refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the volume accepted the write or failed for another reason.
 
 Now change the value, wait for the volume to follow, and read all three views again.
 
@@ -969,17 +977,14 @@ cmlab wait --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=
 cmlab get pods missing-cm missing-key \
   -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.status.containerStatuses[0].state.waiting.message}{"\n"}{end}'
 cmlab wait --for=condition=Ready pod/optional-refs --timeout=180s
-if cmlab exec optional-refs -- printenv NOPE; then
-  echo 'UNEXPECTED: NOPE is set in optional-refs.' >&2
-else
-  echo "printenv exit status: $?"
-fi
+cmlab_must_fail 'command terminated with exit code 1' \
+  cmlab exec optional-refs -- printenv NOPE
 cmlab get pod missing-item -o jsonpath='{.status.phase}{"\n"}'
 cmlab get events --field-selector involvedObject.name=missing-item,reason=FailedMount \
   -o jsonpath='{range .items[*]}{.message}{"\n"}{end}'
 ```
 
-Expected results: four `pod/<name> created` lines, then `condition met` for `missing-cm` and `missing-key`. Their messages read `missing-cm: configmap "absent-config" not found` and `missing-key: couldn't find key NOPE in ConfigMap cm-lab/literal-config`. `optional-refs` becomes Ready; `printenv NOPE` prints no value, `kubectl` reports `command terminated with exit code 1`, and the status line reads `printenv exit status: 1`, because the optional variable is simply absent. The `printenv` sits in an `if`, so its expected failure does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the variable exists. `missing-item` stays in phase `Pending`, and its `FailedMount` event message ends in `configmap references non-existent config key: nope`. The kubelet retries the mount with a growing delay, so if the events command prints nothing yet, run it again after about 30 seconds.
+Expected results: four `pod/<name> created` lines, then `condition met` for `missing-cm` and `missing-key`. Their messages read `missing-cm: configmap "absent-config" not found` and `missing-key: couldn't find key NOPE in ConfigMap cm-lab/literal-config`. `optional-refs` becomes Ready; `printenv NOPE` prints no value and `kubectl` reports `command terminated with exit code 1`, because the optional variable is simply absent. The `printenv` runs through `cmlab_must_fail`, which requires that text, so the expected failure does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the variable exists or the command failed for another reason. `missing-item` stays in phase `Pending`, and its `FailedMount` event message ends in `configmap references non-existent config key: nope`. The kubelet retries the mount with a growing delay, so if the events command prints nothing yet, run it again after about 30 seconds.
 
 Repair one failure without touching the Pod: create the missing ConfigMap and watch `missing-cm` start on the kubelet's next retry.
 
@@ -1008,13 +1013,11 @@ immutable: true
 data:
   FEATURE_X: "off"
 EOF
-if cmlab patch configmap release-config-v1 --type merge -p '{"data":{"FEATURE_X":"on"}}'; then
-  echo 'UNEXPECTED: the data patch changed an immutable ConfigMap.' >&2
-fi
+cmlab_must_fail 'data: Forbidden: field is immutable' \
+  cmlab patch configmap release-config-v1 --type merge -p '{"data":{"FEATURE_X":"on"}}'
 cmlab label configmap release-config-v1 release=v1
-if cmlab patch configmap release-config-v1 --type merge -p '{"immutable":false}'; then
-  echo 'UNEXPECTED: immutable was set back to false.' >&2
-fi
+cmlab_must_fail 'immutable: Forbidden' \
+  cmlab patch configmap release-config-v1 --type merge -p '{"immutable":false}'
 cmlab apply -f - <<'EOF'
 apiVersion: v1
 kind: ConfigMap
@@ -1027,7 +1030,7 @@ EOF
 cmlab get configmap release-config-v2 -o jsonpath='{.immutable} {.data.FEATURE_X}{"\n"}'
 ```
 
-As in Task 1, each expected refusal sits in an `if`, and an `UNEXPECTED:` line means the API server accepted the change. Expected results: `configmap/release-config-v1 created`. The data patch fails with an error naming `The ConfigMap "release-config-v1" is invalid` and ``data: Forbidden: field is immutable when `immutable` is set``. The label succeeds with `configmap/release-config-v1 labeled`, because metadata stays mutable. The second patch fails the same way, naming `immutable: Forbidden`. The last two commands create `release-config-v2` as a new immutable object (`configmap/release-config-v2 created`) and print `true on`; a Deployment would now switch to it by changing its reference, which is a Pod template change and therefore a rollout.
+As in Task 1, each expected refusal runs through `cmlab_must_fail`, and an `UNEXPECTED:` line means the API server accepted the change or refused it for a different reason. Expected results: `configmap/release-config-v1 created`. The data patch fails with an error naming `The ConfigMap "release-config-v1" is invalid` and ``data: Forbidden: field is immutable when `immutable` is set``. The label succeeds with `configmap/release-config-v1 labeled`, because metadata stays mutable. The second patch fails the same way, naming `immutable: Forbidden`. The last two commands create `release-config-v2` as a new immutable object (`configmap/release-config-v2 created`) and print `true on`; a Deployment would now switch to it by changing its reference, which is a Pod template change and therefore a rollout.
 
 - [ ] Recorded which of the three changes the API server refused.
 - [ ] Explained how a versioned name turns a configuration change into a rollout.
@@ -1058,11 +1061,11 @@ Expected results: Drill 1 writes the manifest and prints `configmap/drill1 creat
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `CMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the input files, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `CMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless the run directory still holds the `docker-id` record Setup wrote, with the same ID as `CMLAB_DOCKER_ID`, and Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the input files and the kubeconfig. It removes the daemon record and the directory last, and only when nothing else is left in the directory, so a rerun still finds the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 cmlab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${CMLAB_CREATED:-} == true && -n ${CMLAB_CLUSTER:-} && -d ${CMLAB_DIR:-} && -n ${CMLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1070,8 +1073,11 @@ cmlab_cleanup() {
     $CMLAB_CLUSTER != "ckad-cmlab-$(printf %s "${CMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$CMLAB_DIR and $CMLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$CMLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($CMLAB_DOCKER_ID); point Docker back at it and run cmlab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$CMLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$CMLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $CMLAB_DIR/docker-id is missing or differs from CMLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run cmlab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CMLAB_CLUSTER" --kubeconfig "$CMLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1080,18 +1086,17 @@ cmlab_cleanup() {
   if grep -qx -- "$CMLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $CMLAB_CLUSTER; run cmlab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$CMLAB_DIR/cache" "$CMLAB_DIR/files" && rm -f -- "$CMLAB_DIR/kubeconfig" &&
-    rmdir -- "$CMLAB_DIR" || return
+  rm -rf -- "$CMLAB_DIR/cache" "$CMLAB_DIR/files" && rm -f -- "$CMLAB_DIR/kubeconfig" && if ! extra=$(find "$CMLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CMLAB_DIR/docker-id" && rmdir -- "$CMLAB_DIR" || { printf '%s\n' "$recorded" > "$CMLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $CMLAB_CLUSTER and $CMLAB_DIR."
   unset CMLAB_CREATED CMLAB_CLUSTER CMLAB_DIR CMLAB_DOCKER_ID cmlab_minor old_pod
-  unset -f cmlab cmlab_show_live cmlab_wait_file
+  unset -f cmlab cmlab_must_fail cmlab_show_live cmlab_wait_file
 }
 if ! cmlab_cleanup; then
   echo "cmlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final line reads `Removed kind cluster ckad-cmlab-<suffix> and /tmp/ckad-cmlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$CMLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CMLAB_DIR/kubeconfig" "$CMLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CMLAB_DIR=...`, `CMLAB_CLUSTER=...` and `CMLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-cmlab.*` shows run directories, and each cluster name is `ckad-cmlab-` plus its directory's suffix in lower case; set `CMLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CMLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final line reads `Removed kind cluster ckad-cmlab-<suffix> and /tmp/ckad-cmlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory. Do not remove the run directory by hand, because the run's variables would stay set and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CMLAB_DIR/kubeconfig" "$CMLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CMLAB_DIR=...` and `CMLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-cmlab.*` shows run directories; take the daemon ID from the run's own record with `CMLAB_DOCKER_ID=$(<"$CMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set `CMLAB_DIR` and `CMLAB_DOCKER_ID` to those values. The cluster name is `ckad-cmlab-` plus the directory's suffix in lower case; set `CMLAB_CLUSTER` to that name, run `CMLAB_CREATED=true`, and run the Cleanup block: it refuses a directory and a name that Setup did not make together, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CMLAB_CLUSTER" --kubeconfig "$CMLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
 
 ## Learner check
 
