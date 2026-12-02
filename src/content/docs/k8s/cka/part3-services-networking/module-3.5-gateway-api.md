@@ -859,7 +859,7 @@ The lab pulls these images, each pinned: the kind node image by tag and digest; 
 
 You need Docker with a running daemon and internet access for the image pulls, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines five helpers. `gwlab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. `gwlab_expect_route <namespace> <route> <condition> <status> <reason>` reads the condition of the route's first parent every 2 seconds for about a minute and passes only when the `kubectl` call succeeds and prints exactly that status and reason; a failed `kubectl` call never counts as a match. `gwlab_backend <namespace> <name>` creates an `nginx:1.30` Deployment and Service that answer every request with the backend's name. `gwlab_curl <host> <path> [curl arguments]` sends one request from the client Pod to the Gateway's address with that `Host` header and prints the body followed by the status code in brackets, such as `web [200]`. `gwlab_expect_http '<expected output>' <host> <path> [curl arguments]` repeats `gwlab_curl` every 2 seconds for about 30 seconds, because the controller programs Envoy shortly after the API accepts a change, and passes only when `curl` exits 0 and the output matches exactly.
 
@@ -933,6 +933,17 @@ gwlab_expect_http() {  # usage: gwlab_expect_http '<expected output>' <host> <pa
   echo "FAIL: $*: expected '$want', got exit $rc and output '$out'" >&2
   return 1
 }
+gwlab_must_fail() {  # usage: gwlab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("$@" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 gwlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${GWLAB_CREATED:-} || -n ${GWLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${GWLAB_CLUSTER:-unknown}'; run gwlab_cleanup first." >&2; false
@@ -946,6 +957,7 @@ elif ! GWLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $G
 else
   GWLAB_DIR=$(mktemp -d /tmp/cka-gwlab.XXXXXXXX) &&
     GWLAB_CLUSTER=cka-gwlab-$(printf %s "${GWLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$GWLAB_DOCKER_ID" > "$GWLAB_DIR/docker-id" &&
     printf 'GWLAB_DIR=%s\nGWLAB_CLUSTER=%s\nGWLAB_DOCKER_ID=%s\n' "$GWLAB_DIR" "$GWLAB_CLUSTER" "$GWLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$GWLAB_CLUSTER" \
       --kubeconfig "$GWLAB_DIR/kubeconfig" \
@@ -955,7 +967,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `GWLAB_DIR=...`, `GWLAB_CLUSTER=...` and `GWLAB_DOCKER_ID=...` lines, kind reported the cluster ready, and `gwlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$GWLAB_DIR"`, run `unset GWLAB_DIR GWLAB_CLUSTER GWLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$GWLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `GWLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$GWLAB_DIR/kubeconfig"; rmdir "$GWLAB_DIR"` and run `unset GWLAB_DIR GWLAB_CLUSTER GWLAB_DOCKER_ID`.
+Continue only when the block printed the `GWLAB_DIR=...`, `GWLAB_CLUSTER=...` and `GWLAB_DOCKER_ID=...` lines, kind reported the cluster ready, and `gwlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$GWLAB_DIR/docker-id"; rmdir "$GWLAB_DIR"`, run `unset GWLAB_DIR GWLAB_CLUSTER GWLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$GWLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `GWLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$GWLAB_DIR/kubeconfig"; rm -f "$GWLAB_DIR/docker-id"; rmdir "$GWLAB_DIR"` and run `unset GWLAB_DIR GWLAB_CLUSTER GWLAB_DOCKER_ID`.
 
 `gwlab` refuses to run when `GWLAB_DIR` or `GWLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `GWLAB_DIR: run the Setup block first` and runs nothing. Each `gwlab_expect_route` and `gwlab_expect_http` line prints `PASS ...` or `FAIL: ...`; any `FAIL:` line means the cluster disagrees with the expected result, so stop and explain it before you continue.
 
@@ -964,9 +976,7 @@ Continue only when the block printed the `GWLAB_DIR=...`, `GWLAB_CLUSTER=...` an
 A new kind cluster has no Gateway API at all. Prove that, install Envoy Gateway `v1.10.0` from its pinned release file, and then read which Gateway API release and channel it brought.
 
 ```bash
-if gwlab get crd gateways.gateway.networking.k8s.io; then
-  echo 'UNEXPECTED: the new kind cluster already serves the Gateway CRD.' >&2
-fi
+gwlab_must_fail 'gateways.gateway.networking.k8s.io" not found' gwlab get crd gateways.gateway.networking.k8s.io
 gwlab apply --server-side -f https://github.com/envoyproxy/gateway/releases/download/v1.10.0/install.yaml
 gwlab wait deployment/envoy-gateway --namespace envoy-gateway-system --for=condition=Available --timeout=300s
 gwlab api-resources --api-group=gateway.networking.k8s.io
@@ -974,7 +984,7 @@ gwlab get crd gateways.gateway.networking.k8s.io httproutes.gateway.networking.k
   -o 'custom-columns=CRD:.metadata.name,RELEASE:.metadata.annotations.gateway\.networking\.k8s\.io/bundle-version,CHANNEL:.metadata.annotations.gateway\.networking\.k8s\.io/channel'
 ```
 
-Each expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server accepted or returned something it should have refused, so stop and explain it. Expected results: the first command fails with `Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "gateways.gateway.networking.k8s.io" not found`, because kind installs no Gateway API. The apply prints one `serverside-applied` line per object, among them the Gateway API CRDs, Envoy Gateway's own CRDs such as `envoyproxies.gateway.envoyproxy.io`, the `envoy-gateway-system` namespace, and the `safe-upgrades.gateway.networking.k8s.io` ValidatingAdmissionPolicy. Server-side apply is required here: the Experimental CRDs are too large for the annotation client-side apply writes. The wait prints `deployment.apps/envoy-gateway condition met` once the controller is available. `api-resources` lists ten kinds in the `gateway.networking.k8s.io/v1` API version, among them `gatewayclasses` (`gc`), `gateways` (`gtw`), `httproutes`, `grpcroutes`, `referencegrants` (`refgrant`), `tlsroutes`, `tcproutes`, `udproutes` and `listenersets` (`lset`). The last table shows `v1.6.1` and `experimental` for all three CRDs: this controller release bundles the Experimental channel of the Gateway API release it was built against. On a production platform you would decide the channel deliberately and follow the controller's documentation for clusters whose CRDs are managed separately.
+Each expected refusal runs through the lab's `must_fail` helper, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server accepted or returned something it should have refused, so stop and explain it. Expected results: the first command fails with `Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "gateways.gateway.networking.k8s.io" not found`, because kind installs no Gateway API. The apply prints one `serverside-applied` line per object, among them the Gateway API CRDs, Envoy Gateway's own CRDs such as `envoyproxies.gateway.envoyproxy.io`, the `envoy-gateway-system` namespace, and the `safe-upgrades.gateway.networking.k8s.io` ValidatingAdmissionPolicy. Server-side apply is required here: the Experimental CRDs are too large for the annotation client-side apply writes. The wait prints `deployment.apps/envoy-gateway condition met` once the controller is available. `api-resources` lists ten kinds in the `gateway.networking.k8s.io/v1` API version, among them `gatewayclasses` (`gc`), `gateways` (`gtw`), `httproutes`, `grpcroutes`, `referencegrants` (`refgrant`), `tlsroutes`, `tcproutes`, `udproutes` and `listenersets` (`lset`). The last table shows `v1.6.1` and `experimental` for all three CRDs: this controller release bundles the Experimental channel of the Gateway API release it was built against. On a production platform you would decide the channel deliberately and follow the controller's documentation for clusters whose CRDs are managed separately.
 
 ### Task 2: Accept a GatewayClass and Program a Gateway
 
@@ -1426,7 +1436,7 @@ Expected results: the route is created and the last command prints `Exact`: the 
 #### Drill 6: Host-Based Routing and Server-Side Dry Run
 
 ```bash
-if gwlab apply --namespace drills --dry-run=server -f - <<'EOF'
+gwlab_must_fail 'value must be an absolute path' gwlab apply --namespace drills --dry-run=server -f - <<'EOF'
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -1445,12 +1455,9 @@ spec:
     - name: api
       port: 80
 EOF
-then
-  echo 'UNEXPECTED: the API server accepted a relative PathPrefix value.' >&2
-fi
 ```
 
-As in Task 1, the expected refusal sits in an `if`. Expected result: the API server rejects the route with `The HTTPRoute "api-route" is invalid:` followed by the CRD's validation message `value must be an absolute path and start with '/' when type one of ['Exact', 'PathPrefix']`. `--dry-run=server` runs the full CRD schema and CEL validation without storing anything, which makes it a fast way to check a Gateway API manifest. Fix the value to `/api` and run it again: `httproute.gateway.networking.k8s.io/api-route created (server dry run)`.
+As in Task 1, the expected refusal runs through `gwlab_must_fail`. Expected result: the API server rejects the route with `The HTTPRoute "api-route" is invalid:` followed by the CRD's validation message `value must be an absolute path and start with '/' when type one of ['Exact', 'PathPrefix']`. `--dry-run=server` runs the full CRD schema and CEL validation without storing anything, which makes it a fast way to check a Gateway API manifest. Fix the value to `/api` and run it again: `httproute.gateway.networking.k8s.io/api-route created (server dry run)`.
 
 #### Drill 7: Challenge - Complete Gateway API Setup
 
@@ -1526,7 +1533,7 @@ Remove only what Setup created: this run's kind cluster (which also removes the 
 
 ```bash
 gwlab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${GWLAB_CREATED:-} == true && -n ${GWLAB_CLUSTER:-} && -d ${GWLAB_DIR:-} && -n ${GWLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1534,8 +1541,11 @@ gwlab_cleanup() {
     $GWLAB_CLUSTER != "cka-gwlab-$(printf %s "${GWLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$GWLAB_DIR and $GWLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$GWLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($GWLAB_DOCKER_ID); point Docker back at it and run gwlab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$GWLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$GWLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $GWLAB_DIR/docker-id is missing or differs from GWLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run gwlab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$GWLAB_CLUSTER" --kubeconfig "$GWLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1546,17 +1556,17 @@ gwlab_cleanup() {
   fi
   rm -rf -- "$GWLAB_DIR/cache" &&
     rm -f -- "$GWLAB_DIR/kubeconfig" &&
-    rmdir -- "$GWLAB_DIR" || return
+    if ! extra=$(find "$GWLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $GWLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$GWLAB_DIR/docker-id" && rmdir -- "$GWLAB_DIR" || return
   echo "Removed kind cluster $GWLAB_CLUSTER and $GWLAB_DIR."
   unset GWLAB_CREATED GWLAB_CLUSTER GWLAB_DIR GWLAB_DOCKER_ID GWLAB_ADDR gwlab_minor gwlab_split gwlab_demo_ok gwlab_demo_type gwlab_try
-  unset -f gwlab gwlab_expect_route gwlab_backend gwlab_curl gwlab_expect_http
+  unset -f gwlab gwlab_must_fail gwlab_expect_route gwlab_backend gwlab_curl gwlab_expect_http
 }
 if ! gwlab_cleanup; then
   echo "gwlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-gwlab-..."`, then the final line reads `Removed kind cluster cka-gwlab-<suffix> and /tmp/cka-gwlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends the controller, the Envoy proxies and every object the tasks created, because they exist only inside this run's cluster; the images Docker pulled for the kind node stay in your local image store, which kind does not manage. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$GWLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$GWLAB_DIR/kubeconfig" "$GWLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `GWLAB_DIR=...`, `GWLAB_CLUSTER=...` and `GWLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-gwlab.*` shows run directories, and each cluster name is `cka-gwlab-` plus its directory's suffix in lower case; set `GWLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then paste the Cleanup block, which defines `gwlab_cleanup` again, after running `GWLAB_CREATED=true`: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-gwlab-..."`, then the final line reads `Removed kind cluster cka-gwlab-<suffix> and /tmp/cka-gwlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends the controller, the Envoy proxies and every object the tasks created, because they exist only inside this run's cluster; the images Docker pulled for the kind node stay in your local image store, which kind does not manage. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$GWLAB_DIR/kubeconfig" "$GWLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `GWLAB_DIR=...`, `GWLAB_CLUSTER=...` and `GWLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-gwlab.*` shows run directories, and each cluster name is `cka-gwlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `GWLAB_DOCKER_ID=$(<"$GWLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then paste the Cleanup block, which defines `gwlab_cleanup` again, after running `GWLAB_CREATED=true`: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 

@@ -935,7 +935,7 @@ This exercise was NOT EXECUTED for this revision of the lesson. Each task states
 
 This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `endpoints-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `endpoints-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines four helpers. `eplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `endpoints-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `eplab_wait <expected output> <command...>` runs a command every 2 seconds for about a minute and passes only when the command exits 0 and its output equals the expected text exactly; a failing command can never pass, even when the expected text is empty. `eplab_title <service>` fetches the Service's page from the BusyBox client Pod that Task 1 creates and prints the page's `<title>` line; it fails when `kubectl exec` or `wget` fails, so a refused or timed-out request never prints a title. `eplab_count <arguments>` runs `eplab` and prints how many words its output has, for example how many addresses a JSONPath query returns; it fails when `kubectl` fails, so an error can never count as zero. Controllers, probes, kube-proxy and CoreDNS apply changes after your command returns, which is why the tasks wait for a result instead of reading once.
 
@@ -972,6 +972,17 @@ eplab_count() {  # usage: eplab_count <eplab arguments>; prints how many words t
   out=$(eplab "$@") || return 1
   wc -w <<<"$out" | tr -d ' '
 }
+eplab_must_fail() {  # usage: eplab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("$@" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 eplab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${EPLAB_CREATED:-} || -n ${EPLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${EPLAB_CLUSTER:-unknown}'; run eplab_cleanup first." >&2; false
@@ -985,6 +996,7 @@ elif ! EPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $E
 else
   EPLAB_DIR=$(mktemp -d /tmp/cka-eplab.XXXXXXXX) &&
     EPLAB_CLUSTER=cka-eplab-$(printf %s "${EPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$EPLAB_DOCKER_ID" > "$EPLAB_DIR/docker-id" &&
     printf 'EPLAB_DIR=%s\nEPLAB_CLUSTER=%s\nEPLAB_DOCKER_ID=%s\n' "$EPLAB_DIR" "$EPLAB_CLUSTER" "$EPLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$EPLAB_CLUSTER" \
       --kubeconfig "$EPLAB_DIR/kubeconfig" \
@@ -996,7 +1008,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `EPLAB_DIR=...`, `EPLAB_CLUSTER=...` and `EPLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/endpoints-lab created` appeared, and `eplab version` shows a server version of `v1.37.0`. If the namespace step fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$EPLAB_DIR"`, run `unset EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$EPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `EPLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$EPLAB_DIR/kubeconfig"; rmdir "$EPLAB_DIR"` and run `unset EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID`.
+Continue only when the block printed the `EPLAB_DIR=...`, `EPLAB_CLUSTER=...` and `EPLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/endpoints-lab created` appeared, and `eplab version` shows a server version of `v1.37.0`. If the namespace step fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$EPLAB_DIR/docker-id"; rmdir "$EPLAB_DIR"`, run `unset EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$EPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `EPLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$EPLAB_DIR/kubeconfig"; rm -f "$EPLAB_DIR/docker-id"; rmdir "$EPLAB_DIR"` and run `unset EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID`.
 
 `eplab` refuses to run when `EPLAB_DIR` or `EPLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `EPLAB_DIR: run the Setup block first` and runs nothing.
 
@@ -1167,12 +1179,10 @@ endpoints:
 EOF
 eplab get endpointslices -l kubernetes.io/service-name=external-web
 eplab_wait '<title>Welcome to nginx!</title>' eplab_title external-web
-if eplab get endpoints external-web; then
-  echo 'UNEXPECTED: an Endpoints object exists for external-web.' >&2
-fi
+eplab_must_fail 'endpoints "external-web" not found' eplab get endpoints external-web
 ```
 
-Expected results: the Pod IP, then `service/external-web created` and `endpointslice.discovery.k8s.io/external-web-1 created`. The slice table shows `external-web-1`, `IPv4`, `80` and the one IP. `PASS: <title>Welcome to nginx!</title>`: kube-proxy routed the Service to the hand-written endpoint. The last command sits in an `if`, so its expected failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server returned an object it should not have, so stop and explain it. It prints the deprecation warning and `Error from server (NotFound): endpoints "external-web" not found`: nothing mirrors an EndpointSlice back into the legacy API, so the legacy view says this working Service has no endpoints object at all.
+Expected results: the Pod IP, then `service/external-web created` and `endpointslice.discovery.k8s.io/external-web-1 created`. The slice table shows `external-web-1`, `IPv4`, `80` and the one IP. `PASS: <title>Welcome to nginx!</title>`: kube-proxy routed the Service to the hand-written endpoint. The last command runs through `eplab_must_fail`, which passes only when the error contains `endpoints "external-web" not found`; a success or a different error prints `UNEXPECTED:`, so stop and explain it. It prints the deprecation warning and `Error from server (NotFound): endpoints "external-web" not found`: nothing mirrors an EndpointSlice back into the legacy API, so the legacy view says this working Service has no endpoints object at all.
 
 ### Task 5: Meet the Legacy Manual Endpoints Path
 
@@ -1358,7 +1368,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 eplab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${EPLAB_CREATED:-} == true && -n ${EPLAB_CLUSTER:-} && -d ${EPLAB_DIR:-} && -n ${EPLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1366,8 +1376,11 @@ eplab_cleanup() {
     $EPLAB_CLUSTER != "cka-eplab-$(printf %s "${EPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$EPLAB_DIR and $EPLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$EPLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($EPLAB_DOCKER_ID); point Docker back at it and run eplab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$EPLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$EPLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $EPLAB_DIR/docker-id is missing or differs from EPLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run eplab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$EPLAB_CLUSTER" --kubeconfig "$EPLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1378,17 +1391,17 @@ eplab_cleanup() {
   fi
   rm -rf -- "$EPLAB_DIR/cache" &&
     rm -f -- "$EPLAB_DIR/kubeconfig" &&
-    rmdir -- "$EPLAB_DIR" || return
+    if ! extra=$(find "$EPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $EPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$EPLAB_DIR/docker-id" && rmdir -- "$EPLAB_DIR" || return
   echo "Removed kind cluster $EPLAB_CLUSTER and $EPLAB_DIR."
   unset EPLAB_CREATED EPLAB_CLUSTER EPLAB_DIR EPLAB_DOCKER_ID eplab_minor eplab_pod eplab_ip eplab_ready eplab_serving
-  unset -f eplab eplab_wait eplab_title eplab_count eplab_dns
+  unset -f eplab eplab_must_fail eplab_wait eplab_title eplab_count eplab_dns
 }
 if ! eplab_cleanup; then
   echo "eplab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-eplab-..."`, then the final line reads `Removed kind cluster cka-eplab-<suffix> and /tmp/cka-eplab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$EPLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$EPLAB_DIR/kubeconfig" "$EPLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `EPLAB_DIR=...`, `EPLAB_CLUSTER=...` and `EPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-eplab.*` shows run directories, and each cluster name is `cka-eplab-` plus its directory's suffix in lower case; set `EPLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `EPLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-eplab-..."`, then the final line reads `Removed kind cluster cka-eplab-<suffix> and /tmp/cka-eplab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$EPLAB_DIR/kubeconfig" "$EPLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `EPLAB_DIR=...`, `EPLAB_CLUSTER=...` and `EPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-eplab.*` shows run directories, and each cluster name is `cka-eplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `EPLAB_DOCKER_ID=$(<"$EPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `EPLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ---
 

@@ -824,7 +824,7 @@ Read each task as a miniature troubleshooting lab, not just a typing exercise. A
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. It also defines `crdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. It also defines `crdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 crdlab() {
@@ -843,6 +843,17 @@ crdlab_wait_discovery() {  # usage: crdlab_wait_discovery <api group> <expected 
   echo "Discovery for $1 did not show '${2:-nothing}' within a minute." >&2
   return 1
 }
+crdlab_must_fail() {  # usage: crdlab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("$@" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 crdlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${CRDLAB_CREATED:-} || -n ${CRDLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${CRDLAB_CLUSTER:-unknown}'; run crdlab_cleanup first." >&2; false
@@ -856,6 +867,7 @@ elif ! CRDLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $
 else
   CRDLAB_DIR=$(mktemp -d /tmp/cka-crdlab.XXXXXXXX) &&
     CRDLAB_CLUSTER=cka-crdlab-$(printf %s "${CRDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$CRDLAB_DOCKER_ID" > "$CRDLAB_DIR/docker-id" &&
     printf 'CRDLAB_DIR=%s\nCRDLAB_CLUSTER=%s\nCRDLAB_DOCKER_ID=%s\n' "$CRDLAB_DIR" "$CRDLAB_CLUSTER" "$CRDLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CRDLAB_CLUSTER" \
       --kubeconfig "$CRDLAB_DIR/kubeconfig" \
@@ -867,7 +879,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/crd-lab created` appeared, and `crdlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$CRDLAB_DIR"`, run `unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CRDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CRDLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CRDLAB_DIR/kubeconfig"; rmdir "$CRDLAB_DIR"` and run `unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID`.
+Continue only when the block printed the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/crd-lab created` appeared, and `crdlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$CRDLAB_DIR/docker-id"; rmdir "$CRDLAB_DIR"`, run `unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CRDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CRDLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CRDLAB_DIR/kubeconfig"; rm -f "$CRDLAB_DIR/docker-id"; rmdir "$CRDLAB_DIR"` and run `unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID`.
 
 `crdlab` refuses to run when `CRDLAB_DIR` or `CRDLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `CRDLAB_DIR: run the Setup block first` and runs nothing. CRDs are cluster-scoped, so `crdlab` commands on `crd` objects ignore its namespace; they still use this run's kubeconfig and context.
 
@@ -877,7 +889,7 @@ Start from an empty API: try to create a `Website` before its CRD exists, then i
 
 ```bash
 crdlab get crd
-if crdlab apply -f - <<'EOF'
+crdlab_must_fail 'no matches for kind "Website" in version "stable.example.com/v1"' crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -885,12 +897,9 @@ metadata:
 spec:
   url: https://shop.example.com
 EOF
-then
-  echo 'UNEXPECTED: a Website was accepted before its CRD exists.' >&2
-fi
 ```
 
-Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error that ends in `no matches for kind "Website" in version "stable.example.com/v1"` and a second line, `ensure CRDs are installed first`. Each expected refusal in this exercise sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means `kubectl` or the API server accepted something it should have refused, so stop and explain it.
+Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply fails before anything reaches the API server's storage, with an error that ends in `no matches for kind "Website" in version "stable.example.com/v1"` and a second line, `ensure CRDs are installed first`. Each expected refusal in this exercise runs through `crdlab_must_fail`, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means `kubectl` or the API server accepted something it should have refused, so stop and explain it.
 
 ```bash
 crdlab apply -f - <<'EOF'
@@ -1023,7 +1032,7 @@ crdlab get website blog -o jsonpath='{.spec.replicas} {.spec.tier}{"\n"}'
 Expected results: `website.stable.example.com/shop created` and `website.stable.example.com/blog created`. The list uses the printer columns: NAME, URL, TIER, REPLICAS, PHASE, AGE, with `shop` showing `prod` and `8`, `blog` showing `dev` and `1`, and no PHASE value for either, because nothing has written status yet. The jsonpath line prints `1 dev`: both values came from schema defaults.
 
 ```bash
-if crdlab apply -f - <<'EOF'
+crdlab_must_fail 'spec.replicas in body should be less than or equal to 10' crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -1032,10 +1041,7 @@ spec:
   url: https://big.example.com
   replicas: 15
 EOF
-then
-  echo 'UNEXPECTED: too-big with 15 replicas was accepted.' >&2
-fi
-if crdlab apply -f - <<'EOF'
+crdlab_must_fail 'Unsupported value: "staging"' crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -1044,10 +1050,7 @@ spec:
   url: https://staging.example.com
   tier: staging
 EOF
-then
-  echo 'UNEXPECTED: staging-site with tier staging was accepted.' >&2
-fi
-if crdlab apply -f - <<'EOF'
+crdlab_must_fail 'unknown field "spec.colour"' crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -1056,10 +1059,7 @@ spec:
   url: https://typo.example.com
   colour: blue
 EOF
-then
-  echo 'UNEXPECTED: typo with the unknown field colour was accepted.' >&2
-fi
-if crdlab apply -f - <<'EOF'
+crdlab_must_fail 'spec.url: Required value' crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -1067,9 +1067,6 @@ metadata:
 spec:
   tier: dev
 EOF
-then
-  echo 'UNEXPECTED: no-url without spec.url was accepted.' >&2
-fi
 crdlab get websites
 ```
 
@@ -1087,7 +1084,7 @@ Every rejection names a field path under `spec`, which places all four failures 
 Send an object that breaks the cross-field rule, try to change an immutable field, then lower the replica maximum from 10 to 6 while `shop` still stores 8 and see what ratcheting allows.
 
 ```bash
-if crdlab apply -f - <<'EOF'
+crdlab_must_fail 'prod websites need at least 2 replicas' crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -1096,12 +1093,7 @@ spec:
   url: https://tiny.example.com
   tier: prod
 EOF
-then
-  echo 'UNEXPECTED: tiny-prod with one prod replica was accepted.' >&2
-fi
-if crdlab patch website shop --type=merge -p '{"spec":{"tier":"dev"}}'; then
-  echo 'UNEXPECTED: the tier change on shop was accepted.' >&2
-fi
+crdlab_must_fail 'tier is immutable' crdlab patch website shop --type=merge -p '{"spec":{"tier":"dev"}}'
 ```
 
 Expected results: `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas, got 1`. The rule sits on `spec`, but `fieldPath` reports it at `spec.replicas`, and `messageExpression` filled in the defaulted value. The patch fails with `The Website "shop" is invalid: spec.tier: Invalid value: "dev": tier is immutable`, from the transition rule.
@@ -1109,9 +1101,7 @@ Expected results: `The Website "tiny-prod" is invalid: spec.replicas: Invalid va
 ```bash
 crdlab patch crd websites.stable.example.com --type=json \
   -p '[{"op":"replace","path":"/spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/replicas/maximum","value":6}]'
-if crdlab patch website shop --type=merge -p '{"spec":{"replicas":9}}' --dry-run=server; then
-  echo 'UNEXPECTED: the server dry run accepted 9 replicas above the new maximum of 6.' >&2
-fi
+crdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{"spec":{"replicas":9}}' --dry-run=server
 ```
 
 Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If it is accepted instead, printing `patched (server dry run)` and an `UNEXPECTED:` line, the API server has not loaded the new schema yet: wait a few seconds and repeat only the dry run until it is rejected.
@@ -1137,9 +1127,7 @@ Use the selectable field, see a field selector the CRD does not allow, and write
 
 ```bash
 crdlab get websites --field-selector spec.tier=prod
-if crdlab get websites --field-selector spec.url=https://shop.example.com; then
-  echo 'UNEXPECTED: the spec.url field selector was accepted.' >&2
-fi
+crdlab_must_fail 'field label not supported: spec.url' crdlab get websites --field-selector spec.url=https://shop.example.com
 crdlab get website shop -o jsonpath='{.metadata.generation}{"\n"}'
 crdlab patch website shop --subresource=status --type=merge -p '{"status":{"phase":"Pending"}}'
 crdlab patch website shop --type=merge -p '{"status":{"phase":"Hacked"}}'
@@ -1226,14 +1214,20 @@ Finally, delete a `Website` and let garbage collection remove its child, then st
 crdlab delete website blog
 crdlab wait --for=delete configmap/blog-site --timeout=60s
 kill "$CRDLAB_OPERATOR_PID"
-if wait "$CRDLAB_OPERATOR_PID" 2>/dev/null; then
-  echo 'UNEXPECTED: the operator loop ended on its own instead of being stopped by kill.' >&2
+crdlab_op_rc=0
+wait "$CRDLAB_OPERATOR_PID" 2>/dev/null || crdlab_op_rc=$?
+if [[ $crdlab_op_rc -eq 0 ]]; then
+  printf 'UNEXPECTED: the command succeeded:\nwait status %s\n' "$crdlab_op_rc" >&2
+  false
+elif [[ $crdlab_op_rc -ne 143 ]]; then
+  printf 'UNEXPECTED: the command failed without "stopped by SIGTERM" (wait status %s)\n' "$crdlab_op_rc" >&2
+  false
 fi
 unset CRDLAB_OPERATOR_PID
 jobs
 ```
 
-Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` returns the non-zero status of the loop that `kill` stopped, which is why it sits in an `if`. `jobs` prints nothing, which proves the background loop has stopped.
+Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM; status 0 or any other status prints `UNEXPECTED:` and the block stops. `jobs` prints nothing, which proves the background loop has stopped.
 
 <details>
 <summary>Solution notes</summary>
@@ -1279,7 +1273,7 @@ EOF
 crdlab delete crd websites.stable.example.com --wait=false
 crdlab wait --for=condition=Terminating crd/websites.stable.example.com --timeout=60s
 crdlab get crd websites.stable.example.com -o jsonpath='{range .status.conditions[?(@.type=="Terminating")]}{.status} {.reason}: {.message}{"\n"}{end}'
-if crdlab apply -f - <<'EOF'
+crdlab_must_fail 'create not allowed while custom resource definition is terminating' crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -1287,9 +1281,6 @@ metadata:
 spec:
   url: https://late.example.com
 EOF
-then
-  echo 'UNEXPECTED: late was created while the CRD is terminating.' >&2
-fi
 ```
 
 Expected results: `website.stable.example.com/held created`, then `customresourcedefinition.apiextensions.k8s.io "websites.stable.example.com" deleted`, then `condition met`. The condition line prints `True InstanceDeletionInProgress: CustomResource deletion is in progress`; after about a minute of waiting it can instead read `True InstanceDeletionCheck: could not confirm zero CustomResources remaining: ...`. The CRD still exists because `held` cannot finish deleting. The `late` apply fails with an error that contains `create not allowed while custom resource definition is terminating`.
@@ -1298,9 +1289,7 @@ Expected results: `website.stable.example.com/held created`, then `customresourc
 crdlab patch website held --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
 crdlab wait --for=delete crd/websites.stable.example.com --timeout=120s
 crdlab_wait_discovery stable.example.com ''
-if crdlab get websites; then
-  echo 'UNEXPECTED: kubectl still lists websites after the CRD was deleted.' >&2
-fi
+crdlab_must_fail "doesn't have a resource type" crdlab get websites
 ```
 
 Expected results: `website.stable.example.com/held patched` (updates are still allowed while the CRD terminates; only creates are refused), then the CRD wait returns, usually within a minute, because the API server's cleanup retries until no instances remain. `crdlab_wait_discovery` returns without output once fresh discovery lists nothing in `stable.example.com`, and because each of its `api-resources` calls refreshes this run's discovery cache, the last command fails in `kubectl` itself with `error: the server doesn't have a resource type "websites"`: the type is gone with its CRD, and the client knows it.
@@ -1448,7 +1437,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 crdlab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${CRDLAB_CREATED:-} == true && -n ${CRDLAB_CLUSTER:-} && -d ${CRDLAB_DIR:-} && -n ${CRDLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1456,8 +1445,11 @@ crdlab_cleanup() {
     $CRDLAB_CLUSTER != "cka-crdlab-$(printf %s "${CRDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$CRDLAB_DIR and $CRDLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$CRDLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($CRDLAB_DOCKER_ID); point Docker back at it and run crdlab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$CRDLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$CRDLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $CRDLAB_DIR/docker-id is missing or differs from CRDLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run crdlab_cleanup again." >&2; return 1
   fi
   if [[ -n ${CRDLAB_OPERATOR_PID:-} ]] && jobs -p | grep -qx -- "$CRDLAB_OPERATOR_PID"; then
     kill -- "$CRDLAB_OPERATOR_PID"; wait "$CRDLAB_OPERATOR_PID" 2>/dev/null || true
@@ -1470,17 +1462,17 @@ crdlab_cleanup() {
     echo "kind still lists $CRDLAB_CLUSTER; run crdlab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$CRDLAB_DIR/cache" && rm -f -- "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/operator.log" &&
-    rmdir -- "$CRDLAB_DIR" || return
+    if ! extra=$(find "$CRDLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CRDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CRDLAB_DIR/docker-id" && rmdir -- "$CRDLAB_DIR" || return
   echo "Removed kind cluster $CRDLAB_CLUSTER and $CRDLAB_DIR."
   unset CRDLAB_CREATED CRDLAB_CLUSTER CRDLAB_DIR CRDLAB_DOCKER_ID CRDLAB_OPERATOR_PID crdlab_minor old_uid
-  unset -f crdlab crdlab_wait_discovery reconcile_websites
+  unset -f crdlab crdlab_must_fail crdlab_wait_discovery reconcile_websites
 }
 if ! crdlab_cleanup; then
   echo "crdlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-crdlab-..."`, then the final line reads `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If you stopped in the middle of Task 5 and are still in the same shell, the cleanup stops the loop first; if you stopped in Task 6, deleting the cluster also removes the held objects, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$CRDLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; set `CRDLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name. If the session ended before Task 5 stopped its loop, for example with `exit`, the loop is still running: it is not a job of the new shell, so the Cleanup block cannot stop it. Stop it first. `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open: the loop, the command it is running at that moment, and any viewer you opened on the log. Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing. Do not kill the `CRDLAB_OPERATOR_PID` number Task 5 printed without this check: once the loop has ended, the system can give that number to an unrelated process. Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-crdlab-..."`, then the final line reads `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If you stopped in the middle of Task 5 and are still in the same shell, the cleanup stops the loop first; if you stopped in Task 6, deleting the cluster also removes the held objects, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<"$CRDLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name. If the session ended before Task 5 stopped its loop, for example with `exit`, the loop is still running: it is not a job of the new shell, so the Cleanup block cannot stop it. Stop it first. `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open: the loop, the command it is running at that moment, and any viewer you opened on the log. Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing. Do not kill the `CRDLAB_OPERATOR_PID` number Task 5 printed without this check: once the loop has ended, the system can give that number to an unrelated process. Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 

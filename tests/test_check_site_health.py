@@ -4,7 +4,9 @@ Defect classes: an internal link, or a renamed or removed slug, that resolves to
 404 on the built site even though the markdown target exists on disk; a link
 that carries userinfo (user@ before the domain); Markdown inside a raw-HTML
 <details>/<summary> quiz block, which the site shows as typed; and lab cleanup
-that deletes a kind cluster through the learner's default kubeconfig.
+that deletes a kind cluster through the learner's default kubeconfig; and, on the
+converted CKA 1.x and 3.x pages, a refusal that accepts any failure or a
+lost-session recovery that reads the live Docker daemon.
 """
 
 import importlib.util
@@ -294,6 +296,92 @@ def test_lab_cleanup_not_bound_to_the_setup_docker_daemon_is_refused():
         "src/content/docs/self_check.md:13",
         "src/content/docs/unrecorded.md:12",
     ]
+
+
+_SCOPED = "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md"
+
+
+def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refused():
+    """Defect class: lab refusal or recovery that trusts any failure or the live daemon.
+
+    An `if command; then echo UNEXPECTED; fi` guard treats a timeout or a different
+    error as the expected refusal. Lost-session recovery that sets the daemon id from
+    `docker info` records whichever daemon the CLI selects now, so Cleanup can delete
+    on the wrong daemon. The matched form requires the task's message (`failed without`)
+    and reads the docker-id file Setup wrote. The check covers only the CKA 1.x and 3.x
+    pages this change converts; the same defect on a later page is not an error yet.
+    """
+    bad = _page(body=(
+        "```bash\n"
+        "if cplab get secrets; then\n"
+        "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "```\n"
+        "If you lose the Bash session, set `CPLAB_DOCKER_ID` to the output of "
+        "`docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on. "
+        "Do this only for a run you created.\n"
+    ))
+    matched = _page(body=(
+        "```bash\n"
+        "cplab_must_fail() {\n"
+        "  local out\n"
+        "  if out=$(\"$@\" 2>&1); then\n"
+        "    printf 'UNEXPECTED: the command succeeded:\\n%s\\n' \"$out\" >&2\n"
+        "    return 1\n"
+        "  elif [[ $out != *\"$1\"* ]]; then\n"
+        "    printf 'UNEXPECTED: the command failed without \"%s\":\\n%s\\n' \"$1\" \"$out\" >&2\n"
+        "    return 1\n"
+        "  fi\n"
+        "}\n"
+        "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "```\n"
+        "```bash\n"
+        "cplab_must_fail 'secrets is forbidden' cplab get secrets\n"
+        "```\n"
+        "If you lose the Bash session, take the daemon ID from the run's own record with "
+        "`CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`, never from whatever daemon Docker selects now. "
+        "Do this only for a run you created.\n"
+    ))
+    sibling_in_scope = _page(body=(
+        "```bash\n"
+        "cplab_must_fail() {\n"
+        "  elif [[ $out != *\"$1\"* ]]; then\n"
+        "    printf 'UNEXPECTED: the command failed without \"%s\"\\n' \"$1\" >&2\n"
+        "  fi\n"
+        "}\n"
+        "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "```\n"
+        "```bash\n"
+        "if cplab get pods; then\n"
+        "  echo 'UNEXPECTED: pods were listed.' >&2\n"
+        "fi\n"
+        "```\n"
+        "If you lose the Bash session, take the id from `CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`. "
+        "Do this only for a run you created.\n"
+    ))
+    unread_record = _page(body=(
+        "If you lose the Bash session, take the daemon ID from the run's own record with "
+        "`CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
+    ))
+    later_page = "k8s/cka/part5-troubleshooting/module-5.1-methodology.md"
+    docs = {
+        _SCOPED: bad,
+        "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md": matched,
+        "k8s/cka/part1-cluster-architecture/module-1.3-helm.md": sibling_in_scope,
+        "k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md": unread_record,
+        later_page: bad,
+    }
+    problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
+    assert problems == [
+        f"src/content/docs/{_SCOPED}:7: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{_SCOPED}:10: recovery reads the current daemon",
+        f"src/content/docs/{_SCOPED}:10: recovery does not read the daemon id Setup recorded",
+        f"src/content/docs/{_SCOPED}:1: Setup does not write the docker-id file recovery reads",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:15: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md:1: Setup does not write the docker-id file recovery reads",
+    ]
+    assert later_page not in "\n".join(problems)
+    assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
 
 
 def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):

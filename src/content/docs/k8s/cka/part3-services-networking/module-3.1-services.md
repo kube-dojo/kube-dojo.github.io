@@ -1073,7 +1073,7 @@ The lab runs two images, both pinned by tag: `nginx:1.30` as the backend, becaus
 
 You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a kind configuration with one control-plane node and one worker into that directory, because the traffic-policy task needs a client on a node without a backend. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then waits for both nodes to be Ready and creates the `services-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a kind configuration with one control-plane node and one worker into that directory, because the traffic-policy task needs a client on a node without a backend. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then waits for both nodes to be Ready and creates the `services-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines two helpers. `svcx` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `services-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `svcx_wait_ready <service> <count>` reads the ready conditions in the Service's EndpointSlices every 2 seconds for about a minute and passes only when the `kubectl` call succeeded and the number of ready endpoints equals the count: a failing `kubectl` call never counts as zero endpoints.
 
@@ -1101,6 +1101,17 @@ svcx_wait_ready() {  # usage: svcx_wait_ready <service> <number of ready endpoin
   echo "FAIL: $1 did not reach $2 ready endpoints (last kubectl exit $rc, last ready count $count)" >&2
   return 1
 }
+svcx_must_fail() {  # usage: svcx_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("$@" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 svcx_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${SVCX_CREATED:-} || -n ${SVCX_DIR:-} ]]; then
   echo "This shell already records lab cluster '${SVCX_CLUSTER:-unknown}'; run svcx_cleanup first." >&2; false
@@ -1114,6 +1125,7 @@ elif ! SVCX_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SV
 else
   SVCX_DIR=$(mktemp -d /tmp/cka-svcx.XXXXXXXX) &&
     SVCX_CLUSTER=cka-svcx-$(printf %s "${SVCX_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$SVCX_DOCKER_ID" > "$SVCX_DIR/docker-id" &&
     printf 'SVCX_DIR=%s\nSVCX_CLUSTER=%s\nSVCX_DOCKER_ID=%s\n' "$SVCX_DIR" "$SVCX_CLUSTER" "$SVCX_DOCKER_ID" &&
     printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' \
       '- role: control-plane' '- role: worker' >"$SVCX_DIR/kind-config.yaml" &&
@@ -1130,7 +1142,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `SVCX_DIR=...`, `SVCX_CLUSTER=...` and `SVCX_DOCKER_ID=...` lines, kind reported the cluster ready, both `node/... condition met` lines and `namespace/services-lab created` appeared, and `svcx version` shows a server version of `v1.37.0`. kind names the nodes `<cluster name>-control-plane` and `<cluster name>-worker`, and with a worker present it keeps the `node-role.kubernetes.io/control-plane:NoSchedule` taint on the control-plane node, which matters in Task 1. If the node wait fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$SVCX_DIR/kind-config.yaml"; rmdir "$SVCX_DIR"`, run `unset SVCX_DIR SVCX_CLUSTER SVCX_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SVCX_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SVCX_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kind-config.yaml"; rmdir "$SVCX_DIR"` and run `unset SVCX_DIR SVCX_CLUSTER SVCX_DOCKER_ID`.
+Continue only when the block printed the `SVCX_DIR=...`, `SVCX_CLUSTER=...` and `SVCX_DOCKER_ID=...` lines, kind reported the cluster ready, both `node/... condition met` lines and `namespace/services-lab created` appeared, and `svcx version` shows a server version of `v1.37.0`. kind names the nodes `<cluster name>-control-plane` and `<cluster name>-worker`, and with a worker present it keeps the `node-role.kubernetes.io/control-plane:NoSchedule` taint on the control-plane node, which matters in Task 1. If the node wait fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$SVCX_DIR/kind-config.yaml"; rm -f "$SVCX_DIR/docker-id"; rmdir "$SVCX_DIR"`, run `unset SVCX_DIR SVCX_CLUSTER SVCX_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SVCX_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SVCX_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kind-config.yaml"; rm -f "$SVCX_DIR/docker-id"; rmdir "$SVCX_DIR"` and run `unset SVCX_DIR SVCX_CLUSTER SVCX_DOCKER_ID`.
 
 `svcx` refuses to run when `SVCX_DIR` or `SVCX_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SVCX_DIR: run the Setup block first` and runs nothing. Cluster-scoped reads such as `svcx get nodes` ignore the namespace but still use this run's kubeconfig and context.
 
@@ -1247,12 +1259,10 @@ svcx create service clusterip web-broken --tcp=80:80
 svcx get svc web-broken -o jsonpath='{.spec.selector}{"\n"}'
 svcx_wait_ready web-broken 0
 svcx get endpointslices -l kubernetes.io/service-name=web-broken
-if svcx exec client-cp -- wget -qO- --timeout=3 http://web-broken; then
-  echo 'UNEXPECTED: web-broken answered with no endpoints.' >&2
-fi
+svcx_must_fail "wget: can't connect to remote host" svcx exec client-cp -- wget -qO- --timeout=3 http://web-broken
 ```
 
-Each expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the Service answered a request it should have refused or dropped, so stop and explain it. Expected results: `service/web-broken created`; the selector prints `{"app":"web-broken"}`, which no Pod carries; `PASS: web-broken has 0 ready endpoints`; the EndpointSlice `web-broken-<suffix>` shows `ENDPOINTS` `<unset>`; and `wget` fails at once with `wget: can't connect to remote host (<ClusterIP>): Connection refused`, followed by `command terminated with exit code 1`, because kube-proxy in iptables mode rejects traffic to a Service with no endpoints.
+Each expected refusal runs through the lab's `must_fail` helper, which passes only when the command fails and its output contains the text the task names, and which keeps that command inside an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the Service answered a request it should have refused or dropped, so stop and explain it. Expected results: `service/web-broken created`; the selector prints `{"app":"web-broken"}`, which no Pod carries; `PASS: web-broken has 0 ready endpoints`; the EndpointSlice `web-broken-<suffix>` shows `ENDPOINTS` `<unset>`; and `wget` fails at once with `wget: can't connect to remote host (<ClusterIP>): Connection refused`, followed by `command terminated with exit code 1`, because kube-proxy in iptables mode rejects traffic to a Service with no endpoints.
 
 Repair the selector in place and verify the repair:
 
@@ -1348,12 +1358,10 @@ Make the `web` Service local-only for in-cluster traffic and call it from both c
 svcx patch svc web -p '{"spec":{"internalTrafficPolicy":"Local"}}'
 svcx get svc web -o jsonpath='int={.spec.internalTrafficPolicy}{"\n"}'
 svcx exec client-worker -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
-if svcx exec client-cp -- wget -qO- --timeout=3 http://web; then
-  echo 'UNEXPECTED: client-cp reached the Local Service from a node with no web Pod.' >&2
-fi
+svcx_must_fail 'wget: download timed out' svcx exec client-cp -- wget -qO- --timeout=3 http://web
 ```
 
-As in Task 2, the expected failure sits in an `if`. Expected results: `service/web patched`; the policy line reads `int=Local`; `client-worker`, on the node that runs both `web` Pods, prints the nginx title; and `client-cp`, on the node with no `web` Pod, prints `wget: download timed out` after about 3 seconds and `command terminated with exit code 1`, because kube-proxy drops in-cluster traffic for a `Local` Service on a node with no local `web` endpoint at all. A drop shows up as a timeout, not as the refusal you saw in Task 2. kube-proxy applies the change shortly after the patch, so if `client-cp` still gets the page and prints the `UNEXPECTED:` line, wait a few seconds and repeat it.
+As in Task 2, the expected failure runs through `svcx_must_fail`. Expected results: `service/web patched`; the policy line reads `int=Local`; `client-worker`, on the node that runs both `web` Pods, prints the nginx title; and `client-cp`, on the node with no `web` Pod, prints `wget: download timed out` after about 3 seconds and `command terminated with exit code 1`, because kube-proxy drops in-cluster traffic for a `Local` Service on a node with no local `web` endpoint at all. A drop shows up as a timeout, not as the refusal you saw in Task 2. kube-proxy applies the change shortly after the patch, so if `client-cp` still gets the page and prints the `UNEXPECTED:` line, wait a few seconds and repeat it.
 
 Restore the default and verify the restore:
 
@@ -1379,12 +1387,10 @@ svcx expose deployment web --type=LoadBalancer --name=web-lb --port=80 --target-
 svcx get svc web-lb
 svcx get svc web-lb -o jsonpath='class={.spec.loadBalancerClass} ingress={.status.loadBalancer.ingress}{"\n"}'
 svcx delete svc web-lb
-if svcx get svc web-lb; then
-  echo 'UNEXPECTED: web-lb still exists after the delete.' >&2
-fi
+svcx_must_fail 'services "web-lb" not found' svcx get svc web-lb
 ```
 
-Expected results: `service/web-lb exposed`; `get svc` shows type `LoadBalancer`, `EXTERNAL-IP` `<pending>` and `PORT(S)` `80:<node port>/TCP`; the jsonpath line prints `class= ingress=`, an empty class and no ingress status; `service "web-lb" deleted from services-lab namespace`; and the last command, inside an `if` because its failure is the expected result, fails with `Error from server (NotFound): services "web-lb" not found`, which confirms the removal.
+Expected results: `service/web-lb exposed`; `get svc` shows type `LoadBalancer`, `EXTERNAL-IP` `<pending>` and `PORT(S)` `80:<node port>/TCP`; the jsonpath line prints `class= ingress=`, an empty class and no ingress status; `service "web-lb" deleted from services-lab namespace`; and the last command runs through `svcx_must_fail` and fails with `Error from server (NotFound): services "web-lb" not found`, which confirms the removal.
 
 <details>
 <summary>Solution notes for Task 7</summary>
@@ -1474,7 +1480,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 svcx_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${SVCX_CREATED:-} == true && -n ${SVCX_CLUSTER:-} && -d ${SVCX_DIR:-} && -n ${SVCX_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1482,8 +1488,11 @@ svcx_cleanup() {
     $SVCX_CLUSTER != "cka-svcx-$(printf %s "${SVCX_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$SVCX_DIR and $SVCX_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$SVCX_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($SVCX_DOCKER_ID); point Docker back at it and run svcx_cleanup again." >&2; return 1
+  if ! recorded=$(<"$SVCX_DIR/docker-id") || [[ -z $recorded || $recorded != "$SVCX_DOCKER_ID" ]]; then
+    echo "The daemon record $SVCX_DIR/docker-id is missing or differs from SVCX_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run svcx_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SVCX_CLUSTER" --kubeconfig "$SVCX_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1494,17 +1503,17 @@ svcx_cleanup() {
   fi
   rm -rf -- "$SVCX_DIR/cache" &&
     rm -f -- "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kind-config.yaml" &&
-    rmdir -- "$SVCX_DIR" || return
+    if ! extra=$(find "$SVCX_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCX_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "$SVCX_DIR" || return
   echo "Removed kind cluster $SVCX_CLUSTER and $SVCX_DIR."
   unset SVCX_CREATED SVCX_CLUSTER SVCX_DIR SVCX_DOCKER_ID SVCX_CP SVCX_WORKER SVCX_WEB_IP SVCX_CP_IP SVCX_WORKER_IP svcx_minor
-  unset -f svcx svcx_wait_ready
+  unset -f svcx svcx_must_fail svcx_wait_ready
 }
 if ! svcx_cleanup; then
   echo "svcx_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-svcx-..."`, then the final line reads `Removed kind cluster cka-svcx-<suffix> and /tmp/cka-svcx.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every object the tasks created, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$SVCX_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SVCX_DIR=...`, `SVCX_CLUSTER=...` and `SVCX_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-svcx.*` shows run directories, and each cluster name is `cka-svcx-` plus its directory's suffix in lower case; set `SVCX_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SVCX_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-svcx-..."`, then the final line reads `Removed kind cluster cka-svcx-<suffix> and /tmp/cka-svcx.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every object the tasks created, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SVCX_DIR=...`, `SVCX_CLUSTER=...` and `SVCX_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-svcx.*` shows run directories, and each cluster name is `cka-svcx-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SVCX_DOCKER_ID=$(<"$SVCX_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SVCX_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 
