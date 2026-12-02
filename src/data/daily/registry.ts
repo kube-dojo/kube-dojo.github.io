@@ -36,3 +36,4 @@ export { CKAD_MODULE_4_1_PACK } from './ckad-module-4.1';
 export { CKAD_MODULE_4_2_PACK } from './ckad-module-4.2';
 export { CKAD_MODULE_4_3_PACK } from './ckad-module-4.3';
 export { CKAD_MODULE_4_4_PACK } from './ckad-module-4.4';
+export { CKAD_MODULE_4_5_PACK } from './ckad-module-4.5';

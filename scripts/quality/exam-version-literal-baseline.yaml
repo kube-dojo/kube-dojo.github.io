@@ -290,21 +290,6 @@ files:
     - {literal: "v1.35", context: "es.io: v1.35 — The Kubernetes v1.35 API reference lists these res", kind: example}
     - {literal: "v1.35", context: "s.io: deprecation guide — The v1.35 deprecation guide documents r", kind: historical}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.5-serviceaccounts.md":
-    - {literal: "1.35", context: "ere authorization. Kubernetes 1.35 keeps ServiceAccounts familia", kind: claim}
-    - {literal: "1.24", context: "who learned Kubernetes before 1.24 often expect a column on . T", kind: historical}
-    - {literal: "1.24", context: "umn was removed in Kubernetes 1.24+, so current clusters—includi", kind: historical}
-    - {literal: "1.35", context: "so current clusters—including 1.35—list only and . may show e", kind: claim}
-    - {literal: "1.24", context: "storically, before Kubernetes 1.24 stopped automatically creatin", kind: historical}
-    - {literal: "1.35", context: "d signing keys. In Kubernetes 1.35 you should not recreate that", kind: claim}
-    - {literal: "1.35", context: "upgraded clusters. Kubernetes 1.35 does not automatically create", kind: claim}
-    - {literal: "1.24", context: "Kubernetes 1.24 stopped automatically creatin", kind: historical}
-    - {literal: "1.35", context: "ction model before Kubernetes 1.35, so current clusters expect t", kind: historical}
-    - {literal: "1.35", context: "exercise assumes a Kubernetes 1.35-compatible cluster and a name", kind: claim}
-    - {literal: "1.24", context: "who learned Kubernetes before 1.24 often expect a column on . T", kind: historical}
-    - {literal: "1.24", context: "umn was removed in Kubernetes 1.24+, so current clusters—includi", kind: historical}
-    - {literal: "1.35", context: "so current clusters—including 1.35—list only and .", kind: claim}
-
   "src/content/docs/k8s/ckad/part4-environment/module-4.6-crds.md":
     - {literal: "1.35", context: "abstraction for a Kubernetes 1.35+ platform.", kind: claim}
     - {literal: "1.35", context: "the controller. In Kubernetes 1.35 and newer, that contract is s", kind: claim}
@@ -875,16 +860,6 @@ files:
     - {literal: "1.35", context: "Kubernetes 1.35 досі трактує ConfigMaps як зв", kind: claim}
     - {literal: "1.21", context: "стало стабільним у Kubernetes 1.21. Воно може захистити стабільн", kind: historical}
     - {literal: "1.35", context: "ts для навантажень Kubernetes 1.35.", kind: claim}
-
-  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.2-secrets.md":
-    - {literal: "1.35", context: "ери під керуванням Kubernetes 1.35 і новіших версій.", kind: claim}
-    - {literal: "1.35", context: "ubernetes Secret у Kubernetes 1.35+, включно з кодуванням base64", kind: claim}
-    - {literal: "1.35", context: "Межі безпеки в Kubernetes 1.35+", kind: claim}
-    - {literal: "1.35", context: "count змінилася до Kubernetes 1.35. Починаючи з Kubernetes v1.24", kind: claim}
-    - {literal: "v1.24", context: "1.35. Починаючи з Kubernetes v1.24, кластери більше не створюють", kind: historical}
-
-  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.3-resources.md":
-    - {literal: "1.35", context: "модулі передбачає Kubernetes 1.35 або новіший, і описана тут ме", kind: claim}
 
   "src/content/docs/uk/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
     - {literal: "1.35", context: "ням Pod Security у Kubernetes 1.35+.", kind: claim}
