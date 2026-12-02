@@ -92,7 +92,7 @@ Pause and predict: a pod requests `100m` CPU and has a CPU limit of `500m`. The 
 <details>
 <summary>Answer</summary>
 
-While the node has spare CPU, the container can use up to its `500m` limit. When neighbours also want CPU, the kernel shares time in proportion to each container's CPU weight, which the kubelet derives from the request, so the container is entitled to roughly its `100m` share and only gets more from capacity nobody else claims. Above `500m` it is throttled regardless. The request got the pod scheduled and sets its share under contention; it does not cap runtime consumption.
+While the node has spare CPU, the container can use up to its `500m` limit. When neighbours also want CPU, the kernel divides CPU time among the busy containers in proportion to their CPU weights, which the kubelet derives from their requests. The request is therefore a relative weight, not a fixed allowance: how many millicores the container actually gets depends on what its busy neighbours request and on the CPU available, and it never exceeds the `500m` limit. The request got the pod scheduled and sets its relative share under contention; it does not cap runtime consumption.
 
 </details>
 
@@ -122,7 +122,7 @@ spec:
 
 This manifest says the container needs a reserved tenth of a CPU core and `256Mi` of memory to be scheduled. It may burst up to half a CPU core when runtime capacity allows, and it may allocate memory up to `512Mi` before the limit becomes fatal. The values are strings here because quoting resource quantities avoids YAML surprises and keeps the visual distinction clear. Kubernetes accepts unquoted resource quantities too, but quoted values are a reliable habit in examples and generated manifests.
 
-CPU is measured in cores, and the `m` suffix means millicores. One full core is `1` or `1000m`, so `250m` means one quarter of a core. CPU requests and limits can be fractional because CPU time can be scheduled in slices; the smallest CPU quantity Kubernetes accepts is `1m`. For human review, millicores are usually easier for small services because `100m` is more readable than `0.1`.
+CPU is measured in cores, and the `m` suffix means millicores. One full core is `1` or `1000m`, so `250m` means one quarter of a core. CPU requests and limits can be fractional because CPU time can be scheduled in slices; the Kubernetes documentation gives one millicore (`1m`) as the finest CPU precision, so write CPU in whole millicores. For human review, millicores are usually easier for small services because `100m` is more readable than `0.1`.
 
 | Value | Meaning |
 |-------|---------|
@@ -131,7 +131,7 @@ CPU is measured in cores, and the `m` suffix means millicores. One full core is 
 | `500m` | 0.5 cores |
 | `100m` | 0.1 cores (10%) |
 
-Memory quantities can use binary suffixes such as `Mi` and `Gi`, or decimal suffixes such as `M` and `G`. Kubernetes accepts both, but they are not identical because binary units are based on powers of 1024 and decimal units are based on powers of 1000. Most Kubernetes examples use `Mi` and `Gi`, and that is the safer convention when you want the value to match how operators discuss memory on nodes. Watch the case too: `400m` of memory means 0.4 bytes, not 400 mebibytes, and Kubernetes accepts it without complaint.
+Memory quantities can use binary suffixes such as `Mi` and `Gi`, or decimal suffixes such as `M` and `G`. Kubernetes accepts both, but they are not identical because binary units are based on powers of 1024 and decimal units are based on powers of 1000. Most Kubernetes examples use `Mi` and `Gi`, and that is the safer convention when you want the value to match how operators discuss memory on nodes. Watch the case too: `400m` of memory means 0.4 bytes, not 400 mebibytes; the API server stores the pod and only returns a warning that a fractional byte value is invalid.
 
 | Value | Meaning |
 |-------|---------|
@@ -205,7 +205,7 @@ None of them alone. Compute both phases for each resource: the largest regular i
 
 ### Pod-Level Resources
 
-Kubernetes can also take a budget for the whole pod in `spec.resources`, next to `containers` rather than inside one. Pod-level resources accept only `cpu`, `memory`, and huge pages. When a pod sets them, the pod-level request is what the scheduler reserves for that resource, the pod-level limit caps the whole pod, and containers that set no limit of their own can share that budget. The API server rejects a pod whose pod-level request is smaller than the sum of its containers' requests (`must be greater than or equal to aggregate container requests`) or whose container limit exceeds the pod-level limit (`must be less than or equal to pod limits`). Pod-level values also decide the pod's QoS class when they include a request or limit. Windows pods do not support them.
+Kubernetes can also take a budget for the whole pod in `spec.resources`, next to `containers` rather than inside one. Pod-level resources accept only `cpu`, `memory`, and huge pages. When a pod sets them, the pod-level request is what the scheduler reserves for that resource, the pod-level limit caps the whole pod, and containers that set no limit of their own can share that budget. The API server rejects a pod whose pod-level request is smaller than the containers' aggregate request, computed with the two-phase rule above (the higher of the initialization peak and the running-phase sum), with `must be greater than or equal to aggregate container requests`; it also rejects a container limit above the pod-level limit (`must be less than or equal to pod limits`). Pod-level values also decide the pod's QoS class when they include a CPU or memory request or limit. Windows pods do not support them.
 
 ```yaml
 apiVersion: v1
@@ -254,7 +254,7 @@ Runtime symptoms become much clearer when you remember that CPU and memory have 
 Container memory use reaches its limit → kernel OOM kill → reason OOMKilled → restart per restartPolicy
 ```
 
-An OOMKilled container hit its memory limit and the kernel killed it. The `Last State` field is especially useful because a restarted container may currently look healthy while its previous termination reason tells the real story. Exit code `137` (128 + SIGKILL) usually accompanies it, but a code alone is not proof, because any forced kill produces `137`; read the termination `reason`. In CKAD troubleshooting, you do not need a full observability stack to identify this symptom: the container's last state, restart count, and events prove that memory enforcement is involved.
+`OOMKilled` means the kernel's OOM killer ended the container's process. Usually the container reached its own memory limit, but when the whole node runs out of memory before the kubelet can evict anything, the kernel picks a victim by OOM score, and that container can be one without any limit. So correlate the reason with the container's memory use against its limit and with the node's `MemoryPressure` condition and eviction events before you change a limit. The `Last State` field is especially useful because a restarted container may currently look healthy while its previous termination reason tells the real story. Exit code `137` (128 + SIGKILL) usually accompanies it, but a code alone is not proof, because any forced kill produces `137`; read the termination `reason`. In CKAD troubleshooting, you do not need a full observability stack to identify this symptom: the container's last state, restart count, and events prove that memory enforcement is involved.
 
 ```bash
 # Check if a container was OOMKilled (the reason, not just exit code 137)
@@ -272,11 +272,13 @@ CPU throttling is quieter than an OOMKill because the container keeps running. T
 
 Kubernetes assigns a Quality of Service class to each pod from its resource settings and records it in `status.qosClass`. QoS does not replace requests, limits, or quotas, and the class never changes for the life of the pod. It sets each container's out-of-memory score on the node, so under node-wide memory shortage the kernel prefers to kill BestEffort containers and protects Guaranteed ones, and it is a good predictor of which pods the kubelet evicts first.
 
-| QoS Class | Condition | Node-pressure exposure |
+| QoS Class | Condition (pod without pod-level resources) | Node-pressure exposure |
 |-----------|-----------|------------------------|
 | **Guaranteed** | Every container has a CPU and a memory request and limit, and each request equals its limit | Lowest |
 | **Burstable** | Not Guaranteed, and at least one container has a CPU or memory request or limit | Medium |
 | **BestEffort** | No container has any CPU or memory request or limit | Highest |
+
+When a pod sets pod-level CPU or memory in `spec.resources`, those values decide the class instead: equal, non-zero pod-level CPU and memory requests and limits make the pod Guaranteed even if a container declares nothing, and any pod-level CPU or memory request or limit rules out BestEffort.
 
 The kubelet's own eviction ranking under node pressure does not read the class directly. It ranks pods by whether their usage exceeds their requests, then by pod priority, then by how far usage exceeds requests. BestEffort pods have a request of zero, so any usage exceeds it; a Guaranteed pod's usage cannot exceed its request because the limit equals it. That is why the class predicts eviction order so well, and why raising a request, not only a limit, improves a pod's standing during pressure.
 
@@ -338,6 +340,7 @@ Each container can set a `resizePolicy` per resource: `NotRequired` (the default
 
 - Only CPU and memory can be resized, and requests and limits cannot be removed once set.
 - The QoS class cannot change. Resizing a Burstable pod so that every request equals its limit is rejected with `Pod QOS Class may not change as a result of resizing`; a Guaranteed pod must keep requests equal to limits.
+- Namespace policy still applies: a resize that breaks a LimitRange minimum or maximum, or would push the namespace past a ResourceQuota, is refused at admission like a new pod would be.
 - Lowering a memory limit below what the container is using is not forced: the kubelet makes a best-effort check, and the resize stays in progress instead of OOM-killing the container.
 - Windows pods, and pods managed by the kubelet's static CPU or Memory Manager policies, cannot be resized in place.
 - Resize changes one pod. Pods created by a Deployment keep the template's values, so the next rollout or replacement pod returns to the template; change the template (for example with `kubectl set resources`) when the new size should last.
@@ -401,9 +404,9 @@ kubectl get limitrange -n NAMESPACE
 kubectl describe limitrange cpu-memory-limits -n NAMESPACE
 ```
 
-A LimitRange changes admission behavior before scheduling starts, and only for pods created after it exists; running pods keep their specs. If a pod omits resources and the namespace has defaults, the API server stores a pod spec that includes values the author did not write. If a container asks for more than the maximum, admission refuses the pod with `Forbidden` and a message such as `maximum memory usage per Container is 2Gi, but limit is 4Gi`. A LimitRange does not check that its own defaults are consistent with what a pod sets: a default limit lower than an explicit request produces a pod the API server rejects as invalid. This gives you a clean troubleshooting order: admission and validation errors appear when you create the object, scheduling errors appear after the object exists and remains Pending.
+A LimitRange changes admission behavior before scheduling starts. Creating or editing one never rewrites pods that already exist; it applies to pods created afterwards and to later in-place resize requests, which the LimitRanger and ResourceQuota admission plugins both check. If a pod omits resources and the namespace has defaults, the API server stores a pod spec that includes values the author did not write. If a container asks for more than the maximum, admission refuses the pod with `Forbidden` and a message such as `maximum memory usage per Container is 2Gi, but limit is 4Gi`. A LimitRange does not check that its own defaults are consistent with what a pod sets: a default limit lower than an explicit request produces a pod the API server rejects as invalid. This gives you a clean troubleshooting order: admission and validation errors appear when you create the object, scheduling errors appear after the object exists and remains Pending.
 
-ResourceQuota is also namespace-scoped, but it controls the total budget consumed by objects in that namespace. A quota can cap total requested CPU, requested memory, CPU limits, memory limits, pod count, and many other resources. When a quota tracks a compute resource, every new pod must state that resource (directly or through LimitRange defaults), or the quota admission plugin refuses it. LimitRange defaults and ResourceQuota often work together because defaults give the quota something to count. Quotas can also be narrowed with scopes such as `BestEffort`, `NotBestEffort`, `Terminating`, `NotTerminating`, and `PriorityClass`, so one quota can, for example, count only long-running pods.
+ResourceQuota is also namespace-scoped, but it controls the total budget consumed by objects in that namespace. A quota can cap total requested CPU, requested memory, CPU limits, memory limits, pod count, and many other resources. When a quota tracks CPU or memory, every container of a new pod that uses only container-level resources must state that resource (directly or through LimitRange defaults), or quota admission refuses the pod with a `must specify` error; a pod that sets pod-level resources skips that per-container check and is counted by its effective usage. LimitRange defaults and ResourceQuota often work together because defaults give the quota something to count. Quotas can also be narrowed with scopes such as `BestEffort`, `NotBestEffort`, `Terminating`, `NotTerminating`, and `PriorityClass`, so one quota can, for example, count only long-running pods.
 
 ```yaml
 apiVersion: v1
@@ -490,7 +493,7 @@ Now suppose the Deployment needs to handle short traffic bursts without frequent
 
 Memory tuning has a different risk profile. Raising the memory limit can reduce OOMKilled restarts when the application genuinely needs more memory, but it also increases the maximum memory the node may need to absorb during bursts. Raising the memory request reserves more schedulable capacity and improves eviction standing because the kubelet compares usage against requests during pressure. For stateful or cache-heavy processes, the request should usually reflect a real operating baseline rather than the smallest value that lets the pod start.
 
-Which approach would you choose here and why: raise only the limit, raise only the request, raise both, or investigate the application first? A defensible answer names the symptom. Pending pods point toward requests and capacity, OOMKilled restarts point toward memory limit or application behavior, and slow-but-running pods point toward CPU throttling, insufficient CPU request under contention, or application-level bottlenecks.
+Which approach would you choose here and why: raise only the limit, raise only the request, raise both, or investigate the application first? A defensible answer names the symptom. Unschedulable Pending pods point toward requests and capacity, OOMKilled restarts point toward the memory limit, application behavior, or node-wide memory shortage, and slow-but-running pods point toward CPU throttling, insufficient CPU request under contention, or application-level bottlenecks.
 
 The final check is to inspect the stored object, not only the file you edited. Defaulting and admission can add values, controllers template pods from a Deployment, and humans can apply a different file than the one under review. `kubectl get` with JSONPath is concise, while `kubectl describe` is better when you need events and node allocation context. In exam conditions, use the shortest command that proves the specific claim you need to make.
 
@@ -506,7 +509,7 @@ Resource management has a few repeatable patterns that scale beyond a single man
 | Separate diagnosis by phase | Any Pending, rejected, slow, or restarting pod | Admission, scheduling, and runtime failures leave different evidence | Run the phase-specific command before changing YAML |
 | Resize in place, then fix the template | A running pod needs more CPU or memory now | The resize subresource changes the pod without a restart; the template change makes it last | Controller-created pods revert to the template on replacement |
 
-The strongest pattern for CKAD is phase-based troubleshooting. If creation fails, inspect admission policy such as LimitRange and ResourceQuota. If the object exists but stays Pending, inspect the scheduling message and node allocated resources. If the pod runs and then restarts or slows down, inspect container state, limits, and live usage where available. This order keeps you from changing a limit when the request is the actual blocker.
+The strongest pattern for CKAD is phase-based troubleshooting. If creation fails, inspect admission policy such as LimitRange and ResourceQuota. If the object exists but stays Pending, check the `PodScheduled` condition first: `False` with reason `Unschedulable` sends you to the scheduling message and node allocated resources, while a scheduled pod that is still Pending is waiting on its containers (image pulls, volumes), so read their waiting reasons and events instead. If the pod runs and then restarts or slows down, inspect container state, limits, and live usage where available. This order keeps you from changing a limit when the request is the actual blocker.
 
 | Anti-pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
@@ -533,13 +536,15 @@ Was the object rejected by the API server?
         |           admission (LimitRange, ResourceQuota, resize vs allocatable)
         no
         v
-Does the pod exist but stay Pending?
+Is the pod Pending with PodScheduled=False (Unschedulable)?
         |-- yes --> Check requests, node allocatable capacity, and the scheduling message
+        |           (Pending but scheduled: read container waiting reasons and events)
         |
         no
         v
 Does the container restart with OOMKilled?
-        |-- yes --> Check memory limit, memory usage, runtime overhead, and leaks
+        |-- yes --> Check memory limit, memory usage, runtime overhead, leaks,
+        |           and whether the node itself ran out of memory
         |
         no
         v
@@ -556,9 +561,9 @@ The framework also helps you decide between changing a request and changing a li
 | Symptom | First Evidence to Check | Field or Object Most Likely Involved | Why |
 |---------|-------------------------|--------------------------------------|-----|
 | Pod rejected at creation | API error from `kubectl apply` | LimitRange, ResourceQuota, or an invalid request and limit pair | Validation and admission run before scheduling |
-| Resize refused | API error from `kubectl patch --subresource resize` | QoS class change, removed fields, or node allocatable | Resize validation and the `PodResizeValidator` plugin check the change |
-| Pod remains Pending | `PodScheduled` condition message and events | CPU or memory requests (effective, including init and sidecars) | Scheduler fits requests against allocatable capacity |
-| Container restarts as OOMKilled | Container last state `reason` | Memory limit or application memory behavior | The kernel enforces memory as a hard cap |
+| Resize refused | API error from `kubectl patch --subresource resize` | QoS class change, removed fields, node allocatable, LimitRange, or ResourceQuota | Resize validation and the `PodResizeValidator`, LimitRanger, and ResourceQuota admission plugins check the change |
+| Pod remains Pending with `PodScheduled=False` (`Unschedulable`) | `PodScheduled` condition message and events | CPU or memory requests (effective, including init and sidecars) | Scheduler fits requests against allocatable capacity |
+| Container restarts as OOMKilled | Container last state `reason`, then usage against the limit and node pressure | Memory limit, application memory behavior, or node-wide memory shortage | The kernel enforces the limit as a hard cap and also OOM-kills by score when the node runs out |
 | Pod is Running but slow | Usage, latency, throttling metrics | CPU limit, CPU request, or replica count | CPU pressure slows work rather than killing it |
 | Pod evicted during pressure | Pod status and node events | Usage above requests, then pod priority | The kubelet ranks eviction candidates by usage over requests and priority |
 
@@ -575,7 +580,7 @@ The final decision rule is to avoid changing resource values blindly during an i
 - **CPU is compressible, memory is not.** If you exceed CPU limits, you're throttled. If you exceed memory limits, you're killed.
 - **Requests affect scheduling, limits affect runtime.** A pod with 1Gi memory request won't schedule on a node with only 512Mi of unreserved allocatable memory, even if the container only uses 100Mi.
 - **Kubernetes doesn't prevent memory overcommit.** Limits can add up to more than the node has; if pods burst to their limits at the same time, the node can run short of memory and start evicting or OOM-killing workloads.
-- **A limit with no request is not BestEffort.** The API server copies the limit into the missing request, so a container with only CPU and memory limits is stored with equal requests and the pod is Guaranteed.
+- **A limit with no request is not BestEffort.** The API server copies the limit into the missing request, so a container with only CPU and memory limits is stored with equal requests, and a pod whose containers are all like that is Guaranteed.
 - **The `cpu: 0.1` syntax** is equivalent to `cpu: 100m` because Kubernetes expresses fractional CPU in millicores, where `1000m` equals one core.
 
 ## Common Mistakes
@@ -601,7 +606,7 @@ Use these scenarios to test whether you can identify the phase before naming the
 <details>
 <summary>Question 1: A pod keeps restarting, and <code>kubectl describe</code> shows <code>Last State: Terminated, Reason: OOMKilled</code>. The container has <code>limits.memory: 128Mi</code>, and the developer says the app usually uses about 80MB. What do you check before changing the manifest?</summary>
 
-Check the container's actual memory usage, startup behavior, runtime overhead, and any caches or temporary allocations that are not included in the developer's estimate. The OOMKilled reason points to runtime memory enforcement, so the memory limit is directly relevant, but raising it blindly can move pressure to the node. Compare observed peaks with the limit, then decide whether to raise the limit, reduce application memory use, or change concurrency. The key is that requests affect scheduling, while this symptom comes from a runtime memory boundary.
+Check the container's actual memory usage, startup behavior, runtime overhead, and any caches or temporary allocations that are not included in the developer's estimate. The OOMKilled reason points to the kernel's OOM killer, so the memory limit is directly relevant; first confirm the container's usage reached the limit rather than the node running out of memory, and remember that raising the limit blindly can move pressure to the node. Compare observed peaks with the limit, then decide whether to raise the limit, reduce application memory use, or change concurrency. The key is that requests affect scheduling, while this symptom comes from a runtime memory boundary.
 
 </details>
 
@@ -673,7 +678,7 @@ This exercise was NOT EXECUTED for this revision of the lesson. Each task states
 
 You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The Kubernetes 1.37 kubelet refuses to start on cgroup v1 by default, so the block checks the cgroup version Docker reports. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers and reports cgroup version 2. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates two namespaces: `res-lab` for Tasks 1 to 4 and `res-policy` for Task 5. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates two namespaces: `res-lab` for Tasks 1 to 4 and `res-policy` for Task 5. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines `reslab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. Every lab Pod uses the `busybox:1.37.0` image pinned by its Docker Hub index digest, because it is small and its `sleep` and `dd` commands are all the tasks need; that tag is a BusyBox release, not a Kubernetes version. kind does not install Metrics Server, so this exercise does not use `kubectl top`.
 
@@ -692,10 +697,13 @@ elif ! reslab_cgroup=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null); t
   echo 'This lab needs a running Docker daemon; start it first.' >&2
 elif [[ $reslab_cgroup != 2 ]]; then
   echo "Docker reports cgroup version '${reslab_cgroup}'; the Kubernetes 1.37 kubelet needs a cgroup v2 host." >&2
+elif ! RESLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $RESLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset RESLAB_DOCKER_ID
 else
   RESLAB_DIR=$(mktemp -d /tmp/ckad-reslab.XXXXXXXX) &&
     RESLAB_CLUSTER=ckad-reslab-$(printf %s "${RESLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'RESLAB_DIR=%s\nRESLAB_CLUSTER=%s\n' "$RESLAB_DIR" "$RESLAB_CLUSTER" &&
+    printf 'RESLAB_DIR=%s\nRESLAB_CLUSTER=%s\nRESLAB_DOCKER_ID=%s\n' "$RESLAB_DIR" "$RESLAB_CLUSTER" "$RESLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$RESLAB_CLUSTER" \
       --kubeconfig "$RESLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -706,7 +714,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `RESLAB_DIR=...` and `RESLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/res-lab created` and `namespace/res-policy created` appeared, and `reslab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$RESLAB_DIR"`, run `unset RESLAB_DIR RESLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `RESLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$RESLAB_DIR/kubeconfig"; rmdir "$RESLAB_DIR"` and run `unset RESLAB_DIR RESLAB_CLUSTER`.
+Continue only when the block printed the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/res-lab created` and `namespace/res-policy created` appeared, and `reslab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$RESLAB_DIR"`, run `unset RESLAB_DIR RESLAB_CLUSTER RESLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$RESLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `RESLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$RESLAB_DIR/kubeconfig"; rmdir "$RESLAB_DIR"` and run `unset RESLAB_DIR RESLAB_CLUSTER RESLAB_DOCKER_ID`.
 
 `reslab` refuses to run when `RESLAB_DIR` or `RESLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `RESLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster. The single kind node is named `<cluster name>-control-plane`, and kind removes the control-plane scheduling taint from a one-node cluster, so lab pods run on it.
 
@@ -841,7 +849,7 @@ reslab get node "$RESLAB_CLUSTER-control-plane" -o jsonpath='allocatable cpu={.s
 reslab describe node "$RESLAB_CLUSTER-control-plane" | grep -A8 'Allocated resources'
 ```
 
-Expected results: `pod/too-big created` and `pod/too-big condition met`. The next line starts with `Pending Unschedulable: 0/1 nodes are available: 1 Insufficient cpu.` and continues with what preemption found; the `FailedScheduling` event in `reslab describe pod too-big --namespace res-lab` carries the same message. The node line prints the node's allocatable CPU (the number of CPUs Docker gives the node) and memory, and the `Allocated resources` section lists the CPU and memory requests and limits of the pods already on the node, including the `50m` and `100m` CPU requests from Task 1 and the system pods. A request larger than allocatable can never fit, however idle the node is. Delete the pod, because there is no way to shrink the request of a pod that never started:
+Expected results: `pod/too-big created` and `pod/too-big condition met`. The next line starts with `Pending Unschedulable: 0/1 nodes are available: 1 Insufficient cpu.` and continues with what preemption found; the `FailedScheduling` event in `reslab describe pod too-big --namespace res-lab` carries the same message. The node line prints the node's allocatable CPU (the number of CPUs Docker gives the node) and memory, and the `Allocated resources` section lists the CPU and memory requests and limits of the pods already on the node, including the `50m` and `100m` CPU requests from Task 1 and the system pods. A request larger than allocatable can never fit, however idle the node is. Delete the pod to clear the exercise object. Kubernetes 1.37 also accepts an in-place resize of a pod that has not been scheduled yet, so outside this exercise a smaller CPU request submitted through `--subresource resize` would let the scheduler retry the same pod instead of replacing it: <!-- exam-version-literal: historical 1.37 -->
 
 ```bash
 reslab delete pod too-big --namespace res-lab
@@ -869,14 +877,18 @@ Expected results: `pod/burstable patched`, then `pod/burstable condition met` on
 Now the two refusals:
 
 ```bash
-reslab patch pod burstable --namespace res-lab --subresource resize --patch \
-  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"200m","memory":"64Mi"}}}]}}'
-reslab patch pod burstable --namespace res-lab --subresource resize --patch \
-  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"1000"},"limits":{"cpu":"1000"}}}]}}'
+if reslab patch pod burstable --namespace res-lab --subresource resize --patch \
+  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"200m","memory":"64Mi"}}}]}}'; then
+  echo 'UNEXPECTED: the QoS-changing resize was accepted.' >&2
+fi
+if reslab patch pod burstable --namespace res-lab --subresource resize --patch \
+  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"1000"},"limits":{"cpu":"1000"}}}]}}'; then
+  echo 'UNEXPECTED: the resize beyond node allocatable was accepted.' >&2
+fi
 reslab get pod burstable --namespace res-lab -o jsonpath='{.spec.containers[0].resources}{"\n"}'
 ```
 
-Expected results: the first patch fails with an error that names the `Pod "burstable"` as invalid and contains `Pod QOS Class may not change as a result of resizing`, because requests equal to limits for both CPU and memory would make the pod Guaranteed. The second fails with `Error from server (Forbidden)` and a message containing `node didn't have enough allocatable resources: cpu, requested: 1000000, allocatable:` followed by your node's allocatable CPU in millicores; the `PodResizeValidator` admission plugin compares the resized pod's requests with the node. The last command still prints `{"limits":{"cpu":"200m","memory":"64Mi"},"requests":{"cpu":"80m","memory":"32Mi"}}`: neither refused patch changed the pod.
+Each expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server accepted something it should have refused, so stop and explain it. Expected results: the first patch fails with an error that names the `Pod "burstable"` as invalid and contains `Pod QOS Class may not change as a result of resizing`, because requests equal to limits for both CPU and memory would make the pod Guaranteed. The second fails with `Error from server (Forbidden)` and a message containing `node didn't have enough allocatable resources: cpu, requested: 1000000, allocatable:` followed by your node's allocatable CPU in millicores; the `PodResizeValidator` admission plugin compares the resized pod's requests with the node. The last command still prints `{"limits":{"cpu":"200m","memory":"64Mi"},"requests":{"cpu":"80m","memory":"32Mi"}}`: neither refused patch changed the pod.
 
 - [ ] Confirmed the new CPU limit from `status`, not only from `spec`, with a restart count of 0.
 - [ ] Explained which rule refused each of the two later patches.
@@ -922,7 +934,7 @@ reslab wait --namespace res-policy resourcequota/compute-quota --timeout=60s --f
 Expected results: `limitrange/container-defaults created`, `resourcequota/compute-quota created`, and `resourcequota/compute-quota condition met` once the quota controller has recorded the quota's limits (until then, quota admission refuses pods because the quota's status is unknown). Then `pod/defaulted created` and three lines: `{"limits":{"cpu":"200m","memory":"64Mi"},"requests":{"cpu":"100m","memory":"32Mi"}}`, `Burstable`, and an annotations map whose `kubernetes.io/limit-ranger` value starts with `LimitRanger plugin set:` and names the CPU and memory requests and limits it set for container `defaulted`.
 
 ```bash
-reslab apply --namespace res-policy -f - <<'EOF'
+if reslab apply --namespace res-policy -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -936,27 +948,35 @@ spec:
       limits:
         memory: 256Mi
 EOF
-reslab run defaulted-2 --namespace res-policy --restart=Never \
-  --image=busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec -- sleep 3600
+then
+  echo 'UNEXPECTED: too-large was admitted.' >&2
+fi
+if reslab run defaulted-2 --namespace res-policy --restart=Never \
+  --image=busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec -- sleep 3600; then
+  echo 'UNEXPECTED: defaulted-2 was admitted.' >&2
+fi
 reslab describe resourcequota compute-quota --namespace res-policy
 reslab get pods --namespace res-policy
 ```
 
-Expected results: `too-large` is refused with `Error from server (Forbidden)` and a message containing `pods "too-large" is forbidden: maximum memory usage per Container is 128Mi, but limit is 256Mi`. `defaulted-2` is refused with a message containing `exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi`: the LimitRange gave it the same `32Mi` request as `defaulted`, and two of them would need `64Mi`. The quota description shows `pods` used `1` of `5` and `requests.memory` used `32Mi` of `48Mi`, and `get pods` lists only `defaulted`. Neither refused pod reached the scheduler.
+As in Task 4, each expected refusal sits in an `if`, and an `UNEXPECTED:` line means the API server admitted the pod. Expected results: `too-large` is refused with `Error from server (Forbidden)` and a message containing `pods "too-large" is forbidden: maximum memory usage per Container is 128Mi, but limit is 256Mi`. `defaulted-2` is refused with a message containing `exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi`: the LimitRange gave it the same `32Mi` request as `defaulted`, and two of them would need `64Mi`. The quota description shows `pods` used `1` of `5` and `requests.memory` used `32Mi` of `48Mi`, and `get pods` lists only `defaulted`. Neither refused pod reached the scheduler.
 
 - [ ] Matched each refusal to the admission plugin that produced it.
 - [ ] Explained why the quota could count `defaulted` even though its command named no resources.
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, and it refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 reslab_cleanup() {
-  local clusters
-  [[ ${RESLAB_CREATED:-} == true && -n ${RESLAB_CLUSTER:-} && -d ${RESLAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${RESLAB_CREATED:-} == true && -n ${RESLAB_CLUSTER:-} && -d ${RESLAB_DIR:-} && -n ${RESLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$RESLAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($RESLAB_DOCKER_ID); point Docker back at it and run reslab_cleanup again." >&2; return 1
+  fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $RESLAB_DIR until deletion of $RESLAB_CLUSTER is confirmed." >&2; return 1
@@ -967,13 +987,13 @@ reslab_cleanup() {
   rm -rf -- "$RESLAB_DIR/cache" && rm -f -- "$RESLAB_DIR/kubeconfig" &&
     rmdir -- "$RESLAB_DIR" || return
   echo "Removed kind cluster $RESLAB_CLUSTER and $RESLAB_DIR."
-  unset RESLAB_CREATED RESLAB_CLUSTER RESLAB_DIR reslab_minor reslab_cgroup
+  unset RESLAB_CREATED RESLAB_CLUSTER RESLAB_DIR RESLAB_DOCKER_ID reslab_minor reslab_cgroup
   unset -f reslab
 }
 reslab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-reslab-..."`, then the final line reads `Removed kind cluster ckad-reslab-<suffix> and /tmp/ckad-reslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RESLAB_DIR/kubeconfig" "$RESLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `RESLAB_DIR=...` and `RESLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-reslab.*` shows run directories, and each cluster name is `ckad-reslab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RESLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-reslab-..."`, then the final line reads `Removed kind cluster ckad-reslab-<suffix> and /tmp/ckad-reslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RESLAB_DIR/kubeconfig" "$RESLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-reslab.*` shows run directories, and each cluster name is `ckad-reslab-` plus its directory's suffix in lower case; set `RESLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RESLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 

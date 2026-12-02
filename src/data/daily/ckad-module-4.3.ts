@@ -60,7 +60,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'A request and a limit sit side by side in YAML but act at different times. The request is a reservation the scheduler checks before the pod runs: it places the pod only on a node whose allocatable capacity, minus the requests of pods already there, still covers it. The scheduler never looks at live usage, so an idle-looking node can still refuse a pod when its request ledger is full. The limit is enforced after the pod starts, by the kernel through cgroups. CPU above the limit is throttled: the container keeps running, only slower. Memory at the limit cannot be slowed, so the kernel OOM-kills the process and Kubernetes reports the reason OOMKilled. The request also matters at runtime: under CPU contention a container gets a share in proportion to its request, and it helps decide eviction order when the node runs short of memory.',
+      'A request and a limit sit side by side in YAML but act at different times. The request is a reservation the scheduler checks before the pod runs: it places the pod only on a node whose allocatable capacity, minus the requests of pods already there, still covers it. The scheduler never looks at live usage, so an idle-looking node can still refuse a pod when its request ledger is full. The limit is enforced after the pod starts, by the kernel through cgroups. CPU above the limit is throttled: the container keeps running, only slower. Memory at the limit cannot be slowed, so the kernel OOM-kills the process and Kubernetes reports the reason OOMKilled. The request also matters at runtime: under CPU contention busy containers split CPU time in proportion to weights derived from their requests (a relative share, not a fixed allowance), and it helps decide eviction order when the node runs short of memory.',
     workedExample: {
       title: 'One container, two questions',
       language: 'yaml',
@@ -73,7 +73,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
         '    cpu: "500m"      # above this: throttled',
         '    memory: "512Mi"  # at this: OOMKilled',
       ].join('\n'),
-      takeaway: 'Pending points at requests and capacity; slow points at CPU limits; restarts with OOMKilled point at memory limits.',
+      takeaway: 'Unschedulable points at requests and capacity; slow points at CPU limits; OOMKilled points at the memory limit or a node out of memory.',
     },
     checks: [
       {
@@ -126,7 +126,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'CPU is counted in cores: 1 equals 1000m, so 250m is a quarter core and 0.1 equals 100m; nothing finer than 1m is accepted. Memory takes binary suffixes such as Mi and Gi (1024-based) or decimal ones such as M and G (1000-based), and the case matters: 400m of memory means 0.4 bytes. The stanza goes under each container, and in a Deployment under spec.template.spec.containers[], where kubectl set resources can also edit it and start a rollout. Two rules decide what the API server stores. A request larger than its matching limit is rejected as invalid with a message ending in must be less than or equal to cpu limit (or memory limit). A limit without a request is accepted and defaulted: the API server copies the limit into the missing request. So the object you read back can differ from the YAML you wrote, and a LimitRange in the namespace can add more values on top.',
+      'CPU is counted in cores: 1 equals 1000m, so 250m is a quarter core and 0.1 equals 100m; the documentation gives 1m as the finest CPU precision, so write whole millicores. Memory takes binary suffixes such as Mi and Gi (1024-based) or decimal ones such as M and G (1000-based), and the case matters: 400m of memory means 0.4 bytes, which the API server stores with only a warning about a fractional byte value. The stanza goes under each container, and in a Deployment under spec.template.spec.containers[], where kubectl set resources can also edit it and start a rollout. Two rules decide what the API server stores. A request larger than its matching limit is rejected as invalid with a message ending in must be less than or equal to cpu limit (or memory limit). A limit without a request is accepted and defaulted: the API server copies the limit into the missing request. So the object you read back can differ from the YAML you wrote, and a LimitRange in the namespace can add more values on top.',
     workedExample: {
       title: 'Limits only, read back',
       language: 'bash',
@@ -178,7 +178,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'The scheduler reserves one number per resource for the whole pod, the effective request, and computes it in two phases. In the initialization phase, regular init containers run one at a time; while each runs, any sidecar declared before it in initContainers (an init container with restartPolicy: Always) is already running. So for each init container add its request to the requests of the sidecars declared before it, and take the highest result. In the running phase, all sidecars and all app containers run together, so add them all. The pod reserves the higher of the two phases, plus any RuntimeClass overhead. Declaration order matters: a heavy init container declared after a sidecar needs room for both. A newer, beta field, spec.resources, can instead set one budget for the whole pod; its request must be at least the sum of the container requests.',
+      'The scheduler reserves one number per resource for the whole pod, the effective request, and computes it in two phases. In the initialization phase, regular init containers run one at a time; while each runs, any sidecar declared before it in initContainers (an init container with restartPolicy: Always) is already running. So for each init container add its request to the requests of the sidecars declared before it, and take the highest result. In the running phase, all sidecars and all app containers run together, so add them all. The pod reserves the higher of the two phases, plus any RuntimeClass overhead. Declaration order matters: a heavy init container declared after a sidecar needs room for both. A newer, beta field, spec.resources, can instead set one budget for the whole pod; its request must be at least the containers\' aggregate request computed by this same two-phase rule.',
     workedExample: {
       title: 'Sidecar first, then a migration',
       language: 'text',
@@ -231,7 +231,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'When a container reaches its memory limit and the kernel cannot reclaim enough, the kernel OOM-kills it, and the kubelet restarts it according to the pod restartPolicy. The proof lives in the container status: lastState.terminated.reason is OOMKilled for the previous run, while the current state may already look healthy or show CrashLoopBackOff. Exit code 137 (128 plus SIGKILL) usually comes with it, but any forced kill produces 137, so the reason field, not the code, is the evidence. The STATUS column of kubectl get pod is a hint, not proof. A different mechanism, node-pressure eviction, removes whole pods when the node runs short, even pods below their own limits. Raising a memory limit is not automatically the fix: compare it with real peaks, startup spikes and runtime overhead first, because a bigger limit moves the risk to the node.',
+      'OOMKilled means the kernel OOM killer ended the container process, which the kubelet then restarts according to the pod restartPolicy. Usually the container reached its own memory limit, but when the whole node runs out of memory first, the kernel picks a victim by OOM score, even a container without a limit. The proof lives in the container status: lastState.terminated.reason is OOMKilled for the previous run, while the current state may already look healthy or show CrashLoopBackOff. Exit code 137 (128 plus SIGKILL) usually comes with it, but any forced kill produces 137, so the reason field, not the code, is the evidence. The STATUS column of kubectl get pod is a hint, not proof. Node-pressure eviction, by the kubelet, is a separate path that removes whole pods. Raising a memory limit is not automatically the fix: check usage against the limit and the node MemoryPressure condition first, because a bigger limit moves the risk to the node.',
     workedExample: {
       title: 'Wait for the reason, with a bound',
       language: 'bash',
@@ -277,7 +277,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Kubernetes stores a QoS class in status.qosClass, and it never changes for the life of the pod. Guaranteed: every container has a CPU and a memory request and limit, and each request equals its limit. BestEffort: no container has any CPU or memory request or limit. Everything else is Burstable. Because a limit without a request is copied into the request, a container with only CPU and memory limits makes the pod Guaranteed, not BestEffort. The class sets each container\'s out-of-memory score, so under a node-wide memory shortage the kernel prefers to kill BestEffort containers. The kubelet\'s own eviction ranking does not read the class: it ranks pods by whether usage exceeds requests, then by priority, then by how far usage exceeds requests. A BestEffort pod\'s request is zero, so it is always over; that is why the class predicts eviction order and why raising a request improves a pod\'s standing.',
+      'Kubernetes stores a QoS class in status.qosClass, and it never changes for the life of the pod. For a pod without pod-level resources: Guaranteed means every container has a CPU and a memory request and limit, and each request equals its limit. BestEffort means no container has any CPU or memory request or limit. Everything else is Burstable. Pod-level CPU and memory in spec.resources, when set, decide the class instead. Because a limit without a request is copied into the request, a container with only CPU and memory limits makes the pod Guaranteed, not BestEffort. The class sets each container\'s out-of-memory score, so under a node-wide memory shortage the kernel prefers to kill BestEffort containers. The kubelet\'s own eviction ranking does not read the class: it ranks pods by whether usage exceeds requests, then by priority, then by how far usage exceeds requests. A BestEffort pod\'s request is zero, so it is always over; that is why the class predicts eviction order and why raising a request improves a pod\'s standing.',
     workedExample: {
       title: 'Three pods, three classes',
       language: 'text',
@@ -327,15 +327,17 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'In-place resize is stable: you change a running pod\'s CPU and memory through its resize subresource, with kubectl patch pod NAME --subresource resize (a client of at least 1.32), and the kubelet applies the values to the running container, by default without a restart. spec holds the desired values; status.containerStatuses[].resources shows what the container actually has, so read status to prove the change. A PodResizeInProgress condition means the kubelet is applying it; PodResizePending with reason Deferred means it may fit later, and Infeasible means it never will on this node. A resize whose requests exceed the node\'s allocatable is refused at submission by the PodResizeValidator admission plugin. The rules: only CPU and memory, no removing requests or limits, and the QoS class may not change. Resize touches one pod: a Deployment\'s template still holds the old values, so the next replacement pod reverts.',
+      'In-place resize is stable: you change a running pod\'s CPU and memory through its resize subresource, with kubectl patch pod NAME --subresource resize (a client of at least 1.32), and the kubelet applies the values to the running container, by default without a restart. spec holds the desired values; status.containerStatuses[].resources shows what the container actually has, so read status to prove the change. A PodResizeInProgress condition means the kubelet is applying it; PodResizePending with reason Deferred means it may fit later, and Infeasible means it never will on this node. A resize whose requests exceed the node\'s allocatable is refused at submission by the PodResizeValidator admission plugin. The rules: only CPU and memory, no removing requests or limits, the QoS class may not change, and LimitRange and ResourceQuota still apply. Resize touches one pod: a Deployment\'s template still holds the old values, so the next replacement pod reverts.',
     workedExample: {
       title: 'Raise CPU, then prove it from status',
       language: 'bash',
       code: [
         'kubectl patch pod burstable --subresource resize --patch \\',
         '  \'{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"80m"},"limits":{"cpu":"200m"}}}]}}\'',
-        "kubectl get pod burstable -o jsonpath='{.status.containerStatuses[0].resources.limits.cpu} {.status.containerStatuses[0].restartCount}'",
-        '# 200m 0',
+        "kubectl wait pod/burstable --timeout=120s --for=jsonpath='{.status.containerStatuses[0].resources.limits.cpu}'=200m &&",
+        "  kubectl get pod burstable -o jsonpath='{.status.containerStatuses[0].restartCount}'",
+        '# pod/burstable condition met',
+        '# 0',
       ].join('\n'),
       takeaway: 'Resize for an immediate fix, then change the template so the size survives the next rollout.',
     },
@@ -372,7 +374,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'A pod that exists but stays Pending has failed placement, not anything inside a container. Its PodScheduled condition is False with reason Unschedulable, and the condition message, repeated in a FailedScheduling event, starts with a per-node summary such as 0/3 nodes are available: 3 Insufficient cpu. and then reports what preemption found. The scheduler compares the pod\'s effective request with each node\'s allocatable capacity minus the requests already bound there, so compare it with the node\'s Allocatable and Allocated resources sections in kubectl describe node. Capacity is the raw hardware; allocatable is what remains for pods after system and kubelet reservations. The fixes are a smaller honest request, moving or scaling other workloads, or more capacity. A bigger limit never helps, and the same message can also name taints or selectors, so read the whole line.',
+      'Pending covers two situations, so check PodScheduled first. A scheduled pod that is still Pending is waiting on its containers (image pulls, volumes): read their waiting reasons and events. When PodScheduled is False with reason Unschedulable, placement failed, and the condition message, repeated in a FailedScheduling event, starts with a per-node summary such as 0/3 nodes are available: 3 Insufficient cpu. and then reports what preemption found. The scheduler compares the pod\'s effective request with each node\'s allocatable capacity minus the requests already bound there, so compare it with the node\'s Allocatable and Allocated resources sections in kubectl describe node. Capacity is the raw hardware; allocatable is what remains for pods after system and kubelet reservations. The fixes are a smaller honest request, moving or scaling other workloads, or more capacity. A bigger limit never helps, and the same message can also name taints or selectors, so read the whole line.',
     workedExample: {
       title: 'Condition message, then the node',
       language: 'bash',
@@ -416,7 +418,7 @@ export const CKAD_MODULE_4_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Both objects act at admission, before the scheduler, and only on pods created after they exist. A LimitRange fills in default requests and limits for containers that omit them, records what it set in the kubernetes.io/limit-ranger annotation, and refuses containers outside its min, max or limit-to-request ratio with a Forbidden error such as maximum memory usage per Container is 128Mi, but limit is 256Mi. It does not check its defaults against what a pod sets, so a default limit below an explicit request produces an invalid pod. A ResourceQuota caps namespace totals such as requests.memory, limits.cpu or pods; once it tracks a compute resource, every new pod must state that resource, or be given it by a LimitRange, and a pod that would exceed the budget is refused with exceeded quota, listing requested, used and limited. For a Deployment, the Deployment is created and its ReplicaSet reports FailedCreate.',
+      'Both objects act at admission, before the scheduler. Creating one never rewrites existing pods; they check new pods and later in-place resize requests. A LimitRange fills in default requests and limits for containers that omit them, records what it set in the kubernetes.io/limit-ranger annotation, and refuses containers outside its min, max or limit-to-request ratio with a Forbidden error such as maximum memory usage per Container is 128Mi, but limit is 256Mi. It does not check its defaults against what a pod sets, so a default limit below an explicit request produces an invalid pod. A ResourceQuota caps namespace totals such as requests.memory, limits.cpu or pods; once it tracks CPU or memory, each container of a pod without pod-level resources must state that resource, or be given it by a LimitRange, and a pod that would exceed the budget is refused with exceeded quota, listing requested, used and limited. For a Deployment, the Deployment is created and its ReplicaSet reports FailedCreate.',
     workedExample: {
       title: 'Second defaulted pod over budget',
       language: 'text',
