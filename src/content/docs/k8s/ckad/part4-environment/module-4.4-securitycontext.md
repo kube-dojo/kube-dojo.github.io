@@ -122,9 +122,9 @@ securityContext:
   fsGroup: 2000         # extra group, and the group of supported volumes
 ```
 
-`runAsUser` changes the UID of the main process in the container, and `runAsGroup` changes its primary group; without `runAsGroup` the primary group stays `0` (root), even for a non-root UID. `fsGroup` is different: it is a pod-level setting that adds a supplementary group to every container and lets the kubelet change the group ownership of supported volumes. The distinction matters because application files baked into the image are part of the container root filesystem, while mounted volumes are attached by Kubernetes at runtime.
+`runAsUser` changes the UID of the main process in the container, and `runAsGroup` changes its primary group. Without `runAsGroup`, the runtime picks the primary group: containerd uses the group of the image's `/etc/passwd` entry for that UID, and `0` (root) when the image has no such entry, as BusyBox has none for UID `1000`. Set `runAsGroup` whenever the group matters, so the result does not depend on the image. `fsGroup` is different: it is a pod-level setting that adds a supplementary group to every container and lets the kubelet change the group ownership of supported volumes. The distinction matters because application files baked into the image are part of the container root filesystem, while mounted volumes are attached by Kubernetes at runtime.
 
-When the kubelet applies `fsGroup` to a volume, it makes `fsGroup` the owning group, sets the setgid bit on directories so new files inherit that group, and adds read and write permission for the group. It does this for `emptyDir`, for the `configMap`, `secret`, `downwardAPI` and `projected` volumes it writes itself, and for persistent volumes whose plugin supports ownership management. It never changes a `hostPath` or an `nfs` volume, and for a CSI volume the CSI driver's `fsGroupPolicy` decides. `fsGroupChangePolicy: OnRootMismatch` skips the recursive change when the volume's top directory already matches, which speeds up the start of pods with large volumes; it has no effect on `emptyDir`, `configMap` or `secret` volumes.
+When the kubelet applies `fsGroup` to a volume, it makes `fsGroup` the owning group, sets the setgid bit on directories so new files inherit that group, and adds group permissions: read and write on a writable volume such as `emptyDir` or most block-backed persistent volumes, read only on the `configMap`, `secret`, `downwardAPI` and `projected` volumes, which are always mounted read-only, so `fsGroup` never makes them writable. It never changes a `hostPath` or an `nfs` volume. For a CSI volume, the kubelet applies `fsGroup` itself only when the CSI driver's `fsGroupPolicy` allows it, and a driver that supports the `VOLUME_MOUNT_GROUP` capability receives `fsGroup` at mount time and applies it itself, in which case `fsGroupChangePolicy` has no effect. `fsGroupChangePolicy: OnRootMismatch` skips the recursive change when the volume's top directory already matches, which speeds up the start of pods with large volumes; it has no effect on `emptyDir`, `configMap` or `secret` volumes.
 
 If a container can start as UID `1000` but cannot write to `/data`, the UID may not be the real problem. The directory could be mounted from a volume whose group ownership does not match the process groups. In that case, `fsGroup` often fixes the volume access while preserving a non-root process. This is why volume permission debugging starts with `id` and `stat` or `ls -la`, not with random changes to every SecurityContext field.
 
@@ -357,14 +357,14 @@ Kubernetes Pod Security Admission uses namespace labels to apply the Pod Securit
 |---|---|---|
 | No privilege escalation | `allowPrivilegeEscalation: false` on every container | `allowPrivilegeEscalation != false` |
 | Capabilities | `capabilities.drop` contains `ALL` on every container; `add` may contain only `NET_BIND_SERVICE` | `unrestricted capabilities` |
-| Non-root | `runAsNonRoot: true` at pod level or on every container | `runAsNonRoot != true` |
+| Non-root | `runAsNonRoot: true` for every container, set on the container or inherited from the pod; an explicit `false` at either level is refused | `runAsNonRoot != true` |
 | No UID 0 | `runAsUser` unset or non-zero everywhere | `runAsUser=0` |
-| Seccomp | `seccompProfile.type` of `RuntimeDefault` or `Localhost` at pod level or on every container | `seccompProfile` |
+| Seccomp | `seccompProfile.type` of `RuntimeDefault` or `Localhost` for every container, set on the container or inherited from the pod; `Unconfined` at either level is refused | `seccompProfile` |
 | Volume types | only `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `image`, `persistentVolumeClaim`, `projected` and `secret` | `restricted volume types` |
 
-The `baseline` rules underneath forbid `privileged: true`, host namespaces, `hostPath` volumes, host ports, capabilities outside a short default list, an `Unconfined` seccomp or AppArmor profile, and unsafe sysctls. Two exceptions matter for application authors. A Windows pod (`spec.os.name: windows`) skips the Linux-only rules. A pod that sets `hostUsers: false` runs in its own user namespace, where UID `0` in the container is not UID `0` on the node, so policy versions from 1.35 on drop the `runAsNonRoot` and `runAsUser` rules for it; the other rules still apply. <!-- exam-version-literal: historical 1.35 -->
+The `baseline` rules underneath forbid `privileged: true`, host namespaces, `hostPath` volumes, host ports, capabilities outside a short default list, an `Unconfined` seccomp or AppArmor profile, a `procMount` other than `Default`, and unsafe sysctls. Two exceptions matter for application authors. A Windows pod (`spec.os.name: windows`) skips the Linux-only rules. A pod that sets `hostUsers: false` runs in its own user namespace, where UID `0` in the container is not UID `0` on the node, so policy versions from 1.35 on drop the `runAsNonRoot` and `runAsUser` rules for it; the other rules still apply. Those versions also let `baseline` admit `procMount: Unmasked` for such a pod, while `restricted` adds its own check that keeps refusing it. <!-- exam-version-literal: historical 1.35 -->
 
-Admission errors are more actionable than they first appear. The refusal for a bare pod looks like `pods "web" is forbidden: violates PodSecurity "restricted:latest": allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "app" must set securityContext.capabilities.drop=["ALL"]), seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")`. `restricted:latest` is the level and the policy version from the namespace labels: `latest` unless an `enforce-version` label pins one, as in Module 4.7's lab. Each failed check gives its name and, in parentheses, the container and the exact field to set, so you can repair the manifest field by field. A namespace in `warn` mode returns the same text as a warning that starts with `would violate PodSecurity`, and admits the pod.
+Admission errors are more actionable than they first appear. For a pod that already sets `runAsNonRoot: true` and a non-zero `runAsUser` but nothing else, the refusal looks like `pods "web" is forbidden: violates PodSecurity "restricted:latest": allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "app" must set securityContext.capabilities.drop=["ALL"]), seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")`. `restricted:latest` is the level and the policy version from the namespace labels: `latest` unless an `enforce-version` label pins one, as in Module 4.7's lab. Each failed check gives its name and, in parentheses, the container and the exact field to set, so you can repair the manifest field by field; a pod with no SecurityContext at all would also get `runAsNonRoot != true`. A namespace in `warn` mode returns the same text as a warning that starts with `would violate PodSecurity`, and admits the pod.
 
 Runtime errors tell a different story because the pod was admitted. A log line about failing to write a cache file is not an admission failure; it is the process meeting Linux permissions. A crash after enabling a read-only root filesystem is not proof that the policy is too strict; it is evidence that the manifest has not declared all writable runtime paths. A `CreateContainerConfigError` naming `runAsNonRoot` is the kubelet's check, which runs on every node whatever the namespace policy. Keeping those categories separate prevents you from fixing a runtime path problem by weakening admission-facing security controls.
 
@@ -394,7 +394,7 @@ The fields above are the stable core that CKAD tasks use. A few newer fields als
 | `appArmorProfile` (both) | `RuntimeDefault`, `Localhost` or `Unconfined` on nodes with AppArmor | Stable; the `container.apparmor.security.beta.kubernetes.io/<container>` annotation is deprecated since 1.30, and the API server warns about it <!-- exam-version-literal: historical 1.30 --> |
 | `hostUsers: false` (pod `spec`) | Runs the pod in a user namespace, so UID `0` inside maps to an unprivileged UID on the node; needs Linux 6.3 or later, containerd 2.0 or CRI-O 1.25 or later, and runc 1.2 or crun 1.9 or later <!-- exam-version-literal: example 1.25 --> | `UserNamespacesSupport` GA since 1.36 <!-- exam-version-literal: historical 1.36 --> |
 | `supplementalGroupsPolicy` (pod) | `Merge` (default) adds the image's `/etc/group` memberships; `Strict` attaches only the groups the spec names | GA since 1.35; the task page still labels it beta <!-- exam-version-literal: historical 1.35 --> |
-| `procMount` (container) | `Unmasked` exposes the container's `/proc` without the runtime's masked paths; validation accepts it only with `hostUsers: false` | `ProcMountType` GA since 1.36 <!-- exam-version-literal: historical 1.36 --> |
+| `procMount` (container) | `Unmasked` exposes the container's `/proc` without the runtime's masked paths; validation accepts it only with `hostUsers: false`, `baseline` then admits it and `restricted` still refuses it | `ProcMountType` GA since 1.36 <!-- exam-version-literal: historical 1.36 --> |
 | `fsGroupChangePolicy` (pod) | `OnRootMismatch` skips the recursive ownership change when the volume root already matches; `Always` is the default | Stable since 1.23 <!-- exam-version-literal: historical 1.23 --> |
 | `seLinuxChangePolicy` (pod) and SELinux mount labelling | On SELinux nodes, the kubelet mounts volumes with the right label instead of relabelling every file; `Recursive` opts a pod out | `SELinuxChangePolicy` GA since 1.36; `SELinuxMount` GA and on by default in 1.37, which the changelog marks as action required for SELinux clusters <!-- exam-version-literal: historical 1.36 1.37 --> |
 
@@ -539,7 +539,7 @@ Remove `privileged: true` because the described workload does not need host-leve
 </details>
 
 <details>
-<summary>Question 8: <code>kubectl apply</code> of a bare pod into a namespace labelled <code>pod-security.kubernetes.io/enforce=restricted</code> fails with <code>violates PodSecurity "restricted:latest": seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")</code>. What does each part of the message tell you, and is there a pod to describe?</summary>
+<summary>Question 8: <code>kubectl apply</code> of a bare pod that meets every other <code>restricted</code> rule into a namespace labelled <code>pod-security.kubernetes.io/enforce=restricted</code> fails with <code>violates PodSecurity "restricted:latest": seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")</code>. What does each part of the message tell you, and is there a pod to describe?</summary>
 
 `restricted:latest` is the enforced level and policy version (`latest` because no `enforce-version` label pins one). `seccompProfile` is the failed check, and the text in parentheses names the container and the exact field and values that satisfy it. Admission refused the request, so the pod was never stored: there is nothing to describe or exec into, and the fix is to add `seccompProfile.type: RuntimeDefault` (at pod level for every container) and apply again. If a Deployment had created the pod, the same text would appear in a `FailedCreate` event on its ReplicaSet.
 
@@ -566,13 +566,26 @@ You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, and a `
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates two namespaces: `sc-lab` for Tasks 1 to 4 and Drills 1 to 5, and `sc-restricted` for Task 5 and Drill 6. <!-- exam-version-literal: example 1.36 1.38 -->
 
-The block defines `sclab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. Every lab Pod uses the `busybox:1.37.0` image pinned by its Docker Hub index digest, because it is small, runs as root unless told otherwise, and has the `id`, `stat`, `touch`, `grep` and `timeout` commands the tasks need; that tag is a BusyBox release, not a Kubernetes version. Commands run in a container go through `timeout 20`, so a stuck command ends with a non-zero exit status instead of hanging the session.
+The block defines `sclab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. Every lab Pod uses the `busybox:1.37.0` image pinned by its Docker Hub index digest, because it is small, runs as root unless told otherwise, and has the `id`, `stat`, `touch`, `grep` and `timeout` commands the tasks need; that tag is a BusyBox release, not a Kubernetes version. Commands run in a container go through `timeout 20`, so a stuck command ends with a non-zero exit status instead of hanging the session. The block also defines `sclab_refused TEXT COMMAND...` for the steps that must be refused: it runs the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set, prints `Refused as expected:` and returns success only when the command fails and its output contains `TEXT`, and otherwise prints an `UNEXPECTED:` line and returns failure. A refusal for some other reason, such as a lost connection or a timeout, therefore never passes for the one the task is about, and every task chains its steps with `&&`, so nothing after a failed step runs.
 
 ```bash
 sclab() {
   command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$SCLAB_DIR/cache" \
     --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" "$@"
+}
+sclab_refused() {
+  local expected=$1 out
+  shift
+  if out=$("$@" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded: %s\n' "$out" >&2
+    return 1
+  fi
+  if ! grep -qF -- "$expected" <<<"$out"; then
+    printf 'UNEXPECTED: the command failed for another reason: %s\n' "$out" >&2
+    return 1
+  fi
+  printf 'Refused as expected: %s\n' "$out"
 }
 sclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${SCLAB_CREATED:-} || -n ${SCLAB_DIR:-} ]]; then
@@ -668,15 +681,14 @@ spec:
   - name: tmp
     emptyDir: {}
 EOF
-sclab wait --namespace sc-lab --for=condition=Ready pod/rofs --timeout=120s
-if sclab exec --namespace sc-lab rofs -- timeout 20 touch /probe; then
-  echo 'UNEXPECTED: the read-only root accepted a write.' >&2
-fi
-sclab exec --namespace sc-lab rofs -- timeout 20 sh -c 'touch /tmp/probe && echo "wrote /tmp/probe"' &&
+sclab wait --namespace sc-lab --for=condition=Ready pod/rofs --timeout=120s &&
+  sclab_refused 'touch: /probe: Read-only file system' \
+    sclab exec --namespace sc-lab rofs -- timeout 20 touch /probe &&
+  sclab exec --namespace sc-lab rofs -- timeout 20 sh -c 'touch /tmp/probe && echo "wrote /tmp/probe"' &&
   sclab exec --namespace sc-lab rofs -- timeout 20 grep ' / ' /proc/mounts
 ```
 
-The expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the root filesystem accepted the write, so stop and check the pod's `securityContext`. Expected results: `pod/rofs created` and `pod/rofs condition met`. The first `exec` prints `touch: /probe: Read-only file system`, and `kubectl` reports `command terminated with exit code 1`. The second prints `wrote /tmp/probe`, and the `/proc/mounts` line for `/` shows an `overlay` mount whose options start with `ro`, which is the read-only root the kubelet asked the runtime for.
+The expected refusal runs through `sclab_refused`: an `UNEXPECTED:` line means the root filesystem accepted the write, so check the pod's `securityContext`, or that the write failed for another reason, which the line shows. Expected results: `pod/rofs created` and `pod/rofs condition met`. The refused write prints `Refused as expected: touch: /probe: Read-only file system` followed by `kubectl`'s `command terminated with exit code 1`. The next command prints `wrote /tmp/probe`, and the `/proc/mounts` line for `/` shows an `overlay` mount whose options start with `ro`, which is the read-only root the kubelet asked the runtime for.
 
 - [ ] Explained why the pod runs as root in this task.
 - [ ] Recorded the error and the mount options as the proof, not the pod's `Running` status.
@@ -721,11 +733,16 @@ spec:
         add: ['NET_BIND_SERVICE']
 EOF
 sclab wait --namespace sc-lab --for=condition=Ready pod/caps --timeout=120s &&
-  for sclab_c in root-default root-drop-all root-net-bind nonroot-net-bind; do
-    echo "== $sclab_c"
-    sclab exec --namespace sc-lab caps -c "$sclab_c" -- timeout 20 grep -E '^Cap(Eff|Bnd):' /proc/1/status || break
-  done
-sclab exec --namespace sc-lab caps -c nonroot-net-bind -- timeout 20 cat /proc/sys/net/ipv4/ip_unprivileged_port_start
+  echo '== root-default' &&
+  sclab exec --namespace sc-lab caps -c root-default -- timeout 20 grep -E '^Cap(Eff|Bnd):' /proc/1/status &&
+  echo '== root-drop-all' &&
+  sclab exec --namespace sc-lab caps -c root-drop-all -- timeout 20 grep -E '^Cap(Eff|Bnd):' /proc/1/status &&
+  echo '== root-net-bind' &&
+  sclab exec --namespace sc-lab caps -c root-net-bind -- timeout 20 grep -E '^Cap(Eff|Bnd):' /proc/1/status &&
+  echo '== nonroot-net-bind' &&
+  sclab exec --namespace sc-lab caps -c nonroot-net-bind -- timeout 20 grep -E '^Cap(Eff|Bnd):' /proc/1/status &&
+  echo '== ip_unprivileged_port_start' &&
+  sclab exec --namespace sc-lab caps -c nonroot-net-bind -- timeout 20 cat /proc/sys/net/ipv4/ip_unprivileged_port_start
 ```
 
 Expected results: `pod/caps created` and `pod/caps condition met`, then for each container its `CapEff` and `CapBnd` lines:
@@ -743,9 +760,11 @@ CapBnd:	0000000000000400
 == nonroot-net-bind
 CapEff:	0000000000000000
 CapBnd:	0000000000000400
+== ip_unprivileged_port_start
+0
 ```
 
-`a80425fb` is containerd's default set of fourteen capabilities, and `400` is bit 10, `CAP_NET_BIND_SERVICE`. Root keeps exactly what the manifest configured. The non-root container shows the edge this module warns about: `NET_BIND_SERVICE` is in its bounding set, but its effective set is empty, because nothing gives a non-root process ambient capabilities and `allowPrivilegeEscalation: false` turns off file capabilities. The loop stops at the first failed `exec`, so four complete blocks mean every container answered. The last command prints `0`: containerd set `net.ipv4.ip_unprivileged_port_start` to `0` in this pod's network namespace, so on this cluster even the non-root container could bind port `80` without any capability. If you see a different default `CapEff` for `root-default`, your runtime's default set differs; the other three lines should still match.
+`a80425fb` is containerd's default set of fourteen capabilities, and `400` is bit 10, `CAP_NET_BIND_SERVICE`. Root keeps exactly what the manifest configured. The non-root container shows the edge this module warns about: `NET_BIND_SERVICE` is in its bounding set, but its effective set is empty, because nothing gives a non-root process ambient capabilities and `allowPrivilegeEscalation: false` turns off file capabilities. The steps are chained with `&&`, so the chain stops at the first failed `exec` and a complete listing means every container answered. The last command prints `0`: containerd set `net.ipv4.ip_unprivileged_port_start` to `0` in this pod's network namespace, so on this cluster even the non-root container could bind port `80` without any capability. If you see a different default `CapEff` for `root-default`, your runtime's default set differs; the other three containers should still match.
 
 - [ ] Explained why `root-net-bind` and `nonroot-net-bind` differ in `CapEff` but not in `CapBnd`.
 - [ ] Explained why the low-port result on this cluster comes from the sysctl, not from `NET_BIND_SERVICE`.
@@ -801,19 +820,20 @@ sclab wait --namespace sc-lab --for=condition=Ready pod/nonroot-ok --timeout=120
   sclab exec --namespace sc-lab nonroot-ok -- timeout 20 id
 ```
 
-Expected results: `pod "root-refused" deleted from sc-lab namespace`, `pod/nonroot-ok created`, `pod/nonroot-ok condition met`, and `uid=1000 gid=0(root) groups=0(root)`. The kubelet's check passed because the effective `runAsUser` is non-zero, and it never read the image's user. The primary group is still `0` because the pod sets no `runAsGroup`, which is why production manifests usually set both.
+Expected results: `pod "root-refused" deleted from sc-lab namespace`, `pod/nonroot-ok created`, `pod/nonroot-ok condition met`, and `uid=1000 gid=0(root) groups=0(root)`. The kubelet's check passed because the effective `runAsUser` is non-zero, and it never read the image's user. The primary group is `0` because the pod sets no `runAsGroup` and BusyBox's `/etc/passwd` has no entry for UID `1000`, so containerd falls back to group `0`; an image with such an entry would give its group instead, which is why production manifests usually set both fields.
 
 - [ ] Recorded where the refusal appeared: container status and event, not an API error.
 - [ ] Explained why the fixed pod's primary group is `0`.
 
 ### Task 5: Let `restricted` Refuse a Half-Hardened Pod, Then Admit a Compliant One
 
-Label `sc-restricted` to enforce the `restricted` profile, try a pod that only sets the non-root fields, and then create a pod that meets every rule. Predict which checks the refusal names.
+Label `sc-restricted` to enforce the `restricted` profile, try a pod that only sets the non-root fields, and then create a pod that meets every rule. The first attempt is a server-side dry run: the request passes through admission exactly like a real create, but the API server never stores the object, so even an unexpected admission leaves nothing behind. Predict which checks the refusal names.
 
 ```bash
-sclab label namespace sc-restricted pod-security.kubernetes.io/enforce=restricted &&
-  sclab get namespace sc-restricted -o jsonpath='{.metadata.labels}{"\n"}'
-if sclab apply --namespace sc-restricted -f - <<'EOF'
+sclab label namespace sc-restricted pod-security.kubernetes.io/enforce=restricted --overwrite &&
+  sclab get namespace sc-restricted -o jsonpath='{.metadata.labels}{"\n"}' &&
+  sclab_refused 'violates PodSecurity "restricted:latest"' \
+    sclab apply --dry-run=server --namespace sc-restricted -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -827,12 +847,9 @@ spec:
     image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
     command: ['sleep', '3600']
 EOF
-then
-  echo 'UNEXPECTED: half-hardened was admitted.' >&2
-fi
 ```
 
-As in Task 2, the expected refusal sits in an `if`, and an `UNEXPECTED:` line means the namespace did not enforce the profile, so check its labels. Expected results: `namespace/sc-restricted labeled`, then a labels map that contains `"pod-security.kubernetes.io/enforce":"restricted"` next to `kubernetes.io/metadata.name`. The apply fails with `Error from server (Forbidden)` and a message containing `pods "half-hardened" is forbidden: violates PodSecurity "restricted:latest":` followed by three failed checks: `allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false)`, `unrestricted capabilities (container "app" must set securityContext.capabilities.drop=["ALL"])` and `seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")`. The non-root rules are not listed, because the pod already meets them. No pod was stored, so `sclab get pods --namespace sc-restricted` prints `No resources found in sc-restricted namespace.`
+As in Task 2, the expected refusal runs through `sclab_refused`. An `UNEXPECTED: the command succeeded` line with `pod/half-hardened created (server dry run)` means admission did not apply the profile: the Pod Security plugin reads namespace labels from a cache that can trail a label change for a moment, so wait a few seconds and run the block again (the label step is idempotent with `--overwrite`); if it repeats, check the labels. Expected results: `namespace/sc-restricted labeled` (or `namespace/sc-restricted not labeled` on a re-run), then a labels map that contains `"pod-security.kubernetes.io/enforce":"restricted"` next to `kubernetes.io/metadata.name`. The dry run is refused: `Refused as expected:` followed by `Error from server (Forbidden)` and a message containing `pods "half-hardened" is forbidden: violates PodSecurity "restricted:latest":` followed by three failed checks: `allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false)`, `unrestricted capabilities (container "app" must set securityContext.capabilities.drop=["ALL"])` and `seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")`. The non-root rules are not listed, because the pod already meets them. A real create without `--dry-run=server` gets the same refusal. Nothing was stored, so `sclab get pods --namespace sc-restricted` prints `No resources found in sc-restricted namespace.`
 
 ```bash
 sclab apply --namespace sc-restricted -f - <<'EOF'
@@ -986,14 +1003,13 @@ spec:
     emptyDir: {}
 EOF
 sclab wait --namespace sc-lab --for=condition=Ready pod/drill4 --timeout=120s &&
-  sclab exec --namespace sc-lab drill4 -- timeout 20 sh -c 'touch /tmp/test && echo "Wrote to /tmp"'
-if sclab exec --namespace sc-lab drill4 -- timeout 20 touch /etc/test; then
-  echo 'UNEXPECTED: /etc accepted a write.' >&2
-fi
-sclab delete pod drill4 --namespace sc-lab
+  sclab exec --namespace sc-lab drill4 -- timeout 20 sh -c 'touch /tmp/test && echo "Wrote to /tmp"' &&
+  sclab_refused 'touch: /etc/test: Read-only file system' \
+    sclab exec --namespace sc-lab drill4 -- timeout 20 touch /etc/test &&
+  sclab delete pod drill4 --namespace sc-lab
 ```
 
-Expected results: `pod/drill4 created`, `pod/drill4 condition met`, `Wrote to /tmp`, then `touch: /etc/test: Read-only file system` with `command terminated with exit code 1`, and `pod "drill4" deleted from sc-lab namespace`. The `emptyDir` directory is world-writable (mode `0777`), so UID `1000` can write to it without `fsGroup`. When a new file would be created on a read-only mount, the kernel returns `Read-only file system` rather than a permission error, so the message names the real cause even for a non-root process.
+Expected results: `pod/drill4 created`, `pod/drill4 condition met`, `Wrote to /tmp`, then `Refused as expected: touch: /etc/test: Read-only file system` with `command terminated with exit code 1`, and `pod "drill4" deleted from sc-lab namespace`. If any step fails, the chain stops before the delete and leaves the pod for you to inspect; the Cleanup block removes it with the cluster. The `emptyDir` directory is world-writable (mode `0777`), so UID `1000` can write to it without `fsGroup`. When a new file would be created on a read-only mount, the kernel returns `Read-only file system` rather than a permission error, so the message names the real cause even for a non-root process.
 
 ### Drill 5: fsGroup Verification
 
@@ -1098,8 +1114,8 @@ sclab_cleanup() {
   rm -rf -- "$SCLAB_DIR/cache" && rm -f -- "$SCLAB_DIR/kubeconfig" &&
     rmdir -- "$SCLAB_DIR" || return
   echo "Removed kind cluster $SCLAB_CLUSTER and $SCLAB_DIR."
-  unset SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID sclab_minor sclab_cgroup sclab_c
-  unset -f sclab
+  unset SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID sclab_minor sclab_cgroup
+  unset -f sclab sclab_refused
 }
 sclab_cleanup
 ```

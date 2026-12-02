@@ -103,7 +103,7 @@ export const CKAD_MODULE_4_4_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'runAsNonRoot: true does not choose a user. It is an assertion the kubelet checks just before it creates each container. The kubelet first looks at the effective runAsUser: 0 fails with "container\'s runAsUser breaks non-root policy", and any other number passes without reading the image. Only when runAsUser is unset does it read the image user. An image with no user, or user 0, fails with "container has runAsNonRoot and image will run as root". An image whose user is a name, such as USER app, fails with "image has non-numeric user (app), cannot verify user is non-root". The API server admits all of these pods: the refusal shows on the container as state.waiting.reason CreateContainerConfigError, with the text in state.waiting.message and in a Warning event with reason Failed. The fix is a numeric non-zero runAsUser, usually with runAsGroup too, because without it the primary group stays 0 (root).',
+      'runAsNonRoot: true does not choose a user. It is an assertion the kubelet checks just before it creates each container. The kubelet first looks at the effective runAsUser: 0 fails with "container\'s runAsUser breaks non-root policy", and any other number passes without reading the image. Only when runAsUser is unset does it read the image user. An image with no user, or user 0, fails with "container has runAsNonRoot and image will run as root". An image whose user is a name, such as USER app, fails with "image has non-numeric user (app), cannot verify user is non-root". The API server admits all of these pods: the refusal shows on the container as state.waiting.reason CreateContainerConfigError, with the text in state.waiting.message and in a Warning event with reason Failed. The fix is a numeric non-zero runAsUser, usually with runAsGroup too: without it, containerd takes the group from the image\'s /etc/passwd entry for that UID, or 0 (root) when there is none.',
     workedExample: {
       title: 'Read the refusal from the status',
       language: 'bash',
@@ -148,7 +148,7 @@ export const CKAD_MODULE_4_4_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'fsGroup is a pod-level group with two effects. Every container gets it as a supplementary group, and the kubelet changes supported volumes to match: the volume becomes group-owned by fsGroup, directories get the setgid bit so new files inherit that group, and the group gains read and write permission. emptyDir, the configMap, secret, downwardAPI and projected volumes, and persistent volumes whose plugin supports ownership management all get this; hostPath and NFS volumes never do, and for CSI volumes the driver\'s fsGroupPolicy decides. fsGroup never touches files baked into the image. fsGroupChangePolicy: OnRootMismatch skips the recursive change when the volume root already matches, which speeds up pods with large volumes; it does nothing for emptyDir, configMap or secret volumes. Supplementary groups can also come from the image: the default supplementalGroupsPolicy Merge adds /etc/group memberships for the UID, while Strict attaches only the groups the spec names.',
+      'fsGroup is a pod-level group with two effects. Every container gets it as a supplementary group, and the kubelet changes supported volumes to match: the volume becomes group-owned by fsGroup, directories get the setgid bit so new files inherit that group, and the group gains read and write permission on writable volumes such as emptyDir, but only read permission on the always read-only configMap, secret, downwardAPI and projected volumes. hostPath and NFS volumes are never changed. For CSI volumes the kubelet applies it only when the driver\'s fsGroupPolicy allows, and a driver with the VOLUME_MOUNT_GROUP capability applies fsGroup itself at mount time. fsGroup never touches files baked into the image. fsGroupChangePolicy: OnRootMismatch skips the recursive change when the volume root already matches, which speeds up pods with large volumes; it does nothing for emptyDir, configMap or secret volumes. Supplementary groups can also come from the image: the default supplementalGroupsPolicy Merge adds /etc/group memberships for the UID, while Strict attaches only the groups the spec names.',
     workedExample: {
       title: 'What the container sees',
       language: 'bash',
@@ -199,12 +199,15 @@ export const CKAD_MODULE_4_4_UNITS: readonly DailyUnit[] = [
       title: 'One refused write, one accepted write',
       language: 'bash',
       code: [
-        "if kubectl exec rofs -- touch /probe; then echo 'UNEXPECTED: root is writable' >&2; fi",
-        '# touch: /probe: Read-only file system',
+        'if out=$(kubectl exec rofs -- touch /probe 2>&1); then',
+        "  echo 'UNEXPECTED: root is writable' >&2",
+        "elif grep -qF 'Read-only file system' <<<\"$out\"; then echo \"refused: $out\"",
+        "else echo \"UNEXPECTED: other failure: $out\" >&2; fi",
+        '# refused: touch: /probe: Read-only file system',
         "kubectl exec rofs -- sh -c 'touch /tmp/probe && echo wrote /tmp/probe'",
         '# wrote /tmp/probe',
       ].join('\n'),
-      takeaway: 'Keep the read-only root and add exactly the writable mounts the process needs.',
+      takeaway: 'Accept the failed write as proof only when its error says Read-only file system; keep the read-only root and add exactly the writable mounts the process needs.',
     },
     checks: [
       {
@@ -327,7 +330,7 @@ export const CKAD_MODULE_4_4_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'A namespace labelled pod-security.kubernetes.io/enforce=restricted refuses pods at admission unless every Linux container meets baseline plus these rules: allowPrivilegeEscalation: false on every container; capabilities.drop containing ALL, with only NET_BIND_SERVICE allowed in add; runAsNonRoot: true at pod level or on every container; runAsUser unset or non-zero; seccompProfile.type RuntimeDefault or Localhost at pod level or on every container; and only the configMap, csi, downwardAPI, emptyDir, ephemeral, image, persistentVolumeClaim, projected and secret volume types. seccompProfile is the rule people forget. The refusal lists each failed check with the container and the field to set, for example: violates PodSecurity "restricted:latest": allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false). latest is the policy version unless an enforce-version label pins one. A pod with hostUsers: false skips the runAsNonRoot and runAsUser rules, because UID 0 inside its user namespace is not root on the node.',
+      'A namespace labelled pod-security.kubernetes.io/enforce=restricted refuses pods at admission unless every Linux container meets baseline plus these rules: allowPrivilegeEscalation: false on every container; capabilities.drop containing ALL, with only NET_BIND_SERVICE allowed in add; runAsNonRoot: true for every container, set on it or inherited from the pod, with an explicit false at either level refused; runAsUser unset or non-zero; seccompProfile.type RuntimeDefault or Localhost for every container, set on it or inherited from the pod, with Unconfined refused at either level; and only the configMap, csi, downwardAPI, emptyDir, ephemeral, image, persistentVolumeClaim, projected and secret volume types. seccompProfile is the rule people forget. The refusal lists each failed check with the container and the field to set, for example: violates PodSecurity "restricted:latest": allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false). latest is the policy version unless an enforce-version label pins one. A pod with hostUsers: false skips the runAsNonRoot and runAsUser rules, because UID 0 inside its user namespace is not root on the node.',
     workedExample: {
       title: 'A restricted-ready pod skeleton',
       language: 'yaml',
