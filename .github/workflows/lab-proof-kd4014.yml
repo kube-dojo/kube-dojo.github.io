@@ -41,7 +41,7 @@ jobs:
           curl -fsSLo "$bin/kind" "$kind_url"
           curl -fsSLo "$bin/kubectl" "$kubectl_url"
           upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
-          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256" | awk '{ print $1 }')
           [[ $upstream_kind == "$KIND_SHA256" ]] || { echo "::error::kind upstream checksum $upstream_kind differs from the pin"; exit 1; }
           [[ $upstream_kubectl == "$KUBECTL_SHA256" ]] || { echo "::error::kubectl upstream checksum $upstream_kubectl differs from the pin"; exit 1; }
           printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
