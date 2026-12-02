@@ -861,25 +861,6 @@ files:
     - {literal: "1.21", context: "стало стабільним у Kubernetes 1.21. Воно може захистити стабільн", kind: historical}
     - {literal: "1.35", context: "ts для навантажень Kubernetes 1.35.", kind: claim}
 
-  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
-    - {literal: "1.35", context: "ням Pod Security у Kubernetes 1.35+.", kind: claim}
-    - {literal: "1.35", context: "Робота для Kubernetes 1.35+ має використовувати термінол", kind: claim}
-
-  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.5-serviceaccounts.md":
-    - {literal: "1.35", context: "на є авторизацією. Kubernetes 1.35 зберігає сервісні акаунти зви", kind: claim}
-    - {literal: "1.24", context: "вивчали Kubernetes до версії 1.24, часто очікують стовпець у в", kind: historical}
-    - {literal: "1.24", context: "ць було вилучено в Kubernetes 1.24+, тож сучасні кластери — зокр", kind: historical}
-    - {literal: "1.35", context: "ож сучасні кластери — зокрема 1.35 — виводять лише та . може п", kind: claim}
-    - {literal: "1.24", context: "орично, до того як Kubernetes 1.24 припинив автоматично створюва", kind: historical}
-    - {literal: "1.35", context: "є ключі підпису. У Kubernetes 1.35 ви не повинні відтворювати це", kind: claim}
-    - {literal: "1.35", context: "овлених кластерах. Kubernetes 1.35 не створює автоматично Secret", kind: claim}
-    - {literal: "1.24", context: "Kubernetes 1.24 припинив автоматично створюва", kind: historical}
-    - {literal: "1.35", context: "ллю проєкції ще до Kubernetes 1.35, тож сучасні кластери очікуют", kind: claim}
-    - {literal: "1.35", context: "ипускає сумісний з Kubernetes 1.35 кластер та простір імен, у як", kind: claim}
-    - {literal: "1.24", context: "вивчали Kubernetes до версії 1.24, часто очікують стовпець у .", kind: historical}
-    - {literal: "1.24", context: "ць було вилучено в Kubernetes 1.24+, тож сучасні кластери — зокр", kind: historical}
-    - {literal: "1.35", context: "ож сучасні кластери — зокрема 1.35 — виводять лише та .", kind: claim}
-
   "src/content/docs/uk/k8s/ckad/part4-environment/module-4.6-crds.md":
     - {literal: "1.35", context: "ю для платформи на Kubernetes 1.35+.", kind: claim}
     - {literal: "1.35", context: "та контролером. У Kubernetes 1.35 і новіших версіях цей контрак", kind: claim}
