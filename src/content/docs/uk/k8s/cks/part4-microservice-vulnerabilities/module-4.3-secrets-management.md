@@ -193,7 +193,7 @@ kubectl get secrets --all-namespaces -o json | kubectl replace -f -
 Перевірка має доводити як конфігурацію, так і перетворення даних. Прапорець API-сервера доводить, що процес знає, де міститься файл провайдера, але не доводить, що старіші записи було перезаписано. Зразок на рівні сховища має показувати префікс зашифрованого сховища для новоствореного Secret, тоді як звичайний `kubectl get secret` усе одно має повертати придатний об'єкт, бо дешифрування відбувається прозоро під час читання через API. Якщо перевірка відповідності лише запитує, чи існує прапорець, вона перевіряє намір, а не результат. Якщо вона перевіряє лише один новостворений Secret, вона може пропустити історичні дані у відкритому тексті.
 
 ```bash
-ETCDCTL_API=3 etcdctl \
+etcdctl \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key \
@@ -688,7 +688,7 @@ sudo cp /tmp/cks-4-3/encryption-config.yaml /etc/kubernetes/enc/encryption-confi
 # Only run after the apiserver flag, mount, and volume are verified healthy:
 kubectl get secrets --all-namespaces -o json | kubectl replace -f -
 
-ETCDCTL_API=3 etcdctl \
+etcdctl \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key \

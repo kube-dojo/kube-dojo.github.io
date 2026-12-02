@@ -303,7 +303,7 @@ sudo ls -l /etc/kubernetes/manifests/
 Для перевірки справності etcd у кластері kubeadm використовуйте `etcdctl` із правильними сертифікатами. Точні імена файлів сертифікатів можуть відрізнятися залежно від налаштування, але кластери kubeadm зазвичай використовують каталог PKI для etcd, показаний нижче.
 
 ```bash
-sudo ETCDCTL_API=3 etcdctl endpoint health \
+sudo etcdctl endpoint health \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
