@@ -290,9 +290,6 @@ files:
     - {literal: "v1.35", context: "es.io: v1.35 — The Kubernetes v1.35 API reference lists these res", kind: example}
     - {literal: "v1.35", context: "s.io: deprecation guide — The v1.35 deprecation guide documents r", kind: historical}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.3-resources.md":
-    - {literal: "1.35", context: "his module assumes Kubernetes 1.35 or later, and the mechanics c", kind: claim}
-
   "src/content/docs/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
     - {literal: "1.35", context: "volumes and passes Kubernetes 1.35+ Pod Security expectations", kind: claim}
     - {literal: "1.35", context: "Kubernetes 1.35+ work should use Pod Security", kind: claim}
@@ -667,35 +664,6 @@ files:
     - {literal: "1.35", context: "єте нову платформу Kubernetes 1.35+?", kind: claim}
     - {literal: "1.19", context: "ною формою API від Kubernetes 1.19, ось чому сучасні приклади ма", kind: historical}
     - {literal: "1.35", context: "ля нової платформи Kubernetes 1.35+ згадайте, що Gateway API — п", kind: claim}
-
-  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
-    - {literal: "1.35", context: "eway API v1.5.0. У Kubernetes 1.35 вам усе ще варто перевіряти,", kind: claim}
-    - {literal: "1.35", context: "ніше. Для кластера Kubernetes 1.35 поточна підтримувана лінія ви", kind: claim}
-    - {literal: "1.35", context: "вчального кластера Kubernetes 1.35. Використовуйте поточний випу", kind: claim}
-    - {literal: "1.25", context: "ії CRD у кластері (Kubernetes 1.25+), тож кластер Kubernetes 1.3", kind: historical}
-    - {literal: "1.35", context: ".25+), тож кластер Kubernetes 1.35 є відповідною базою для вивче", kind: claim}
-    - {literal: "1.35", context: "маніфест працює на Kubernetes 1.35. Як ви пояснили б цю різницю?", kind: claim}
-    - {literal: "1.35", context: "CEL-валідацію CRD. Kubernetes 1.35 достатньо новий для поточних", kind: claim}
-    - {literal: "1.35", context: "стами, сумісними з Kubernetes 1.35.", kind: claim}
-
-  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.6-network-policies.md":
-    - {literal: "1.35", context: "Kubernetes 1.35 продовжує використовувати дл", kind: claim}
-    - {literal: "1.35", context: "них API задовго до Kubernetes 1.35.", kind: claim}
-    - {literal: "1.25", context: "більного статусу в Kubernetes 1.25, що має значення, коли вам по", kind: historical}
-    - {literal: "1.35", context: "Kubernetes 1.35 є однією з гілок випуску, що", kind: claim}
-    - {literal: "1.35", context: "ється API-сервером Kubernetes 1.35. Яке виправлення?", kind: claim}
-    - {literal: "1.35", context: "х, орієнтованих на Kubernetes 1.35. Для звичайних політик навкол", kind: claim}
-
-  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.7-cni.md":
-    - {literal: "1.35", context: "ніціалізує кластер Kubernetes 1.35 за допомогою , приєднує дві р", kind: claim}
-    - {literal: "1.33", context: "ндований сучасний режим (GA з 1.33+, ядро ≥5.13); вмикайте явно", kind: historical}
-    - {literal: "1.33", context: "набув статусу GA у Kubernetes 1.33+, рекомендований як сучасний", kind: historical}
-    - {literal: "1.35", context: "ядрі, тож кластери Kubernetes 1.35 мають явно оцінити його, перш", kind: claim}
-    - {literal: "1.35", context: "варто оцінити для Kubernetes 1.35?", kind: claim}
-    - {literal: "1.35", context: "вам надано кластер Kubernetes 1.35 і просять довести, що мережа", kind: claim}
-
-  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md":
-    - {literal: "1.35", context: "налаштування CNI. Kubernetes 1.35 досі залежить від того самого", kind: claim}
 
   "src/content/docs/uk/k8s/cka/part4-storage/module-4.1-volumes.md":
     - {literal: "1.35", context: "на цільову версію Kubernetes 1.35 цього курсу, ставтеся до цьог", kind: claim}
