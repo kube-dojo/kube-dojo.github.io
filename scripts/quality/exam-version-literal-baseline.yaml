@@ -297,9 +297,6 @@ files:
     - {literal: "1.35", context: "ing changed before Kubernetes 1.35. Since Kubernetes v1.24, clus", kind: historical}
     - {literal: "v1.24", context: "rnetes 1.35. Since Kubernetes v1.24, clusters no longer automatic", kind: historical}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.3-resources.md":
-    - {literal: "1.35", context: "his module assumes Kubernetes 1.35 or later, and the mechanics c", kind: claim}
-
   "src/content/docs/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
     - {literal: "1.35", context: "volumes and passes Kubernetes 1.35+ Pod Security expectations", kind: claim}
     - {literal: "1.35", context: "Kubernetes 1.35+ work should use Pod Security", kind: claim}
