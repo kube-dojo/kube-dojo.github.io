@@ -575,7 +575,7 @@ salab_must_fail() {  # usage: salab_must_fail '<text the error must contain>' <c
   if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
-  elif [[ $out != *"$1"* ]]; then
+  elif [[ $out != *"$1"* || ( $1 == no && $out == *[[:space:]]* ) || ( $1 == no && $out != *no ) ]]; then
     printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
     return 1
   fi
@@ -608,7 +608,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `SALAB_DIR=...`, `SALAB_CLUSTER=...` and `SALAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/sa-lab created` and `serviceaccount/default condition met` appeared, and `salab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$SALAB_DIR/docker-id"; rmdir "$SALAB_DIR"`, run `unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SALAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SALAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SALAB_DIR/kubeconfig"; rm -f "$SALAB_DIR/docker-id"; rmdir "$SALAB_DIR"` and run `unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID`.
+Continue only when the block printed the `SALAB_DIR=...`, `SALAB_CLUSTER=...` and `SALAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/sa-lab created` and `serviceaccount/default condition met` appeared, and `salab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$SALAB_DIR/docker-id"); rm -f "$SALAB_DIR/docker-id" && rmdir "$SALAB_DIR" && unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$SALAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SALAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SALAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SALAB_DIR/kubeconfig"; rm -f "$SALAB_DIR/docker-id"; rmdir "$SALAB_DIR"` and run `unset SALAB_DIR SALAB_CLUSTER SALAB_DOCKER_ID`.
 
 `salab` refuses to run when `SALAB_DIR` or `SALAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SALAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster. The single kind node is named `<cluster name>-control-plane`, and kind removes the control-plane scheduling taint from a one-node cluster, so lab Pods run on it.
 
@@ -700,7 +700,7 @@ exp in 364 days; warnafter in <between about 12 and 60> minutes
 Call the API from inside `sa-reader` with the mounted token. Predict the HTTP status before running the first block.
 
 ```bash
-salab_must_fail 'pods is forbidden: User "system:serviceaccount:sa-lab:dojo-reader" cannot list resource "pods"' \
+salab_must_fail 'pods is forbidden: User \"system:serviceaccount:sa-lab:dojo-reader\" cannot list resource \"pods\"' \
   salab exec sa-reader --namespace sa-lab -- sh -c '
   d=/var/run/secrets/kubernetes.io/serviceaccount
   curl -sS --fail-with-body --max-time 15 --cacert "$d/ca.crt" \
@@ -787,6 +787,7 @@ salab wait --namespace sa-lab --for=condition=Ready pod/dojo-no-api --timeout=18
     printf '%s\n' "$out"
   elif [[ $out != *'no ServiceAccount token file'* ]]; then
     printf 'UNEXPECTED: the token check failed without "no ServiceAccount token file":\n%s\n' "$out" >&2
+    false
   fi
 ```
 

@@ -1018,7 +1018,7 @@ rollout_lab_must_fail() {  # usage: rollout_lab_must_fail '<text the error must 
   if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
-  elif [[ $out != *"$1"* ]]; then
+  elif [[ $out != *"$1"* || ( $1 == no && $out == *[[:space:]]* ) || ( $1 == no && $out != *no ) ]]; then
     printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
     return 1
   fi
