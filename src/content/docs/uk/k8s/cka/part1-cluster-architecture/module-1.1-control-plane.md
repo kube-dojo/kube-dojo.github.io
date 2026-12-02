@@ -209,7 +209,7 @@ Examples:
 
 ```bash
 # etcd member list (if you have etcdctl configured)
-ETCDCTL_API=3 etcdctl member list \
+etcdctl member list \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -690,7 +690,7 @@ kubectl delete deployment test
 
 ```bash
 # On control plane node with etcdctl
-sudo ETCDCTL_API=3 etcdctl get /registry/namespaces/default \
+sudo etcdctl get /registry/namespaces/default \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -851,7 +851,6 @@ kubectl delete deployment watch-me
 
 ```bash
 # Set up etcdctl alias
-export ETCDCTL_API=3
 alias etcdctl='etcdctl --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
