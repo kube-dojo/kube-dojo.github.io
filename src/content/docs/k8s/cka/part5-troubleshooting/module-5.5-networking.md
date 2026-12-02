@@ -769,9 +769,10 @@ Continue only when the block printed the `NETLAB_DIR=...`, `NETLAB_CLUSTER=...` 
 
 `netlab` refuses to run when `NETLAB_DIR` or `NETLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `NETLAB_DIR: run the Setup block first` and runs nothing. A later `-n kube-system` on a `netlab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster.
 
-Now create the workload: an nginx Deployment with two replicas, a Service in front of it, and a BusyBox client Pod.
+Now create the workload: an nginx Deployment with two replicas, a Service in front of it, and a BusyBox client Pod. The block first waits for the namespace's `default` ServiceAccount, which the controller manager creates a moment after the namespace: until it exists, the API server refuses any Pod in the namespace with `error looking up service account network-lab/default`.
 
 ```bash
+netlab wait --for=create serviceaccount/default --timeout=60s
 netlab create deployment web --image=nginx:1.30 --replicas=2
 netlab expose deployment web --port=80
 netlab run client --image=busybox:1.36 --restart=Never -- sleep 3600
@@ -779,7 +780,7 @@ netlab wait --for=condition=Available deployment/web --timeout=120s
 netlab wait --for=condition=Ready pod/client --timeout=120s
 ```
 
-Expected: `deployment.apps/web created`, `service/web exposed`, `pod/client created`, then `deployment.apps/web condition met` and `pod/client condition met`. `kubectl create deployment` labels the Pods `app=web`, `kubectl expose` copies that selector into the Service, and `kubectl run` labels the client `run=client`; the policies in Task 4 rely on those labels. If a wait times out, run `netlab get pods` and `netlab describe pod <name>` before continuing; an image pull failure here is an environment problem, not part of the exercise.
+Expected: `serviceaccount/default condition met`, `deployment.apps/web created`, `service/web exposed`, `pod/client created`, then `deployment.apps/web condition met` and `pod/client condition met`. `kubectl create deployment` labels the Pods `app=web`, `kubectl expose` copies that selector into the Service, and `kubectl run` labels the client `run=client`; the policies in Task 4 rely on those labels. If a wait times out, run `netlab get pods` and `netlab describe pod <name>` before continuing; an image pull failure here is an environment problem, not part of the exercise.
 
 ### Task 1: Verify Basic Connectivity and DNS
 
@@ -846,6 +847,7 @@ Now deliberately break the Service by changing its selector to a label that no p
 ```bash
 # Break the service by changing its selector.
 netlab patch svc web -p '{"spec":{"selector":{"app":"wrong"}}}'
+sleep 5  # the EndpointSlice controller and kube-proxy react asynchronously
 
 # The API view: no endpoints.
 netlab get endpointslice -l kubernetes.io/service-name=web
@@ -860,12 +862,13 @@ netlab_must_fail 'Connection refused' exec client -- wget -qO- --timeout=2 http:
 docker exec "${NETLAB_NODE:?run the Setup block first}" iptables-save -t filter | grep 'network-lab/web has no endpoints'
 ```
 
-Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; the FQDN still resolves to the same ClusterIP; `wget` fails at once with a connection-refused error, so the block prints `Failed as expected:` followed by BusyBox's `can't connect to remote host (...): Connection refused`; and the node shows one `-A KUBE-SERVICES` rule whose comment is `"network-lab/web has no endpoints"` and whose target is `REJECT`. The EndpointSlice controller and kube-proxy react asynchronously, so if the block prints `UNEXPECTED: the command succeeded` with the nginx page, or the rule is missing, wait a few seconds and repeat those two commands.
+Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; the FQDN still resolves to the same ClusterIP; `wget` fails at once with a connection-refused error, so the block prints `Failed as expected:` followed by BusyBox's `can't connect to remote host (...): Connection refused`; and the node shows one `-A KUBE-SERVICES` rule whose comment is `"network-lab/web has no endpoints"` and whose target is `REJECT`. The EndpointSlice controller and kube-proxy react asynchronously, which is why the block waits five seconds after the patch; if it still prints `UNEXPECTED: the command succeeded` with the nginx page, or the rule is missing, wait a few seconds more and repeat those two commands.
 
 Now restore the selector and confirm the fix from both views:
 
 ```bash
 netlab patch svc web -p '{"spec":{"selector":{"app":"web"}}}'
+sleep 5  # the EndpointSlice controller and kube-proxy react asynchronously
 netlab get endpointslice -l kubernetes.io/service-name=web
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 if ! netlab_rules=$(docker exec "$NETLAB_NODE" iptables-save -t filter); then
@@ -875,7 +878,7 @@ elif grep -c 'network-lab/web has no endpoints' <<<"$netlab_rules"; then
 fi
 ```
 
-Expected: the EndpointSlice lists the two Pod IPs again, `wget` prints the nginx title, and the final count is `0`. The last check reads the rules first and tests that read on its own, so a failed `docker exec`, which prints no rules, cannot pass for a rule that is gone; grep exits non-zero when it finds nothing, which is the success case here, so the count sits in an `if`. An `UNEXPECTED:` line about the reject rule means kube-proxy has not removed it yet, so wait a few seconds and repeat that check.
+Expected: the EndpointSlice lists the two Pod IPs again, `wget` prints the nginx title, and the final count is `0`. The last check reads the rules first and tests that read on its own, so a failed `docker exec`, which prints no rules, cannot pass for a rule that is gone; grep exits non-zero when it finds nothing, which is the success case here, so the count sits in an `if`. An `UNEXPECTED:` line about the reject rule means kube-proxy has not removed it yet, even after the block's five-second wait, so wait a few seconds more and repeat that check.
 
 <details>
 <summary>Solution notes for Task 3</summary>
@@ -1228,6 +1231,7 @@ Kubernetes behaviour was checked on 2026-11-29 against the current kubernetes.io
 - [BusyBox `nslookup` source, 1.36.1](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c) — `add_query_with_search` appends search domains only when the name contains no dot; no `ndots` handling; the `NXDOMAIN` and `connection timed out; no servers could be reached` messages. The [`wget` source](https://github.com/mirror/busybox/blob/1_36_1/networking/wget.c) arms its `--timeout` alarm around the connect and dies with `download timed out`, and [`libbb/xconnect.c`](https://github.com/mirror/busybox/blob/1_36_1/libbb/xconnect.c) reports a failed name lookup as `bad address '<host>'`. <!-- exam-version-literal: example 1.36 -->
 - [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the Service debugging flow with `kubectl get endpointslices -l kubernetes.io/service-name=...` and the kube-proxy checks.
 - [kubectl debug reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/) and [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — ephemeral containers, `--target`, `--share-processes` only with `--copy-to`, and the `general` default and `netadmin` profiles. The v1.37.0 [profiles source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/profiles.go) grants `NET_ADMIN` and `NET_RAW` for `netadmin`. <!-- exam-version-literal: example 1.37 -->
+- [Managing Service Accounts](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/) — the ServiceAccount controller "ensures a ServiceAccount named "default" exists in every active namespace", and the ServiceAccount admission controller rejects a Pod whose ServiceAccount does not exist, "even for the `default` ServiceAccount". The [kubectl wait reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) documents `--for=create`.
 - [Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/) — `internalTrafficPolicy: Local` routes only to node-local endpoints.
 - [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/) — host rules and the default backend.
 - [Container Network Interface Specification](https://www.cni.dev/docs/spec/) — CNI configuration and plugin binaries.
