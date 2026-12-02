@@ -1102,12 +1102,26 @@ dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefil
     "$DNSLAB_DIR/Corefile.before" > "$DNSLAB_DIR/Corefile.new" &&
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new"
 dnslab_corefile "$DNSLAB_DIR/Corefile.new"
-dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal
+dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
+( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
+    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
+  [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
+    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
+  dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
+    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
+    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
+  set -f -- $dnslab_pods
+  [[ $# -eq $dnslab_want ]] ||
+    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
+  for dnslab_pod; do
+    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
+    dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
+  done ) &&
 dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
 dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=5
 ```
 
-Expected results: `diff` prints the four added lines (`hosts {`, the `10.0.5.100 legacy-api.internal` entry, `fallthrough`, and `}`) after the `ready` line, and nothing else. The replace prints `configmap/coredns replaced`. The first wait passes within about two minutes, once the kubelet has updated the mounted ConfigMap and each CoreDNS Pod's `reload` check has picked it up; the second passes at once, because `fallthrough` lets Service names continue to the `kubernetes` plugin. The logs show a `plugin/reload` line `Running configuration SHA512 = ...` with a new hash in each CoreDNS Pod. If the first wait fails, read those logs: a `Corefile parse failed` line means the old configuration is still running, so restore the saved Corefile with the next block.
+Expected results: `diff` prints the four added lines (`hosts {`, the `10.0.5.100 legacy-api.internal` entry, `fallthrough`, and `}`) after the `ready` line, and nothing else. The replace prints `configmap/coredns replaced`. The first wait passes within about two minutes, once the kubelet has updated the mounted ConfigMap and the CoreDNS replica that answered that lookup has reloaded. Each replica runs its own `reload` check on its own jittered timer, so the other replica can still answer from the old Corefile for a while, and that first wait proves only one of them. The block in parentheses first checks that the number of CoreDNS Pods matches the `coredns` Deployment's replica count, then asks each Pod directly by its Pod IP and prints one `PASS` line per Pod once that Pod returns the new entry; it stops at the first `FAIL`, including a Pod that has no IP yet. The three checks are joined with `&&`, so the first `FAIL` stops the rest of the chain; the `logs` line after it runs either way, so judge the step by its `PASS` and `FAIL` lines, not by the block's final exit status. The Service-name wait passes at once, because `fallthrough` lets Service names continue to the `kubernetes` plugin. The logs show a `plugin/reload` line `Running configuration SHA512 = ...` with a new hash for each Pod that has reloaded; treat them as a hint, because the per-Pod lookups are the proof. If the first wait fails, read those logs: a `Corefile parse failed` line means the old configuration is still running, so restore the saved Corefile with the next block.
 
 Now restore the saved Corefile and verify the restore, first in the API and then in DNS.
 
@@ -1117,11 +1131,25 @@ dnslab_corefile "$DNSLAB_DIR/Corefile.before" &&
     > "$DNSLAB_DIR/Corefile.live" &&
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" &&
   echo 'coredns ConfigMap matches the saved Corefile'
-dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal
+dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
+( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
+    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
+  [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
+    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
+  dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
+    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
+    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
+  set -f -- $dnslab_pods
+  [[ $# -eq $dnslab_want ]] ||
+    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
+  for dnslab_pod; do
+    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
+    dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
+  done ) &&
 dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
 ```
 
-Expected results: `configmap/coredns replaced`, no `diff` output, and `coredns ConfigMap matches the saved Corefile`. The first wait passes once CoreDNS reloads the original Corefile and `legacy-api.internal` no longer returns `10.0.5.100`; the name then goes to the upstream resolvers, which answer that it does not exist, so `dig` prints nothing. If your Docker host has no working upstream DNS, `dig` can time out instead and the wait reports `FAIL` with exit 9: the restore can still be correct, so confirm it with a new `Running configuration SHA512` line in the CoreDNS logs. The last wait proves Service names still resolve after the restore.
+Expected results: `configmap/coredns replaced`, no `diff` output, and `coredns ConfigMap matches the saved Corefile`. The first wait passes once the CoreDNS replica that answered has reloaded the original Corefile and `legacy-api.internal` no longer returns `10.0.5.100`; the name then goes to the upstream resolvers, which answer that it does not exist, so `dig` prints nothing. The block in parentheses then asks every CoreDNS Pod directly and prints one `PASS` line per Pod once that Pod no longer returns `10.0.5.100`, so a replica that has not reloaded yet cannot hide behind one that has. A Pod still running the old Corefile answers that name from its `hosts` block, so any other answer, an empty `NXDOMAIN` from upstream or a `SERVFAIL` from the forwarder, shows that the Pod has dropped the entry. If your Docker host has no working upstream DNS, `dig` can time out instead, the first wait reports `FAIL` with exit 9 and the chain stops there. The restore can still be correct, but without upstream DNS this lab cannot prove it for every replica: the API check above proves the stored Corefile, and each Pod's latest `Running configuration SHA512` line in `dnslab --namespace kube-system logs <pod>` is only a hint, because a replica that restarted logs whichever Corefile it started with. Run the last line on its own to prove Service names still resolve, and record the restore as not proven in DNS. The last wait proves Service names still resolve after the restore.
 
 **Card A: Resolving `kubernetes.default.svc.cluster.local` proves that `example.com` will resolve.** A learner sees one successful cluster lookup and assumes every external name must follow the same working DNS path.
 
