@@ -166,7 +166,7 @@ kubectl create secret docker-registry my-registry \
   --docker-email=user@example.com
 ```
 
-Creating the registry Secret is only half of the pull path. The Pod must reference it through `imagePullSecrets`, and the Secret must live in the same namespace as the Pod that uses it. If the Secret exists in another namespace, the kubelet will still fail the pull because Pod references to Secrets are namespaced rather than cluster-wide shortcuts. You can also list the Secret under a ServiceAccount's `imagePullSecrets`; Pods that run as that ServiceAccount then get the reference added to their spec when they are created.
+Creating the registry Secret is only half of the pull path. The Pod must reference it through `imagePullSecrets`, and the Secret must live in the same namespace as the Pod that uses it. The reference resolves only in the Pod's namespace, so a registry Secret that exists only in another namespace is not available to the Pod, and a pull that needs that credential fails unless the node supplies one another way (a node-level registry configuration or a kubelet credential provider plugin). You can also list the Secret under a ServiceAccount's `imagePullSecrets`: when a Pod that runs as that ServiceAccount is created with no `imagePullSecrets` of its own, the ServiceAccount admission plugin copies the ServiceAccount's list into the Pod spec. A Pod that names its own pull Secrets keeps only those.
 
 ```yaml
 apiVersion: v1
@@ -181,7 +181,7 @@ spec:
     image: registry.example.com/team/app:1.0
 ```
 
-Image pull credentials also interact with images that are already on the node. With the kubelet's ensure-secret-pulled-images behaviour on, a Pod may reuse a cached private image only if its own credentials were the ones that pulled it, or if the kubelet can verify them against the registry; a Pod without valid credentials can no longer ride on another Pod's earlier pull. The maturity of this and related kubelet credential features changes from release to release, so it sits in the dated snapshot below rather than in the teaching.
+Image pull credentials also interact with images that are already on the node. With the kubelet's ensure-secret-pulled-images behaviour on, an image that the kubelet pulled with credentials can be reused by another Pod only if that Pod's credentials are the ones that pulled it or the kubelet can verify them against the registry, so a Pod without valid credentials can no longer ride on another Pod's earlier credentialed pull. Images placed on the node outside the kubelet (preloaded images) are not checked under the default policy, `NeverVerifyPreloadedImages`. The maturity of this and related kubelet credential features changes from release to release, so it sits in the dated snapshot below rather than in the teaching.
 
 > **Image-credential snapshot — as of 2026-12, for Kubernetes 1.37. These states change between releases; verify against the feature-gate reference and release notes before relying on them.** <!-- exam-version-literal: historical 1.37 -->
 >
@@ -258,7 +258,7 @@ spec:
         name: db-secret
 ```
 
-Mounted files give you a different contract. Kubernetes creates files inside the container, one file per Secret key by default, and the file contents are decoded values. The kubelet writes Secret volumes to a `tmpfs` (memory-backed) filesystem on the node, so the data is never written to the node's disk, and it removes its copy when the Pod is deleted. Secret volumes are always mounted read-only, whatever the mount says; writing `readOnly: true` on the mount makes that intent visible to reviewers.
+Mounted files give you a different contract. Kubernetes creates files inside the container, one file per Secret key by default, and the file contents are decoded values. The kubelet writes Secret volumes to a `tmpfs` (memory-backed) filesystem on the node, so the data is not written to the node's durable storage, and it removes its copy when the Pod is deleted. Secret volumes are always mounted read-only, whatever the mount says; writing `readOnly: true` on the mount makes that intent visible to reviewers.
 
 ```yaml
 apiVersion: v1
@@ -288,7 +288,7 @@ Kubernetes uses the Secret keys as file names unless you project specific keys t
 
 </details>
 
-File permissions are part of the volume contract. Files in a Secret volume get mode `0644` unless you set `defaultMode` on the volume or `mode` on one `items` entry. A credential file often should be owner-readable only, especially when the image contains multiple users or helper processes, and `defaultMode: 0400` does that. YAML accepts the octal form; JSON has no octal numbers and reads `0400` as decimal four hundred, so in JSON write the decimal value `256`. The visible names are symlinks, so check the mode on the real file under `..data`. A Pod-level `fsGroup` can add group permission bits, so with `fsGroup` the final mode can differ from `defaultMode`.
+File permissions are part of the volume contract. Files in a Secret volume get mode `0644` unless you set `defaultMode` on the volume or `mode` on one `items` entry. A credential file often should be owner-readable only, especially when the image contains multiple users or helper processes, and `defaultMode: 0400` does that. YAML accepts the octal form; JSON has no octal numbers and does not allow a number with a leading zero, so `0400` is not valid JSON: write the decimal value `256` there. The visible names are symlinks, so check the mode on the real file under `..data`. A Pod-level `fsGroup` can add group permission bits, so with `fsGroup` the final mode can differ from `defaultMode`.
 
 ```yaml
 volumes:
@@ -439,7 +439,8 @@ kubectl get secret NAME -o yaml
 # Decode specific key
 kubectl get secret NAME -o jsonpath='{.data.KEY}' | base64 -d
 
-# Compare a manifest with the live object; Secret values are masked unless you add --show-secrets
+# Compare a manifest with the live object; values under a Secret's data are masked unless you
+# add --show-secrets, but annotations (including the last-applied one) are shown as they are
 kubectl diff -f secret.yaml
 
 # Edit
@@ -457,7 +458,7 @@ When troubleshooting authentication, resist the urge to print every credential t
 
 Kubernetes Secrets provide a better API object for sensitive configuration, but their default representation is still base64 data in an API object. The protection comes from the cluster controls around that object: RBAC determines who can read it, admission and audit policies can shape how it is used, and encryption at rest can protect the value inside etcd. If those controls are weak, a Secret is only a more formal place to put a credential.
 
-The comparison with ConfigMaps is useful because the consumption mechanics are the same while the intent and some node-side handling differ. Both can be mounted as files or exposed as environment variables, both are namespaced, both accept `defaultMode`, and both have the same size limit. Secrets add specialized types, memory-backed volumes on the node, masking in some tooling, and a security expectation that should change how you grant access and how much data you place in each object.
+The comparison with ConfigMaps is useful because the consumption mechanics are the same while the intent and some node-side handling differ. Both can be mounted as files or exposed as environment variables, both are namespaced, both accept `defaultMode`, and both have the same size limit. Secrets add specialized types, memory-backed volumes on the node, masking of `data` in `kubectl diff`, and a security expectation that should change how you grant access and how much data you place in each object.
 
 | Feature | ConfigMap | Secret |
 |---------|-----------|--------|
@@ -467,10 +468,10 @@ The comparison with ConfigMaps is useful because the consumption mechanics are t
 | Encryption at rest | Possible, if the API server's encryption configuration lists `configmaps` | Possible, if it lists `secrets`; the usual target |
 | Special types | No | Yes (TLS, docker-registry, and the other built-in types) |
 | Volume file mode | `0644` unless `defaultMode` or an item `mode` sets it | Same: `0644` unless `defaultMode` or an item `mode` sets it |
-| Volume storage on the node | The node's filesystem | `tmpfs` (memory), never the node's disk |
-| `kubectl diff` output | Values shown | Values masked unless `--show-secrets` |
+| Volume storage on the node | The node's filesystem | `tmpfs` (memory), not the node's durable storage |
+| `kubectl diff` output | Values shown | Values under `data` masked unless `--show-secrets`; annotations, including last-applied, shown as they are |
 
-RBAC is the first boundary CKAD candidates can reason about directly. A user who can `get` a Secret can read its values, even if they appear encoded in YAML, and `list` or `watch` on Secrets returns every Secret's data in the namespace, not only the ones a workload references. A user who can create Pods may also be able to mount Secrets into a Pod and read them indirectly, so production RBAC design must consider both direct Secret access and workload creation rights. The built-in `view` role deliberately excludes Secrets, while `edit` can read them.
+RBAC is the first boundary CKAD candidates can reason about directly. A user who can `get` a Secret can read its values, even if they appear encoded in YAML, and an unrestricted `list` or `watch` on Secrets returns every Secret's data in the namespace, not only the ones a workload references (a rule limited with `resourceNames` authorizes `list` or `watch` only for requests that carry a matching `metadata.name` field selector). A user who can create Pods may also be able to mount Secrets into a Pod and read them indirectly, so production RBAC design must consider both direct Secret access and workload creation rights. The built-in `view` role deliberately excludes Secrets, while `edit` can read them.
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -622,7 +623,7 @@ Anti-patterns usually come from treating Secrets as if the object name alone mad
 | Encoding with plain `echo` | A trailing newline becomes part of the credential | Use `printf '%s'`, `echo -n`, `stringData`, or `kubectl create secret` |
 | Importing every key with `envFrom` by default | Every key, including ones added later, appears in the process environment | Map only required keys with `secretKeyRef` or projected files |
 | Using `Opaque` for image pull credentials | The kubelet ignores `imagePullSecrets` that are not docker config types | Use `kubectl create secret docker-registry` and `imagePullSecrets` |
-| Granting broad Secret read access | Any reader, and any `list` or `watch` holder, can decode every value | Grant the narrowest namespace, verb set, and `resourceNames` that work |
+| Granting broad Secret read access | Any reader, and any holder of unrestricted `list` or `watch`, can decode every value | Grant the narrowest namespace, verb set, and `resourceNames` that work |
 | Committing real Secret manifests | Repository history becomes a credential exposure path | Store templates only, and inject real values through protected tooling |
 | Assuming updates restart applications | Running Pods keep old environment values | Roll Pods or design the app to reread mounted files safely |
 
@@ -632,7 +633,7 @@ The strongest pattern for a CKAD answer is explicitness. If the Pod needs one va
 
 ## Decision Framework
 
-Start your Secret decision from the consumer, not from the command you remember first. A database client that reads `DB_PASSWORD` may justify an environment variable in a lab, while a TLS library usually expects certificate files with stable paths. A private image pull is not an application configuration problem at all; it is a kubelet authentication problem that requires an `imagePullSecrets` reference before the container can start.
+Start your Secret decision from the consumer, not from the command you remember first. A database client that reads `DB_PASSWORD` may justify an environment variable in a lab, while a TLS library usually expects certificate files with stable paths. A private image pull is not an application configuration problem at all; it is a kubelet authentication problem, and with Pod-level credentials it needs an `imagePullSecrets` reference before the container can start.
 
 ```mermaid
 flowchart TD
@@ -674,7 +675,7 @@ Use the same mapping when you explain a fix to somebody else. A clear answer nam
 
 - **`stringData` is write-only, but not invisible.** The API server merges it into `data` and never returns it, yet a client-side `kubectl apply` stores the manifest you applied, plain text included, in the `kubectl.kubernetes.io/last-applied-configuration` annotation, and the documentation warns that `stringData` does not work well with server-side apply.
 
-- **Secret volumes live in memory.** The kubelet writes Secret volume files to `tmpfs`, so the decoded data never touches the node's disk, and it deletes its copy when the Pod goes away; ConfigMap volumes use the node's filesystem instead.
+- **Secret volumes live in memory.** The kubelet writes Secret volume files to `tmpfs`, so the decoded data is not written to the node's durable storage, and it deletes its copy when the Pod goes away; ConfigMap volumes use the node's filesystem instead.
 
 - **Long-lived ServiceAccount token Secrets are legacy.** Since Kubernetes 1.24 no token Secret is generated for a new ServiceAccount; Pods get short-lived tokens from the TokenRequest API through a projected volume. Old auto-generated token Secrets that go unused are labelled invalid and later deleted by the legacy token cleaner (stable since 1.30, one year for each step by default), and since 1.35 `kubectl get serviceaccount` no longer shows a count of referenced Secrets. <!-- exam-version-literal: historical 1.24 1.30 1.35 -->
 
@@ -691,7 +692,7 @@ Use the same mapping when you explain a fix to somebody else. A clear answer nam
 | Using environment variables for everything | Many frameworks log environments during startup, crashes, or diagnostics | Mount sensitive values as read-only files when the application can read files safely |
 | Creating a generic Secret for image pulls | Registry authentication needs docker config JSON, not arbitrary keys | Use `kubectl create secret docker-registry` and reference it with `imagePullSecrets` |
 | Checking `defaultMode` on the visible file | The visible names are symlinks and always show `lrwxrwxrwx` | Check the real file under `..data`, or use `stat -L` |
-| Writing `defaultMode: 0400` in JSON | JSON reads `0400` as decimal four hundred | Use the decimal `256` in JSON, or write the manifest in YAML |
+| Writing `defaultMode: 0400` in JSON | JSON has no octal numbers and rejects a number with a leading zero | Use the decimal `256` in JSON, or write the manifest in YAML |
 | Committing Secret YAML with real values | Git history keeps the credential even after the latest file changes | Commit templates only and inject real values from protected secret management tooling |
 
 ---
@@ -783,28 +784,35 @@ seclab() {
     --cache-dir "$SECLAB_DIR/cache" \
     --context "kind-${SECLAB_CLUSTER:?run the Setup block first}" --namespace secret-lab "$@"
 }
-seclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -n ${SECLAB_CREATED:-} || -n ${SECLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${SECLAB_CLUSTER:-unknown}'; run seclab_cleanup first." >&2
-elif [[ -z $seclab_minor || $seclab_minor -lt 36 || $seclab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${seclab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
-elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
-else
-  SECLAB_DIR=$(mktemp -d /tmp/ckad-seclab.XXXXXXXX) &&
-    SECLAB_CLUSTER=ckad-seclab-$(printf %s "${SECLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'SECLAB_DIR=%s\nSECLAB_CLUSTER=%s\n' "$SECLAB_DIR" "$SECLAB_CLUSTER" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SECLAB_CLUSTER" \
-      --kubeconfig "$SECLAB_DIR/kubeconfig" \
-      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    SECLAB_CREATED=true &&
-    command kubectl --kubeconfig "$SECLAB_DIR/kubeconfig" --cache-dir "$SECLAB_DIR/cache" \
-      --context "kind-$SECLAB_CLUSTER" create namespace secret-lab &&
-    seclab version
-fi
+seclab_setup() {
+  local minor
+  if [[ -n ${SECLAB_CREATED:-} || -n ${SECLAB_DIR:-} || -n ${SECLAB_CLUSTER:-} ]]; then
+    echo "This shell already records lab cluster '${SECLAB_CLUSTER:-unknown}'; run seclab_cleanup first." >&2
+    return 1
+  fi
+  # Client-only: reads the local kubectl binary's version and contacts no cluster.
+  minor=$(command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+  if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
+    echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+    return 1
+  fi
+  if ! docker info >/dev/null 2>&1; then
+    echo 'This lab needs a running Docker daemon; start it first.' >&2
+    return 1
+  fi
+  SECLAB_DIR=$(mktemp -d /tmp/ckad-seclab.XXXXXXXX) || { unset SECLAB_DIR; return 1; }
+  SECLAB_CLUSTER=ckad-seclab-$(printf %s "${SECLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  printf 'SECLAB_DIR=%s\nSECLAB_CLUSTER=%s\n' "$SECLAB_DIR" "$SECLAB_CLUSTER"
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SECLAB_CLUSTER" \
+    --kubeconfig "$SECLAB_DIR/kubeconfig" \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return
+  SECLAB_CREATED=true
+  seclab create namespace secret-lab && seclab version
+}
+seclab_setup
 ```
 
-Continue only when the block printed the `SECLAB_DIR=...` and `SECLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/secret-lab created` appeared, and `seclab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SECLAB_DIR"`, run `unset SECLAB_DIR SECLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SECLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SECLAB_DIR/kubeconfig"; rmdir "$SECLAB_DIR"` and run `unset SECLAB_DIR SECLAB_CLUSTER`.
+Continue only when the block printed the `SECLAB_DIR=...` and `SECLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/secret-lab created` appeared, and `seclab version` shows a server version of `v1.37.0`. Every refusal prints its reason and returns a nonzero status before anything is created. (`seclab` adds `--namespace secret-lab` to the namespace creation too; kubectl ignores that flag for a cluster-scoped Namespace.) Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SECLAB_DIR"`, run `unset SECLAB_DIR SECLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SECLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SECLAB_DIR/kubeconfig"; rmdir "$SECLAB_DIR"` and run `unset SECLAB_DIR SECLAB_CLUSTER`.
 
 `seclab` refuses to run when `SECLAB_DIR` or `SECLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SECLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
 
@@ -824,22 +832,23 @@ enc=$(seclab get secret app-secret -o jsonpath='{.data.api-key}') && printf '%s'
 
 Expected results: `secret/app-secret created`; a table row `app-secret   Opaque   2      <age>`; the key names `api-key` and `db-password`; the encoded value `bGFiLWFwaS1rZXktcGxhY2Vob2xkZXI=`; and the decoded value `lab-api-key-placeholder`.
 
-Now see what a trailing newline does. The block writes the same placeholder into two files, one with and one without a newline, stores both as keys of one Secret, and prints the decoded size of each key instead of its value.
+Now see what a trailing newline does. The block writes the same placeholder into two files inside the run directory, one with and one without a newline, stores both as keys of one Secret, and prints the decoded size of each key instead of its value. It is one chain: the first line stops everything with `SECLAB_DIR: run the Setup block first` when no run is active, so no file is written outside a run directory, and any failed step stops the rest with a nonzero status.
 
 ```bash
-mkdir -p -- "$SECLAB_DIR/files" &&
-  printf '%s\n' 'lab-pass' >"$SECLAB_DIR/files/with-newline" &&
-  printf '%s' 'lab-pass' >"$SECLAB_DIR/files/exact" &&
+seclab_files="${SECLAB_DIR:?run the Setup block first}/files" &&
+  mkdir -p -- "$seclab_files" &&
+  printf '%s\n' 'lab-pass' >"$seclab_files/with-newline" &&
+  printf '%s' 'lab-pass' >"$seclab_files/exact" &&
   seclab create secret generic newline-demo \
-    --from-file=with-newline="$SECLAB_DIR/files/with-newline" \
-    --from-file=exact="$SECLAB_DIR/files/exact"
-for key in exact with-newline; do
-  enc=$(seclab get secret newline-demo -o jsonpath="{.data.$key}") || { echo "reading $key failed" >&2; break; }
-  printf '%s: %s bytes, encoded %s\n' "$key" "$(printf '%s' "$enc" | base64 -d | wc -c | tr -d ' ')" "$enc"
-done
+    --from-file=with-newline="$seclab_files/with-newline" \
+    --from-file=exact="$seclab_files/exact" &&
+  enc_exact=$(seclab get secret newline-demo -o jsonpath='{.data.exact}') &&
+  enc_newline=$(seclab get secret newline-demo -o jsonpath='{.data.with-newline}') &&
+  printf 'exact: %s bytes, encoded %s\n' "$(printf '%s' "$enc_exact" | base64 -d | wc -c | tr -d ' ')" "$enc_exact" &&
+  printf 'with-newline: %s bytes, encoded %s\n' "$(printf '%s' "$enc_newline" | base64 -d | wc -c | tr -d ' ')" "$enc_newline"
 ```
 
-Expected results: `secret/newline-demo created`, then `exact: 8 bytes, encoded bGFiLXBhc3M=` and `with-newline: 9 bytes, encoded bGFiLXBhc3MK`. The extra byte is the newline, and the different final characters of the encoded strings are the only visible trace of it.
+Expected results: `secret/newline-demo created`, then `exact: 8 bytes, encoded bGFiLXBhc3M=` and `with-newline: 9 bytes, encoded bGFiLXBhc3MK`. The extra byte is the newline, and the different final characters of the encoded strings are the only visible trace of it. Running the block a second time stops at the `create` step with an `AlreadyExists` error, because the Secret is already there.
 
 - [ ] Recorded the encoded and decoded forms of `api-key`.
 - [ ] Explained why `with-newline` is one byte longer and how that would break a password check.
@@ -919,7 +928,7 @@ seclab exec secret-vol -- sh -c 'echo changed >/secrets/api-key'
 Expected results: `pod/secret-vol created` and `pod/secret-vol condition met`. The listing shows `api-key -> ..data/api-key` and `db-password -> ..data/db-password` as symlinks (`lrwxrwxrwx`), a `..data` symlink pointing at a hidden directory whose name starts with `..` and the current date, and that directory itself. `stat` prints `400 root /secrets/..data/api-key` and `400 root /secrets/..data/db-password`, the `defaultMode` you set. The `/proc/mounts` line shows `/secrets` with the type `tmpfs` and options that start with `ro`. The comparison prints `api-key file matches`. The write fails with a shell error that ends in `Read-only file system`, and `kubectl` reports that the command terminated with a non-zero exit code.
 
 - [ ] Explained why `ls -la /secrets` cannot show the file mode you set.
-- [ ] Recorded the filesystem type that keeps the files off the node's disk.
+- [ ] Recorded the filesystem type that keeps the files off the node's durable storage.
 
 ### Task 4: Project One Key to a Chosen Path
 
@@ -1016,10 +1025,10 @@ seclab get events --field-selector involvedObject.name=secret-broken-vol,reason=
 
 Expected results: two `pod/<name> created` lines, then `pod/secret-broken condition met`. The waiting message reads `couldn't find key missing-key in Secret secret-lab/app-secret`, and the `Failed` event repeats it after `Error: `. `secret-broken-vol` stays in phase `Pending`, and its `FailedMount` event message ends in `references non-existent secret key: missing-key`. The kubelet retries with a growing delay, so if an events command prints nothing yet, run it again after about 30 seconds.
 
-The field to correct is `env[].valueFrom.secretKeyRef.key`. Kubernetes does not allow that field to change on an existing Pod, so replace the Pod: delete it, wait until it is gone, and create it again with an existing key.
+The field to correct is `env[].valueFrom.secretKeyRef.key`. Kubernetes does not allow that field to change on an existing Pod, so replace the Pod: delete it, wait until it is gone, and create it again with an existing key. The block is one chain that you can run again after an interruption: `--ignore-not-found` lets it continue when the old Pod is already gone, and any real failure stops the chain with a nonzero status.
 
 ```bash
-if seclab delete pod secret-broken --wait=true; then
+seclab delete pod secret-broken --ignore-not-found --wait=true --timeout=120s &&
   seclab apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
@@ -1038,43 +1047,46 @@ spec:
           name: app-secret
           key: db-password
 EOF
-    seclab wait --for=condition=Ready pod/secret-broken --timeout=180s &&
-    seclab exec secret-broken -- sh -c '[ -n "$MISSING_VALUE" ] && echo "MISSING_VALUE is set (${#MISSING_VALUE} characters)"'
-fi
+  seclab wait --for=condition=Ready pod/secret-broken --timeout=180s &&
+  seclab exec secret-broken -- sh -c '[ -n "$MISSING_VALUE" ] && echo "MISSING_VALUE is set (${#MISSING_VALUE} characters)"'
 ```
 
-Expected results: `pod "secret-broken" deleted from secret-lab namespace` once the old Pod is gone (`--wait=true` blocks until then; a failed delete skips the rest, and any failed step stops the chain), then `pod/secret-broken created`, `pod/secret-broken condition met`, and `MISSING_VALUE is set (27 characters)`. Adding a `missing-key` key to the Secret would also have let the kubelet start the original container on its next retry, but that changes the data to fit a typo; correcting the reference is the fix the task asks for.
+Expected results: `pod "secret-broken" deleted from secret-lab namespace` once the old Pod is gone (`--wait=true` blocks until then; on a rerun after the Pod is already gone, the delete prints nothing and the chain continues), then `pod/secret-broken created`, `pod/secret-broken condition met`, and `MISSING_VALUE is set (27 characters)`. Adding a `missing-key` key to the Secret would also have let the kubelet start the original container on its next retry, but that changes the data to fit a typo; correcting the reference is the fix the task asks for.
 
 - [ ] Matched each broken reference to its waiting reason or event.
 - [ ] Named the Pod field that needed correction and why the Pod had to be replaced.
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the input files, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `SECLAB_DIR` names an existing `/tmp/ckad-seclab.<8 characters>` run directory of the shape Setup creates. It derives the cluster name from that directory's suffix, exactly as Setup did, and refuses when `SECLAB_CLUSTER` names a different cluster, so a directory from one run can never be paired with another run's cluster. It deletes the cluster by that name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the input files, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 seclab_cleanup() {
-  local clusters
-  [[ ${SECLAB_CREATED:-} == true && -n ${SECLAB_CLUSTER:-} && -d ${SECLAB_DIR:-} ]] || {
+  local clusters cluster
+  [[ ${SECLAB_CREATED:-} == true && ${SECLAB_DIR:-} =~ ^/tmp/ckad-seclab\.[A-Za-z0-9]{8}$ && -d $SECLAB_DIR ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SECLAB_CLUSTER" --kubeconfig "$SECLAB_DIR/kubeconfig" || return
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $SECLAB_DIR until deletion of $SECLAB_CLUSTER is confirmed." >&2; return 1
+  cluster=ckad-seclab-$(printf %s "${SECLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  if [[ -n ${SECLAB_CLUSTER:-} && $SECLAB_CLUSTER != "$cluster" ]]; then
+    echo "SECLAB_CLUSTER '$SECLAB_CLUSTER' does not belong to $SECLAB_DIR (expected '$cluster'); nothing removed." >&2; return 1
   fi
-  if grep -qx -- "$SECLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $SECLAB_CLUSTER; run seclab_cleanup again." >&2; return 1
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SECLAB_DIR/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $SECLAB_DIR until deletion of $cluster is confirmed." >&2; return 1
+  fi
+  if grep -qx -- "$cluster" <<<"$clusters"; then
+    echo "kind still lists $cluster; run seclab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$SECLAB_DIR/cache" "$SECLAB_DIR/files" && rm -f -- "$SECLAB_DIR/kubeconfig" &&
     rmdir -- "$SECLAB_DIR" || return
-  echo "Removed kind cluster $SECLAB_CLUSTER and $SECLAB_DIR."
-  unset SECLAB_CREATED SECLAB_CLUSTER SECLAB_DIR seclab_minor enc key
-  unset -f seclab
+  echo "Removed kind cluster $cluster and $SECLAB_DIR."
+  unset SECLAB_CREATED SECLAB_CLUSTER SECLAB_DIR seclab_files enc enc_exact enc_newline
+  unset -f seclab seclab_setup
 }
 seclab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-seclab-..."`, then the final line reads `Removed kind cluster ckad-seclab-<suffix> and /tmp/ckad-seclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, then run the Cleanup block again. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. Running the block again is safe: kind treats a cluster that is already gone as deleted, and the block still confirms that kind no longer lists it before it removes anything. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SECLAB_DIR/kubeconfig" "$SECLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `SECLAB_DIR=...` and `SECLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-seclab.*` shows run directories, and each cluster name is `ckad-seclab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SECLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SECLAB_CLUSTER" --kubeconfig "$SECLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-seclab-..."`, then the final line reads `Removed kind cluster ckad-seclab-<suffix> and /tmp/ckad-seclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, then run the Cleanup block again. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. Running the block again is safe: kind treats a cluster that is already gone as deleted, and the block still confirms that kind no longer lists it before it removes anything. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SECLAB_DIR/kubeconfig" "$SECLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `SECLAB_DIR=...` line Setup printed (if you no longer have it, `ls -d /tmp/ckad-seclab.*` shows run directories). Set `SECLAB_DIR` to that directory, run `SECLAB_CREATED=true`, and run the Cleanup block: it derives the cluster name from the directory, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SECLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
 
 ---
 
@@ -1095,7 +1107,7 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 a
 - [Distribute Credentials Securely Using Secrets](https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/) — volume consumption, `items`, the default file mode `0644`, `defaultMode` in YAML octal versus JSON decimal, `secretKeyRef`, and `envFrom`.
 - [Managing Secrets using kubectl](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/) and [Managing Secrets using configuration files](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-config-file/) — imperative and declarative creation, `data` and `stringData`, and decoding one key.
 - [kubectl create secret generic](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_generic/), [tls](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/), [docker-registry](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_docker-registry/), and the [v1.37.0 source of the tls](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_secret_tls.go) and [docker-registry](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_secret_docker.go) commands — flags, the certificate and key pair check, the default `--docker-server` of `https://index.docker.io/v1/`, and `--from-file` for an existing Docker config. <!-- exam-version-literal: example 1.37 -->
-- [kubectl diff](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) and [its v1.37.0 source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/diff/diff.go) — Secret values masked in diffs unless `--show-secrets` is set (the flag arrived in 1.36). <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: example 1.37 -->
+- [kubectl diff](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) and [its v1.37.0 source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/diff/diff.go) — the diff masker replaces values under a Secret's top-level `data` field unless `--show-secrets` is set (the flag arrived in 1.36); metadata annotations are not masked. <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: example 1.37 -->
 - [Core API validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go) and [core types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/types.go) — Secret key names, the 1 MiB limit (`MaxSecretSize`) over the decoded `data` values, the required keys for each built-in type (none for `Opaque` and bootstrap tokens), the immutable `type`, and ``field is immutable when `immutable` is set`` for `data` and `immutable`. <!-- exam-version-literal: example 1.37 -->
 - [Secret API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/) — the `data`, `stringData`, `type`, and `immutable` fields.
 - [kubelet environment variables, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go), [kuberuntime container start, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go), and [kubelet pod sync, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go) — every Secret key imported by `envFrom` with its `prefix` and no name check, `optional` handling, the `couldn't find key ... in Secret` error, `CreateContainerConfigError` with a `Failed` event that starts with `Error:`, read-only volume mounts, only docker config pull Secrets read from `imagePullSecrets`, and the `FailedToRetrieveImagePullSecret` event emitted only when a pull fails. <!-- exam-version-literal: example 1.37 -->

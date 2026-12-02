@@ -196,7 +196,7 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'An image pull happens before your container exists, so application variables cannot help it. The kubelet reads only the Secrets listed under the Pod\'s imagePullSecrets, only from the Pod\'s own namespace, and only of type kubernetes.io/dockerconfigjson or the legacy kubernetes.io/dockercfg. An Opaque Secret with username and password keys is ignored for pulls. kubectl create secret docker-registry builds the .dockerconfigjson shape for you; --docker-server defaults to Docker Hub and --docker-email is optional. Instead of editing every Pod, you can list the Secret under a ServiceAccount\'s imagePullSecrets, and Pods that run as that ServiceAccount get the reference when they are created. When a pull fails you see ErrImagePull and then ImagePullBackOff; if a named pull Secret is missing, the kubelet also records a FailedToRetrieveImagePullSecret warning, which on Kubernetes 1.37 appears only after a pull has actually failed. Several namespaces that pull from the same registry each need their own copy of the Secret.',
+      'An image pull happens before your container exists, so application variables cannot help it. The kubelet reads only the Secrets listed under the Pod\'s imagePullSecrets, only from the Pod\'s own namespace, and only of type kubernetes.io/dockerconfigjson or the legacy kubernetes.io/dockercfg. An Opaque Secret with username and password keys is ignored for pulls. kubectl create secret docker-registry builds the .dockerconfigjson shape for you; --docker-server defaults to Docker Hub and --docker-email is optional. Instead of editing every Pod, you can list the Secret under a ServiceAccount\'s imagePullSecrets: a Pod that runs as that ServiceAccount and names no pull Secrets of its own gets the list copied in when it is created. When a pull fails you see ErrImagePull and then ImagePullBackOff; if a named pull Secret is missing, the kubelet also records a FailedToRetrieveImagePullSecret warning, which on Kubernetes 1.37 appears only after a pull has actually failed. Several namespaces that pull from the same registry each need their own copy of the Secret, unless the nodes supply registry credentials themselves.',
     workedExample: {
       title: 'Check type, reference, and namespace before anything else',
       language: 'bash',
@@ -214,9 +214,9 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'The pull fails: imagePullSecrets resolve only in the Pod\'s namespace.',
+            label: 'The Pod cannot use that Secret, so the pull fails unless the node supplies credentials another way.',
             correct: true,
-            explanation: 'Correct. Create the docker-registry Secret in shop as well; there is no cross-namespace lookup.',
+            explanation: 'Correct. imagePullSecrets resolve only in the Pod\'s namespace; create the docker-registry Secret in shop as well.',
           },
           {
             id: 'b',
@@ -301,7 +301,7 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'A Secret volume turns each key into a file named after the key. The kubelet writes the files to tmpfs, so they live in node memory rather than on disk, and Secret volumes are always mounted read-only. Files get mode 0644 unless defaultMode or an item mode says otherwise; defaultMode: 0400 makes them owner-readable only. Write the octal form in YAML; JSON has no octal, so the same mode is the decimal 256 there. The visible names are symlinks into a hidden ..data directory, which is how the kubelet swaps in updated content atomically, so ls -l shows lrwxrwxrwx and you must check the mode on the real file under ..data or with stat -L. Use items to select keys and rename them as paths: unlisted keys are not projected, and a listed key that does not exist keeps the Pod in ContainerCreating with a FailedMount event. Volume files update in place about a sync period after the Secret changes; subPath mounts never update.',
+      'A Secret volume turns each key into a file named after the key. The kubelet writes the files to tmpfs, so they live in node memory rather than on the node\'s durable storage, and Secret volumes are always mounted read-only. Files get mode 0644 unless defaultMode or an item mode says otherwise; defaultMode: 0400 makes them owner-readable only. Write the octal form in YAML; JSON has no octal, so the same mode is the decimal 256 there. The visible names are symlinks into a hidden ..data directory, which is how the kubelet swaps in updated content atomically, so ls -l shows lrwxrwxrwx and you must check the mode on the real file under ..data or with stat -L. Use items to select keys and rename them as paths: unlisted keys are not projected, and a listed key that does not exist keeps the Pod in ContainerCreating with a FailedMount event. Volume files update in place about a sync period after the Secret changes; subPath mounts never update.',
     workedExample: {
       title: 'Prove the mode on the real file',
       language: 'bash',
@@ -415,7 +415,7 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'base64 is not protection. A Secret is protected by the controls around it. RBAC comes first: get on a Secret reveals it, and list or watch on Secrets reveals every Secret in the namespace, not just the ones a workload uses. The built-in view role excludes Secrets; edit can read them. Access can also be indirect: anyone who can create a Pod that mounts a Secret, exec into a Pod that holds one, or run a privileged container on the node can read it. Encryption at rest is an API server setting, an EncryptionConfiguration in apiserver.config.k8s.io/v1. Its default provider, identity, encrypts nothing; aescbc, aesgcm and secretbox use a key on the control plane host; kms v2, stable since 1.29, wraps keys with an external service, and kms v1 is deprecated and off by default. Encryption at rest protects etcd data only: authorized readers and Pods still get plain bytes. Finally, applications leak: an app that logs its environment exposes every Secret delivered as a variable.',
+      'base64 is not protection. A Secret is protected by the controls around it. RBAC comes first: get on a Secret reveals it, and an unrestricted list or watch on Secrets reveals every Secret in the namespace, not just the ones a workload uses (a rule limited by resourceNames allows list or watch only with a matching metadata.name field selector). The built-in view role excludes Secrets; edit can read them. Access can also be indirect: anyone who can create a Pod that mounts a Secret, exec into a Pod that holds one, or run a privileged container on the node can read it. Encryption at rest is an API server setting, an EncryptionConfiguration in apiserver.config.k8s.io/v1. Its default provider, identity, encrypts nothing; aescbc, aesgcm and secretbox use a key on the control plane host; kms v2, stable since 1.29, wraps keys with an external service, and kms v1 is deprecated and off by default. Encryption at rest protects etcd data only: authorized readers and Pods still get plain bytes. Finally, applications leak: an app that logs its environment exposes every Secret delivered as a variable.',
     workedExample: {
       title: 'A Role for one named Secret',
       language: 'yaml',
