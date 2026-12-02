@@ -1237,7 +1237,7 @@ cnilab_cleanup() {
   fi
   rm -rf -- "$CNILAB_DIR/cache" &&
     rm -f -- "$CNILAB_DIR/kubeconfig" "$CNILAB_DIR/kind-config.yaml" &&
-    if ! extra=$(find "$CNILAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CNILAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CNILAB_DIR/docker-id" && rmdir -- "$CNILAB_DIR" || {
+    if ! extra=$(find "$CNILAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CNILAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CNILAB_DIR/docker-id" && rmdir -- "$CNILAB_DIR" || { printf '%s\n' "$recorded" > "$CNILAB_DIR/docker-id"; false; } || {
       echo "Could not empty $CNILAB_DIR; move your own files out of it, then run the Cleanup block again." >&2; return 1;
     }
   echo "Removed kind cluster $CNILAB_CLUSTER and $CNILAB_DIR."

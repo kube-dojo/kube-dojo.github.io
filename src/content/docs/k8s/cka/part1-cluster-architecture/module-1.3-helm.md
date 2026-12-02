@@ -1016,7 +1016,7 @@ helmlab_cleanup() {
   rm -rf -- "$HELMLAB_DIR/helm" "$HELMLAB_DIR/cache" &&
     rm -f -- "$HELMLAB_DIR/kubeconfig" "$HELMLAB_DIR/podinfo-defaults.yaml" "$HELMLAB_DIR/web-values.yaml" \
       "$HELMLAB_DIR/rendered-web.yaml" "$HELMLAB_DIR/rendered-set-only.yaml" &&
-    if ! extra=$(find "$HELMLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $HELMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$HELMLAB_DIR/docker-id" && rmdir -- "$HELMLAB_DIR" || return
+    if ! extra=$(find "$HELMLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $HELMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$HELMLAB_DIR/docker-id" && rmdir -- "$HELMLAB_DIR" || { printf '%s\n' "$recorded" > "$HELMLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $HELMLAB_CLUSTER and $HELMLAB_DIR."
   unset HELMLAB_CREATED HELMLAB_CLUSTER HELMLAB_DIR HELMLAB_DOCKER_ID HELMLAB_CHART helmlab_minor helmlab_helm
   unset -f lk lh web_check

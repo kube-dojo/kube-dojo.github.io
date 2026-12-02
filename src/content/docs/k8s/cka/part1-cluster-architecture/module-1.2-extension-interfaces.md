@@ -1042,7 +1042,7 @@ extlab_cleanup() {
   if grep -qx -- "$EXTLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $EXTLAB_CLUSTER; run extlab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$EXTLAB_DIR/cache" && rm -f -- "$EXTLAB_DIR/kubeconfig" && if ! extra=$(find "$EXTLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $EXTLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$EXTLAB_DIR/docker-id" && rmdir -- "$EXTLAB_DIR" || return
+  rm -rf -- "$EXTLAB_DIR/cache" && rm -f -- "$EXTLAB_DIR/kubeconfig" && if ! extra=$(find "$EXTLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $EXTLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$EXTLAB_DIR/docker-id" && rmdir -- "$EXTLAB_DIR" || { printf '%s\n' "$recorded" > "$EXTLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $EXTLAB_CLUSTER and $EXTLAB_DIR."
   unset EXTLAB_CREATED EXTLAB_CLUSTER EXTLAB_DIR EXTLAB_DOCKER_ID EXTLAB_NODE TEST2_IP PV extlab_minor
   unset -f extlab

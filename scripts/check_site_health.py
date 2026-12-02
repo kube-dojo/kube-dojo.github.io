@@ -1763,8 +1763,12 @@ LAB_REFUSAL_SCOPE = (
     "k8s/cka/part3-services-networking/module-3.7-cni.md",
     "k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md",
 )
-_FAILURE_BOUND_RE = re.compile(r"failed without|\[\[\s+\$\w+\s+!=\s+\*")
+_MSG_COND_RE = re.compile(r"\[\[\s+\$\w+\s+!=\s+\*")
+_STATUS_143_RE = re.compile(r"-(?:eq|ne)\s+143\b")
+_STATUS_ZERO_RE = re.compile(r"-eq\s+0\b")
+_CAPTURE_COND_RE = re.compile(r"\bout=\$\(")
 _DOCKER_ID_WRITE_RE = re.compile(r"> \"\$[A-Z0-9_]+/docker-id\"")
+_RECORDED_READ_RE = re.compile(r"""[A-Z0-9_]+_DOCKER_ID=\$\(<"\$[A-Z0-9_]+/docker-id"\)""")
 _LIVE_DAEMON_READ = "docker info --format '{{.ID}}'"
 
 
@@ -1804,6 +1808,81 @@ def _fenced_blocks(text: str) -> list[tuple[int, str]]:
     return blocks
 
 
+def _unmatched_unexpected_offsets(body: str) -> list[int]:
+    """Line offsets of UNEXPECTED guards whose branch does not test the expected outcome.
+
+    A fence-wide mention of ``failed without`` does not count. The message comparison
+    or the wait status test has to be the condition of that branch, or of the sibling
+    branch that decides the helper's failure. The helper's success branch is the
+    ``out=$(...)`` capture next to that comparison. The operator wait's success branch
+    is ``-eq 0`` next to an explicit 143 test.
+    """
+    lines = body.split("\n")
+    stack: list[list[list[object]]] = []
+    compounds: list[list[list[object]]] = []
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("if ") or stripped == "if":
+            condition = stripped[2:].strip()
+            if condition.endswith("then"):
+                condition = condition[:-4].strip()
+            stack.append([[condition, index, None]])
+        elif stripped.startswith("elif ") and stack:
+            stack[-1][-1][2] = index
+            condition = stripped[4:].strip()
+            if condition.endswith("then"):
+                condition = condition[:-4].strip()
+            stack[-1].append([condition, index, None])
+        elif stripped == "else" and stack:
+            stack[-1][-1][2] = index
+            stack[-1].append([None, index, None])
+        elif stripped == "fi" and stack:
+            stack[-1][-1][2] = index
+            compounds.append(stack.pop())
+    while stack:
+        stack[-1][-1][2] = len(lines)
+        compounds.append(stack.pop())
+
+    unmatched: list[int] = []
+    for index, line in enumerate(lines):
+        if "UNEXPECTED" not in line:
+            continue
+        owner: list[list[object]] | None = None
+        for compound in compounds:
+            start = int(compound[0][1])
+            end = int(compound[-1][2])
+            if start <= index <= end and (owner is None or start >= int(owner[0][1])):
+                owner = compound
+        if owner is None:
+            unmatched.append(index)
+            continue
+        branch: str | None = None
+        for condition, start, end in owner:
+            if int(start) <= index < int(end):
+                branch = condition if isinstance(condition, str) else None
+        conditions = "\n".join(condition for condition, _, _ in owner if isinstance(condition, str))
+        bound = bool(branch) and (
+            _MSG_COND_RE.search(branch) is not None or _STATUS_143_RE.search(branch) is not None
+        )
+        if (
+            not bound
+            and branch
+            and _CAPTURE_COND_RE.search(branch)
+            and _MSG_COND_RE.search(conditions)
+        ):
+            bound = True
+        if (
+            not bound
+            and branch
+            and _STATUS_ZERO_RE.search(branch)
+            and _STATUS_143_RE.search(conditions)
+        ):
+            bound = True
+        if not bound:
+            unmatched.append(index)
+    return unmatched
+
+
 def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) -> list[str]:
     """One ``file:line: reason`` per unmatched UNEXPECTED guard or live-daemon recovery
     on a page in ``LAB_REFUSAL_SCOPE``. Other pages are not read."""
@@ -1813,14 +1892,11 @@ def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) 
             continue
         text = docs[rel]
         for start, body in _fenced_blocks(text):
-            if "UNEXPECTED" not in body or _FAILURE_BOUND_RE.search(body):
-                continue
-            for offset, line in enumerate(body.split("\n")):
-                if "UNEXPECTED" in line:
-                    problems.append(
-                        f"{DOCS_PREFIX}{rel}:{start + offset}: unmatched UNEXPECTED guard "
-                        "(the refusal accepts any failure)"
-                    )
+            for offset in _unmatched_unexpected_offsets(body):
+                problems.append(
+                    f"{DOCS_PREFIX}{rel}:{start + offset}: unmatched UNEXPECTED guard "
+                    "(the refusal accepts any failure)"
+                )
         lose_at = text.find("If you lose the Bash session")
         if lose_at < 0:
             problems.append(
@@ -1834,7 +1910,7 @@ def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) 
                 problems.append(
                     f"{DOCS_PREFIX}{rel}:{line_no}: recovery reads the current daemon"
                 )
-            if "/docker-id" not in span:
+            if _RECORDED_READ_RE.search(span) is None:
                 problems.append(
                     f"{DOCS_PREFIX}{rel}:{line_no}: recovery does not read the daemon id Setup recorded"
                 )

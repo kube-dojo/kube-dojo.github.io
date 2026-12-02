@@ -1195,7 +1195,7 @@ cplab_cleanup() {
   if grep -qx -- "$CPLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $CPLAB_CLUSTER; run cplab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$CPLAB_DIR/cache" && rm -f -- "$CPLAB_DIR/kubeconfig" && if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CPLAB_DIR/docker-id" && rmdir -- "$CPLAB_DIR" || return
+  rm -rf -- "$CPLAB_DIR/cache" && rm -f -- "$CPLAB_DIR/kubeconfig" && if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CPLAB_DIR/docker-id" && rmdir -- "$CPLAB_DIR" || { printf '%s\n' "$recorded" > "$CPLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $CPLAB_CLUSTER and $CPLAB_DIR."
   unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE cplab_minor cplab_before cplab_after
   unset -f cplab cplab_node

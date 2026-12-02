@@ -1103,7 +1103,7 @@ svcx_wait_ready() {  # usage: svcx_wait_ready <service> <number of ready endpoin
 }
 svcx_must_fail() {  # usage: svcx_must_fail '<text the error must contain>' <command...>
   local out
-  if out=$("$@" 2>&1); then
+  if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
   elif [[ $out != *"$1"* ]]; then
@@ -1503,7 +1503,7 @@ svcx_cleanup() {
   fi
   rm -rf -- "$SVCX_DIR/cache" &&
     rm -f -- "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kind-config.yaml" &&
-    if ! extra=$(find "$SVCX_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCX_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "$SVCX_DIR" || return
+    if ! extra=$(find "$SVCX_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCX_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "$SVCX_DIR" || { printf '%s\n' "$recorded" > "$SVCX_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $SVCX_CLUSTER and $SVCX_DIR."
   unset SVCX_CREATED SVCX_CLUSTER SVCX_DIR SVCX_DOCKER_ID SVCX_CP SVCX_WORKER SVCX_WEB_IP SVCX_CP_IP SVCX_WORKER_IP svcx_minor
   unset -f svcx svcx_must_fail svcx_wait_ready

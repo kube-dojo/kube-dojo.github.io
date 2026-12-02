@@ -1402,7 +1402,7 @@ klab_cleanup() {
     echo "kind still lists $KLAB_CLUSTER; run klab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$KLAB_DIR/cache" && rm -f -- "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml" &&
-    if ! extra=$(find "$KLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $KLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$KLAB_DIR/docker-id" && rmdir -- "$KLAB_DIR" || return
+    if ! extra=$(find "$KLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $KLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$KLAB_DIR/docker-id" && rmdir -- "$KLAB_DIR" || { printf '%s\n' "$recorded" > "$KLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $KLAB_CLUSTER and $KLAB_DIR."
   unset KLAB_CREATED KLAB_CLUSTER KLAB_DIR KLAB_DOCKER_ID KLAB_CP KLAB_WORKER klab_minor KLAB_JOIN KLAB_TOKEN \
     KLAB_SCHED KLAB_UID1 KLAB_UID2 KLAB_CID1 KLAB_CID2 KLAB_CID3 KLAB_DRILL_TOKEN KLAB_DRILL_JOIN

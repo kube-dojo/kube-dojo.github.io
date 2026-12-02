@@ -981,7 +981,7 @@ kzlab() {
 }
 kzlab_must_fail() {  # usage: kzlab_must_fail '<text the error must contain>' <command...>
   local out
-  if out=$("$@" 2>&1); then
+  if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
   elif [[ $out != *"$1"* ]]; then
@@ -1420,7 +1420,7 @@ kzlab_cleanup() {
   rm -rf -- "$KZLAB_DIR/webapp" "$KZLAB_DIR/drill-preview" "$KZLAB_DIR/drill-patch" "$KZLAB_DIR/drill-generator" \
     "$KZLAB_DIR/cache" &&
     rm -f -- "$KZLAB_DIR/kubeconfig" "$KZLAB_DIR/prod-kustomization.good" &&
-    if ! extra=$(find "$KZLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $KZLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$KZLAB_DIR/docker-id" && rmdir -- "$KZLAB_DIR" || return
+    if ! extra=$(find "$KZLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $KZLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$KZLAB_DIR/docker-id" && rmdir -- "$KZLAB_DIR" || { printf '%s\n' "$recorded" > "$KZLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $KZLAB_CLUSTER and $KZLAB_DIR."
   unset KZLAB_CREATED KZLAB_CLUSTER KZLAB_DIR KZLAB_DOCKER_ID KZLAB_HOME kzlab_minor
   unset -f kzlab kzlab_must_fail

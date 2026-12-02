@@ -1628,7 +1628,7 @@ nplab_cleanup() {
   fi
   rm -rf -- "$NPLAB_DIR/cache" &&
     rm -f -- "$NPLAB_DIR/kubeconfig" &&
-    if ! extra=$(find "$NPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $NPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$NPLAB_DIR/docker-id" && rmdir -- "$NPLAB_DIR" || return
+    if ! extra=$(find "$NPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $NPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$NPLAB_DIR/docker-id" && rmdir -- "$NPLAB_DIR" || { printf '%s\n' "$recorded" > "$NPLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $NPLAB_CLUSTER and $NPLAB_DIR."
   unset NPLAB_CREATED NPLAB_CLUSTER NPLAB_DIR NPLAB_DOCKER_ID NPLAB_BACKEND_IP NPLAB_DATABASE_IP nplab_minor nplab_logs
   unset -f nplab nplab_expect nplab_wait

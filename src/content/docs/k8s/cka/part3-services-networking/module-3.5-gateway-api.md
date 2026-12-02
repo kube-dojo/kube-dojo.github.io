@@ -935,7 +935,7 @@ gwlab_expect_http() {  # usage: gwlab_expect_http '<expected output>' <host> <pa
 }
 gwlab_must_fail() {  # usage: gwlab_must_fail '<text the error must contain>' <command...>
   local out
-  if out=$("$@" 2>&1); then
+  if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
   elif [[ $out != *"$1"* ]]; then
@@ -1556,7 +1556,7 @@ gwlab_cleanup() {
   fi
   rm -rf -- "$GWLAB_DIR/cache" &&
     rm -f -- "$GWLAB_DIR/kubeconfig" &&
-    if ! extra=$(find "$GWLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $GWLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$GWLAB_DIR/docker-id" && rmdir -- "$GWLAB_DIR" || return
+    if ! extra=$(find "$GWLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $GWLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$GWLAB_DIR/docker-id" && rmdir -- "$GWLAB_DIR" || { printf '%s\n' "$recorded" > "$GWLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $GWLAB_CLUSTER and $GWLAB_DIR."
   unset GWLAB_CREATED GWLAB_CLUSTER GWLAB_DIR GWLAB_DOCKER_ID GWLAB_ADDR gwlab_minor gwlab_split gwlab_demo_ok gwlab_demo_type gwlab_try
   unset -f gwlab gwlab_must_fail gwlab_expect_route gwlab_backend gwlab_curl gwlab_expect_http

@@ -845,7 +845,7 @@ crdlab_wait_discovery() {  # usage: crdlab_wait_discovery <api group> <expected 
 }
 crdlab_must_fail() {  # usage: crdlab_must_fail '<text the error must contain>' <command...>
   local out
-  if out=$("$@" 2>&1); then
+  if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
   elif [[ $out != *"$1"* ]]; then
@@ -1216,15 +1216,16 @@ crdlab wait --for=delete configmap/blog-site --timeout=60s
 kill "$CRDLAB_OPERATOR_PID"
 crdlab_op_rc=0
 wait "$CRDLAB_OPERATOR_PID" 2>/dev/null || crdlab_op_rc=$?
-if [[ $crdlab_op_rc -eq 0 ]]; then
+if [[ $crdlab_op_rc -eq 143 ]]; then
+  unset CRDLAB_OPERATOR_PID
+  jobs
+elif [[ $crdlab_op_rc -eq 0 ]]; then
   printf 'UNEXPECTED: the command succeeded:\nwait status %s\n' "$crdlab_op_rc" >&2
   false
 elif [[ $crdlab_op_rc -ne 143 ]]; then
   printf 'UNEXPECTED: the command failed without "stopped by SIGTERM" (wait status %s)\n' "$crdlab_op_rc" >&2
   false
 fi
-unset CRDLAB_OPERATOR_PID
-jobs
 ```
 
 Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM; status 0 or any other status prints `UNEXPECTED:` and the block stops. `jobs` prints nothing, which proves the background loop has stopped.
@@ -1462,7 +1463,7 @@ crdlab_cleanup() {
     echo "kind still lists $CRDLAB_CLUSTER; run crdlab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$CRDLAB_DIR/cache" && rm -f -- "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/operator.log" &&
-    if ! extra=$(find "$CRDLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CRDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CRDLAB_DIR/docker-id" && rmdir -- "$CRDLAB_DIR" || return
+    if ! extra=$(find "$CRDLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CRDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CRDLAB_DIR/docker-id" && rmdir -- "$CRDLAB_DIR" || { printf '%s\n' "$recorded" > "$CRDLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $CRDLAB_CLUSTER and $CRDLAB_DIR."
   unset CRDLAB_CREATED CRDLAB_CLUSTER CRDLAB_DIR CRDLAB_DOCKER_ID CRDLAB_OPERATOR_PID crdlab_minor old_uid
   unset -f crdlab crdlab_must_fail crdlab_wait_discovery reconcile_websites

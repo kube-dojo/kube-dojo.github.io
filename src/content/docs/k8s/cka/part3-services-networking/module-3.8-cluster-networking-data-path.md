@@ -1222,7 +1222,7 @@ tracelab_cleanup() {
   fi
   rm -rf -- "$TRACELAB_DIR/cache" &&
     rm -f -- "$TRACELAB_DIR/kubeconfig" &&
-    if ! extra=$(find "$TRACELAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $TRACELAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$TRACELAB_DIR/docker-id" && rmdir -- "$TRACELAB_DIR" || return
+    if ! extra=$(find "$TRACELAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $TRACELAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$TRACELAB_DIR/docker-id" && rmdir -- "$TRACELAB_DIR" || { printf '%s\n' "$recorded" > "$TRACELAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $TRACELAB_CLUSTER and $TRACELAB_DIR."
   unset TRACELAB_CREATED TRACELAB_CLUSTER TRACELAB_DIR TRACELAB_DOCKER_ID TRACELAB_NODE tracelab_minor tracelab_svc_ip tracelab_ep_ip \
     tracelab_kp tracelab_nat tracelab_client_ip tracelab_listening tracelab_try tracelab_log tracelab_ct tracelab_kn

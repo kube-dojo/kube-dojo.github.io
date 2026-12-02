@@ -894,7 +894,7 @@ dnslab_until() {  # usage: dnslab_until <seconds> is|not <value> <command...>
 }
 dnslab_must_fail() {  # usage: dnslab_must_fail '<text the error must contain>' <command...>
   local out
-  if out=$("$@" 2>&1); then
+  if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
   elif [[ $out != *"$1"* ]]; then
@@ -1267,7 +1267,7 @@ dnslab_cleanup() {
   rm -rf -- "$DNSLAB_DIR/cache" &&
     rm -f -- "$DNSLAB_DIR/kubeconfig" "$DNSLAB_DIR/web.yaml" "$DNSLAB_DIR/coredns-configmap.yaml" \
       "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new" "$DNSLAB_DIR/Corefile.live" &&
-    if ! extra=$(find "$DNSLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $DNSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$DNSLAB_DIR/docker-id" && rmdir -- "$DNSLAB_DIR" || return
+    if ! extra=$(find "$DNSLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $DNSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$DNSLAB_DIR/docker-id" && rmdir -- "$DNSLAB_DIR" || { printf '%s\n' "$recorded" > "$DNSLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $DNSLAB_CLUSTER and $DNSLAB_DIR."
   unset DNSLAB_CREATED DNSLAB_CLUSTER DNSLAB_DIR DNSLAB_DOCKER_ID dnslab_minor dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
   unset -f dnslab dnslab_must_fail dnslab_until dnslab_corefile

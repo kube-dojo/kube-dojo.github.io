@@ -974,7 +974,7 @@ eplab_count() {  # usage: eplab_count <eplab arguments>; prints how many words t
 }
 eplab_must_fail() {  # usage: eplab_must_fail '<text the error must contain>' <command...>
   local out
-  if out=$("$@" 2>&1); then
+  if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
   elif [[ $out != *"$1"* ]]; then
@@ -1391,7 +1391,7 @@ eplab_cleanup() {
   fi
   rm -rf -- "$EPLAB_DIR/cache" &&
     rm -f -- "$EPLAB_DIR/kubeconfig" &&
-    if ! extra=$(find "$EPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $EPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$EPLAB_DIR/docker-id" && rmdir -- "$EPLAB_DIR" || return
+    if ! extra=$(find "$EPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $EPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$EPLAB_DIR/docker-id" && rmdir -- "$EPLAB_DIR" || { printf '%s\n' "$recorded" > "$EPLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $EPLAB_CLUSTER and $EPLAB_DIR."
   unset EPLAB_CREATED EPLAB_CLUSTER EPLAB_DIR EPLAB_DOCKER_ID eplab_minor eplab_pod eplab_ip eplab_ready eplab_serving
   unset -f eplab eplab_must_fail eplab_wait eplab_title eplab_count eplab_dns

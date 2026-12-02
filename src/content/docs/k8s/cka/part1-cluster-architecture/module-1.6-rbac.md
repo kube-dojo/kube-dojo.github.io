@@ -848,7 +848,7 @@ rbaclab_wait() {  # usage: rbaclab_wait yes|no <kubectl auth can-i arguments>
 }
 rbaclab_must_fail() {  # usage: rbaclab_must_fail '<text the error must contain>' <command...>
   local out
-  if out=$("$@" 2>&1); then
+  if out=$("${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
   elif [[ $out != *"$1"* ]]; then
@@ -1209,7 +1209,7 @@ rbaclab_cleanup() {
   fi
   rm -rf -- "$RBACLAB_DIR/cache" "$RBACLAB_DIR/cache-sa" &&
     rm -f -- "$RBACLAB_DIR/kubeconfig" "$RBACLAB_DIR/dev-sa.kubeconfig" "$RBACLAB_DIR/dev-sa.token" "$RBACLAB_DIR/ca.crt" &&
-    if ! extra=$(find "$RBACLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $RBACLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$RBACLAB_DIR/docker-id" && rmdir -- "$RBACLAB_DIR" || return
+    if ! extra=$(find "$RBACLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $RBACLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$RBACLAB_DIR/docker-id" && rmdir -- "$RBACLAB_DIR" || { printf '%s\n' "$recorded" > "$RBACLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $RBACLAB_CLUSTER and $RBACLAB_DIR."
   unset RBACLAB_CREATED RBACLAB_CLUSTER RBACLAB_DIR RBACLAB_DOCKER_ID rbaclab_minor rbaclab_apiserver rbaclab_server rbaclab_ca
   unset -f rbaclab rbaclab_must_fail rbaclab_sa rbaclab_expect rbaclab_wait

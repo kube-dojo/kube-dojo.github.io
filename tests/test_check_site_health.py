@@ -325,7 +325,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "```bash\n"
         "cplab_must_fail() {\n"
         "  local out\n"
-        "  if out=$(\"$@\" 2>&1); then\n"
+        "  if out=$(\"${@:2}\" 2>&1); then\n"
         "    printf 'UNEXPECTED: the command succeeded:\\n%s\\n' \"$out\" >&2\n"
         "    return 1\n"
         "  elif [[ $out != *\"$1\"* ]]; then\n"
@@ -363,12 +363,38 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "If you lose the Bash session, take the daemon ID from the run's own record with "
         "`CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
     ))
+    same_fence = _page(body=(
+        "```bash\n"
+        "if cplab get pods; then\n"
+        "  echo 'UNEXPECTED: pods were listed.' >&2\n"
+        "fi\n"
+        "cplab_must_fail() {\n"
+        "  if out=$(\"${@:2}\" 2>&1); then\n"
+        "    printf 'UNEXPECTED: the command succeeded:\\n%s\\n' \"$out\" >&2\n"
+        "    return 1\n"
+        "  elif false; then\n"
+        "    printf 'UNEXPECTED: the command failed without \"%s\":\\n%s\\n' \"$1\" \"$out\" >&2\n"
+        "    return 1\n"
+        "  fi\n"
+        "}\n"
+        "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "```\n"
+        "If you lose the Bash session, take the daemon ID from the run's own record with "
+        "`CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
+    ))
+    named_file = _page(body=(
+        "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "If you lose the Bash session, reuse the saved variables; the run directory holds a "
+        "`/docker-id` file. Do this only for a run you created.\n"
+    ))
     later_page = "k8s/cka/part5-troubleshooting/module-5.1-methodology.md"
     docs = {
         _SCOPED: bad,
         "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md": matched,
         "k8s/cka/part1-cluster-architecture/module-1.3-helm.md": sibling_in_scope,
         "k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md": unread_record,
+        "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md": same_fence,
+        "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md": named_file,
         later_page: bad,
     }
     problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
@@ -377,8 +403,13 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         f"src/content/docs/{_SCOPED}:10: recovery reads the current daemon",
         f"src/content/docs/{_SCOPED}:10: recovery does not read the daemon id Setup recorded",
         f"src/content/docs/{_SCOPED}:1: Setup does not write the docker-id file recovery reads",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:15: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md:1: Setup does not write the docker-id file recovery reads",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:7: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:11: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:14: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md:6: recovery does not read the daemon id Setup recorded",
     ]
     assert later_page not in "\n".join(problems)
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
