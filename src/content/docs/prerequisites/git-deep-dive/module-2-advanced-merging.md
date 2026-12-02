@@ -211,8 +211,10 @@ spec:
 ```yaml
 resources:
 - redis-deployment.yaml
-commonLabels:
-  high-availability: "true"
+labels:
+- pairs:
+    high-availability: "true"
+  includeTemplates: true
 ```
 
 Team Beta's divergent changes on `feature/redis-auth`:
@@ -254,7 +256,7 @@ git merge feature/redis-auth
 
 Before starting a merge, commit or stash unrelated changes so they can be recovered. If a merge is in progress, `git merge --abort` attempts to reconstruct the pre-merge state; pre-existing uncommitted changes can make that reconstruction unreliable. With `MERGE_AUTOSTASH`, abort applies the saved stash, which may itself conflict. Inspect and preserve work before recovery; do not assume a conflicted index can be stashed safely.
 
-For this illustration, preserve the intended replica count and Secret reference together with the generator. These fragments do not establish a working service, authentication, or high availability. `commonLabels` is deprecated and can add labels to selectors; changing an existing Deployment's immutable selector can prevent an update. Consider `labels` with `includeSelectors: false` where appropriate, and inspect rendered selectors and Pod labels before migrating.
+For this illustration, preserve the intended replica count and Secret reference together with the generator. These fragments do not establish a working service, authentication, or high availability. Team Alpha's [`labels` entry](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/) adds `high-availability: "true"` to object metadata and, through `includeTemplates: true`, to the Pod template; it leaves selectors alone because `includeSelectors` is off by default. Older Kustomizations write the same label with [`commonLabels`, deprecated since Kustomize v5.0.0](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/), which always adds its labels to selectors too; changing an existing Deployment's immutable selector prevents the update. When you resolve a conflict in such a file, inspect rendered selectors and Pod labels before migrating it to `labels`.
 
 Illustrative combined Deployment fragment:
 ```yaml
@@ -277,8 +279,10 @@ Illustrative combined Kustomization fragment:
 ```yaml
 resources:
 - redis-deployment.yaml
-commonLabels:
-  high-availability: "true"
+labels:
+- pairs:
+    high-availability: "true"
+  includeTemplates: true
 secretGenerator:
 - name: redis-secret
   literals:
