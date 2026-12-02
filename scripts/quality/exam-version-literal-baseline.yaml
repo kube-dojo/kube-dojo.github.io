@@ -103,9 +103,6 @@ files:
   "src/content/docs/k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md":
-    - {literal: "1.35", context: "ging CNI settings. Kubernetes 1.35 still depends on the same fun", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/part3-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
     - {literal: "1.33", context: "ted this mirror since version 1.33, so a new selectorless Servic", kind: historical}
