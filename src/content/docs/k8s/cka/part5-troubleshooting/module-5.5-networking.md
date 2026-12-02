@@ -723,7 +723,7 @@ Each task states the expected result. Those are expectations from the Kubernetes
 
 This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider, and Tasks 3 and 5 run commands inside the kind node container with `docker exec`), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `network-lab` namespace, and defines `netlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `network-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `network-lab` namespace, and defines `netlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `network-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 netlab() {
@@ -733,13 +733,16 @@ netlab() {
 }
 netlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${NETLAB_CREATED:-} || -n ${NETLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${NETLAB_CLUSTER:-unknown}'; run netlab_cleanup first." >&2
+  echo "This shell already records lab cluster '${NETLAB_CLUSTER:-unknown}'; run netlab_cleanup first." >&2; false
 elif [[ -z $netlab_minor || $netlab_minor -lt 36 || $netlab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${netlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${netlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
+elif ! NETLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $NETLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset NETLAB_DOCKER_ID; false
 else
   NETLAB_DIR=$(mktemp -d /tmp/cka-netlab.XXXXXXXX) &&
     NETLAB_CLUSTER=cka-netlab-$(printf %s "${NETLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'NETLAB_DIR=%s\nNETLAB_CLUSTER=%s\n' "$NETLAB_DIR" "$NETLAB_CLUSTER" &&
+    printf 'NETLAB_DIR=%s\nNETLAB_CLUSTER=%s\nNETLAB_DOCKER_ID=%s\n' "$NETLAB_DIR" "$NETLAB_CLUSTER" "$NETLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$NETLAB_CLUSTER" --kubeconfig "$NETLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     NETLAB_CREATED=true &&
@@ -751,7 +754,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `NETLAB_DIR=...` and `NETLAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/network-lab created` appeared, and `netlab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$NETLAB_DIR"`, run `unset NETLAB_DIR NETLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `NETLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$NETLAB_DIR/kubeconfig"; rmdir "$NETLAB_DIR"` and run `unset NETLAB_DIR NETLAB_CLUSTER`.
+Continue only when the block printed the `NETLAB_DIR=...`, `NETLAB_CLUSTER=...` and `NETLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/network-lab created` appeared, and `netlab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$NETLAB_DIR"`, run `unset NETLAB_DIR NETLAB_CLUSTER NETLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$NETLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `NETLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$NETLAB_DIR/kubeconfig"; rmdir "$NETLAB_DIR"` and run `unset NETLAB_DIR NETLAB_CLUSTER NETLAB_DOCKER_ID`.
 
 `netlab` refuses to run when `NETLAB_DIR` or `NETLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `NETLAB_DIR: run the Setup block first` and runs nothing. A later `-n kube-system` on a `netlab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster.
 
@@ -784,7 +787,9 @@ netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</tit
 
 # The BusyBox search-list rule: one label, then a dotted short name.
 netlab exec client -- nslookup web
-netlab exec client -- nslookup web.network-lab
+if netlab exec client -- nslookup web.network-lab; then
+  echo 'UNEXPECTED: BusyBox nslookup resolved the dotted short name web.network-lab.' >&2
+fi
 netlab exec client -- wget -qO- --timeout=2 http://web.network-lab | grep -o '<title>.*</title>'
 ```
 
@@ -794,7 +799,9 @@ Expected results:
 - `resolv.conf` shows `nameserver 10.96.0.10`, a `search` line starting `network-lab.svc.cluster.local svc.cluster.local cluster.local` (your host's own search domains may follow), and `options ndots:5`.
 - The FQDN lookup returns the Service's ClusterIP, and `wget` prints `<title>Welcome to nginx!</title>`.
 - `nslookup web` also returns the ClusterIP: BusyBox appended the search domains because the name has no dot.
-- `nslookup web.network-lab` returns `** server can't find web.network-lab: NXDOMAIN` and exits non-zero, while the `wget` to the same name still prints the nginx title. If your BusyBox build's `nslookup` resolves the dotted name too, it is using the C library resolver; note that and continue, because the FQDN check is the reliable one either way.
+- `nslookup web.network-lab` returns `** server can't find web.network-lab: NXDOMAIN` and exits non-zero, while the `wget` to the same name still prints the nginx title. If your BusyBox build's `nslookup` resolves the dotted name too, the block prints an `UNEXPECTED:` line, and that build is using the C library resolver; note that and continue, because the FQDN check is the reliable one either way.
+
+Each command this exercise expects to fail sits in an `if`, so the failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the command succeeded where it should have failed, so stop and explain it (the dotted-name lookup above is the one exception you may note and pass).
 
 <details>
 <summary>Solution notes for Task 1</summary>
@@ -838,13 +845,15 @@ netlab get endpointslice -l kubernetes.io/service-name=web
 netlab exec client -- nslookup web.network-lab.svc.cluster.local
 
 # Traffic through the Service is now rejected.
-netlab exec client -- wget -qO- --timeout=2 http://web
+if netlab exec client -- wget -qO- --timeout=2 http://web; then
+  echo 'UNEXPECTED: the Service still answered with no endpoints.' >&2
+fi
 
 # The dataplane view, inside this run's kind node container: kube-proxy's reject rule.
 docker exec "${NETLAB_NODE:?run the Setup block first}" iptables-save -t filter | grep 'network-lab/web has no endpoints'
 ```
 
-Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; the FQDN still resolves to the same ClusterIP; `wget` fails at once with a connection-refused error (BusyBox prints `can't connect to remote host (...): Connection refused`); and the node shows one `-A KUBE-SERVICES` rule whose comment is `"network-lab/web has no endpoints"` and whose target is `REJECT`. The EndpointSlice controller and kube-proxy react asynchronously, so if `wget` still prints the nginx page or the rule is missing, wait a few seconds and repeat those two commands.
+Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; the FQDN still resolves to the same ClusterIP; `wget` fails at once with a connection-refused error (BusyBox prints `can't connect to remote host (...): Connection refused`); and the node shows one `-A KUBE-SERVICES` rule whose comment is `"network-lab/web has no endpoints"` and whose target is `REJECT`. The EndpointSlice controller and kube-proxy react asynchronously, so if `wget` still prints the nginx page (followed by an `UNEXPECTED:` line) or the rule is missing, wait a few seconds and repeat those two commands.
 
 Now restore the selector and confirm the fix from both views:
 
@@ -852,10 +861,12 @@ Now restore the selector and confirm the fix from both views:
 netlab patch svc web -p '{"spec":{"selector":{"app":"web"}}}'
 netlab get endpointslice -l kubernetes.io/service-name=web
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
-docker exec "$NETLAB_NODE" iptables-save -t filter | grep -c 'network-lab/web has no endpoints'
+if docker exec "$NETLAB_NODE" iptables-save -t filter | grep -c 'network-lab/web has no endpoints'; then
+  echo 'UNEXPECTED: kube-proxy still has the reject rule.' >&2
+fi
 ```
 
-Expected: the EndpointSlice lists the two Pod IPs again, `wget` prints the nginx title, and the final count is `0` (grep exits non-zero when it finds nothing, which is the success case here).
+Expected: the EndpointSlice lists the two Pod IPs again, `wget` prints the nginx title, and the final count is `0` (grep exits non-zero when it finds nothing, which is the success case here, so the count sits in an `if`; an `UNEXPECTED:` line means kube-proxy has not removed the rule yet, so wait a few seconds and repeat that command).
 
 <details>
 <summary>Solution notes for Task 3</summary>
@@ -892,10 +903,12 @@ spec:
   - Ingress
 EOF
 netlab exec client -- nslookup web.network-lab.svc.cluster.local
-netlab exec client -- wget -qO- --timeout=2 http://web
+if netlab exec client -- wget -qO- --timeout=2 http://web; then
+  echo 'UNEXPECTED: web-deny-ingress did not stop the request.' >&2
+fi
 ```
 
-Expected: the FQDN still resolves, because the client's egress and CoreDNS are not selected; `wget` now fails with a timeout after about two seconds (BusyBox reports `download timed out`), not with connection refused, because the policy drops the packets silently.
+Expected: the FQDN still resolves, because the client's egress and CoreDNS are not selected; `wget` now fails with a timeout after about two seconds (BusyBox reports `download timed out`), not with connection refused, because the policy drops the packets silently. An `UNEXPECTED:` line means the policy is not enforced yet: wait a few seconds and repeat, then check the kindnet logs.
 
 **Step 4b — allow the client in.** Add a second ingress policy for the same Pods; policies are additive, so this one opens what the first closed, for this source and port only:
 
@@ -940,11 +953,15 @@ spec:
   policyTypes:
   - Egress
 EOF
-netlab exec client -- nslookup web.network-lab.svc.cluster.local
-netlab exec client -- wget -qO- --timeout=2 http://web
+if netlab exec client -- nslookup web.network-lab.svc.cluster.local; then
+  echo 'UNEXPECTED: client-deny-egress did not stop the DNS query.' >&2
+fi
+if netlab exec client -- wget -qO- --timeout=2 http://web; then
+  echo 'UNEXPECTED: client-deny-egress did not stop the request.' >&2
+fi
 ```
 
-Expected: both fail, and the first failure is DNS. `nslookup` waits and then reports `;; connection timed out; no servers could be reached`; `wget` cannot even resolve the name and reports `bad address 'web'` after its own resolver retries, which can take tens of seconds. The ingress side still allows the client; the client's own egress now blocks the query to CoreDNS and the connection to nginx alike.
+Expected: both fail, and the first failure is DNS. `nslookup` waits and then reports `;; connection timed out; no servers could be reached`; `wget` cannot even resolve the name and reports `bad address 'web'` after its own resolver retries, which can take tens of seconds. The ingress side still allows the client; the client's own egress now blocks the query to CoreDNS and the connection to nginx alike. As in Step 4a, an `UNEXPECTED:` line means the policy is not enforced yet.
 
 **Step 4d — allow DNS and the web Pods.** Add an egress policy for the client with two rules: DNS to the CoreDNS Pods, and TCP 80 to the `web` Pods:
 
@@ -1127,30 +1144,39 @@ kubectl get endpointslice -l kubernetes.io/service-name=<service>        # Endpo
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `NETLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `NETLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. Otherwise it deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 netlab_cleanup() {
-  local clusters
-  [[ ${NETLAB_CREATED:-} == true && -n ${NETLAB_CLUSTER:-} && -d ${NETLAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${NETLAB_CREATED:-} == true && -n ${NETLAB_CLUSTER:-} && -d ${NETLAB_DIR:-} && -n ${NETLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $NETLAB_DIR =~ ^/tmp/cka-netlab\.[[:alnum:]]{8}$ ||
+    $NETLAB_CLUSTER != "cka-netlab-$(printf %s "${NETLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$NETLAB_DIR and $NETLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$NETLAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($NETLAB_DOCKER_ID); point Docker back at it and run netlab_cleanup again." >&2; return 1
+  fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$NETLAB_CLUSTER" --kubeconfig "$NETLAB_DIR/kubeconfig" || return
-  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || {
-    echo "Cannot list kind clusters; kept $NETLAB_DIR until deletion of $NETLAB_CLUSTER is confirmed." >&2; return 1;
-  }
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $NETLAB_DIR until deletion of $NETLAB_CLUSTER is confirmed." >&2; return 1
+  fi
   if grep -qx -- "$NETLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $NETLAB_CLUSTER; run netlab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$NETLAB_DIR/cache" && rm -f -- "$NETLAB_DIR/kubeconfig" && rmdir -- "$NETLAB_DIR" || return
   echo "Removed kind cluster $NETLAB_CLUSTER and $NETLAB_DIR."
-  unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_NODE netlab_minor
+  unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_DOCKER_ID NETLAB_NODE netlab_minor
   unset -f netlab
 }
-netlab_cleanup
+if ! netlab_cleanup; then
+  echo "netlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
 ```
 
-Expected: kind prints `Deleting cluster "cka-netlab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$NETLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$NETLAB_DIR/kubeconfig" "$NETLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `NETLAB_DIR=...` and `NETLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-netlab.*` shows run directories, and each cluster name is `cka-netlab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `NETLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected: kind prints `Deleting cluster "cka-netlab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$NETLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$NETLAB_DIR/kubeconfig" "$NETLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `NETLAB_DIR=...`, `NETLAB_CLUSTER=...` and `NETLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-netlab.*` shows run directories, and each cluster name is `cka-netlab-` plus its directory's suffix in lower case; set `NETLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `NETLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 

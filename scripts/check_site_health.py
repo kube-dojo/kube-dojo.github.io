@@ -20,6 +20,8 @@ Checks:
   16. No Markdown inside a raw-HTML <details>/<summary> block (code spans, emphasis or
       links in a summary; a Markdown answer with no blank line after the summary)
   17. A lab that creates its kind cluster with --kubeconfig also deletes it with --kubeconfig
+  18. Such a lab (English pages) deletes its kind cluster only after checking that Docker
+      answers from the daemon Setup recorded (`docker info --format '{{.ID}}'`)
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -1647,6 +1649,89 @@ def check_kind_cleanup_kubeconfig(docs: Mapping[str, str]) -> None:
         print("    Every lab that creates a kind cluster with --kubeconfig deletes it with --kubeconfig")
 
 
+# ── Check 18: A lab deletes its kind cluster only on the Docker daemon Setup used ──
+#
+# kind's Docker provider finds a cluster's nodes by label on whichever daemon the
+# Docker CLI selects (its context or DOCKER_HOST), and `kind delete cluster` reports
+# success when that daemon has no such nodes (kind v0.33.0
+# pkg/cluster/internal/providers/docker/provider.go). After a context switch, Cleanup
+# would remove the run directory while the cluster keeps running. So in every lab that
+# check 17 reads, each fenced `kind delete cluster` must come after a line, in the same
+# fenced block, that compares `docker info --format '{{.ID}}'` with a variable the page
+# records from that same command (issue #4020; CKAD 4.3 is the pattern). A value read
+# back from a record, such as a file Setup wrote (CKAD 4.6), counts too, once an earlier
+# line of the same block assigns it and compares it with such a variable. English pages
+# only: the Ukrainian mirrors are a separate follow-up (#4020 non-goal), so `uk/` is not
+# read until they carry the fix.
+
+DOCKER_ID_COMMAND = r"docker info --format '\{\{\.ID\}\}'"
+DOCKER_ID_RECORD_RE = re.compile(r"\b(\w+)=\$\(" + DOCKER_ID_COMMAND)
+DOCKER_ID_COMPARE_RE = re.compile(DOCKER_ID_COMMAND + r".*!= \"\$\{?(\w+)\}?\"")
+READ_BACK_CHECK_RE = re.compile(r"\$\{?(\w+)\}? != \"\$\{?(\w+)\}?\"")
+ASSIGNMENT_RE = re.compile(r"\b(\w+)=\$\(")
+
+
+def find_kind_deletes_without_daemon_check(docs: Mapping[str, str]) -> list[str]:
+    """One ``file:line`` per fenced `kind delete cluster` with no earlier Docker daemon check
+    in its block, in an English page whose lab creates its kind cluster with --kubeconfig."""
+    problems: list[str] = []
+    for rel in sorted(docs):
+        if rel.startswith("uk/"):
+            continue
+        commands = kind_cluster_commands(docs[rel])
+        if not any(verb == "create" and "--kubeconfig" in args for _, verb, args in commands):
+            continue
+        lines = docs[rel].split("\n")
+        fenced = fenced_lines(lines)
+        recorded = {
+            match.group(1)
+            for index, line in enumerate(lines)
+            if fenced[index]
+            for match in DOCKER_ID_RECORD_RE.finditer(line)
+        }
+        for line_number, verb, _ in commands:
+            if verb != "delete" or not fenced[line_number - 1]:
+                continue
+            # This block's opening fence is the first fence line above the delete.
+            start = line_number - 2
+            while start >= 0 and not FENCE_RE.match(lines[start]):
+                start -= 1
+            trusted = set(recorded)
+            checked = False
+            for line in lines[start + 1 : line_number - 1]:
+                match = DOCKER_ID_COMPARE_RE.search(line)
+                if match:
+                    checked = checked or match.group(1) in trusted
+                    continue
+                assigned = set(ASSIGNMENT_RE.findall(line))
+                trusted.update(
+                    check.group(1)
+                    for check in READ_BACK_CHECK_RE.finditer(line)
+                    if check.group(1) in assigned and check.group(2) in trusted
+                )
+            if not checked:
+                problems.append(f"{DOCS_PREFIX}{rel}:{line_number}")
+    return problems
+
+
+def check_kind_cleanup_docker_daemon(docs: Mapping[str, str]) -> None:
+    """A lab deletes its kind cluster only after checking Docker answers from Setup's daemon."""
+    print("\n18. Labs delete a kind cluster only on the Docker daemon Setup used...")
+    problems = find_kind_deletes_without_daemon_check(docs)
+    for problem in problems:
+        error(f"kind delete cluster without a Docker daemon check: {problem}")
+        print(f"    ✗ {problem}")
+    if problems:
+        print(
+            f"    {len(problems)} kind deletes do not first compare `docker info --format '{{{{.ID}}}}'` "
+            "with the ID Setup recorded, so after a Docker context or DOCKER_HOST switch kind "
+            "reports success on the wrong daemon and the lab cluster keeps running; record the "
+            "ID in Setup and refuse on a mismatch, as CKAD 4.3 does"
+        )
+    else:
+        print("    Every kind delete in a --kubeconfig lab first checks the Docker daemon Setup recorded")
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -1655,7 +1740,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "Validate KubeDojo content integrity: frontmatter, internal links on every built "
             "route (EN and fallback/UK), redirects for removed routes, no userinfo in links, and "
             "no Markdown inside raw-HTML <details>/<summary> quiz blocks, and kind labs that "
-            "delete their cluster through the run's kubeconfig.\n"
+            "delete their cluster through the run's kubeconfig and only on the Docker daemon "
+            "Setup recorded.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -1670,9 +1756,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "including a link that 404s, a removed route without a redirect, a link with "
             "userinfo (user@), Markdown inside a raw-HTML quiz block (each error names "
             "file:line and the fix), a 'kind delete cluster' without --kubeconfig in a lab "
-            "that creates its cluster with --kubeconfig, or a check that could not run.\n"
+            "that creates its cluster with --kubeconfig, such a delete with no earlier check of "
+            "the Docker daemon ID Setup recorded, or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
-            "astro.config.mjs redirects, issues #3952 and #2280."
+            "astro.config.mjs redirects, issues #3952, #2280 and #4020."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1722,7 +1809,9 @@ def main(argv: list[str] | None = None):
     if model is not None:
         check_removed_routes(model, args.base_ref)
         check_link_userinfo(docs)
-    check_kind_cleanup_kubeconfig(docs if docs is not None else read_docs())
+    lab_docs = docs if docs is not None else read_docs()
+    check_kind_cleanup_kubeconfig(lab_docs)
+    check_kind_cleanup_docker_daemon(lab_docs)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)

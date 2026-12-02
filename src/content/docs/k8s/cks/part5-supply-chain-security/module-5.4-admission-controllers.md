@@ -598,11 +598,14 @@ API-based webhooks and policies are not invoked on the admission configuration k
 
 Complete this lab in a disposable cluster where you can create namespaces and admission policies and, for task 9, edit the API server's static Pod manifest. A kind cluster built from the Kubernetes 1.37 node image works; the optional block below creates one for this run only. The goal is to observe built-in admission behavior, create native CEL validation and mutation rules, practice wiring `ImagePolicyWebhook` as one way to enforce permitted registries, and practice the debugging path from denial message to policy source. Use restricted-compliant Pod manifests in every VAP test so Pod Security Admission does not deny the workload before the VAP binding is evaluated. <!-- exam-version-literal: example 1.37 -->
 
-The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`). kind writes the cluster's kubeconfig into that directory, so your usual kubeconfig is not changed. Only after creation succeeds does the block export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so every `kubectl` command below reaches this cluster and keeps its discovery and HTTP caches out of `~/.kube/cache`. It prints the node container and context that the tasks use: every `kubectl` command below passes `--context "${ADMLAB_CONTEXT:?}"`, so in a terminal without that variable Bash refuses to run it, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist; no command can fall back to your default cluster. Run the whole lab in this terminal. If you use another disposable cluster, skip the block and set `ADMLAB_NODE` and `ADMLAB_CONTEXT` to its control plane node and context for task 9.
+The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`). kind writes the cluster's kubeconfig into that directory, so your usual kubeconfig is not changed. Only after creation succeeds does the block export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so every `kubectl` command below reaches this cluster and keeps its discovery and HTTP caches out of `~/.kube/cache`. It prints the node container and context that the tasks use: every `kubectl` command below passes `--context "${ADMLAB_CONTEXT:?}"`, so in a terminal without that variable Bash refuses to run it, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist; no command can fall back to your default cluster. Run the whole lab in this terminal. If you use another disposable cluster, skip the block and set `ADMLAB_NODE` and `ADMLAB_CONTEXT` to its control plane node and context for task 9.
 
 ```bash
 [[ -z ${ADMLAB_CREATED:-} && -z ${ADMLAB_DIR:-} ]] ||
   { echo 'This shell already records a lab run; run the cleanup block first.' >&2; false; } &&
+  { ADMLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ -n $ADMLAB_DOCKER_ID ]] ||
+    { echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+      unset ADMLAB_DOCKER_ID; false; }; } &&
   ADMLAB_DIR=$(mktemp -d /tmp/cks-admlab.XXXXXXXX) &&
   ADMLAB_CLUSTER=cks-admlab-$(printf %s "${ADMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$ADMLAB_CLUSTER" \
@@ -611,10 +614,10 @@ The block refuses to run while this shell still records an earlier run, so a sec
   ADMLAB_CREATED=true &&
   export KUBECONFIG="$ADMLAB_DIR/kubeconfig" KUBECACHEDIR="$ADMLAB_DIR/cache" &&
   ADMLAB_CONTEXT=kind-$ADMLAB_CLUSTER ADMLAB_NODE=$ADMLAB_CLUSTER-control-plane &&
-  printf 'ADMLAB_NODE=%s\nADMLAB_CONTEXT=%s\n' "$ADMLAB_NODE" "$ADMLAB_CONTEXT"
+  printf 'ADMLAB_NODE=%s\nADMLAB_CONTEXT=%s\nADMLAB_DOCKER_ID=%s\n' "$ADMLAB_NODE" "$ADMLAB_CONTEXT" "$ADMLAB_DOCKER_ID"
 ```
 
-Continue only when the block printed both lines. If `kind create cluster` fails, `ADMLAB_CREATED` stays unset, but the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's directory with `rm -f "$ADMLAB_DIR/kubeconfig"; rmdir "$ADMLAB_DIR"`, run `unset ADMLAB_DIR ADMLAB_CLUSTER`, and run the block again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name (`echo "$ADMLAB_CLUSTER"`). When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `ADMLAB_CREATED=true` and then the last block in task 10, which deletes it. If the listing succeeds and does not show the name, remove the directory and variables as for a name clash.
+Continue only when the block printed the `ADMLAB_NODE=...`, `ADMLAB_CONTEXT=...` and `ADMLAB_DOCKER_ID=...` lines. If `kind create cluster` fails, `ADMLAB_CREATED` stays unset, but the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's directory with `rm -f "$ADMLAB_DIR/kubeconfig"; rmdir "$ADMLAB_DIR"`, run `unset ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_DOCKER_ID`, and run the block again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$ADMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name (`echo "$ADMLAB_CLUSTER"`). When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `ADMLAB_CREATED=true` and then the last block in task 10, which deletes it. If the listing succeeds and does not show the name, remove the directory and variables as for a name clash.
 
 ### Task 1: Create the lab namespace and Pod Security labels
 
@@ -640,7 +643,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" get namespace admission-lab --show-label
 Apply a privileged Pod and record the PSA denial. This proves built-in validating admission runs before your custom VAP rule.
 
 ```bash
-cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
+if cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -652,9 +655,12 @@ spec:
     securityContext:
       privileged: true
 EOF
+then
+  echo 'UNEXPECTED: privileged-demo was admitted.' >&2
+fi
 ```
 
-The request should fail with a PodSecurity violation. If it succeeds, re-check the namespace labels from task 1.
+The request should fail with a PodSecurity violation. Each expected refusal in this lab sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means admission accepted something it should have refused, so stop and explain it. If `privileged-demo` is admitted, re-check the namespace labels from task 1.
 
 ### Task 3: Add ResourceQuota and LimitRange
 
@@ -772,7 +778,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" get validatingadmissionpolicy,validating
 Create one Pod without the `team` label and one with it. Both specs satisfy restricted PSA so the VAP message is the differentiator.
 
 ```bash
-cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
+if cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -792,9 +798,12 @@ spec:
       capabilities:
         drop: ["ALL"]
 EOF
+then
+  echo 'UNEXPECTED: no-team-label was admitted.' >&2
+fi
 ```
 
-The create should fail with the VAP message about `metadata.labels.team`.
+The create should fail with the VAP message about `metadata.labels.team`; an `UNEXPECTED:` line means the binding did not deny it.
 
 ```bash
 cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
@@ -1076,13 +1085,15 @@ for i in $(seq 1 60); do
   sleep 2
 done
 if [ "$READY" = yes ]; then
-  kubectl --context "${ADMLAB_CONTEXT:?}" run ipw-test --image=nginx:1.27-alpine -n default
+  if kubectl --context "${ADMLAB_CONTEXT:?}" run ipw-test --image=nginx:1.27-alpine -n default; then
+    echo 'UNEXPECTED: ipw-test was admitted.' >&2
+  fi
 else
   echo "STOP: the API server did not report ready" >&2
 fi
 ```
 
-This kind cluster has one control plane node, and you confirmed that its old API server container is gone, so the `/readyz` answer comes from the replacement. On `STOP`, return to the node shell and read the container log as in step 4. The `kubectl run` should fail with a `Forbidden` error that refers to the failed call to the image policy backend: the new API server starts with an empty decision cache, the backend is unreachable, and `defaultAllow` is `false`.
+This kind cluster has one control plane node, and you confirmed that its old API server container is gone, so the `/readyz` answer comes from the replacement. On `STOP`, return to the node shell and read the container log as in step 4. The `kubectl run` should fail with a `Forbidden` error that refers to the failed call to the image policy backend: the new API server starts with an empty decision cache, the backend is unreachable, and `defaultAllow` is `false`. An `UNEXPECTED:` line means the API server admitted the Pod, so the plugin is not running with your configuration.
 
 6. Restore the original configuration. In the node shell, record the running container, copy the backup back, and wait for the replacement:
 
@@ -1142,18 +1153,25 @@ kubectl --context "${ADMLAB_CONTEXT:?}" delete namespace admission-lab
 
 Delete optional Gatekeeper or Kyverno resources and the `policy-audit-lab` namespace if you created them in task 8. If you did task 9, run `diff /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml` in the node shell; it should print nothing. Then leave the node shell with `exit`.
 
-If the Setup block created this run's kind cluster, remove it last. The block deletes only that per-run cluster, with the same Docker provider, then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$ADMLAB_DIR/kubeconfig" "$ADMLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`.
+If the Setup block created this run's kind cluster, remove it last. The block deletes only that per-run cluster, with the same Docker provider. It refuses to run unless this session created the cluster and `ADMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `ADMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$ADMLAB_DIR/kubeconfig" "$ADMLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`. If the block reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. If you lose the Bash session, recover in a new one: `ls -d /tmp/cks-admlab.*` shows run directories, and each cluster name is `cks-admlab-` plus its directory's suffix in lower case. Set `ADMLAB_DIR` and `ADMLAB_CLUSTER` to those values and `ADMLAB_DOCKER_ID` to the `ADMLAB_DOCKER_ID=...` value Setup printed (if you no longer have that line, set `ADMLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on), confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `ADMLAB_CREATED=true` and the block: it refuses a directory and a name that Setup did not make together. Do this only for a run directory and cluster you know this exercise created.
 
 ```bash
-if [[ ${ADMLAB_CREATED:-} == true && -n ${ADMLAB_CLUSTER:-} && -d ${ADMLAB_DIR:-} ]]; then
-  if KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$ADMLAB_CLUSTER" --kubeconfig "$ADMLAB_DIR/kubeconfig" &&
+if [[ ${ADMLAB_CREATED:-} == true && -n ${ADMLAB_CLUSTER:-} && -d ${ADMLAB_DIR:-} && -n ${ADMLAB_DOCKER_ID:-} ]]; then
+  if [[ ! $ADMLAB_DIR =~ ^/tmp/cks-admlab\.[[:alnum:]]{8}$ ||
+    $ADMLAB_CLUSTER != "cks-admlab-$(printf %s "${ADMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$ADMLAB_DIR and $ADMLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
+  elif ! admlab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $admlab_daemon != "$ADMLAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($ADMLAB_DOCKER_ID); point Docker back at it and run this block again." >&2
+  elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$ADMLAB_CLUSTER" --kubeconfig "$ADMLAB_DIR/kubeconfig" &&
     admlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$ADMLAB_CLUSTER" <<<"$admlab_clusters"; then
     rm -rf -- "$ADMLAB_DIR/cache" && rm -f -- "$ADMLAB_DIR/kubeconfig" && rmdir -- "$ADMLAB_DIR" &&
-      unset KUBECONFIG KUBECACHEDIR ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_CREATED ADMLAB_CONTEXT ADMLAB_NODE admlab_clusters
+      unset KUBECONFIG KUBECACHEDIR ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_CREATED ADMLAB_CONTEXT ADMLAB_NODE ADMLAB_DOCKER_ID admlab_clusters admlab_daemon
   else
     echo "Could not confirm that kind deleted $ADMLAB_CLUSTER; kept $ADMLAB_DIR. Fix the error and run this block again." >&2
   fi
+else
+  echo 'This session did not create the lab cluster; nothing removed.' >&2
 fi
 ```
 
