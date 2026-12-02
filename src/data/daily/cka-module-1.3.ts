@@ -44,6 +44,10 @@ const HELM_VERSION_SKEW = {
   title: 'Helm Docs: Version Support Policy',
   url: 'https://helm.sh/docs/topics/version_skew/',
 };
+const HELM_VERSION_SKEW_V3 = {
+  title: 'Helm Docs: Version Support Policy (Helm 3)',
+  url: 'https://helm.sh/docs/v3/topics/version_skew/',
+};
 const HELM_LIST = {
   title: 'Helm Docs: helm list',
   url: 'https://helm.sh/docs/helm/helm_list/',
@@ -186,7 +190,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Which Helm You Are Running',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_OVERVIEW, HELM_LIST, HELM_LIST_V3, HELM_VERSION_SKEW, HELM_INSTALL],
+    sources: [HELM_OVERVIEW, HELM_LIST, HELM_LIST_V3, HELM_VERSION_SKEW, HELM_VERSION_SKEW_V3, HELM_INSTALL],
   },
   {
     id: 'cka-1-3-inspect-render',
@@ -330,7 +334,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'By default, Helm stores release information as Secrets in the release namespace, labelled owner=helm, so you can inspect them with kubectl get secret -l owner=helm. helm history lists REVISION, UPDATED, STATUS, CHART, APP VERSION and DESCRIPTION, and --show-rollback-revision adds a ROLLBACK column showing which revision each rollback targeted. helm rollback <RELEASE> [REVISION] rolls back to the previous release when the revision is omitted or 0, or to the revision you name. Every install, upgrade or rollback increments the revision number by 1, starting at 1, so release history only grows and never deletes earlier revisions. helm upgrade and helm rollback limit saved revisions to 10 by default (--history-max, 0 for no limit). Running kubectl rollout undo directly on a Deployment changes the workload without updating Helm\'s release history, so use helm rollback when managing a Helm release.',
+      'By default, Helm stores release information as Secrets in the release namespace, labelled owner=helm, so you can inspect them with kubectl get secret -l owner=helm. helm history lists REVISION, UPDATED, STATUS, CHART, APP VERSION and DESCRIPTION, and --show-rollback-revision adds a ROLLBACK column showing which revision each rollback targeted. helm rollback <RELEASE> [REVISION] rolls back to the previous release when the revision is omitted or 0, or to the revision you name. Every install, upgrade or rollback increments the revision number by 1, starting at 1, so a rollback adds a new revision instead of rewriting earlier ones. helm upgrade and helm rollback limit saved revisions to 10 by default (--history-max, 0 for no limit). Running kubectl rollout undo directly on a Deployment changes the workload without updating Helm\'s release history, so use helm rollback when managing a Helm release.',
     workedExample: {
       title: 'Read the records, then roll back',
       language: 'bash',
@@ -351,7 +355,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
             id: 'a',
             label: 'Revision 1 deployed and revision 2 deleted.',
             correct: false,
-            explanation: 'A rollback never deletes history; revision 2 stays as superseded.',
+            explanation: 'A rollback adds a new revision instead of deleting revision 2, which stays in history as superseded (subject to --history-max).',
           },
           {
             id: 'b',
