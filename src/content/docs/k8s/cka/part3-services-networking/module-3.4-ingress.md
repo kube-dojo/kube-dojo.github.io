@@ -1589,7 +1589,7 @@ rm tls.key tls.crt
 - [IngressClass | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/#ingress-class)
 - [Ingress path types | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/#path-types)
 - [Ingress TLS | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/#tls)
-- [Ingress v1 API Reference | Kubernetes](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/ingress-v1/)
+- [Ingress v1 API Reference | Kubernetes](https://kubernetes.io/docs/reference/kubernetes-api/networking/ingress-v1/)
 - [Kubernetes Deprecation Policy](https://kubernetes.io/docs/reference/using-api/deprecation-policy/)
 - [Services, Load Balancing, and Networking | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/)
 - [Service | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/service/)
