@@ -103,13 +103,6 @@ files:
   "src/content/docs/k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.3-dns.md":
-    - {literal: "1.35", context: "ally practical for Kubernetes 1.35 and the CKA style of troubles", kind: claim}
-    - {literal: "1.11", context: "DNS add-on in the Kubernetes 1.11 timeframe: kube-dns was the o", kind: historical}
-    - {literal: "1.35", context: "ts at a disposable Kubernetes 1.35 or newer cluster.", kind: claim}
-    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
-    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.6-network-policies.md":
     - {literal: "1.35", context: "Kubernetes 1.35 continues to use for Network", kind: claim}
     - {literal: "1.35", context: "d APIs long before Kubernetes 1.35.", kind: historical}
