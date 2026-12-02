@@ -235,7 +235,7 @@ spec:
           key: CACHE_TTL_SECONDS
 ```
 
-[Use `envFrom` when every `data` key in the ConfigMap should become an environment variable.](https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) This is fast for exam tasks and clean for simple applications, but it can be too broad in production because every key becomes part of the process environment. A prefix reduces naming collisions and makes it clearer that the value came from Kubernetes configuration.
+[Use `envFrom` when every `data` key in the ConfigMap should become an environment variable.](https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) This is fast for exam tasks and clean for simple applications, but it can be too broad in production because every `data` key becomes part of the process environment. A prefix reduces naming collisions and makes it clearer that the value came from Kubernetes configuration.
 
 ```yaml
 apiVersion: v1
