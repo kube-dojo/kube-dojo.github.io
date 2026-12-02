@@ -301,7 +301,7 @@ kubectl get pods -l <selector> -o wide
 <details>
 <summary>Check your prediction</summary>
 
-Traffic to that node times out for that Service, because the node has no local endpoint and the `Local` policy does not forward external traffic to other nodes; in iptables mode kube-proxy installs a `DROP` rule commented `has no local endpoints` for it. A node with a local ready endpoint can still succeed, so a useful NodePort test loops through all node IPs instead of testing only the first IP you copied from `kubectl get nodes -o wide`.
+Traffic to that node times out for that Service, because the node has no local endpoint while other nodes do, and the `Local` policy does not forward external traffic to other nodes; in iptables mode kube-proxy installs a `DROP` rule commented `has no local endpoints` for it. A node with a local ready endpoint can still succeed, so a useful NodePort test loops through all node IPs instead of testing only the first IP you copied from `kubectl get nodes -o wide`.
 
 </details>
 
