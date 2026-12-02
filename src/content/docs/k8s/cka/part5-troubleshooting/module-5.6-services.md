@@ -1040,7 +1040,7 @@ curl -H "Host: <hostname>" http://<ingress-ip>
 <details>
 <summary>Reveal Card B</summary>
 
-**False.** With `Local`, a node sends external traffic only to endpoints on that same node (ready ones, or serving-and-terminating ones when none is ready). A node with neither drops the request, while the `Cluster` policy may forward traffic across nodes.
+**False.** With `Local`, a node sends external traffic only to endpoints on that same node (ready ones, or serving-and-terminating ones when none is ready). A node with neither does not forward the request to another node, while the `Cluster` policy may forward traffic across nodes.
 
 </details>
 
