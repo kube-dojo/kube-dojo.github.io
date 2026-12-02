@@ -189,8 +189,10 @@ spec:
 ```yaml
 resources:
 - redis-deployment.yaml
-commonLabels:
-  high-availability: "true"
+labels:
+- pairs:
+    high-availability: "true"
+  includeTemplates: true
 ```
 
 Розбіжні зміни команди Beta у `feature/redis-auth`:
@@ -232,7 +234,9 @@ git merge feature/redis-auth
 
 Якщо ви панікуєте, побачивши масові багатофайлові конфлікти інфраструктури, пам'ятайте, що виконання `git merge --abort` функціонально еквівалентне виконанню `git reset --merge` за наявності `MERGE_HEAD`, але лише тоді, коли ваше робоче дерево та індекс достатньо чисті, щоб Git міг безпечно скасувати злиття. Якщо у вас є непроіндексовані (unstaged) редагування поза конфліктом, спочатку зробіть їм stash або commit, або використовуйте `git merge --abort` лише після розуміння того, що саме буде відкинуто. Коли увімкнено `merge.autostash`, Git може тимчасово заховати локальні зміни під час злиття та відновити їх у разі переривання за допомогою `MERGE_AUTOSTASH`. Якщо ви вирішите продовжити замість переривання, ви повинні точно синтезувати конфліктні конфігурації, гарантуючи, що жодна структура YAML не порушена.
 
-Щоб успішно вирішити цей конкретний сценарій, ми повинні визначити бажаний результат для всіх файлів: ми хочемо високу доступність (High Availability, replicas: 3) ТА автентифікацію (змінні середовища, env vars). Щоб інфраструктура дійсно працювала, файл Kustomization повинен містити ЯК `commonLabels`, ТАК І `secretGenerator`, щоб `redis-secret`, на який посилається розгортання, дійсно існував.
+Щоб успішно вирішити цей конкретний сценарій, ми повинні визначити бажаний результат для всіх файлів: ми хочемо високу доступність (High Availability, replicas: 3) ТА автентифікацію (змінні середовища, env vars). Щоб інфраструктура дійсно працювала, файл Kustomization повинен містити ЯК поле `labels`, ТАК І `secretGenerator`, щоб `redis-secret`, на який посилається розгортання, дійсно існував.
+
+Команда Alpha додає мітку через [поле `labels`](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/): Kustomize записує `high-availability: "true"` у метадані об'єктів, а завдяки `includeTemplates: true` — ще й у шаблон Pod. Селекторів це поле не змінює, бо `includeSelectors` типово вимкнено. Старіші файли Kustomization додають ту саму мітку через [поле `commonLabels`, яке Kustomize позначив як застаріле у версії v5.0.0](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/). Воно завжди додає мітки ще й до селекторів, а селектор наявного Deployment змінити не можна, тому API-сервер відхилить таке оновлення. Розв'язуючи конфлікт у такому файлі, перевірте селектори та мітки Pod у виводі `kubectl kustomize`, перш ніж переносити файл на `labels`.
 
 Правильно синтезована конфігурація розгортання:
 ```yaml
@@ -255,8 +259,10 @@ spec:
 ```yaml
 resources:
 - redis-deployment.yaml
-commonLabels:
-  high-availability: "true"
+labels:
+- pairs:
+    high-availability: "true"
+  includeTemplates: true
 secretGenerator:
 - name: redis-secret
   literals:
