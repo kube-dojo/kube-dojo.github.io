@@ -120,14 +120,6 @@ files:
     - {literal: "1.35", context: "ed CRD validation. Kubernetes 1.35 is new enough for the current", kind: claim}
     - {literal: "1.35", context: "sources with valid Kubernetes 1.35-compatible manifests.", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.6-network-policies.md":
-    - {literal: "1.35", context: "Kubernetes 1.35 continues to use for Network", kind: claim}
-    - {literal: "1.35", context: "d APIs long before Kubernetes 1.35.", kind: historical}
-    - {literal: "1.25", context: "d stable status in Kubernetes 1.25, which matters when you need", kind: historical}
-    - {literal: "1.35", context: "Kubernetes 1.35 is one of the currently track", kind: claim}
-    - {literal: "1.35", context: "d is rejected by a Kubernetes 1.35 API server. What is the fix?", kind: claim}
-    - {literal: "1.35", context: "uld not be used in Kubernetes 1.35-oriented material. For ordina", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md":
     - {literal: "1.35", context: "team initializes a Kubernetes 1.35 cluster with , joins two work", kind: claim}
     - {literal: "1.33", context: "Recommended modern mode (GA 1.33+, kernel ≥5.13); enable expli", kind: historical}
