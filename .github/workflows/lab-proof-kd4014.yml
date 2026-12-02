@@ -51,7 +51,10 @@ jobs:
       - name: Extract and run CKA 3.4 lab (Setup, Tasks 1-5, Cleanup twice)
         timeout-minutes: 18
         run: |
-          set -uo pipefail
+          # Run in a plain Bash shell (no set -e, matching a learner's terminal)
+          # and check every block's exit status and per-command ERR trap explicitly.
+          set +e
+          set -o pipefail
           [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
             echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
 
@@ -59,9 +62,9 @@ jobs:
           WORK="$RUNNER_TEMP/lab-proof"
           BLOCKS="$WORK/blocks"
           LOGS="$WORK/logs"
-          mkdir -p "$BLOCKS" "$LOGS"
+          mkdir -p "$BLOCKS" "$LOGS" || exit 2
 
-          python3 -I scripts/labs/extract_lab_blocks.py "$MODULE" "$BLOCKS"
+          python3 -I scripts/labs/extract_lab_blocks.py "$MODULE" "$BLOCKS" || exit 2
           echo "=== Extracted index.tsv ==="
           cat "$BLOCKS/index.tsv"
 
@@ -102,24 +105,37 @@ jobs:
           PRE_CACHE_EXISTS=$([[ -e $HOME/.kube/cache ]] && echo yes || echo no)
 
           RUN_SEQ=0
+          declare -a BLOCK_FAILS=()
+          _block_err() {
+            [[ $3 == source ]] || return 0
+            local text
+            text=$(sed -n "${2}p" "$CUR_BLOCK" | sed 's/^[[:space:]]*//')
+            BLOCK_FAILS+=("exit $1 at module line $((CUR_BLOCK_FIRST + $2 - 1)): $text")
+          }
           run_block() {
             local key=$1 label=$2
-            local file=${BLOCK_FILE[$key]}
+            CUR_BLOCK=${BLOCK_FILE[$key]}
+            CUR_BLOCK_FIRST=${BLOCK_LINE[$key]}
             RUN_SEQ=$((RUN_SEQ + 1))
-            BLOCK_LOG="$LOGS/$(printf '%02d' "$RUN_SEQ")-$(basename "$file" .sh).log"
-            echo "::group::$label ($key, module line ${BLOCK_LINE[$key]})"
+            BLOCK_LOG="$LOGS/$(printf '%02d' "$RUN_SEQ")-$(basename "$CUR_BLOCK" .sh).log"
+            BLOCK_FAILS=()
+            echo "::group::$label ($key, module line $CUR_BLOCK_FIRST)"
+            trap '_block_err $? "$LINENO" "${FUNCNAME[0]:-}"' ERR
             # shellcheck source=/dev/null
-            source "$file" </dev/null >"$BLOCK_LOG" 2>&1
+            source "$CUR_BLOCK" </dev/null >"$BLOCK_LOG" 2>&1
             BLOCK_RC=$?
+            trap - ERR
             cat "$BLOCK_LOG"
-            echo "--- exit $BLOCK_RC"
+            echo "--- exit $BLOCK_RC; failed commands: ${#BLOCK_FAILS[@]}"
+            (( ${#BLOCK_FAILS[@]} > 0 )) && printf '  %s\n' "${BLOCK_FAILS[@]}"
             echo "::endgroup::"
           }
+          block_ok() { [[ $BLOCK_RC -eq 0 && ${#BLOCK_FAILS[@]} -eq 0 ]]; }
 
           # 1. Setup
           run_block "Setup|1" "Setup"
-          [[ $BLOCK_RC -eq 0 && ${INGLAB_CREATED:-} == true && -n ${INGLAB_DIR:-} && -n ${INGLAB_CLUSTER:-} ]] || {
-            echo "::error::Setup failed (rc=$BLOCK_RC)"; exit 1; }
+          block_ok && [[ ${INGLAB_CREATED:-} == true && -n ${INGLAB_DIR:-} && -n ${INGLAB_CLUSTER:-} ]] || {
+            echo "::error::Setup failed (rc=$BLOCK_RC, fails=${#BLOCK_FAILS[@]})"; exit 1; }
           SAVED_DIR=$INGLAB_DIR
           SAVED_CLUSTER=$INGLAB_CLUSTER
           grep -qx -- "Server Version: v1.37.0" "$BLOCK_LOG" || {
@@ -146,8 +162,8 @@ jobs:
             "Task 5: Diagnose and Repair a 503 Backend Failure|2"
           do
             run_block "$key" "$key"
-            if [[ $BLOCK_RC -ne 0 ]]; then
-              echo "::error::Block '$key' failed with exit $BLOCK_RC"
+            if ! block_ok; then
+              echo "::error::Block '$key' failed (rc=$BLOCK_RC, fails=${#BLOCK_FAILS[@]})"
               TASKS_RC=1
               break
             fi
@@ -158,7 +174,7 @@ jobs:
 
           # 3. Cleanup #1 (must succeed and remove cluster, dir, vars, functions)
           run_block "Cleanup|1" "Cleanup #1 (teardown)"
-          [[ $BLOCK_RC -eq 0 ]] || { echo "::error::Cleanup #1 failed (rc=$BLOCK_RC)"; exit 1; }
+          block_ok || { echo "::error::Cleanup #1 failed (rc=$BLOCK_RC, fails=${#BLOCK_FAILS[@]})"; exit 1; }
           grep -qxF -- "Removed kind cluster $SAVED_CLUSTER and $SAVED_DIR." "$BLOCK_LOG" || {
             echo "::error::Cleanup #1 did not print expected removal line"; exit 1; }
           [[ ! -e $SAVED_DIR ]] || { echo "::error::Run directory $SAVED_DIR still exists after Cleanup #1"; exit 1; }
