@@ -979,9 +979,9 @@ If the optional block created this run's kind cluster, remove it last. The block
 if [[ ${AUTHLAB_CREATED:-} == true && -n ${AUTHLAB_CLUSTER:-} && -d ${AUTHLAB_DIR:-} && -n ${AUTHLAB_DOCKER_ID:-} ]]; then
   if [[ ! $AUTHLAB_DIR =~ ^/tmp/ckad-authlab\.[[:alnum:]]{8}$ ||
     $AUTHLAB_CLUSTER != "ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$AUTHLAB_DIR and $AUTHLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; false
+    echo "$AUTHLAB_DIR and $AUTHLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
   elif ! authlab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $authlab_daemon != "$AUTHLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($AUTHLAB_DOCKER_ID); point Docker back at it and run this block again." >&2; false
+    echo "Docker is not answering from the daemon Setup used ($AUTHLAB_DOCKER_ID); point Docker back at it and run this block again." >&2
   elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$AUTHLAB_CLUSTER" --kubeconfig "$AUTHLAB_DIR/kubeconfig" &&
     authlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$AUTHLAB_CLUSTER" <<<"$authlab_clusters"; then

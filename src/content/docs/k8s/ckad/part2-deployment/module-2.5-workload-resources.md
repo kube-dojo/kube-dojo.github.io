@@ -855,9 +855,9 @@ kubectl delete namespace "$NS"
 if [ "${LAB_CLUSTER_CREATED:-0}" -eq 1 ] && [ -n "${LAB_CLUSTER:-}" ] && [ -d "${LAB_DIR:-}" ] && [ -n "${LAB_DOCKER_ID:-}" ]; then
   if [[ ! ${LAB_DIR##*/} =~ ^ckad-workloads\.[[:alnum:]]{8}$ ||
     $LAB_CLUSTER != "ckad-workloads-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$LAB_DIR and $LAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; false
+    echo "$LAB_DIR and $LAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
   elif ! lab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $lab_daemon != "$LAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($LAB_DOCKER_ID); point Docker back at it and run this if-block again." >&2; false
+    echo "Docker is not answering from the daemon Setup used ($LAB_DOCKER_ID); point Docker back at it and run this if-block again." >&2
   elif ! KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_KUBECONFIG"; then
     echo "kind could not delete $LAB_CLUSTER; kept $LAB_DIR. Fix the error and run this if-block again." >&2
   elif ! lab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then

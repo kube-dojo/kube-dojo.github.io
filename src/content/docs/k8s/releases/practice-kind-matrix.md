@@ -104,5 +104,7 @@ kd_cleanup() {
   unset KD_DIR KD_RUN KD_CREATED KD_DOCKER_ID
   unset -f kd_create kd kd_cleanup
 }
-kd_cleanup
+if ! kd_cleanup; then
+  echo "kd_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
 ```

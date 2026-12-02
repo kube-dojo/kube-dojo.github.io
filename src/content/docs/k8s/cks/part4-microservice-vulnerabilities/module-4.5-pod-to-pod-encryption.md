@@ -1005,9 +1005,9 @@ The block deletes the cluster only when this session created it (`P2P_CREATED`) 
 if [[ ${P2P_CREATED:-} == true && -n ${P2P_CLUSTER:-} && -d ${P2P_DIR:-} && -n ${P2P_DOCKER_ID:-} ]]; then
   if [[ ! $P2P_DIR =~ ^/tmp/cks-p2p\.[[:alnum:]]{8}$ ||
     $P2P_CLUSTER != "cks-p2p-$(printf %s "${P2P_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$P2P_DIR and $P2P_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; false
+    echo "$P2P_DIR and $P2P_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
   elif ! p2p_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $p2p_daemon != "$P2P_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($P2P_DOCKER_ID); point Docker back at it and run this block again." >&2; false
+    echo "Docker is not answering from the daemon Setup used ($P2P_DOCKER_ID); point Docker back at it and run this block again." >&2
   elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$P2P_CLUSTER" --kubeconfig "$P2P_DIR/kubeconfig" &&
     p2p_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$P2P_CLUSTER" <<<"$p2p_clusters"; then

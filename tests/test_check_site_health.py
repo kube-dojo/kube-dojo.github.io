@@ -256,8 +256,8 @@ def test_lab_cleanup_not_bound_to_the_setup_docker_daemon_is_refused():
     while the lab cluster keeps running. Found in renewed CKA/CKAD labs whose Cleanup went
     straight to kind. A comparison in another fenced block, or with a variable Setup never
     recorded from `docker info`, does not bind the delete; a value read back from a record
-    and checked against the recorded ID does; the Ukrainian mirrors are a separate
-    follow-up and are not read.
+    binds it only when an earlier line of the block compares that value itself with the
+    recorded ID; the Ukrainian mirrors are a separate follow-up and are not read.
     """
     setup = (
         "```bash\n"
@@ -274,17 +274,24 @@ def test_lab_cleanup_not_bound_to_the_setup_docker_daemon_is_refused():
     fixed = _page(body=setup + "```bash\nlab_cleanup() {\n  " + compare % "LAB_DOCKER_ID" + "  " + delete + "}\n```\n")
     read_back = "if ! recorded=$(<\"$DIR/docker-id\") || [[ $recorded != \"$LAB_DOCKER_ID\" ]]; then return 1; fi\n"
     record_file = _page(body=setup + "```bash\n" + read_back + compare % "recorded" + delete + "```\n")
+    self_check = _page(body=setup + "```bash\n" + read_back.replace("$recorded !=", "$LAB_DOCKER_ID !=")
+                       + compare % "recorded" + delete + "```\n")
+    late_read_back = _page(body=setup + "```bash\n" + compare % "recorded" + read_back + delete + "```\n")
     docs = {
         "old.md": old_cleanup,
         "other.md": other_block,
         "unrecorded.md": unrecorded,
         "fixed.md": fixed,
         "record_file.md": record_file,
+        "self_check.md": self_check,
+        "late_read_back.md": late_read_back,
         "uk/old.md": old_cleanup,
     }
     assert csh.find_kind_deletes_without_daemon_check(docs) == [
+        "src/content/docs/late_read_back.md:13",
         "src/content/docs/old.md:12",
         "src/content/docs/other.md:14",
+        "src/content/docs/self_check.md:13",
         "src/content/docs/unrecorded.md:12",
     ]
 

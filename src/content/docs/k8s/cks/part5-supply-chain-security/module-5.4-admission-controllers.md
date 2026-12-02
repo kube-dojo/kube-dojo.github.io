@@ -1159,9 +1159,9 @@ If the Setup block created this run's kind cluster, remove it last. The block de
 if [[ ${ADMLAB_CREATED:-} == true && -n ${ADMLAB_CLUSTER:-} && -d ${ADMLAB_DIR:-} && -n ${ADMLAB_DOCKER_ID:-} ]]; then
   if [[ ! $ADMLAB_DIR =~ ^/tmp/cks-admlab\.[[:alnum:]]{8}$ ||
     $ADMLAB_CLUSTER != "cks-admlab-$(printf %s "${ADMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$ADMLAB_DIR and $ADMLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; false
+    echo "$ADMLAB_DIR and $ADMLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
   elif ! admlab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $admlab_daemon != "$ADMLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($ADMLAB_DOCKER_ID); point Docker back at it and run this block again." >&2; false
+    echo "Docker is not answering from the daemon Setup used ($ADMLAB_DOCKER_ID); point Docker back at it and run this block again." >&2
   elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$ADMLAB_CLUSTER" --kubeconfig "$ADMLAB_DIR/kubeconfig" &&
     admlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$ADMLAB_CLUSTER" <<<"$admlab_clusters"; then

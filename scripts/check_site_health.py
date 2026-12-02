@@ -1658,16 +1658,16 @@ def check_kind_cleanup_kubeconfig(docs: Mapping[str, str]) -> None:
 # would remove the run directory while the cluster keeps running. So in every lab that
 # check 17 reads, each fenced `kind delete cluster` must come after a line, in the same
 # fenced block, that compares `docker info --format '{{.ID}}'` with a variable the page
-# records from that same command (issue #4020; CKAD 4.3 is the pattern), or with a value
-# read back from a record (such as a file Setup wrote) on a line that checks it against
-# such a variable (CKAD 4.6). English pages
+# records from that same command (issue #4020; CKAD 4.3 is the pattern). A value read
+# back from a record, such as a file Setup wrote (CKAD 4.6), counts too, once an earlier
+# line of the same block assigns it and compares it with such a variable. English pages
 # only: the Ukrainian mirrors are a separate follow-up (#4020 non-goal), so `uk/` is not
 # read until they carry the fix.
 
 DOCKER_ID_COMMAND = r"docker info --format '\{\{\.ID\}\}'"
 DOCKER_ID_RECORD_RE = re.compile(r"\b(\w+)=\$\(" + DOCKER_ID_COMMAND)
 DOCKER_ID_COMPARE_RE = re.compile(DOCKER_ID_COMMAND + r".*!= \"\$\{?(\w+)\}?\"")
-VARIABLE_COMPARE_RE = re.compile(r"!= \"\$\{?(\w+)\}?\"")
+READ_BACK_CHECK_RE = re.compile(r"\$\{?(\w+)\}? != \"\$\{?(\w+)\}?\"")
 ASSIGNMENT_RE = re.compile(r"\b(\w+)=\$\(")
 
 
@@ -1689,25 +1689,26 @@ def find_kind_deletes_without_daemon_check(docs: Mapping[str, str]) -> list[str]
             if fenced[index]
             for match in DOCKER_ID_RECORD_RE.finditer(line)
         }
-        for index, line in enumerate(lines):
-            if (
-                fenced[index]
-                and not re.search(DOCKER_ID_COMMAND, line)
-                and any(match.group(1) in recorded for match in VARIABLE_COMPARE_RE.finditer(line))
-            ):
-                recorded.update(ASSIGNMENT_RE.findall(line))
         for line_number, verb, _ in commands:
             if verb != "delete" or not fenced[line_number - 1]:
                 continue
-            index = line_number - 2
+            # This block's opening fence is the first fence line above the delete.
+            start = line_number - 2
+            while start >= 0 and not FENCE_RE.match(lines[start]):
+                start -= 1
+            trusted = set(recorded)
             checked = False
-            # Walk back to this block's opening fence, the first fence line above the delete.
-            while index >= 0 and not FENCE_RE.match(lines[index]):
-                match = DOCKER_ID_COMPARE_RE.search(lines[index])
-                if match and match.group(1) in recorded:
-                    checked = True
-                    break
-                index -= 1
+            for line in lines[start + 1 : line_number - 1]:
+                match = DOCKER_ID_COMPARE_RE.search(line)
+                if match:
+                    checked = checked or match.group(1) in trusted
+                    continue
+                assigned = set(ASSIGNMENT_RE.findall(line))
+                trusted.update(
+                    check.group(1)
+                    for check in READ_BACK_CHECK_RE.finditer(line)
+                    if check.group(1) in assigned and check.group(2) in trusted
+                )
             if not checked:
                 problems.append(f"{DOCS_PREFIX}{rel}:{line_number}")
     return problems
