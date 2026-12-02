@@ -176,7 +176,7 @@ spec:
   - {}                   # Empty rule = allow all
 ```
 
-If `policyTypes` is omitted, the API server infers `Ingress` for every policy, and it adds `Egress` only when the policy has an `egress` section. That has a sharp edge: a policy meant to deny all egress has no `egress` section, so without an explicit `policyTypes: [Egress]` it defaults to `[Ingress]` and isolates the wrong direction. The inference is valid Kubernetes behavior, but it is not a good habit for exam work or production reviews. Explicit `policyTypes` make your intent visible to the next reader and prevent a small YAML edit from silently changing which direction is isolated.
+If `policyTypes` is omitted or empty, the API server infers `Ingress` for every policy, and it adds `Egress` only when the policy has at least one egress rule. That has a sharp edge: a policy meant to deny all egress has no egress rules, whether it leaves out the `egress` field or writes `egress: []`, so without an explicit `policyTypes: [Egress]` it defaults to `[Ingress]` and isolates the wrong direction. The inference is valid Kubernetes behavior, but it is not a good habit for exam work or production reviews. Explicit `policyTypes` make your intent visible to the next reader and prevent a small YAML edit from silently changing which direction is isolated.
 
 ## Selectors, Logic, and Ports
 
@@ -284,7 +284,7 @@ spec:
       port: 443
 ```
 
-Each port entry has three fields. `protocol` is `TCP`, `UDP`, or `SCTP`, and it defaults to `TCP` when omitted, which is why a DNS rule must name `UDP` explicitly. `port` is either a number or a named port, such as `http`, that matches the `name` of a container port on the destination pod. `endPort` turns a numeric `port` into an inclusive range: it must be greater than or equal to `port`, and the API server rejects it when `port` is missing or is a named port. Whether a range is enforced still depends on the network plugin, so test a range rule on your cluster before you rely on it.
+Each port entry has three fields. `protocol` is `TCP`, `UDP`, or `SCTP` (an SCTP rule is enforced only by a plugin that supports SCTP policies), and it defaults to `TCP` when omitted, which is why a DNS rule must name `UDP` explicitly. `port` is either a number or a named port, such as `http`, that matches the `name` of a container port on the destination pod. `endPort` turns a numeric `port` into an inclusive range: it must be greater than or equal to `port`, and the API server rejects it when `port` is missing or is a named port. Whether a range is enforced still depends on the network plugin, so test a range rule on your cluster before you rely on it.
 
 ```yaml
 # Allow egress to a port range, plus a named port
@@ -443,7 +443,7 @@ spec:
     - port: 5432
 ```
 
-This policy is intentionally incomplete for most real applications because it omits DNS. Kubernetes Services are normally discovered through DNS names, and on kubeadm and kind clusters those names resolve through the CoreDNS pods in `kube-system`, which sit behind a Service named `kube-dns` and carry the label `k8s-app: kube-dns`, both kept for compatibility with the original kube-dns add-on. If egress is isolated and no DNS rule exists, `curl db-service` can fail even while direct traffic to a known pod IP or allowed endpoint succeeds. That is not a contradiction; it is evidence that the name lookup path is blocked while the data path may be allowed.
+This policy is intentionally incomplete for most real applications because it omits DNS. Kubernetes Services are normally discovered through DNS names, and on kubeadm and kind clusters those names resolve through the CoreDNS pods in `kube-system`, which sit behind a Service named `kube-dns` and carry the label `k8s-app: kube-dns`, both kept for compatibility with the original kube-dns add-on. If egress is isolated and no DNS rule exists, `curl db-service` can fail even while direct traffic to a known pod IP or allowed endpoint succeeds. That is not a contradiction, but it is not proof either: a direct pod IP skips both DNS and the Service, so confirm the cause with a lookup. If `nslookup db-service` times out from the affected pod but answers from a pod without egress policy, the name lookup path is blocked while the data path may be allowed.
 
 ```yaml
 # Allow DNS to the CoreDNS pods
@@ -553,13 +553,13 @@ Read the exit status, not only the printed text. A blocked connection makes the 
 
 | Network plugin | NetworkPolicy enforcement (checked 2026-12-02) |
 |----------------|------------------------------------------------|
-| kindnet (kind's default plugin) | Enforces standard NetworkPolicy, ingress and egress, through the embedded `kube-network-policies` controller since kind v0.24.0. In kind v0.33.0 the controller fails open: if it cannot start, kindnet logs a line ending `skipping network policies` and traffic is not filtered. It evaluates no cluster-scoped policy. |
+| kindnet (kind's default plugin) | Enforces standard NetworkPolicy, ingress and egress, through the embedded `kube-network-policies` controller since kind v0.24.0. In kind v0.33.0 the controller fails open: if it cannot be created, kindnet logs a line ending `skipping network policies` and traffic is not filtered, and a failure later in its startup is logged without that line. A before-and-after traffic test is the proof of enforcement. It evaluates no cluster-scoped policy. |
 | Flannel | The `flanneld` binary does not enforce NetworkPolicy; the Flannel Helm chart's `netpol.enabled` option deploys `kube-network-policies` beside it. |
 | Calico | Its README lists Kubernetes network policy support and several data planes (eBPF, standard Linux, Windows, VPP). |
 | Cilium | Its README describes an eBPF datapath that enforces identity-aware policy from layer 3 to layer 7. |
 | Weave Net | The `weaveworks/weave` repository is archived, so guides that recommend it are out of date. |
 
-Several edge cases are worth remembering because they explain confusing test results. Traffic to and from a pod's own node is always allowed, whatever the pod's policies say, so kubelet probes, which come from the node, are not blocked by NetworkPolicy; a probe that fails after a policy change points to something else, such as a probe command that calls another service the pod's egress now blocks. NetworkPolicy behavior for pods using `hostNetwork: true` is undefined: a plugin either applies policy to them like other pods, or cannot tell them apart and treats their traffic as node traffic. The standard API does not express explicit deny actions, Service-name targets, node identity restrictions, TLS requirements, or HTTP path rules, and it cannot stop a pod's loopback or incoming host traffic. A deny-all policy is only guaranteed to deny TCP, UDP and SCTP; ICMP behavior is undefined and varies between plugins. The `endPort` field is stable, but enforcement of a range still depends on the plugin behind the API.
+Several edge cases are worth remembering because they explain confusing test results. Traffic to and from a pod's own node is always allowed, whatever the pod's policies say, so kubelet probes, which come from the node, are not blocked by NetworkPolicy; a probe that fails after a policy change points to something else, such as a probe command that calls another service the pod's egress now blocks. NetworkPolicy behavior for pods using `hostNetwork: true` is undefined: a plugin either applies policy to them like other pods, or cannot tell them apart and treats their traffic as node traffic. The standard API does not express explicit deny actions, Service-name targets, node identity restrictions, TLS requirements, or HTTP path rules, and it cannot stop a pod's loopback or incoming host traffic. A deny-all policy is only guaranteed to deny TCP, UDP and SCTP, and SCTP only with a plugin that supports SCTP policies; ICMP behavior is undefined and varies between plugins. The `endPort` field is stable, but enforcement of a range still depends on the plugin behind the API.
 
 In Kubernetes {{exam-version cka}}, NetworkPolicy is still served only as `networking.k8s.io/v1`, and the 1.35, 1.36 and 1.37 changelogs list no NetworkPolicy API change. Kubernetes 1.7 moved NetworkPolicy from `extensions/v1beta1` into `networking.k8s.io/v1` with the same structure, and 1.16 stopped serving `extensions/v1beta1` NetworkPolicy, so an old manifest needs only its `apiVersion` changed. The practical lesson is that NetworkPolicy knowledge stays useful across supported releases, but you must still check network plugin capability before assuming a manifest will both apply and enforce. <!-- exam-version-literal: historical 1.35 1.36 1.37 1.16 -->
 
@@ -696,7 +696,7 @@ This policy is compact, but it deserves careful review. The ingress and first eg
 
 When you build your own policies, write a one-sentence contract above each manifest before you write YAML. For example: "Database pods accept TCP 5432 only from app pods in this namespace." Then check every field against that sentence. The root selector should identify database pods, the ingress source should identify app pods, and the port should be 5432. If any field cannot be traced back to the sentence, you are probably encoding an assumption rather than a requirement.
 
-There is also a rollout lesson here. Applying a default-deny policy before allow policies gives immediate protection but risks a short interruption. Applying allow policies first and default-deny second reduces outage risk but leaves the old broad reachability in place until the final step. In a lab, either order is acceptable if you understand the transient behavior. In production, choose the order deliberately, announce the expected symptoms, and keep a rollback manifest ready that is narrower than a permanent wildcard.
+There is also a rollout lesson here, and it starts from the isolation rule: an allow policy is not neutral, because the first policy that selects a pod for a direction isolates that pod for that direction. Applying a default-deny policy before allow policies gives immediate protection but risks a short interruption. Applying allow policies first and default-deny second avoids that interruption only for flows the allows already cover: each pod an allow selects loses every flow the allow omits as soon as it applies, while pods that no allow selects keep the old broad reachability until the final step. So when you first isolate a workload, put all its required flows in place together (for example, the application allow and the monitoring allow for the database pods in one apply), or stage and verify each transition. In a lab, either order is acceptable if you understand the transient behavior. In production, choose the order deliberately, announce the expected symptoms, and keep a rollback manifest ready that is narrower than a permanent wildcard.
 
 Finally, make negative tests part of your definition of done. A successful frontend-to-app request only proves that one allowed path works; it does not prove that the database is protected from the frontend. For each sensitive destination, test at least one intended source and one unintended source. If the unintended source succeeds, inspect additive policies first, then selector labels, then CNI enforcement. That diagnosis order prevents you from rewriting correct YAML while a broader policy or unsupported dataplane is the real cause.
 
@@ -752,7 +752,7 @@ flowchart TD
 | You need external API egress | `ipBlock` for vendor ranges plus DNS egress when names are used | Opening `0.0.0.0/0` without exceptions or review |
 | You need HTTP path filtering | A higher-layer control outside standard NetworkPolicy | Trying to express paths, hosts, or TLS policy in `networking.k8s.io/v1` |
 
-The order of applying policies does not change the final additive result, but rollout order still matters operationally. If you apply deny-all before the matching allow rules, there may be a short outage. If you apply allow rules before deny-all, there may be a short period where both the old flat access and the intended new access are available. In production, use a staging namespace or a controlled window; in the exam, be ready to apply, test, and adjust quickly.
+The order of applying policies does not change the final additive result, but rollout order still matters operationally. If you apply deny-all before the matching allow rules, there may be a short outage. If you apply allow rules before deny-all, each allow isolates the pods it selects as soon as it applies, so those pods lose any flow the allow omits, while pods no allow selects keep the old flat access until deny-all arrives. In production, use a staging namespace or a controlled window; in the exam, be ready to apply, test, and adjust quickly.
 
 One practical review method is to write a traffic matrix before writing manifests. Put protected destinations down one side, source identities across the top, and ports in the cells. The matrix does not need to be fancy; it only needs to force a clear yes or no for each relationship. When a cell is blank, the policy should not accidentally allow it through a wildcard selector. When a cell is allowed, you should be able to point to the exact policy that grants it.
 
@@ -778,14 +778,14 @@ For CKA preparation, practice saying the allow decision out loud in both directi
 
 - NetworkPolicy moved from `extensions/v1beta1` into `networking.k8s.io/v1` in Kubernetes 1.7 with an unchanged structure, and Kubernetes 1.16 stopped serving the old `extensions/v1beta1` version. <!-- exam-version-literal: historical 1.16 -->
 - The `endPort` field for contiguous port ranges was alpha in Kubernetes 1.21, beta in 1.22 and stable in 1.25, which matters when you need a range without writing many individual port entries. <!-- exam-version-literal: historical 1.21 1.22 1.25 -->
-- NetworkPolicy is defined for TCP, UDP, and SCTP (SCTP support has been stable since Kubernetes 1.20); for ICMP and other protocols, the behavior is undefined and depends on the plugin. <!-- exam-version-literal: historical 1.20 -->
+- NetworkPolicy is defined for TCP, UDP, and SCTP (SCTP support has been stable since Kubernetes 1.20, and SCTP rules still need a plugin that supports SCTP policies); for ICMP and other protocols, the behavior is undefined and depends on the plugin. <!-- exam-version-literal: historical 1.20 -->
 - The Kubernetes 1.35, 1.36 and 1.37 changelogs contain no NetworkPolicy change. The newer policy work, the cluster-scoped `ClusterNetworkPolicy`, lives out of tree in SIG Network's Network Policy API project. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Using a plugin that does not enforce policy | The API accepts policies even when the dataplane does not enforce them | Verify that the plugin enforces NetworkPolicy and that its policy controller started; see the landscape snapshot for current options |
+| Using a plugin that does not enforce policy | The API accepts policies even when the dataplane does not enforce them | Verify that the plugin enforces NetworkPolicy with a before-and-after traffic test, and read its logs for policy-controller errors; see the landscape snapshot for current options |
 | Forgetting DNS egress | Egress default-deny blocks CoreDNS queries before the app can resolve Service names | Add UDP and TCP port 53 egress to the CoreDNS pods, `k8s-app: kube-dns` in `kube-system` |
 | Leaving namespaces unlabeled | `namespaceSelector` matches labels, not the visible namespace name by itself | Add stable namespace labels or use `kubernetes.io/metadata.name` where appropriate |
 | Confusing OR with AND selector logic | Separate YAML list items look visually close to combined selector fields | Put `podSelector` and `namespaceSelector` in the same peer item when both must match |
@@ -804,9 +804,9 @@ First check whether the cluster's network plugin actually enforces NetworkPolicy
 </details>
 
 <details>
-<summary>2. Backend pods can connect to a database pod by IP, but <code>curl db-service</code> fails after an egress lockdown. Which rule is missing?</summary>
+<summary>2. After an egress lockdown, backend pods can connect to a database pod by IP, but <code>curl db-service</code> fails, and <code>nslookup db-service</code> times out from a backend pod while it answers from a pod with no egress policy. Which rule is missing?</summary>
 
-The missing rule is DNS egress: UDP and TCP port 53 to the CoreDNS pods. Direct IP access bypasses name resolution, so it can succeed while Service-name access fails before the application connection starts. Add a DNS allow rule whose single `to` item combines `namespaceSelector` `kubernetes.io/metadata.name: kube-system` with `podSelector` `k8s-app: kube-dns`, then keep the database egress rule narrow. This fixes discovery without opening all outbound traffic.
+The missing rule is DNS egress: UDP and TCP port 53 to the CoreDNS pods. The lookup evidence is what identifies it: the same name resolves from an unrestricted pod, so CoreDNS and the Service record are healthy, and only the backend's path to CoreDNS is blocked. The direct IP test alone could not show that, because it skips both DNS and the Service. Add a DNS allow rule whose single `to` item combines `namespaceSelector` `kubernetes.io/metadata.name: kube-system` with `podSelector` `k8s-app: kube-dns`, then keep the database egress rule narrow. This fixes discovery without opening all outbound traffic.
 
 </details>
 
@@ -841,14 +841,14 @@ Update the manifest to `apiVersion: networking.k8s.io/v1`. The `extensions/v1bet
 <details>
 <summary>7. You allow <code>192.168.0.0/16</code> with an <code>except</code> value of <code>10.0.0.0/24</code>, and the API server rejects it. Why?</summary>
 
-Every `except` CIDR must be a strict subset of the parent `cidr` block, and the API server's validation error says exactly that: `must be a strict subset of cidr`. `10.0.0.0/24` is not part of `192.168.0.0/16`, so Kubernetes rejects the policy as invalid. Use an exception such as `192.168.1.0/24` if that is the range you need to subtract, or create separate rules for unrelated ranges. This validation prevents mathematically meaningless exceptions from entering the policy.
+Every `except` CIDR must be a strict subset of the parent `cidr` block, and the API server's validation error says exactly that: `` must be a strict subset of `cidr` ``. `10.0.0.0/24` is not part of `192.168.0.0/16`, so Kubernetes rejects the policy as invalid. Use an exception such as `192.168.1.0/24` if that is the range you need to subtract, or create separate rules for unrelated ranges. This validation prevents mathematically meaningless exceptions from entering the policy.
 
 </details>
 
 <details>
 <summary>8. A rule lists <code>port: http</code> with <code>endPort: 8090</code>, and the API server rejects the policy. What is wrong, and how do you write a range?</summary>
 
-`endPort` only extends a numeric `port`; the API server rejects it when `port` is a named port (`may not be specified when port is non-numeric`) or missing. Write the range as `port: 8080` with `endPort: 8090`, which allows 8080 to 8090 inclusive, or drop `endPort` and keep the named port if the container exposes one port called `http`. Remember that `protocol` defaults to TCP for either form.
+`endPort` only extends a numeric `port`; the API server rejects it when `port` is a named port (`` may not be specified when `port` is non-numeric ``) or missing (`` may not be specified when `port` is not specified ``). Write the range as `port: 8080` with `endPort: 8090`, which allows 8080 to 8090 inclusive, or drop `endPort` and keep the named port if the container exposes one port called `http`. Remember that `protocol` defaults to TCP for either form.
 
 </details>
 
@@ -866,7 +866,7 @@ You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `netpol-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
 
-The block defines three helpers. `nplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `netpol-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `nplab_expect succeeds|fails <pod> <command>` runs the command inside the Pod under an 8-second `timeout` and passes only when `kubectl exec` itself exits 0 and the Pod reports the expected outcome: the Pod prints `succeeds` or `fails` from the command's exit status, so a failed `kubectl` call (a wrong Pod name, an unreachable API server) exits non-zero and can never pass as `fails`. `nplab_wait` repeats that check every 2 seconds for about a minute, because the network plugin applies a policy change after your `apply` returns.
+The block defines three helpers. `nplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `netpol-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `nplab_expect succeeds|fails <pod> <command>` runs the command inside the Pod under an 8-second `timeout` and passes only when `kubectl exec` itself exits 0 and the Pod reports the expected outcome: the Pod prints `succeeds` or `fails` from the command's exit status, so a failed `kubectl` call (a wrong Pod name, an unreachable API server) exits non-zero and can never pass as `fails`. Before it runs the command, the Pod checks that `timeout` and the command exist and otherwise prints `missing-tool`, which never matches either expectation. A `fails` result still means only that the connection attempt failed: it is evidence of a policy block when a positive control shows the destination is up, which is why the tasks pair each blocked path with one, such as the server fetching its own page over loopback, which no NetworkPolicy can block. `nplab_wait` repeats that check every 2 seconds for about a minute, because the network plugin applies a policy change after your `apply` returns.
 
 ```bash
 nplab() {
@@ -877,7 +877,8 @@ nplab() {
 nplab_expect() {  # usage: nplab_expect succeeds|fails <pod> <command to run inside the pod>
   local want=$1 pod=$2 out rc
   shift 2
-  out=$(nplab exec "$pod" -- sh -c 'if timeout 8 "$@" >/dev/null 2>&1; then echo succeeds; else echo fails; fi' probe "$@")
+  out=$(nplab exec "$pod" -- sh -c 'command -v timeout >/dev/null && command -v "$1" >/dev/null ||
+    { echo missing-tool; exit 0; }; if timeout 8 "$@" >/dev/null 2>&1; then echo succeeds; else echo fails; fi' probe "$@")
   rc=$?
   if [[ $rc -eq 0 && $out == "$want" ]]; then
     echo "PASS $want: $pod: $*"
@@ -921,7 +922,7 @@ Continue only when the block printed the `NPLAB_DIR=...` and `NPLAB_CLUSTER=...`
 
 ### Task 1: Create the Tier Pods and Check Enforcement
 
-Create one Pod per tier, a Service in front of the database so the backend can find it by name, and record the Pod IPs. Then confirm that kindnet's policy controller started, because a plugin that is not enforcing would make every later "fails" expectation fail for the wrong reason.
+Create one Pod per tier, a Service in front of the database so the backend can find it by name, and record the Pod IPs. Then read kindnet's log for the one startup failure it names, because a plugin that is not enforcing would make Task 3's blocked checks fail. The log check is a hint, not proof: Task 3's before-and-after traffic test is what proves enforcement.
 
 ```bash
 nplab run frontend --image=nginx:1.30-alpine --labels=tier=frontend
@@ -937,18 +938,18 @@ NPLAB_BACKEND_IP=$(nplab get pod backend -o jsonpath='{.status.podIP}') &&
 nplab -n kube-system get daemonset kindnet
 if nplab_logs=$(nplab -n kube-system logs daemonset/kindnet); then
   grep -i 'skipping network policies' <<<"$nplab_logs" ||
-    echo 'No "skipping network policies" line: the kindnet policy controller started.'
+    echo 'No "skipping network policies" line in the kindnet log.'
 else
   echo 'Could not read the kindnet logs; fix that before you trust any policy result.' >&2
 fi
 ```
 
-Expected results: `pod/frontend created`, `pod/backend created`, `pod/database created`, `service/database exposed`, then three `condition met` lines. `kubectl expose pod` copies the database Pod's only label, `tier=database`, into the Service selector. The `printf` line shows two `10.244.0.x` addresses (kind's Pod range is `10.244.0.0/16`). The DaemonSet `kindnet` shows one desired and one ready Pod, and the log check prints the `No "skipping network policies" line` message. If it prints a `skipping network policies` line instead, kindnet is not enforcing policy on this cluster: stop, run Cleanup, and create a new cluster.
+Expected results: `pod/frontend created`, `pod/backend created`, `pod/database created`, `service/database exposed`, then three `condition met` lines. `kubectl expose pod` copies the database Pod's only label, `tier=database`, into the Service selector. The `printf` line shows two `10.244.0.x` addresses (kind's Pod range is `10.244.0.0/16`). The DaemonSet `kindnet` shows one desired and one ready Pod, and the log check prints `No "skipping network policies" line in the kindnet log.` If it prints a `skipping network policies` line instead, kindnet could not create its policy controller and is not enforcing policy on this cluster: stop, run Cleanup, and create a new cluster. A controller that was created can still fail later in its startup with a different log line, so if Task 3's blocked checks report `FAIL`, read the whole kindnet log for errors.
 
 <details>
 <summary>What this proves</summary>
 
-The Pods give you three stable labels for policy selection, and the recorded IPs let you test pod-to-pod paths without DNS. The kindnet check is the first step of the debugging order from the lesson: before any selector question, prove that the plugin enforces policy. If an image pull fails, a Pod never becomes Ready; that is an environment problem, so fix it before you test anything.
+The Pods give you three stable labels for policy selection, and the recorded IPs let you test pod-to-pod paths without DNS. The kindnet check is the first step of the debugging order from the lesson: before any selector question, look for evidence that the plugin enforces policy, then prove it with traffic. If an image pull fails, a Pod never becomes Ready; that is an environment problem, so fix it before you test anything.
 
 </details>
 
@@ -964,7 +965,7 @@ nplab_expect succeeds database wget -q -O /dev/null -T 2 "http://$NPLAB_BACKEND_
 nplab_expect succeeds backend nslookup database.netpol-lab.svc.cluster.local
 ```
 
-Expected results: five `PASS succeeds: ...` lines. The baseline also proves that `wget`, `nslookup` and `timeout` exist in the image, which is what makes every later `fails` result meaningful: the same command succeeded here, so a later failure comes from the policy.
+Expected results: five `PASS succeeds: ...` lines. The baseline also proves that `wget`, `nslookup` and `timeout` exist in the image, which is what makes every later `fails` result meaningful: the same command succeeded here, so a later failure, next to a positive control showing that the destination is still up, comes from the policy.
 
 <details>
 <summary>What this proves</summary>
@@ -988,10 +989,12 @@ spec:
 EOF
 nplab_wait fails frontend wget -q -O /dev/null -T 2 "http://${NPLAB_BACKEND_IP:?run Task 1 first}/"
 nplab_expect fails backend wget -q -O /dev/null -T 2 "http://${NPLAB_DATABASE_IP:?run Task 1 first}/"
+nplab_expect succeeds backend wget -q -O /dev/null -T 2 http://127.0.0.1/
+nplab_expect succeeds database wget -q -O /dev/null -T 2 http://127.0.0.1/
 nplab_expect succeeds backend nslookup database.netpol-lab.svc.cluster.local
 ```
 
-Expected results: `networkpolicy.networking.k8s.io/deny-all-ingress created`, then `PASS fails` for both connections and `PASS succeeds` for the DNS lookup. Each blocked check takes a few seconds, because the policy drops packets silently and the client waits for its timeout instead of receiving a refusal.
+Expected results: `networkpolicy.networking.k8s.io/deny-all-ingress created`, then `PASS fails` for both connections, `PASS succeeds` for both loopback controls, and `PASS succeeds` for the DNS lookup. Each blocked check takes a few seconds, because the policy drops packets silently and the client waits for its timeout instead of receiving a refusal. The loopback controls show that nginx is still serving in the backend and database Pods: a Pod's traffic to itself over loopback is outside what NetworkPolicy can block, so the two failures come from the policy, not from a stopped server.
 
 <details>
 <summary>What this proves</summary>
@@ -1090,11 +1093,13 @@ spec:
   - Egress
 EOF
 nplab_wait fails backend nslookup database.netpol-lab.svc.cluster.local
+nplab_expect succeeds frontend nslookup database.netpol-lab.svc.cluster.local
 nplab_expect fails backend wget -q -O /dev/null -T 2 "http://${NPLAB_DATABASE_IP:?run Task 1 first}/"
+nplab_expect succeeds database wget -q -O /dev/null -T 2 http://127.0.0.1/
 nplab_expect succeeds frontend wget -q -O /dev/null -T 2 "http://${NPLAB_BACKEND_IP:?run Task 1 first}/"
 ```
 
-Expected results: `networkpolicy.networking.k8s.io/backend-deny-egress created`, then `PASS fails` for the DNS lookup, `PASS fails` for backend to database, and `PASS succeeds` for frontend to backend. The DNS check can take close to the full 8-second timeout, because the resolver retries before it gives up.
+Expected results: `networkpolicy.networking.k8s.io/backend-deny-egress created`, then `PASS fails` for the backend's DNS lookup, `PASS succeeds` for the same lookup from the frontend, `PASS fails` for backend to database, `PASS succeeds` for the database loopback control, and `PASS succeeds` for frontend to backend. The backend's DNS check can take close to the full 8-second timeout, because the resolver retries before it gives up. The frontend lookup is the positive control for DNS: CoreDNS and the Service record are healthy, so only the backend's path to CoreDNS is blocked.
 
 <details>
 <summary>What this proves</summary>
@@ -1133,9 +1138,10 @@ spec:
 EOF
 nplab_wait succeeds backend nslookup database.netpol-lab.svc.cluster.local
 nplab_expect fails backend wget -q -O /dev/null -T 2 "http://${NPLAB_DATABASE_IP:?run Task 1 first}/"
+nplab_expect succeeds database wget -q -O /dev/null -T 2 http://127.0.0.1/
 ```
 
-Expected results: `networkpolicy.networking.k8s.io/backend-allow-dns created`, `PASS succeeds` for the DNS lookup, and still `PASS fails` for backend to database.
+Expected results: `networkpolicy.networking.k8s.io/backend-allow-dns created`, `PASS succeeds` for the DNS lookup, still `PASS fails` for backend to database, and `PASS succeeds` for the database loopback control.
 
 <details>
 <summary>What this proves</summary>
@@ -1235,7 +1241,7 @@ Failure layer: reading an empty selector as a filter for unlabeled pods. Next ac
 
 **Success Criteria**: Check each item only after an `nplab_expect` or `nplab_wait` line printed `PASS` for it.
 
-- [ ] You confirmed that kindnet's policy controller started before you trusted any blocked result.
+- [ ] You checked the kindnet log for a policy-controller failure, then proved enforcement with a path that worked before deny-all and was blocked after it while its loopback control still succeeded.
 - [ ] You verified default-allow behavior before applying any policy.
 - [ ] You implemented a namespace-wide deny-all ingress baseline with `podSelector: {}`.
 - [ ] You restored frontend-to-backend access without allowing database-to-backend access.
@@ -1245,7 +1251,7 @@ Failure layer: reading an empty selector as a filter for unlabeled pods. Next ac
 
 ### Practice Drills
 
-These drills give you smaller repetitions of the same exam muscle memory. Run them in this run's lab cluster after Task 9 and before Cleanup: they use `nplab`, so every command reaches only this cluster, and Cleanup removes everything they create. They check how the API server stored each policy with `describe`; reuse `nplab_expect` from a Pod when you want to test the traffic too. The target times are suggestions for fluency, not grading requirements.
+These drills give you smaller repetitions of the same exam muscle memory. Run them in this run's lab cluster after Task 9 and before Cleanup: they use `nplab`, so every command reaches only this cluster, and Cleanup removes everything they create. They check how the API server stored each policy with `describe`. To test the traffic too, use `nplab_expect` from a Pod as the tasks do: first show the path `succeeds` before the policy, then pair each `fails` result with a positive control, such as the destination fetching its own page over loopback, so a stopped server cannot pass as a policy block. The target times are suggestions for fluency, not grading requirements.
 
 #### Drill 1: Deny All Ingress
 
@@ -1616,7 +1622,7 @@ nplab_cleanup() {
 nplab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "cka-nplab-..."`, then the final line reads `Removed kind cluster cka-nplab-<suffix> and /tmp/cka-nplab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also removes every Pod, Service, namespace and policy the tasks and drills created, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$NPLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$NPLAB_DIR/kubeconfig" "$NPLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `NPLAB_DIR=...` and `NPLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-nplab.*` shows run directories, and each cluster name is `cka-nplab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `NPLAB_CREATED=true` and the Cleanup block: it deletes the cluster with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$NPLAB_CLUSTER" --kubeconfig "$NPLAB_DIR/kubeconfig"` through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-nplab-..."`, then the final line reads `Removed kind cluster cka-nplab-<suffix> and /tmp/cka-nplab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also removes every Pod, Service, namespace and policy the tasks and drills created, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there: move them out, leave the directory itself in place, and run `nplab_cleanup` again. The cluster is already gone, so kind finds no nodes to delete, the listing confirms that the name is absent, and the function then removes the empty directory and resets the shell variables, so a later Setup can start a new run. Do not remove the directory by hand: `nplab_cleanup` refuses to run without it, and Setup refuses to run while the variables are still set. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$NPLAB_DIR/kubeconfig" "$NPLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `NPLAB_DIR=...` and `NPLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-nplab.*` shows run directories, and each cluster name is `cka-nplab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `NPLAB_CREATED=true` and the Cleanup block: it deletes the cluster with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$NPLAB_CLUSTER" --kubeconfig "$NPLAB_DIR/kubeconfig"` through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 
@@ -1627,9 +1633,9 @@ Expected result: kind prints `Deleting cluster "cka-nplab-..."`, then the final 
 Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 release notes and source; the snapshots against each project's repository on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Define and enforce Network Policies" under Services and Networking (20%). <!-- exam-version-literal: example 1.37 -->
-- [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — isolation per direction and additive policies, node-local traffic always allowed and a pod never blocking itself, `from` and `to` behaviour with AND and OR peers, `ipBlock` for cluster-external IPs and undefined address-rewrite ordering, the default policies, TCP, UDP and SCTP with undefined ICMP behaviour, `endPort` (stable since 1.25) and its rules, targeting a namespace by `kubernetes.io/metadata.name`, asynchronous enforcement, undefined `hostNetwork` behaviour, what the API cannot do, and implementation-defined effects on existing connections. <!-- exam-version-literal: historical 1.25 -->
+- [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — isolation per direction and additive policies, node-local traffic always allowed and a pod never blocking itself, `from` and `to` behaviour with AND and OR peers, `ipBlock` for cluster-external IPs and undefined address-rewrite ordering, the default policies, TCP, UDP and SCTP (SCTP only with a plugin that supports SCTP policies) with undefined ICMP behaviour, `endPort` (stable since 1.25) and its rules, targeting a namespace by `kubernetes.io/metadata.name`, asynchronous enforcement, undefined `hostNetwork` behaviour, what the API cannot do (including blocking loopback traffic), the two sorts of isolation (the first policy that selects a pod for a direction isolates it), and implementation-defined effects on existing connections. <!-- exam-version-literal: historical 1.25 -->
 - [Declare Network Policy](https://kubernetes.io/docs/tasks/administer-cluster/declare-network-policy/) and the [NetworkPolicy API reference](https://kubernetes.io/docs/reference/kubernetes-api/networking/network-policy-v1/) — the task flow and the object fields used above.
-- [NetworkPolicy types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/networking/v1/types.go) — an empty root `podSelector` selects every pod in the namespace, `policyTypes` defaulting (always `Ingress`, `Egress` only with an `egress` section), `protocol` defaulting to TCP, named and numeric `port`, the `endPort` rules, and empty or missing `from`, `to` and `ports` matching everything. [NetworkPolicy validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/networking/validation/validation.go) — `must be a strict subset of cidr` for `except`, and the `endPort` errors (`may not be specified when port is non-numeric`, `must be greater than or equal to port`). [kubectl describe, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go) — the `describe networkpolicy` lines quoted in the lesson and Task 9. <!-- exam-version-literal: example 1.37 -->
+- [NetworkPolicy types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/networking/v1/types.go) — an empty root `podSelector` selects every pod in the namespace, named and numeric `port`, the `endPort` rules, and empty or missing `from`, `to` and `ports` matching everything. [NetworkPolicy defaulting, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/networking/v1/defaults.go) — an omitted or empty `policyTypes` becomes `[Ingress]`, plus `Egress` only when the policy has at least one egress rule, and an omitted `protocol` becomes TCP. [NetworkPolicy validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/networking/validation/validation.go) — `` must be a strict subset of `cidr` `` for `except`, and the `endPort` errors (`` may not be specified when `port` is non-numeric ``, `` may not be specified when `port` is not specified ``, `` must be greater than or equal to `port` ``). [kubectl describe, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go) — the `describe networkpolicy` lines quoted in the lesson and Task 9. <!-- exam-version-literal: example 1.37 -->
 - [Namespaces: automatic labelling](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/#automatic-labelling) — the immutable `kubernetes.io/metadata.name` label.
 - [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) and [Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — Service names resolved through cluster DNS, the `kube-dns` Service and the `k8s-app=kube-dns` CoreDNS Pods, as Modules 3.3 and 5.5 also teach.
 - [Deprecated API Migration Guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/) — `extensions/v1beta1` NetworkPolicy no longer served as of v1.16. [Kubernetes v1.7 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.7.md) — NetworkPolicy promoted from `extensions/v1beta1` to `networking.k8s.io/v1` with its structure unchanged. <!-- exam-version-literal: historical 1.16 -->

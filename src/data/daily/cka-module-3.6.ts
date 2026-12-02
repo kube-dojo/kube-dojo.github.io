@@ -131,7 +131,7 @@ export const CKA_MODULE_3_6_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Three empty shapes decide most default-deny questions. A root podSelector of {} selects every pod in the policy namespace. An ingress or egress list that is missing or empty, with that direction in policyTypes, means the selected pods are isolated with nothing allowed: that is default-deny. A list holding one empty rule, written ingress: [{}] or egress: [{}], is the opposite: one rule with no peer or port limits, so it allows everything for that direction. policyTypes has its own trap. If you omit it, the API server always infers Ingress and adds Egress only when the policy has an egress section. A deny-all egress policy has no egress section, so without an explicit policyTypes: [Egress] it becomes an ingress policy and leaves egress open.',
+      'Three empty shapes decide most default-deny questions. A root podSelector of {} selects every pod in the policy namespace. An ingress or egress list that is missing or empty, with that direction in policyTypes, means the selected pods are isolated with nothing allowed: that is default-deny. A list holding one empty rule, written ingress: [{}] or egress: [{}], is the opposite: one rule with no peer or port limits, so it allows everything for that direction. policyTypes has its own trap. If you omit it or leave it empty, the API server always infers Ingress and adds Egress only when the policy has at least one egress rule. A deny-all egress policy has no egress rules, whether it leaves out the egress field or writes egress: [], so without an explicit policyTypes: [Egress] it becomes an ingress policy and leaves egress open.',
     workedExample: {
       title: 'Deny-all versus allow-all, side by side',
       language: 'yaml',
@@ -162,14 +162,14 @@ export const CKA_MODULE_3_6_UNITS: readonly DailyUnit[] = [
             label: 'It blocks all egress, because a missing egress list means no egress is allowed.',
             correct: false,
             explanation:
-              'Without policyTypes, Egress is inferred only when an egress section exists, so egress is not isolated at all.',
+              'Without policyTypes, Egress is inferred only when the policy has at least one egress rule, so egress is not isolated at all.',
           },
           {
             id: 'b',
             label: 'It isolates every pod for ingress and leaves egress open.',
             correct: true,
             explanation:
-              'Correct. The API server defaults policyTypes to [Ingress] for a policy with no egress section. Add policyTypes: [Egress].',
+              'Correct. The API server defaults policyTypes to [Ingress] for a policy with no egress rules. Add policyTypes: [Egress].',
           },
           {
             id: 'c',
@@ -251,7 +251,7 @@ export const CKA_MODULE_3_6_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'A rule with peers but no ports allows every port from those peers; a rule with ports but no peers allows those ports from any source. Each port entry has three fields. protocol is TCP, UDP or SCTP and defaults to TCP, which is why a DNS rule must list UDP as well as TCP for port 53. port is a number or a named port that matches a containerPort name on the destination pod. endPort turns a numeric port into an inclusive range; it must be greater than or equal to port, and the API server rejects it when port is missing or named. endPort has been stable since Kubernetes 1.25, but enforcing a range is still up to the network plugin, so test a range rule before relying on it.',
+      'A rule with peers but no ports allows every port from those peers; a rule with ports but no peers allows those ports from any source. Each port entry has three fields. protocol is TCP, UDP or SCTP (SCTP rules need a plugin that supports them) and defaults to TCP, which is why a DNS rule must list UDP as well as TCP for port 53. port is a number or a named port that matches a containerPort name on the destination pod. endPort turns a numeric port into an inclusive range; it must be greater than or equal to port, and the API server rejects it when port is missing or named. endPort has been stable since Kubernetes 1.25, but enforcing a range is still up to the network plugin, so test a range rule before relying on it.',
     workedExample: {
       title: 'A range and a named port',
       language: 'yaml',
@@ -389,7 +389,7 @@ export const CKA_MODULE_3_6_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-3-6-dns-egress-q1',
         prompt:
-          'After an egress lockdown, a pod can reach the database by pod IP but not as db-service. What is the narrowest fix?',
+          'After an egress lockdown, a pod can reach the database by pod IP but not as db-service, and nslookup db-service times out from that pod while it answers from a pod with no egress policy. What is the narrowest fix?',
         options: [
           {
             id: 'a',
@@ -402,7 +402,7 @@ export const CKA_MODULE_3_6_UNITS: readonly DailyUnit[] = [
             label: 'Allow UDP and TCP 53 to the k8s-app: kube-dns pods in kube-system, in one to item.',
             correct: true,
             explanation:
-              'Correct. Direct IP works, so the data path is allowed; only name resolution through CoreDNS is blocked.',
+              'Correct. The lookup works from an unrestricted pod, so CoreDNS and the record are healthy; only this pod\'s DNS traffic is blocked. Direct IP alone could not show that.',
           },
           {
             id: 'c',
@@ -426,7 +426,7 @@ export const CKA_MODULE_3_6_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'The API server stores any valid NetworkPolicy, whether or not the network plugin enforces it. So when a policy seems to do nothing, first prove that the plugin enforces policy. kind\'s default plugin, kindnet, enforces standard NetworkPolicy through its embedded kube-network-policies controller, but it fails open: if that controller cannot start, kindnet logs a line ending skipping network policies and filters nothing. Enforcement is also asynchronous, and whether a change affects an already open connection is up to the implementation, so retest with a new connection after each change. Read the client exit status with a short timeout, not just its output: a blocked connection exits non-zero, but so does a missing tool or a failed kubectl call. A negative test counts only after the same command succeeded before the policy.',
+      'The API server stores any valid NetworkPolicy, whether or not the network plugin enforces it. So when a policy seems to do nothing, first prove that the plugin enforces policy. kind\'s default plugin, kindnet, enforces standard NetworkPolicy through its embedded kube-network-policies controller, but it fails open: if that controller cannot be created, kindnet logs a line ending skipping network policies and filters nothing, and a failure later in its startup is logged without that line. So the log is a hint; a path that worked before a deny-all policy and is blocked after it is the proof. Enforcement is also asynchronous, and whether a change affects an already open connection is up to the implementation, so retest with a new connection after each change. Read the client exit status with a short timeout, not just its output: a blocked connection exits non-zero, but so does a missing tool or a failed kubectl call. A negative test counts only after the same command succeeded before the policy, and only next to a positive control showing that the destination is still up.',
     workedExample: {
       title: 'Check the plugin, then test one new connection',
       language: 'bash',
@@ -474,7 +474,7 @@ export const CKA_MODULE_3_6_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Before writing YAML, list protected destinations down one side, sources across the top, and the port in each allowed cell. Every allowed cell should point to exactly one policy; every blank cell must stay blocked. Write one small policy per protected destination, with the root podSelector naming the destination, and a one-sentence contract such as "database pods accept TCP 5432 only from app pods". Then test both kinds of cell: an allowed path that succeeds and an unintended path that fails, such as web to database. A passing negative test proves that no wildcard, copied selector or older additive policy has reopened the path. Rollout order matters too: deny-all first gives protection with a possible short outage, allows first avoids the outage but keeps the old reachability until the end.',
+      'Before writing YAML, list protected destinations down one side, sources across the top, and the port in each allowed cell. Every allowed cell should point to exactly one policy; every blank cell must stay blocked. Write one small policy per protected destination, with the root podSelector naming the destination, and a one-sentence contract such as "database pods accept TCP 5432 only from app pods". Then test both kinds of cell: an allowed path that succeeds and an unintended path that fails, such as web to database. A passing negative test proves that no wildcard, copied selector or older additive policy has reopened the path. Rollout order matters too. Deny-all first gives protection with a possible short outage. Allows are not neutral either: the first policy that selects a pod for a direction isolates it, so put every required flow for that pod in place together, or stage and verify each step.',
     workedExample: {
       title: 'A three-tier matrix',
       language: 'text',
