@@ -678,7 +678,7 @@ This exercise was NOT EXECUTED for this revision of the lesson. Each task states
 
 You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The Kubernetes 1.37 kubelet refuses to start on cgroup v1 by default, so the block checks the cgroup version Docker reports. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates two namespaces: `res-lab` for Tasks 1 to 4 and `res-policy` for Task 5. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates two namespaces: `res-lab` for Tasks 1 to 4 and `res-policy` for Task 5. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines `reslab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. Every lab Pod uses the `busybox:1.37.0` image pinned by its Docker Hub index digest, because it is small and its `sleep` and `dd` commands are all the tasks need; that tag is a BusyBox release, not a Kubernetes version. kind does not install Metrics Server, so this exercise does not use `kubectl top`.
 
@@ -690,16 +690,16 @@ reslab() {
 }
 reslab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${RESLAB_CREATED:-} || -n ${RESLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${RESLAB_CLUSTER:-unknown}'; run reslab_cleanup first." >&2
+  echo "This shell already records lab cluster '${RESLAB_CLUSTER:-unknown}'; run reslab_cleanup first." >&2; false
 elif [[ -z $reslab_minor || $reslab_minor -lt 36 || $reslab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${reslab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${reslab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! reslab_cgroup=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null); then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
 elif [[ $reslab_cgroup != 2 ]]; then
-  echo "Docker reports cgroup version '${reslab_cgroup}'; the Kubernetes 1.37 kubelet needs a cgroup v2 host." >&2
+  echo "Docker reports cgroup version '${reslab_cgroup}'; the Kubernetes 1.37 kubelet needs a cgroup v2 host." >&2; false
 elif ! RESLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $RESLAB_DOCKER_ID ]]; then
   echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
-  unset RESLAB_DOCKER_ID
+  unset RESLAB_DOCKER_ID; false
 else
   RESLAB_DIR=$(mktemp -d /tmp/ckad-reslab.XXXXXXXX) &&
     RESLAB_CLUSTER=ckad-reslab-$(printf %s "${RESLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
@@ -966,7 +966,7 @@ As in Task 4, each expected refusal sits in an `if`, and an `UNEXPECTED:` line m
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, and it refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `RESLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `RESLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 reslab_cleanup() {
@@ -974,6 +974,10 @@ reslab_cleanup() {
   [[ ${RESLAB_CREATED:-} == true && -n ${RESLAB_CLUSTER:-} && -d ${RESLAB_DIR:-} && -n ${RESLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $RESLAB_DIR =~ ^/tmp/ckad-reslab\.[[:alnum:]]{8}$ ||
+    $RESLAB_CLUSTER != "ckad-reslab-$(printf %s "${RESLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$RESLAB_DIR and $RESLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$RESLAB_DOCKER_ID" ]]; then
     echo "Docker is not answering from the daemon Setup used ($RESLAB_DOCKER_ID); point Docker back at it and run reslab_cleanup again." >&2; return 1
   fi
@@ -990,10 +994,12 @@ reslab_cleanup() {
   unset RESLAB_CREATED RESLAB_CLUSTER RESLAB_DIR RESLAB_DOCKER_ID reslab_minor reslab_cgroup
   unset -f reslab
 }
-reslab_cleanup
+if ! reslab_cleanup; then
+  echo "reslab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-reslab-..."`, then the final line reads `Removed kind cluster ckad-reslab-<suffix> and /tmp/ckad-reslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RESLAB_DIR/kubeconfig" "$RESLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-reslab.*` shows run directories, and each cluster name is `ckad-reslab-` plus its directory's suffix in lower case; set `RESLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RESLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-reslab-..."`, then the final line reads `Removed kind cluster ckad-reslab-<suffix> and /tmp/ckad-reslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RESLAB_DIR/kubeconfig" "$RESLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-reslab.*` shows run directories, and each cluster name is `ckad-reslab-` plus its directory's suffix in lower case; set `RESLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RESLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 

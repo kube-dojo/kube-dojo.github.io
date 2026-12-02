@@ -771,7 +771,7 @@ Exercise scenario: you are on call for a small cluster with one control plane no
 
 This exercise runs in a disposable two-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (node commands run with `docker exec` inside the kind node container, never on your own machine), kind v0.33.0, `jq`, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use a host with cgroup v2: the 1.37 kubelet does not start on cgroup v1 by default (`failCgroupV1`), and kind v0.33.0's kubelet configuration template does not change that. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a two-node kind configuration into that directory and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It then checks that the container `<cluster>-worker` carries this cluster's kind labels with the `worker` role before recording its name. It defines two helpers: `lab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, and `lab_node` runs a command inside this run's verified worker container. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a two-node kind configuration into that directory and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It then checks that the container `<cluster>-worker` carries this cluster's kind labels with the `worker` role before recording its name. It defines two helpers: `lab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, and `lab_node` runs a command inside this run's verified worker container. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 lab() {
@@ -784,15 +784,18 @@ lab_node() {
 }
 lab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${LAB_CREATED:-} || -n ${LAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${LAB_CLUSTER:-unknown}'; run lab_cleanup first." >&2
+  echo "This shell already records lab cluster '${LAB_CLUSTER:-unknown}'; run lab_cleanup first." >&2; false
 elif [[ -z $lab_minor || $lab_minor -lt 36 || $lab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${lab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${lab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs jq and a running Docker daemon; install or start them first.' >&2
+  echo 'This lab needs jq and a running Docker daemon; install or start them first.' >&2; false
+elif ! LAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset LAB_DOCKER_ID; false
 else
   LAB_DIR=$(mktemp -d /tmp/cka-nodes.XXXXXXXX) &&
     LAB_CLUSTER=cka-nodes-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\n' "$LAB_DIR" "$LAB_CLUSTER" &&
+    printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\nLAB_DOCKER_ID=%s\n' "$LAB_DIR" "$LAB_CLUSTER" "$LAB_DOCKER_ID" &&
     printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' \
       '- role: control-plane' '- role: worker' >"$LAB_DIR/kind.yaml" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
@@ -806,7 +809,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `LAB_DIR=...`, `LAB_CLUSTER=...` and `LAB_WORKER=...` lines, kind reported the cluster ready, and `lab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$LAB_DIR/kind.yaml"; rmdir "$LAB_DIR"`, run `unset LAB_DIR LAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `LAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's files with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kind.yaml"; rmdir "$LAB_DIR"` and run `unset LAB_DIR LAB_CLUSTER`. If no `LAB_WORKER=` line appeared after the cluster was created, the worker check failed: do not run node commands, and run the Cleanup block.
+Continue only when the block printed the `LAB_DIR=...`, `LAB_CLUSTER=...`, `LAB_DOCKER_ID=...` and `LAB_WORKER=...` lines, kind reported the cluster ready, and `lab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$LAB_DIR/kind.yaml"; rmdir "$LAB_DIR"`, run `unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$LAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `LAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's files with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kind.yaml"; rmdir "$LAB_DIR"` and run `unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID`. If no `LAB_WORKER=` line appeared after the cluster was created, the worker check failed: do not run node commands, and run the Cleanup block.
 
 `lab` and `lab_node` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `LAB_DIR: run the Setup block first` (or the same for `LAB_WORKER`) and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
 
@@ -842,13 +845,17 @@ lab get nodes
 lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
 lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}'
 lab get pods -l app=web -o wide
-lab logs deployment/web
-lab_node systemctl is-active kubelet
+if lab logs deployment/web; then
+  echo 'UNEXPECTED: the API server fetched logs from the stopped kubelet.' >&2
+fi
+if lab_node systemctl is-active kubelet; then
+  echo 'UNEXPECTED: systemd reports the kubelet active after the stop.' >&2
+fi
 lab_node journalctl -u kubelet --no-pager -n 5
 lab_node crictl ps --label io.kubernetes.pod.namespace=default
 ```
 
-Expected results: `lab wait` returns about 40 to 60 seconds after the stop (the 50-second grace period counted from the last Lease renewal). `lab get nodes` shows the worker as `NotReady`, not `Unknown`. `Ready`, `MemoryPressure`, `DiskPressure`, and `PIDPressure` are now `Unknown` with reason `NodeStatusUnknown`; the node controller leaves `NetworkUnavailable`, if present, alone. The taints are `node.kubernetes.io/unreachable:NoSchedule` and `node.kubernetes.io/unreachable:NoExecute`. The `web` pods are still listed on the worker with STATUS `Running` but READY `0/1`, because the node controller marked them not ready. `lab logs` fails with an error from the server that names the worker's address and port 10250, because the API server fetches logs from the kubelet. Inside the node, `systemctl is-active` prints `inactive`, the journal ends with systemd stopping the kubelet, and `crictl ps` still lists two `Running` busybox containers: the runtime never stopped.
+Expected results: `lab wait` returns about 40 to 60 seconds after the stop (the 50-second grace period counted from the last Lease renewal). `lab get nodes` shows the worker as `NotReady`, not `Unknown`. `Ready`, `MemoryPressure`, `DiskPressure`, and `PIDPressure` are now `Unknown` with reason `NodeStatusUnknown`; the node controller leaves `NetworkUnavailable`, if present, alone. The taints are `node.kubernetes.io/unreachable:NoSchedule` and `node.kubernetes.io/unreachable:NoExecute`. The `web` pods are still listed on the worker with STATUS `Running` but READY `0/1`, because the node controller marked them not ready. `lab logs` fails with an error from the server that names the worker's address and port 10250, because the API server fetches logs from the kubelet. Inside the node, `systemctl is-active` prints `inactive`, the journal ends with systemd stopping the kubelet, and `crictl ps` still lists two `Running` busybox containers: the runtime never stopped. The failing `lab logs` and the `inactive` check (which exits non-zero) each sit in an `if`, so the expected failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the kubelet still answered, so stop and explain it.
 
 Now restore the kubelet and confirm recovery:
 
@@ -872,7 +879,11 @@ This time leave the kubelet running and stop containerd inside the worker contai
 
 ```bash
 lab_node systemctl stop containerd
-lab_node crictl info >/dev/null; echo "crictl exit status: $?"
+if lab_node crictl info >/dev/null; then
+  echo 'UNEXPECTED: crictl reached containerd after it was stopped.' >&2
+else
+  echo "crictl exit status: $?"
+fi
 lab wait --for=condition=Ready=False node/"$LAB_WORKER" --timeout=180s
 lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status}{" "}{.reason}{": "}{.message}{"\n"}{end}'
 lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}'
@@ -880,7 +891,7 @@ lab_node systemctl is-active kubelet
 lab_node journalctl -u kubelet --no-pager --since "3 min ago" | grep -m 3 'sanity check failed'
 ```
 
-Expected results: `crictl info` fails with a connection error for `/run/containerd/containerd.sock` and a non-zero exit status. Within about a minute the `Ready` condition becomes `False` (not `Unknown`, because the kubelet is still posting status) with reason `KubeletNotReady` and a message that includes `container runtime is down`. The taints are `node.kubernetes.io/not-ready:NoSchedule` and `node.kubernetes.io/not-ready:NoExecute`. `systemctl is-active kubelet` prints `active`, and the kubelet journal shows `Container runtime sanity check failed` lines that name the containerd socket.
+Expected results: `crictl info` fails with a connection error for `/run/containerd/containerd.sock` and a non-zero exit status; as in Task 2, it sits in an `if`, and an `UNEXPECTED:` line means containerd still answered. Within about a minute the `Ready` condition becomes `False` (not `Unknown`, because the kubelet is still posting status) with reason `KubeletNotReady` and a message that includes `container runtime is down`. The taints are `node.kubernetes.io/not-ready:NoSchedule` and `node.kubernetes.io/not-ready:NoExecute`. `systemctl is-active kubelet` prints `active`, and the kubelet journal shows `Container runtime sanity check failed` lines that name the containerd socket.
 
 Now restore containerd:
 
@@ -1013,30 +1024,39 @@ lab_node df -i /var/lib/containerd
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and kind configuration. The function refuses to run unless this session created the cluster, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the two files and the empty directory. It never touches another kind cluster, another container, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and kind configuration. The function refuses to run unless this session created the cluster and `LAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `LAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. Otherwise it deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the two files and the empty directory. It never touches another kind cluster, another container, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 lab_cleanup() {
-  local clusters
-  [[ ${LAB_CREATED:-} == true && -n ${LAB_CLUSTER:-} && -d ${LAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${LAB_CREATED:-} == true && -n ${LAB_CLUSTER:-} && -d ${LAB_DIR:-} && -n ${LAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $LAB_DIR =~ ^/tmp/cka-nodes\.[[:alnum:]]{8}$ ||
+    $LAB_CLUSTER != "cka-nodes-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$LAB_DIR and $LAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$LAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($LAB_DOCKER_ID); point Docker back at it and run lab_cleanup again." >&2; return 1
+  fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" || return
-  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || {
-    echo "Cannot list kind clusters; kept $LAB_DIR until deletion of $LAB_CLUSTER is confirmed." >&2; return 1;
-  }
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $LAB_DIR until deletion of $LAB_CLUSTER is confirmed." >&2; return 1
+  fi
   if grep -qx -- "$LAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $LAB_CLUSTER; run lab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" "$LAB_DIR/kind.yaml" && rmdir -- "$LAB_DIR" || return
   echo "Removed kind cluster $LAB_CLUSTER and $LAB_DIR."
-  unset LAB_CREATED LAB_CLUSTER LAB_DIR LAB_WORKER lab_minor
+  unset LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID LAB_WORKER lab_minor
   unset -f lab lab_node
 }
-lab_cleanup
+if ! lab_cleanup; then
+  echo "lab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
 ```
 
-Expected result: the final line reads `Removed kind cluster cka-nodes-<suffix> and /tmp/cka-nodes.<suffix>.` There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$LAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `LAB_DIR=...` and `LAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-nodes.*` shows run directories, and each cluster name is `cka-nodes-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `LAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: the final line reads `Removed kind cluster cka-nodes-<suffix> and /tmp/cka-nodes.<suffix>.` There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$LAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `LAB_DIR=...`, `LAB_CLUSTER=...` and `LAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-nodes.*` shows run directories, and each cluster name is `cka-nodes-` plus its directory's suffix in lower case; set `LAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `LAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ### Card A: An Unknown node means every container on it has already stopped.
 

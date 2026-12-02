@@ -278,6 +278,8 @@ Use only an authorized local Docker endpoint under your exclusive control, with 
 
 ```bash
 umask 077
+lesson_docker_id=$(docker info --format '{{.ID}}') && test -n "$lesson_docker_id" || exit 1
+printf 'Docker daemon ID: %s\n' "$lesson_docker_id"
 lesson_dir=$(mktemp -d "${TMPDIR:-/tmp}/kubedojo-cluster.XXXXXX") || exit 1
 cd "$lesson_dir" || exit 1
 lesson_dir=$PWD
@@ -291,9 +293,12 @@ lesson_finish() {
 }
 lesson_create() {
   lesson_workspace || return 1
-  local name=$1 existing node; shift
+  local name=$1 existing node daemon; shift
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$lesson_docker_id" ]]; then
+    echo "Docker is not answering from the daemon this lesson recorded ($lesson_docker_id); point Docker back at it and run the command again." >&2; return 1
+  fi
   test ! -e "$lesson_dir/$name.owned" || return 1
-  existing=$(kind get clusters) || return 1
+  if ! existing=$(kind get clusters); then return 1; fi
   if printf '%s\n' "$existing" | grep -Fxq "$name"; then echo 'Name exists: stop and choose an unused name' >&2; return 1; fi
   kind create cluster --name "$name" --kubeconfig "$KUBECONFIG" "$@" || return 1
   node=$(docker inspect --type=container --format '{{.Id}}' "$name-control-plane") || return 1
@@ -302,6 +307,10 @@ lesson_create() {
 }
 lesson_delete() {
   lesson_workspace && test -s "$lesson_dir/$1.owned" || return 1
+  local daemon
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$lesson_docker_id" ]]; then
+    echo "Docker is not answering from the daemon this lesson recorded ($lesson_docker_id); point Docker back at it and run the command again." >&2; return 1
+  fi
   kind delete cluster --name "$1" --kubeconfig "$KUBECONFIG" &&
     rm "$lesson_dir/$1.owned"
 }
@@ -313,9 +322,9 @@ lesson_fail() {
 }
 ```
 
-The setup exits the dedicated shell if workspace creation or navigation fails. Keep the printed directory and protect its kubeconfig as a credential. Stop after any failed command; do not continue to dependent steps. `kubectl` is the real client: its context commands now edit only this private file. Close the lesson shell when finished to discard its environment and functions. Substitute an unused name consistently on collision; never remove the conflicting cluster to make an example work.
+The setup exits the dedicated shell if Docker reports no daemon ID or workspace creation or navigation fails. It records the ID of the Docker daemon that answered, and `lesson_create` and `lesson_delete` refuse to run, changing nothing, when Docker now answers from a different daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. If they refuse, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print `$lesson_docker_id`) and run the command again. Keep the printed directory and protect its kubeconfig as a credential. Stop after any failed command; do not continue to dependent steps. `kubectl` is the real client: its context commands now edit only this private file. Close the lesson shell when finished to discard its environment and functions. Substitute an unused name consistently on collision; never remove the conflicting cluster to make an example work.
 
-If `kind create cluster` inside `lesson_create` fails, or the receipt step after it fails, no receipt is saved, so `lesson_delete` refuses the name, yet the cluster can survive: when a creation step fails, kind tries to delete the nodes but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. Keep the lesson shell open and run `kind get clusters`. If that command fails, for example because Docker stopped, it lists nothing and proves nothing: run it again once Docker answers. If it lists the name you gave `lesson_create`, the cluster is this run's, because `lesson_create` found the name unused just before it ran kind and nothing else creates clusters on your Docker endpoint: delete it through the lesson kubeconfig with `kind delete cluster --name NAME --kubeconfig "$lesson_dir/config"` and run `kind get clusters` again to confirm that it is gone. If the listing succeeds without the name, nothing was left behind; fix the cause and run `lesson_create` again.
+If `kind create cluster` inside `lesson_create` fails, or the receipt step after it fails, no receipt is saved, so `lesson_delete` refuses the name, yet the cluster can survive: when a creation step fails, kind tries to delete the nodes but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. Keep the lesson shell open, check that `docker info --format '{{.ID}}'` still prints `$lesson_docker_id`, and run `kind get clusters`. If that command fails, for example because Docker stopped, it lists nothing and proves nothing: run it again once Docker answers. If it lists the name you gave `lesson_create`, the cluster is this run's, because `lesson_create` found the name unused just before it ran kind and nothing else creates clusters on your Docker endpoint: delete it through the lesson kubeconfig with `kind delete cluster --name NAME --kubeconfig "$lesson_dir/config"` and run `kind get clusters` again to confirm that it is gone. If the listing succeeds without the name, nothing was left behind; fix the cause and run `lesson_create` again.
 
 Treat the helper block as lesson setup; you do not need to memorize its Bash syntax. `lesson_create` runs `kind` and saves a creation receipt, `lesson_delete` checks for that receipt before cleanup, and `lesson_fail` targets the recorded container for the failure exercise. You will still use normal `kubectl` commands to inspect the cluster and switch contexts.
 
