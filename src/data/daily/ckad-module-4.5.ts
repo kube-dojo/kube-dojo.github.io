@@ -99,7 +99,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'Create a purpose-built identity with kubectl create serviceaccount my-app-sa (or kubectl create sa in a namespace with -n) and reference it with spec.serviceAccountName. The field lives at the Pod spec level because every container in a Pod shares one identity. For Deployments, StatefulSets, DaemonSets, Jobs and CronJobs it belongs in the Pod template, spec.template.spec; a field placed on the controller object assigns nothing. kubectl set serviceaccount deployment/my-app my-app-sa edits the template for you and starts a rollout. The ServiceAccount must exist in the Pod\'s own namespace: admission looks it up there and refuses the Pod with a Forbidden error containing error looking up service account <namespace>/<name> when it is missing. You cannot change serviceAccountName on a running Pod; the API server refuses that update. Change the template, let the controller create new Pods, and verify those new Pods rather than an old one from the previous ReplicaSet.',
+      'Create a purpose-built identity with kubectl create serviceaccount my-app-sa (or kubectl create sa in a namespace with -n) and reference it with spec.serviceAccountName. The field lives at the Pod spec level because every container in a Pod shares one identity. For Deployments, StatefulSets, DaemonSets and Jobs it belongs in the Pod template, spec.template.spec; for a CronJob it is spec.jobTemplate.spec.template.spec, and a change there affects only Jobs created later. A field placed on the controller object assigns nothing. kubectl set serviceaccount deployment/my-app my-app-sa edits a Deployment template for you and starts a rollout. A Job\'s Pod template cannot change after creation, so a Job with the wrong identity is replaced, not edited. The ServiceAccount must exist in the Pod\'s own namespace: admission looks it up there and refuses the Pod with a Forbidden error containing error looking up service account <namespace>/<name> when it is missing. You cannot change serviceAccountName on a running Pod; the API server refuses that update. Change the template (or replace the Job), let the controller create new Pods, and verify those new Pods rather than an old one from the previous ReplicaSet.',
     workedExample: {
       title: 'Assign and verify through the template',
       language: 'bash',
@@ -198,7 +198,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'The Pod token is a JWT whose payload carries iss, sub (the ServiceAccount username), aud (by default the API server\'s own audience), iat, nbf, exp and a unique jti, plus a kubernetes.io claim naming the namespace, the serviceaccount, the pod it is bound to and the node that Pod runs on. Because it is bound to the Pod, it stops authenticating once the Pod is deleted. The kubelet requests it through the TokenRequest API with 3607 seconds and rewrites the file once the token is older than 80% of that lifetime or 24 hours. Decode it and exp is about a year away: by default the API server extends exactly this kind of token (Pod-bound, 3607 seconds, API server audience) and records the real one-hour boundary in warnafter. Requests after warnafter still succeed but are audited as stale-token uses, which exposes clients that read the file once and never reload it. Tokens with a custom audience are not extended.',
+      'The Pod token is a JWT whose payload carries iss, sub (the ServiceAccount username), aud (by default the API server\'s own audience), iat, nbf, exp and a unique jti, plus a kubernetes.io claim naming the namespace, the serviceaccount, the pod it is bound to and the node that Pod runs on. Because it is bound to the Pod, it stops authenticating once the Pod is deleted. The kubelet requests it through the TokenRequest API with 3607 seconds; the response reports an expiration that far away, and the kubelet rewrites the file once the token is older than 80% of it or 24 hours. Decode it and exp is about a year away: by default the API server sets exp a year out for exactly this kind of request (Pod-bound, exactly 3607 seconds, API server audience only) and records the requested hour in warnafter. warnafter is a stale-use threshold, not an expiry: later requests still authenticate while exp and the Pod binding hold, but are audited as stale-token uses, which exposes clients that read the file once and never reload it. A token that misses any of the three conditions, such as one with a custom audience, gets no extension.',
     workedExample: {
       title: 'Decoded claims of a default Pod token (illustrative)',
       language: 'text',
@@ -207,7 +207,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
         'aud: "https://kubernetes.default.svc.cluster.local"',
         'exp in 364 days; warnafter in 47 minutes',
       ].join('\n'),
-      takeaway: 'The working lifetime is the hour marked by warnafter and the Pod\'s existence, not the extended exp.',
+      takeaway: 'exp and the Pod binding decide whether the token authenticates; warnafter marks when a use counts as stale; the kubelet rotates on the hour.',
     },
     checks: [
       {
@@ -242,7 +242,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'A workload that never calls the Kubernetes API should not carry an API credential: a static web server with a mounted token turns every file-read bug into a possible control-plane request. Set automountServiceAccountToken: false and admission adds no kube-api-access- volume. You can set it in two places. On a ServiceAccount it is the default for every Pod using that identity. On a Pod it overrides the ServiceAccount: admission reads the Pod field first and consults the ServiceAccount only when the Pod leaves it unset. So a Pod with true still gets a token from a ServiceAccount set to false, and a Pod with false gets none whatever its ServiceAccount says. The Pod still has an identity (default, if nothing else is named), but no file to present. Removing the mount is a stronger control than an empty Role because it removes the bearer credential from the filesystem.',
+      'A workload that never calls the Kubernetes API should not carry an API credential: a static web server with a mounted token turns every file-read bug into a possible control-plane request. Set automountServiceAccountToken: false and admission adds no kube-api-access- volume. You can set it in two places. On a ServiceAccount it is the default for every Pod using that identity. On a Pod it overrides the ServiceAccount: admission reads the Pod field first and consults the ServiceAccount only when the Pod leaves it unset. So a Pod with true still gets the injected token from a ServiceAccount set to false, and a Pod with false gets no injected volume whatever its ServiceAccount says. The setting covers only that injection: a serviceAccountToken source the Pod declares in its own projected volume is still mounted. With neither, the Pod still has an identity (default, if nothing else is named), but no file to present. Removing the mount is a stronger control than an empty Role because it removes the bearer credential from the filesystem.',
     workedExample: {
       title: 'Prove the absence from spec and filesystem',
       language: 'bash',
@@ -263,7 +263,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
             id: 'a',
             label: 'Yes, the Pod field wins.',
             correct: true,
-            explanation: 'Correct. Admission checks the Pod field first and uses the ServiceAccount field only when the Pod leaves it unset.',
+            explanation: 'Correct. Admission checks the Pod field first and uses the ServiceAccount field only when the Pod leaves it unset, so the kube-api-access volume is injected.',
           },
           {
             id: 'b',
@@ -287,7 +287,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'For testing from a workstation, kubectl create token my-app-sa asks the TokenRequest API for a short-lived token. Without --duration the API server picks the lifetime, one hour unless an administrator lowered the maximum; under ten minutes is rejected, and above the maximum is shortened with a warning. --audience requests a token for another recipient, and --bound-object-kind Pod, Secret or Node with --bound-object-name makes it stop working when that object is deleted. Before Kubernetes 1.24 the control plane created a never-expiring token Secret of type kubernetes.io/service-account-token for every ServiceAccount. That stopped in 1.24; remaining auto-generated ones are labelled kubernetes.io/legacy-token-invalid-since after a year unused, then refused, and deleted after another unused year. A Secret of that type that you create yourself, annotated kubernetes.io/service-account.name, is still filled with a non-expiring token and is never cleaned up automatically, so do not create one for new work.',
+      'For testing from a workstation, kubectl create token my-app-sa asks the TokenRequest API for a short-lived token. Without --duration the token lasts one hour; under ten minutes is rejected, and above the API server\'s maximum (never below one hour) is shortened with a warning. --audience requests a token for another recipient, and --bound-object-kind Pod, Secret or Node with --bound-object-name makes it stop working when that object is deleted. Before Kubernetes 1.24 the control plane created a never-expiring token Secret of type kubernetes.io/service-account-token for every ServiceAccount. 1.24 stopped that by default and 1.26 for good. The legacy cleaner treats a token Secret listed in its ServiceAccount\'s secrets field as auto-generated: after a year unused and unmounted it is labelled kubernetes.io/legacy-token-invalid-since and refused, then deleted after another unused year. A Secret of that type that you create yourself, annotated kubernetes.io/service-account.name, is still filled with a non-expiring token; the cleaner skips it unless the ServiceAccount lists it, and it goes away only when someone deletes it or its ServiceAccount, so do not create one for new work.',
     workedExample: {
       title: 'Short-lived and bound versus long-lived',
       language: 'bash',
@@ -320,19 +320,19 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
       },
       {
         id: 'ckad-4-5-create-token-legacy-q2',
-        prompt: 'Does the legacy token cleaner delete a token Secret you created manually last year?',
+        prompt: 'You created a token Secret by hand last year and never added it to the ServiceAccount\'s secrets field. Will the legacy token cleaner delete it?',
         options: [
           {
             id: 'a',
-            label: 'No, it only handles auto-generated tokens referenced from the ServiceAccount.',
+            label: 'No, it only handles token Secrets the ServiceAccount lists.',
             correct: true,
-            explanation: 'Correct. A manually created token Secret never expires and must be removed deliberately.',
+            explanation: 'Correct. Its token never expires, so delete the Secret deliberately; deleting the ServiceAccount also removes it.',
           },
           {
             id: 'b',
             label: 'Yes, every service-account-token Secret expires after a year.',
             correct: false,
-            explanation: 'The cleaner recognises auto-generated tokens by the ServiceAccount secrets reference and skips the rest.',
+            explanation: 'The cleaner treats only Secrets the ServiceAccount lists in secrets as auto-generated and skips the rest.',
           },
         ],
       },
@@ -350,7 +350,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Authentication decides who is calling; authorization decides what that caller may do. A 401 Unauthorized means the API server could not authenticate the token: expired, bound to a deleted Pod, signed by an untrusted key, or minted for another audience. A 403 Forbidden means authentication worked and RBAC said no, and the message names the subject, such as User "system:serviceaccount:sa-lab:dojo-reader" cannot list resource "pods". A request with no token at all is usually not a 401: with anonymous authentication enabled, as on kubeadm and kind clusters, it is processed as system:anonymous and denied with a 403 naming that user. Fix a 403 naming your ServiceAccount with a Role and RoleBinding for the exact verb and resource in the right namespace, not with a new token. Test from outside with kubectl auth can-i list pods --as=system:serviceaccount:<ns>:<name> -n <ns>, which prints yes or no and exits non-zero for no, and kubectl auth whoami --as=... to see the resolved username and groups.',
+      'Authentication decides who is calling; authorization decides what that caller may do. A 401 Unauthorized means the API server could not authenticate the token it was sent: expired, bound to a deleted Pod, signed by an untrusted key, or minted for another audience; a request carrying a token never falls back to anonymous. A 403 Forbidden means the request was attributed to a subject and authorization said no, so read the subject: User "system:serviceaccount:sa-lab:dojo-reader" cannot list resource "pods" means the token worked. A request with no token at all, on kubeadm and kind clusters where anonymous authentication is on, gets a 403 naming system:anonymous, which points at the token mount instead. Fix a 403 naming your ServiceAccount with a Role and RoleBinding for the exact verb and resource in the right namespace, not with a new token. Test from outside with kubectl auth can-i list pods --as=system:serviceaccount:<ns>:<name> -n <ns>, which prints yes or no and exits non-zero for no, and kubectl auth whoami --as=... to see the resolved username and groups.',
     workedExample: {
       title: 'Grant only what the error asked for',
       language: 'bash',
@@ -392,13 +392,13 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
             id: 'a',
             label: '401 Unauthorized',
             correct: true,
-            explanation: 'Correct. The audience is not one of the API server\'s, so authentication fails before RBAC runs.',
+            explanation: 'Correct. The audience is not one of the API server\'s, so the token is rejected before RBAC runs, and a request that carried a token is never retried as anonymous.',
           },
           {
             id: 'b',
             label: '403 Forbidden',
             correct: false,
-            explanation: 'A 403 needs an authenticated subject; this token is not accepted by the API server at all.',
+            explanation: 'A 403 needs a subject the request was attributed to. This request sent a token the API server rejects, so it never gets one.',
           },
         ],
       },
@@ -416,7 +416,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'Auditing a namespace starts with inventory, then judgment. List the ServiceAccounts and ask whether each name maps to a real workload role. List which Pods use each identity and whether they mount a token: one custom-columns query shows the Pod name, spec.serviceAccountName and spec.automountServiceAccountToken together. For each workload, ask whether it calls the API at all; if not, the finding is "remove the token", not "shrink the Role". For workloads that do, check the whole chain: a purpose-built ServiceAccount, a token mounted only where needed, and a RoleBinding that grants the narrow Role to that subject. A narrow Role bound to default is still risky because every Pod that forgot a ServiceAccount shares it. Finally, list Secrets of type kubernetes.io/service-account-token and require a reason for each. Write findings as testable statements, and when cleaning up, update the workload template before deleting the old ServiceAccount, or admission will refuse the replacement Pods.',
+      'Auditing a namespace starts with inventory, then judgment. List the ServiceAccounts and ask whether each name maps to a real workload role. List which Pods use each identity: one custom-columns query shows the Pod name, spec.serviceAccountName and spec.automountServiceAccountToken together. That is inventory, not proof: <none> means the ServiceAccount\'s field decides, so confirm a token from the stored spec.volumes (a kube-api-access volume or an explicit serviceAccountToken source). For each workload, ask whether it calls the API at all; if not, the finding is "remove the token", not "shrink the Role". For workloads that do, check the whole chain: a purpose-built ServiceAccount, a token mounted only where needed, and a RoleBinding that grants the narrow Role to that subject. A narrow Role bound to default is still risky because every Pod that forgot a ServiceAccount shares it. Finally, list Secrets of type kubernetes.io/service-account-token and require a reason for each. Write findings as testable statements, and when cleaning up, update the workload template before deleting the old ServiceAccount, or admission will refuse the replacement Pods.',
     workedExample: {
       title: 'One-screen identity inventory',
       language: 'bash',
@@ -427,7 +427,7 @@ export const CKAD_MODULE_4_5_UNITS: readonly DailyUnit[] = [
         '# frontend-x  default          <none>',
         '# invoicer-y  invoice-reader   <none>',
       ].join('\n'),
-      takeaway: 'frontend runs as default with a token it may not need: that row is the first finding to test.',
+      takeaway: 'frontend runs as default with no Pod-level choice: check its spec.volumes before reporting a token it may not need.',
     },
     checks: [
       {
