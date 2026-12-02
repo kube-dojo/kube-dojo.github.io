@@ -152,7 +152,7 @@ names:
   - platform             # Groups: kubectl get platform
 ```
 
-The API server checks those names before it serves anything. A CRD whose plural, singular, short name, or kind collides with another CRD in the same group gets a `NamesAccepted` condition of `False`, and the CRD becomes `Established` only once its names are accepted. Reading both conditions with `kubectl describe crd <name>` is the quickest way to explain a CRD that exists but serves nothing.
+The API server checks those names before it serves anything. A new CRD whose plural, singular, short name, or kind collides with another CRD in the same group gets a `NamesAccepted` condition of `False` and never becomes `Established`, so neither requests nor discovery reach the type. A conflicting change to a CRD that is already established is different: `NamesAccepted` turns `False`, but the type stays established and keeps answering under the names it had already accepted, so the new name simply does not work. Reading both conditions with `kubectl describe crd <name>` is the quickest way to explain a CRD that exists but does not answer to the name you typed.
 
 Scope decides whether each custom resource belongs to a namespace or to the whole cluster. A namespaced resource behaves like a ConfigMap or Secret: `kubectl get databases -n production` and `kubectl get databases -n staging` can show different objects. A cluster-scoped resource behaves more like a Node or StorageClass: there is one shared namespace-free collection, and RBAC needs to be designed with cluster-level access in mind.
 
@@ -251,7 +251,7 @@ The `spec` and `status` split is another part of the schema contract. Users writ
 
 A field the schema does not declare is an unknown field, and what happens to it depends on the field-validation setting of the request. `kubectl apply`, `create`, and `replace` default to `--validate=strict`, which asks the API server to refuse the request: a typo such as `polcy` under `spec` fails with an error containing `strict decoding error: unknown field "spec.polcy"`, and nothing is stored. With `--validate=warn`, the API server drops the field, stores the rest, and returns a warning; with `--validate=false` (or `ignore`), it drops the field silently. Dropping undeclared fields before storage is called pruning.
 
-`kubectl patch` has no `--validate` flag and sends no field-validation setting, so the API server uses its own default, `Warn`: an unknown field inside a patch is pruned and `kubectl` prints `Warning: unknown field "spec.polcy"` while reporting the patch as applied. A schema can opt a subtree out of pruning with `x-kubernetes-preserve-unknown-fields: true`; everything under that node is stored as sent, and the API server can no longer warn about typos there.
+`kubectl patch` has no `--validate` flag and sends no field-validation setting, so the API server uses its own default, `Warn`: an unknown field inside a patch is pruned and `kubectl` prints `Warning: unknown field "spec.polcy"` while reporting the patch as applied. A schema can opt a subtree out of pruning with `x-kubernetes-preserve-unknown-fields: true`: fields under that node that the schema does not declare are stored as sent, and the API server cannot warn about typos among them. Pruning resumes inside any child the schema does declare there, under `properties` or `additionalProperties`, so an undeclared field inside such a child is still refused, warned about, or dropped by the rules above.
 
 The safe debugging habit follows from those rules: apply the manifest, then read back the stored object with `kubectl get <resource> <name> -o yaml` to see what the API server kept, and treat any `Warning: unknown field` line as a field that was thrown away.
 
@@ -259,8 +259,8 @@ The safe debugging habit follows from those rules: apply the manifest, then read
 
 Third-party CRDs often carry more than OpenAPI types. You do not need to write these extensions for CKAD, but you need to recognize them when `kubectl get crd <name> -o yaml` shows them, because each one changes what you see or what the API server accepts.
 
-- **`x-kubernetes-validations`** holds Common Expression Language (CEL) rules that relate fields, such as "production databases need at least two replicas". A failed rule is reported like any other field error, with the rule's `message` after `Invalid value:`, so read the rule next to the message.
-- **Validation ratcheting** means an update is accepted while an existing invalid value stays unchanged: a CRD owner can tighten a rule without breaking edits to unrelated fields of old objects, but you cannot change a value into an invalid one.
+- **`x-kubernetes-validations`** holds Common Expression Language (CEL) rules that relate fields, such as "production databases need at least two replicas". A failed rule is reported like any other field error, by default as `Invalid value:` followed by the rule's text; a rule's `reason` can change that prefix (for example `FieldValueRequired` gives `Required value`), and its `messageExpression` can build the text instead of the fixed `message`. To match an error to its rule, read the rule's `reason`, `message` and `messageExpression` together.
+- **Validation ratcheting** means an update is accepted while an existing invalid value stays unchanged, for the validations that ratchet: tightening a bound such as a `maximum` does not break edits to unrelated fields of old objects, but you still cannot change a value into an invalid one. Some changes do not ratchet, among them adding a field to `required` and CEL transition rules that use `oldSelf`; after such a change, even a label-only edit of an old object can fail until the object is fixed. The CRD documentation lists every exception.
 - **`additionalPrinterColumns`** choose the columns `kubectl get` prints; once defined, they replace the default AGE column unless the author adds it back. Missing columns never mean missing fields, so use `-o yaml` or JSONPath when you need the full object.
 - **`selectableFields`** list extra fields that `kubectl get --field-selector` can filter on the server; every custom resource also supports `metadata.name` and, when namespaced, `metadata.namespace`. Selecting on any other field fails with `field label not supported`.
 - **`kubectl explain <plural>.spec`** reads the OpenAPI v3 schema the API server publishes for each CRD version, marks required fields `-required-`, and is often the fastest way to learn the fields of an unfamiliar custom resource.
@@ -348,7 +348,7 @@ kubectl explain databases.spec --recursive
 error: application/strategic-merge-patch+json is not supported by example.com/v1, Kind=Website: the body of the request was in an unknown format - accepted media types include: application/json-patch+json, application/merge-patch+json, application/apply-patch+yaml
 ```
 
-Nothing changes on the object. Use `--type=merge` for most custom resource edits: a JSON merge patch replaces each field it names and replaces a list as a whole. Use `--type=json` when you need a precise operation such as removing one list entry. Server-side apply (`kubectl apply --server-side`) also works and tracks field ownership, which matters when several tools edit the same object.
+Nothing changes on the object. Use `--type=merge` for most custom resource edits. A JSON merge patch merges objects recursively: a scalar it names is replaced, a field it does not name is kept (patching `{"spec":{"replicas":2}}` leaves `spec.domain` as it was), a list it names is replaced as a whole, and a field set to `null` is removed. Use `--type=json` when you need a precise operation such as removing one list entry. Server-side apply (`kubectl apply --server-side`) also works and tracks field ownership, which matters when several tools edit the same object.
 
 ```bash
 # Default strategic merge patch: refused for a custom resource
@@ -468,7 +468,7 @@ A well-designed operator makes this boundary visible instead of mysterious. It d
 
 When a CRD-backed workflow fails, resist the urge to jump straight to controller logs. The API server and the controller fail in different ways, and the error location tells you which evidence matters. A validation failure means the API server rejected the object. A successful apply followed by no child resources points toward reconciliation. A command that cannot find the resource may be a naming, group, version, or scope problem.
 
-The first branch is discovery. Confirm that the CRD exists, that it is established, and that the resource appears in API discovery. Serving starts once the CRD's `Established` condition is true and the API server's handler has observed it, and the Kubernetes documentation calls watching discovery for your resource the reliable readiness check. A manifest applied too early fails with `no matches for kind "Database" in version "example.com/v1"` and the hint `ensure CRDs are installed first`.
+The first branch is discovery. Confirm that the CRD exists, that it is established, and that the resource appears in API discovery. Two readiness signals are involved: the API server's handler answers requests for a new type once its names are accepted, while discovery lists the type only once the CRD is `Established`, and `kubectl` finds types through discovery. The Kubernetes documentation therefore calls waiting for `Established` and then watching discovery for your resource the reliable readiness check. A manifest applied too early fails with `no matches for kind "Database" in version "example.com/v1"` and the hint `ensure CRDs are installed first`.
 
 The second branch is schema. If `kubectl apply` fails with a validation message, inspect `spec.versions[*].schema.openAPIV3Schema`. Look for required fields, enum values, minimums, type mismatches, CEL rules, and nested object shapes. Remember that CRD validation happens before the controller sees the object, so controller logs are not the first evidence for schema rejection.
 
@@ -496,7 +496,7 @@ Exercise scenario: a teammate gives you a `KafkaTopic` manifest and says the ope
 
 This worked example uses a small `Website` CRD because it is small enough to inspect in one sitting. The point is not to build a website operator; there is no controller in this example. The point is to see the API server accept a new resource type, store custom resources, expose the resource through discovery, support `kubectl explain`, and enforce the boundary between stored intent and automated action. The hands-on exercise below runs the same steps, with checks, on a disposable cluster.
 
-First create the CRD and wait until the API endpoint is established. The wait command is not decorative. Without it, a fast terminal can submit the first custom resource before the endpoint is served, producing a confusing "no matches for kind" error even though the CRD was just applied successfully.
+First create the CRD and wait until the API endpoint is established. The wait command is not decorative. Without it, a fast terminal can submit the first custom resource before discovery lists the new type, producing a confusing "no matches for kind" error even though the CRD was just applied successfully.
 
 ```bash
 cat << 'EOF' | kubectl apply -f -
@@ -717,7 +717,7 @@ If the CRD uses `scope: Namespaced`, each `Database` custom resource lives insid
 <details>
 <summary>Question 5: You run <code>kubectl get database</code> and receive <code>error: the server doesn't have a resource type "database"</code>, but the CRD <code>databases.example.com</code> exists. What discovery commands help you avoid guessing?</summary>
 
-Run `kubectl api-resources --api-group=example.com` to see the actual resource names, kind, short names, and namespaced status as the server serves them right now. Then inspect `kubectl get crd databases.example.com -o yaml` if you need the exact `spec.names` block, and `kubectl describe crd databases.example.com` for the `NamesAccepted` and `Established` conditions: a CRD whose names were not accepted, or which is not established yet, serves nothing. The CRD object name is not always the command form you should use, and guessing pluralization wastes time.
+Run `kubectl api-resources --api-group=example.com` to see the actual resource names, kind, short names, and namespaced status as the server serves them right now. Then inspect `kubectl get crd databases.example.com -o yaml` if you need the exact `spec.names` block, and `kubectl describe crd databases.example.com` for the `NamesAccepted` and `Established` conditions: a new CRD whose names were not accepted never becomes established and is not served at all, and a later name change that conflicted leaves the type answering only under its earlier accepted names. The CRD object name is not always the command form you should use, and guessing pluralization wastes time.
 
 </details>
 
@@ -754,19 +754,19 @@ Read each task as a miniature troubleshooting lab, not just a typing exercise. P
 
 You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The Kubernetes 1.37 kubelet refuses to start on cgroup v1 by default, so the block checks the cgroup version Docker reports. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each failed check prints why and ends the block with a non-zero status. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each failed check prints why and ends the block with a non-zero status. It makes a private, empty directory with `mktemp -d`, derives a per-run cluster name from that directory's random suffix, so two runs never share a name, and writes the daemon ID into a `docker-id` file in that directory before it creates anything, so the record survives a lost shell. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
 
-The block defines `cdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. CRDs are cluster-scoped, so `cdlab` commands on `crd` objects and on cluster-scoped custom resources ignore its namespace; they still use this run's kubeconfig and context. It also defines `cdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for, and it returns a non-zero status when the minute runs out.
+The block defines three functions. `cdlab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, a `kubectl` cache directory inside the run directory, and a 30-second limit on each API request, so discovery and HTTP caches for this cluster never land in your home directory and no request can hang a block; a later `--request-timeout` on the command line overrides the limit, and `wait` and `delete` keep their own `--timeout` deadlines. CRDs are cluster-scoped, so `cdlab` commands on `crd` objects and on cluster-scoped custom resources ignore its namespace; they still use this run's kubeconfig and context. `cdlab_wait_discovery` asks the API server for fresh discovery every 2 seconds, for about a minute (each attempt is limited to 10 seconds), until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for, and it returns a non-zero status when the minute runs out. `cdlab_must_fail` runs a `cdlab` command that the task expects to fail, inside an `if`: it passes only when the command fails and its error contains the text the task names, and otherwise prints an `UNEXPECTED:` line and returns a non-zero status.
 
 ```bash
 cdlab() {
   command kubectl --kubeconfig "${CDLAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "$CDLAB_DIR/cache" \
+    --cache-dir "$CDLAB_DIR/cache" --request-timeout=30s \
     --context "kind-${CDLAB_CLUSTER:?run the Setup block first}" --namespace crd-lab "$@"
 }
 cdlab_wait_discovery() {  # usage: cdlab_wait_discovery <api group> <expected `-o name` output, or ''>
-  local attempt names
-  for attempt in {1..30}; do
+  local deadline=$((SECONDS + 60)) names
+  while ((SECONDS < deadline)); do
     if names=$(cdlab api-resources --api-group="$1" -o name --request-timeout=10s) && [[ $names == "$2" ]]; then
       return 0
     fi
@@ -774,6 +774,17 @@ cdlab_wait_discovery() {  # usage: cdlab_wait_discovery <api group> <expected `-
   done
   echo "Discovery for $1 did not show '${2:-nothing}' within a minute." >&2
   return 1
+}
+cdlab_must_fail() {  # usage: cdlab_must_fail '<text the error must contain>' <cdlab arguments...>
+  local out
+  if out=$(cdlab "${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
 }
 cdlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${CDLAB_CREATED:-} || -n ${CDLAB_DIR:-} ]]; then
@@ -795,30 +806,31 @@ elif ! CDLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $C
 else
   CDLAB_DIR=$(mktemp -d /tmp/ckad-crdlab.XXXXXXXX) &&
     CDLAB_CLUSTER=ckad-crdlab-$(printf %s "${CDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$CDLAB_DOCKER_ID" > "$CDLAB_DIR/docker-id" &&
     printf 'CDLAB_DIR=%s\nCDLAB_CLUSTER=%s\nCDLAB_DOCKER_ID=%s\n' "$CDLAB_DIR" "$CDLAB_CLUSTER" "$CDLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CDLAB_CLUSTER" \
       --kubeconfig "$CDLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     CDLAB_CREATED=true &&
-    command kubectl --kubeconfig "$CDLAB_DIR/kubeconfig" --cache-dir "$CDLAB_DIR/cache" \
+    command kubectl --kubeconfig "$CDLAB_DIR/kubeconfig" --cache-dir "$CDLAB_DIR/cache" --request-timeout=30s \
       --context "kind-$CDLAB_CLUSTER" create namespace crd-lab &&
     cdlab version
 fi
 ```
 
-Continue only when the block printed the `CDLAB_DIR=...`, `CDLAB_CLUSTER=...` and `CDLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/crd-lab created` appeared, and `cdlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$CDLAB_DIR"`, run `unset CDLAB_DIR CDLAB_CLUSTER CDLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CDLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$CDLAB_DIR/cache"; rm -f "$CDLAB_DIR/kubeconfig"; rmdir "$CDLAB_DIR"` and run `unset CDLAB_DIR CDLAB_CLUSTER CDLAB_DOCKER_ID`.
+Continue only when the block printed the `CDLAB_DIR=...`, `CDLAB_CLUSTER=...` and `CDLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/crd-lab created` appeared, and `cdlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `rm -f "$CDLAB_DIR/docker-id"; rmdir "$CDLAB_DIR"`, run `unset CDLAB_DIR CDLAB_CLUSTER CDLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CDLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$CDLAB_DIR/cache"; rm -f "$CDLAB_DIR/kubeconfig" "$CDLAB_DIR/docker-id"; rmdir "$CDLAB_DIR"` and run `unset CDLAB_DIR CDLAB_CLUSTER CDLAB_DOCKER_ID`.
 
 `cdlab` refuses to run when `CDLAB_DIR` or `CDLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `CDLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
 
-Every command this exercise expects the API server or `kubectl` to refuse sits in an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. An `UNEXPECTED:` line means something was accepted or answered that should not have been: the block then ends with a non-zero status, so stop and explain the difference before going on.
+Every command this exercise expects the API server or `kubectl` to refuse runs through `cdlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. Each task block chains its steps with `&&`, so a failed step stops the block with a non-zero status before any later check can run. An `UNEXPECTED:` line, or a block that stops early, means something was accepted, refused for another reason, or did not answer: stop and explain the difference before going on.
 
 ### Task 1: Prove the Type Is Missing, Then Install the Website CRD
 
 Start from an empty API: try to create a `Website` before its CRD exists, then install the CRD and prove that the API server serves it. The CRD requires `spec.domain`, bounds `spec.replicas` between 1 and 10 with a default of 1, gives the type the short name `ws`, and adds printer columns. Predict which component refuses the first apply.
 
 ```bash
-cdlab get crd
-if cdlab apply -f - <<'EOF'
+cdlab get crd &&
+  cdlab_must_fail 'no matches for kind "Website" in version "example.com/v1"' apply -f - <<'EOF'
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -826,16 +838,12 @@ metadata:
 spec:
   domain: blog.example.com
 EOF
-then
-  echo 'UNEXPECTED: a Website was accepted before its CRD exists.' >&2
-  false
-fi
 ```
 
-Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply is refused by `kubectl` itself, before any request reaches storage, with an error that ends in `no matches for kind "Website" in version "example.com/v1"` and a second line, `ensure CRDs are installed first`: discovery has no resource for that kind, so `kubectl` cannot even build the request.
+Expected results: `No resources found`, because a new kind cluster has no CRDs. The apply is refused by `kubectl` itself, before any request reaches storage, so the block prints `Failed as expected:` followed by an error that ends in `no matches for kind "Website" in version "example.com/v1"` and a second line, `ensure CRDs are installed first`: discovery has no resource for that kind, so `kubectl` cannot even build the request.
 
 ```bash
-cdlab apply -f - <<'EOF'
+cdlab apply -f - <<'EOF' &&
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -882,14 +890,14 @@ spec:
           type: date
           jsonPath: .metadata.creationTimestamp
 EOF
-cdlab wait --for=condition=Established crd/websites.example.com --timeout=60s &&
+  cdlab wait --for=condition=Established crd/websites.example.com --timeout=60s &&
   cdlab_wait_discovery example.com websites.example.com &&
   cdlab get crd websites.example.com &&
   cdlab api-resources --api-group=example.com &&
   cdlab explain websites.spec
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.example.com created`, then `customresourcedefinition.apiextensions.k8s.io/websites.example.com condition met`, then `cdlab_wait_discovery` returns without output once fresh discovery lists `websites.example.com`, usually at once. If it prints its timeout message instead, the chain stops: describe the CRD with `cdlab describe crd websites.example.com` and read its `NamesAccepted` and `Established` conditions before going on. `get crd` prints one row with NAME `websites.example.com`, SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp. `api-resources` lists `websites` with SHORTNAMES `ws`, APIVERSION `example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `example.com`, kind `Website`, and version `v1`, and lists the `domain` field marked `-required-` and the `replicas` field. If `explain` cannot find the resource yet, the published schema is a few seconds behind discovery: repeat only the `explain` command.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.example.com created`, then `customresourcedefinition.apiextensions.k8s.io/websites.example.com condition met`, then `cdlab_wait_discovery` returns without output once fresh discovery lists `websites.example.com`, usually at once. If it prints its timeout message instead, the chain stops: describe the CRD with `cdlab describe crd websites.example.com` and read its `NamesAccepted` and `Established` conditions before going on. `get crd` prints one row with NAME `websites.example.com`, SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp. `api-resources` lists `websites` with SHORTNAMES `ws`, APIVERSION `example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `example.com`, kind `Website`, and version `v1`, and lists the `domain` field marked `-required-` and the `replicas` field. If `explain` cannot find the resource yet, the published schema is a few seconds behind discovery: repeat only the `cdlab explain websites.spec` command.
 
 - [ ] Predicted that `kubectl`, not the API server, refused the first apply.
 - [ ] Explained why `Established` and a discovery listing are two separate readiness checks.
@@ -899,7 +907,7 @@ Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.exampl
 Create `my-blog` with three replicas and `my-shop` without a `replicas` field, list them through every name the CRD defines, prove the schema default, then patch `my-blog` twice: once with a JSON merge patch and once with the default patch type. Predict the stored `replicas` of `my-shop` and the outcome of the second patch.
 
 ```bash
-cdlab apply -f - <<'EOF'
+cdlab apply -f - <<'EOF' &&
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -915,7 +923,7 @@ metadata:
 spec:
   domain: shop.example.com
 EOF
-cdlab get websites &&
+  cdlab get websites &&
   cdlab get website &&
   cdlab get ws &&
   cdlab wait website/my-shop --for=jsonpath='{.spec.replicas}'=1 --timeout=30s
@@ -925,15 +933,14 @@ Expected results: `website.example.com/my-blog created` and `website.example.com
 
 ```bash
 cdlab patch website my-blog --type=merge -p '{"spec":{"replicas":2}}' &&
-  cdlab wait website/my-blog --for=jsonpath='{.spec.replicas}'=2 --timeout=30s
-if cdlab patch website my-blog -p '{"spec":{"replicas":4}}'; then
-  echo 'UNEXPECTED: a strategic merge patch was accepted for a custom resource.' >&2
-  false
-fi
-cdlab wait website/my-blog --for=jsonpath='{.spec.replicas}'=2 --timeout=10s
+  cdlab wait website/my-blog --for=jsonpath='{.spec.replicas}'=2 --timeout=30s &&
+  cdlab wait website/my-blog --for=jsonpath='{.spec.domain}'=blog.example.com --timeout=10s &&
+  cdlab_must_fail 'is not supported by example.com/v1, Kind=Website' \
+    patch website my-blog -p '{"spec":{"replicas":4}}' &&
+  cdlab wait website/my-blog --for=jsonpath='{.spec.replicas}'=2 --timeout=10s
 ```
 
-Expected results: `website.example.com/my-blog patched`, then `website.example.com/my-blog condition met`. The second patch, which uses the default strategic merge type, is refused with an error that contains `application/strategic-merge-patch+json is not supported by example.com/v1, Kind=Website` and `the body of the request was in an unknown format - accepted media types include: application/json-patch+json, application/merge-patch+json, application/apply-patch+yaml`: the API server answered HTTP 415. The last `wait` prints `condition met` again, because the refused patch changed nothing and `replicas` is still `2`.
+Expected results: `website.example.com/my-blog patched`, then `website.example.com/my-blog condition met` twice: `replicas` is now `2`, and `spec.domain`, which the merge patch did not name, is unchanged. The second patch uses the default strategic merge type, so the block prints `Failed as expected:` and an error that contains `application/strategic-merge-patch+json is not supported by example.com/v1, Kind=Website` and `the body of the request was in an unknown format - accepted media types include: application/json-patch+json, application/merge-patch+json, application/apply-patch+yaml`: the API server answered HTTP 415. The last `wait` prints `condition met` again, because the refused patch changed nothing and `replicas` is still `2`.
 
 - [ ] Explained where `my-shop` got `replicas: 1`.
 - [ ] Named the three patch types the API server accepts for a custom resource.
@@ -943,7 +950,7 @@ Expected results: `website.example.com/my-blog patched`, then `website.example.c
 Install a `Cache` CRD in the `drill.example.com` group whose `spec.memoryLimit` is a required integer of at least `128` and whose `spec.policy` is `lru` or `lfu`, then send five invalid objects, one per mistake, and one corrected object. Predict the field path and rule in each error before you run the blocks.
 
 ```bash
-cdlab apply -f - <<'EOF'
+cdlab apply -f - <<'EOF' &&
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -979,14 +986,14 @@ spec:
                     - lru
                     - lfu
 EOF
-cdlab wait --for=condition=Established crd/caches.drill.example.com --timeout=60s &&
+  cdlab wait --for=condition=Established crd/caches.drill.example.com --timeout=60s &&
   cdlab_wait_discovery drill.example.com caches.drill.example.com
 ```
 
 Expected results: `customresourcedefinition.apiextensions.k8s.io/caches.drill.example.com created`, then `condition met`, then `cdlab_wait_discovery` returns without output.
 
 ```bash
-if cdlab apply -f - <<'EOF'
+cdlab_must_fail 'spec.memoryLimit in body must be of type integer' apply -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -994,11 +1001,7 @@ metadata:
 spec:
   memoryLimit: "256"
 EOF
-then
-  echo 'UNEXPECTED: bad-type was admitted.' >&2
-  false
-fi
-if cdlab apply -f - <<'EOF'
+  cdlab_must_fail 'spec.memoryLimit in body should be greater than or equal to 128' apply -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -1006,11 +1009,7 @@ metadata:
 spec:
   memoryLimit: 64
 EOF
-then
-  echo 'UNEXPECTED: too-small was admitted.' >&2
-  false
-fi
-if cdlab apply -f - <<'EOF'
+  cdlab_must_fail 'spec.policy: Unsupported value: "fifo"' apply -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -1019,11 +1018,7 @@ spec:
   memoryLimit: 256
   policy: fifo
 EOF
-then
-  echo 'UNEXPECTED: bad-policy was admitted.' >&2
-  false
-fi
-if cdlab apply -f - <<'EOF'
+  cdlab_must_fail 'spec.memoryLimit: Required value' apply -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -1031,11 +1026,7 @@ metadata:
 spec:
   policy: lru
 EOF
-then
-  echo 'UNEXPECTED: no-limit was admitted.' >&2
-  false
-fi
-if cdlab apply -f - <<'EOF'
+  cdlab_must_fail 'unknown field "spec.polcy"' apply -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -1044,22 +1035,18 @@ spec:
   memoryLimit: 256
   polcy: lru
 EOF
-then
-  echo 'UNEXPECTED: typo was admitted.' >&2
-  false
-fi
-if ! cdlab_caches=$(cdlab get caches -o name --request-timeout=30s); then
-  echo 'UNEXPECTED: listing caches failed, so nothing is proven.' >&2
-  false
-elif [[ -n $cdlab_caches ]]; then
-  printf 'UNEXPECTED: stored despite the schema: %s\n' "$cdlab_caches" >&2
-  false
-else
-  echo 'No Cache was stored.'
-fi
+  if ! cdlab_caches=$(cdlab get caches -o name); then
+    echo 'UNEXPECTED: listing caches failed, so nothing is proven.' >&2
+    false
+  elif [[ -n $cdlab_caches ]]; then
+    printf 'UNEXPECTED: stored despite the schema: %s\n' "$cdlab_caches" >&2
+    false
+  else
+    echo 'No Cache was stored.'
+  fi
 ```
 
-Expected results, one error per apply:
+Expected results: five `Failed as expected:` lines, one per apply, carrying these errors:
 
 - `The Cache "bad-type" is invalid: spec.memoryLimit: Invalid value: "string": spec.memoryLimit in body must be of type integer: "string"`. The quotes made YAML send a string, and the error names the type it received, not your value.
 - `The Cache "too-small" is invalid: spec.memoryLimit: Invalid value: 64: spec.memoryLimit in body should be greater than or equal to 128`.
@@ -1067,10 +1054,10 @@ Expected results, one error per apply:
 - `The Cache "no-limit" is invalid: spec.memoryLimit: Required value`.
 - An error for `typo` that contains `strict decoding error: unknown field "spec.polcy"`, because `kubectl apply` validates strictly by default; with `--validate=false` the API server would have stored `typo` and silently pruned `polcy`.
 
-The final check prints `No Cache was stored.`: it reads the stored list with its own exit status, so a failed `get` cannot pass for an empty list. Now send a valid object and read it back.
+The final check prints `No Cache was stored.`: it reads the stored list with its own exit status, so a failed `get` cannot pass for an empty list, and it runs only after all five refusals carried their expected errors. Now send a valid object and read it back.
 
 ```bash
-cdlab apply -f - <<'EOF'
+cdlab apply -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -1079,12 +1066,12 @@ spec:
   memoryLimit: 256
   policy: lru
 EOF
-cdlab wait cache/good-cache --for=jsonpath='{.spec.memoryLimit}'=256 --timeout=30s &&
+  cdlab wait cache/good-cache --for=jsonpath='{.spec.memoryLimit}'=256 --timeout=30s &&
   cdlab delete crd caches.drill.example.com --timeout=120s &&
   cdlab_wait_discovery drill.example.com ''
 ```
 
-Expected results: `cache.drill.example.com/good-cache created`, then `cache.drill.example.com/good-cache condition met`, then `customresourcedefinition.apiextensions.k8s.io "caches.drill.example.com" deleted`, and `cdlab_wait_discovery` returns without output once fresh discovery lists nothing in `drill.example.com`. Deleting the CRD also deleted `good-cache`; Task 5 proves that behaviour for the `Website` type.
+Expected results: `cache.drill.example.com/good-cache created`, then `cache.drill.example.com/good-cache condition met`. The delete first prints `Warning: deleting cluster-scoped resources, not scoped to the provided namespace`, because `cdlab` passes `--namespace` and a CRD has no namespace (every CRD delete in this exercise shows it), then `customresourcedefinition.apiextensions.k8s.io "caches.drill.example.com" deleted`, and `cdlab_wait_discovery` returns without output once fresh discovery lists nothing in `drill.example.com`. Deleting the CRD also deleted `good-cache`; Task 5 proves that behaviour for the `Website` type.
 
 - [ ] Matched each error to the schema keyword that produced it.
 - [ ] Explained why `typo` was refused by field validation rather than by the schema's `required` list.
@@ -1094,7 +1081,7 @@ Expected results: `cache.drill.example.com/good-cache created`, then `cache.dril
 Install a cluster-scoped `BackupPolicy` CRD in the `drill.example.com` group with the short name `bp` and the category `drill`, create one object, and read where it lives. Predict whether the object gets the `crd-lab` namespace that `cdlab` passes on every call.
 
 ```bash
-cdlab apply -f - <<'EOF'
+cdlab apply -f - <<'EOF' &&
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -1127,10 +1114,10 @@ spec:
                   type: integer
                   minimum: 1
 EOF
-cdlab wait --for=condition=Established crd/backuppolicies.drill.example.com --timeout=60s &&
+  cdlab wait --for=condition=Established crd/backuppolicies.drill.example.com --timeout=60s &&
   cdlab_wait_discovery drill.example.com backuppolicies.drill.example.com &&
   cdlab api-resources --api-group=drill.example.com --namespaced=false &&
-  cdlab apply -f - <<'EOF'
+  cdlab apply -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: BackupPolicy
 metadata:
@@ -1139,13 +1126,13 @@ spec:
   schedule: "0 2 * * *"
   retentionDays: 7
 EOF
-cdlab get drill &&
+  cdlab get drill &&
   cdlab get bp nightly -o jsonpath='namespace=[{.metadata.namespace}] schedule={.spec.schedule}{"\n"}' &&
   cdlab delete crd backuppolicies.drill.example.com --timeout=120s &&
   cdlab_wait_discovery drill.example.com ''
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/backuppolicies.drill.example.com created`, then `condition met`, then `cdlab_wait_discovery` returns without output. `api-resources --namespaced=false` lists `backuppolicies` with SHORTNAMES `bp`, APIVERSION `drill.example.com/v1`, NAMESPACED `false`, and KIND `BackupPolicy`. The apply prints `backuppolicy.drill.example.com/nightly created`. `get drill` lists `nightly` through the category (`kubectl` may prefix the name with `backuppolicy.drill.example.com/`), and the JSONPath line prints `namespace=[] schedule=0 2 * * *`: a cluster-scoped object has no namespace, and `kubectl` dropped the `--namespace` flag for it. The delete prints `customresourcedefinition.apiextensions.k8s.io "backuppolicies.drill.example.com" deleted`, and the last discovery wait returns without output.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/backuppolicies.drill.example.com created`, then `condition met`, then `cdlab_wait_discovery` returns without output. `api-resources --namespaced=false` lists `backuppolicies` with SHORTNAMES `bp`, APIVERSION `drill.example.com/v1`, NAMESPACED `false`, and KIND `BackupPolicy`. The apply prints `backuppolicy.drill.example.com/nightly created`. `get drill` lists `nightly` through the category (`kubectl` may prefix the name with `backuppolicy.drill.example.com/`), and the JSONPath line prints `namespace=[] schedule=0 2 * * *`: a cluster-scoped object has no namespace, and `kubectl` dropped the `--namespace` flag for it. The delete prints the cluster-scope warning from Task 3, then `customresourcedefinition.apiextensions.k8s.io "backuppolicies.drill.example.com" deleted`, and the last discovery wait returns without output.
 
 - [ ] Explained why `nightly` has no namespace even though every `cdlab` call passes one.
 - [ ] Named a kind of object that should be cluster-scoped and one that should not.
@@ -1157,22 +1144,14 @@ Expected results: `customresourcedefinition.apiextensions.k8s.io/backuppolicies.
 ```bash
 cdlab get websites -o name &&
   cdlab delete crd websites.example.com --timeout=120s &&
-  cdlab_wait_discovery example.com ''
-if cdlab_out=$(cdlab get --raw /apis/example.com/v1/namespaces/crd-lab/websites/my-blog --request-timeout=30s 2>&1); then
-  echo 'UNEXPECTED: the API server still returned my-blog after its CRD was deleted.' >&2
-  false
-elif [[ $cdlab_out != *'(NotFound)'* ]]; then
-  printf 'UNEXPECTED: the request failed for another reason, so nothing is proven: %s\n' "$cdlab_out" >&2
-  false
-else
-  printf 'my-blog is gone: %s\n' "$cdlab_out"
-fi
+  cdlab_wait_discovery example.com '' &&
+  cdlab_must_fail '(NotFound)' get --raw /apis/example.com/v1/namespaces/crd-lab/websites/my-blog
 ```
 
-Expected results: `website.example.com/my-blog` and `website.example.com/my-shop`, then `customresourcedefinition.apiextensions.k8s.io "websites.example.com" deleted`. `kubectl delete` waits until the CRD object is gone, and the CRD's `customresourcecleanup.apiextensions.k8s.io` finalizer lets it go only after the API server has deleted every `Website`. `cdlab_wait_discovery` returns without output, and the last line reads `my-blog is gone: Error from server (NotFound): the server could not find the requested resource`. The check accepts only a `NotFound` answer: a timeout or a connection error prints an `UNEXPECTED:` line instead, because it proves nothing about `my-blog`.
+Expected results: `website.example.com/my-blog` and `website.example.com/my-shop`, then the cluster-scope warning and `customresourcedefinition.apiextensions.k8s.io "websites.example.com" deleted`. `kubectl delete` waits until the CRD object is gone, and the CRD's `customresourcecleanup.apiextensions.k8s.io` finalizer lets it go only after the API server has deleted every `Website`. `cdlab_wait_discovery` returns without output, and the last line reads `Failed as expected: Error from server (NotFound): the server could not find the requested resource`. The chain matters: the final lookup runs only after the listing proved both objects existed and the delete and discovery wait succeeded, and it passes only on a `NotFound` answer, because a timeout or a connection error proves nothing about `my-blog`. If you run the block a second time, the first listing fails because the type is gone, and the block stops there instead of claiming a deletion it did not watch.
 
 - [ ] Explained why deleting one CRD removed two custom resources.
-- [ ] Explained why the check treats an error other than `NotFound` as unproven.
+- [ ] Explained why the final lookup is chained after the listing and the delete instead of run on its own.
 
 ### Success Criteria
 
@@ -1185,16 +1164,19 @@ Expected results: `website.example.com/my-blog` and `website.example.com/my-shop
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, and it refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and the run directory still holds the `docker-id` record Setup wrote, with the same ID as `CDLAB_DOCKER_ID`. It then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory and kubeconfig. It removes the daemon record and the directory last, and only when nothing else is left in the directory, so a rerun still finds the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 cdlab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${CDLAB_CREATED:-} == true && -n ${CDLAB_CLUSTER:-} && -d ${CDLAB_DIR:-} && -n ${CDLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$CDLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($CDLAB_DOCKER_ID); point Docker back at it and run cdlab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$CDLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$CDLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $CDLAB_DIR/docker-id is missing or differs from CDLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run cdlab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CDLAB_CLUSTER" --kubeconfig "$CDLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1203,16 +1185,19 @@ cdlab_cleanup() {
   if grep -qx -- "$CDLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $CDLAB_CLUSTER; run cdlab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$CDLAB_DIR/cache" && rm -f -- "$CDLAB_DIR/kubeconfig" &&
-    rmdir -- "$CDLAB_DIR" || return
+  rm -rf -- "$CDLAB_DIR/cache" && rm -f -- "$CDLAB_DIR/kubeconfig" "$CDLAB_DIR/kubeconfig.lock" || return
+  if ! extra=$(find "$CDLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Cluster $CDLAB_CLUSTER is gone, but $CDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run cdlab_cleanup again." >&2; return 1
+  fi
+  rm -f -- "$CDLAB_DIR/docker-id" && rmdir -- "$CDLAB_DIR" || return
   echo "Removed kind cluster $CDLAB_CLUSTER and $CDLAB_DIR."
-  unset CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches cdlab_out
-  unset -f cdlab cdlab_wait_discovery
+  unset CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches
+  unset -f cdlab cdlab_wait_discovery cdlab_must_fail
 }
 cdlab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-crdlab-..."`, then the final line reads `Removed kind cluster ckad-crdlab-<suffix> and /tmp/ckad-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CDLAB_DIR/kubeconfig" "$CDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CDLAB_DIR=...`, `CDLAB_CLUSTER=...` and `CDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-crdlab.*` shows run directories, and each cluster name is `ckad-crdlab-` plus its directory's suffix in lower case; set `CDLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CDLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CDLAB_CLUSTER" --kubeconfig "$CDLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-crdlab-..."`, then the final line reads `Removed kind cluster ckad-crdlab-<suffix> and /tmp/ckad-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CDLAB_DIR/kubeconfig" "$CDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CDLAB_DIR=...` and `CDLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-crdlab.*` shows run directories, and each cluster name is `ckad-crdlab-` plus its directory's suffix in lower case), and take the daemon ID from the run's own record with `CDLAB_DOCKER_ID=$(<"$CDLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CDLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CDLAB_CLUSTER" --kubeconfig "$CDLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 
