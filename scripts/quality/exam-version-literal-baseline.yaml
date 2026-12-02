@@ -880,16 +880,6 @@ files:
     - {literal: "1.21", context: "стало стабільним у Kubernetes 1.21. Воно може захистити стабільн", kind: historical}
     - {literal: "1.35", context: "ts для навантажень Kubernetes 1.35.", kind: claim}
 
-  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.2-secrets.md":
-    - {literal: "1.35", context: "ери під керуванням Kubernetes 1.35 і новіших версій.", kind: claim}
-    - {literal: "1.35", context: "ubernetes Secret у Kubernetes 1.35+, включно з кодуванням base64", kind: claim}
-    - {literal: "1.35", context: "Межі безпеки в Kubernetes 1.35+", kind: claim}
-    - {literal: "1.35", context: "count змінилася до Kubernetes 1.35. Починаючи з Kubernetes v1.24", kind: claim}
-    - {literal: "v1.24", context: "1.35. Починаючи з Kubernetes v1.24, кластери більше не створюють", kind: historical}
-
-  "src/content/docs/uk/k8s/ckad/part4-environment/module-4.3-resources.md":
-    - {literal: "1.35", context: "модулі передбачає Kubernetes 1.35 або новіший, і описана тут ме", kind: claim}
-
   "src/content/docs/uk/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
     - {literal: "1.35", context: "ням Pod Security у Kubernetes 1.35+.", kind: claim}
     - {literal: "1.35", context: "Робота для Kubernetes 1.35+ має використовувати термінол", kind: claim}
