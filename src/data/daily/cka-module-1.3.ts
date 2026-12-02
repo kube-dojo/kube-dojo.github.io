@@ -24,6 +24,14 @@ const HELM_ADVANCED = {
   title: 'Helm Docs: Advanced Techniques',
   url: 'https://helm.sh/docs/topics/advanced/',
 };
+const HELM_CHANGES_SINCE_V2 = {
+  title: 'Helm Docs: Changes Since Helm 2',
+  url: 'https://helm.sh/docs/faq/changes_since_helm2/',
+};
+const HELM_SEARCH_REPO = {
+  title: 'Helm Docs: helm search repo',
+  url: 'https://helm.sh/docs/helm/helm_search_repo/',
+};
 const HELM_OVERVIEW = {
   title: 'Helm Docs: Helm 4 Overview',
   url: 'https://helm.sh/docs/overview/',
@@ -130,7 +138,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 1: Helm as Release Management, Not Just Packaging',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_CHARTS, HELM_GLOSSARY, HELM_ADVANCED],
+    sources: [HELM_CHARTS, HELM_GLOSSARY, HELM_ADVANCED, HELM_CHANGES_SINCE_V2],
   },
   {
     id: 'cka-1-3-helm-versions',
@@ -174,7 +182,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Which Helm You Are Running',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_OVERVIEW, HELM_LIST, HELM_LIST_V3, HELM_VERSION_SKEW],
+    sources: [HELM_OVERVIEW, HELM_LIST, HELM_LIST_V3, HELM_VERSION_SKEW, HELM_INSTALL],
   },
   {
     id: 'cka-1-3-inspect-render',
@@ -218,7 +226,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 3: Inspecting and Installing Charts Safely',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_SHOW_VALUES, HELM_TEMPLATE, HELM_INSTALL],
+    sources: [HELM_SEARCH_REPO, HELM_SHOW_VALUES, HELM_TEMPLATE, HELM_INSTALL],
   },
   {
     id: 'cka-1-3-values-precedence',
@@ -354,7 +362,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 5: Upgrades, Rollbacks, and Release History',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_HISTORY, HELM_ROLLBACK, HELM_ADVANCED],
+    sources: [HELM_HISTORY, HELM_ROLLBACK, HELM_USING, HELM_UPGRADE, HELM_ADVANCED],
   },
   {
     id: 'cka-1-3-uninstall-orphans',

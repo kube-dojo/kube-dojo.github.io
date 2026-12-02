@@ -57,6 +57,10 @@ const KUSTOMIZE_CONFIGMAP_GENERATOR = {
   title: 'Kustomize Docs: configMapGenerator',
   url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/configmapgenerator/',
 };
+const KUSTOMIZE_SECRET_GENERATOR = {
+  title: 'Kustomize Docs: secretGenerator',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/secretgenerator/',
+};
 const KUSTOMIZE_HELM_CHARTS = {
   title: 'Kustomize Docs: helmCharts',
   url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/helmcharts/',
@@ -336,7 +340,16 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Deprecated Fields You Will Still Meet',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [KUSTOMIZE_COMMON_LABELS, KUSTOMIZE_LABELS, KUSTOMIZE_BASES, KUSTOMIZE_PATCHES_STRATEGIC, KUSTOMIZE_VARS, KUBECTL_KUSTOMIZE],
+    sources: [
+      KUSTOMIZE_COMMON_LABELS,
+      KUSTOMIZE_LABELS,
+      KUSTOMIZE_BASES,
+      KUSTOMIZE_PATCHES_STRATEGIC,
+      KUSTOMIZE_PATCHES_JSON,
+      KUSTOMIZE_PATCHES,
+      KUSTOMIZE_VARS,
+      KUBECTL_KUSTOMIZE,
+    ],
   },
   {
     id: 'cka-1-4-generators',
@@ -384,7 +397,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 6: ConfigMap and Secret Generators',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [KUSTOMIZE_CONFIGMAP_GENERATOR, CONFIGMAP],
+    sources: [KUSTOMIZE_CONFIGMAP_GENERATOR, KUSTOMIZE_SECRET_GENERATOR, CONFIGMAP],
   },
   {
     id: 'cka-1-4-kubectl-vs-standalone',
