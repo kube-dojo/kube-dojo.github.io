@@ -103,17 +103,6 @@ files:
   "src/content/docs/k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md":
-    - {literal: "v1.35", context: "affinity, , , and Kubernetes v1.35 traffic distribution preferen", kind: claim}
-    - {literal: "v1.35", context: "Kubernetes v1.35 still supports multiple kube-", kind: claim}
-    - {literal: "v1.35", context: "ion and IPVS is deprecated in v1.35. For the CKA, you usually do", kind: historical}
-    - {literal: "v1.35", context: "Kubernetes v1.35 adds sharper vocabulary for t", kind: claim}
-    - {literal: "1.35", context: "e, fall back to remote (GA in 1.35)", kind: historical}
-    - {literal: "v1.21", context: "s became stable in Kubernetes v1.21 and legacy Endpoints are depr", kind: historical}
-    - {literal: "v1.33", context: "ndpoints are deprecated as of v1.33: modern Service troubleshooti", kind: historical}
-    - {literal: "v1.35", context: "Kubernetes v1.35 deprecates kube-proxy IPVS mo", kind: claim}
-    - {literal: "v1.35", context: "SameNode in Kubernetes v1.35, but clients still sometimes", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md":
     - {literal: "1.35", context: "Kubernetes 1.35 uses EndpointSlices as the sc", kind: claim}
     - {literal: "v1.33", context: "s deprecated since Kubernetes v1.33 (still served); EndpointSlice", kind: historical}
