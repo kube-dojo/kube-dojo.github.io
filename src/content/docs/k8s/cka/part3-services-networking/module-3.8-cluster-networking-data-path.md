@@ -789,7 +789,7 @@ Use this framework when a client pod cannot reach a backend by Service name. Rea
 | Forgetting that DNS uses the Service path | CoreDNS pods may be healthy while the kube-dns ClusterIP cannot be reached | Test CoreDNS pod health and kube-dns Service translation separately |
 | Missing MTU after enabling overlay networking | Small probes pass while larger responses stall or time out | Compare pod MTU, tunnel MTU, and underlay MTU whenever encapsulation changes |
 | Clearing all conntrack state during an incident | Broad deletion disrupts unrelated active connections | Inspect and delete only targeted entries when stale NAT state is strongly indicated |
-| Using `externalTrafficPolicy: Local` without endpoint-aware load balancing | Nodes with no local ready endpoint drop traffic while preserving source IP | Pair `Local` with health checks and scheduling that keep endpoints on receiving nodes |
+| Using `externalTrafficPolicy: Local` without endpoint-aware load balancing | Nodes with no local ready or serving-and-terminating endpoint drop traffic while preserving source IP | Pair `Local` with health checks and scheduling that keep endpoints on receiving nodes |
 
 ---
 

@@ -336,7 +336,7 @@ kubectl get pods -l <selector>
 kubectl get pods -l <selector> -o wide
 ```
 
-What the client sees depends on why there is no backend. With no endpoints at all, kube-proxy in its default iptables mode installs a `REJECT` rule for the Service (its comment reads `<namespace>/<service> has no endpoints`), so a client gets an immediate connection refused rather than a timeout. Traffic policies add a quieter case. With `internalTrafficPolicy: Local`, kube-proxy routes in-cluster traffic only to ready endpoints on the client's own node and drops it when that node has none, which looks like a timeout from some nodes only. With `externalTrafficPolicy: Local`, a node without a local ready endpoint does not forward external traffic for the Service, and load balancers learn this from kube-proxy's health check on port 10256.
+What the client sees depends on why there is no backend. With no endpoints at all, kube-proxy in its default iptables mode installs a `REJECT` rule for the Service (its comment reads `<namespace>/<service> has no endpoints`), so a client gets an immediate connection refused rather than a timeout. Traffic policies add a quieter case. With `internalTrafficPolicy: Local`, kube-proxy routes in-cluster traffic only to endpoints on the client's own node (ready ones, or serving-and-terminating ones when none is ready) and drops it when that node has neither, which looks like a timeout from some nodes only. With `externalTrafficPolicy: Local`, a node with neither kind of local endpoint does not forward external traffic for the Service, and load balancers learn which nodes to skip from the Service's `healthCheckNodePort`, which kube-proxy answers with `503` on a node without a local ready endpoint.
 
 | Issue | Symptom | Diagnosis | Fix |
 |-------|---------|-----------|-----|
@@ -521,7 +521,7 @@ curl -H "Host: <hostname>" http://<ingress-ip>
 | Firewall blocking | Cloud firewall rules or security groups | Open only the required ports and sources |
 | No route to internet | Node routing and default gateway | Fix node network configuration |
 | LoadBalancer pending | Cloud controller and provider events | Repair cloud integration or use the supported Service type |
-| Some nodes never answer | `externalTrafficPolicy: Local` and pod placement | Expected for nodes without a ready local endpoint; check the load balancer health checks |
+| Some nodes never answer | `externalTrafficPolicy: Local` and pod placement | Expected for nodes with no local endpoint that is ready, or still serving while it terminates; check the load balancer health checks |
 
 ### Worked Example: Following One Failed Request
 

@@ -306,7 +306,7 @@ DaemonSets support two `spec.updateStrategy.type` values: `RollingUpdate` (defau
 Clients reach DaemonSet Pods through three Kubernetes-documented patterns:
 - **`hostPort`**: each DaemonSet Pod binds a known port on its host node's IP (compatible with `maxSurge: 0` only during updates).
 - **Headless Service (`clusterIP: None`)**: a Service matching the DaemonSet's Pod selector lets clients discover every Daemon Pod address via DNS or `EndpointSlice` objects.
-- **ClusterIP Service (default `Cluster` vs explicit `internalTrafficPolicy: Local`)**: a default `ClusterIP` Service (`internalTrafficPolicy: Cluster`) load-balances across ready DaemonSet Pods on any node in the cluster. To restrict cluster-internal traffic to the DaemonSet Pod on the **same node**, set `spec.internalTrafficPolicy: Local` explicitly—keeping in mind that for clients on a node with no ready local DaemonSet Pod, the Service behaves as if it has zero endpoints rather than falling back to another node.
+- **ClusterIP Service (default `Cluster` vs explicit `internalTrafficPolicy: Local`)**: a default `ClusterIP` Service (`internalTrafficPolicy: Cluster`) load-balances across ready DaemonSet Pods on any node in the cluster. To restrict cluster-internal traffic to the DaemonSet Pod on the **same node**, set `spec.internalTrafficPolicy: Local` explicitly—keeping in mind that for clients on a node whose DaemonSet Pod is neither ready nor still serving while it terminates, kube-proxy drops the traffic rather than falling back to another node.
 
 ---
 

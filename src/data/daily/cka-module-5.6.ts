@@ -242,7 +242,7 @@ export const CKA_MODULE_5_6_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Three Service fields decide which endpoints receive traffic. externalTrafficPolicy: Local makes a node forward external traffic only to ready endpoints on itself; it preserves the client source IP, but a node without a local endpoint does not forward the Service\'s external traffic, and its health check node port answers 503 so load balancers can skip it. internalTrafficPolicy: Local does the same for in-cluster traffic: kube-proxy drops ClusterIP traffic from a node with no local endpoint, so the Service times out from some nodes only. trafficDistribution is a preference, not a guarantee: PreferSameZone and PreferSameNode favour nearby endpoints and fall back to the rest of the cluster. Both values have been GA since Kubernetes 1.35, where PreferClose became a deprecated alias for PreferSameZone. A Local traffic policy takes precedence over trafficDistribution. When failures depend on which node the client or the load balancer picked, read these fields and compare them with pod placement.',
+      'Three Service fields decide which endpoints receive traffic. externalTrafficPolicy: Local makes a node forward external traffic only to endpoints on itself, ready ones or, when none is ready, serving-and-terminating ones; it preserves the client source IP, but a node without a local endpoint does not forward the Service\'s external traffic, and its health check node port answers 503 so load balancers can skip it. internalTrafficPolicy: Local does the same for in-cluster traffic: kube-proxy drops ClusterIP traffic from a node with no local endpoint, so the Service times out from some nodes only. trafficDistribution is a preference, not a guarantee: PreferSameZone and PreferSameNode favour nearby endpoints and fall back to the rest of the cluster. Both values have been GA since Kubernetes 1.35, where PreferClose became a deprecated alias for PreferSameZone. A Local traffic policy takes precedence over trafficDistribution. When failures depend on which node the client or the load balancer picked, read these fields and compare them with pod placement.',
     workedExample: {
       title: 'Fields, then placement',
       language: 'bash',
@@ -260,7 +260,7 @@ export const CKA_MODULE_5_6_UNITS: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'kube-proxy on node-b drops ClusterIP traffic because node-b has no local ready endpoint.',
+            label: 'kube-proxy on node-b drops ClusterIP traffic because node-b has no local endpoint.',
             correct: true,
             explanation: 'Correct. Local routes in-cluster traffic only to node-local endpoints and drops it when there are none.',
           },

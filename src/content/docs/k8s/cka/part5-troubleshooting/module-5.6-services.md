@@ -241,7 +241,7 @@ NodePort adds a node-level listener to the ClusterIP path, so you must keep two 
 └──────────────────────────────────────────────────────────────┘
 ```
 
-A NodePort Service is often misunderstood because it opens the selected port on every node, not only on nodes that currently run a backend pod. In the default `externalTrafficPolicy: Cluster` mode, a packet can arrive at one node and be forwarded to a pod on another node. That behavior is convenient because any node IP can be used, but kube-proxy source-NATs that traffic by default, so the backend sees a node address instead of the client's. In `externalTrafficPolicy: Local` mode, a node forwards external traffic only to ready endpoints on itself, which preserves the client source IP, but nodes without a local backend do not forward the Service's external traffic at all.
+A NodePort Service is often misunderstood because it opens the selected port on every node, not only on nodes that currently run a backend pod. In the default `externalTrafficPolicy: Cluster` mode, a packet can arrive at one node and be forwarded to a pod on another node. That behavior is convenient because any node IP can be used, but kube-proxy source-NATs that traffic by default, so the backend sees a node address instead of the client's. In `externalTrafficPolicy: Local` mode, a node forwards external traffic only to endpoints on itself (ready ones, or serving-and-terminating ones when none is ready), which preserves the client source IP, but nodes without a local backend do not forward the Service's external traffic at all.
 
 Which node addresses answer also depends on the kube-proxy mode. In iptables mode, NodePorts are served on all of the node's local addresses by default; in nftables mode, only on the node's primary IP addresses, as recorded on the Node object. The kube-proxy `nodePortAddresses` setting (flag `--nodeport-addresses`) changes this, so a NodePort that answers on one node address and not another may be configuration, not a fault.
 
@@ -276,7 +276,7 @@ The word "outside" is not precise enough during NodePort debugging. A client in 
 
 The `externalTrafficPolicy` setting is a deliberate tradeoff, not a magic performance option. `Cluster` maximizes reachability because all nodes can receive the traffic and forward it to a backend somewhere in the cluster. `Local` is useful when you need to preserve source IP or avoid a second hop, but it requires the external load balancer or client to avoid nodes that have no local endpoint. Load balancers learn which nodes those are from the Service's `healthCheckNodePort`, which kube-proxy answers with `503` on a node that has no local ready endpoint. That makes `Local` a common source of intermittent failures when pods are rescheduled unevenly and clients bypass the health check.
 
-Two more Service fields shape where traffic goes, and both belong in the same check. `internalTrafficPolicy` does for in-cluster traffic what `externalTrafficPolicy` does for external traffic: with `Local`, kube-proxy routes ClusterIP traffic only to ready endpoints on the client's own node and drops it when that node has none, so the Service times out from some nodes only. `trafficDistribution` is a preference, not a guarantee: `PreferSameZone` and `PreferSameNode` ask the proxy to favour nearby endpoints and fall back to the rest of the cluster when none is nearby. Both values have been GA since Kubernetes 1.35, where the older value `PreferClose` was deprecated as an alias for `PreferSameZone`; setting it now returns the warning `spec.trafficDistribution: "PreferClose" is deprecated; use "PreferSameZone"`. A traffic policy set to `Local` takes precedence over `trafficDistribution` for that kind of traffic. <!-- exam-version-literal: historical 1.35 -->
+Two more Service fields shape where traffic goes, and both belong in the same check. `internalTrafficPolicy` does for in-cluster traffic what `externalTrafficPolicy` does for external traffic: with `Local`, kube-proxy routes ClusterIP traffic only to endpoints on the client's own node, using ready ones first and serving-and-terminating ones only when none is ready, and drops it when that node has neither, so the Service times out from some nodes only. `trafficDistribution` is a preference, not a guarantee: `PreferSameZone` and `PreferSameNode` ask the proxy to favour nearby endpoints and fall back to the rest of the cluster when none is nearby. Both values have been GA since Kubernetes 1.35, where the older value `PreferClose` was deprecated as an alias for `PreferSameZone`; setting it now returns the warning `spec.trafficDistribution: "PreferClose" is deprecated; use "PreferSameZone"`. A traffic policy set to `Local` takes precedence over `trafficDistribution` for that kind of traffic. <!-- exam-version-literal: historical 1.35 -->
 
 ```yaml
 spec:
@@ -300,7 +300,7 @@ kubectl get pods -l <selector> -o wide
 <details>
 <summary>Check your prediction</summary>
 
-Traffic to that node times out for that Service, because the node has no local ready endpoint and the `Local` policy does not forward external traffic to other nodes; in iptables mode kube-proxy installs a `DROP` rule commented `has no local endpoints` for it. A node with a local ready endpoint can still succeed, so a useful NodePort test loops through all node IPs instead of testing only the first IP you copied from `kubectl get nodes -o wide`.
+Traffic to that node times out for that Service, because the node has no local endpoint and the `Local` policy does not forward external traffic to other nodes; in iptables mode kube-proxy installs a `DROP` rule commented `has no local endpoints` for it. A node with a local ready endpoint can still succeed, so a useful NodePort test loops through all node IPs instead of testing only the first IP you copied from `kubectl get nodes -o wide`.
 
 </details>
 
@@ -734,7 +734,7 @@ sudo iptables-save | grep '<namespace>/<service>'
 <details>
 <summary>Question 7: The Local traffic policy surprise</summary>
 
-A NodePort Service uses `externalTrafficPolicy: Local` so the team can preserve client source IPs. After a rollout, some node IPs respond and others time out even though the Service endpoints are healthy. This is expected when some nodes have no local ready backend pod for that Service, because Local policy avoids forwarding the packet across the cluster. Check `kubectl get pods -l <selector> -o wide`, compare the responding node IPs to pod placement, and either target only nodes with local endpoints or change the policy to `Cluster` if source IP preservation is less important than broad reachability.
+A NodePort Service uses `externalTrafficPolicy: Local` so the team can preserve client source IPs. After a rollout, some node IPs respond and others time out even though the Service endpoints are healthy. This is expected when some nodes have no local backend pod for that Service that is ready, or still serving while it terminates, because Local policy avoids forwarding the packet across the cluster. Check `kubectl get pods -l <selector> -o wide`, compare the responding node IPs to pod placement, and either target only nodes with local endpoints or change the policy to `Cluster` if source IP preservation is less important than broad reachability.
 
 </details>
 
@@ -1039,7 +1039,7 @@ curl -H "Host: <hostname>" http://<ingress-ip>
 <details>
 <summary>Reveal Card B</summary>
 
-**False.** With `Local`, a node sends external traffic only to ready endpoints on that same node. A node without one drops the request, while the `Cluster` policy may forward traffic across nodes.
+**False.** With `Local`, a node sends external traffic only to endpoints on that same node (ready ones, or serving-and-terminating ones when none is ready). A node with neither drops the request, while the `Cluster` policy may forward traffic across nodes.
 
 </details>
 

@@ -306,7 +306,7 @@ export const CKA_MODULE_5_5_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Why there is no backend decides what the client sees. With no endpoints at all, kube-proxy in its default iptables mode installs a REJECT rule for the Service, commented "<namespace>/<service> has no endpoints", so clients get an immediate connection refused. DNS still answers, because the record belongs to the Service, not to its Pods. Traffic policies give a quieter failure. With internalTrafficPolicy: Local, kube-proxy routes in-cluster traffic only to ready endpoints on the client\'s own node and drops it when there are none, so some nodes time out while others work. With externalTrafficPolicy: Local, a node without a local ready endpoint does not forward external traffic, and load balancers learn that from kube-proxy\'s health check on port 10256.',
+      'Why there is no backend decides what the client sees. With no endpoints at all, kube-proxy in its default iptables mode installs a REJECT rule for the Service, commented "<namespace>/<service> has no endpoints", so clients get an immediate connection refused. DNS still answers, because the record belongs to the Service, not to its Pods. Traffic policies give a quieter failure. With internalTrafficPolicy: Local, kube-proxy routes in-cluster traffic only to endpoints on the client\'s own node, ready ones or, when none is ready, serving-and-terminating ones, and drops it when that node has neither, so some nodes time out while others work. With externalTrafficPolicy: Local, a node with neither kind of local endpoint does not forward external traffic, and load balancers learn which nodes to skip from the Service\'s healthCheckNodePort, which answers 503 on a node without a local ready endpoint.',
     workedExample: {
       title: 'The reject rule on the node',
       language: 'bash',
@@ -329,7 +329,7 @@ export const CKA_MODULE_5_5_UNITS: readonly DailyUnit[] = [
             id: 'a',
             label: 'Node B has no ready endpoint for the Service, so kube-proxy drops its in-cluster traffic.',
             correct: true,
-            explanation: 'Correct. Local routes only to node-local ready endpoints and drops traffic when the node has none.',
+            explanation: 'Correct. Local routes only to node-local endpoints (ready, or serving-and-terminating when none is ready) and drops traffic when the node has neither.',
           },
           {
             id: 'b',
