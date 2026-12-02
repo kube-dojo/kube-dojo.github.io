@@ -19,6 +19,7 @@ export { CKA_MODULE_1_4_PACK } from './cka-module-1.4';
 export { CKA_MODULE_1_5_PACK } from './cka-module-1.5';
 export { CKA_MODULE_1_6_PACK } from './cka-module-1.6';
 export { CKA_MODULE_1_7_PACK } from './cka-module-1.7';
+export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';
 export { CKA_MODULE_3_1_PACK } from './cka-module-3.1';
 export { CKA_MODULE_3_2_PACK } from './cka-module-3.2';
 export { CKA_MODULE_3_3_PACK } from './cka-module-3.3';
