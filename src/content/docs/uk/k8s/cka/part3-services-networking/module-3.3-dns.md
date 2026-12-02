@@ -1010,7 +1010,7 @@ dnslab --namespace dns-lab exec client -- curl -sS --max-time 3 http://web.dns-l
 
 ### Завдання 4: Побачте затінення однакових імен між просторами імен
 
-Створіть другий простір імен із власним Сервісом `web`, а потім розв'яжіть обидва з клієнта в `dns-lab`.
+Створіть другий простір імен із власним Сервісом `web`, а потім дізнайтеся IP-адреси обох Сервісів із клієнта в `dns-lab`.
 
 ```bash
 dnslab create namespace dns-other
@@ -1095,7 +1095,7 @@ dnslab --namespace dns-lab exec custom-dns -- dig +short web.dns-lab.svc.cluster
 
 ### Завдання 7: Змініть Corefile, а потім відновіть його
 
-Додайте запис `hosts` для `legacy-api.internal`, доведіть, що розв'язуються і він, і звичайні імена Сервісів, а потім поверніть збережений Corefile й доведіть відновлення. Блок зберігає живий Corefile у каталог запуску й записує копію з чотирирядковим блоком `hosts` після рядка `ready`; `diff` показує рівно додані рядки. `dnslab_corefile` замінює ConfigMap `coredns` на побудований із файлу Corefile; на іспиті те саме інтерактивно робить `kubectl edit configmap coredns -n kube-system`.
+Додайте запис `hosts` для `legacy-api.internal`, перевірте, що розв'язуються і він, і звичайні імена Сервісів, а потім поверніть збережений Corefile й перевірте відновлення. Блок зберігає живий Corefile у каталог запуску й записує копію з чотирирядковим блоком `hosts` після рядка `ready`; `diff` показує рівно додані рядки. `dnslab_corefile` замінює ConfigMap `coredns` на побудований із файлу Corefile; на іспиті те саме інтерактивно робить `kubectl edit configmap coredns -n kube-system`.
 
 ```bash
 dnslab_corefile() {  # usage: dnslab_corefile <Corefile path>
@@ -1180,7 +1180,7 @@ dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- di
 Ці вправи необов'язкові й виконуються на тому самому лабораторному кластері. Вони напрацьовують м'язову пам'ять для команд, не замінюючи робочого процесу міркування вище.
 
 ```bash
-# Drill 1: CoreDNS health in one pass.
+# Вправа 1: перевірка стану CoreDNS за один прохід.
 dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o wide
 dnslab --namespace kube-system get deployment coredns
 dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns
@@ -1188,13 +1188,13 @@ dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=10
 ```
 
 ```bash
-# Drill 2: Find the Corefile lines that matter.
+# Вправа 2: пошук ключових рядків у Corefile.
 dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' |
   grep -nE 'kubernetes|forward|cache|hosts'
 ```
 
 ```bash
-# Drill 3: A throwaway lookup from a fresh Pod in another namespace.
+# Вправа 3: разовий запит із нового Пода в іншому просторі імен.
 dnslab --namespace dns-other run probe --rm -i --restart=Never \
   --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- \
   sh -c 'cat /etc/resolv.conf; dig +short +search web; dig +short +search web.dns-lab'
