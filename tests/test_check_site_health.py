@@ -5,7 +5,7 @@ Defect classes: an internal link, or a renamed or removed slug, that resolves to
 that carries userinfo (user@ before the domain); Markdown inside a raw-HTML
 <details>/<summary> quiz block, which the site shows as typed; and lab cleanup
 that deletes a kind cluster through the learner's default kubeconfig; and, on the
-converted CKA 1.x and 3.x pages, a refusal that accepts any failure or a
+converted kind-lab pages, a refusal that accepts any failure or a
 lost-session recovery that reads the live Docker daemon.
 """
 
@@ -308,8 +308,10 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     error as the expected refusal. Lost-session recovery that sets the daemon id from
     `docker info` records whichever daemon the CLI selects now, so Cleanup can delete
     on the wrong daemon. The matched form requires the task's message (`failed without`)
-    and reads the docker-id file Setup wrote. The check covers only the CKA 1.x and 3.x
-    pages this change converts; the same defect on a later page is not an error yet.
+    and reads the docker-id file Setup wrote. The check covers LAB_REFUSAL_SCOPE
+    (CKA 1.x and 3.x, plus CKA 5.1, 5.2, 5.4, 5.6, CKAD 4.2–4.5 and 4.7, CKS 4.5
+    and 5.4, and the release practice-kind matrix). The same defect on CKA 5.5
+    is not an error yet.
     """
     bad = _page(body=(
         "```bash\n"
@@ -387,7 +389,8 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "If you lose the Bash session, reuse the saved variables; the run directory holds a "
         "`/docker-id` file. Do this only for a run you created.\n"
     ))
-    later_page = "k8s/cka/part5-troubleshooting/module-5.1-methodology.md"
+    later_page = "k8s/cka/part5-troubleshooting/module-5.5-networking.md"
+    newly_scoped = "k8s/releases/practice-kind-matrix.md"
     docs = {
         _SCOPED: bad,
         "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md": matched,
@@ -395,6 +398,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md": unread_record,
         "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md": same_fence,
         "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md": named_file,
+        newly_scoped: bad,
         later_page: bad,
     }
     problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
@@ -410,6 +414,10 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:11: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:14: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md:6: recovery does not read the daemon id Setup recorded",
+        f"src/content/docs/{newly_scoped}:7: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{newly_scoped}:10: recovery reads the current daemon",
+        f"src/content/docs/{newly_scoped}:10: recovery does not read the daemon id Setup recorded",
+        f"src/content/docs/{newly_scoped}:1: Setup does not write the docker-id file recovery reads",
     ]
     assert later_page not in "\n".join(problems)
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)

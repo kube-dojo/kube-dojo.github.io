@@ -22,9 +22,11 @@ Checks:
   17. A lab that creates its kind cluster with --kubeconfig also deletes it with --kubeconfig
   18. Such a lab (English pages) deletes its kind cluster only after checking that Docker
       answers from the daemon Setup recorded (`docker info --format '{{.ID}}'`)
-  19. On the CKA 1.1–1.7 and 3.1–3.3, 3.5–3.8 pages, an expected refusal matches the
-      message the task names, and lost-session recovery reads the docker-id file Setup
-      wrote. Other English labs stay out of this check until their own conversion lands.
+  19. On the converted kind-lab pages (CKA 1.1–1.7 and 3.1–3.3, 3.5–3.8; CKA 5.1,
+      5.2, 5.4 and 5.6; CKAD 4.2–4.5 and 4.7; CKS 4.5 and 5.4; the release practice-kind
+      matrix), an expected refusal matches the message the task names, and lost-session
+      recovery reads the docker-id file Setup wrote. CKA 5.5 and CKAD 4.1 stay out until
+      their own conversion lands.
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -1744,8 +1746,8 @@ def check_kind_cleanup_docker_daemon(docs: Mapping[str, str]) -> None:
 # text (`failed without`). Lost-session recovery on the same pages told the learner to
 # set the daemon id from `docker info`, which is whichever daemon the CLI selects now.
 # Setup writes that id to `docker-id` before it creates the cluster, and recovery reads
-# the file. The check is limited to the pages this change converts; the remaining
-# English labs in #4035 are a later PR and are not errors here.
+# the file. The check is limited to LAB_REFUSAL_SCOPE. CKA 5.5 and CKAD 4.1 are still
+# owned by other work and are not errors here.
 
 LAB_REFUSAL_SCOPE = (
     "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
@@ -1762,6 +1764,18 @@ LAB_REFUSAL_SCOPE = (
     "k8s/cka/part3-services-networking/module-3.6-network-policies.md",
     "k8s/cka/part3-services-networking/module-3.7-cni.md",
     "k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md",
+    "k8s/cka/part5-troubleshooting/module-5.1-methodology.md",
+    "k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
+    "k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
+    "k8s/cka/part5-troubleshooting/module-5.6-services.md",
+    "k8s/ckad/part4-environment/module-4.2-secrets.md",
+    "k8s/ckad/part4-environment/module-4.3-resources.md",
+    "k8s/ckad/part4-environment/module-4.4-securitycontext.md",
+    "k8s/ckad/part4-environment/module-4.5-serviceaccounts.md",
+    "k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
+    "k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption.md",
+    "k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md",
+    "k8s/releases/practice-kind-matrix.md",
 )
 _MSG_COND_RE = re.compile(r"\[\[\s+\$\w+\s+!=\s+\*")
 _STATUS_143_RE = re.compile(r"-(?:eq|ne)\s+143\b")
@@ -1930,7 +1944,7 @@ def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
         print(f"    ✗ {problem}")
     if problems:
         print(
-            f"    {len(problems)} lab refusal or recovery defects on the CKA 1.x and 3.x pages "
+            f"    {len(problems)} lab refusal or recovery defects on the pages "
             "this check covers: an UNEXPECTED guard must require the task's message, and "
             "lost-session recovery must read the docker-id file Setup wrote, as CKAD 4.6 does"
         )
@@ -1947,7 +1961,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "route (EN and fallback/UK), redirects for removed routes, no userinfo in links, and "
             "no Markdown inside raw-HTML <details>/<summary> quiz blocks, kind labs that "
             "delete their cluster through the run's kubeconfig and only on the Docker daemon "
-            "Setup recorded, and, on the converted CKA 1.x and 3.x lab pages, a refusal that "
+            "Setup recorded, and, on the converted kind-lab pages, a refusal that "
             "matches the expected message and a recovery that reads Setup's docker-id file.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
@@ -1965,8 +1979,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "file:line and the fix), a 'kind delete cluster' without --kubeconfig in a lab "
             "that creates its cluster with --kubeconfig, such a delete with no earlier check of "
             "the Docker daemon ID Setup recorded, an unmatched UNEXPECTED guard or a "
-            "lost-session recovery that reads the current daemon on a converted CKA 1.x or "
-            "3.x lab page, or a check that could not run.\n"
+            "lost-session recovery that reads the current daemon on a converted kind-lab "
+            "page, or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
             "astro.config.mjs redirects, issues #3952, #2280 and #4020."
         ),

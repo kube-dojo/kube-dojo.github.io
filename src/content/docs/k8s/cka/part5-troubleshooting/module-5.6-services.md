@@ -757,6 +757,17 @@ svclab() {
     --cache-dir "$SVCLAB_DIR/cache" \
     --context "kind-${SVCLAB_CLUSTER:?run the Setup block first}" --namespace service-lab "$@"
 }
+svclab_must_fail() {  # usage: svclab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 svclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${SVCLAB_CREATED:-} || -n ${SVCLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${SVCLAB_CLUSTER:-unknown}'; run svclab_cleanup first." >&2; false
@@ -768,6 +779,7 @@ elif ! SVCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $
 else
   SVCLAB_DIR=$(mktemp -d /tmp/cka-svclab.XXXXXXXX) &&
     SVCLAB_CLUSTER=cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$SVCLAB_DOCKER_ID" > "$SVCLAB_DIR/docker-id" &&
     printf 'SVCLAB_DIR=%s\nSVCLAB_CLUSTER=%s\nSVCLAB_DOCKER_ID=%s\n' "$SVCLAB_DIR" "$SVCLAB_CLUSTER" "$SVCLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SVCLAB_CLUSTER" --kubeconfig "$SVCLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -780,7 +792,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/service-lab created` appeared, and `svclab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SVCLAB_DIR"`, run `unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SVCLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SVCLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SVCLAB_DIR/kubeconfig"; rmdir "$SVCLAB_DIR"` and run `unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID`.
+Continue only when the block printed the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/service-lab created` appeared, and `svclab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$SVCLAB_DIR/docker-id"; rmdir "$SVCLAB_DIR"`, run `unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SVCLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SVCLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SVCLAB_DIR/kubeconfig"; rm -f "$SVCLAB_DIR/docker-id"; rmdir "$SVCLAB_DIR"` and run `unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID`.
 
 `svclab` refuses to run when `SVCLAB_DIR` or `SVCLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SVCLAB_DIR: run the Setup block first` and runs nothing. Cluster-scoped reads such as `svclab get nodes` ignore the namespace but still use this run's kubeconfig and context.
 
@@ -841,16 +853,14 @@ svclab patch svc web -p '{"spec":{"selector":{"app":"broken"}}}'
 svclab get endpointslices -l kubernetes.io/service-name=web
 
 # Traffic through the Service.
-if svclab exec client -- wget -qO- --timeout=2 http://web; then
-  echo 'UNEXPECTED: the Service still answered with no endpoints.' >&2
-fi
+svclab_must_fail "can't connect to remote host" svclab exec client -- wget -qO- --timeout=2 http://web
 
 # Diagnose: the selector against the labels that exist.
 svclab get svc web -o jsonpath='{.spec.selector}{"\n"}'
 svclab get pods --show-labels
 ```
 
-Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; `wget` fails at once with a connection-refused error (BusyBox prints `can't connect to remote host (...): Connection refused`), because kube-proxy in iptables mode rejects a Service with no endpoints; the selector prints `{"app":"broken"}`; and the `web` Pods carry `app=web` (plus a `pod-template-hash` label), while `client` carries `run=client`. The EndpointSlice controller and kube-proxy react asynchronously, so if `wget` still prints the nginx page, wait a few seconds and repeat it. Each request this exercise expects to fail sits in an `if`, so the failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the request succeeded where it should have failed, so stop and explain it (here, repeat it after a few seconds first).
+Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; `wget` fails at once with a connection-refused error (BusyBox prints `can't connect to remote host (...): Connection refused`), because kube-proxy in iptables mode rejects a Service with no endpoints; the selector prints `{"app":"broken"}`; and the `web` Pods carry `app=web` (plus a `pod-template-hash` label), while `client` carries `run=client`. The EndpointSlice controller and kube-proxy react asynchronously, so if `wget` still prints the nginx page, wait a few seconds and repeat it. Each request this exercise expects to fail runs through `svclab_must_fail`, which requires the refusal text named below, so the failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the request succeeded where it should have failed, so stop and explain it (here, repeat it after a few seconds first).
 
 Now restore the selector and verify the restore:
 
@@ -918,9 +928,7 @@ spec:
 EOF
 
 # Test through the Service (should fail).
-if svclab exec client -- wget -qO- --timeout=2 http://wrong-port; then
-  echo 'UNEXPECTED: wrong-port answered through targetPort 8080.' >&2
-fi
+svclab_must_fail 'Connection refused' svclab exec client -- wget -qO- --timeout=2 http://wrong-port
 
 # Diagnose: endpoints exist, on port 8080.
 svclab get endpointslices -l kubernetes.io/service-name=wrong-port
@@ -928,12 +936,10 @@ svclab get endpointslices -l kubernetes.io/service-name=wrong-port
 # Test one backend Pod directly on both ports.
 SVCLAB_POD_IP=$(svclab get pods -l app=web -o jsonpath='{.items[0].status.podIP}')
 svclab exec client -- wget -qO- --timeout=2 "http://$SVCLAB_POD_IP:80" | grep -o '<title>.*</title>'
-if svclab exec client -- wget -qO- --timeout=2 "http://$SVCLAB_POD_IP:8080"; then
-  echo 'UNEXPECTED: the Pod answered on port 8080.' >&2
-fi
+svclab_must_fail 'Connection refused' svclab exec client -- wget -qO- --timeout=2 "http://$SVCLAB_POD_IP:8080"
 ```
 
-Expected results: `service/wrong-port created`; `wget` through the Service fails with `Connection refused`; the EndpointSlice lists both `web` Pod IPs with `PORTS` `8080`; the direct test on port 80 prints the nginx title; and the direct test on port 8080 fails with `Connection refused`, because nothing in the Pod listens there. As in Task 2, both expected failures sit in an `if`, and an `UNEXPECTED:` line means something answered on port 8080.
+Expected results: `service/wrong-port created`; `wget` through the Service fails with `Connection refused`; the EndpointSlice lists both `web` Pod IPs with `PORTS` `8080`; the direct test on port 80 prints the nginx title; and the direct test on port 8080 fails with `Connection refused`, because nothing in the Pod listens there. As in Task 2, both expected failures run through `svclab_must_fail`, and an `UNEXPECTED:` line means something answered on port 8080.
 
 Now fix the Service and verify the fix:
 
@@ -1086,7 +1092,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 svclab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${SVCLAB_CREATED:-} == true && -n ${SVCLAB_CLUSTER:-} && -d ${SVCLAB_DIR:-} && -n ${SVCLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1094,8 +1100,11 @@ svclab_cleanup() {
     $SVCLAB_CLUSTER != "cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$SVCLAB_DIR and $SVCLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$SVCLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($SVCLAB_DOCKER_ID); point Docker back at it and run svclab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$SVCLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$SVCLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $SVCLAB_DIR/docker-id is missing or differs from SVCLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run svclab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SVCLAB_CLUSTER" --kubeconfig "$SVCLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1104,18 +1113,18 @@ svclab_cleanup() {
   if grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $SVCLAB_CLUSTER; run svclab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$SVCLAB_DIR/cache" && rm -f -- "$SVCLAB_DIR/kubeconfig" && rmdir -- "$SVCLAB_DIR" || return
+  rm -rf -- "$SVCLAB_DIR/cache" && rm -f -- "$SVCLAB_DIR/kubeconfig" && if ! extra=$(find "$SVCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SVCLAB_DIR/docker-id" && rmdir -- "$SVCLAB_DIR" || { printf '%s\n' "$recorded" > "$SVCLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $SVCLAB_CLUSTER and $SVCLAB_DIR."
   unset SVCLAB_CREATED SVCLAB_CLUSTER SVCLAB_DIR SVCLAB_DOCKER_ID SVCLAB_NODE SVCLAB_NODE_IP SVCLAB_NODEPORT \
     SVCLAB_LB_NODEPORT SVCLAB_POD_IP svclab_minor
-  unset -f svclab
+  unset -f svclab svclab_must_fail
 }
 if ! svclab_cleanup; then
   echo "svclab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected: kind prints `Deleting cluster "cka-svclab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$SVCLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SVCLAB_DIR/kubeconfig" "$SVCLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-svclab.*` shows run directories, and each cluster name is `cka-svclab-` plus its directory's suffix in lower case; set `SVCLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SVCLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected: kind prints `Deleting cluster "cka-svclab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rm -f "$SVCLAB_DIR/docker-id"; rmdir "$SVCLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SVCLAB_DIR/kubeconfig" "$SVCLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` and `SVCLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-svclab.*` shows run directories, and each cluster name is `cka-svclab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SVCLAB_DOCKER_ID=$(<"$SVCLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SVCLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 

@@ -688,6 +688,17 @@ reslab() {
     --cache-dir "$RESLAB_DIR/cache" \
     --context "kind-${RESLAB_CLUSTER:?run the Setup block first}" "$@"
 }
+reslab_must_fail() {  # usage: reslab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 reslab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${RESLAB_CREATED:-} || -n ${RESLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${RESLAB_CLUSTER:-unknown}'; run reslab_cleanup first." >&2; false
@@ -703,6 +714,7 @@ elif ! RESLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $
 else
   RESLAB_DIR=$(mktemp -d /tmp/ckad-reslab.XXXXXXXX) &&
     RESLAB_CLUSTER=ckad-reslab-$(printf %s "${RESLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$RESLAB_DOCKER_ID" > "$RESLAB_DIR/docker-id" &&
     printf 'RESLAB_DIR=%s\nRESLAB_CLUSTER=%s\nRESLAB_DOCKER_ID=%s\n' "$RESLAB_DIR" "$RESLAB_CLUSTER" "$RESLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$RESLAB_CLUSTER" \
       --kubeconfig "$RESLAB_DIR/kubeconfig" \
@@ -714,7 +726,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/res-lab created` and `namespace/res-policy created` appeared, and `reslab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$RESLAB_DIR"`, run `unset RESLAB_DIR RESLAB_CLUSTER RESLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$RESLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `RESLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$RESLAB_DIR/kubeconfig"; rmdir "$RESLAB_DIR"` and run `unset RESLAB_DIR RESLAB_CLUSTER RESLAB_DOCKER_ID`.
+Continue only when the block printed the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/res-lab created` and `namespace/res-policy created` appeared, and `reslab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$RESLAB_DIR/docker-id"; rmdir "$RESLAB_DIR"`, run `unset RESLAB_DIR RESLAB_CLUSTER RESLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$RESLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `RESLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$RESLAB_DIR/kubeconfig"; rm -f "$RESLAB_DIR/docker-id"; rmdir "$RESLAB_DIR"` and run `unset RESLAB_DIR RESLAB_CLUSTER RESLAB_DOCKER_ID`.
 
 `reslab` refuses to run when `RESLAB_DIR` or `RESLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `RESLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster. The single kind node is named `<cluster name>-control-plane`, and kind removes the control-plane scheduling taint from a one-node cluster, so lab pods run on it.
 
@@ -877,18 +889,16 @@ Expected results: `pod/burstable patched`, then `pod/burstable condition met` on
 Now the two refusals:
 
 ```bash
-if reslab patch pod burstable --namespace res-lab --subresource resize --patch \
-  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"200m","memory":"64Mi"}}}]}}'; then
-  echo 'UNEXPECTED: the QoS-changing resize was accepted.' >&2
-fi
-if reslab patch pod burstable --namespace res-lab --subresource resize --patch \
-  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"1000"},"limits":{"cpu":"1000"}}}]}}'; then
-  echo 'UNEXPECTED: the resize beyond node allocatable was accepted.' >&2
-fi
+reslab_must_fail 'Pod QOS Class may not change as a result of resizing' \
+  reslab patch pod burstable --namespace res-lab --subresource resize --patch \
+  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"200m","memory":"64Mi"}}}]}}'
+reslab_must_fail "node didn't have enough allocatable resources" \
+  reslab patch pod burstable --namespace res-lab --subresource resize --patch \
+  '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"1000"},"limits":{"cpu":"1000"}}}]}}'
 reslab get pod burstable --namespace res-lab -o jsonpath='{.spec.containers[0].resources}{"\n"}'
 ```
 
-Each expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server accepted something it should have refused, so stop and explain it. Expected results: the first patch fails with an error that names the `Pod "burstable"` as invalid and contains `Pod QOS Class may not change as a result of resizing`, because requests equal to limits for both CPU and memory would make the pod Guaranteed. The second fails with `Error from server (Forbidden)` and a message containing `node didn't have enough allocatable resources: cpu, requested: 1000000, allocatable:` followed by your node's allocatable CPU in millicores; the `PodResizeValidator` admission plugin compares the resized pod's requests with the node. The last command still prints `{"limits":{"cpu":"200m","memory":"64Mi"},"requests":{"cpu":"80m","memory":"32Mi"}}`: neither refused patch changed the pod.
+Each expected refusal runs through `reslab_must_fail`, which requires the message named below, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server accepted something it should have refused, so stop and explain it. Expected results: the first patch fails with an error that names the `Pod "burstable"` as invalid and contains `Pod QOS Class may not change as a result of resizing`, because requests equal to limits for both CPU and memory would make the pod Guaranteed. The second fails with `Error from server (Forbidden)` and a message containing `node didn't have enough allocatable resources: cpu, requested: 1000000, allocatable:` followed by your node's allocatable CPU in millicores; the `PodResizeValidator` admission plugin compares the resized pod's requests with the node. The last command still prints `{"limits":{"cpu":"200m","memory":"64Mi"},"requests":{"cpu":"80m","memory":"32Mi"}}`: neither refused patch changed the pod.
 
 - [ ] Confirmed the new CPU limit from `status`, not only from `spec`, with a restart count of 0.
 - [ ] Explained which rule refused each of the two later patches.
@@ -934,7 +944,7 @@ reslab wait --namespace res-policy resourcequota/compute-quota --timeout=60s --f
 Expected results: `limitrange/container-defaults created`, `resourcequota/compute-quota created`, and `resourcequota/compute-quota condition met` once the quota controller has recorded the quota's limits (until then, quota admission refuses pods because the quota's status is unknown). Then `pod/defaulted created` and three lines: `{"limits":{"cpu":"200m","memory":"64Mi"},"requests":{"cpu":"100m","memory":"32Mi"}}`, `Burstable`, and an annotations map whose `kubernetes.io/limit-ranger` value starts with `LimitRanger plugin set:` and names the CPU and memory requests and limits it set for container `defaulted`.
 
 ```bash
-if reslab apply --namespace res-policy -f - <<'EOF'
+if out=$(reslab apply --namespace res-policy -f - 2>&1 <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -948,18 +958,21 @@ spec:
       limits:
         memory: 256Mi
 EOF
-then
-  echo 'UNEXPECTED: too-large was admitted.' >&2
+); then
+  printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+elif [[ $out != *'maximum memory usage per Container is 128Mi, but limit is 256Mi'* ]]; then
+  printf 'UNEXPECTED: the command failed without "%s":\n%s\n' 'maximum memory usage per Container is 128Mi, but limit is 256Mi' "$out" >&2
+else
+  printf 'Failed as expected: %s\n' "$out"
 fi
-if reslab run defaulted-2 --namespace res-policy --restart=Never \
-  --image=busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec -- sleep 3600; then
-  echo 'UNEXPECTED: defaulted-2 was admitted.' >&2
-fi
+reslab_must_fail 'exceeded quota: compute-quota' \
+  reslab run defaulted-2 --namespace res-policy --restart=Never \
+  --image=busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec -- sleep 3600
 reslab describe resourcequota compute-quota --namespace res-policy
 reslab get pods --namespace res-policy
 ```
 
-As in Task 4, each expected refusal sits in an `if`, and an `UNEXPECTED:` line means the API server admitted the pod. Expected results: `too-large` is refused with `Error from server (Forbidden)` and a message containing `pods "too-large" is forbidden: maximum memory usage per Container is 128Mi, but limit is 256Mi`. `defaulted-2` is refused with a message containing `exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi`: the LimitRange gave it the same `32Mi` request as `defaulted`, and two of them would need `64Mi`. The quota description shows `pods` used `1` of `5` and `requests.memory` used `32Mi` of `48Mi`, and `get pods` lists only `defaulted`. Neither refused pod reached the scheduler.
+As in Task 4, each expected refusal runs through `reslab_must_fail` or the same message test, and an `UNEXPECTED:` line means the API server admitted the pod. Expected results: `too-large` is refused with `Error from server (Forbidden)` and a message containing `pods "too-large" is forbidden: maximum memory usage per Container is 128Mi, but limit is 256Mi`. `defaulted-2` is refused with a message containing `exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi`: the LimitRange gave it the same `32Mi` request as `defaulted`, and two of them would need `64Mi`. The quota description shows `pods` used `1` of `5` and `requests.memory` used `32Mi` of `48Mi`, and `get pods` lists only `defaulted`. Neither refused pod reached the scheduler.
 
 - [ ] Matched each refusal to the admission plugin that produced it.
 - [ ] Explained why the quota could count `defaulted` even though its command named no resources.
@@ -970,7 +983,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 reslab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${RESLAB_CREATED:-} == true && -n ${RESLAB_CLUSTER:-} && -d ${RESLAB_DIR:-} && -n ${RESLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -978,8 +991,11 @@ reslab_cleanup() {
     $RESLAB_CLUSTER != "ckad-reslab-$(printf %s "${RESLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$RESLAB_DIR and $RESLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$RESLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($RESLAB_DOCKER_ID); point Docker back at it and run reslab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$RESLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$RESLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $RESLAB_DIR/docker-id is missing or differs from RESLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run reslab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -988,18 +1004,17 @@ reslab_cleanup() {
   if grep -qx -- "$RESLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $RESLAB_CLUSTER; run reslab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$RESLAB_DIR/cache" && rm -f -- "$RESLAB_DIR/kubeconfig" &&
-    rmdir -- "$RESLAB_DIR" || return
+  rm -rf -- "$RESLAB_DIR/cache" && rm -f -- "$RESLAB_DIR/kubeconfig" && if ! extra=$(find "$RESLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $RESLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$RESLAB_DIR/docker-id" && rmdir -- "$RESLAB_DIR" || { printf '%s\n' "$recorded" > "$RESLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $RESLAB_CLUSTER and $RESLAB_DIR."
   unset RESLAB_CREATED RESLAB_CLUSTER RESLAB_DIR RESLAB_DOCKER_ID reslab_minor reslab_cgroup
-  unset -f reslab
+  unset -f reslab reslab_must_fail
 }
 if ! reslab_cleanup; then
   echo "reslab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-reslab-..."`, then the final line reads `Removed kind cluster ckad-reslab-<suffix> and /tmp/ckad-reslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RESLAB_DIR/kubeconfig" "$RESLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-reslab.*` shows run directories, and each cluster name is `ckad-reslab-` plus its directory's suffix in lower case; set `RESLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RESLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-reslab-..."`, then the final line reads `Removed kind cluster ckad-reslab-<suffix> and /tmp/ckad-reslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RESLAB_DIR/kubeconfig" "$RESLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `RESLAB_DIR=...`, `RESLAB_CLUSTER=...` and `RESLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-reslab.*` shows run directories, and each cluster name is `ckad-reslab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `RESLAB_DOCKER_ID=$(<"$RESLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RESLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RESLAB_CLUSTER" --kubeconfig "$RESLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 

@@ -795,6 +795,7 @@ The lab runs on a dedicated kind cluster that you create for this run and delete
       unset CKA52_LAB_DOCKER_ID; false; }; } &&
   CKA52_LAB_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX) &&
   CKA52_LAB_CLUSTER=cka52-$(printf %s "${CKA52_LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+  printf '%s\n' "$CKA52_LAB_DOCKER_ID" > "$CKA52_LAB_DIR/docker-id" &&
   printf 'CKA52_LAB_DIR=%s\nCKA52_LAB_CLUSTER=%s\nCKA52_LAB_DOCKER_ID=%s\n' "$CKA52_LAB_DIR" "$CKA52_LAB_CLUSTER" "$CKA52_LAB_DOCKER_ID" &&
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CKA52_LAB_CLUSTER" --kubeconfig "$CKA52_LAB_DIR/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -1012,6 +1013,17 @@ rollout_lab() {
   command kubectl --kubeconfig="$KUBEDOJO_LAB_KUBECONFIG" --cache-dir="${KUBEDOJO_LAB_KUBECONFIG%/*}/cache" \
     --context="$KUBEDOJO_LAB_CONTEXT" --namespace="$KUBEDOJO_LAB_NAMESPACE" "$@"
 }
+rollout_lab_must_fail() {  # usage: rollout_lab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 ```
 
 ```bash
@@ -1085,13 +1097,11 @@ image cannot be pulled. Induce failure without deleting the healthy revision:
 
 ```bash
 rollout_lab set image deployment/image-rollout app=nginx:tag-does-not-exist
-if rollout_lab rollout status deployment/image-rollout --timeout=45s; then
-  echo 'UNEXPECTED: the rollout to the missing image tag completed.' >&2
-fi
+rollout_lab_must_fail 'exceeded its progress deadline' rollout_lab rollout status deployment/image-rollout --timeout=45s
 ```
 
 A progress-deadline error or command timeout prompts inspection; a non-zero
-status alone is not proof. The expected failure sits in an `if`, so a failed
+status alone is not proof. The expected failure runs through `rollout_lab_must_fail`, which requires `exceeded its progress deadline`, so a failed
 rollout is the normal path and does not end a shell that has `errexit` set; an
 `UNEXPECTED:` line means the rollout completed although it should not have, so
 stop and explain it. Inspect
@@ -1398,8 +1408,11 @@ Run this last, from the Setup terminal, after both scenario cleanups or whenever
     $CKA52_LAB_CLUSTER != "cka52-$(printf %s "${CKA52_LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$CKA52_LAB_DIR and $CKA52_LAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; false
   fi &&
-  if ! cka52_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $cka52_daemon != "$CKA52_LAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($CKA52_LAB_DOCKER_ID); point Docker back at it and run this block again." >&2; false
+  if ! recorded=$(<"$CKA52_LAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$CKA52_LAB_DOCKER_ID" ]]; then
+    echo "The daemon record $CKA52_LAB_DIR/docker-id is missing or differs from CKA52_LAB_DOCKER_ID; nothing removed." >&2; false
+  fi &&
+  if ! cka52_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $cka52_daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run this block again." >&2; false
   fi &&
   if [[ ${CKA52_LAB_CREATED:-} == "$CKA52_LAB_CLUSTER" ]]; then
     { [[ -z ${CKA52_LAB_UID:-} || ${CKA52_LAB_DELETE_SENT:-} == "$CKA52_LAB_CLUSTER" ]] ||
@@ -1415,8 +1428,7 @@ Run this last, from the Setup terminal, after both scenario cleanups or whenever
       { echo "kind still lists $CKA52_LAB_CLUSTER; run this block again." >&2; false; }; }
   fi &&
   rm -rf "$CKA52_LAB_DIR/cache" &&
-  rm -f "$CKA52_LAB_DIR/kubeconfig" &&
-  rmdir "$CKA52_LAB_DIR" &&
+  rm -f "$CKA52_LAB_DIR/kubeconfig" && if ! extra=$(find "$CKA52_LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CKA52_LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$CKA52_LAB_DIR/docker-id" && rmdir -- "$CKA52_LAB_DIR"; then true; else printf '%s\n' "$recorded" > "$CKA52_LAB_DIR/docker-id"; false; fi &&
   unset CKA52_LAB_DIR CKA52_LAB_CLUSTER CKA52_LAB_CREATED CKA52_LAB_UID CKA52_LAB_DELETE_SENT CKA52_LAB_DOCKER_ID cka52_daemon \
     APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID \
     KUBEDOJO_LAB_KUBECONFIG KUBEDOJO_LAB_CONTEXT KUBEDOJO_LAB_NAMESPACE KUBEDOJO_LAB_NS_UID \
@@ -1424,7 +1436,7 @@ Run this last, from the Setup terminal, after both scenario cleanups or whenever
     _APP_LAB_DELETE_SENT _APP_LAB_RECEIPT _APP_LAB_RECEIPT_OK cka52_clusters
 ```
 
-The first line stops the block before anything is deleted if any of its three variables is unset. The block then refuses, removing nothing, unless `CKA52_LAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CKA52_LAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. If the block reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. kind deletes a cluster by name, so the block asks for proof first: `CKA52_LAB_CREATED` must name this run's cluster, which only a successful `kind create cluster` in this run sets, and when Setup recorded a `kube-system` UID the cluster must still report it. Without that proof the block deletes no cluster and stops, or, when creation never succeeded, only removes the directory. Passing `--kubeconfig` keeps `kind delete cluster` away from your default kubeconfig, and `KIND_EXPERIMENTAL_PROVIDER=docker` makes it use the provider Setup used. Just before it runs `kind delete cluster`, the block records `CKA52_LAB_DELETE_SENT`; a second run of the block skips the identity check for that cluster, because after the delete its API server and context are gone and the check could only fail. After the delete, the block stores the output of `kind get clusters` and checks that this run's name is no longer listed; if kind cannot list clusters, or still lists the name, it stops and keeps the directory. If the identity check, `kind delete cluster` or that confirmation fails, for example because Docker is stopped, nothing else is removed: fix the cause and run the same block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CKA52_LAB_DIR/kubeconfig" "$CKA52_LAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. Once the cluster is confirmed gone, the block removes the run's `kubectl` cache directory, the kubeconfig and the directory. `rmdir` removes the directory only when it is empty; if a failed `kind create cluster` left a `kubeconfig.lock` file there, remove that file and run the block again. After the cluster is gone, the namespace receipt printed by `app_lab_setup` refers to nothing that still exists, and you may delete that file.
+The first line stops the block before anything is deleted if any of its three variables is unset. The block then refuses, removing nothing, unless `CKA52_LAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CKA52_LAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. If the block reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. kind deletes a cluster by name, so the block asks for proof first: `CKA52_LAB_CREATED` must name this run's cluster, which only a successful `kind create cluster` in this run sets, and when Setup recorded a `kube-system` UID the cluster must still report it. Without that proof the block deletes no cluster and stops, or, when creation never succeeded, only removes the directory. Passing `--kubeconfig` keeps `kind delete cluster` away from your default kubeconfig, and `KIND_EXPERIMENTAL_PROVIDER=docker` makes it use the provider Setup used. Just before it runs `kind delete cluster`, the block records `CKA52_LAB_DELETE_SENT`; a second run of the block skips the identity check for that cluster, because after the delete its API server and context are gone and the check could only fail. After the delete, the block stores the output of `kind get clusters` and checks that this run's name is no longer listed; if kind cannot list clusters, or still lists the name, it stops and keeps the directory. If the identity check, `kind delete cluster` or that confirmation fails, for example because Docker is stopped, nothing else is removed: fix the cause and run the same block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CKA52_LAB_DIR/kubeconfig" "$CKA52_LAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. Once the cluster is confirmed gone, the block removes the run's `kubectl` cache directory, the kubeconfig and the directory. `rmdir` removes the directory only when it is empty; if a failed `kind create cluster` left a `kubeconfig.lock` file there, remove that file and run the block again. After the cluster is gone, the namespace receipt printed by `app_lab_setup` refers to nothing that still exists, and you may delete that file. If you lose the Bash session, recover in a new one with the `CKA52_LAB_DIR=...`, `CKA52_LAB_CLUSTER=...` and `CKA52_LAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka52-lab.*` shows run directories, and each cluster name is `cka52-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CKA52_LAB_DOCKER_ID=$(<"$CKA52_LAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CKA52_LAB_CREATED=$CKA52_LAB_CLUSTER` and this block. Do this only for a run directory and cluster you know this exercise created.
 
 ### Practice Drills
 

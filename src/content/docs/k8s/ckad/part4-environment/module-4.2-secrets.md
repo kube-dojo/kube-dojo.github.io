@@ -784,6 +784,17 @@ seclab() {
     --cache-dir "$SECLAB_DIR/cache" \
     --context "kind-${SECLAB_CLUSTER:?run the Setup block first}" --namespace secret-lab "$@"
 }
+seclab_must_fail() {  # usage: seclab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
 seclab_setup() {
   local minor
   if [[ -n ${SECLAB_CREATED:-} || -n ${SECLAB_DIR:-} || -n ${SECLAB_CLUSTER:-} ]]; then
@@ -806,6 +817,7 @@ seclab_setup() {
   fi
   SECLAB_DIR=$(mktemp -d /tmp/ckad-seclab.XXXXXXXX) || { unset SECLAB_DIR; return 1; }
   SECLAB_CLUSTER=ckad-seclab-$(printf %s "${SECLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  printf '%s\n' "$SECLAB_DOCKER_ID" > "$SECLAB_DIR/docker-id" || return 1
   printf 'SECLAB_DIR=%s\nSECLAB_CLUSTER=%s\nSECLAB_DOCKER_ID=%s\n' "$SECLAB_DIR" "$SECLAB_CLUSTER" "$SECLAB_DOCKER_ID"
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SECLAB_CLUSTER" \
     --kubeconfig "$SECLAB_DIR/kubeconfig" \
@@ -816,7 +828,7 @@ seclab_setup() {
 seclab_setup
 ```
 
-Continue only when the block printed the `SECLAB_DIR=...`, `SECLAB_CLUSTER=...` and `SECLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/secret-lab created` appeared, and `seclab version` shows a server version of `v1.37.0`. Every refusal prints its reason and returns a nonzero status before anything is created. (`seclab` adds `--namespace secret-lab` to the namespace creation too; kubectl ignores that flag for a cluster-scoped Namespace.) Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SECLAB_DIR"`, run `unset SECLAB_DIR SECLAB_CLUSTER SECLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SECLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SECLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SECLAB_DIR/kubeconfig"; rmdir "$SECLAB_DIR"` and run `unset SECLAB_DIR SECLAB_CLUSTER SECLAB_DOCKER_ID`.
+Continue only when the block printed the `SECLAB_DIR=...`, `SECLAB_CLUSTER=...` and `SECLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/secret-lab created` appeared, and `seclab version` shows a server version of `v1.37.0`. Every refusal prints its reason and returns a nonzero status before anything is created. (`seclab` adds `--namespace secret-lab` to the namespace creation too; kubectl ignores that flag for a cluster-scoped Namespace.) Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$SECLAB_DIR/docker-id"; rmdir "$SECLAB_DIR"`, run `unset SECLAB_DIR SECLAB_CLUSTER SECLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SECLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SECLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SECLAB_DIR/kubeconfig"; rm -f "$SECLAB_DIR/docker-id"; rmdir "$SECLAB_DIR"` and run `unset SECLAB_DIR SECLAB_CLUSTER SECLAB_DOCKER_ID`.
 
 `seclab` refuses to run when `SECLAB_DIR` or `SECLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SECLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
 
@@ -926,12 +938,10 @@ seclab exec secret-vol -- ls -la /secrets
 seclab exec secret-vol -- stat -c '%a %U %n' /secrets/..data/api-key /secrets/..data/db-password
 seclab exec secret-vol -- grep ' /secrets ' /proc/mounts
 seclab exec secret-vol -- sh -c '[ "$(cat /secrets/api-key)" = lab-api-key-placeholder ] && echo "api-key file matches"'
-if seclab exec secret-vol -- sh -c 'echo changed >/secrets/api-key'; then
-  echo 'UNEXPECTED: the write to the read-only Secret volume succeeded.' >&2
-fi
+seclab_must_fail 'Read-only file system' seclab exec secret-vol -- sh -c 'echo changed >/secrets/api-key'
 ```
 
-Expected results: `pod/secret-vol created` and `pod/secret-vol condition met`. The listing shows `api-key -> ..data/api-key` and `db-password -> ..data/db-password` as symlinks (`lrwxrwxrwx`), a `..data` symlink pointing at a hidden directory whose name starts with `..` and the current date, and that directory itself. `stat` prints `400 root /secrets/..data/api-key` and `400 root /secrets/..data/db-password`, the `defaultMode` you set. The `/proc/mounts` line shows `/secrets` with the type `tmpfs` and options that start with `ro`. The comparison prints `api-key file matches`. The write fails with a shell error that ends in `Read-only file system`, and `kubectl` reports that the command terminated with a non-zero exit code. The expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the container wrote to the read-only Secret volume, which it should not be able to do, so stop and explain it.
+Expected results: `pod/secret-vol created` and `pod/secret-vol condition met`. The listing shows `api-key -> ..data/api-key` and `db-password -> ..data/db-password` as symlinks (`lrwxrwxrwx`), a `..data` symlink pointing at a hidden directory whose name starts with `..` and the current date, and that directory itself. `stat` prints `400 root /secrets/..data/api-key` and `400 root /secrets/..data/db-password`, the `defaultMode` you set. The `/proc/mounts` line shows `/secrets` with the type `tmpfs` and options that start with `ro`. The comparison prints `api-key file matches`. The write fails with a shell error that ends in `Read-only file system`, and `kubectl` reports that the command terminated with a non-zero exit code. The expected refusal runs through `seclab_must_fail`, which requires `Read-only file system`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the container wrote to the read-only Secret volume, which it should not be able to do, so stop and explain it.
 
 - [ ] Explained why `ls -la /secrets` cannot show the file mode you set.
 - [ ] Recorded the mount's filesystem type (`tmpfs`) and its read-only (`ro`) flag.
@@ -1068,7 +1078,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 seclab_cleanup() {
-  local clusters cluster daemon
+  local clusters cluster daemon recorded extra
   [[ ${SECLAB_CREATED:-} == true && ${SECLAB_DIR:-} =~ ^/tmp/ckad-seclab\.[A-Za-z0-9]{8}$ && -d $SECLAB_DIR && -n ${SECLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1076,8 +1086,11 @@ seclab_cleanup() {
   if [[ -n ${SECLAB_CLUSTER:-} && $SECLAB_CLUSTER != "$cluster" ]]; then
     echo "SECLAB_CLUSTER '$SECLAB_CLUSTER' does not belong to $SECLAB_DIR (expected '$cluster'); nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$SECLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($SECLAB_DOCKER_ID); point Docker back at it and run seclab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$SECLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$SECLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $SECLAB_DIR/docker-id is missing or differs from SECLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run seclab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SECLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1086,18 +1099,17 @@ seclab_cleanup() {
   if grep -qx -- "$cluster" <<<"$clusters"; then
     echo "kind still lists $cluster; run seclab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$SECLAB_DIR/cache" "$SECLAB_DIR/files" && rm -f -- "$SECLAB_DIR/kubeconfig" &&
-    rmdir -- "$SECLAB_DIR" || return
+  rm -rf -- "$SECLAB_DIR/cache" "$SECLAB_DIR/files" && rm -f -- "$SECLAB_DIR/kubeconfig" && if ! extra=$(find "$SECLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SECLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SECLAB_DIR/docker-id" && rmdir -- "$SECLAB_DIR" || { printf '%s\n' "$recorded" > "$SECLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $cluster and $SECLAB_DIR."
   unset SECLAB_CREATED SECLAB_CLUSTER SECLAB_DIR SECLAB_DOCKER_ID seclab_files enc enc_exact enc_newline
-  unset -f seclab seclab_setup
+  unset -f seclab seclab_must_fail seclab_setup
 }
 if ! seclab_cleanup; then
   echo "seclab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-seclab-..."`, then the final line reads `Removed kind cluster ckad-seclab-<suffix> and /tmp/ckad-seclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, then run the Cleanup block again. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. Running the block again is safe: kind treats a cluster that is already gone as deleted, and the block still confirms that kind no longer lists it before it removes anything. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SECLAB_DIR/kubeconfig" "$SECLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SECLAB_DIR=...` and `SECLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-seclab.*` shows run directories; set `SECLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set `SECLAB_DIR` and `SECLAB_DOCKER_ID` to those values, run `SECLAB_CREATED=true`, and run the Cleanup block: it derives the cluster name from the directory, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SECLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-seclab-..."`, then the final line reads `Removed kind cluster ckad-seclab-<suffix> and /tmp/ckad-seclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, then run the Cleanup block again. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. Running the block again is safe: kind treats a cluster that is already gone as deleted, and the block still confirms that kind no longer lists it before it removes anything. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SECLAB_DIR/kubeconfig" "$SECLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SECLAB_DIR=...` and `SECLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-seclab.*` shows run directories; take the daemon ID from the run's own record with `SECLAB_DOCKER_ID=$(<"$SECLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set `SECLAB_DIR` and `SECLAB_DOCKER_ID` to those values, run `SECLAB_CREATED=true`, and run the Cleanup block: it derives the cluster name from the directory, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SECLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
 
 ---
 

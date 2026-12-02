@@ -578,11 +578,10 @@ sclab_refused() {
   local expected=$1 out
   shift
   if out=$("$@" 2>&1); then
-    printf 'UNEXPECTED: the command succeeded: %s\n' "$out" >&2
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
     return 1
-  fi
-  if ! grep -qF -- "$expected" <<<"$out"; then
-    printf 'UNEXPECTED: the command failed for another reason: %s\n' "$out" >&2
+  elif [[ $out != *"$expected"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$expected" "$out" >&2
     return 1
   fi
   printf 'Refused as expected: %s\n' "$out"
@@ -602,6 +601,7 @@ elif ! SCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $S
 else
   SCLAB_DIR=$(mktemp -d /tmp/ckad-sclab.XXXXXXXX) &&
     SCLAB_CLUSTER=ckad-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$SCLAB_DOCKER_ID" > "$SCLAB_DIR/docker-id" &&
     printf 'SCLAB_DIR=%s\nSCLAB_CLUSTER=%s\nSCLAB_DOCKER_ID=%s\n' "$SCLAB_DIR" "$SCLAB_CLUSTER" "$SCLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SCLAB_CLUSTER" \
       --kubeconfig "$SCLAB_DIR/kubeconfig" \
@@ -613,7 +613,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...` and `SCLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/sc-lab created` and `namespace/sc-restricted created` appeared, and `sclab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$SCLAB_DIR"`, run `unset SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SCLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SCLAB_CREATED=true` and then the Cleanup block at the end of this exercise. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SCLAB_DIR/kubeconfig"; rmdir "$SCLAB_DIR"` and run `unset SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID`.
+Continue only when the block printed the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...` and `SCLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/sc-lab created` and `namespace/sc-restricted created` appeared, and `sclab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$SCLAB_DIR/docker-id"; rmdir "$SCLAB_DIR"`, run `unset SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$SCLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `SCLAB_CREATED=true` and then the Cleanup block at the end of this exercise. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$SCLAB_DIR/kubeconfig"; rm -f "$SCLAB_DIR/docker-id"; rmdir "$SCLAB_DIR"` and run `unset SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID`.
 
 `sclab` refuses to run when `SCLAB_DIR` or `SCLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `SCLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster. The single kind node is named `<cluster name>-control-plane`, and kind removes the control-plane scheduling taint from a one-node cluster, so lab pods run on it.
 
@@ -1097,7 +1097,7 @@ Remove only what Setup created: this run's kind cluster (which also removes ever
 
 ```bash
 sclab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${SCLAB_CREATED:-} == true && -n ${SCLAB_CLUSTER:-} && -d ${SCLAB_DIR:-} && -n ${SCLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1105,8 +1105,11 @@ sclab_cleanup() {
     $SCLAB_CLUSTER != "ckad-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$SCLAB_DIR and $SCLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$SCLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($SCLAB_DOCKER_ID); point Docker back at it and run sclab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$SCLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$SCLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $SCLAB_DIR/docker-id is missing or differs from SCLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run sclab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SCLAB_CLUSTER" --kubeconfig "$SCLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1115,8 +1118,7 @@ sclab_cleanup() {
   if grep -qx -- "$SCLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $SCLAB_CLUSTER; run sclab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$SCLAB_DIR/cache" && rm -f -- "$SCLAB_DIR/kubeconfig" &&
-    rmdir -- "$SCLAB_DIR" || return
+  rm -rf -- "$SCLAB_DIR/cache" && rm -f -- "$SCLAB_DIR/kubeconfig" && if ! extra=$(find "$SCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SCLAB_DIR/docker-id" && rmdir -- "$SCLAB_DIR" || { printf '%s\n' "$recorded" > "$SCLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $SCLAB_CLUSTER and $SCLAB_DIR."
   unset SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID sclab_minor sclab_cgroup
   unset -f sclab sclab_refused
@@ -1126,7 +1128,7 @@ if ! sclab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-sclab-..."`, then the final line reads `Removed kind cluster ckad-sclab-<suffix> and /tmp/ckad-sclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SCLAB_DIR/kubeconfig" "$SCLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...` and `SCLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-sclab.*` shows run directories, and each cluster name is `ckad-sclab-` plus its directory's suffix in lower case; set `SCLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SCLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SCLAB_CLUSTER" --kubeconfig "$SCLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-sclab-..."`, then the final line reads `Removed kind cluster ckad-sclab-<suffix> and /tmp/ckad-sclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SCLAB_DIR/kubeconfig" "$SCLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...` and `SCLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-sclab.*` shows run directories, and each cluster name is `ckad-sclab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SCLAB_DOCKER_ID=$(<"$SCLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SCLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SCLAB_CLUSTER" --kubeconfig "$SCLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 
