@@ -3,6 +3,7 @@
  * renewed for Kubernetes 1.37 and the Kustomize v5.8.1 built into kubectl v1.37.0 (#2280).
  * Registered in registry.ts. Unit ids are saved-progress keys: keep them stable.
  * Facts here must stay consistent with the parent module; each unit's parentAnchor is a heading id there.
+ * Kustomize facts cite kubectl.docs.kubernetes.io. kubectl command facts and Kubernetes API facts cite the kubernetes.io page that states them.
  */
 
 import type { DailyPack, DailyUnit } from './types';
@@ -12,9 +13,53 @@ export const CKA_MODULE_1_4_PARENT_TITLE = 'Module 1.4: Kustomize - Template-Fre
 export const CKA_MODULE_1_4_LAB_ID = 'cka-1.4-kustomize';
 export const CKA_MODULE_1_4_LAB_URL = 'https://killercoda.com/kubedojo/scenario/cka-1.4-kustomize';
 
-const KUSTOMIZATION = {
-  title: 'Kubernetes Docs: Declarative Management of Kubernetes Objects Using Kustomize',
-  url: 'https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/',
+const KUSTOMIZE_BUILD = {
+  title: 'Kustomize Docs: build',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/cmd/build/',
+};
+const KUSTOMIZE_FAQ = {
+  title: 'Kustomize Docs: FAQ',
+  url: 'https://kubectl.docs.kubernetes.io/faq/kustomize/',
+};
+const KUSTOMIZE_RESOURCES = {
+  title: 'Kustomize Docs: resources',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/resource/',
+};
+const KUSTOMIZE_LABELS = {
+  title: 'Kustomize Docs: labels',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/',
+};
+const KUSTOMIZE_COMMON_LABELS = {
+  title: 'Kustomize Docs: commonLabels',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/',
+};
+const KUSTOMIZE_PATCHES = {
+  title: 'Kustomize Docs: patches',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/patches/',
+};
+const KUSTOMIZE_PATCHES_JSON = {
+  title: 'Kustomize Docs: patchesJson6902',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/patchesjson6902/',
+};
+const KUSTOMIZE_PATCHES_STRATEGIC = {
+  title: 'Kustomize Docs: patchesStrategicMerge',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/patchesstrategicmerge/',
+};
+const KUSTOMIZE_BASES = {
+  title: 'Kustomize Docs: bases',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/bases/',
+};
+const KUSTOMIZE_VARS = {
+  title: 'Kustomize Docs: vars',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/vars/',
+};
+const KUSTOMIZE_CONFIGMAP_GENERATOR = {
+  title: 'Kustomize Docs: configMapGenerator',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/configmapgenerator/',
+};
+const KUSTOMIZE_HELM_CHARTS = {
+  title: 'Kustomize Docs: helmCharts',
+  url: 'https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/helmcharts/',
 };
 const KUBECTL_KUSTOMIZE = {
   title: 'Kubernetes Docs: kubectl kustomize',
@@ -31,10 +76,6 @@ const KUBECTL_DIFF = {
 const DEPLOYMENT = {
   title: 'Kubernetes Docs: Deployments',
   url: 'https://kubernetes.io/docs/concepts/workloads/controllers/deployment/',
-};
-const LABELS = {
-  title: 'Kubernetes Docs: Labels and Selectors',
-  url: 'https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/',
 };
 const CONFIGMAP = {
   title: 'Kubernetes Docs: ConfigMaps',
@@ -90,7 +131,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 1: The Mental Model',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [KUSTOMIZATION, KUBECTL_KUSTOMIZE, KUBECTL_DIFF],
+    sources: [KUSTOMIZE_BUILD, KUBECTL_KUSTOMIZE, KUBECTL_DIFF, KUBECTL_APPLY],
   },
   {
     id: 'cka-1-4-overlay-paths',
@@ -134,7 +175,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 3: Add Overlays Without Copying the Base',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [KUSTOMIZATION, KUBECTL_KUSTOMIZE],
+    sources: [KUSTOMIZE_RESOURCES, KUSTOMIZE_FAQ, KUBECTL_KUSTOMIZE],
   },
   {
     id: 'cka-1-4-labels-selectors',
@@ -180,7 +221,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 4: Transformers as Controlled Bulk Edits',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [DEPLOYMENT, LABELS, KUSTOMIZATION],
+    sources: [KUSTOMIZE_LABELS, KUSTOMIZE_COMMON_LABELS, DEPLOYMENT],
   },
   {
     id: 'cka-1-4-patch-targets',
@@ -225,7 +266,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 5: Patches and Why Names Matter',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [KUSTOMIZATION, PATCH_TASK],
+    sources: [KUSTOMIZE_PATCHES, KUSTOMIZE_PATCHES_JSON, PATCH_TASK],
   },
   {
     id: 'cka-1-4-deprecated-fields',
@@ -295,7 +336,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Deprecated Fields You Will Still Meet',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [KUSTOMIZATION, KUBECTL_KUSTOMIZE],
+    sources: [KUSTOMIZE_COMMON_LABELS, KUSTOMIZE_LABELS, KUSTOMIZE_BASES, KUSTOMIZE_PATCHES_STRATEGIC, KUSTOMIZE_VARS, KUBECTL_KUSTOMIZE],
   },
   {
     id: 'cka-1-4-generators',
@@ -343,7 +384,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 6: ConfigMap and Secret Generators',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [CONFIGMAP, KUSTOMIZATION],
+    sources: [KUSTOMIZE_CONFIGMAP_GENERATOR, CONFIGMAP],
   },
   {
     id: 'cka-1-4-kubectl-vs-standalone',
@@ -387,7 +428,7 @@ export const CKA_MODULE_1_4_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Where kubectl and the Standalone Binary Differ',
     labId: CKA_MODULE_1_4_LAB_ID,
     labUrl: CKA_MODULE_1_4_LAB_URL,
-    sources: [KUBECTL_KUSTOMIZE, KUBECTL_APPLY],
+    sources: [KUBECTL_KUSTOMIZE, KUBECTL_APPLY, KUSTOMIZE_HELM_CHARTS, KUSTOMIZE_FAQ],
   },
 ];
 

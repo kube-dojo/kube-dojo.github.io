@@ -114,17 +114,6 @@ files:
     - {literal: "v1.35", context: "Kubernetes v1.35 deprecates kube-proxy IPVS mo", kind: claim}
     - {literal: "v1.35", context: "SameNode in Kubernetes v1.35, but clients still sometimes", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md":
-    - {literal: "1.35", context: "Kubernetes 1.35 uses EndpointSlices as the sc", kind: claim}
-    - {literal: "v1.33", context: "s deprecated since Kubernetes v1.33 (still served); EndpointSlice", kind: historical}
-    - {literal: "v1.21", context: "ndpointSlices as stable since v1.21, and in Kubernetes 1.35 they", kind: historical}
-    - {literal: "1.35", context: "ince v1.21, and in Kubernetes 1.35 they are the API you should c", kind: claim}
-    - {literal: "1.21", context: "Kubernetes 1.21", kind: historical}
-    - {literal: "1.35", context: "on Services. In a Kubernetes 1.35 study context, the CKA-level", kind: claim}
-    - {literal: "1.21", context: "s became stable in Kubernetes 1.21: The discovery API is not exp", kind: historical}
-    - {literal: "v1.33", context: "I reference (deprecated since v1.33) — Defines the legacy Endpoin", kind: example}
-    - {literal: "1.35", context: "Kubernetes 1.35 uses EndpointSlices as the sc", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
     - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
     - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}

@@ -277,6 +277,28 @@ function headingSlug(title: string): string {
     .replace(/ /g, '-');
 }
 
+// One allowlist. kubernetes.io, helm.sh, etcd.io and kind.sigs.k8s.io also publish
+// non-docs pages, so those hosts must use /docs/. The other hosts are documentation sites.
+const OFFICIAL_DAILY_DOC_HOSTS = new Set([
+  'kubernetes.io',
+  'kubectl.docs.kubernetes.io',
+  'helm.sh',
+  'etcd.io',
+  'kind.sigs.k8s.io',
+  'gateway-api.sigs.k8s.io',
+  'coredns.io',
+]);
+const DOCS_PATH_HOSTS = new Set(['kubernetes.io', 'helm.sh', 'etcd.io', 'kind.sigs.k8s.io']);
+
+function isOfficialDailyDocUrl(raw: string): boolean {
+  const parsed = new URL(raw);
+  if (parsed.protocol !== 'https:') return false;
+  if (!OFFICIAL_DAILY_DOC_HOSTS.has(parsed.hostname)) return false;
+  if (parsed.pathname === '/blog' || parsed.pathname.startsWith('/blog/')) return false;
+  if (DOCS_PATH_HOSTS.has(parsed.hostname)) return parsed.pathname.startsWith('/docs/');
+  return parsed.pathname.length > 1;
+}
+
 describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
   it('every registered pack defines valid units within 450 words each with official docs and real parent anchors', () => {
     expect(DAILY_PACKS.length).toBeGreaterThanOrEqual(1);
@@ -326,10 +348,7 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
         expect(unit.labUrl).toBe(pack.labUrl);
         expect(unit.sources.length).toBeGreaterThanOrEqual(1);
         for (const src of unit.sources) {
-          const parsed = new URL(src.url);
-          expect(parsed.protocol).toBe('https:');
-          expect(parsed.hostname).toBe('kubernetes.io');
-          expect(parsed.pathname.startsWith('/docs/')).toBe(true);
+          expect(isOfficialDailyDocUrl(src.url), `${unit.id} ${src.url}`).toBe(true);
         }
 
         // The parent section title must be a heading in the parent module, and the anchor must be its id.
@@ -337,6 +356,19 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
         expect(unit.parentAnchor).toBe(headingSlug(unit.parentSectionTitle));
       }
     }
+
+    // A planted non-official host fails. Blogs on an allowed host fail. The other denominator hosts pass.
+    expect(isOfficialDailyDocUrl('https://example.com/docs/not-official/')).toBe(false);
+    expect(isOfficialDailyDocUrl('https://helm.sh/blog/helm-4-released/')).toBe(false);
+    expect(isOfficialDailyDocUrl('https://kubernetes.io/blog/')).toBe(false);
+    expect(isOfficialDailyDocUrl('http://helm.sh/docs/topics/charts/')).toBe(false);
+    expect(isOfficialDailyDocUrl('https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/')).toBe(
+      true,
+    );
+    expect(isOfficialDailyDocUrl('https://coredns.io/plugins/errors/')).toBe(true);
+    expect(isOfficialDailyDocUrl('https://gateway-api.sigs.k8s.io/guides/')).toBe(true);
+    expect(isOfficialDailyDocUrl('https://etcd.io/docs/')).toBe(true);
+    expect(isOfficialDailyDocUrl('https://kind.sigs.k8s.io/docs/user/quick-start/')).toBe(true);
   });
 
   it('keeps the feature name in one constant and omits all analytics from the standalone layout/route', () => {
