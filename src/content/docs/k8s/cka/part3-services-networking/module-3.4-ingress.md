@@ -788,7 +788,7 @@ The community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retire
 
 ## Hands-On Exercise
 
-In this exercise you create a throwaway Kubernetes 1.37 cluster, install Project Contour `v1.33.8` from its pinned static release manifest, register the `contour` `IngressClass`, deploy two distinct backend Services (`api` and `web`) with an in-cluster `curl` client, and prove the full Ingress lifecycle from live traffic: schema validation, path-based routing and element-wise prefix matching, host-based routing and class isolation, TLS termination verified without `-k`, and diagnosing and repairing a `503` backend with zero ready endpoints. <!-- exam-version-literal: example 1.37 -->
+In this exercise you create a throwaway Kubernetes 1.37 cluster, install Project Contour `v1.33.8` from its pinned static release manifest, register the `contour` `IngressClass`, deploy two distinct backend Services (`api` and `web`) with an in-cluster `curl` client, and prove the full Ingress lifecycle from live traffic: schema validation, path-based routing and element-wise prefix matching, host-based routing and class isolation, TLS termination verified without `-k`, and diagnosing and repairing a `503` backend with zero ready endpoints. Each task states the expected result observed on Kubernetes 1.37 with kind v0.33.0 and Project Contour `v1.33.8`: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 The lab pulls these images, each pinned: the kind node image by tag and digest; `ghcr.io/projectcontour/contour:v1.33.8` and `docker.io/envoyproxy/envoy:distroless-v1.38.9` from Contour's pinned `examples/render/contour.yaml`; `nginx:1.30` for the `api` and `web` backends, which renders `/etc/nginx/templates/*.template` with environment variables at start-up so each backend answers with its own name; and `curlimages/curl:8.23.0` for the in-cluster HTTP/HTTPS client Pod, so every request runs through Envoy's in-cluster Service without binding host ports 80 or 443.
 
@@ -1148,7 +1148,7 @@ inglab_expect_https 'web-backend [200]' secure.example.com / &&
     https://secure.example.com/
 ```
 
-Expected results: `secret/example-tls` has type `kubernetes.io/tls` with `DATA` `2` in `ingress-lab`, and `tls-ingress` is created referencing `example-tls`. `inglab_expect_https` prints `PASS https://secure.example.com/: web-backend [200]`: `--cacert /tmp/tls.crt` supplies trust for the self-signed certificate, the `DNS:secure.example.com` SAN satisfies hostname verification, and `--connect-to` sends TCP to Envoy's ClusterIP while preserving SNI and `Host: secure.example.com`. The second command runs without `--cacert` through `inglab_must_fail` and prints `Failed as expected:` with curl's `SSL certificate problem: self-signed certificate` error, proving that TLS verification is active rather than bypassed.
+Expected results: `secret/example-tls` has type `kubernetes.io/tls` with `DATA` `2` in `ingress-lab`, and `tls-ingress` is created referencing `example-tls`. `inglab_expect_https` prints `PASS https://secure.example.com/: web-backend [200]`: `--cacert /tmp/tls.crt` supplies trust for the self-signed certificate, the `DNS:secure.example.com` SAN satisfies hostname verification, and `--connect-to` sends TCP to Envoy's ClusterIP while preserving SNI and `Host: secure.example.com`. The second command runs without `--cacert` through `inglab_must_fail` and prints `Failed as expected:` with curl's `curl: (60) SSL certificate OpenSSL verify result: self-signed certificate (18)` error, proving that TLS verification is active rather than bypassed.
 
 <details>
 <summary>Solution notes for Task 4</summary>
@@ -1198,14 +1198,14 @@ inglab_expect_http ' [503]' broken.example.com / -o /dev/null
 
 ```bash
 inglab patch service empty-svc --namespace ingress-lab --type=merge -p '{"spec":{"selector":{"app":"api"}}}'
-inglab get endpointslices --namespace ingress-lab -l kubernetes.io/service-name=empty-svc \
-  -o 'custom-columns=SLICE:.metadata.name,READY:.endpoints[*].conditions.ready,ADDRESSES:.endpoints[*].addresses'
 inglab_expect_http 'api-backend [200]' broken.example.com / &&
+  inglab get endpointslices --namespace ingress-lab -l kubernetes.io/service-name=empty-svc \
+    -o 'custom-columns=SLICE:.metadata.name,READY:.endpoints[*].conditions.ready,ADDRESSES:.endpoints[*].addresses' &&
   inglab delete ingress broken-ingress --namespace ingress-lab &&
   inglab delete service empty-svc --namespace ingress-lab
 ```
 
-Expected results: before the patch, the `EndpointSlice` for `empty-svc` has `<unset>` endpoints and `inglab_expect_http` prints `PASS broken.example.com / -o /dev/null:  [503]` (the route matched, so Envoy returned `503` instead of `404`). After patching `empty-svc`'s selector to `app: api`, the `EndpointSlice` populates with `READY` `true` and an address, `inglab_expect_http` prints `PASS broken.example.com /: api-backend [200]`, and the final commands remove `broken-ingress` and `empty-svc`.
+Expected results: before the patch, the `EndpointSlice` for `empty-svc` has `<unset>` endpoints and `inglab_expect_http` prints `PASS broken.example.com / -o /dev/null:  [503]` (the route matched, so Envoy returned `503` instead of `404`). After patching `empty-svc`'s selector to `app: api`, `inglab_expect_http` prints `PASS broken.example.com /: api-backend [200]`, the `EndpointSlice` table shows `READY` `true` and an address, and the final commands remove `broken-ingress` and `empty-svc`.
 
 <details>
 <summary>Solution notes for Task 5</summary>
@@ -1647,12 +1647,11 @@ inglab_cleanup() {
   rm -rf -- "$INGLAB_DIR/cache" &&
     rm -f -- "$INGLAB_DIR/kubeconfig" "$INGLAB_DIR/kubeconfig.lock" \
       "$INGLAB_DIR/tls.key" "$INGLAB_DIR/tls.crt" \
-      "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt" &&
-    if ! extra=$(find "$INGLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "Cluster is gone, but $INGLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1
-    fi &&
-    rm -f -- "$INGLAB_DIR/docker-id" &&
-    rmdir -- "$INGLAB_DIR" || { printf '%s\n' "$recorded" > "$INGLAB_DIR/docker-id"; false; } || return
+      "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt" || return
+  if ! extra=$(find "$INGLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Cluster is gone, but $INGLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1
+  fi
+  rm -f -- "$INGLAB_DIR/docker-id" && rmdir -- "$INGLAB_DIR" || { printf '%s\n' "$recorded" > "$INGLAB_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $INGLAB_CLUSTER and $INGLAB_DIR."
   unset INGLAB_CREATED INGLAB_CLUSTER INGLAB_DIR INGLAB_DOCKER_ID INGLAB_ADDR inglab_minor
   unset -f inglab inglab_backend inglab_curl inglab_expect_http inglab_expect_https inglab_must_fail
