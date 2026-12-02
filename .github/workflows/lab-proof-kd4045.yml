@@ -1,0 +1,242 @@
+name: Temporary CKA 3.4 timed drills proof (#4045)
+
+# Temporary workflow to prove CKA Module 3.4 Timed Practice Drills (1-8) end to
+# end on a fresh kind cluster after Tasks 1-5 and before Cleanup. Deleted in a
+# later commit before the review head.
+
+on:
+  push:
+    branches:
+      - agy/cto-f719-kd4045-neon
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-proof-kd4045-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  drills-proof:
+    name: CKA 3.4 timed drills proof on kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.37.3
+      KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned kind and kubectl
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          kind_url="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          kubectl_url="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          curl -fsSLo "$bin/kind" "$kind_url"
+          curl -fsSLo "$bin/kubectl" "$kubectl_url"
+          upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256" | awk '{ print $1 }')
+          [[ $upstream_kind == "$KIND_SHA256" ]] || { echo "::error::kind upstream checksum $upstream_kind differs from the pin"; exit 1; }
+          [[ $upstream_kubectl == "$KUBECTL_SHA256" ]] || { echo "::error::kubectl upstream checksum $upstream_kubectl differs from the pin"; exit 1; }
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Extract and run CKA 3.4 lab + Timed Practice Drills 1-8 + Cleanup
+        timeout-minutes: 18
+        run: |
+          # Run in a plain Bash shell (no set -e, matching a learner's terminal)
+          # and check every block's exit status and per-command ERR trap explicitly.
+          set +e
+          set -o pipefail
+          [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
+            echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
+
+          MODULE=src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md
+          WORK="$RUNNER_TEMP/drills-proof"
+          BLOCKS="$WORK/blocks"
+          LOGS="$WORK/logs"
+          mkdir -p "$BLOCKS" "$LOGS" || exit 2
+
+          python3 -I scripts/labs/extract_lab_blocks.py "$MODULE" "$BLOCKS" || exit 2
+          echo "=== Extracted index.tsv ==="
+          cat "$BLOCKS/index.tsv"
+
+          declare -A BLOCK_FILE BLOCK_LINE
+          while IFS=$'\t' read -r seq section k name first; do
+            BLOCK_FILE["$section|$k"]="$BLOCKS/$name"
+            BLOCK_LINE["$section|$k"]="$first"
+          done < "$BLOCKS/index.tsv"
+
+          REQUIRED=(
+            "Setup|1"
+            "Task 1: Install Project Contour and Create Backend Services|1"
+            "Task 1: Install Project Contour and Create Backend Services|2"
+            "Task 2: Create Path-Based Routing and Verify Longest-Path Precedence|1"
+            "Task 2: Create Path-Based Routing and Verify Longest-Path Precedence|2"
+            "Task 3: Create Host-Based Routing and Verify Class Isolation|1"
+            "Task 4: Add TLS Termination With a SAN Certificate|1"
+            "Task 4: Add TLS Termination With a SAN Certificate|2"
+            "Task 5: Diagnose and Repair a 503 Backend Failure|1"
+            "Task 5: Diagnose and Repair a 503 Backend Failure|2"
+            "Timed Practice Drills|1"
+            "Timed Practice Drills|2"
+            "Timed Practice Drills|3"
+            "Timed Practice Drills|4"
+            "Timed Practice Drills|5"
+            "Timed Practice Drills|6"
+            "Timed Practice Drills|7"
+            "Timed Practice Drills|8"
+            "Timed Practice Drills|9"
+            "Cleanup|1"
+          )
+          for key in "${REQUIRED[@]}"; do
+            [[ -n ${BLOCK_FILE[$key]:-} ]] || { echo "::error::missing expected block '$key'"; exit 2; }
+          done
+
+          # Verify node image pin matches docs/pins/kubernetes.yaml
+          module_image=$(grep -o 'kindest/node:[^[:space:]]*' "${BLOCK_FILE["Setup|1"]}" | head -n1)
+          pinned_image=$(sed -n 's/^  "1\.37": "\(kindest\/node:[^"]*\)"$/\1/p' docs/pins/kubernetes.yaml)
+          [[ -n $module_image && $module_image == "$pinned_image" ]] || {
+            echo "::error::Setup image '$module_image' != pinned '$pinned_image'"; exit 2; }
+
+          kubeconfig_state() {
+            if [[ -e $HOME/.kube/config ]]; then sha256sum < "$HOME/.kube/config" | cut -d' ' -f1; else echo absent; fi
+          }
+          PRE_CLUSTERS=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null | sort)
+          PRE_KUBECONFIG=$(kubeconfig_state)
+          PRE_CACHE_EXISTS=$([[ -e $HOME/.kube/cache ]] && echo yes || echo no)
+
+          RUN_SEQ=0
+          declare -a BLOCK_FAILS=()
+          _block_err() {
+            [[ $3 == source ]] || return 0
+            local text
+            text=$(sed -n "${2}p" "$CUR_BLOCK" | sed 's/^[[:space:]]*//')
+            BLOCK_FAILS+=("exit $1 at module line $((CUR_BLOCK_FIRST + $2 - 1)): $text")
+          }
+          run_block() {
+            local key=$1 label=$2 show_cmd=${3:-no}
+            CUR_BLOCK=${BLOCK_FILE[$key]}
+            CUR_BLOCK_FIRST=${BLOCK_LINE[$key]}
+            RUN_SEQ=$((RUN_SEQ + 1))
+            BLOCK_LOG="$LOGS/$(printf '%02d' "$RUN_SEQ")-$(basename "$CUR_BLOCK" .sh).log"
+            BLOCK_FAILS=()
+            echo "::group::$label ($key, module line $CUR_BLOCK_FIRST)"
+            if [[ $show_cmd == yes ]]; then
+              echo "--- commands ---"
+              cat "$CUR_BLOCK"
+              echo "--- output ---"
+            fi
+            trap '_block_err $? "$LINENO" "${FUNCNAME[0]:-}"' ERR
+            # shellcheck source=/dev/null
+            source "$CUR_BLOCK" </dev/null >"$BLOCK_LOG" 2>&1
+            BLOCK_RC=$?
+            trap - ERR
+            cat "$BLOCK_LOG"
+            echo "--- exit $BLOCK_RC; failed commands: ${#BLOCK_FAILS[@]}"
+            (( ${#BLOCK_FAILS[@]} > 0 )) && printf '  %s\n' "${BLOCK_FAILS[@]}"
+            echo "::endgroup::"
+          }
+          block_ok() { [[ $BLOCK_RC -eq 0 && ${#BLOCK_FAILS[@]} -eq 0 ]]; }
+
+          # 1. Setup
+          run_block "Setup|1" "Setup"
+          block_ok && [[ ${INGLAB_CREATED:-} == true && -n ${INGLAB_DIR:-} && -n ${INGLAB_CLUSTER:-} ]] || {
+            echo "::error::Setup failed (rc=$BLOCK_RC, fails=${#BLOCK_FAILS[@]})"; exit 1; }
+          SAVED_DIR=$INGLAB_DIR
+          SAVED_CLUSTER=$INGLAB_CLUSTER
+          grep -qx -- "Server Version: v1.37.0" "$BLOCK_LOG" || {
+            echo "::error::Server Version v1.37.0 not found in Setup output"; exit 1; }
+
+          # 2. Tasks 1-5 (establish post-Task-5 cluster state before Drills)
+          OVERALL_RC=0
+          for key in \
+            "Task 1: Install Project Contour and Create Backend Services|1" \
+            "Task 1: Install Project Contour and Create Backend Services|2" \
+            "Task 2: Create Path-Based Routing and Verify Longest-Path Precedence|1" \
+            "Task 2: Create Path-Based Routing and Verify Longest-Path Precedence|2" \
+            "Task 3: Create Host-Based Routing and Verify Class Isolation|1" \
+            "Task 4: Add TLS Termination With a SAN Certificate|1" \
+            "Task 4: Add TLS Termination With a SAN Certificate|2" \
+            "Task 5: Diagnose and Repair a 503 Backend Failure|1" \
+            "Task 5: Diagnose and Repair a 503 Backend Failure|2"
+          do
+            run_block "$key" "$key"
+            if ! block_ok; then
+              echo "::error::Task block '$key' failed (rc=$BLOCK_RC, fails=${#BLOCK_FAILS[@]})"
+              OVERALL_RC=1
+              break
+            fi
+          done
+
+          # 3. Timed Practice Drills 1-8 (every drill block, commands + raw output)
+          DRILLS_RAN=0
+          if [[ $OVERALL_RC -eq 0 ]]; then
+            declare -a DRILL_ENTRIES=(
+              "Timed Practice Drills|1::Drill 1: Basic Ingress"
+              "Timed Practice Drills|2::Drill 2: Multi-Path Ingress"
+              "Timed Practice Drills|3::Drill 3: Host-Based Ingress"
+              "Timed Practice Drills|4::Drill 4: TLS Ingress"
+              "Timed Practice Drills|5::Drill 5: Check IngressClass"
+              "Timed Practice Drills|6::Drill 6: Ingress with Annotations"
+              "Timed Practice Drills|7::Drill 7: Debug Ingress"
+              "Timed Practice Drills|8::Drill 8: Challenge placeholder"
+              "Timed Practice Drills|9::Drill 8: Challenge - Complete Ingress Setup (Solution)"
+            )
+            for entry in "${DRILL_ENTRIES[@]}"; do
+              key=${entry%%::*}
+              label=${entry#*::}
+              run_block "$key" "$label" yes
+              DRILLS_RAN=$((DRILLS_RAN + 1))
+              if ! block_ok; then
+                echo "::error::Drill block '$label' ($key) failed (rc=$BLOCK_RC, fails=${#BLOCK_FAILS[@]})"
+                OVERALL_RC=1
+                break
+              fi
+            done
+          fi
+
+          # Verify drills namespace was removed by Drill 8 and no drill TLS files remain
+          if [[ $OVERALL_RC -eq 0 ]]; then
+            if inglab get namespace drills >/dev/null 2>&1; then
+              echo "::error::namespace drills still exists after Drill 8"
+              OVERALL_RC=1
+            fi
+            if [[ -e "$SAVED_DIR/drill-tls.key" || -e "$SAVED_DIR/drill-tls.crt" ]]; then
+              echo "::error::drill-tls files still exist in $SAVED_DIR after Drill 8"
+              OVERALL_RC=1
+            fi
+          fi
+
+          # 4. Cleanup #1 (must succeed and remove cluster, dir, vars, functions)
+          run_block "Cleanup|1" "Cleanup #1 (teardown)"
+          block_ok || { echo "::error::Cleanup #1 failed (rc=$BLOCK_RC, fails=${#BLOCK_FAILS[@]})"; exit 1; }
+          grep -qxF -- "Removed kind cluster $SAVED_CLUSTER and $SAVED_DIR." "$BLOCK_LOG" || {
+            echo "::error::Cleanup #1 did not print expected removal line"; exit 1; }
+          [[ ! -e $SAVED_DIR ]] || { echo "::error::Run directory $SAVED_DIR still exists after Cleanup #1"; exit 1; }
+          POST_CLUSTERS=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null | sort)
+          POST_KUBECONFIG=$(kubeconfig_state)
+          [[ $POST_CLUSTERS == "$PRE_CLUSTERS" ]] || {
+            echo "::error::kind clusters differ after Cleanup #1: before='$PRE_CLUSTERS' after='$POST_CLUSTERS'"; exit 1; }
+          [[ $POST_KUBECONFIG == "$PRE_KUBECONFIG" ]] || {
+            echo "::error::~/.kube/config changed during lab"; exit 1; }
+          if [[ $PRE_CACHE_EXISTS == no && -e $HOME/.kube/cache ]]; then
+            echo "::error::~/.kube/cache was created despite run-local --cache-dir"; exit 1
+          fi
+
+          echo "=== PROOF SUMMARY ==="
+          echo "Tested commit: ${GITHUB_SHA}"
+          echo "Module blob: $(git rev-parse HEAD:${MODULE})"
+          echo "Node image: ${module_image}"
+          echo "Drill blocks executed: ${DRILLS_RAN}/9"
+          echo "Overall status: ${OVERALL_RC}"
+          echo "Cleanup #1: PASS (cluster and $SAVED_DIR removed, ~/.kube/config & cache untouched)"
+          exit "$OVERALL_RC"
