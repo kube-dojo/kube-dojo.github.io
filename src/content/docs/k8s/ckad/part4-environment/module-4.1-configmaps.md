@@ -211,7 +211,7 @@ spec:
       value: debug
 ```
 
-Key names are where older material and current clusters disagree. Kubernetes once skipped `envFrom` keys that were not traditional variable names, such as `app.properties` or `1st-key`, and recorded an `InvalidEnvironmentVariableNames` event; the task page on kubernetes.io still shows that event. Since Kubernetes 1.30 the kubelet no longer skips any key, and the `RelaxedEnvironmentVariableValidation` feature, stable and always on since 1.34, lets an environment variable name be any printable ASCII characters except `=`. Every ConfigMap key already fits that rule, so on a {{exam-version ckad}} cluster `envFrom` imports every `data` key exactly as written, including `app.properties` with its multi-line value. A shell cannot expand `$app.properties`, so such a variable is reachable only through the process environment (for example with `printenv app.properties`), not through shell syntax. <!-- exam-version-literal: historical 1.30 1.34 -->
+Key names are where older material and current clusters disagree. Before Kubernetes 1.30 the kubelet skipped an `envFrom` key that failed the old variable-name rule, which allowed letters, digits, `_`, `-` and `.` but not a leading digit, and recorded an `InvalidEnvironmentVariableNames` event; the task page on kubernetes.io still shows that event. A key such as `1st-key` was skipped, while `app.properties` passed that rule and was always imported. Since Kubernetes 1.30 the kubelet no longer skips any key, and the `RelaxedEnvironmentVariableValidation` feature, stable and always on since 1.34, lets an environment variable name be any printable ASCII characters except `=`. Every ConfigMap key already fits that rule, so on a {{exam-version ckad}} cluster `envFrom` imports every `data` key exactly as written, including `app.properties` with its multi-line value. A shell cannot expand `$app.properties`, so such a variable is reachable only through the process environment (for example with `printenv app.properties`), not through shell syntax. <!-- exam-version-literal: historical 1.30 1.34 -->
 
 `kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config` writes one explicit `env` entry per `data` key, each with a `configMapKeyRef`, and it renames keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
 
@@ -517,7 +517,7 @@ For CKAD work, the framework also helps with speed. If the task says "create a C
 
 - **ConfigMaps have a 1 MiB limit on the combined size of their values.** The API server rejects a larger object, so large configuration payloads belong in another storage mechanism or an application-specific delivery path.
 - **ConfigMaps are namespaced objects, and static Pods cannot use them.** A Pod can reference a ConfigMap only in its own namespace, and the kubelet does not support ConfigMap references in static Pods.
-- **`envFrom` now imports every key.** Since the kubelet stopped skipping unusual names in 1.30 and relaxed variable-name validation became stable in 1.34, a key such as `app.properties` becomes an environment variable instead of being dropped with a warning event. <!-- exam-version-literal: historical 1.30 1.34 -->
+- **`envFrom` now imports every key.** Since the kubelet stopped skipping keys that failed the old variable-name rule in 1.30 and relaxed variable-name validation became stable in 1.34, a key that starts with a digit, such as `1st-key`, becomes an environment variable instead of being dropped with a warning event; `app.properties` passed the old rule and was imported before 1.30 too. <!-- exam-version-literal: historical 1.30 1.34 -->
 - **The `immutable: true` field became stable in Kubernetes 1.21.** It protects stable configuration from accidental edits and lets the kubelet stop watching the object, which reduces API server load in clusters with many mounted ConfigMaps. <!-- exam-version-literal: historical 1.21 -->
 
 ## Common Mistakes
@@ -592,7 +592,7 @@ A is correct because `items` lets the Pod volume map a ConfigMap key to a specif
 
 </details>
 
-**Question 5. Exercise scenario:** A ConfigMap holds `LOG_LEVEL=info` and a key `app.properties` whose value is a whole properties file. A Pod imports it with `envFrom` on a {{exam-version ckad}} cluster, and a teammate expects `app.properties` to be skipped with a warning event, as an older tutorial shows. What actually happens?
+**Question 5. Exercise scenario:** A ConfigMap holds `LOG_LEVEL=info` and a key `app.properties` whose value is a whole properties file. A Pod imports it with `envFrom` on a {{exam-version ckad}} cluster, and a teammate expects `app.properties` to be skipped with a warning event, the way an older tutorial shows `envFrom` skipping keys. What actually happens?
 
 A. The kubelet skips `app.properties` and records an `InvalidEnvironmentVariableNames` event.
 B. The Pod is rejected at admission because `app.properties` is not a valid variable name.
@@ -602,7 +602,7 @@ D. The kubelet renames the key to `APP_PROPERTIES` before injecting it.
 <details>
 <summary>Answer and reasoning</summary>
 
-C is correct because the current kubelet imports every `data` key through `envFrom`, and relaxed environment variable validation accepts any printable ASCII name without `=`. A describes the behavior of older releases. B is wrong because there is nothing to reject: `envFrom` names are not validated against the ConfigMap's keys at admission, and the relaxed rule accepts the name anyway. D describes `kubectl set env --from`, which rewrites names in the Pod template, not what the kubelet does with `envFrom`.
+C is correct because the current kubelet imports every `data` key through `envFrom`, and relaxed environment variable validation accepts any printable ASCII name without `=`. A is wrong on every release: before 1.30 the kubelet skipped only keys that failed the old variable-name rule, in practice keys starting with a digit such as `1st-key`, and `app.properties` passed that rule; since 1.30 it skips no key. B is wrong because there is nothing to reject: `envFrom` names are not validated against the ConfigMap's keys at admission, and the relaxed rule accepts the name anyway. D describes `kubectl set env --from`, which rewrites names in the Pod template, not what the kubelet does with `envFrom`. <!-- exam-version-literal: historical 1.30 -->
 
 </details>
 
