@@ -125,13 +125,6 @@ files:
     - {literal: "v1.33", context: "I reference (deprecated since v1.33) — Defines the legacy Endpoin", kind: example}
     - {literal: "1.35", context: "Kubernetes 1.35 uses EndpointSlices as the sc", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.3-dns.md":
-    - {literal: "1.35", context: "ally practical for Kubernetes 1.35 and the CKA style of troubles", kind: claim}
-    - {literal: "1.11", context: "DNS add-on in the Kubernetes 1.11 timeframe: kube-dns was the o", kind: historical}
-    - {literal: "1.35", context: "ts at a disposable Kubernetes 1.35 or newer cluster.", kind: claim}
-    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
-    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
     - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
     - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
