@@ -812,7 +812,7 @@ kubectl kustomize webapp/overlays/prod/ | grep -A 8 "kind: Deployment"
    <details>
    <summary>Відповідь</summary>
 
-   Поле `commonLabels` завжди додає мітки до селекторів, метаданих і шаблонів Pod, тому Deployment у виводі `kubectl kustomize` містить новий `spec.selector`, а Kubernetes відхиляє зміни селектора наявного Deployment, бо селектори є незмінними. Використовуйте поле `labels` із `includeSelectors: false` для операційних метаданих і додайте `includeTemplates: true`, якщо мітка потрібна також у шаблоні Pod. Потім виконайте `kubectl kustomize` і перевірте, що метадані й мітки шаблону Pod оновилися, а селектори лишилися незмінними.
+   Поле `commonLabels` завжди додає мітки до селекторів, метаданих і шаблонів Pod, тому Deployment у виводі `kubectl kustomize` містить новий `spec.selector`, а Kubernetes відхиляє зміни селектора наявного Deployment, бо селектори є незмінними. Використовуйте поле `labels` із `includeSelectors: false` для операційних метаданих і додайте `includeTemplates: true`, якщо мітка потрібна також у шаблоні Pod. Потім виконайте `kubectl kustomize` і перевірте, що метадані об'єктів оновилися (а за увімкненого `includeTemplates: true` — також мітки шаблону Pod), тоді як селектори лишилися незмінними.
 
    </details>
 
