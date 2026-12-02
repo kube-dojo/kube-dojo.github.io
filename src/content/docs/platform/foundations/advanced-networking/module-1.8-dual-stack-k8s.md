@@ -844,7 +844,7 @@ kind delete cluster --name dualstack-dojo
 - [Kubernetes EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
 - [Kubernetes DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [Kubernetes Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
-- [Kubernetes Service API reference](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/)
+- [Kubernetes Service API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/service-v1/)
 - [Calico IPv6 and dual stack](https://docs.tigera.io/calico/latest/networking/ipam/ipv6)
 - [Calico CNI plugin configuration](https://docs.tigera.io/calico/latest/reference/configure-cni-plugins)
 - [Calico IPPool resource](https://docs.tigera.io/calico/latest/reference/resources/ippool)

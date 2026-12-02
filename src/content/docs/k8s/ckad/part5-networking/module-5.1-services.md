@@ -751,8 +751,8 @@ kubectl delete ns drill6
 - https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
 - https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
 - https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
-- https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/
-- https://kubernetes.io/docs/reference/kubernetes-api/service-resources/endpoints-v1/
+- https://kubernetes.io/docs/reference/kubernetes-api/core/service-v1/
+- https://kubernetes.io/docs/reference/kubernetes-api/core/endpoints-v1/
 - https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
 - https://kubernetes.io/docs/tutorials/services/source-ip/
 - https://kubernetes.io/docs/concepts/services-networking/dual-stack/

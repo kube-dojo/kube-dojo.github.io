@@ -670,9 +670,9 @@ Failure layer: selector match, not the Service IP. Next action: read endpoints, 
 - **Exercise references (v1.35):** [kubectl version and server access](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_version/), [client-generated NodePort manifest](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service_nodeport/), [namespace-qualified DNS](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/), and [container restarts versus Pod replacement](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/).
 - [Kubernetes Services, Load Balancing, and Networking](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [Kubernetes DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
-- [Kubernetes Service API reference](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/)
+- [Kubernetes Service API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/service-v1/)
 - [Kubernetes EndpointSlice concept](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
-- [Kubernetes EndpointSlice API reference](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/endpoint-slice-v1/)
+- [Kubernetes EndpointSlice API reference](https://kubernetes.io/docs/reference/kubernetes-api/discovery/endpoint-slice-v1/)
 - [Kubernetes Connecting Applications with Services](https://kubernetes.io/docs/tutorials/services/connect-applications-service/)
 - [Kubernetes Using Source IP](https://kubernetes.io/docs/tutorials/services/source-ip/)
 - [Kubernetes Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
