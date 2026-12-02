@@ -187,7 +187,7 @@ export const CKAD_MODULE_4_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'env with valueFrom.configMapKeyRef maps one key to a variable name you choose. envFrom with configMapRef imports every key of the ConfigMap data field, and an optional prefix is prepended to each name. When a name arrives from both, the explicit env entry wins. On a current cluster envFrom imports every key exactly as written: the kubelet stopped skipping keys that failed the old name rule (in practice, keys starting with a digit) in 1.30, and relaxed variable-name validation, stable since 1.34, accepts any printable ASCII name without an equals sign. Older tutorials that show an InvalidEnvironmentVariableNames event describe earlier releases. A key such as app.properties therefore becomes a variable holding the whole file, readable with printenv but not with shell syntax. kubectl set env deployment/web --from=configmap/name works differently: it writes one explicit env entry per key and renames keys to UPPER_CASE with underscores, warning as it does. binaryData keys never become variables.',
+      'env with valueFrom.configMapKeyRef maps one key to a variable name you choose. envFrom with configMapRef imports every key of the ConfigMap data field, and an optional prefix is prepended to each name. When a name arrives from both, the explicit env entry wins. On a current cluster envFrom imports every key exactly as written: the kubelet stopped skipping names that failed the old name rule (in practice, an unprefixed key starting with a digit) in 1.30, and relaxed variable-name validation, stable since 1.34, accepts any printable ASCII name without an equals sign. Older tutorials that show an InvalidEnvironmentVariableNames event describe earlier releases. A key such as app.properties therefore becomes a variable holding the whole file, readable with printenv but not with shell syntax. kubectl set env deployment/web --from=configmap/name works differently: it writes one explicit env entry per key and renames keys to UPPER_CASE with underscores, warning as it does. binaryData keys never become variables.',
     workedExample: {
       title: 'Prefix and override in one container',
       language: 'yaml',
@@ -212,7 +212,7 @@ export const CKAD_MODULE_4_1_UNITS: readonly DailyUnit[] = [
             id: 'a',
             label: 'Only LOG_LEVEL, plus a warning event about the skipped key.',
             correct: false,
-            explanation: 'Wrong on every release: before 1.30 the kubelet skipped only keys that failed the old name rule, such as a leading digit, and app.properties passed it; since 1.30 it skips none.',
+            explanation: 'Not on 1.37: since 1.30 the kubelet skips no key, and from 1.8 through 1.29 app.properties already passed the old name rule.',
           },
           {
             id: 'b',
