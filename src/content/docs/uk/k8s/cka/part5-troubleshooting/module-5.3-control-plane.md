@@ -504,7 +504,7 @@ kubectl -n kube-system get pod -l component=etcd
 kubectl -n kube-system logs etcd-<node>
 
 # Check etcd health with etcdctl from the control plane node.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -512,7 +512,7 @@ sudo ETCDCTL_API=3 etcdctl \
   endpoint health
 
 # Check etcd member list.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -525,7 +525,7 @@ sudo ETCDCTL_API=3 etcdctl \
 Справна відповідь від одного локального ендпоінта обнадіює, але це не вся історія в розподіленій топології etcd. Вам усе одно потрібно знати, чи збігається перелік учасників із наміченим кластером, чи досяжні пірингові URL і чи вказують якісь сигнали тривоги на ризик квоти бекенду чи пошкодження. Під час практики запускайте перевірку стану, статусу й переліку учасників разом, щоб виробити звичку бачити як живість, так і членство. Під час реагування у виробництві записуйте точний набір ендпоінтів, який ви опитали, щоб інші відповідачі не плутали локальну перевірку з повною оцінкою кворуму.
 
 ```bash
-sudo ETCDCTL_API=3 etcdctl endpoint health \
+sudo etcdctl endpoint health \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -535,13 +535,12 @@ sudo ETCDCTL_API=3 etcdctl endpoint health \
 Змінні середовища можуть зробити повторювані команди etcd менш галасливими під час контрольованої практичної сесії, але уникайте приховування контексту TLS від самого себе під час навчання. У нотатках до інцидентів та runbook'ах повністю розгорнута команда легше піддається аудиту для іншого інженера. Якщо ви використовуєте обгортку зі змінною оболонки інтерактивно, запишіть, які саме ендпоінт і сертифікати вона включає, перш ніж виконувати дії з відновлення.
 
 ```bash
-export ETCDCTL_API=3
 export ETCDCTL_ENDPOINTS=https://127.0.0.1:2379
 export ETCDCTL_CACERT=/etc/kubernetes/pki/etcd/ca.crt
 export ETCDCTL_CERT=/etc/kubernetes/pki/etcd/server.crt
 export ETCDCTL_KEY=/etc/kubernetes/pki/etcd/server.key
 
-sudo --preserve-env=ETCDCTL_API,ETCDCTL_ENDPOINTS,ETCDCTL_CACERT,ETCDCTL_CERT,ETCDCTL_KEY etcdctl endpoint health
+sudo --preserve-env=ETCDCTL_ENDPOINTS,ETCDCTL_CACERT,ETCDCTL_CERT,ETCDCTL_KEY etcdctl endpoint health
 ```
 
 | Проблема | Симптом | Виправлення |
@@ -557,14 +556,14 @@ sudo --preserve-env=ETCDCTL_API,ETCDCTL_ENDPOINTS,ETCDCTL_CACERT,ETCDCTL_CERT,ET
 Дисципліна щодо знімків включає перевірку, зберігання й репетицію. Резервний файл, який ніхто не відновлював, — лише втішний на вигляд артефакт. Вам слід знати, де зберігаються знімки, як вони захищені, які шифрування й контроль доступу застосовуються та які версії Kubernetes і etcd їх створили. Оскільки Secret'и живуть в etcd, поводження зі знімками — це також поводження з обліковими даними. Сприймайте файл як чутливі дані й уникайте передавання його випадковими каналами лише тому, що розширення виглядає як звичайний дамп бази даних.
 
 ```bash
-sudo ETCDCTL_API=3 etcdctl snapshot save /tmp/etcd-backup.db \
+sudo etcdctl snapshot save /tmp/etcd-backup.db \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key
 
 # Verify backup metadata before trusting it.
-sudo ETCDCTL_API=3 etcdctl snapshot status /tmp/etcd-backup.db
+sudo etcdutl snapshot status /tmp/etcd-backup.db
 ```
 
 Робочі процеси відновлення чутливі до версій, тож перевірте, чи очікує ваше середовище `etcdutl` для офлайн-відновлення зі знімка. Ключова операційна ідея стабільна між версіями: зупиніть записи API, перш ніж замінювати каталог даних, відновіть у чистий каталог, оновіть маніфест etcd, щоб він указував на відновлені дані, і лише тоді поверніть API-сервер. Не відновлюйте поверх живої бази даних, поки API-сервер усе ще записує новий стан.
@@ -596,7 +595,7 @@ sudo sed -i.bak 's#path: /var/lib/etcd#path: /var/lib/etcd-restored#' /tmp/etcd.
 # Step 5: return etcd first, wait for kubelet, and verify storage health before API writes resume.
 sudo mv /tmp/etcd.yaml.restore-hold /etc/kubernetes/manifests/etcd.yaml
 sleep 30
-sudo ETCDCTL_API=3 etcdctl endpoint health \
+sudo etcdctl endpoint health \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -776,7 +775,7 @@ Can kubectl reach the API?
 <details>
 <summary>Запитання 3: Оцініть кворум etcd, коли логи API-сервера кажуть <code>etcd cluster is unavailable</code>. Чому перезапуск API-сервера не є першим виправленням?</summary>
 
-API-сервер повідомляє, що його залежність сховища нездорова, тож перезапуск без стану може лише прибрати корисні логи, лишивши збій бази даних незмінним. Використовуйте автентифіковану діагностику etcd на кшталт `sudo ETCDCTL_API=3 etcdctl endpoint health --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key`. Якщо перевірки стану чи учасників зазнають невдачі, дослідіть кворум, диск, TLS, піринг-мережу та нещодавні зміни каталогу даних, перш ніж змінювати API-сервер.
+API-сервер повідомляє, що його залежність сховища нездорова, тож перезапуск без стану може лише прибрати корисні логи, лишивши збій бази даних незмінним. Використовуйте автентифіковану діагностику etcd на кшталт `sudo etcdctl endpoint health --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key`. Якщо перевірки стану чи учасників зазнають невдачі, дослідіть кворум, диск, TLS, піринг-мережу та нещодавні зміни каталогу даних, перш ніж змінювати API-сервер.
 </details>
 
 <details>
@@ -865,7 +864,7 @@ sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -text -noout | grep -A 2
 
 ```bash
 # Use etcdctl to check health with explicit authentication.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -873,7 +872,7 @@ sudo ETCDCTL_API=3 etcdctl \
   endpoint health
 
 # Check member list.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -881,7 +880,7 @@ sudo ETCDCTL_API=3 etcdctl \
   member list
 
 # Check cluster status.
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -970,7 +969,7 @@ sudo cat /etc/kubernetes/manifests/kube-scheduler.yaml
 
 ```bash
 # Task: Check etcd endpoint health.
-sudo ETCDCTL_API=3 etcdctl endpoint health \
+sudo etcdctl endpoint health \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \

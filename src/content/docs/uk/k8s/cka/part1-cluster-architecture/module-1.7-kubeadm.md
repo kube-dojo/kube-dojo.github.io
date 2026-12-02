@@ -385,7 +385,7 @@ etcd заслуговує на окрему увагу, бо він зберіг
 
 ```bash
 # Save an etcd snapshot on a stacked-control-plane kubeadm node
-sudo ETCDCTL_API=3 etcdctl \
+sudo etcdctl \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
@@ -393,7 +393,7 @@ sudo ETCDCTL_API=3 etcdctl \
   snapshot save /var/backups/etcd-snapshot.db
 
 # Inspect the snapshot before trusting it
-sudo ETCDCTL_API=3 etcdctl snapshot status /var/backups/etcd-snapshot.db --write-out=table
+sudo etcdutl snapshot status /var/backups/etcd-snapshot.db --write-out=table
 ```
 
 Відновлення etcd — це руйнівна дія відновлення, а не буденна команда обслуговування. У лабораторії з одновузловим вбудованим (stacked) etcd патерн відновлення такий: зупинити площину управління, відновити знімок у новий каталог даних за допомогою `etcdutl`, оновити маніфест статичного Пода etcd, щоб він вказував на цей каталог, якщо потрібно, а потім дозволити kubelet перезапустити etcd і API-сервер. Старіша форма `etcdctl snapshot restore` — це застаріла настанова; актуальна документація з відновлення Kubernetes і etcd використовує `etcdutl` для відновлення, тоді як `etcdctl` лишається поширеним для збереження живих знімків. У топології з кількома членами etcd процедура має враховувати кворум та ідентичність членів, тож не узагальнюйте рецепт одновузлової лабораторії в продакшн-runbook.

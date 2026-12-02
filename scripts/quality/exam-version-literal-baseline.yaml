@@ -103,14 +103,6 @@ files:
   "src/content/docs/k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md":
-    - {literal: "1.35", context: "team initializes a Kubernetes 1.35 cluster with , joins two work", kind: claim}
-    - {literal: "1.33", context: "Recommended modern mode (GA 1.33+, kernel ≥5.13); enable expli", kind: historical}
-    - {literal: "1.33", context: "nftables is GA in Kubernetes 1.33+, is recommended as the moder", kind: historical}
-    - {literal: "1.35", context: "pported kernel, so Kubernetes 1.35 clusters should evaluate it e", kind: claim}
-    - {literal: "1.35", context: "d you evaluate for Kubernetes 1.35?", kind: claim}
-    - {literal: "1.35", context: "o: you are given a Kubernetes 1.35 cluster and asked to prove th", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/part3-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
     - {literal: "1.33", context: "ted this mirror since version 1.33, so a new selectorless Servic", kind: historical}
@@ -674,35 +666,6 @@ files:
   "src/content/docs/uk/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md":
     - {literal: "1.35", context: "Kubernetes 1.35 тут має значення, бо зміна ро", kind: claim}
     - {literal: "1.35", context: "Kubernetes 1.35 включає стабільну підтримку з", kind: claim}
-
-  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.1-services.md":
-    - {literal: "v1.35", context: "озподілу трафіку у Kubernetes v1.35.", kind: claim}
-    - {literal: "v1.35", context: "Kubernetes v1.35 усе ще підтримує декілька реж", kind: claim}
-    - {literal: "v1.35", context: "ий напрям для Linux, а IPVS у v1.35 є застарілим. Для CKA вам заз", kind: claim}
-    - {literal: "v1.35", context: "Kubernetes v1.35 додає чіткішу термінологію дл", kind: claim}
-    - {literal: "1.35", context: "варіантом на віддалені (GA у 1.35)", kind: historical}
-    - {literal: "v1.21", context: "тали стабільними у Kubernetes v1.21, а застарілі Endpoints є заст", kind: historical}
-    - {literal: "v1.33", context: "nts є застарілими починаючи з v1.33: сучасне зневадження Сервісів", kind: historical}
-    - {literal: "v1.35", context: "Kubernetes v1.35 робить застарілим режим IPVS", kind: claim}
-    - {literal: "v1.35", context: "rSameNode у Kubernetes v1.35, але клієнти все одно іноді д", kind: claim}
-
-  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.2-endpoints.md":
-    - {literal: "1.35", context: "Kubernetes 1.35 використовує EndpointSlices я", kind: claim}
-    - {literal: "v1.33", context: "cated) починаючи з Kubernetes v1.33 (усе ще обслуговується); Endp", kind: historical}
-    - {literal: "v1.21", context: "ntSlices стабільними з версії v1.21, і в Kubernetes 1.35 це той A", kind: historical}
-    - {literal: "1.35", context: "версії v1.21, і в Kubernetes 1.35 це той API, який ви маєте роз", kind: claim}
-    - {literal: "1.21", context: "Kubernetes 1.21", kind: historical}
-    - {literal: "1.35", context: "контексті вивчення Kubernetes 1.35 навичка рівня CKA — це розпіз", kind: claim}
-    - {literal: "1.21", context: "тали стабільними в Kubernetes 1.21: API виявлення не є експериме", kind: historical}
-    - {literal: "v1.33", context: "API reference (застарілий із v1.33) — Визначає форму застарілого", kind: example}
-    - {literal: "1.35", context: "Kubernetes 1.35 використовує EndpointSlices я", kind: claim}
-
-  "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.3-dns.md":
-    - {literal: "1.35", context: "сно практичний для Kubernetes 1.35 і стилю діагностики CKA. На і", kind: claim}
-    - {literal: "1.11", context: "иблизно у проміжку Kubernetes 1.11: kube-dns був початковим DNS-", kind: historical}
-    - {literal: "1.35", context: "дноразовий кластер Kubernetes 1.35 чи новіший.", kind: claim}
-    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
-    - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
 
   "src/content/docs/uk/k8s/cka/part3-services-networking/module-3.4-ingress.md":
     - {literal: "1.35", context: "API для кластерів Kubernetes 1.35+.", kind: claim}

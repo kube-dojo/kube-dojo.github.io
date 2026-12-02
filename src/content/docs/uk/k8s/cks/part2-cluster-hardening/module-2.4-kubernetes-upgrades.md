@@ -157,7 +157,7 @@ kubectl version
 
 # 3. Backup critical components
 kubectl get all -A -o yaml > cluster-backup.yaml
-ETCDCTL_API=3 etcdctl snapshot save backup.db
+etcdctl snapshot save backup.db
 
 # 4. Check deprecated APIs in use (cluster-wide request traffic)
 kubectl get --raw /metrics | grep apiserver_requested_deprecated
