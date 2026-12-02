@@ -380,7 +380,7 @@ Read the table carefully, because it hides readiness. The `ENDPOINTS` column pri
 | Aspect | Endpoints (deprecated) | EndpointSlices |
 |--------|------------------------|----------------|
 | Objects per Service | Exactly one, named like the Service | Any number, linked by the `kubernetes.io/service-name` label |
-| Size limit | Truncated above 1000 endpoints | 100 endpoints per controller-made slice by default (flag maximum 1000) |
+| Size limit | The Endpoints controller truncates it above 1000 endpoints | 100 endpoints per controller-made slice by default (flag maximum 1000) |
 | Update scope | Entire object | Single slice |
 | API group and version | `v1` | `discovery.k8s.io/v1` |
 | Dual-stack Services | Not supported | One slice per address family |
@@ -388,7 +388,7 @@ Read the table carefully, because it hides readiness. The `ENDPOINTS` column pri
 | Zone, hints, node hints | No | Yes |
 | Read by kube-proxy and CoreDNS | No | Yes |
 
-The size row needs one correction in your mental model. When a selector Service has more than 1000 backing endpoints, the Endpoints controller stores at most 1000 of them, preferring ready ones, and annotates the object with `endpoints.kubernetes.io/over-capacity: truncated`; it removes the annotation when the count drops again. Traffic still reaches every backend through kube-proxy, which reads EndpointSlices, but any tool that reads only the legacy object sees, and balances across, at most 1000 of them. The same limit means you cannot write an Endpoints object with more than 1000 endpoints by hand.
+The size row needs one correction in your mental model. When a selector Service has more than 1000 backing endpoints, the Endpoints controller stores at most 1000 of them, preferring ready ones, and annotates the object with `endpoints.kubernetes.io/over-capacity: truncated`; it removes the annotation when the count drops again. Traffic still reaches every backend through kube-proxy, which reads EndpointSlices, but any tool that reads only the legacy object sees, and balances across, at most 1000 of them. The limit belongs to the controller, not to API validation: the Kubernetes 1.37 API server accepts a hand-written Endpoints object with more addresses, but the mirroring controller (Part 4.3) copies at most 1000 addresses per subset into EndpointSlices, so kube-proxy would still not see the rest. <!-- exam-version-literal: example 1.37 -->
 
 For exam and production work, treat EndpointSlices as the authoritative view while still knowing how to interpret Endpoints. You may glance at both because old commands are familiar, but your conclusion should come from the API that kube-proxy reads. Large Services, dual-stack clusters, terminating endpoint behavior, and topology-aware routing all push you toward EndpointSlices.
 
@@ -479,7 +479,7 @@ Each endpoint in a slice carries three conditions, and for Pods the EndpointSlic
 - `terminating` is true from the moment the Pod is deleted (it has a deletion timestamp), usually before its containers exit.
 - `ready` is normally "`serving` and not `terminating`". The exception is a Service with `spec.publishNotReadyAddresses: true`, where the controller sets `ready: true` for every selected Pod, whatever its probes say.
 
-Service proxies route new connections to endpoints whose `ready` condition is true. They normally ignore terminating endpoints, but if every endpoint of the Service is terminating they may still route to the ones that are both `serving` and `terminating`, so no traffic is lost while a rolling update finishes. That fallback avoids an immediate total outage during aggressive rollouts, but you should still fix the rollout shape so healthy replacements exist before old Pods disappear.
+Service proxies route new connections to endpoints whose `ready` condition is true. They normally ignore terminating endpoints, but when no ready endpoint is left, kube-proxy falls back to the ones that are both `serving` and `terminating`, so no traffic is lost while a rolling update finishes. The trigger is the absence of ready endpoints, not "every endpoint is terminating": a new Pod that is still starting (not ready, not terminating) does not block the fallback. The scope follows the traffic policy: for `Cluster` it is the whole Service, and for `Local` it is the client's own node, so a node with no local ready endpoint can use its local serving-and-terminating Pods even while other nodes have ready ones. That fallback avoids an immediate total outage during aggressive rollouts, but you should still fix the rollout shape so healthy replacements exist before old Pods disappear.
 
 A condition can also be missing. The API defines a missing (nil) `ready` or `serving` as true and a missing `terminating` as false, and kube-proxy reads them that way for every endpoint, whether a controller or a person wrote the slice. A hand-written slice that omits `conditions` therefore receives traffic, which is convenient for an external backend and dangerous if you meant to hold it back: write `ready: false` explicitly when an address must not receive traffic.
 
@@ -552,7 +552,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=external-db
 # external-db.default.svc.cluster.local:5432
 ```
 
-This pattern works because clients only need the Service name and port. They do not care whether the backend IP came from a Pod selector or a human-maintained slice. The danger appears later, when the database moves to a new address and no Kubernetes controller updates the slice. At that point the Service name still resolves, but traffic follows stale endpoint data until someone patches or reapplies the backend list. Promoting the standby is a one-field change, flipping its `ready` condition, which is exactly the kind of edit your runbook should describe.
+This pattern works because clients only need the Service name and port. They do not care whether the backend IP came from a Pod selector or a human-maintained slice. The danger appears later, when the database moves to a new address and no Kubernetes controller updates the slice. At that point the Service name still resolves, but traffic follows stale endpoint data until someone patches or reapplies the backend list. Failing over to the standby is two separate operations, and your runbook should describe both. First promote the database itself; Kubernetes knows nothing about database roles. Then change the slice in one edit so the new primary is `ready: true` and the former primary is removed or set to `ready: false`, and verify that new connections reach the new primary. Flipping only the standby's condition would leave both addresses ready, and kube-proxy would keep sending some new connections to the former primary.
 
 ### 4.3 Legacy Manual Endpoints (Compatibility Only)
 
@@ -891,7 +891,7 @@ Deleting the Pod may temporarily create a replacement, but it does not explain w
 <details>
 <summary>4. Your cluster has a Service backed by 3,000 pods. An old monitoring tool reports only 1,000 backends and the Endpoints object carries an annotation you have not seen before. kube-proxy routes fine. What is happening, and what should the tool do?</summary>
 
-The legacy Endpoints object holds at most 1,000 endpoints, so the Endpoints controller truncated it and set `endpoints.kubernetes.io/over-capacity: truncated`. kube-proxy reads EndpointSlices, which hold every backend in slices of up to 100 endpoints by default, so routing is unaffected; only readers of the deprecated object see a partial set. The tool should list EndpointSlices with the `kubernetes.io/service-name` label, merge all slices and drop duplicates. Raising a limit or splitting the Service would treat the symptom instead of the reader.
+The Endpoints controller stores at most 1,000 endpoints in the legacy object it maintains, so it truncated this one and set `endpoints.kubernetes.io/over-capacity: truncated`. kube-proxy reads EndpointSlices, which hold every backend in slices of up to 100 endpoints by default, so routing is unaffected; only readers of the deprecated object see a partial set. The tool should list EndpointSlices with the `kubernetes.io/service-name` label, merge all slices and drop duplicates. Raising a limit or splitting the Service would treat the symptom instead of the reader.
 
 </details>
 
@@ -912,14 +912,14 @@ No. The API defines a missing `ready` or `serving` condition as true and a missi
 <details>
 <summary>7. During a traffic spike, your application auto-scales to 1,200 pods. Metrics show that 200 of the newest pods receive zero traffic from a legacy ingress controller, while in-cluster clients reach all of them. You notice an <code>endpoints.kubernetes.io/over-capacity: truncated</code> annotation. What is the root cause, and how do you route traffic to the stranded pods?</summary>
 
-The ingress controller reads the deprecated Endpoints API, and the backend set crossed its 1,000-endpoint limit, so the object lists only 1,000 Pods. In-cluster clients go through kube-proxy, which reads EndpointSlices and sees every Pod. The stranded Pods are healthy; they are invisible to the legacy reader. The fix is an ingress controller version or configuration that reads EndpointSlices, not more replicas or a second Service.
+The ingress controller reads the deprecated Endpoints API, and the backend set crossed the Endpoints controller's 1,000-endpoint limit, so the object lists only 1,000 Pods. In-cluster clients go through kube-proxy, which reads EndpointSlices and sees every Pod. The stranded Pods are healthy; they are invisible to the legacy reader. The fix is an ingress controller version or configuration that reads EndpointSlices, not more replicas or a second Service.
 
 </details>
 
 <details>
 <summary>8. During an aggressive rolling update, you observe a brief window where all pods behind a Service are terminating, yet kube-proxy still routes new connections to them. The endpoints show <code>serving: true</code> and <code>terminating: true</code>. Is this a bug in the proxy or intended behavior?</summary>
 
-This is intended fallback behavior. Service proxies normally ignore terminating endpoints, but if every endpoint of the Service is terminating, a proxy may route to those that are still serving, so traffic is not dropped outright while replacements start. The real fix is not to depend on that edge case: change the rollout settings so replacement Pods become Ready before every old endpoint is terminating. The EndpointSlice conditions let you distinguish this controlled fallback from a mysterious proxy bug.
+This is intended fallback behavior. Service proxies normally ignore terminating endpoints, but when the Service has no ready endpoint, kube-proxy routes to those that are both serving and terminating, so traffic is not dropped outright while replacements start; replacement Pods that are not yet ready do not prevent the fallback. The real fix is not to depend on that edge case: change the rollout settings so replacement Pods become Ready before the old ones start terminating. The EndpointSlice conditions let you distinguish this controlled fallback from a mysterious proxy bug.
 
 </details>
 
@@ -937,7 +937,7 @@ This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster tha
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `endpoints-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
 
-The block defines two helpers. `eplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `endpoints-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `eplab_wait <expected output> <command...>` runs a command every 2 seconds for about a minute and passes only when the command exits 0 and its output equals the expected text exactly; a failing command can never pass, even when the expected text is empty. Controllers, probes and DNS caches apply changes after your command returns, which is why several tasks wait instead of reading once.
+The block defines four helpers. `eplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `endpoints-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `eplab_wait <expected output> <command...>` runs a command every 2 seconds for about a minute and passes only when the command exits 0 and its output equals the expected text exactly; a failing command can never pass, even when the expected text is empty. `eplab_title <service>` fetches the Service's page from the BusyBox client Pod that Task 1 creates and prints the page's `<title>` line; it fails when `kubectl exec` or `wget` fails, so a refused or timed-out request never prints a title. `eplab_count <arguments>` runs `eplab` and prints how many words its output has, for example how many addresses a JSONPath query returns; it fails when `kubectl` fails, so an error can never count as zero. Controllers, probes, kube-proxy and CoreDNS apply changes after your command returns, which is why the tasks wait for a result instead of reading once.
 
 ```bash
 eplab() {
@@ -961,6 +961,16 @@ eplab_wait() {  # usage: eplab_wait <expected output> <command> [arguments]
   rc=$?
   echo "FAIL: expected '$want', got exit $rc and output '$out': $*" >&2
   return 1
+}
+eplab_title() {  # usage: eplab_title <service name>
+  local page
+  page=$(eplab exec client -- wget -qO- -T 2 "http://$1") || return 1
+  grep -o '<title>.*</title>' <<<"$page"
+}
+eplab_count() {  # usage: eplab_count <eplab arguments>; prints how many words the output has
+  local out
+  out=$(eplab "$@") || return 1
+  wc -w <<<"$out" | tr -d ' '
 }
 eplab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${EPLAB_CREATED:-} || -n ${EPLAB_DIR:-} ]]; then
@@ -1027,22 +1037,26 @@ eplab expose deployment web --port=80
 Expected: `deployment.apps/web created`, `pod/client created`, `deployment.apps/web condition met`, `pod/client condition met`, and `service/web exposed`. If a wait times out, run `eplab get pods` and `eplab describe pod <name>` before continuing; an image pull failure here is an environment problem, not part of the exercise.
 
 ```bash
+eplab_wait 'true true true' eplab get endpointslices -l kubernetes.io/service-name=web \
+  -o jsonpath='{.items[*].endpoints[*].conditions.ready}'
+eplab_wait 3 eplab_count get endpoints web -o jsonpath='{.subsets[*].addresses[*].ip}'
 eplab get endpointslices -l kubernetes.io/service-name=web
 eplab get endpointslices -l kubernetes.io/service-name=web \
   -o jsonpath='{range .items[*]}{.metadata.labels.endpointslice\.kubernetes\.io/managed-by} {.addressType} {.ports[*].port}{"\n"}{end}'
 eplab get endpointslices -l kubernetes.io/service-name=web \
   -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating} zone={.zone}{"\n"}{end}'
 eplab get endpoints web
-eplab exec client -- wget -qO- -T 2 http://web | grep -o '<title>.*</title>'
+eplab_wait '<title>Welcome to nginx!</title>' eplab_title web
 ```
 
 Expected results:
 
+- `PASS: true true true` once the EndpointSlice controller has written the new Service's slice, and `PASS: 3` once the separate Endpoints controller has written the legacy object; the two controllers work independently, so neither read proves the other.
 - One slice named `web-<suffix>` with `ADDRESSTYPE` `IPv4`, `PORTS` `80` and three `10.244.x.y` Pod IPs in `ENDPOINTS`.
 - `endpointslice-controller.k8s.io IPv4 80`: the built-in controller made this slice.
 - Three lines of the form `web-<hash>-<suffix> ready=true serving=true terminating=false zone=`. The zone is empty because kind's node carries no `topology.kubernetes.io/zone` label, so no topology hints could be computed in this cluster.
 - `Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice`, then a table row `web` with the same three addresses as `<ip>:80`.
-- `<title>Welcome to nginx!</title>`.
+- `PASS: <title>Welcome to nginx!</title>`, usually on the first try; the wait covers the moment before kube-proxy has programmed the new Service on the node.
 
 ### Task 2: Watch Readiness Remove an Endpoint, Then Publish It Anyway
 
@@ -1057,10 +1071,11 @@ eplab_wait false eplab get endpointslices -l kubernetes.io/service-name=web -o j
 eplab get pod "$eplab_pod"
 eplab get endpointslices -l kubernetes.io/service-name=web \
   -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating}{"\n"}{end}'
+eplab_wait 2 eplab_count get endpoints web -o jsonpath='{.subsets[*].addresses[*].ip}'
 eplab get endpoints web
 ```
 
-Expected results: the name of one `web-...` Pod, then `PASS: false`. `get pod` shows `READY` `0/1` with `STATUS` `Running` and no restarts: a readiness failure never restarts a container. The drained Pod's line reads `ready=false serving=false terminating=false` and the other two still read `ready=true serving=true terminating=false`, so the address is still in the slice, only excluded. `get endpoints web` prints the deprecation warning and now lists only two `<ip>:80` addresses, because its `ENDPOINTS` column shows ready addresses only.
+Expected results: the name of one `web-...` Pod, then `PASS: false`. `get pod` shows `READY` `0/1` with `STATUS` `Running` and no restarts: a readiness failure never restarts a container. The drained Pod's line reads `ready=false serving=false terminating=false` and the other two still read `ready=true serving=true terminating=false`, so the address is still in the slice, only excluded. `PASS: 2` follows once the Endpoints controller has moved the Pod to the legacy object's not-ready list; then `get endpoints web` prints the deprecation warning and lists only two `<ip>:80` addresses, because its `ENDPOINTS` column shows ready addresses only.
 
 ```bash
 eplab patch service web --type=merge -p '{"spec":{"publishNotReadyAddresses":true}}'
@@ -1148,11 +1163,11 @@ endpoints:
     ready: true
 EOF
 eplab get endpointslices -l kubernetes.io/service-name=external-web
-eplab exec client -- wget -qO- -T 2 http://external-web | grep -o '<title>.*</title>'
+eplab_wait '<title>Welcome to nginx!</title>' eplab_title external-web
 eplab get endpoints external-web
 ```
 
-Expected results: the Pod IP, then `service/external-web created` and `endpointslice.discovery.k8s.io/external-web-1 created`. The slice table shows `external-web-1`, `IPv4`, `80` and the one IP. `wget` prints `<title>Welcome to nginx!</title>`: kube-proxy routed the Service to the hand-written endpoint. The last command prints the deprecation warning and `Error from server (NotFound): endpoints "external-web" not found`: nothing mirrors an EndpointSlice back into the legacy API, so the legacy view says this working Service has no endpoints object at all.
+Expected results: the Pod IP, then `service/external-web created` and `endpointslice.discovery.k8s.io/external-web-1 created`. The slice table shows `external-web-1`, `IPv4`, `80` and the one IP. `PASS: <title>Welcome to nginx!</title>`: kube-proxy routed the Service to the hand-written endpoint. The last command prints the deprecation warning and `Error from server (NotFound): endpoints "external-web" not found`: nothing mirrors an EndpointSlice back into the legacy API, so the legacy view says this working Service has no endpoints object at all.
 
 ### Task 5: Meet the Legacy Manual Endpoints Path
 
@@ -1182,10 +1197,10 @@ subsets:
 EOF
 eplab_wait endpointslicemirroring-controller.k8s.io eplab get endpointslices -l kubernetes.io/service-name=legacy-web \
   -o jsonpath='{.items[*].metadata.labels.endpointslice\.kubernetes\.io/managed-by}'
-eplab exec client -- wget -qO- -T 2 http://legacy-web | grep -o '<title>.*</title>'
+eplab_wait '<title>Welcome to nginx!</title>' eplab_title legacy-web
 ```
 
-Expected results: `service/legacy-web created`, the deprecation warning, and `endpoints/legacy-web created`; then `PASS: endpointslicemirroring-controller.k8s.io` once the mirroring controller has written a slice for the Endpoints object, and `<title>Welcome to nginx!</title>`. kube-proxy routed this Service from the mirrored slice, not from the Endpoints object. Compare the two `managed-by` values you have now seen: `staff` for your own slice, the mirroring controller's name for the translated one.
+Expected results: `service/legacy-web created`, the deprecation warning, and `endpoints/legacy-web created`; then `PASS: endpointslicemirroring-controller.k8s.io` once the mirroring controller has written a slice for the Endpoints object, and `PASS: <title>Welcome to nginx!</title>`. kube-proxy routed this Service from the mirrored slice, not from the Endpoints object. Compare the two `managed-by` values you have now seen: `staff` for your own slice, the mirroring controller's name for the translated one.
 
 ### Task 6: Compare a Headless Service
 
@@ -1315,7 +1330,7 @@ Failure layer: API deprecation versus API removal. Next action: run `kubectl get
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: unready endpoint tracking versus active proxy data plane programming. Next action: inspect EndpointSlice conditions; new connections go to `ready: true` endpoints, while proxies ignore unready ones except for the serving-plus-terminating fallback when every endpoint is terminating, and except when the Service's `publishNotReadyAddresses` marks every selected Pod ready.
+Failure layer: unready endpoint tracking versus active proxy data plane programming. Next action: inspect EndpointSlice conditions; new connections go to `ready: true` endpoints, while proxies ignore unready ones except for the serving-plus-terminating fallback when no ready endpoint is left, and except when the Service's `publishNotReadyAddresses` marks every selected Pod ready.
 
 </details>
 
@@ -1354,7 +1369,7 @@ eplab_cleanup() {
     rmdir -- "$EPLAB_DIR" || return
   echo "Removed kind cluster $EPLAB_CLUSTER and $EPLAB_DIR."
   unset EPLAB_CREATED EPLAB_CLUSTER EPLAB_DIR eplab_minor eplab_pod eplab_ip eplab_ready eplab_serving
-  unset -f eplab eplab_wait eplab_dns
+  unset -f eplab eplab_wait eplab_title eplab_count eplab_dns
 }
 eplab_cleanup
 ```
@@ -1376,7 +1391,7 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 a
 - [Feature gates](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) and [Feature gates (removed)](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/) — `ServiceTrafficDistribution` GA since 1.33, `PreferSameTrafficDistribution` GA and locked since 1.35, and `TopologyAwareHints` GA in 1.33 and since removed. <!-- exam-version-literal: historical 1.33 1.35 -->
 - [EndpointSlice API reference](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/endpoint-slice-v1/) and [Endpoints API reference](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/endpoints-v1/) — the object fields used above.
 - [EndpointSlice API types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go) — `FQDN` deprecated, controller-made endpoints with exactly one address, nil `ready` and `serving` read as true and nil `terminating` as false, `forZones` and `forNodes` hints. [Endpoints lifecycle, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go) — Endpoints deprecated in 1.33 with EndpointSlice as replacement. [Service API types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/types.go) — `publishNotReadyAddresses` and the `trafficDistribution` values. <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.33 -->
-- [EndpointSlice controller helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go) and [reconciler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go) — `serving` from Pod readiness, `terminating` from the deletion timestamp, `ready` as `publishNotReadyAddresses` or serving-and-not-terminating, `zone` from the node label, and the placeholder slice with no ports or endpoints. [Controller defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslice/config/v1alpha1/defaults.go) — 100 endpoints per slice. [Endpoints controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go) — the 1000-endpoint truncation and annotation. [Mirroring controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslicemirroring/endpointslicemirroring_controller.go) — `endpointslicemirroring-controller.k8s.io`. [kube-proxy EndpointSlice cache, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/endpointslicecache.go) — nil conditions read as ready and serving for every endpoint. <!-- exam-version-literal: example 1.37 -->
+- [EndpointSlice controller helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go) and [reconciler, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go) — `serving` from Pod readiness, `terminating` from the deletion timestamp, `ready` as `publishNotReadyAddresses` or serving-and-not-terminating, `zone` from the node label, and the placeholder slice with no ports or endpoints. [Controller defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslice/config/v1alpha1/defaults.go) — 100 endpoints per slice. [Endpoints controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpoint/endpoints_controller.go) — the 1000-endpoint truncation and annotation; [core API validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go) — no limit on the number of addresses in a hand-written Endpoints object (the Service page's statement that you cannot write more than 1000 is not enforced there). [Mirroring controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslicemirroring/endpointslicemirroring_controller.go) — `endpointslicemirroring-controller.k8s.io`. [kube-proxy EndpointSlice cache, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/endpointslicecache.go) — nil conditions read as ready and serving for every endpoint; [kube-proxy endpoint selection, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go) — the serving-and-terminating fallback when no ready endpoint exists, decided separately for `Cluster` and `Local` scope. <!-- exam-version-literal: example 1.37 -->
 - [Deprecation warnings, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go) — the warning text format. [kubectl printers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go) — the Endpoints and EndpointSlice columns, ready-only `ENDPOINTS` for Endpoints, `<none>` and `<unset>`, three entries then `+ N more...`. [Endpoints storage, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/endpoint/storage/storage.go) — the `ep` short name. [kubectl create service, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_service.go) — the default `app=<name>` selector; [kubectl set selector, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_selector.go) — `selector updated`. [kubeadm CoreDNS manifest, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go) — the `kubernetes` plugin's `ttl 30`, and `cache 30` with `disable success` and `disable denial` for the cluster domain. <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) — `PreferSameZone` and `PreferSameNode` GA and `PreferClose` deprecated, and kubectl dropping `discovery/v1beta1` EndpointSlice support. [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — EndpointSlice `endpoints` optional in OpenAPI. [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — the API server's `service/proxy` subresource reading EndpointSlices instead of Endpoints; no change to the Endpoints deprecation. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
 - [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — Kubernetes task guide for tracing Service selector and endpoint failures.

@@ -118,7 +118,7 @@ export const CKA_MODULE_3_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'The v1 Endpoints API has been deprecated since Kubernetes v1.33 and is still served. Every request for it comes back with an API server warning, so kubectl get endpoints prints "Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice" before its table. The object has three problems: it cannot represent a dual-stack Service, it lacks data that features such as trafficDistribution need, and it holds at most 1000 endpoints. Above that the controller truncates it and adds the annotation endpoints.kubernetes.io/over-capacity: truncated, so any tool that reads only this object sees part of the backend set while kube-proxy, which reads EndpointSlices, still routes to all of it. Its ENDPOINTS column shows only ready addresses as ip:port, and <none> when the object has no subsets.',
+      'The v1 Endpoints API has been deprecated since Kubernetes v1.33 and is still served. Every request for it comes back with an API server warning, so kubectl get endpoints prints "Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice" before its table. The object has three problems: it cannot represent a dual-stack Service, it lacks data that features such as trafficDistribution need, and the Endpoints controller stores at most 1000 endpoints in it. Above that the controller truncates it and adds the annotation endpoints.kubernetes.io/over-capacity: truncated, so any tool that reads only this object sees part of the backend set while kube-proxy, which reads EndpointSlices, still routes to all of it. Its ENDPOINTS column shows only ready addresses as ip:port, and <none> when the object has no subsets.',
     workedExample: {
       title: 'What the legacy command prints on a 1.37 cluster',
       language: 'text',
@@ -273,7 +273,7 @@ export const CKA_MODULE_3_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Each endpoint in a slice carries three conditions. For Pods, serving is the Pod Ready condition, terminating turns true once the Pod is deleted, and ready is normally serving and not terminating. kube-proxy sends new connections to ready endpoints. It ignores terminating ones, except that when every endpoint is terminating it may still use those that are serving, so a rollout does not drop traffic outright. A Service with publishNotReadyAddresses: true makes the controller mark every selected Pod ready whatever its probes say; that suits peer discovery for a StatefulSet, not a client-facing Service. A missing condition has a meaning too: the API reads nil ready or serving as true and nil terminating as false, for every endpoint, so a hand-written slice that omits conditions receives traffic.',
+      'Each endpoint in a slice carries three conditions. For Pods, serving is the Pod Ready condition, terminating turns true once the Pod is deleted, and ready is normally serving and not terminating. kube-proxy sends new connections to ready endpoints. It ignores terminating ones, except that when no ready endpoint is left (in the whole Service, or on the client node for a Local policy) it falls back to those that are serving and terminating, so a rollout does not drop traffic outright. A Service with publishNotReadyAddresses: true makes the controller mark every selected Pod ready whatever its probes say; that suits peer discovery for a StatefulSet, not a client-facing Service. A missing condition has a meaning too: the API reads nil ready or serving as true and nil terminating as false, for every endpoint, so a hand-written slice that omits conditions receives traffic.',
     workedExample: {
       title: 'One drained Pod, read exactly',
       language: 'bash',
@@ -419,7 +419,7 @@ export const CKA_MODULE_3_2_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-3-2-headless-q1',
         prompt:
-          'Three Pods back a headless Service and one fails readiness. How many A records does a fresh lookup of its name return once the slice shows the Pod not ready?',
+          'Three Pods back a headless Service and one fails readiness. How many A records does a direct lookup of its name return once CoreDNS has processed the EndpointSlice update, with publishNotReadyAddresses unset?',
         options: [
           {
             id: 'a',
@@ -477,7 +477,8 @@ export const CKA_MODULE_3_2_UNITS: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: "Only to ready endpoints on the client's node; the Local policy wins.",
+            label:
+              "Only to endpoints on the client's node (ready ones, or serving-and-terminating ones when none is ready); the Local policy wins.",
             correct: true,
             explanation:
               'Correct. A Local traffic policy takes precedence over trafficDistribution for that kind of traffic.',
