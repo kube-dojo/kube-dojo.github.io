@@ -22,6 +22,9 @@ Checks:
   17. A lab that creates its kind cluster with --kubeconfig also deletes it with --kubeconfig
   18. Such a lab (English pages) deletes its kind cluster only after checking that Docker
       answers from the daemon Setup recorded (`docker info --format '{{.ID}}'`)
+  19. On the CKA 1.1–1.7 and 3.1–3.3, 3.5–3.8 pages, an expected refusal matches the
+      message the task names, and lost-session recovery reads the docker-id file Setup
+      wrote. Other English labs stay out of this check until their own conversion lands.
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -1732,6 +1735,209 @@ def check_kind_cleanup_docker_daemon(docs: Mapping[str, str]) -> None:
         print("    Every kind delete in a --kubeconfig lab first checks the Docker daemon Setup recorded")
 
 
+# ── Check 19: Refusal message and recorded-daemon recovery on the pages this PR converts ──
+#
+# An `if <command>; then echo UNEXPECTED; fi` guard treats every non-zero status as the
+# expected refusal, including a timeout or a different error (issue #4035, class found
+# on the CKAD 4.6 review). The matched form, `cdlab_must_fail` in CKAD 4.6, prints
+# UNEXPECTED both when the command succeeds and when its output lacks the required
+# text (`failed without`). Lost-session recovery on the same pages told the learner to
+# set the daemon id from `docker info`, which is whichever daemon the CLI selects now.
+# Setup writes that id to `docker-id` before it creates the cluster, and recovery reads
+# the file. The check is limited to the pages this change converts; the remaining
+# English labs in #4035 are a later PR and are not errors here.
+
+LAB_REFUSAL_SCOPE = (
+    "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
+    "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
+    "k8s/cka/part1-cluster-architecture/module-1.3-helm.md",
+    "k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
+    "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
+    "k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
+    "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
+    "k8s/cka/part3-services-networking/module-3.1-services.md",
+    "k8s/cka/part3-services-networking/module-3.2-endpoints.md",
+    "k8s/cka/part3-services-networking/module-3.3-dns.md",
+    "k8s/cka/part3-services-networking/module-3.5-gateway-api.md",
+    "k8s/cka/part3-services-networking/module-3.6-network-policies.md",
+    "k8s/cka/part3-services-networking/module-3.7-cni.md",
+    "k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md",
+)
+_MSG_COND_RE = re.compile(r"\[\[\s+\$\w+\s+!=\s+\*")
+_STATUS_143_RE = re.compile(r"-(?:eq|ne)\s+143\b")
+_STATUS_ZERO_RE = re.compile(r"-eq\s+0\b")
+_CAPTURE_COND_RE = re.compile(r"\bout=\$\(")
+_DOCKER_ID_WRITE_RE = re.compile(r"> \"\$[A-Z0-9_]+/docker-id\"")
+_RECORDED_READ_RE = re.compile(r"""[A-Z0-9_]+_DOCKER_ID=\$\(<"\$[A-Z0-9_]+/docker-id"\)""")
+_LIVE_DAEMON_READ = "docker info --format '{{.ID}}'"
+
+
+def _fenced_blocks(text: str) -> list[tuple[int, str]]:
+    """Each fenced region as (1-based start line, text including the fence lines).
+
+    Adjacent fences are separate regions. A run of fenced lines is not one region:
+    the closing line of one fence is flagged the same way as the opening line of
+    the next, so grouping by that flag would let a matcher in the first fence
+    bless an unmatched refusal in the second.
+    """
+    lines = text.split("\n")
+    blocks: list[tuple[int, str]] = []
+    fence: str | None = None
+    start = 0
+    buf: list[str] = []
+    for index, line in enumerate(lines):
+        marker = FENCE_RE.match(line)
+        if fence is not None:
+            buf.append(line)
+            closes = (
+                marker is not None
+                and marker.group(1)[0] == fence[0]
+                and len(marker.group(1)) >= len(fence)
+                and not line.strip()[len(marker.group(1)) :].strip()
+            )
+            if closes:
+                blocks.append((start + 1, "\n".join(buf)))
+                fence = None
+                buf = []
+        elif marker:
+            fence = marker.group(1)
+            start = index
+            buf = [line]
+    if fence is not None:
+        blocks.append((start + 1, "\n".join(buf)))
+    return blocks
+
+
+def _unmatched_unexpected_offsets(body: str) -> list[int]:
+    """Line offsets of UNEXPECTED guards whose branch does not test the expected outcome.
+
+    A fence-wide mention of ``failed without`` does not count. The message comparison
+    or the wait status test has to be the condition of that branch, or of the sibling
+    branch that decides the helper's failure. The helper's success branch is the
+    ``out=$(...)`` capture next to that comparison. The operator wait's success branch
+    is ``-eq 0`` next to an explicit 143 test.
+    """
+    lines = body.split("\n")
+    stack: list[list[list[object]]] = []
+    compounds: list[list[list[object]]] = []
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("if ") or stripped == "if":
+            condition = stripped[2:].strip()
+            if condition.endswith("then"):
+                condition = condition[:-4].strip()
+            stack.append([[condition, index, None]])
+        elif stripped.startswith("elif ") and stack:
+            stack[-1][-1][2] = index
+            condition = stripped[4:].strip()
+            if condition.endswith("then"):
+                condition = condition[:-4].strip()
+            stack[-1].append([condition, index, None])
+        elif stripped == "else" and stack:
+            stack[-1][-1][2] = index
+            stack[-1].append([None, index, None])
+        elif stripped == "fi" and stack:
+            stack[-1][-1][2] = index
+            compounds.append(stack.pop())
+    while stack:
+        stack[-1][-1][2] = len(lines)
+        compounds.append(stack.pop())
+
+    unmatched: list[int] = []
+    for index, line in enumerate(lines):
+        if "UNEXPECTED" not in line:
+            continue
+        owner: list[list[object]] | None = None
+        for compound in compounds:
+            start = int(compound[0][1])
+            end = int(compound[-1][2])
+            if start <= index <= end and (owner is None or start >= int(owner[0][1])):
+                owner = compound
+        if owner is None:
+            unmatched.append(index)
+            continue
+        branch: str | None = None
+        for condition, start, end in owner:
+            if int(start) <= index < int(end):
+                branch = condition if isinstance(condition, str) else None
+        conditions = "\n".join(condition for condition, _, _ in owner if isinstance(condition, str))
+        bound = bool(branch) and (
+            _MSG_COND_RE.search(branch) is not None or _STATUS_143_RE.search(branch) is not None
+        )
+        if (
+            not bound
+            and branch
+            and _CAPTURE_COND_RE.search(branch)
+            and _MSG_COND_RE.search(conditions)
+        ):
+            bound = True
+        if (
+            not bound
+            and branch
+            and _STATUS_ZERO_RE.search(branch)
+            and _STATUS_143_RE.search(conditions)
+        ):
+            bound = True
+        if not bound:
+            unmatched.append(index)
+    return unmatched
+
+
+def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) -> list[str]:
+    """One ``file:line: reason`` per unmatched UNEXPECTED guard or live-daemon recovery
+    on a page in ``LAB_REFUSAL_SCOPE``. Other pages are not read."""
+    problems: list[str] = []
+    for rel in sorted(docs):
+        if rel not in LAB_REFUSAL_SCOPE:
+            continue
+        text = docs[rel]
+        for start, body in _fenced_blocks(text):
+            for offset in _unmatched_unexpected_offsets(body):
+                problems.append(
+                    f"{DOCS_PREFIX}{rel}:{start + offset}: unmatched UNEXPECTED guard "
+                    "(the refusal accepts any failure)"
+                )
+        lose_at = text.find("If you lose the Bash session")
+        if lose_at < 0:
+            problems.append(
+                f"{DOCS_PREFIX}{rel}:1: lost-session recovery does not read the daemon id Setup recorded"
+            )
+        else:
+            line_no = text.count("\n", 0, lose_at) + 1
+            end = text.find("Do this only", lose_at)
+            span = text[lose_at : end if end != -1 else lose_at + 1600]
+            if _LIVE_DAEMON_READ in span:
+                problems.append(
+                    f"{DOCS_PREFIX}{rel}:{line_no}: recovery reads the current daemon"
+                )
+            if _RECORDED_READ_RE.search(span) is None:
+                problems.append(
+                    f"{DOCS_PREFIX}{rel}:{line_no}: recovery does not read the daemon id Setup recorded"
+                )
+        if _DOCKER_ID_WRITE_RE.search(text) is None:
+            problems.append(
+                f"{DOCS_PREFIX}{rel}:1: Setup does not write the docker-id file recovery reads"
+            )
+    return problems
+
+
+def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
+    """Scoped labs match the expected refusal text and recover the daemon id Setup recorded."""
+    print("\n19. Scoped labs match a refusal message and recover Setup's daemon id...")
+    problems = find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
+    for problem in problems:
+        error(f"lab refusal or live-daemon recovery: {problem}")
+        print(f"    ✗ {problem}")
+    if problems:
+        print(
+            f"    {len(problems)} lab refusal or recovery defects on the CKA 1.x and 3.x pages "
+            "this check covers: an UNEXPECTED guard must require the task's message, and "
+            "lost-session recovery must read the docker-id file Setup wrote, as CKAD 4.6 does"
+        )
+    else:
+        print("    Scoped labs match the expected refusal and read the recorded daemon id")
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -1739,9 +1945,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         description=(
             "Validate KubeDojo content integrity: frontmatter, internal links on every built "
             "route (EN and fallback/UK), redirects for removed routes, no userinfo in links, and "
-            "no Markdown inside raw-HTML <details>/<summary> quiz blocks, and kind labs that "
+            "no Markdown inside raw-HTML <details>/<summary> quiz blocks, kind labs that "
             "delete their cluster through the run's kubeconfig and only on the Docker daemon "
-            "Setup recorded.\n"
+            "Setup recorded, and, on the converted CKA 1.x and 3.x lab pages, a refusal that "
+            "matches the expected message and a recovery that reads Setup's docker-id file.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -1757,7 +1964,9 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "userinfo (user@), Markdown inside a raw-HTML quiz block (each error names "
             "file:line and the fix), a 'kind delete cluster' without --kubeconfig in a lab "
             "that creates its cluster with --kubeconfig, such a delete with no earlier check of "
-            "the Docker daemon ID Setup recorded, or a check that could not run.\n"
+            "the Docker daemon ID Setup recorded, an unmatched UNEXPECTED guard or a "
+            "lost-session recovery that reads the current daemon on a converted CKA 1.x or "
+            "3.x lab page, or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
             "astro.config.mjs redirects, issues #3952, #2280 and #4020."
         ),
@@ -1812,6 +2021,7 @@ def main(argv: list[str] | None = None):
     lab_docs = docs if docs is not None else read_docs()
     check_kind_cleanup_kubeconfig(lab_docs)
     check_kind_cleanup_docker_daemon(lab_docs)
+    check_lab_refusal_and_recorded_daemon(lab_docs)
 
     print("\n" + "=" * 60)
     e_count = len(_results.errors)
