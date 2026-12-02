@@ -277,26 +277,26 @@ function headingSlug(title: string): string {
     .replace(/ /g, '-');
 }
 
-// One allowlist. kubernetes.io, helm.sh, etcd.io and kind.sigs.k8s.io also publish
-// non-docs pages, so those hosts must use /docs/. The other hosts are documentation sites.
-const OFFICIAL_DAILY_DOC_HOSTS = new Set([
-  'kubernetes.io',
-  'kubectl.docs.kubernetes.io',
-  'helm.sh',
-  'etcd.io',
-  'kind.sigs.k8s.io',
-  'gateway-api.sigs.k8s.io',
-  'coredns.io',
-]);
-const DOCS_PATH_HOSTS = new Set(['kubernetes.io', 'helm.sh', 'etcd.io', 'kind.sigs.k8s.io']);
+// One allowlist: each official host maps to its documentation path prefixes.
+// Every other host or path (blogs, dated coredns.io/YYYY/... posts, community/contributing pages) fails closed.
+const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> = {
+  'kubernetes.io': ['/docs/'],
+  'kubectl.docs.kubernetes.io': ['/references/', '/guides/', '/faq/', '/installation/'],
+  'helm.sh': ['/docs/'],
+  'etcd.io': ['/docs/'],
+  'kind.sigs.k8s.io': ['/docs/'],
+  'gateway-api.sigs.k8s.io': ['/docs/', '/guides/', '/reference/'],
+  'coredns.io': ['/manual/', '/plugins/', '/explugins/'],
+};
 
 function isOfficialDailyDocUrl(raw: string): boolean {
   const parsed = new URL(raw);
   if (parsed.protocol !== 'https:') return false;
-  if (!OFFICIAL_DAILY_DOC_HOSTS.has(parsed.hostname)) return false;
-  if (parsed.pathname === '/blog' || parsed.pathname.startsWith('/blog/')) return false;
-  if (DOCS_PATH_HOSTS.has(parsed.hostname)) return parsed.pathname.startsWith('/docs/');
-  return parsed.pathname.length > 1;
+  const prefixes = Object.hasOwn(OFFICIAL_DAILY_DOC_PREFIXES, parsed.hostname)
+    ? OFFICIAL_DAILY_DOC_PREFIXES[parsed.hostname]
+    : undefined;
+  if (!prefixes) return false;
+  return prefixes.some((prefix) => parsed.pathname.startsWith(prefix));
 }
 
 describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
@@ -357,16 +357,23 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
       }
     }
 
-    // A planted non-official host fails. Blogs on an allowed host fail. The other denominator hosts pass.
+    // A planted non-official host fails. Blogs, dated posts, and non-doc paths on allowed hosts fail.
     expect(isOfficialDailyDocUrl('https://example.com/docs/not-official/')).toBe(false);
     expect(isOfficialDailyDocUrl('https://helm.sh/blog/helm-4-released/')).toBe(false);
     expect(isOfficialDailyDocUrl('https://kubernetes.io/blog/')).toBe(false);
+    expect(isOfficialDailyDocUrl('https://coredns.io/2026/07/10/coredns-1.14.6-release/')).toBe(false);
+    expect(isOfficialDailyDocUrl('https://coredns.io/community/')).toBe(false);
+    expect(isOfficialDailyDocUrl('https://kubectl.docs.kubernetes.io/contributing/')).toBe(false);
+    expect(isOfficialDailyDocUrl('https://gateway-api.sigs.k8s.io/contributing/')).toBe(false);
     expect(isOfficialDailyDocUrl('http://helm.sh/docs/topics/charts/')).toBe(false);
     expect(isOfficialDailyDocUrl('https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/')).toBe(
       true,
     );
     expect(isOfficialDailyDocUrl('https://coredns.io/plugins/errors/')).toBe(true);
+    expect(isOfficialDailyDocUrl('https://coredns.io/manual/toc/')).toBe(true);
+    expect(isOfficialDailyDocUrl('https://coredns.io/explugins/')).toBe(true);
     expect(isOfficialDailyDocUrl('https://gateway-api.sigs.k8s.io/guides/')).toBe(true);
+    expect(isOfficialDailyDocUrl('https://gateway-api.sigs.k8s.io/reference/')).toBe(true);
     expect(isOfficialDailyDocUrl('https://etcd.io/docs/')).toBe(true);
     expect(isOfficialDailyDocUrl('https://kind.sigs.k8s.io/docs/user/quick-start/')).toBe(true);
   });
