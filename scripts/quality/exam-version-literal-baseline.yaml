@@ -62,9 +62,6 @@ files:
   "src/content/docs/k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md":
-    - {literal: "v1.35", context: "d resize status conditions in v1.35.", kind: claim}
-
   "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md":
     - {literal: "1.35", context: "ons across diverse Kubernetes 1.35+ architectures.", kind: claim}
     - {literal: "1.35", context: "e underlying node. Kubernetes 1.35 keeps that model consistent:", kind: claim}
