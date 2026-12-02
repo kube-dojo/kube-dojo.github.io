@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -299,6 +299,24 @@ function isOfficialDailyDocUrl(raw: string): boolean {
   return prefixes.some((prefix) => parsed.pathname.startsWith(prefix));
 }
 
+// Defect class: banner unit count drifts from the pack.
+// The parent page names the count in "(N units" / "(N юніт…"; N must be the pack length.
+const SHORT_ON_TIME_UNIT_COUNT =
+  /\*\*Short on time\?\*\*[^\n]*\[Daily Dojo\]\([^)\n]*\)\s*\((\d+) units,/;
+const UK_SHORT_ON_TIME_UNIT_COUNT =
+  /\*\*Обмаль часу\?\*\*[^\n]*\[Daily Dojo\]\([^)\n]*\)\s*\((\d+) юніт/;
+
+function bannerUnitCounts(markdown: string, pattern: RegExp): number[] {
+  const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
+  return [...markdown.matchAll(new RegExp(pattern.source, flags))].map((match) => Number(match[1]));
+}
+
+function bannerCountDrift(counts: readonly number[], packUnits: number): string | null {
+  if (counts.length !== 1) return `expected one banner unit count, found ${counts.length}`;
+  if (counts[0] !== packUnits) return `banner says ${counts[0]}, pack has ${packUnits}`;
+  return null;
+}
+
 describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
   it('every registered pack defines valid units within 450 words each with official docs and real parent anchors', () => {
     expect(DAILY_PACKS.length).toBeGreaterThanOrEqual(1);
@@ -399,6 +417,44 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
     expect(layoutSrc).not.toMatch(/<script[^>]*count\.js/i);
     expect(layoutSrc).not.toMatch(/data-goatcounter/i);
     expect(pageSrc).not.toMatch(/count\.js|goatcounter/i);
+  });
+
+  it('fails when a Short on time banner unit count drifts from the pack', () => {
+    const seeded =
+      '**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#seed) (4 units, browser-only progress, no analytics).';
+    const seededUk =
+      '**Обмаль часу?** Відпрацюйте цей модуль у [Daily Dojo](/daily/#seed) (4 юнітів, прогрес зберігається лише в браузері, без аналітики).';
+    // The same comparison the pages use. A wrong count, a missing count, or two counts is a drift.
+    expect(bannerCountDrift(bannerUnitCounts(seeded, SHORT_ON_TIME_UNIT_COUNT), 9)).toBe(
+      'banner says 4, pack has 9',
+    );
+    expect(bannerCountDrift(bannerUnitCounts(seededUk, UK_SHORT_ON_TIME_UNIT_COUNT), 9)).toBe(
+      'banner says 4, pack has 9',
+    );
+    expect(bannerCountDrift(bannerUnitCounts('no banner here', SHORT_ON_TIME_UNIT_COUNT), 8)).toBe(
+      'expected one banner unit count, found 0',
+    );
+    expect(bannerCountDrift([8, 8], 8)).toBe('expected one banner unit count, found 2');
+
+    for (const pack of DAILY_PACKS) {
+      const parentMd = readFileSync(
+        resolve(repoRoot, `src/content/docs${pack.parentModulePath.replace(/\/$/, '')}.md`),
+        'utf8',
+      );
+      expect(
+        bannerCountDrift(bannerUnitCounts(parentMd, SHORT_ON_TIME_UNIT_COUNT), pack.units.length),
+        `${pack.id} Short on time banner`,
+      ).toBeNull();
+
+      const ukPath = resolve(repoRoot, `src/content/docs/uk${pack.parentModulePath.replace(/\/$/, '')}.md`);
+      if (!existsSync(ukPath)) continue;
+      const ukMd = readFileSync(ukPath, 'utf8');
+      if (!ukMd.includes('**Обмаль часу?**')) continue;
+      expect(
+        bannerCountDrift(bannerUnitCounts(ukMd, UK_SHORT_ON_TIME_UNIT_COUNT), pack.units.length),
+        `${pack.id} Ukrainian banner`,
+      ).toBeNull();
+    }
   });
 });
 
