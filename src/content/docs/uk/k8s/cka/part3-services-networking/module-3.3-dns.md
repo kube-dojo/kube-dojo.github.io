@@ -1111,11 +1111,16 @@ dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefil
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new"
 dnslab_corefile "$DNSLAB_DIR/Corefile.new"
 dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
-( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') &&
+( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
+    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
+  [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
+    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
   dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
-    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') &&
-  set -- $dnslab_pods && [[ $# -gt 0 && $# -eq $dnslab_want ]] ||
-    { echo "FAIL: expected ${dnslab_want:-an unknown number of} CoreDNS Pods, found $#" >&2; exit 1; }
+    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
+    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
+  set -f -- $dnslab_pods
+  [[ $# -eq $dnslab_want ]] ||
+    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
   for dnslab_pod; do
     [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
     dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
@@ -1135,11 +1140,16 @@ dnslab_corefile "$DNSLAB_DIR/Corefile.before" &&
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" &&
   echo 'coredns ConfigMap matches the saved Corefile'
 dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
-( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') &&
+( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
+    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
+  [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
+    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
   dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
-    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') &&
-  set -- $dnslab_pods && [[ $# -gt 0 && $# -eq $dnslab_want ]] ||
-    { echo "FAIL: expected ${dnslab_want:-an unknown number of} CoreDNS Pods, found $#" >&2; exit 1; }
+    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
+    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
+  set -f -- $dnslab_pods
+  [[ $# -eq $dnslab_want ]] ||
+    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
   for dnslab_pod; do
     [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
     dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
