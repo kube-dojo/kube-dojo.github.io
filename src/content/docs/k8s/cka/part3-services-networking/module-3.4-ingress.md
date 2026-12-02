@@ -788,121 +788,204 @@ The community `ingress-nginx` controller (`kubernetes/ingress-nginx`) was retire
 
 ## Hands-On Exercise
 
-Exercise scenario: build a small HTTP routing setup with two Services, one path-based Ingress, one host-based Ingress, and one TLS Ingress. The lab assumes Project Contour `v1.33.8` (Helm chart `0.9.0`) is installed as shown above, providing the `contour` `IngressClass`; if your cluster uses a different maintained controller (such as Traefik or HAProxy), keep the same `networking.k8s.io/v1` Ingress structure and substitute the class name and controller-specific annotations according to that controller's documentation.
+In this exercise you create a throwaway Kubernetes 1.37 cluster, install Project Contour `v1.33.8` from its pinned static release manifest, register the `contour` `IngressClass`, deploy two distinct backend Services (`api` and `web`) with an in-cluster `curl` client, and prove the full Ingress lifecycle from live traffic: schema validation, path-based routing and element-wise prefix matching, host-based routing and class isolation, TLS termination verified without `-k`, and diagnosing and repairing a `503` backend with zero ready endpoints. Each task states the expected result observed on Kubernetes 1.37 with kind v0.33.0 and Project Contour `v1.33.8`: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
-### Task 1: Create Backend Services
+The lab pulls these images, each pinned: the kind node image by tag and digest; `ghcr.io/projectcontour/contour:v1.33.8` and `docker.io/envoyproxy/envoy:distroless-v1.38.9` from Contour's pinned `examples/render/contour.yaml`; `nginx:1.30` for the `api` and `web` backends, which renders `/etc/nginx/templates/*.template` with environment variables at start-up so each backend answers with its own name; and `curlimages/curl:8.23.0` for the in-cluster HTTP/HTTPS client Pod, so every request runs through Envoy's in-cluster Service without binding host ports 80 or 443.
 
-Create two ConfigMap-backed `nginx` Deployments (`api` and `web`) and expose them as ClusterIP Services. Each ConfigMap serves a distinct plain-text response (`api-backend` vs `web-backend`) on HTTP 200 for any path so later `curl` checks prove *which* backend Service handled each route rather than returning identical default pages or NGINX 404s on `/api`. After creation, verify both Deployments and Services before writing any Ingress rule, because a correct route cannot save a missing backend.
+### Setup
+
+You need Docker with a running daemon and internet access for the pinned manifest and image pulls, kind v0.33.0, a `kubectl` client from 1.36 to 1.38 (keeping it inside the one-minor version skew of the Kubernetes 1.37 node image), and `openssl` for the Task 4 self-signed certificate. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `openssl` is installed, checks that Docker answers, and records the ID of the Docker daemon that answered, writing it to a `docker-id` file in the run directory before creating the cluster, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
+
+The block defines six helpers. `inglab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every namespaced command passes `--namespace`. `inglab_backend <namespace> <name>` creates an `nginx:1.30` Deployment and ClusterIP Service on port 80 that answers every request with `<name>-backend`. `inglab_curl <host> <path> [curl arguments]` sends one HTTP request from the in-cluster `client` Pod to Envoy's ClusterIP with that `Host` header and prints the body followed by the status code in brackets, such as `api-backend [200]`. `inglab_expect_http '<expected output>' <host> <path> [curl arguments]` repeats `inglab_curl` every 2 seconds for about a minute, because Contour updates Envoy asynchronously after the API server accepts a change, and passes only when `curl` exits 0 and the output matches exactly. `inglab_expect_https '<expected output>' <host> <path> [curl arguments]` does the same over HTTPS using `--cacert /tmp/tls.crt` and `--connect-to` without `-k`. `inglab_must_fail '<text>' <command...>` runs a command that the task expects to fail inside an `if`, passing only when the command exits non-zero and its output contains the expected text.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: api-conf
-data:
-  default.conf: |
-    server {
-      listen 80;
-      location / {
-        default_type text/plain;
-        return 200 "api-backend\n";
-      }
-    }
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: web-conf
-data:
-  default.conf: |
-    server {
-      listen 80;
-      location / {
-        default_type text/plain;
-        return 200 "web-backend\n";
-      }
-    }
----
+inglab() {
+  command kubectl --kubeconfig "${INGLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$INGLAB_DIR/cache" \
+    --context "kind-${INGLAB_CLUSTER:?run the Setup block first}" "$@"
+}
+inglab_backend() {  # usage: inglab_backend <namespace> <name>
+  inglab apply --namespace "$1" -f - <<EOF &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: api
+  name: $2
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: api
+      app: $2
   template:
     metadata:
       labels:
-        app: api
+        app: $2
     spec:
       containers:
       - name: nginx
-        image: nginx
+        image: nginx:1.30
+        env:
+        - name: BACKEND_NAME
+          value: $2
         ports:
         - containerPort: 80
         volumeMounts:
-        - name: conf
-          mountPath: /etc/nginx/conf.d
+        - name: template
+          mountPath: /etc/nginx/templates
       volumes:
-      - name: conf
+      - name: template
         configMap:
-          name: api-conf
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: web
-  template:
-    metadata:
-      labels:
-        app: web
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-        ports:
-        - containerPort: 80
-        volumeMounts:
-        - name: conf
-          mountPath: /etc/nginx/conf.d
-      volumes:
-      - name: conf
-        configMap:
-          name: web-conf
+          name: echo-template
 EOF
-
-kubectl expose deployment api --port=80
-kubectl expose deployment web --port=80
+    inglab expose deployment "$2" --namespace "$1" --port 80
+}
+inglab_curl() {  # usage: inglab_curl <host> <path> [curl arguments]
+  local host=$1 path=$2
+  shift 2
+  inglab exec client --namespace ingress-lab -- curl -sS --max-time 5 -w ' [%{http_code}]' \
+    -H "Host: $host" "$@" "http://${INGLAB_ADDR:?finish Task 1 first}$path"
+}
+inglab_expect_http() {  # usage: inglab_expect_http '<expected output>' <host> <path> [curl arguments]
+  local want=$1 out rc attempt
+  shift
+  for attempt in {1..30}; do
+    rc=0
+    out=$(inglab_curl "$@") || rc=$?
+    if [[ $rc -eq 0 && $out == "$want" ]]; then echo "PASS $*: $out"; return 0; fi
+    sleep 2
+  done
+  echo "FAIL: $*: expected '$want', got exit $rc and output '$out'" >&2
+  return 1
+}
+inglab_expect_https() {  # usage: inglab_expect_https '<expected output>' <host> <path> [curl arguments]
+  local want=$1 host=$2 path=$3 out rc attempt
+  shift 3
+  for attempt in {1..30}; do
+    rc=0
+    out=$(inglab exec client --namespace ingress-lab -- curl -sS --max-time 5 -w ' [%{http_code}]' \
+      --cacert /tmp/tls.crt --connect-to "${host}:443:${INGLAB_ADDR:?finish Task 1 first}:443" \
+      "$@" "https://${host}${path}") || rc=$?
+    if [[ $rc -eq 0 && $out == "$want" ]]; then echo "PASS https://${host}${path}: $out"; return 0; fi
+    sleep 2
+  done
+  echo "FAIL: https://${host}${path}: expected '$want', got exit $rc and output '$out'" >&2
+  return 1
+}
+inglab_must_fail() {  # usage: inglab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
+inglab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+if [[ -n ${INGLAB_CREATED:-} || -n ${INGLAB_DIR:-} ]]; then
+  echo "This shell already records lab cluster '${INGLAB_CLUSTER:-unknown}'; run inglab_cleanup first." >&2; false
+elif [[ -z $inglab_minor || $inglab_minor -lt 36 || $inglab_minor -gt 38 ]]; then
+  echo "kubectl client minor '${inglab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
+elif ! command -v openssl >/dev/null 2>&1; then
+  echo 'This lab needs openssl for Task 4; install it first.' >&2; false
+elif ! docker info >/dev/null 2>&1; then
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! INGLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $INGLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset INGLAB_DOCKER_ID; false
+else
+  INGLAB_DIR=$(mktemp -d /tmp/cka-inglab.XXXXXXXX) &&
+    INGLAB_CLUSTER=cka-inglab-$(printf %s "${INGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$INGLAB_DOCKER_ID" > "$INGLAB_DIR/docker-id" &&
+    printf 'INGLAB_DIR=%s\nINGLAB_CLUSTER=%s\nINGLAB_DOCKER_ID=%s\n' "$INGLAB_DIR" "$INGLAB_CLUSTER" "$INGLAB_DOCKER_ID" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$INGLAB_CLUSTER" \
+      --kubeconfig "$INGLAB_DIR/kubeconfig" \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    INGLAB_CREATED=true &&
+    inglab version
+fi
 ```
 
+Continue only when the block printed the `INGLAB_DIR=...`, `INGLAB_CLUSTER=...` and `INGLAB_DOCKER_ID=...` lines, kind reported the cluster ready, and `inglab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rm -f "$INGLAB_DIR/docker-id"; rmdir "$INGLAB_DIR"`, run `unset INGLAB_DIR INGLAB_CLUSTER INGLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$INGLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `INGLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$INGLAB_DIR/kubeconfig"; rm -f "$INGLAB_DIR/docker-id"; rmdir "$INGLAB_DIR"` and run `unset INGLAB_DIR INGLAB_CLUSTER INGLAB_DOCKER_ID`.
+
+`inglab` refuses to run when `INGLAB_DIR` or `INGLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `INGLAB_DIR: run the Setup block first` and runs nothing. Each `inglab_expect_http` and `inglab_expect_https` line prints `PASS ...` or `FAIL: ...`; any `FAIL:` line means the cluster disagrees with the expected result, so stop and explain it before you continue.
+
+### Task 1: Install Project Contour and Create Backend Services
+
+A fresh kind cluster has no Ingress controller and no `IngressClass`. Prove that, install Project Contour `v1.33.8` from its pinned static manifest, create the explicit `contour` `IngressClass` (non-default so every Ingress declares its class), wait for Contour and Envoy to roll out, and record Envoy's ClusterIP.
+
 ```bash
-kubectl rollout status deployment/api deployment/web
-kubectl get svc api web
-kubectl get endpointslices -l 'kubernetes.io/service-name in (api,web)' \
+inglab get ingressclass
+inglab apply -f https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml
+inglab apply -f - <<'EOF'
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: contour
+spec:
+  controller: projectcontour.io/ingress-controller
+EOF
+inglab wait job/contour-certgen-v1-33-8 --namespace projectcontour --for=condition=Complete --timeout=180s
+inglab rollout status deployment/contour --namespace projectcontour --timeout=300s
+inglab rollout status daemonset/envoy --namespace projectcontour --timeout=300s
+inglab get ingressclass
+inglab get pods,svc --namespace projectcontour
+INGLAB_ADDR=$(inglab get service envoy --namespace projectcontour -o jsonpath='{.spec.clusterIP}') &&
+  [[ -n $INGLAB_ADDR ]] && echo "INGLAB_ADDR=$INGLAB_ADDR"
+```
+
+Expected results: the first `get ingressclass` prints `No resources found`. The Contour manifest creates the `projectcontour` namespace, CRDs, RBAC, `Job/contour-certgen-v1-33-8`, `Deployment/contour` (two replicas), `DaemonSet/envoy` (one pod on the single kind node), and `Service/envoy` (`TYPE` `LoadBalancer`, `EXTERNAL-IP` `<pending>` on kind, with a ClusterIP on ports `80` and `443`). The `contour` `IngressClass` is listed with `CONTROLLER` `projectcontour.io/ingress-controller`, and the last line prints `INGLAB_ADDR=` followed by Envoy's ClusterIP.
+
+Next, create the `ingress-lab` namespace, two ConfigMap-backed `nginx:1.30` Deployments (`api` and `web`) exposed as ClusterIP Services on port 80, and an in-cluster `client` Pod (`curlimages/curl:8.23.0`). Verify both rollouts, both Services, and `EndpointSlice` readiness (`conditions.ready=true`) before writing any Ingress rule, because a correct route cannot save a missing backend.
+
+```bash
+inglab create namespace ingress-lab
+inglab create configmap echo-template --namespace ingress-lab \
+  --from-literal=default.conf.template='server { listen 80; location / { default_type text/plain; return 200 "${BACKEND_NAME}-backend"; } }'
+inglab_backend ingress-lab api
+inglab_backend ingress-lab web
+inglab run client --namespace ingress-lab --image=curlimages/curl:8.23.0 --restart=Never --command -- sleep 86400
+inglab rollout status deployment/api deployment/web --namespace ingress-lab --timeout=180s
+inglab wait pod/client --namespace ingress-lab --for=condition=Ready --timeout=180s
+inglab get svc api web --namespace ingress-lab
+inglab get endpointslices --namespace ingress-lab -l 'kubernetes.io/service-name in (api,web)' \
   -o 'custom-columns=SLICE:.metadata.name,SERVICE:.metadata.labels.kubernetes\.io/service-name,READY:.endpoints[*].conditions.ready,ADDRESSES:.endpoints[*].addresses'
 ```
+
+Expected results: `namespace/ingress-lab created`, `configmap/echo-template created`, both Deployments roll out cleanly, `pod/client condition met`, both Services show `TYPE` `ClusterIP` on port `80`, and the `EndpointSlice` table shows `READY` `true` with an IP address for both `api` and `web`.
 
 <details>
 <summary>Solution notes for Task 1</summary>
 
-Both Deployments should roll out cleanly with available replicas, both Services should show `TYPE` as `ClusterIP` on port `80`, and the `EndpointSlice` custom-columns output should show `READY` as `true` with at least one address for both `api` and `web` before you continue. (The default `kubectl get endpointslices` table prints addresses without showing `conditions.ready`, so printing `.endpoints[*].conditions.ready` confirms the endpoints are actually ready to receive traffic.) If the Services are missing or have no `ready: true` endpoints, later Ingress requests will produce 503 failures.
+The single quotes around `default.conf.template` keep your local shell from expanding `${BACKEND_NAME}`; the `nginx:1.30` entrypoint renders the template inside each container from its environment variable at start-up so `api` always returns `api-backend` and `web` always returns `web-backend` on HTTP 200 for any path. Printing `.endpoints[*].conditions.ready` confirms the endpoints are ready to receive traffic (the default `get endpointslices` table hides readiness).
 
 </details>
 
-### Task 2: Create Path-Based Routing
+### Task 2: Create Path-Based Routing and Verify Longest-Path Precedence
 
-Create one Ingress that sends `/api` to the API Service and `/` to the web Service. This is the smallest useful routing shape for the exam because it forces you to connect path precedence, Service names, Service ports, and the selected IngressClass in one manifest.
+First confirm that `networking.k8s.io/v1` enforces `pathType` at the API server, then create `multi-path-ingress` sending `/api` (`Prefix`) to `api:80` and `/` (`Prefix`) to `web:80`. Prove both longest-path precedence and element-wise prefix matching (`/apiary` must fall through to `/`), then delete `multi-path-ingress` so its hostless catch-all route does not answer Task 3's unmatched-host check.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+inglab_must_fail 'pathType: Required value' inglab apply --namespace ingress-lab --dry-run=server -f - <<'EOF'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: missing-pathtype
+spec:
+  ingressClassName: contour
+  rules:
+  - http:
+      paths:
+      - path: /api
+        backend:
+          service:
+            name: api
+            port:
+              number: 80
+EOF
+inglab apply --namespace ingress-lab -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -927,91 +1010,33 @@ spec:
             port:
               number: 80
 EOF
+inglab get ingress --namespace ingress-lab
+inglab describe ingress multi-path-ingress --namespace ingress-lab
 ```
 
 ```bash
-kubectl get ingress
-kubectl describe ingress multi-path-ingress
+inglab_expect_http 'api-backend [200]' demo.example.com /api &&
+  inglab_expect_http 'api-backend [200]' demo.example.com /api/users &&
+  inglab_expect_http 'web-backend [200]' demo.example.com / &&
+  inglab_expect_http 'web-backend [200]' demo.example.com /apiary &&
+  inglab delete ingress multi-path-ingress --namespace ingress-lab
 ```
 
-```bash
-# Choose ONE access method and reuse INGRESS_HOST, HTTP_PORT, HTTPS_PORT, and LAB_ENDPOINT_READY through Task 4.
-# Clear any prior endpoint state so a failed selection or unrelated shell variables cannot leak into Tasks 2-4:
-unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
-
-# Option A: kind cluster created with kind-config.yaml and envoy.useHostPort enabled
-#   Uses the explicit loopback endpoint mapped to Envoy's hostPorts (works even when ADDRESS is blank).
-INGRESS_HOST="127.0.0.1"
-HTTP_PORT=80
-HTTPS_PORT=443
-LAB_ENDPOINT_READY=1
-
-# Option B: cluster with an external LoadBalancer Service
-#   Comment out Option A above, wait until `kubectl get ingress multi-path-ingress` publishes an IP or hostname
-#   in ADDRESS, then uncomment and run:
-#   if raw_addrs=$(kubectl get ingress multi-path-ingress \
-#     -o jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{"\n"}{.hostname}{"\n"}{end}'); then
-#     INGRESS_HOST=$(printf '%s\n' "$raw_addrs" | awk 'NF { print $1; exit }')
-#     if [ -n "$INGRESS_HOST" ]; then
-#       HTTP_PORT=80; HTTPS_PORT=443; LAB_ENDPOINT_READY=1
-#     else
-#       unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
-#       echo "Ingress ADDRESS is still empty; wait for the LoadBalancer Service or use Option A/C" >&2
-#     fi
-#   else
-#     unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
-#     echo "Failed to query Ingress status; check your kubectl context and resource name" >&2
-#   fi
-
-# Option C: kubectl port-forward (separate local tunnel when neither hostPorts nor an external LoadBalancer exists)
-#   Opens a local tunnel to a Pod selected by service/contour-envoy and leaves Ingress status/ADDRESS untouched.
-#   Comment out Option A above, run in a second terminal to forward both HTTP and HTTPS:
-#     kubectl -n projectcontour port-forward service/contour-envoy 8888:80 8443:443
-#   Then uncomment and run in this terminal:
-#     INGRESS_HOST="127.0.0.1"; HTTP_PORT=8888; HTTPS_PORT=8443; LAB_ENDPOINT_READY=1
-
-# Gate Task 2 checks on a successfully selected endpoint so a failed Option B never continues
-if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
-  # Bracket raw IPv6 literals once so both URL syntax and curl --connect-to work for IPv4, IPv6, and DNS
-  case "$INGRESS_HOST" in
-    \[*\]) ;;
-    *:*)   INGRESS_HOST="[$INGRESS_HOST]" ;;
-  esac
-
-  # Verify each path hits its intended Task 1 lab fixture backend (expected: api-backend, then web-backend),
-  # and remove the hostless Ingress only after both response bodies match so its catch-all route does not answer Task 3's unknown.example.com test
-  if api_body=$(curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/api") &&
-     web_body=$(curl -fsS "http://${INGRESS_HOST}:${HTTP_PORT}/"); then
-    printf '/api -> %s\n/    -> %s\n' "$api_body" "$web_body"
-    if [ "$api_body" = "api-backend" ] && [ "$web_body" = "web-backend" ]; then
-      kubectl delete ingress multi-path-ingress
-    else
-      echo "Unexpected Task 2 fixture response (expected api-backend and web-backend); keeping multi-path-ingress for debugging." >&2
-      false
-    fi
-  else
-    echo "Task 2 HTTP request failed; keeping multi-path-ingress for debugging." >&2
-    false
-  fi
-else
-  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C above before running Tasks 2-4." >&2
-  false
-fi
-```
+Each expected refusal runs through `inglab_must_fail`, which passes only when the command fails and its output contains the text the task names, and keeps the refusal inside an `if` so it does not end a shell with `errexit` set; an `UNEXPECTED:` line means the cluster accepted something it should have refused, so stop and explain it. Expected results: the server dry-run fails with `The Ingress "missing-pathtype" is invalid: spec.rules[0].http.paths[0].pathType: Required value: pathType must be specified`. `multi-path-ingress` is created (its `ADDRESS` stays blank on kind because `Service/envoy` has no external load balancer, which does not stop Envoy from routing traffic). All four `inglab_expect_http` checks print `PASS`: `/api` and `/api/users` reach `api-backend`, while `/` and `/apiary` reach `web-backend`. Only after all four checks pass does the chain delete `multi-path-ingress`.
 
 <details>
 <summary>Solution notes for Task 2</summary>
 
-For the Task 1 lab fixtures, the expected success proof is that `/api` returns `api-backend` while `/` returns `web-backend`, confirming that longest-path `Prefix` matching routes `/api` to `api` instead of falling through to `web`. Contour sets Ingress `status.loadBalancer` (`ADDRESS`) from its `--ingress-status-address` flag or from the `contour-envoy` Service's external ingress address; on local clusters without a `LoadBalancer` provider, `ADDRESS` stays blank. `kubectl port-forward` opens a local tunnel to a Pod and does not populate Ingress status—it is a separate access method that works even with a blank `ADDRESS`, whereas external-LoadBalancer users should wait for a published IP or hostname rather than falling back to loopback. Although Contour gives precise hostnames precedence over wildcards (so Task 3's named hosts would still route to their backends), deleting `multi-path-ingress` removes its hostless catch-all route so Task 3's `unknown.example.com` check returns `404` for the lab fixtures instead of being answered by `web-backend`.
+Longest-path precedence sends `/api` and `/api/users` to `api` instead of `/`, while element-wise `Prefix` matching prevents `/api` from swallowing `/apiary`. Because `multi-path-ingress` omits `host`, it acts as a wildcard catch-all; deleting it after verification ensures Task 3's `unknown.example.com` test returns `404` instead of falling through to `web-backend`.
 
 </details>
 
-### Task 3: Create Host-Based Routing
+### Task 3: Create Host-Based Routing and Verify Class Isolation
 
-Create an Ingress that routes two different hostnames to the two Services. Host routing is the cleanest way to separate ownership between applications because each team can reason about its own DNS name without sharing path prefixes under one public site.
+Create `host-ingress` under `ingressClassName: contour` to route `api.example.com` to `api` and `web.example.com` to `web`. At the same time, create `ignored-ingress` under `ingressClassName: other-class` for `ignored.example.com` to prove that the API server accepts the object while Contour ignores it.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace ingress-lab -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1039,55 +1064,58 @@ spec:
             name: web
             port:
               number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ignored-ingress
+spec:
+  ingressClassName: other-class
+  rules:
+  - host: ignored.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: web
+            port:
+              number: 80
 EOF
+inglab describe ingress host-ingress --namespace ingress-lab
+inglab_expect_http 'api-backend [200]' api.example.com / &&
+  inglab_expect_http 'web-backend [200]' web.example.com / &&
+  inglab_expect_http ' [404]' unknown.example.com / -o /dev/null &&
+  inglab_expect_http ' [404]' ignored.example.com / -o /dev/null &&
+  inglab delete ingress ignored-ingress --namespace ingress-lab
 ```
 
-```bash
-kubectl describe ingress host-ingress
-
-# Verify Host-header routing distinguishes both Task 1 lab fixture backends and rejects an unmatched host
-# (requires an endpoint selected in Task 2 via LAB_ENDPOINT_READY=1; no implicit loopback default)
-if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTP_PORT:-}" ]; then
-  api_body=$(curl -fsS -H "Host: api.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
-  web_body=$(curl -fsS -H "Host: web.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
-  unknown_code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: unknown.example.com" "http://${INGRESS_HOST}:${HTTP_PORT}/") &&
-  printf 'api.example.com -> %s\nweb.example.com -> %s\nunknown.example.com -> HTTP %s\n' "$api_body" "$web_body" "$unknown_code" &&
-  [ "$api_body" = "api-backend" ] && [ "$web_body" = "web-backend" ] && [ "$unknown_code" = "404" ] ||
-    { echo "Task 3 fixture verification failed (expected api-backend, web-backend, and HTTP 404 for unknown.example.com)." >&2; false; }
-else
-  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 3." >&2
-  false
-fi
-```
+Expected results: both Ingresses are accepted by the API server (`host-ingress` shows both hosts in `describe`). All four `inglab_expect_http` checks print `PASS`: `api.example.com` returns `api-backend [200]`, `web.example.com` returns `web-backend [200]`, `unknown.example.com` returns ` [404]` (no matching host rule), and `ignored.example.com` also returns ` [404]` because Contour ignores `ingressClassName: other-class`. The final command deletes `ignored-ingress`.
 
 <details>
 <summary>Solution notes for Task 3</summary>
 
-The describe output should show two host rules, each with a `/` prefix and a different backend Service. For the Task 1 lab fixtures, the two named-host requests are expected to return `api-backend` and `web-backend` respectively, while `unknown.example.com` is expected to return `404`—proving no hostless catch-all route is answering unmatched hostnames.
+Host-based routing isolates unrelated applications on one proxy entry point without sharing path prefixes. The `ignored-ingress` check demonstrates the control-plane versus data-plane boundary from the theory section: a syntactically valid Ingress is stored in etcd even when no controller claims its `ingressClassName`, so Envoy never receives a route for it.
 
 </details>
 
-### Task 4: Add TLS Termination
+### Task 4: Add TLS Termination With a SAN Certificate
 
-Create a self-signed certificate with a DNS Subject Alternative Name (SAN) for practice and store it as a Kubernetes TLS Secret. Self-signed certificates are not production material, so verifying HTTPS with `curl` without bypassing checks via `-k` relies on two distinct mechanisms: the certificate's DNS SAN (`subjectAltName=DNS:secure.example.com`) satisfies hostname validation against `secure.example.com`, and `--cacert tls.crt` supplies client trust for this self-signed certificate.
+Generate a self-signed certificate with a `DNS:secure.example.com` Subject Alternative Name inside `$INGLAB_DIR` (keeping your working directory clean), store it in `ingress-lab` as `example-tls`, copy the public certificate into the `client` Pod, and attach it to `tls-ingress`. Then prove both verified HTTPS (with `--cacert /tmp/tls.crt` and no `-k`) and certificate trust enforcement (without `--cacert`, `curl` refuses the self-signed certificate).
 
 ```bash
-# Self-signed certificate with DNS SAN for secure.example.com (lab/testing only)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt \
+  -keyout "${INGLAB_DIR:?run the Setup block first}/tls.key" \
+  -out "$INGLAB_DIR/tls.crt" \
   -subj "/CN=secure.example.com" \
   -addext "subjectAltName=DNS:secure.example.com"
-
-# Create or update the TLS Secret idempotently so re-runs never leave a stale certificate behind
-kubectl create secret tls example-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml | kubectl apply -f -
-```
-
-```bash
-kubectl get secret example-tls
-```
-
-```bash
-cat << 'EOF' | kubectl apply -f -
+inglab create secret tls example-tls --namespace ingress-lab \
+  --cert="$INGLAB_DIR/tls.crt" --key="$INGLAB_DIR/tls.key" \
+  --dry-run=client -o yaml | inglab apply --namespace ingress-lab -f -
+inglab get secret example-tls --namespace ingress-lab
+inglab exec -i client --namespace ingress-lab -- sh -c 'cat > /tmp/tls.crt' < "$INGLAB_DIR/tls.crt"
+inglab apply --namespace ingress-lab -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1110,48 +1138,81 @@ spec:
             port:
               number: 80
 EOF
+inglab describe ingress tls-ingress --namespace ingress-lab
 ```
 
 ```bash
-kubectl describe ingress tls-ingress
-
-# Verify HTTPS without -k (requires normalized endpoint selected in Task 2 via LAB_ENDPOINT_READY=1; no implicit loopback default):
-# - --cacert tls.crt supplies trust for the self-signed certificate generated above
-# - the certificate's DNS:secure.example.com SAN satisfies hostname validation for https://secure.example.com/
-# - --connect-to directs TCP to your IPv4/bracketed-IPv6/DNS endpoint while preserving SNI and Host: secure.example.com
-if [ "${LAB_ENDPOINT_READY:-}" = "1" ] && [ -n "${INGRESS_HOST:-}" ] && [ -n "${HTTPS_PORT:-}" ]; then
-  tls_body=$(curl -fsS --cacert tls.crt \
-    --connect-to "secure.example.com:443:${INGRESS_HOST}:${HTTPS_PORT}" \
-    https://secure.example.com/) &&
-  printf 'https://secure.example.com/ -> %s\n' "$tls_body" &&
-  [ "$tls_body" = "web-backend" ] ||
-    { echo "Task 4 TLS verification failed (expected web-backend from the Task 1 web fixture)." >&2; false; }
-else
-  echo "No Task 2 Ingress endpoint selected; complete Option A, B, or C in Task 2 before running Task 4." >&2
-  false
-fi
+inglab_expect_https 'web-backend [200]' secure.example.com / &&
+  inglab_must_fail 'self-signed certificate' inglab exec client --namespace ingress-lab -- \
+    curl -fsS --max-time 5 --connect-to "secure.example.com:443:${INGLAB_ADDR}:443" \
+    https://secure.example.com/
 ```
+
+Expected results: `secret/example-tls` has type `kubernetes.io/tls` with `DATA` `2` in `ingress-lab`, and `tls-ingress` is created referencing `example-tls`. `inglab_expect_https` prints `PASS https://secure.example.com/: web-backend [200]`: `--cacert /tmp/tls.crt` supplies trust for the self-signed certificate, the `DNS:secure.example.com` SAN satisfies hostname verification, and `--connect-to` sends TCP to Envoy's ClusterIP while preserving SNI and `Host: secure.example.com`. The second command runs without `--cacert` through `inglab_must_fail` and prints `Failed as expected:` with curl's `curl: (60) SSL certificate OpenSSL verify result: self-signed certificate (18)` error, proving that TLS verification is active rather than bypassed.
 
 <details>
 <summary>Solution notes for Task 4</summary>
 
-The TLS section should reference `example-tls` in the same namespace as `tls-ingress`. Because `curl -fsS --cacert tls.crt` runs without `-k`, the TLS handshake verifies two separate properties: `--cacert tls.crt` supplies trust for the self-signed certificate you generated, and the certificate's `DNS:secure.example.com` SAN matches the requested hostname `secure.example.com`. For the Task 1 lab fixtures, observing the expected HTTP 200 response body `web-backend` is the routing proof that decrypted traffic reached the `web` Service. If verification fails, check the Secret type, namespace, SAN, and Contour logs. In production, certificate automation (such as cert-manager) owns this Secret rather than manual `openssl` commands.
+`example-tls` lives in `ingress-lab`, the same namespace as `tls-ingress`. Placing the key and certificate inside `$INGLAB_DIR` keeps temporary key material out of your working directory so Cleanup removes it with the run directory. In production, automated certificate tooling such as cert-manager owns the Secret rather than manual `openssl` commands.
 
 </details>
 
-### Task 5: Clean Up and Verify Success
+### Task 5: Diagnose and Repair a 503 Backend Failure
 
-Clean up the lab resources after you finish—or if you abandon the lab early after a failed check. Deleting all lab Ingress resources first (including `multi-path-ingress` with `--ignore-not-found`, in case Task 2 kept it for debugging) removes external routes before deleting backends, which is the same safe ordering you would normally use during controlled teardown.
+Create a Service `empty-svc` whose selector (`app: nobody`) matches no Pods, expose it via `broken-ingress` for `broken.example.com`, and observe the `503` that Envoy returns when a route matches a Service with zero ready endpoints. Then patch the Service selector to `app: api` without touching the Ingress, and confirm the route recovers to `api-backend [200]`.
 
 ```bash
-kubectl delete ingress multi-path-ingress host-ingress tls-ingress --ignore-not-found
-kubectl delete deployment api web --ignore-not-found
-kubectl delete svc api web --ignore-not-found
-kubectl delete configmap api-conf web-conf --ignore-not-found
-kubectl delete secret example-tls --ignore-not-found
-rm -f tls.key tls.crt
-unset INGRESS_HOST HTTP_PORT HTTPS_PORT LAB_ENDPOINT_READY
+inglab apply --namespace ingress-lab -f - <<'EOF'
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-svc
+spec:
+  selector:
+    app: nobody
+  ports:
+  - port: 80
+    targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: broken-ingress
+spec:
+  ingressClassName: contour
+  rules:
+  - host: broken.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: empty-svc
+            port:
+              number: 80
+EOF
+inglab get endpointslices --namespace ingress-lab -l kubernetes.io/service-name=empty-svc
+inglab_expect_http ' [503]' broken.example.com / -o /dev/null
 ```
+
+```bash
+inglab patch service empty-svc --namespace ingress-lab --type=merge -p '{"spec":{"selector":{"app":"api"}}}'
+inglab_expect_http 'api-backend [200]' broken.example.com / &&
+  inglab get endpointslices --namespace ingress-lab -l kubernetes.io/service-name=empty-svc \
+    -o 'custom-columns=SLICE:.metadata.name,READY:.endpoints[*].conditions.ready,ADDRESSES:.endpoints[*].addresses' &&
+  inglab delete ingress broken-ingress --namespace ingress-lab &&
+  inglab delete service empty-svc --namespace ingress-lab
+```
+
+Expected results: before the patch, the `EndpointSlice` for `empty-svc` has `<unset>` endpoints and `inglab_expect_http` prints `PASS broken.example.com / -o /dev/null:  [503]` (the route matched, so Envoy returned `503` instead of `404`). After patching `empty-svc`'s selector to `app: api`, `inglab_expect_http` prints `PASS broken.example.com /: api-backend [200]`, the `EndpointSlice` table shows `READY` `true` and an address, and the final commands remove `broken-ingress` and `empty-svc`.
+
+<details>
+<summary>Solution notes for Task 5</summary>
+
+This demonstrates the central troubleshooting rule from the lesson: `404` points to host, path, or `ingressClassName` matching (Task 3), whereas `503` points to a matched route whose backend Service has no ready endpoints. Fixing the Service selector repaired traffic without editing `broken-ingress` at all.
+
+</details>
 
 **Card A: A valid Ingress manifest publishes an address even when no Ingress controller is installed.** A learner creates an Ingress resource in a fresh cluster and expects external routing to function immediately without any controller running.
 
@@ -1191,25 +1252,25 @@ Failure layer: control plane resource specification versus data plane packet for
 
 **Success Criteria**:
 
-- [ ] Design path-based and host-based Ingress routing for two backend Services.
-- [ ] Configure TLS termination with a Kubernetes TLS Secret in the correct namespace.
-- [ ] Evaluate whether the cluster has an appropriate IngressClass and controller for the route.
-- [ ] Diagnose routing failures with `kubectl describe ingress`, Services, EndpointSlices, and controller logs.
+- [ ] Install a maintained Ingress controller (`Project Contour`) and register an explicit `IngressClass`.
+- [ ] Design path-based and host-based Ingress routing for two backend Services and prove longest-path precedence, element-wise prefix matching, and class isolation.
+- [ ] Configure TLS termination with a Kubernetes TLS Secret in the same namespace and verify HTTPS without `-k`.
+- [ ] Diagnose `404` versus `503` routing failures using `kubectl describe ingress`, Services, EndpointSlices, and controller logs.
 - [ ] Explain when Gateway API would be a better next design than adding more annotations to Ingress.
+- [ ] Remove the disposable lab cluster and its run directory with the ownership-checked Cleanup block.
 
 ### Timed Practice Drills
 
-These drills preserve the exam-speed practice from the original module. Run them only in a disposable namespace or lab cluster. They deliberately repeat small routing shapes so that you can write correct manifests quickly while still explaining why the route should work.
+These drills build exam speed on manifest shape. Run them in the lab cluster after Task 5 and before Cleanup, inside a dedicated `drills` namespace using `inglab` so they stay isolated from `ingress-lab` and your usual kubeconfig.
 
 #### Drill 1: Basic Ingress
 
 ```bash
-# Create service
-kubectl create deployment drill-app --image=nginx
-kubectl expose deployment drill-app --port=80
+inglab create namespace drills
+inglab create deployment drill-app --namespace drills --image=nginx:1.30
+inglab expose deployment drill-app --namespace drills --port=80
 
-# Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1228,27 +1289,23 @@ spec:
               number: 80
 EOF
 
-# Check
-kubectl get ingress drill-ingress
-kubectl describe ingress drill-ingress
+inglab get ingress drill-ingress --namespace drills
+inglab describe ingress drill-ingress --namespace drills
 
-# Cleanup
-kubectl delete ingress drill-ingress
-kubectl delete deployment drill-app
-kubectl delete svc drill-app
+inglab delete ingress drill-ingress --namespace drills
+inglab delete deployment drill-app --namespace drills
+inglab delete svc drill-app --namespace drills
 ```
 
 #### Drill 2: Multi-Path Ingress
 
 ```bash
-# Create services
-kubectl create deployment api --image=nginx
-kubectl create deployment web --image=nginx
-kubectl expose deployment api --port=80
-kubectl expose deployment web --port=80
+inglab create deployment api --namespace drills --image=nginx:1.30
+inglab create deployment web --namespace drills --image=nginx:1.30
+inglab expose deployment api --namespace drills --port=80
+inglab expose deployment web --namespace drills --port=80
 
-# Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1274,26 +1331,22 @@ spec:
               number: 80
 EOF
 
-# Verify
-kubectl describe ingress multi-path
+inglab describe ingress multi-path --namespace drills
 
-# Cleanup
-kubectl delete ingress multi-path
-kubectl delete deployment api web
-kubectl delete svc api web
+inglab delete ingress multi-path --namespace drills
+inglab delete deployment api web --namespace drills
+inglab delete svc api web --namespace drills
 ```
 
 #### Drill 3: Host-Based Ingress
 
 ```bash
-# Create services
-kubectl create deployment app1 --image=nginx
-kubectl create deployment app2 --image=nginx
-kubectl expose deployment app1 --port=80
-kubectl expose deployment app2 --port=80
+inglab create deployment app1 --namespace drills --image=nginx:1.30
+inglab create deployment app2 --namespace drills --image=nginx:1.30
+inglab expose deployment app1 --namespace drills --port=80
+inglab expose deployment app2 --namespace drills --port=80
 
-# Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1323,34 +1376,30 @@ spec:
               number: 80
 EOF
 
-# Verify
-kubectl get ingress host-based
-kubectl describe ingress host-based
+inglab get ingress host-based --namespace drills
+inglab describe ingress host-based --namespace drills
 
-# Cleanup
-kubectl delete ingress host-based
-kubectl delete deployment app1 app2
-kubectl delete svc app1 app2
+inglab delete ingress host-based --namespace drills
+inglab delete deployment app1 app2 --namespace drills
+inglab delete svc app1 app2 --namespace drills
 ```
 
 #### Drill 4: TLS Ingress
 
 ```bash
-# Create service
-kubectl create deployment secure-app --image=nginx
-kubectl expose deployment secure-app --port=80
+inglab create deployment secure-app --namespace drills --image=nginx:1.30
+inglab expose deployment secure-app --namespace drills --port=80
 
-# Generate self-signed certificate with DNS SAN (lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt \
+  -keyout "${INGLAB_DIR:?run the Setup block first}/drill-tls.key" \
+  -out "$INGLAB_DIR/drill-tls.crt" \
   -subj "/CN=secure.local" \
   -addext "subjectAltName=DNS:secure.local"
 
-# Create secret
-kubectl create secret tls tls-secret --cert=tls.crt --key=tls.key
+inglab create secret tls tls-secret --namespace drills \
+  --cert="$INGLAB_DIR/drill-tls.crt" --key="$INGLAB_DIR/drill-tls.key"
 
-# Create Ingress with TLS
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1374,40 +1423,36 @@ spec:
               number: 80
 EOF
 
-# Verify
-kubectl describe ingress tls-ingress
+inglab describe ingress tls-ingress --namespace drills
 
-# Cleanup
-kubectl delete ingress tls-ingress
-kubectl delete deployment secure-app
-kubectl delete svc secure-app
-kubectl delete secret tls-secret
-rm tls.key tls.crt
+inglab delete ingress tls-ingress --namespace drills
+inglab delete deployment secure-app --namespace drills
+inglab delete svc secure-app --namespace drills
+inglab delete secret tls-secret --namespace drills
+rm -f -- "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
 ```
 
 #### Drill 5: Check IngressClass
 
 ```bash
 # List IngressClasses (Kubernetes 1.36+ shows a (default) marker next to any default class)
-kubectl get ingressclass
+inglab get ingressclass
 
 # Describe
-kubectl describe ingressclass contour
+inglab describe ingressclass contour
 
 # Inspect the default-class annotation explicitly (single-quoted so escaped dots survive bash;
-# shows "true" on any default class, or "<none>" when contour was installed with contour.ingressClass.default=false)
-kubectl get ingressclass -o 'custom-columns=NAME:.metadata.name,DEFAULT:.metadata.annotations.ingressclass\.kubernetes\.io/is-default-class'
+# shows "true" on any default class, or "<none>" on the non-default contour class created in Task 1)
+inglab get ingressclass -o 'custom-columns=NAME:.metadata.name,DEFAULT:.metadata.annotations.ingressclass\.kubernetes\.io/is-default-class'
 ```
 
 #### Drill 6: Ingress with Annotations
 
 ```bash
-# Create service
-kubectl create deployment annotated-app --image=nginx
-kubectl expose deployment annotated-app --port=80
+inglab create deployment annotated-app --namespace drills --image=nginx:1.30
+inglab expose deployment annotated-app --namespace drills --port=80
 
-# Create Ingress with Contour-specific annotations
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1430,20 +1475,17 @@ spec:
               number: 80
 EOF
 
-# Check annotations
-kubectl get ingress annotated-ingress -o yaml | grep -A5 annotations
+inglab get ingress annotated-ingress --namespace drills -o yaml | grep -A5 annotations
 
-# Cleanup
-kubectl delete ingress annotated-ingress
-kubectl delete deployment annotated-app
-kubectl delete svc annotated-app
+inglab delete ingress annotated-ingress --namespace drills
+inglab delete deployment annotated-app --namespace drills
+inglab delete svc annotated-app --namespace drills
 ```
 
 #### Drill 7: Debug Ingress
 
 ```bash
-# Create Ingress with wrong service name (intentionally broken)
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1462,29 +1504,22 @@ spec:
               number: 80
 EOF
 
-# Debug
-kubectl describe ingress broken-ingress
-# Look for warnings about backend
+inglab describe ingress broken-ingress --namespace drills
+inglab logs --namespace projectcontour -l app=contour --tail=10
 
-# Check Contour controller logs (if installed via the Helm chart above)
-kubectl logs -n projectcontour -l app.kubernetes.io/component=contour --tail=10
+inglab create deployment fix-app --namespace drills --image=nginx:1.30
+inglab expose deployment fix-app --namespace drills --port=80 --name=nonexistent-service
 
-# Fix: create the missing service
-kubectl create deployment fix-app --image=nginx
-kubectl expose deployment fix-app --port=80 --name=nonexistent-service
+inglab describe ingress broken-ingress --namespace drills
 
-# Verify
-kubectl describe ingress broken-ingress
-
-# Cleanup
-kubectl delete ingress broken-ingress
-kubectl delete deployment fix-app
-kubectl delete svc nonexistent-service
+inglab delete ingress broken-ingress --namespace drills
+inglab delete deployment fix-app --namespace drills
+inglab delete svc nonexistent-service --namespace drills
 ```
 
 #### Drill 8: Challenge - Complete Ingress Setup
 
-Without looking at the solution, create deployments named `api` and `frontend`, expose both as ClusterIP Services on port `80`, create an Ingress for host `myapp.local`, route `/api` to `api`, route `/` to `frontend`, add a TLS Secret, verify with `describe`, and clean up everything.
+Without looking at the solution, create deployments named `api` and `frontend` in the `drills` namespace, expose both as ClusterIP Services on port `80`, create an Ingress for host `myapp.local`, route `/api` to `api`, route `/` to `frontend`, add a TLS Secret, verify with `describe`, and remove the `drills` namespace.
 
 ```bash
 # YOUR TASK: Complete the challenge in under 7 minutes
@@ -1495,15 +1530,15 @@ Without looking at the solution, create deployments named `api` and `frontend`, 
 
 ```bash
 # 1. Create deployments
-kubectl create deployment api --image=nginx
-kubectl create deployment frontend --image=nginx
+inglab create deployment api --namespace drills --image=nginx:1.30
+inglab create deployment frontend --namespace drills --image=nginx:1.30
 
 # 2. Expose as ClusterIP
-kubectl expose deployment api --port=80
-kubectl expose deployment frontend --port=80
+inglab expose deployment api --namespace drills --port=80
+inglab expose deployment frontend --namespace drills --port=80
 
 # 3. Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1530,15 +1565,18 @@ spec:
               number: 80
 EOF
 
-# 4. Add TLS (self-signed certificate with DNS SAN, lab/testing only)
+# 4. Add TLS (self-signed certificate with DNS SAN inside $INGLAB_DIR, lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt \
+  -keyout "${INGLAB_DIR:?run the Setup block first}/drill-tls.key" \
+  -out "$INGLAB_DIR/drill-tls.crt" \
   -subj "/CN=myapp.local" \
   -addext "subjectAltName=DNS:myapp.local"
-kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml | kubectl apply -f -
+inglab create secret tls myapp-tls --namespace drills \
+  --cert="$INGLAB_DIR/drill-tls.crt" --key="$INGLAB_DIR/drill-tls.key" \
+  --dry-run=client -o yaml | inglab apply --namespace drills -f -
 
 # Update Ingress with TLS
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1570,17 +1608,61 @@ spec:
 EOF
 
 # 5. Verify
-kubectl describe ingress challenge-ingress
+inglab describe ingress challenge-ingress --namespace drills
 
-# 6. Cleanup
-kubectl delete ingress challenge-ingress
-kubectl delete deployment api frontend
-kubectl delete svc api frontend
-kubectl delete secret myapp-tls
-rm tls.key tls.crt
+# 6. Cleanup drill resources
+inglab delete namespace drills
+rm -f -- "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
 ```
 
 </details>
+
+### Cleanup
+
+Remove only what Setup created: this run's kind cluster (which also removes Contour, Envoy, and every exercise object) and the run's private directory, including the generated TLS key and certificate. The function refuses to run unless this session created the cluster and `INGLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `INGLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, kubeconfig, TLS files, `docker-id` record, and empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+
+```bash
+inglab_cleanup() {
+  local clusters daemon recorded extra
+  [[ ${INGLAB_CREATED:-} == true && -n ${INGLAB_CLUSTER:-} && -d ${INGLAB_DIR:-} && -n ${INGLAB_DOCKER_ID:-} ]] || {
+    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
+  }
+  if [[ ! $INGLAB_DIR =~ ^/tmp/cka-inglab\.[[:alnum:]]{8}$ ||
+    $INGLAB_CLUSTER != "cka-inglab-$(printf %s "${INGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$INGLAB_DIR and $INGLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! recorded=$(<"$INGLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$INGLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $INGLAB_DIR/docker-id is missing or differs from INGLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run inglab_cleanup again." >&2; return 1
+  fi
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$INGLAB_CLUSTER" --kubeconfig "$INGLAB_DIR/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $INGLAB_DIR until deletion of $INGLAB_CLUSTER is confirmed." >&2; return 1
+  fi
+  if grep -qx -- "$INGLAB_CLUSTER" <<<"$clusters"; then
+    echo "kind still lists $INGLAB_CLUSTER; run inglab_cleanup again." >&2; return 1
+  fi
+  rm -rf -- "$INGLAB_DIR/cache" &&
+    rm -f -- "$INGLAB_DIR/kubeconfig" "$INGLAB_DIR/kubeconfig.lock" \
+      "$INGLAB_DIR/tls.key" "$INGLAB_DIR/tls.crt" \
+      "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt" || return
+  if ! extra=$(find "$INGLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Cluster is gone, but $INGLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1
+  fi
+  rm -f -- "$INGLAB_DIR/docker-id" && rmdir -- "$INGLAB_DIR" || { printf '%s\n' "$recorded" > "$INGLAB_DIR/docker-id"; return 1; }
+  echo "Removed kind cluster $INGLAB_CLUSTER and $INGLAB_DIR."
+  unset INGLAB_CREATED INGLAB_CLUSTER INGLAB_DIR INGLAB_DOCKER_ID INGLAB_ADDR inglab_minor
+  unset -f inglab inglab_backend inglab_curl inglab_expect_http inglab_expect_https inglab_must_fail
+}
+if ! inglab_cleanup; then
+  echo "inglab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+  false
+fi
+```
+
+Expected result: kind prints `Deleting cluster "cka-inglab-..."`, then the final line reads `Removed kind cluster cka-inglab-<suffix> and /tmp/cka-inglab.<suffix>.` Running the Cleanup block a second time in the same session refuses with `This session did not create a lab cluster; nothing removed.` and removes nothing. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also removes Contour, Envoy, and every object the tasks and drills created, because they exist only inside this run's cluster; the images Docker pulled for the kind node stay in your local image store, which kind does not manage. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$INGLAB_DIR/kubeconfig" "$INGLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `INGLAB_DIR=...`, `INGLAB_CLUSTER=...` and `INGLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-inglab.*` shows run directories, and each cluster name is `cka-inglab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `INGLAB_DOCKER_ID=$(<"$INGLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `INGLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 
