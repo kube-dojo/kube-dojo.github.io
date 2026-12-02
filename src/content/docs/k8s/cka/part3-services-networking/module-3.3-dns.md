@@ -864,7 +864,7 @@ This exercise was NOT EXECUTED for this revision of the lesson. Each task states
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines two helpers. `dnslab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. `dnslab_until <seconds> is|not <value> <command...>` repeats a command every 5 seconds until it passes or the time runs out. `is` passes only when the command exits 0 and its output equals the value; `not` passes only when the command exits 0 and its output does not contain the value. A failing command, such as an `exec` into a Pod that is gone or a `dig` that gets no reply, never passes either check.
 
@@ -878,8 +878,8 @@ dnslab_until() {  # usage: dnslab_until <seconds> is|not <value> <command...>
   local limit=$1 mode=$2 want=$3 out rc waited=0
   shift 3
   while :; do
-    out=$("$@")
-    rc=$?
+    rc=0
+    out=$("$@") || rc=$?
     if [[ $rc -eq 0 && ( ( $mode == is && $out == "$want" ) || ( $mode == not && $out != *"$want"* ) ) ]]; then
       echo "PASS ($mode '$want') after ${waited}s: $*"
       return 0
@@ -894,15 +894,18 @@ dnslab_until() {  # usage: dnslab_until <seconds> is|not <value> <command...>
 }
 dnslab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${DNSLAB_CREATED:-} || -n ${DNSLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${DNSLAB_CLUSTER:-unknown}'; run dnslab_cleanup first." >&2
+  echo "This shell already records lab cluster '${DNSLAB_CLUSTER:-unknown}'; run dnslab_cleanup first." >&2; false
 elif [[ -z $dnslab_minor || $dnslab_minor -lt 36 || $dnslab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${dnslab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${dnslab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! DNSLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $DNSLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset DNSLAB_DOCKER_ID; false
 else
   DNSLAB_DIR=$(mktemp -d /tmp/cka-dnslab.XXXXXXXX) &&
     DNSLAB_CLUSTER=cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'DNSLAB_DIR=%s\nDNSLAB_CLUSTER=%s\n' "$DNSLAB_DIR" "$DNSLAB_CLUSTER" &&
+    printf 'DNSLAB_DIR=%s\nDNSLAB_CLUSTER=%s\nDNSLAB_DOCKER_ID=%s\n' "$DNSLAB_DIR" "$DNSLAB_CLUSTER" "$DNSLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$DNSLAB_CLUSTER" \
       --kubeconfig "$DNSLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -911,7 +914,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `DNSLAB_DIR=...` and `DNSLAB_CLUSTER=...` lines, kind reported the cluster ready, and `dnslab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$DNSLAB_DIR"`, run `unset DNSLAB_DIR DNSLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `DNSLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$DNSLAB_DIR/kubeconfig"; rmdir "$DNSLAB_DIR"` and run `unset DNSLAB_DIR DNSLAB_CLUSTER`.
+Continue only when the block printed the `DNSLAB_DIR=...`, `DNSLAB_CLUSTER=...` and `DNSLAB_DOCKER_ID=...` lines, kind reported the cluster ready, and `dnslab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$DNSLAB_DIR"`, run `unset DNSLAB_DIR DNSLAB_CLUSTER DNSLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$DNSLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `DNSLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$DNSLAB_DIR/kubeconfig"; rmdir "$DNSLAB_DIR"` and run `unset DNSLAB_DIR DNSLAB_CLUSTER DNSLAB_DOCKER_ID`.
 
 `dnslab` refuses to run when `DNSLAB_DIR` or `DNSLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `DNSLAB_DIR: run the Setup block first` and runs nothing.
 
@@ -1100,7 +1103,9 @@ dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefil
   grep -qx ' *ready' "$DNSLAB_DIR/Corefile.before" &&
   awk '{ print } /^ *ready$/ { print "    hosts {"; print "       10.0.5.100 legacy-api.internal"; print "       fallthrough"; print "    }" }' \
     "$DNSLAB_DIR/Corefile.before" > "$DNSLAB_DIR/Corefile.new" &&
-  diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new"
+  if diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new"; then
+    echo 'UNEXPECTED: the new Corefile does not differ from the saved one.' >&2
+  fi
 dnslab_corefile "$DNSLAB_DIR/Corefile.new"
 dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
 ( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
@@ -1121,7 +1126,7 @@ dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- di
 dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=5
 ```
 
-Expected results: `diff` prints the four added lines (`hosts {`, the `10.0.5.100 legacy-api.internal` entry, `fallthrough`, and `}`) after the `ready` line, and nothing else. The replace prints `configmap/coredns replaced`. The first wait passes within about two minutes, once the kubelet has updated the mounted ConfigMap and the CoreDNS replica that answered that lookup has reloaded. Each replica runs its own `reload` check on its own jittered timer, so the other replica can still answer from the old Corefile for a while, and that first wait proves only one of them. The block in parentheses first checks that the number of CoreDNS Pods matches the `coredns` Deployment's replica count, then asks each Pod directly by its Pod IP and prints one `PASS` line per Pod once that Pod returns the new entry; it stops at the first `FAIL`, including a Pod that has no IP yet. The three checks are joined with `&&`, so the first `FAIL` stops the rest of the chain; the `logs` line after it runs either way, so judge the step by its `PASS` and `FAIL` lines, not by the block's final exit status. The Service-name wait passes at once, because `fallthrough` lets Service names continue to the `kubernetes` plugin. The logs show a `plugin/reload` line `Running configuration SHA512 = ...` with a new hash for each Pod that has reloaded; treat them as a hint, because the per-Pod lookups are the proof. If the first wait fails, read those logs: a `Corefile parse failed` line means the old configuration is still running, so restore the saved Corefile with the next block.
+`diff` exits 1 when the files differ, which is the expected result here, so it sits in an `if`: the difference is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means `awk` added nothing, so stop and explain it. Expected results: `diff` prints the four added lines (`hosts {`, the `10.0.5.100 legacy-api.internal` entry, `fallthrough`, and `}`) after the `ready` line, and nothing else. The replace prints `configmap/coredns replaced`. The first wait passes within about two minutes, once the kubelet has updated the mounted ConfigMap and the CoreDNS replica that answered that lookup has reloaded. Each replica runs its own `reload` check on its own jittered timer, so the other replica can still answer from the old Corefile for a while, and that first wait proves only one of them. The block in parentheses first checks that the number of CoreDNS Pods matches the `coredns` Deployment's replica count, then asks each Pod directly by its Pod IP and prints one `PASS` line per Pod once that Pod returns the new entry; it stops at the first `FAIL`, including a Pod that has no IP yet. The three checks are joined with `&&`, so the first `FAIL` stops the rest of the chain; the `logs` line after it runs either way, so judge the step by its `PASS` and `FAIL` lines, not by the block's final exit status. The Service-name wait passes at once, because `fallthrough` lets Service names continue to the `kubernetes` plugin. The logs show a `plugin/reload` line `Running configuration SHA512 = ...` with a new hash for each Pod that has reloaded; treat them as a hint, because the per-Pod lookups are the proof. If the first wait fails, read those logs: a `Corefile parse failed` line means the old configuration is still running, so restore the saved Corefile with the next block.
 
 Now restore the saved Corefile and verify the restore, first in the API and then in DNS.
 
@@ -1224,14 +1229,21 @@ Expected results: Drill 1 shows two `Running` CoreDNS Pods, `2/2` ready replicas
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the manifests and Corefile copies, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `DNSLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `DNSLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the manifests and Corefile copies, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 dnslab_cleanup() {
-  local clusters
-  [[ ${DNSLAB_CREATED:-} == true && -n ${DNSLAB_CLUSTER:-} && -d ${DNSLAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${DNSLAB_CREATED:-} == true && -n ${DNSLAB_CLUSTER:-} && -d ${DNSLAB_DIR:-} && -n ${DNSLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $DNSLAB_DIR =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ ||
+    $DNSLAB_CLUSTER != "cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$DNSLAB_DIR and $DNSLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$DNSLAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($DNSLAB_DOCKER_ID); point Docker back at it and run dnslab_cleanup again." >&2; return 1
+  fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DNSLAB_CLUSTER" --kubeconfig "$DNSLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $DNSLAB_DIR until deletion of $DNSLAB_CLUSTER is confirmed." >&2; return 1
@@ -1244,13 +1256,13 @@ dnslab_cleanup() {
       "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new" "$DNSLAB_DIR/Corefile.live" &&
     rmdir -- "$DNSLAB_DIR" || return
   echo "Removed kind cluster $DNSLAB_CLUSTER and $DNSLAB_DIR."
-  unset DNSLAB_CREATED DNSLAB_CLUSTER DNSLAB_DIR dnslab_minor dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
+  unset DNSLAB_CREATED DNSLAB_CLUSTER DNSLAB_DIR DNSLAB_DOCKER_ID dnslab_minor dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
   unset -f dnslab dnslab_until dnslab_corefile
 }
 dnslab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "cka-dnslab-..."`, then the final line reads `Removed kind cluster cka-dnslab-<suffix> and /tmp/cka-dnslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every namespace, Pod, Service, and Corefile change the tasks made, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$DNSLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$DNSLAB_DIR/kubeconfig" "$DNSLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `DNSLAB_DIR=...` and `DNSLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-dnslab.*` shows run directories, and each cluster name is `cka-dnslab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `DNSLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-dnslab-..."`, then the final line reads `Removed kind cluster cka-dnslab-<suffix> and /tmp/cka-dnslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every namespace, Pod, Service, and Corefile change the tasks made, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$DNSLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$DNSLAB_DIR/kubeconfig" "$DNSLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `DNSLAB_DIR=...`, `DNSLAB_CLUSTER=...` and `DNSLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-dnslab.*` shows run directories, and each cluster name is `cka-dnslab-` plus its directory's suffix in lower case; set `DNSLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `DNSLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ---
 

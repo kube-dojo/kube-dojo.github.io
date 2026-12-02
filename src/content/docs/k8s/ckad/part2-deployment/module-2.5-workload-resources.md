@@ -533,27 +533,34 @@ Exercise scenario: practice choosing, authoring, exposing, and verifying workloa
 
 ### Setup: Isolate Kubeconfig (Optional `kind` Cluster) and Create a Unique Namespace
 
-If you are creating a fresh disposable `kind` cluster for this lab (Option A), generate a per-run cluster name (`LAB_CLUSTER`) and a private run directory (`LAB_DIR`, made by `mktemp -d`) that holds the cluster's kubeconfig (`LAB_KUBECONFIG`) and `kubectl` cache. The block selects kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`) whatever your shell sets, pins the `kindest/node:v1.37.0` image by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`), and, after creation succeeds, exports `KUBECACHEDIR` next to `KUBECONFIG`: `kubectl` takes its default `--cache-dir` from that variable, so discovery and HTTP caches for this cluster stay in the run directory instead of `~/.kube/cache`. Because `kind` refuses an already-existing cluster name and `kind delete cluster --name ... --kubeconfig ...` deletes the cluster matched by `--name` (the `--kubeconfig` flag does not establish cluster ownership), **stop setup if `kind create cluster` fails**—export `KUBECONFIG` and mark cleanup enabled (`LAB_CLUSTER_CREATED=1`) only after creation succeeds. If you are using an existing disposable cluster instead, skip Option A and run only the namespace setup. Proceed to Task 1 **only** if `kubectl create namespace "$NS"` succeeds (ensuring this run owns the namespace before later cleanup).
+If you are creating a fresh disposable `kind` cluster for this lab (Option A), the block first records the ID of the Docker daemon that answered (`LAB_DOCKER_ID`), so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon; it stops with a non-zero exit status, before it makes anything, if Docker reports no ID. It then generates a per-run cluster name (`LAB_CLUSTER`) and a private run directory (`LAB_DIR`, made by `mktemp -d`) that holds the cluster's kubeconfig (`LAB_KUBECONFIG`) and `kubectl` cache. The block selects kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`) whatever your shell sets, pins the `kindest/node:v1.37.0` image by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`), and, after creation succeeds, exports `KUBECACHEDIR` next to `KUBECONFIG`: `kubectl` takes its default `--cache-dir` from that variable, so discovery and HTTP caches for this cluster stay in the run directory instead of `~/.kube/cache`. Because `kind` refuses an already-existing cluster name and `kind delete cluster --name ... --kubeconfig ...` deletes the cluster matched by `--name` (the `--kubeconfig` flag does not establish cluster ownership), **stop setup if `kind create cluster` fails**—export `KUBECONFIG` and mark cleanup enabled (`LAB_CLUSTER_CREATED=1`) only after creation succeeds. If you are using an existing disposable cluster instead, skip Option A and run only the namespace setup. Proceed to Task 1 **only** if `kubectl create namespace "$NS"` succeeds (ensuring this run owns the namespace before later cleanup).
 
 ```bash
 # Option A (disposable kind cluster): per-run cluster name + private run directory
 # Stops setup on failure; exports KUBECONFIG and KUBECACHEDIR and enables cleanup only after creation succeeds.
-export LAB_CLUSTER="ckad-workloads-$(date +%s)-$$"
-export LAB_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ckad-workloads.XXXXXXXX")"
-export LAB_KUBECONFIG="$LAB_DIR/kubeconfig"
-export LAB_CLUSTER_CREATED=0
-if KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
-  --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 \
-  --kubeconfig "$LAB_KUBECONFIG"; then
-  export KUBECONFIG="$LAB_KUBECONFIG" KUBECACHEDIR="$LAB_DIR/cache"
-  export LAB_CLUSTER_CREATED=1
+if ! LAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset LAB_DOCKER_ID; false
 else
-  echo "ERROR: kind could not create $LAB_CLUSTER; kept $LAB_DIR. Stop setup and follow the steps below this block." >&2
-  false
+  export LAB_DOCKER_ID
+  export LAB_CLUSTER="ckad-workloads-$(date +%s)-$$"
+  export LAB_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ckad-workloads.XXXXXXXX")"
+  export LAB_KUBECONFIG="$LAB_DIR/kubeconfig"
+  export LAB_CLUSTER_CREATED=0
+  printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\nLAB_DOCKER_ID=%s\n' "$LAB_DIR" "$LAB_CLUSTER" "$LAB_DOCKER_ID"
+  if KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 \
+    --kubeconfig "$LAB_KUBECONFIG"; then
+    export KUBECONFIG="$LAB_KUBECONFIG" KUBECACHEDIR="$LAB_DIR/cache"
+    export LAB_CLUSTER_CREATED=1
+  else
+    echo "ERROR: kind could not create $LAB_CLUSTER; kept $LAB_DIR. Stop setup and follow the steps below this block." >&2
+    false
+  fi
 fi
 ```
 
-If `kind create cluster` fails, the block keeps the run's directory and variables, because the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's directory with `rm -f "$LAB_KUBECONFIG"; rmdir "$LAB_DIR"`, run `unset LAB_DIR LAB_KUBECONFIG LAB_CLUSTER LAB_CLUSTER_CREATED`, and run the block again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name (`echo "$LAB_CLUSTER"`). When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name holds this run's start time and shell process ID and kind refused no existing name: run `LAB_CLUSTER_CREATED=1` and then only the cluster `if` block from Task 5, which deletes it. If the listing succeeds and does not show the name, remove the run's directory and variables as for a name clash.
+Continue only when the block printed the `LAB_DIR=...`, `LAB_CLUSTER=...` and `LAB_DOCKER_ID=...` lines and kind reported the cluster ready. If `kind create cluster` fails, the block keeps the run's directory and variables, because the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's directory with `rm -f "$LAB_KUBECONFIG"; rmdir "$LAB_DIR"`, run `unset LAB_DIR LAB_KUBECONFIG LAB_CLUSTER LAB_CLUSTER_CREATED LAB_DOCKER_ID`, and run the block again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$LAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name (`echo "$LAB_CLUSTER"`). When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name holds this run's start time and shell process ID and kind refused no existing name: run `LAB_CLUSTER_CREATED=1` and then only the cluster `if` block from Task 5, which deletes it. If the listing succeeds and does not show the name, remove the run's directory and variables as for a name clash.
 
 Run the namespace setup only after Option A succeeds (or directly when using an existing disposable cluster):
 
@@ -835,7 +842,7 @@ Expected/illustrative result: after `kubectl rollout status` completes and the E
 
 ### Task 5: Cleanup
 
-Delete only the unique namespace created in Setup and remove the lab-specific node label only if you added it in Task 1. If Setup Option A created a dedicated per-run `kind` cluster (`LAB_CLUSTER_CREATED=1`), delete that cluster and its temporary kubeconfig file as well—note that `kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_KUBECONFIG"` selects the cluster to delete by `--name` (`--kubeconfig` chooses which kubeconfig file has its context removed, not cluster ownership), so run cluster deletion only when Option A succeeded (your pre-existing `$KUBECONFIG` files, `~/.kube/config`, and existing contexts were never modified). The block deletes with the same Docker provider Setup used, then stores the output of `kind get clusters` and removes the run directory (its kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists this run's name; otherwise it stops and keeps the directory so you can retry. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_KUBECONFIG" "$LAB_KUBECONFIG.lock"` and run the `if` block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`; if you had set `KUBECONFIG` yourself before the lab, set it again.
+Delete only the unique namespace created in Setup and remove the lab-specific node label only if you added it in Task 1. If Setup Option A created a dedicated per-run `kind` cluster (`LAB_CLUSTER_CREATED=1`), delete that cluster and its temporary kubeconfig file as well—note that `kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_KUBECONFIG"` selects the cluster to delete by `--name` (`--kubeconfig` chooses which kubeconfig file has its context removed, not cluster ownership), so run cluster deletion only when Option A succeeded (your pre-existing `$KUBECONFIG` files, `~/.kube/config`, and existing contexts were never modified). The `if` block refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. If it reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the `if` block again. The block deletes with the same Docker provider Setup used, then stores the output of `kind get clusters` and removes the run directory (its kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists this run's name; otherwise it stops and keeps the directory so you can retry. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_KUBECONFIG" "$LAB_KUBECONFIG.lock"` and run the `if` block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`; if you had set `KUBECONFIG` yourself before the lab, set it again.
 
 ```bash
 # Remove the lab label only if Task 1 added it to TARGET_NODE
@@ -845,8 +852,10 @@ kubectl label node "$TARGET_NODE" ckad-workloads-lab-
 kubectl delete namespace "$NS"
 
 # Optional: delete the isolated kind cluster ONLY if Setup Option A created it successfully
-if [ "${LAB_CLUSTER_CREATED:-0}" -eq 1 ] && [ -n "${LAB_CLUSTER:-}" ] && [ -d "${LAB_DIR:-}" ]; then
-  if ! KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_KUBECONFIG"; then
+if [ "${LAB_CLUSTER_CREATED:-0}" -eq 1 ] && [ -n "${LAB_CLUSTER:-}" ] && [ -d "${LAB_DIR:-}" ] && [ -n "${LAB_DOCKER_ID:-}" ]; then
+  if ! lab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $lab_daemon != "$LAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($LAB_DOCKER_ID); point Docker back at it and run this if-block again." >&2; false
+  elif ! KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_KUBECONFIG"; then
     echo "kind could not delete $LAB_CLUSTER; kept $LAB_DIR. Fix the error and run this if-block again." >&2
   elif ! lab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $LAB_DIR until deletion of $LAB_CLUSTER is confirmed." >&2
@@ -854,7 +863,7 @@ if [ "${LAB_CLUSTER_CREATED:-0}" -eq 1 ] && [ -n "${LAB_CLUSTER:-}" ] && [ -d "$
     echo "kind still lists $LAB_CLUSTER; run this if-block again." >&2
   else
     rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_KUBECONFIG" && rmdir -- "$LAB_DIR" &&
-      unset KUBECONFIG KUBECACHEDIR LAB_DIR LAB_KUBECONFIG LAB_CLUSTER LAB_CLUSTER_CREATED lab_clusters
+      unset KUBECONFIG KUBECACHEDIR LAB_DIR LAB_KUBECONFIG LAB_CLUSTER LAB_CLUSTER_CREATED LAB_DOCKER_ID lab_clusters lab_daemon
   fi
 fi
 ```

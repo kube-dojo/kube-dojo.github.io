@@ -248,6 +248,43 @@ def test_lab_cleanup_that_deletes_a_kind_cluster_through_the_learners_default_ku
     ]
 
 
+def test_lab_cleanup_not_bound_to_the_setup_docker_daemon_is_refused():
+    """Defect class: lab Cleanup not bound to the Setup Docker daemon (#4020).
+
+    After a Docker context or DOCKER_HOST switch, `kind delete cluster` talks to the new
+    daemon, reports success because no nodes match, and Cleanup removes the run directory
+    while the lab cluster keeps running. Found in renewed CKA/CKAD labs whose Cleanup went
+    straight to kind. A comparison in another fenced block, or with a variable Setup never
+    recorded from `docker info`, does not bind the delete; the Ukrainian mirrors are a
+    separate follow-up and are not read.
+    """
+    setup = (
+        "```bash\n"
+        "LAB_DOCKER_ID=$(docker info --format '{{.ID}}') &&\n"
+        '  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB" \\\n'
+        '    --kubeconfig "$DIR/kubeconfig"\n'
+        "```\n"
+    )
+    delete = 'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB" --kubeconfig "$DIR/kubeconfig"\n'
+    compare = "if ! daemon=$(docker info --format '{{.ID}}') || [[ $daemon != \"$%s\" ]]; then return 1; fi\n"
+    old_cleanup = _page(body=setup + "```bash\nlab_cleanup() {\n  " + delete + "}\n```\n")
+    other_block = _page(body=setup + "```bash\n" + compare % "LAB_DOCKER_ID" + "```\n```bash\n" + delete + "```\n")
+    unrecorded = _page(body=setup + "```bash\n" + compare % "OTHER_ID" + delete + "```\n")
+    fixed = _page(body=setup + "```bash\nlab_cleanup() {\n  " + compare % "LAB_DOCKER_ID" + "  " + delete + "}\n```\n")
+    docs = {
+        "old.md": old_cleanup,
+        "other.md": other_block,
+        "unrecorded.md": unrecorded,
+        "fixed.md": fixed,
+        "uk/old.md": old_cleanup,
+    }
+    assert csh.find_kind_deletes_without_daemon_check(docs) == [
+        "src/content/docs/old.md:12",
+        "src/content/docs/other.md:14",
+        "src/content/docs/unrecorded.md:12",
+    ]
+
+
 def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):
     """A slug renamed in the working tree is still published at the base commit."""
     def git(*args):

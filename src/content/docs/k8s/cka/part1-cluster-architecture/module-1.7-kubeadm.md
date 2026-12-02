@@ -890,7 +890,7 @@ Exercise scenario: you are preparing a kubeadm cluster for routine maintenance a
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use a host with cgroup v2: the 1.37 kubelet does not start on cgroup v1 by default. The tasks pull the `busybox:1.37` image, a BusyBox release tag rather than a Kubernetes version. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a two-node kind configuration (one control-plane node, one worker) into that directory and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It then checks that the containers `<cluster>-control-plane` and `<cluster>-worker` carry this cluster's kind labels with the expected roles before recording their names, and creates the `kubeadm-lab` namespace for the exercise workloads. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a two-node kind configuration (one control-plane node, one worker) into that directory and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It then checks that the containers `<cluster>-control-plane` and `<cluster>-worker` carry this cluster's kind labels with the expected roles before recording their names, and creates the `kubeadm-lab` namespace for the exercise workloads. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines four helpers. `klab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; each command names its namespace. `klab_cp` and `klab_worker` run a command inside this run's verified control-plane or worker container. `klab_wait_pod` waits, for up to two minutes, until a Pod in `kube-system` is present or absent; it checks the exit status of each `kubectl` call before it reads the output, so a failing `kubectl` stops the wait with an error instead of counting as "absent".
 
@@ -923,15 +923,18 @@ klab_wait_pod() {  # usage: klab_wait_pod <kube-system pod name> present|absent
 }
 klab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${KLAB_CREATED:-} || -n ${KLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${KLAB_CLUSTER:-unknown}'; run klab_cleanup first." >&2
+  echo "This shell already records lab cluster '${KLAB_CLUSTER:-unknown}'; run klab_cleanup first." >&2; false
 elif [[ -z $klab_minor || $klab_minor -lt 36 || $klab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${klab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${klab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! KLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $KLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset KLAB_DOCKER_ID; false
 else
   KLAB_DIR=$(mktemp -d /tmp/cka-kubeadm.XXXXXXXX) &&
     KLAB_CLUSTER=cka-kubeadm-$(printf %s "${KLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'KLAB_DIR=%s\nKLAB_CLUSTER=%s\n' "$KLAB_DIR" "$KLAB_CLUSTER" &&
+    printf 'KLAB_DIR=%s\nKLAB_CLUSTER=%s\nKLAB_DOCKER_ID=%s\n' "$KLAB_DIR" "$KLAB_CLUSTER" "$KLAB_DOCKER_ID" &&
     printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' \
       '- role: control-plane' '- role: worker' >"$KLAB_DIR/kind.yaml" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$KLAB_CLUSTER" \
@@ -948,7 +951,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `KLAB_DIR=...`, `KLAB_CLUSTER=...`, `KLAB_CP=...` and `KLAB_WORKER=...` lines, kind reported the cluster ready, `namespace/kubeadm-lab created` appeared, and `klab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$KLAB_DIR/kind.yaml"; rmdir "$KLAB_DIR"`, run `unset KLAB_DIR KLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `KLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's files with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml"; rmdir "$KLAB_DIR"` and run `unset KLAB_DIR KLAB_CLUSTER`. If no `KLAB_CP=` line appeared after the cluster was created, a container check failed: do not run node commands, and run the Cleanup block.
+Continue only when the block printed the `KLAB_DIR=...`, `KLAB_CLUSTER=...`, `KLAB_DOCKER_ID=...`, `KLAB_CP=...` and `KLAB_WORKER=...` lines, kind reported the cluster ready, `namespace/kubeadm-lab created` appeared, and `klab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$KLAB_DIR/kind.yaml"; rmdir "$KLAB_DIR"`, run `unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$KLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `KLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's files with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml"; rmdir "$KLAB_DIR"` and run `unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID`. If no `KLAB_CP=` line appeared after the cluster was created, a container check failed: do not run node commands, and run the Cleanup block.
 
 `klab`, `klab_cp` and `klab_worker` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `KLAB_DIR: run the Setup block first` (or the same for `KLAB_CP` or `KLAB_WORKER`) and runs nothing. kind names each Kubernetes node after its container, so `$KLAB_CP` and `$KLAB_WORKER` are also the node names.
 
@@ -1027,10 +1030,10 @@ klab -n kube-system exec "etcd-$KLAB_CP" -- etcdutl snapshot status /tmp/klab-sn
 Expected results: `etcdctl version` prints `etcdctl version: 3.7.0` and an API version line. `snapshot save` writes a few log lines and ends with `Snapshot saved at /tmp/klab-snapshot.db`. `etcdutl snapshot status` prints a one-row table with the columns HASH, REVISION, TOTAL KEYS, TOTAL SIZE and VERSION; a new kind cluster has a few hundred keys and a size of a few megabytes. Before you run the next line, predict what `etcdctl snapshot status` will do with the same file; then run it.
 
 ```bash
-klab -n kube-system exec "etcd-$KLAB_CP" -- etcdctl snapshot status /tmp/klab-snapshot.db
+klab -n kube-system exec "etcd-$KLAB_CP" -- etcdctl snapshot status /tmp/klab-snapshot.db || true
 ```
 
-Expected result: no status table. `etcdctl` does not recognize `status` under `snapshot` and prints the usage of its `snapshot` command instead, which lists `save` as the only subcommand: in etcd 3.7, `etcdctl snapshot` has nothing else. Read the output rather than the exit status here, because printing usage for an unknown subcommand does not necessarily end with a non-zero status.
+Expected result: no status table. `etcdctl` does not recognize `status` under `snapshot` and prints the usage of its `snapshot` command instead, which lists `save` as the only subcommand: in etcd 3.7, `etcdctl snapshot` has nothing else. Read the output rather than the exit status here, because printing usage for an unknown subcommand does not necessarily end with a non-zero status; the command ends with `|| true` so that a non-zero status does not end a shell that has `errexit` set.
 
 - [ ] Saved a snapshot without `ETCDCTL_API` and read its status with `etcdutl`.
 - [ ] Showed that `etcdctl` no longer has `snapshot status`.
@@ -1372,14 +1375,21 @@ Failure layer: treating destructive state teardown as a substitute for root-caus
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object, the etcd snapshot inside the etcd container and any scheduler backup inside the node container) and the run's private directory. The function refuses to run unless this session created the cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the kind configuration and the now empty directory. It never touches another kind cluster, another container, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object, the etcd snapshot inside the etcd container and any scheduler backup inside the node container) and the run's private directory. The function refuses to run unless this session created the cluster and `KLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `KLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the kind configuration and the now empty directory. It never touches another kind cluster, another container, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 klab_cleanup() {
-  local clusters
-  [[ ${KLAB_CREATED:-} == true && -n ${KLAB_CLUSTER:-} && -d ${KLAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${KLAB_CREATED:-} == true && -n ${KLAB_CLUSTER:-} && -d ${KLAB_DIR:-} && -n ${KLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $KLAB_DIR =~ ^/tmp/cka-kubeadm\.[[:alnum:]]{8}$ ||
+    $KLAB_CLUSTER != "cka-kubeadm-$(printf %s "${KLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$KLAB_DIR and $KLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$KLAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($KLAB_DOCKER_ID); point Docker back at it and run klab_cleanup again." >&2; return 1
+  fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$KLAB_CLUSTER" --kubeconfig "$KLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $KLAB_DIR until deletion of $KLAB_CLUSTER is confirmed." >&2; return 1
@@ -1390,14 +1400,14 @@ klab_cleanup() {
   rm -rf -- "$KLAB_DIR/cache" && rm -f -- "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml" &&
     rmdir -- "$KLAB_DIR" || return
   echo "Removed kind cluster $KLAB_CLUSTER and $KLAB_DIR."
-  unset KLAB_CREATED KLAB_CLUSTER KLAB_DIR KLAB_CP KLAB_WORKER klab_minor KLAB_JOIN KLAB_TOKEN \
+  unset KLAB_CREATED KLAB_CLUSTER KLAB_DIR KLAB_DOCKER_ID KLAB_CP KLAB_WORKER klab_minor KLAB_JOIN KLAB_TOKEN \
     KLAB_SCHED KLAB_UID1 KLAB_UID2 KLAB_CID1 KLAB_CID2 KLAB_CID3 KLAB_DRILL_TOKEN KLAB_DRILL_JOIN
   unset -f klab klab_cp klab_worker klab_wait_pod
 }
 klab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "cka-kubeadm-..."`, then the final line reads `Removed kind cluster cka-kubeadm-<suffix> and /tmp/cka-kubeadm.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$KLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `KLAB_DIR=...` and `KLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-kubeadm.*` shows run directories, and each cluster name is `cka-kubeadm-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-kubeadm-..."`, then the final line reads `Removed kind cluster cka-kubeadm-<suffix> and /tmp/cka-kubeadm.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$KLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `KLAB_DIR=...`, `KLAB_CLUSTER=...` and `KLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-kubeadm.*` shows run directories, and each cluster name is `cka-kubeadm-` plus its directory's suffix in lower case; set `KLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ---
 

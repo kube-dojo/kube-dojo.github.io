@@ -813,9 +813,9 @@ This exercise was NOT EXECUTED for this revision of the lesson. Each task states
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
 
-The block defines four helpers. `rbaclab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. `rbaclab_sa` does the same as the `dev-sa` ServiceAccount, with the kubeconfig Task 3 writes into the run directory. `rbaclab_expect yes|no <arguments>` runs `kubectl auth can-i` through `rbaclab` and passes only when both the exit status and the output match the expectation: `yes` needs exit 0 and the output `yes`, `no` needs exit 1 and output that starts with `no`. A failed command, such as an impersonation the API server refuses, exits 1 with nothing on standard output, so it can never pass as `no`. `rbaclab_wait` repeats that check every 2 seconds for about 30 seconds, for changes that a controller applies after your command returns.
+The block defines four helpers. `rbaclab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. `rbaclab_sa` does the same as the `dev-sa` ServiceAccount, with the kubeconfig Task 3 writes into the run directory. `rbaclab_expect yes|no <arguments>` runs `kubectl auth can-i` through `rbaclab` and passes only when both the exit status and the output match the expectation: `yes` needs exit 0 and the output `yes`, `no` needs exit 1 and output that starts with `no`. A failed command, such as an impersonation the API server refuses, exits 1 with nothing on standard output, so it can never pass as `no`. The helper records the exit status of `kubectl auth can-i` with `|| rc=$?`, so an expected `no`, which exits 1, does not end a shell that has `errexit` set. `rbaclab_wait` repeats that check every 2 seconds for about 30 seconds, for changes that a controller applies after your command returns.
 
 ```bash
 rbaclab() {
@@ -828,10 +828,9 @@ rbaclab_sa() {
     --cache-dir "$RBACLAB_DIR/cache-sa" --context dev-sa "$@"
 }
 rbaclab_expect() {  # usage: rbaclab_expect yes|no <kubectl auth can-i arguments>
-  local want=$1 out rc
+  local want=$1 out rc=0
   shift
-  out=$(rbaclab auth can-i "$@")
-  rc=$?
+  out=$(rbaclab auth can-i "$@") || rc=$?
   if [[ $want == yes && $rc -eq 0 && $out == yes ]] || [[ $want == no && $rc -eq 1 && $out == no* ]]; then
     echo "PASS $want: can-i $*"
   else
@@ -849,15 +848,18 @@ rbaclab_wait() {  # usage: rbaclab_wait yes|no <kubectl auth can-i arguments>
 }
 rbaclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${RBACLAB_CREATED:-} || -n ${RBACLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${RBACLAB_CLUSTER:-unknown}'; run rbaclab_cleanup first." >&2
+  echo "This shell already records lab cluster '${RBACLAB_CLUSTER:-unknown}'; run rbaclab_cleanup first." >&2; false
 elif [[ -z $rbaclab_minor || $rbaclab_minor -lt 36 || $rbaclab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${rbaclab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${rbaclab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! RBACLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $RBACLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset RBACLAB_DOCKER_ID; false
 else
   RBACLAB_DIR=$(mktemp -d /tmp/cka-rbaclab.XXXXXXXX) &&
     RBACLAB_CLUSTER=cka-rbaclab-$(printf %s "${RBACLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'RBACLAB_DIR=%s\nRBACLAB_CLUSTER=%s\n' "$RBACLAB_DIR" "$RBACLAB_CLUSTER" &&
+    printf 'RBACLAB_DIR=%s\nRBACLAB_CLUSTER=%s\nRBACLAB_DOCKER_ID=%s\n' "$RBACLAB_DIR" "$RBACLAB_CLUSTER" "$RBACLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$RBACLAB_CLUSTER" \
       --kubeconfig "$RBACLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -866,7 +868,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `RBACLAB_DIR=...` and `RBACLAB_CLUSTER=...` lines, kind reported the cluster ready, and `rbaclab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$RBACLAB_DIR"`, run `unset RBACLAB_DIR RBACLAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `RBACLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$RBACLAB_DIR/kubeconfig"; rmdir "$RBACLAB_DIR"` and run `unset RBACLAB_DIR RBACLAB_CLUSTER`.
+Continue only when the block printed the `RBACLAB_DIR=...`, `RBACLAB_CLUSTER=...` and `RBACLAB_DOCKER_ID=...` lines, kind reported the cluster ready, and `rbaclab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$RBACLAB_DIR"`, run `unset RBACLAB_DIR RBACLAB_CLUSTER RBACLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$RBACLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `RBACLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$RBACLAB_DIR/kubeconfig"; rmdir "$RBACLAB_DIR"` and run `unset RBACLAB_DIR RBACLAB_CLUSTER RBACLAB_DOCKER_ID`.
 
 `rbaclab` refuses to run when `RBACLAB_DIR` or `RBACLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `RBACLAB_DIR: run the Setup block first` and runs nothing. Each `rbaclab_expect` line prints `PASS yes: ...` or `PASS no: ...`; any `FAIL:` line means the cluster disagrees with the expected result, so stop and explain it before you continue.
 
@@ -931,12 +933,16 @@ rbaclab_server=$(rbaclab config view -o jsonpath='{.clusters[0].cluster.server}'
     --cluster rbaclab --user dev-sa --namespace dev-team &&
   rbaclab_sa auth whoami
 rbaclab_sa get pods --namespace dev-team
-rbaclab_sa get secrets --namespace dev-team
-rbaclab_sa get pods --namespace default
+if rbaclab_sa get secrets --namespace dev-team; then
+  echo 'UNEXPECTED: dev-sa listed secrets in dev-team.' >&2
+fi
+if rbaclab_sa get pods --namespace default; then
+  echo 'UNEXPECTED: dev-sa listed pods in default.' >&2
+fi
 rbaclab get secrets --namespace dev-team
 ```
 
-Expected results: the `kubectl config` commands print `Cluster "rbaclab" set.`, `User "dev-sa" set.`, and `Context "dev-sa" created.`, and `whoami` shows `Username` `system:serviceaccount:dev-team:dev-sa`, a `UID`, `Groups` `[system:serviceaccounts system:serviceaccounts:dev-team system:authenticated]`, and an `Extra: authentication.kubernetes.io/credential-id` line with a `JTI=` value that identifies this token. `get pods` in `dev-team` prints `No resources found in dev-team namespace.` The next two commands fail with `Error from server (Forbidden): secrets is forbidden: User "system:serviceaccount:dev-team:dev-sa" cannot list resource "secrets" in API group "" in the namespace "dev-team"` and the same message for `pods` in the namespace `default`. The last command, run as the administrator, prints `No resources found in dev-team namespace.`: no token Secret was created for `dev-sa`. Ten minutes is the token's requested lifetime, and the API server accepts a ServiceAccount token for up to one more minute to allow for clock skew. Once it has expired, every `rbaclab_sa` command fails with `error: You must be logged in to the server (Unauthorized)`; rerun this block to mint a new one.
+Expected results: the `kubectl config` commands print `Cluster "rbaclab" set.`, `User "dev-sa" set.`, and `Context "dev-sa" created.`, and `whoami` shows `Username` `system:serviceaccount:dev-team:dev-sa`, a `UID`, `Groups` `[system:serviceaccounts system:serviceaccounts:dev-team system:authenticated]`, and an `Extra: authentication.kubernetes.io/credential-id` line with a `JTI=` value that identifies this token. `get pods` in `dev-team` prints `No resources found in dev-team namespace.` The next two commands fail with `Error from server (Forbidden): secrets is forbidden: User "system:serviceaccount:dev-team:dev-sa" cannot list resource "secrets" in API group "" in the namespace "dev-team"` and the same message for `pods` in the namespace `default`. Each expected refusal sits in an `if`, so a refusal is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server accepted something it should have refused, so stop and explain it. The last command, run as the administrator, prints `No resources found in dev-team namespace.`: no token Secret was created for `dev-sa`. Ten minutes is the token's requested lifetime, and the API server accepts a ServiceAccount token for up to one more minute to allow for clock skew. Once it has expired, every `rbaclab_sa` command fails with `error: You must be logged in to the server (Unauthorized)`; rerun this block to mint a new one.
 
 ### Task 4: Grant Streaming Access and Meet the Immutable roleRef
 
@@ -950,7 +956,9 @@ rbaclab create rolebinding dev-sa-exec --role=pod-exec-get-only \
 rbaclab_expect yes get pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect no create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab create role pod-exec --verb=get,create --resource=pods/exec,pods/attach,pods/portforward --namespace dev-team
-rbaclab patch rolebinding dev-sa-exec --namespace dev-team --type=merge -p '{"roleRef":{"name":"pod-exec"}}'
+if rbaclab patch rolebinding dev-sa-exec --namespace dev-team --type=merge -p '{"roleRef":{"name":"pod-exec"}}'; then
+  echo 'UNEXPECTED: the roleRef change on dev-sa-exec was accepted.' >&2
+fi
 ```
 
 Expected results: the first check passes as `no`. After the `get`-only role is bound, `get` on the exec subresource passes as `yes` and `create` still passes as `no`: on this 1.37 API server, with `AuthorizePodWebsocketUpgradeCreatePermission` on by default, an exec request over either transport would be refused. The new role is created, but the patch fails: the API server reports that the RoleBinding `dev-sa-exec` is invalid because `roleRef` is immutable. <!-- exam-version-literal: example 1.37 -->
@@ -1065,8 +1073,10 @@ rbaclab create serviceaccount deployer --namespace esc-lab
 rbaclab create role binding-manager --verb=get,list,create --resource=rolebindings --namespace esc-lab
 rbaclab create rolebinding alice-binding-manager --role=binding-manager --user=alice --namespace esc-lab
 rbaclab_expect yes create rolebindings.rbac.authorization.k8s.io --namespace esc-lab --as=alice
-rbaclab create rolebinding deployer-edit --clusterrole=edit \
-  --serviceaccount=esc-lab:deployer --namespace esc-lab --as=alice
+if rbaclab create rolebinding deployer-edit --clusterrole=edit \
+  --serviceaccount=esc-lab:deployer --namespace esc-lab --as=alice; then
+  echo 'UNEXPECTED: alice bound edit without holding its permissions.' >&2
+fi
 ```
 
 Expected results: alice may create RoleBindings (`PASS yes`), yet the last command fails with `error: failed to create rolebinding: rolebindings.rbac.authorization.k8s.io "deployer-edit" is forbidden: user "alice" (groups=["system:authenticated"]) is attempting to grant RBAC permissions not currently held:` followed by the `edit` rules alice lacks. Impersonating with `--as` alone gives alice only the `system:authenticated` group.
@@ -1168,14 +1178,21 @@ Failure layer: misinterpreting authorizer abstention as an affirmative permissio
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory, including the ServiceAccount token and its kubeconfig. The function refuses to run unless this session created the cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directories, the token, the CA file, both kubeconfigs, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory, including the ServiceAccount token and its kubeconfig. The function refuses to run unless this session created the cluster and `RBACLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `RBACLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directories, the token, the CA file, both kubeconfigs, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 rbaclab_cleanup() {
-  local clusters
-  [[ ${RBACLAB_CREATED:-} == true && -n ${RBACLAB_CLUSTER:-} && -d ${RBACLAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${RBACLAB_CREATED:-} == true && -n ${RBACLAB_CLUSTER:-} && -d ${RBACLAB_DIR:-} && -n ${RBACLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $RBACLAB_DIR =~ ^/tmp/cka-rbaclab\.[[:alnum:]]{8}$ ||
+    $RBACLAB_CLUSTER != "cka-rbaclab-$(printf %s "${RBACLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$RBACLAB_DIR and $RBACLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$RBACLAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($RBACLAB_DOCKER_ID); point Docker back at it and run rbaclab_cleanup again." >&2; return 1
+  fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$RBACLAB_CLUSTER" --kubeconfig "$RBACLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $RBACLAB_DIR until deletion of $RBACLAB_CLUSTER is confirmed." >&2; return 1
@@ -1187,13 +1204,13 @@ rbaclab_cleanup() {
     rm -f -- "$RBACLAB_DIR/kubeconfig" "$RBACLAB_DIR/dev-sa.kubeconfig" "$RBACLAB_DIR/dev-sa.token" "$RBACLAB_DIR/ca.crt" &&
     rmdir -- "$RBACLAB_DIR" || return
   echo "Removed kind cluster $RBACLAB_CLUSTER and $RBACLAB_DIR."
-  unset RBACLAB_CREATED RBACLAB_CLUSTER RBACLAB_DIR rbaclab_minor rbaclab_apiserver rbaclab_server rbaclab_ca
+  unset RBACLAB_CREATED RBACLAB_CLUSTER RBACLAB_DIR RBACLAB_DOCKER_ID rbaclab_minor rbaclab_apiserver rbaclab_server rbaclab_ca
   unset -f rbaclab rbaclab_sa rbaclab_expect rbaclab_wait
 }
 rbaclab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "cka-rbaclab-..."`, then the final line reads `Removed kind cluster cka-rbaclab-<suffix> and /tmp/cka-rbaclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every object and identity the tasks created, because they exist only inside this run's cluster, and the token stops working with it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$RBACLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RBACLAB_DIR/kubeconfig" "$RBACLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `RBACLAB_DIR=...` and `RBACLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-rbaclab.*` shows run directories, and each cluster name is `cka-rbaclab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RBACLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-rbaclab-..."`, then the final line reads `Removed kind cluster cka-rbaclab-<suffix> and /tmp/cka-rbaclab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every object and identity the tasks created, because they exist only inside this run's cluster, and the token stops working with it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$RBACLAB_DIR"` yourself rather than deleting them. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$RBACLAB_DIR/kubeconfig" "$RBACLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `RBACLAB_DIR=...`, `RBACLAB_CLUSTER=...` and `RBACLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-rbaclab.*` shows run directories, and each cluster name is `cka-rbaclab-` plus its directory's suffix in lower case; set `RBACLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `RBACLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 
