@@ -196,7 +196,7 @@ flowchart TD
 
 Test DNS from the same source pod that experiences the failure. Testing from your laptop, from a node, or from a different namespace changes the resolver configuration and NetworkPolicy context. Prefer fully qualified names when validating cluster DNS from minimal images; a failure on a short name but success on the FQDN may reveal search-path assumptions rather than a broken CoreDNS zone. If cluster names resolve but external names fail, CoreDNS may be healthy for Kubernetes zones while upstream forwarding, node DNS, or egress policy remains broken.
 
-BusyBox images need one extra caution, because BusyBox's `nslookup` is its own small DNS client rather than the C library resolver. In the BusyBox 1.36 source, it appends the `search` domains only to a name with no dot at all, and it ignores `ndots`. So from a `busybox:1.36` pod, `nslookup web` can succeed while `nslookup web.network-lab` or `nslookup kubernetes.default` returns `NXDOMAIN` even though cluster DNS is healthy, and `wget http://web.network-lab` in the same pod still works because `wget` uses the C library resolver. Treat a BusyBox `NXDOMAIN` on a dotted short name as a tool limit, not a DNS failure: repeat it with the FQDN, or use the `dnsutils` Pod from the DNS debugging guide when you need resolver behaviour that matches your applications. <!-- exam-version-literal: example 1.36 -->
+BusyBox images need one extra caution, because BusyBox's `nslookup` is its own small DNS client rather than the C library resolver. In the BusyBox 1.36 source, it appends the `search` domains only to a name with no dot at all, and it ignores `ndots`. So from a `busybox:1.36` pod, `nslookup web` finds the Service through the first search domain (it queries every search domain at once, so it also prints `NXDOMAIN` for the others and exits non-zero; read the answer, not the exit status), while `nslookup web.network-lab` or `nslookup kubernetes.default` returns only `NXDOMAIN` even though cluster DNS is healthy, and `wget http://web.network-lab` in the same pod still works because `wget` uses the C library resolver. Treat a BusyBox `NXDOMAIN` on a dotted short name as a tool limit, not a DNS failure: repeat it with the FQDN, or use the `dnsutils` Pod from the DNS debugging guide when you need resolver behaviour that matches your applications. <!-- exam-version-literal: example 1.36 -->
 
 ```bash
 # Check the pod's DNS config: nameserver, search list, ndots.
@@ -207,7 +207,8 @@ kubectl exec <pod> -- nslookup kubernetes.default.svc.cluster.local
 
 # Test service DNS (FQDN form is the reliable check from BusyBox).
 kubectl exec <pod> -- nslookup <service-name>.<namespace>.svc.cluster.local
-# A one-label name also works from BusyBox, which applies the search list to it.
+# A one-label name also resolves from BusyBox, which applies the search list to it;
+# BusyBox also prints NXDOMAIN for the other search domains and exits non-zero.
 kubectl exec <pod> -- nslookup <service-name>
 
 # Test external DNS.
@@ -603,7 +604,7 @@ Anti-patterns usually come from moving faster than the evidence. Restarting Core
 | Treating `Connection refused` as a routing issue | Something answered with a rejection: a closed port or a Service with no endpoints | Check EndpointSlices, `targetPort`, container listener, and readiness before CNI |
 | Ignoring readiness | A pod can be Running but listed with `ready: false` | Check readiness probes and EndpointSlice conditions before blaming kube-proxy |
 | Trusting a BusyBox `NXDOMAIN` on a dotted short name | BusyBox `nslookup` skips the search list for names with a dot | Retest with the FQDN or a `dnsutils` Pod |
-| Assuming NetworkPolicy always works | The API object may exist without CNI enforcement | Confirm the cluster's network plugin enforces NetworkPolicy, and check its logs |
+| Assuming NetworkPolicy always works | The API object may exist without CNI enforcement | Prove enforcement with traffic: a connection the policy allows succeeds while one it denies fails; the plugin's logs can explain a failed test but cannot replace it |
 | Fixing DNS by hard-coding IPs | You bypass service discovery and create brittle configuration | Repair CoreDNS, `kube-dns` endpoints, or DNS egress policy |
 
 ## Decision Framework
@@ -723,13 +724,24 @@ Each task states the expected result. Those are expectations from the Kubernetes
 
 This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider, and Tasks 3 and 5 run commands inside the kind node container with `docker exec`), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `network-lab` namespace, and defines `netlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `network-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it records the ID of the Docker daemon that answered and writes it to a `docker-id` file in the run directory before it creates the cluster, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon, and the record survives a lost shell. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name, creates the `network-lab` namespace, and defines `netlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `network-lab` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. It also defines `netlab_must_fail`, which runs a `netlab` command that a task expects to fail, inside an `if`: it passes only when the command fails and its output contains the text the task names, and otherwise prints an `UNEXPECTED:` line and returns a non-zero status. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 netlab() {
   command kubectl --kubeconfig "${NETLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$NETLAB_DIR/cache" \
     --context "kind-${NETLAB_CLUSTER:?run the Setup block first}" --namespace network-lab "$@"
+}
+netlab_must_fail() {  # usage: netlab_must_fail '<text the output must contain>' <netlab arguments...>
+  local out
+  if out=$(netlab "${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
 }
 netlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${NETLAB_CREATED:-} || -n ${NETLAB_DIR:-} ]]; then
@@ -742,6 +754,7 @@ elif ! NETLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $
 else
   NETLAB_DIR=$(mktemp -d /tmp/cka-netlab.XXXXXXXX) &&
     NETLAB_CLUSTER=cka-netlab-$(printf %s "${NETLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$NETLAB_DOCKER_ID" > "$NETLAB_DIR/docker-id" &&
     printf 'NETLAB_DIR=%s\nNETLAB_CLUSTER=%s\nNETLAB_DOCKER_ID=%s\n' "$NETLAB_DIR" "$NETLAB_CLUSTER" "$NETLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$NETLAB_CLUSTER" --kubeconfig "$NETLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -754,13 +767,14 @@ else
 fi
 ```
 
-Continue only when the block printed the `NETLAB_DIR=...`, `NETLAB_CLUSTER=...` and `NETLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/network-lab created` appeared, and `netlab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$NETLAB_DIR"`, run `unset NETLAB_DIR NETLAB_CLUSTER NETLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$NETLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `NETLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$NETLAB_DIR/kubeconfig"; rmdir "$NETLAB_DIR"` and run `unset NETLAB_DIR NETLAB_CLUSTER NETLAB_DOCKER_ID`.
+Continue only when the block printed the `NETLAB_DIR=...`, `NETLAB_CLUSTER=...` and `NETLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/network-lab created` appeared, and `netlab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `rm -f "$NETLAB_DIR/docker-id"; rmdir "$NETLAB_DIR"`, run `unset NETLAB_DIR NETLAB_CLUSTER NETLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$NETLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `NETLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$NETLAB_DIR/cache"; rm -f "$NETLAB_DIR/kubeconfig" "$NETLAB_DIR/docker-id"; rmdir "$NETLAB_DIR"` and run `unset NETLAB_DIR NETLAB_CLUSTER NETLAB_DOCKER_ID`.
 
 `netlab` refuses to run when `NETLAB_DIR` or `NETLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `NETLAB_DIR: run the Setup block first` and runs nothing. A later `-n kube-system` on a `netlab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster.
 
-Now create the workload: an nginx Deployment with two replicas, a Service in front of it, and a BusyBox client Pod.
+Now create the workload: an nginx Deployment with two replicas, a Service in front of it, and a BusyBox client Pod. The block first waits for the namespace's `default` ServiceAccount, which the controller manager creates a moment after the namespace: until it exists, the API server refuses any Pod in the namespace with `error looking up service account network-lab/default`.
 
 ```bash
+netlab wait --for=create serviceaccount/default --timeout=60s
 netlab create deployment web --image=nginx:1.30 --replicas=2
 netlab expose deployment web --port=80
 netlab run client --image=busybox:1.36 --restart=Never -- sleep 3600
@@ -768,7 +782,7 @@ netlab wait --for=condition=Available deployment/web --timeout=120s
 netlab wait --for=condition=Ready pod/client --timeout=120s
 ```
 
-Expected: `deployment.apps/web created`, `service/web exposed`, `pod/client created`, then `deployment.apps/web condition met` and `pod/client condition met`. `kubectl create deployment` labels the Pods `app=web`, `kubectl expose` copies that selector into the Service, and `kubectl run` labels the client `run=client`; the policies in Task 4 rely on those labels. If a wait times out, run `netlab get pods` and `netlab describe pod <name>` before continuing; an image pull failure here is an environment problem, not part of the exercise.
+Expected: `serviceaccount/default condition met`, `deployment.apps/web created`, `service/web exposed`, `pod/client created`, then `deployment.apps/web condition met` and `pod/client condition met`. `kubectl create deployment` labels the Pods `app=web`, `kubectl expose` copies that selector into the Service, and `kubectl run` labels the client `run=client`; the policies in Task 4 rely on those labels. If a wait times out, run `netlab get pods` and `netlab describe pod <name>` before continuing; an image pull failure here is an environment problem, not part of the exercise.
 
 ### Task 1: Verify Basic Connectivity and DNS
 
@@ -786,10 +800,8 @@ netlab exec client -- nslookup web.network-lab.svc.cluster.local
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 
 # The BusyBox search-list rule: one label, then a dotted short name.
-netlab exec client -- nslookup web
-if netlab exec client -- nslookup web.network-lab; then
-  echo 'UNEXPECTED: BusyBox nslookup resolved the dotted short name web.network-lab.' >&2
-fi
+netlab_must_fail "can't find web.svc.cluster.local: NXDOMAIN" exec client -- nslookup web
+netlab_must_fail "can't find web.network-lab: NXDOMAIN" exec client -- nslookup web.network-lab
 netlab exec client -- wget -qO- --timeout=2 http://web.network-lab | grep -o '<title>.*</title>'
 ```
 
@@ -798,10 +810,10 @@ Expected results:
 - `get svc,pods` shows Service `web` of type `ClusterIP` with a `10.96.x.y` address (kind's default Service range is `10.96.0.0/16`), two `web-...` Pods and the `client` Pod `Running`, each with a `10.244.x.y` Pod IP.
 - `resolv.conf` shows `nameserver 10.96.0.10`, a `search` line starting `network-lab.svc.cluster.local svc.cluster.local cluster.local` (your host's own search domains may follow), and `options ndots:5`.
 - The FQDN lookup returns the Service's ClusterIP, and `wget` prints `<title>Welcome to nginx!</title>`.
-- `nslookup web` also returns the ClusterIP: BusyBox appended the search domains because the name has no dot.
-- `nslookup web.network-lab` returns `** server can't find web.network-lab: NXDOMAIN` and exits non-zero, while the `wget` to the same name still prints the nginx title. If your BusyBox build's `nslookup` resolves the dotted name too, the block prints an `UNEXPECTED:` line, and that build is using the C library resolver; note that and continue, because the FQDN check is the reliable one either way.
+- `nslookup web` also returns the ClusterIP, under the name `web.network-lab.svc.cluster.local`: BusyBox appended the search domains because the name has no dot. It sends a query for every search domain at once, though, so it also prints `** server can't find web.svc.cluster.local: NXDOMAIN`, the same for `web.cluster.local` and for any search domain your host adds, and exits non-zero although the name resolved. That is why the block runs it through `netlab_must_fail`, which prints `Failed as expected:` and the whole output: read the `Name:` and `Address:` lines in it. A BusyBox `nslookup` exit status is not a DNS health signal.
+- `nslookup web.network-lab` returns `** server can't find web.network-lab: NXDOMAIN` and exits non-zero, so the block prints `Failed as expected:` followed by that line, while the `wget` to the same name still prints the nginx title. If your BusyBox build's `nslookup` uses the C library resolver instead, these two lookups can print `UNEXPECTED: the command succeeded`; note that and continue, because the FQDN check is the reliable one either way.
 
-Each command this exercise expects to fail sits in an `if`, so the failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the command succeeded where it should have failed, so stop and explain it (the dotted-name lookup above is the one exception you may note and pass).
+Each command this exercise expects to fail runs through `netlab_must_fail`, which keeps the command inside an `if`, so the failure is the normal path and does not end a shell that has `errexit` set. It passes only when the output also contains the error the task names, because a command can fail for a reason that proves nothing, such as a Pod that is not running. An `UNEXPECTED:` line means the command succeeded where it should have failed, or failed with a different error; the helper then returns a non-zero status, so stop and explain it (the two search-list lookups above are the one exception you may note and pass).
 
 <details>
 <summary>Solution notes for Task 1</summary>
@@ -837,6 +849,7 @@ Now deliberately break the Service by changing its selector to a label that no p
 ```bash
 # Break the service by changing its selector.
 netlab patch svc web -p '{"spec":{"selector":{"app":"wrong"}}}'
+sleep 5  # the EndpointSlice controller and kube-proxy react asynchronously
 
 # The API view: no endpoints.
 netlab get endpointslice -l kubernetes.io/service-name=web
@@ -845,28 +858,29 @@ netlab get endpointslice -l kubernetes.io/service-name=web
 netlab exec client -- nslookup web.network-lab.svc.cluster.local
 
 # Traffic through the Service is now rejected.
-if netlab exec client -- wget -qO- --timeout=2 http://web; then
-  echo 'UNEXPECTED: the Service still answered with no endpoints.' >&2
-fi
+netlab_must_fail 'Connection refused' exec client -- wget -qO- --timeout=2 http://web
 
 # The dataplane view, inside this run's kind node container: kube-proxy's reject rule.
 docker exec "${NETLAB_NODE:?run the Setup block first}" iptables-save -t filter | grep 'network-lab/web has no endpoints'
 ```
 
-Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; the FQDN still resolves to the same ClusterIP; `wget` fails at once with a connection-refused error (BusyBox prints `can't connect to remote host (...): Connection refused`); and the node shows one `-A KUBE-SERVICES` rule whose comment is `"network-lab/web has no endpoints"` and whose target is `REJECT`. The EndpointSlice controller and kube-proxy react asynchronously, so if `wget` still prints the nginx page (followed by an `UNEXPECTED:` line) or the rule is missing, wait a few seconds and repeat those two commands.
+Expected results: `service/web patched`; the EndpointSlice now shows `ENDPOINTS` `<unset>`; the FQDN still resolves to the same ClusterIP; `wget` fails at once with a connection-refused error, so the block prints `Failed as expected:` followed by BusyBox's `can't connect to remote host (...): Connection refused`; and the node shows one `-A KUBE-SERVICES` rule whose comment is `"network-lab/web has no endpoints"` and whose target is `REJECT`. The EndpointSlice controller and kube-proxy react asynchronously, which is why the block waits five seconds after the patch; if it still prints `UNEXPECTED: the command succeeded` with the nginx page, or the rule is missing, wait a few seconds more and repeat those two commands.
 
 Now restore the selector and confirm the fix from both views:
 
 ```bash
 netlab patch svc web -p '{"spec":{"selector":{"app":"web"}}}'
+sleep 5  # the EndpointSlice controller and kube-proxy react asynchronously
 netlab get endpointslice -l kubernetes.io/service-name=web
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
-if docker exec "$NETLAB_NODE" iptables-save -t filter | grep -c 'network-lab/web has no endpoints'; then
+if ! netlab_rules=$(docker exec "$NETLAB_NODE" iptables-save -t filter); then
+  echo 'UNEXPECTED: reading the node rules failed, so nothing is proven.' >&2
+elif grep -c 'network-lab/web has no endpoints' <<<"$netlab_rules"; then
   echo 'UNEXPECTED: kube-proxy still has the reject rule.' >&2
 fi
 ```
 
-Expected: the EndpointSlice lists the two Pod IPs again, `wget` prints the nginx title, and the final count is `0` (grep exits non-zero when it finds nothing, which is the success case here, so the count sits in an `if`; an `UNEXPECTED:` line means kube-proxy has not removed the rule yet, so wait a few seconds and repeat that command).
+Expected: the EndpointSlice lists the two Pod IPs again, `wget` prints the nginx title, and the final count is `0`. The last check reads the rules first and tests that read on its own, so a failed `docker exec`, which prints no rules, cannot pass for a rule that is gone; grep exits non-zero when it finds nothing, which is the success case here, so the count sits in an `if`. An `UNEXPECTED:` line about the reject rule means kube-proxy has not removed it yet, even after the block's five-second wait, so wait a few seconds more and repeat that check.
 
 <details>
 <summary>Solution notes for Task 3</summary>
@@ -877,15 +891,23 @@ The refused connection correlates with an empty EndpointSlice, not with a missin
 
 ### Task 4: Walk NetworkPolicy Direction
 
-This task applies policies one direction at a time so you can see how direction changes the symptom. kind's default network plugin, kindnet, has enforced NetworkPolicy since kind v0.24.0 through the kube-network-policies project, and kind v0.33.0's kindnet still does. Its policy controller fails open, though: if it cannot start, kindnet logs a line ending `skipping network policies` and traffic is not filtered. If a step below shows no effect at all, check that first, because a policy object without enforcement is itself an important finding. Policies take effect asynchronously, so after each `apply`, wait a few seconds before testing.
+This task applies policies one direction at a time so you can see how direction changes the symptom. A NetworkPolicy object proves nothing by itself: the API server stores it whether or not the network plugin enforces it. kind's default network plugin, kindnet, has enforced NetworkPolicy since kind v0.24.0 through the kube-network-policies project, and kind v0.33.0's kindnet still does, but its policy controller fails open: if it cannot start, kindnet logs a line ending `skipping network policies` and filters nothing. So the proof of enforcement is traffic, not a log line: to the same destination and port, a connection the policies allow must succeed while a connection they deny fails. A second BusyBox Pod, `probe`, supplies the denied connection. Policies take effect asynchronously, so each block below that changes a policy waits five seconds before it tests.
 
 ```bash
-# Confirm the network plugin and that its policy controller started.
+# The network plugin, and no policies yet.
 netlab -n kube-system get daemonsets
-netlab -n kube-system logs daemonset/kindnet | grep -i 'network polic' || true
+netlab get networkpolicy
+
+# A second client: kubectl run labels it run=probe, which no policy below allows.
+netlab run probe --image=busybox:1.36 --restart=Never -- sleep 3600
+netlab wait --for=condition=Ready pod/probe --timeout=120s
+
+# Before any policy, both clients reach the web Pods through the Service.
+netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
+netlab exec probe -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 ```
 
-Expected: DaemonSets `kindnet` and `kube-proxy`, each with one ready Pod. The log check should print nothing that says `skipping network policies`.
+Expected: DaemonSets `kindnet` and `kube-proxy`, each with one ready Pod, and `No resources found in network-lab namespace.`; then `pod/probe created`, `pod/probe condition met`, and the nginx title twice. The probe's request is the connection the policies below will deny, and it succeeds now, before any policy exists: that is the first half of the enforcement proof.
 
 **Step 4a — isolate the server for ingress.** This policy selects the `web` Pods and lists only `Ingress`, with no ingress rules:
 
@@ -902,13 +924,12 @@ spec:
   policyTypes:
   - Ingress
 EOF
+sleep 5  # policies apply asynchronously
 netlab exec client -- nslookup web.network-lab.svc.cluster.local
-if netlab exec client -- wget -qO- --timeout=2 http://web; then
-  echo 'UNEXPECTED: web-deny-ingress did not stop the request.' >&2
-fi
+netlab_must_fail 'download timed out' exec client -- wget -qO- --timeout=2 http://web
 ```
 
-Expected: the FQDN still resolves, because the client's egress and CoreDNS are not selected; `wget` now fails with a timeout after about two seconds (BusyBox reports `download timed out`), not with connection refused, because the policy drops the packets silently. An `UNEXPECTED:` line means the policy is not enforced yet: wait a few seconds and repeat, then check the kindnet logs.
+Expected: the FQDN still resolves, because the client's egress and CoreDNS are not selected; `wget` now fails with a timeout after about two seconds, so the block prints `Failed as expected:` followed by BusyBox's `wget: download timed out`. It is not connection refused, because the policy drops the packets silently. `UNEXPECTED: the command succeeded` means the policy is not enforced yet: wait a few seconds and repeat the `netlab_must_fail` line.
 
 **Step 4b — allow the client in.** Add a second ingress policy for the same Pods; policies are additive, so this one opens what the first closed, for this source and port only:
 
@@ -933,10 +954,14 @@ spec:
     - protocol: TCP
       port: 80
 EOF
+sleep 5  # policies apply asynchronously
+
+# The enforcement proof: the same Service and port, one allowed source and one denied source.
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
+netlab_must_fail 'download timed out' exec probe -- wget -qO- --timeout=2 http://web
 ```
 
-Expected: `wget` prints the nginx title again, with `web-deny-ingress` still in place.
+Expected: the client's `wget` prints the nginx title again, with `web-deny-ingress` still in place, and the probe's `wget` fails with `Failed as expected:` and `wget: download timed out`. This pair proves that the plugin enforces policy. Both requests go to the same Service and port at the same moment from two BusyBox Pods on the same node that differ, as far as the policies can see, only in their `run` label, so a broken network or a stopped nginx would have failed both, and a plugin that ignores policy would have let both through; the probe's own request succeeded before any policy existed. If the probe's request succeeds instead (`UNEXPECTED: the command succeeded`), wait a few seconds and repeat that line. If it still succeeds, this cluster does not enforce NetworkPolicy, and the remaining steps show nothing until that is fixed. Only then read the plugin's logs for the reason: on kind, `netlab -n kube-system logs daemonset/kindnet | grep 'skipping network policies'` shows whether kindnet's policy controller failed to start. A log line can explain a failed traffic test, but a missing log line proves nothing.
 
 **Step 4c — isolate the client for egress.** Now select the client for `Egress` with no egress rules:
 
@@ -953,15 +978,12 @@ spec:
   policyTypes:
   - Egress
 EOF
-if netlab exec client -- nslookup web.network-lab.svc.cluster.local; then
-  echo 'UNEXPECTED: client-deny-egress did not stop the DNS query.' >&2
-fi
-if netlab exec client -- wget -qO- --timeout=2 http://web; then
-  echo 'UNEXPECTED: client-deny-egress did not stop the request.' >&2
-fi
+sleep 5  # policies apply asynchronously
+netlab_must_fail 'no servers could be reached' exec client -- nslookup web.network-lab.svc.cluster.local
+netlab_must_fail "bad address 'web'" exec client -- wget -qO- --timeout=2 http://web
 ```
 
-Expected: both fail, and the first failure is DNS. `nslookup` waits and then reports `;; connection timed out; no servers could be reached`; `wget` cannot even resolve the name and reports `bad address 'web'` after its own resolver retries, which can take tens of seconds. The ingress side still allows the client; the client's own egress now blocks the query to CoreDNS and the connection to nginx alike. As in Step 4a, an `UNEXPECTED:` line means the policy is not enforced yet.
+Expected: both fail, and the first failure is DNS; the block prints `Failed as expected:` before each error. `nslookup` waits and then reports `;; connection timed out; no servers could be reached`; `wget` cannot even resolve the name and reports `bad address 'web'` after its own resolver retries, which can take tens of seconds. The ingress side still allows the client; the client's own egress now blocks the query to CoreDNS and the connection to nginx alike. As in Step 4a, `UNEXPECTED: the command succeeded` means the policy is not enforced yet.
 
 **Step 4d — allow DNS and the web Pods.** Add an egress policy for the client with two rules: DNS to the CoreDNS Pods, and TCP 80 to the `web` Pods:
 
@@ -998,6 +1020,7 @@ spec:
     - protocol: TCP
       port: 80
 EOF
+sleep 5  # policies apply asynchronously
 netlab exec client -- nslookup web.network-lab.svc.cluster.local
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 netlab get networkpolicy
@@ -1009,15 +1032,17 @@ Finally, remove the four lab policies and confirm the baseline:
 
 ```bash
 netlab delete networkpolicy web-deny-ingress web-allow-client client-deny-egress client-allow-dns-web
+sleep 5  # policies apply asynchronously
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
+netlab exec probe -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 ```
 
-Expected: four `deleted` lines, then the nginx title.
+Expected: four `deleted` lines, then the nginx title twice. The probe's request succeeds again once the policies are gone, so the policies, not the network, blocked it in Step 4b.
 
 <details>
 <summary>Solution notes for Task 4</summary>
 
-Step 4a showed that ingress isolation on the server leaves DNS alone and turns the symptom into a timeout. Step 4b showed that policies for one Pod and one direction add up. Step 4c showed that egress isolation on the client breaks name resolution first, so an application would report a DNS error even though nginx and CoreDNS are healthy. Step 4d is the canonical repair: a narrow DNS allow to the CoreDNS Pods plus the application destination, with both selectors in one `to` item. If a step showed no effect, the plugin was not enforcing policy, which you would confirm from the kindnet logs.
+The proof that kindnet enforced the policies is the traffic in Step 4b, not a log: to the same Service and port, the allowed client got the nginx page while the denied probe timed out, and the probe's request succeeded both before the first policy and after the last one was deleted. Step 4a showed that ingress isolation on the server leaves DNS alone and turns the symptom into a timeout. Step 4b also showed that policies for one Pod and one direction add up. Step 4c showed that egress isolation on the client breaks name resolution first, so an application would report a DNS error even though nginx and CoreDNS are healthy. Step 4d is the canonical repair: a narrow DNS allow to the CoreDNS Pods plus the application destination, with both selectors in one `to` item. Had the probe connected in Step 4b, the plugin would not have been enforcing policy; kindnet's `skipping network policies` log line could then explain why, but no log line, present or absent, proves enforcement.
 
 </details>
 
@@ -1139,16 +1164,17 @@ kubectl get endpointslice -l kubernetes.io/service-name=<service>        # Endpo
 - [ ] Confirmed DNS resolution with the FQDN, and explained the BusyBox `NXDOMAIN` on a dotted short name
 - [ ] Explained the relationship among Service selector, pod labels, readiness, and EndpointSlice conditions
 - [ ] Simulated and fixed a selector mismatch, and saw kube-proxy's reject rule appear and disappear
+- [ ] Proved that the plugin enforces NetworkPolicy with an allowed and a denied connection to the same Service
 - [ ] Showed how ingress and egress isolation change the symptom, and repaired egress with a narrow DNS allow
 - [ ] Traced `clusterDNS`, `resolv.conf`, the `kube-dns` Service and the CNI configuration inside the kind node
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `NETLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `NETLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. Otherwise it deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `NETLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `NETLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless the run's `docker-id` record matches `NETLAB_DOCKER_ID` and Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. Otherwise it deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig file, the daemon record and the empty directory; if the directory holds anything else, it stops and keeps the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 netlab_cleanup() {
-  local clusters daemon
+  local clusters daemon recorded extra
   [[ ${NETLAB_CREATED:-} == true && -n ${NETLAB_CLUSTER:-} && -d ${NETLAB_DIR:-} && -n ${NETLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1156,8 +1182,11 @@ netlab_cleanup() {
     $NETLAB_CLUSTER != "cka-netlab-$(printf %s "${NETLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$NETLAB_DIR and $NETLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$NETLAB_DOCKER_ID" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($NETLAB_DOCKER_ID); point Docker back at it and run netlab_cleanup again." >&2; return 1
+  if ! recorded=$(<"$NETLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$NETLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $NETLAB_DIR/docker-id is missing or differs from NETLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run netlab_cleanup again." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$NETLAB_CLUSTER" --kubeconfig "$NETLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1166,17 +1195,19 @@ netlab_cleanup() {
   if grep -qx -- "$NETLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $NETLAB_CLUSTER; run netlab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$NETLAB_DIR/cache" && rm -f -- "$NETLAB_DIR/kubeconfig" && rmdir -- "$NETLAB_DIR" || return
+  rm -rf -- "$NETLAB_DIR/cache" &&
+    rm -f -- "$NETLAB_DIR/kubeconfig" &&
+    if ! extra=$(find "$NETLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $NETLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$NETLAB_DIR/docker-id" && rmdir -- "$NETLAB_DIR" || { printf '%s\n' "$recorded" > "$NETLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $NETLAB_CLUSTER and $NETLAB_DIR."
-  unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_DOCKER_ID NETLAB_NODE netlab_minor
-  unset -f netlab
+  unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_DOCKER_ID NETLAB_NODE netlab_minor netlab_rules
+  unset -f netlab netlab_must_fail
 }
 if ! netlab_cleanup; then
   echo "netlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected: kind prints `Deleting cluster "cka-netlab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$NETLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$NETLAB_DIR/kubeconfig" "$NETLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `NETLAB_DIR=...`, `NETLAB_CLUSTER=...` and `NETLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-netlab.*` shows run directories, and each cluster name is `cka-netlab-` plus its directory's suffix in lower case; set `NETLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `NETLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected: kind prints `Deleting cluster "cka-netlab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out, leave the directory and its `docker-id` record in place, and run the Cleanup block again. The cluster is already gone, so kind finds no nodes to delete, the listing confirms that the name is absent, and the function then removes the directory and resets the shell variables. Do not remove the directory by hand: `netlab_cleanup` refuses to run without it, and Setup refuses to run while the variables are still set. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$NETLAB_DIR/kubeconfig" "$NETLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `NETLAB_DIR=...`, `NETLAB_CLUSTER=...` and `NETLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-netlab.*` shows run directories, and each cluster name is `cka-netlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `NETLAB_DOCKER_ID=$(<"$NETLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `NETLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 
@@ -1190,7 +1221,7 @@ Before moving on, confirm you can explain these remediation points in your own w
 
 ## Sources
 
-Kubernetes behaviour was checked on 2026-11-29 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 tag and release notes. Each entry names what it backs. <!-- exam-version-literal: historical 1.35 1.37 -->
+Kubernetes behaviour was checked on 2026-11-29 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 tag and release notes. The Managing Service Accounts and `kubectl wait` entries and the BusyBox `wget` and `xconnect.c` sources were checked on 2026-12-02. Each entry names what it backs. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [Services, Load Balancing, and Networking](https://kubernetes.io/docs/concepts/services-networking/) — the Kubernetes network model: every Pod gets its own IP and Pods reach each other without NAT.
 - [Service](https://kubernetes.io/docs/concepts/services-networking/service/) — selectors, ports and `targetPort`, headless and ExternalName Services (no EndpointSlices for ExternalName), traffic policies, and "Endpoints (deprecated)": deprecated since v1.33, no dual-stack, no `trafficDistribution` data, truncation above 1000 endpoints. The deprecation is declared in [`staging/src/k8s.io/api/core/v1/lifecycle.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go) (deprecated in 1.33, replacement `discovery.k8s.io/v1` EndpointSlice), which is what makes the API server return a deprecation warning to `kubectl get endpoints`; [CHANGELOG-1.33](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.33.md) (#130098). <!-- exam-version-literal: historical 1.33 --> <!-- exam-version-literal: example 1.37 -->
@@ -1204,9 +1235,10 @@ Kubernetes behaviour was checked on 2026-11-29 against the current kubernetes.io
 - [Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — the `dnsutils` test Pod, the `k8s-app=kube-dns` label kept for compatibility, and the systemd-resolved forwarding loop with the kubelet `--resolv-conf` fix that kubeadm applies automatically.
 - [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the CoreDNS ConfigMap, the Corefile and its `forward` and `loop` plugins.
 - [CoreDNS loop plugin](https://coredns.io/plugins/loop/) — the probe query, halting on a detected loop, `CrashLoopBackOff` in Kubernetes, and the local-stub cause.
-- [BusyBox `nslookup` source, 1.36.1](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c) — `add_query_with_search` appends search domains only when the name contains no dot; no `ndots` handling; the `NXDOMAIN` and `connection timed out; no servers could be reached` messages. <!-- exam-version-literal: example 1.36 -->
+- [BusyBox `nslookup` source, 1.36.1](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c) — `add_query_with_search` appends search domains only when the name contains no dot, adding one query per search domain; any error answer prints `server can't find` and sets the exit status to failure; no `ndots` handling; the `NXDOMAIN` and `connection timed out; no servers could be reached` messages. The [`wget` source](https://github.com/mirror/busybox/blob/1_36_1/networking/wget.c) arms its `--timeout` alarm around the connect and dies with `download timed out`, and [`libbb/xconnect.c`](https://github.com/mirror/busybox/blob/1_36_1/libbb/xconnect.c) reports a failed name lookup as `bad address '<host>'`. <!-- exam-version-literal: example 1.36 -->
 - [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the Service debugging flow with `kubectl get endpointslices -l kubernetes.io/service-name=...` and the kube-proxy checks.
 - [kubectl debug reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/) and [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — ephemeral containers, `--target`, `--share-processes` only with `--copy-to`, and the `general` default and `netadmin` profiles. The v1.37.0 [profiles source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/profiles.go) grants `NET_ADMIN` and `NET_RAW` for `netadmin`. <!-- exam-version-literal: example 1.37 -->
+- [Managing Service Accounts](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/) — the ServiceAccount controller "ensures a ServiceAccount named "default" exists in every active namespace", and the ServiceAccount admission controller rejects a Pod whose ServiceAccount does not exist, "even for the `default` ServiceAccount". The [kubectl wait reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) documents `--for=create`.
 - [Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/) — `internalTrafficPolicy: Local` routes only to node-local endpoints.
 - [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/) — host rules and the default backend.
 - [Container Network Interface Specification](https://www.cni.dev/docs/spec/) — CNI configuration and plugin binaries.
