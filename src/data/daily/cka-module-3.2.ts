@@ -400,7 +400,7 @@ export const CKA_MODULE_3_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'A headless Service sets clusterIP: None. It gets no virtual IP, kube-proxy ignores it, and cluster DNS answers its name with one A or AAAA record per ready endpoint, so the client chooses a backend itself. With a selector, the control plane still writes EndpointSlices and DNS answers from them; without one, DNS answers from the slices you create, and the Service port must equal its targetPort. For a StatefulSet that names the headless Service in serviceName, each Pod gets a hostname and that Service as subdomain, the slice records the hostname, and DNS serves per-Pod names such as kafka-0.kafka-headless.default.svc.cluster.local. DNS returns only ready endpoints unless the Service sets publishNotReadyAddresses. Test from inside the cluster: BusyBox nslookup prints the answers, but its exit code is unreliable, and CoreDNS caches answers for up to 30 seconds.',
+      'A headless Service sets clusterIP: None. It gets no virtual IP, kube-proxy ignores it, and cluster DNS answers its name with one A or AAAA record per ready endpoint, so the client chooses a backend itself. With a selector, the control plane still writes EndpointSlices and DNS answers from them; without one, DNS answers from the slices you create, and the Service port must equal its targetPort. For a StatefulSet that names the headless Service in serviceName, each Pod gets a hostname and that Service as subdomain, the slice records the hostname, and DNS serves per-Pod names such as kafka-0.kafka-headless.default.svc.cluster.local. DNS returns only ready endpoints unless the Service sets publishNotReadyAddresses. Test from inside the cluster: BusyBox nslookup prints the answers, but its exit code is unreliable. A kubeadm CoreDNS caches no answers for the cluster domain, so a fresh lookup follows the slice within seconds; the 30-second record TTL matters only to caches downstream of it.',
     workedExample: {
       title: 'Normal and headless names for the same Pods',
       language: 'bash',
@@ -419,7 +419,7 @@ export const CKA_MODULE_3_2_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-3-2-headless-q1',
         prompt:
-          'Three Pods back a headless Service and one fails readiness. How many A records does its name return once caches expire?',
+          'Three Pods back a headless Service and one fails readiness. How many A records does a fresh lookup of its name return once the slice shows the Pod not ready?',
         options: [
           {
             id: 'a',
