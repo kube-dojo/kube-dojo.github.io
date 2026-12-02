@@ -103,16 +103,6 @@ files:
   "src/content/docs/k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
-    - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
-    - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
-    - {literal: "1.35", context: "best default for a Kubernetes 1.35 study cluster. Use a current", kind: claim}
-    - {literal: "1.25", context: "rt in the cluster (Kubernetes 1.25+), so a Kubernetes 1.35 clust", kind: historical}
-    - {literal: "1.35", context: "netes 1.25+), so a Kubernetes 1.35 cluster is an appropriate bas", kind: claim}
-    - {literal: "1.35", context: "manifest works on Kubernetes 1.35. How would you explain the di", kind: claim}
-    - {literal: "1.35", context: "ed CRD validation. Kubernetes 1.35 is new enough for the current", kind: claim}
-    - {literal: "1.35", context: "sources with valid Kubernetes 1.35-compatible manifests.", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md":
     - {literal: "1.35", context: "team initializes a Kubernetes 1.35 cluster with , joins two work", kind: claim}
     - {literal: "1.33", context: "Recommended modern mode (GA 1.33+, kernel ≥5.13); enable expli", kind: historical}
