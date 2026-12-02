@@ -1111,16 +1111,18 @@ dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefil
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new"
 dnslab_corefile "$DNSLAB_DIR/Corefile.new"
 dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal
-( dnslab_ips=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}') &&
-  [[ -n $dnslab_ips ]] || { echo 'FAIL: no CoreDNS Pod IPs' >&2; exit 1; }
-  for dnslab_ip in $dnslab_ips; do
-    dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@$dnslab_ip" legacy-api.internal || exit 1
+( dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
+    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') &&
+  [[ -n $dnslab_pods ]] || { echo 'FAIL: no CoreDNS Pods' >&2; exit 1; }
+  for dnslab_pod in $dnslab_pods; do
+    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
+    dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
   done )
 dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
 dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=5
 ```
 
-Очікувані результати: `diff` друкує чотири додані рядки (`hosts {`, запис `10.0.5.100 legacy-api.internal`, `fallthrough` і `}`) після рядка `ready`, і нічого зайвого. Заміна друкує `configmap/coredns replaced`. Перше очікування проходить приблизно за дві хвилини, щойно kubelet оновить змонтований ConfigMap і репліка CoreDNS, яка відповіла на цей запит, перезавантажить конфігурацію. Кожна репліка виконує власну перевірку `reload` за власним таймером із випадковим відхиленням, тож інша репліка ще деякий час може відповідати за старим Corefile, і перше очікування доводить лише одну з них. Блок у дужках звертається до кожного Пода CoreDNS напряму за його IP-адресою і друкує по одному рядку `PASS` для кожного Пода, щойно той повертає новий запис; він зупиняється на першому `FAIL`. Очікування для імені Сервісу проходить одразу, бо `fallthrough` дозволяє іменам Сервісів дійти до плагіна `kubernetes`. Логи показують рядок `plugin/reload` із текстом `Running configuration SHA512 = ...` та новим хешем для кожного Пода, який уже перезавантажився; вважайте їх підказкою, бо доказом є запити до кожного Пода. Якщо перше очікування зазнало невдачі, прочитайте ці логи: рядок `Corefile parse failed` означає, що стара конфігурація все ще працює, тож відновіть збережений Corefile наступним блоком.
+Очікувані результати: `diff` друкує чотири додані рядки (`hosts {`, запис `10.0.5.100 legacy-api.internal`, `fallthrough` і `}`) після рядка `ready`, і нічого зайвого. Заміна друкує `configmap/coredns replaced`. Перше очікування проходить приблизно за дві хвилини, щойно kubelet оновить змонтований ConfigMap і репліка CoreDNS, яка відповіла на цей запит, перезавантажить конфігурацію. Кожна репліка виконує власну перевірку `reload` за власним таймером із випадковим відхиленням, тож інша репліка ще деякий час може відповідати за старим Corefile, і перше очікування доводить лише одну з них. Блок у дужках перелічує всі Поди CoreDNS з їхніми IP-адресами, звертається до кожного напряму і друкує по одному рядку `PASS` для кожного Пода, щойно той повертає новий запис; він зупиняється на першому `FAIL`, зокрема коли Под ще не має IP-адреси. Очікування для імені Сервісу проходить одразу, бо `fallthrough` дозволяє іменам Сервісів дійти до плагіна `kubernetes`. Логи показують рядок `plugin/reload` із текстом `Running configuration SHA512 = ...` та новим хешем для кожного Пода, який уже перезавантажився; вважайте їх лише ознакою, бо доказом є запити до кожного Пода. Якщо перше очікування зазнало невдачі, прочитайте ці логи: рядок `Corefile parse failed` означає, що стара конфігурація все ще працює, тож відновіть збережений Corefile наступним блоком.
 
 Тепер відновіть збережений Corefile й перевірте відновлення — спершу в API, а потім у DNS.
 
@@ -1131,15 +1133,17 @@ dnslab_corefile "$DNSLAB_DIR/Corefile.before" &&
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" &&
   echo 'coredns ConfigMap matches the saved Corefile'
 dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal
-( dnslab_ips=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}') &&
-  [[ -n $dnslab_ips ]] || { echo 'FAIL: no CoreDNS Pod IPs' >&2; exit 1; }
-  for dnslab_ip in $dnslab_ips; do
-    dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@$dnslab_ip" legacy-api.internal || exit 1
+( dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
+    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') &&
+  [[ -n $dnslab_pods ]] || { echo 'FAIL: no CoreDNS Pods' >&2; exit 1; }
+  for dnslab_pod in $dnslab_pods; do
+    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
+    dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
   done )
 dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
 ```
 
-Очікувані результати: `configmap/coredns replaced`, порожній вивід `diff` і рядок `coredns ConfigMap matches the saved Corefile`. Перше очікування проходить, щойно репліка CoreDNS, яка відповіла, перезавантажить початковий Corefile і `legacy-api.internal` перестане повертати `10.0.5.100`; тоді ім'я йде до вищих резолверів, які відповідають, що воно не існує, тому `dig` нічого не виводить. Потім блок у дужках звертається до кожного Пода CoreDNS напряму й друкує по одному рядку `PASS` для кожного Пода, щойно той перестане повертати `10.0.5.100`, тож репліка, яка ще не перезавантажилася, не сховається за тією, що вже перезавантажилася. Якщо хост Docker не має робочого вищого DNS, `dig` може завершитися тайм-аутом і очікування виведуть `FAIL` із кодом виходу 9: відновлення все одно може бути правильним, тож підтвердьте його появою нового рядка `Running configuration SHA512` у логах CoreDNS. Останнє очікування доводить, що імена Сервісів і далі розв'язуються після відновлення.
+Очікувані результати: `configmap/coredns replaced`, порожній вивід `diff` і рядок `coredns ConfigMap matches the saved Corefile`. Перше очікування проходить, щойно репліка CoreDNS, яка відповіла, перезавантажить початковий Corefile і `legacy-api.internal` перестане повертати `10.0.5.100`; тоді ім'я йде до вищих резолверів, які відповідають, що воно не існує, тому `dig` нічого не виводить. Потім блок у дужках звертається до кожного Пода CoreDNS напряму й друкує по одному рядку `PASS` для кожного Пода, щойно той перестане повертати `10.0.5.100`, тож репліка, яка ще не перезавантажилася, не сховається за тією, що вже перезавантажилася. Под зі старим Corefile відповідає на це ім'я зі свого блоку `hosts`, тому будь-яка інша відповідь, порожній `NXDOMAIN` від вищого резолвера чи `SERVFAIL` від плагіна `forward`, показує, що Под уже не має цього запису. Якщо хост Docker не має робочого вищого DNS, `dig` може завершитися тайм-аутом і очікування виведуть `FAIL` із кодом виходу 9: відновлення все одно може бути правильним, тож підтвердьте його появою нового рядка `Running configuration SHA512` у логах CoreDNS. Останнє очікування доводить, що імена Сервісів і далі розв'язуються після відновлення.
 
 **Картка A: Успішне розв'язання `kubernetes.default.svc.cluster.local` доводить, що `example.com` також розв'яжеться.** Слухач бачить один успішний пошук у кластері й припускає, що кожне зовнішнє ім'я йде тим самим робочим шляхом DNS.
 

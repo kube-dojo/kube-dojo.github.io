@@ -292,7 +292,8 @@ kubectl get svc my-service -o jsonpath='ext={.spec.externalTrafficPolicy} int={.
 
 # With Local policy, check which nodes have ready pods
 kubectl get pods -l <selector> -o wide
-# Only those node IPs will forward NodePort traffic for the Service
+# Only those node IPs will forward NodePort traffic for the Service (and, when a node has
+# no ready pod left, one whose terminating pod is still serving)
 ```
 
 **Pause and predict:** If you set `externalTrafficPolicy: Local` on a NodePort Service, but a specific node has no pods for that Service, what happens when an external client hits that node IP on the NodePort?

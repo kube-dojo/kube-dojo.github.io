@@ -250,7 +250,7 @@ export const CKA_MODULE_5_6_UNITS: readonly DailyUnit[] = [
         "kubectl get svc web -o jsonpath='ext={.spec.externalTrafficPolicy} int={.spec.internalTrafficPolicy} dist={.spec.trafficDistribution}{\"\\n\"}'",
         'kubectl get pods -l app=web -o wide',
       ].join('\n'),
-      takeaway: 'With a Local policy, only nodes that run a ready backend serve that kind of traffic.',
+      takeaway: 'With a Local policy, only nodes that run a local backend serve that kind of traffic: a ready one, or one still serving while it terminates when none is ready.',
     },
     checks: [
       {
