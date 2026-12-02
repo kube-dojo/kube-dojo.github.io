@@ -294,21 +294,6 @@ files:
     - {literal: "1.35", context: "volumes and passes Kubernetes 1.35+ Pod Security expectations", kind: claim}
     - {literal: "1.35", context: "Kubernetes 1.35+ work should use Pod Security", kind: claim}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.5-serviceaccounts.md":
-    - {literal: "1.35", context: "ere authorization. Kubernetes 1.35 keeps ServiceAccounts familia", kind: claim}
-    - {literal: "1.24", context: "who learned Kubernetes before 1.24 often expect a column on . T", kind: historical}
-    - {literal: "1.24", context: "umn was removed in Kubernetes 1.24+, so current clusters—includi", kind: historical}
-    - {literal: "1.35", context: "so current clusters—including 1.35—list only and . may show e", kind: claim}
-    - {literal: "1.24", context: "storically, before Kubernetes 1.24 stopped automatically creatin", kind: historical}
-    - {literal: "1.35", context: "d signing keys. In Kubernetes 1.35 you should not recreate that", kind: claim}
-    - {literal: "1.35", context: "upgraded clusters. Kubernetes 1.35 does not automatically create", kind: claim}
-    - {literal: "1.24", context: "Kubernetes 1.24 stopped automatically creatin", kind: historical}
-    - {literal: "1.35", context: "ction model before Kubernetes 1.35, so current clusters expect t", kind: historical}
-    - {literal: "1.35", context: "exercise assumes a Kubernetes 1.35-compatible cluster and a name", kind: claim}
-    - {literal: "1.24", context: "who learned Kubernetes before 1.24 often expect a column on . T", kind: historical}
-    - {literal: "1.24", context: "umn was removed in Kubernetes 1.24+, so current clusters—includi", kind: historical}
-    - {literal: "1.35", context: "so current clusters—including 1.35—list only and .", kind: claim}
-
   "src/content/docs/k8s/ckad/part4-environment/module-4.6-crds.md":
     - {literal: "1.35", context: "abstraction for a Kubernetes 1.35+ platform.", kind: claim}
     - {literal: "1.35", context: "the controller. In Kubernetes 1.35 and newer, that contract is s", kind: claim}
