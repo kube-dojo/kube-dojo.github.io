@@ -290,10 +290,6 @@ files:
     - {literal: "v1.35", context: "es.io: v1.35 — The Kubernetes v1.35 API reference lists these res", kind: example}
     - {literal: "v1.35", context: "s.io: deprecation guide — The v1.35 deprecation guide documents r", kind: historical}
 
-  "src/content/docs/k8s/ckad/part4-environment/module-4.4-securitycontext.md":
-    - {literal: "1.35", context: "volumes and passes Kubernetes 1.35+ Pod Security expectations", kind: claim}
-    - {literal: "1.35", context: "Kubernetes 1.35+ work should use Pod Security", kind: claim}
-
   "src/content/docs/k8s/ckad/part4-environment/module-4.5-serviceaccounts.md":
     - {literal: "1.35", context: "ere authorization. Kubernetes 1.35 keeps ServiceAccounts familia", kind: claim}
     - {literal: "1.24", context: "who learned Kubernetes before 1.24 often expect a column on . T", kind: historical}
