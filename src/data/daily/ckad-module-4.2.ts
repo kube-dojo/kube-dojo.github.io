@@ -129,7 +129,7 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Every Secret has a type, and Opaque, the default, accepts any valid key names. The built-in types add rules the API server enforces before it stores the object. kubernetes.io/tls needs both tls.crt and tls.key; kubernetes.io/dockerconfigjson needs a .dockerconfigjson key holding valid JSON (the legacy kubernetes.io/dockercfg needs .dockercfg); kubernetes.io/basic-auth needs at least one of username and password; kubernetes.io/ssh-auth needs a non-empty ssh-privatekey; and kubernetes.io/service-account-token needs the kubernetes.io/service-account.name annotation, after which a controller fills in the token. The checks are about shape, not content: a TLS Secret with placeholder text under the right keys is accepted, and only the consumer finds out later. kubectl create secret tls goes further and refuses a certificate that does not match its key. The type field itself is immutable, so a Secret created with the wrong type must be deleted and recreated.',
+      'Every Secret has a type, and Opaque, the default, accepts any valid key names. The built-in types add rules the API server enforces before it stores the object. kubernetes.io/tls needs both tls.crt and tls.key; kubernetes.io/dockerconfigjson needs a .dockerconfigjson key holding a JSON object, so a JSON array or string is rejected (the legacy kubernetes.io/dockercfg needs the same under .dockercfg); kubernetes.io/basic-auth needs at least one of username and password; kubernetes.io/ssh-auth needs a non-empty ssh-privatekey; and kubernetes.io/service-account-token needs the kubernetes.io/service-account.name annotation, after which a controller fills in the token. The checks are about shape, not content: a TLS Secret with placeholder text under the right keys is accepted, and only the consumer finds out later. kubectl create secret tls goes further and refuses a certificate that does not match its key. The type field itself is immutable, so a Secret created with the wrong type must be deleted and recreated.',
     workedExample: {
       title: 'Wrong key names on a TLS Secret',
       language: 'text',
@@ -246,7 +246,7 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'valueFrom.secretKeyRef maps one key to one variable name, so the Pod spec documents exactly what the container receives. envFrom with secretRef imports every key in the Secret, and an optional prefix is added to each name; explicit env entries win when both define the same name. Key names behave as they do for ConfigMaps: the kubelet stopped skipping unusual names in 1.30, and relaxed environment variable validation, stable since 1.34, accepts any printable ASCII name without =. So on a 1.37 cluster a key such as db-password becomes a variable called db-password (or APP_db-password with prefix APP_). A shell cannot expand it, but printenv can read it. Some documentation still says such keys are skipped; the current kubelet imports them. Either way, values are resolved when the container is created: changing the Secret never rewrites a running process environment, so a rollout or restart is needed to pick up new values.',
+      'valueFrom.secretKeyRef maps one key to one variable name, so the Pod spec documents exactly what the container receives. envFrom with secretRef imports every key in the Secret, and an optional prefix is added to each name; explicit env entries win when both define the same name. Key names behave as they do for ConfigMaps. Before 1.30 the kubelet skipped keys that started with a digit, such as 1st-token, while hyphens and dots were always accepted; since 1.30 it skips no key, and relaxed environment variable validation, stable since 1.34, accepts any printable ASCII name without =. So on a 1.37 cluster db-password becomes a variable called db-password (or APP_db-password with prefix APP_), and 1st-token is imported too. A shell cannot expand either name, but printenv can read them. Some documentation still says invalid keys are skipped; the current kubelet imports them all. Either way, values are resolved when the container is created: changing the Secret never rewrites a running process environment, so a rollout or restart is needed to pick up new values.',
     workedExample: {
       title: 'One explicit key plus a prefixed import',
       language: 'yaml',
@@ -265,23 +265,23 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
     checks: [
       {
         id: 'ckad-4-2-env-envfrom-q1',
-        prompt: 'A Secret has keys user and db-password. A Pod imports it with envFrom and no prefix on a 1.37 cluster. Which variables exist in the container?',
+        prompt: 'A Secret has keys user and 1st-token. A Pod imports it with envFrom and no prefix on a 1.37 cluster. Which variables exist in the container?',
         options: [
           {
             id: 'a',
-            label: 'user and db-password; db-password is readable with printenv but not as a shell variable.',
+            label: 'user and 1st-token; 1st-token is readable with printenv but not as a shell variable.',
             correct: true,
-            explanation: 'Correct. Every key is imported as written, and relaxed validation accepts names with hyphens.',
+            explanation: 'Correct. Every key is imported as written, and relaxed validation accepts a name that starts with a digit.',
           },
           {
             id: 'b',
-            label: 'Only user; db-password is skipped with an InvalidEnvironmentVariableNames event.',
+            label: 'Only user; 1st-token is skipped with an InvalidEnvironmentVariableNames event.',
             correct: false,
-            explanation: 'That was the behavior of releases before 1.30. Current kubelets import every key.',
+            explanation: 'That was the behavior before 1.30, when a leading digit failed the old name rule. Current kubelets import every key.',
           },
           {
             id: 'c',
-            label: 'USER and DB_PASSWORD, renamed by the kubelet.',
+            label: 'USER and FIRST_TOKEN, renamed by the kubelet.',
             correct: false,
             explanation: 'The kubelet never renames keys. kubectl set env --from renames, but that writes explicit env entries instead.',
           },
@@ -301,7 +301,7 @@ export const CKAD_MODULE_4_2_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'A Secret volume turns each key into a file named after the key. The kubelet writes the files to tmpfs, so they live in node memory rather than on the node\'s durable storage, and Secret volumes are always mounted read-only. Files get mode 0644 unless defaultMode or an item mode says otherwise; defaultMode: 0400 makes them owner-readable only. Write the octal form in YAML; JSON has no octal, so the same mode is the decimal 256 there. The visible names are symlinks into a hidden ..data directory, which is how the kubelet swaps in updated content atomically, so ls -l shows lrwxrwxrwx and you must check the mode on the real file under ..data or with stat -L. Use items to select keys and rename them as paths: unlisted keys are not projected, and a listed key that does not exist keeps the Pod in ContainerCreating with a FailedMount event. Volume files update in place about a sync period after the Secret changes; subPath mounts never update.',
+      'A Secret volume turns each key into a file named after the key. The kubelet writes the files to a memory-backed tmpfs instead of the node\'s disk (on a node with swap, the pages stay out of swap only where the kernel supports the noswap mount option), and Secret volumes are always mounted read-only. Files get mode 0644 unless defaultMode or an item mode says otherwise; defaultMode: 0400 makes them owner-readable only. Write the octal form in YAML; JSON has no octal, so the same mode is the decimal 256 there. The visible names are symlinks into a hidden ..data directory, which is how the kubelet swaps in updated content atomically, so ls -l shows lrwxrwxrwx and you must check the mode on the real file under ..data or with stat -L. Use items to select keys and rename them as paths: unlisted keys are not projected, and a listed key that does not exist keeps the Pod in ContainerCreating with a FailedMount event. Volume files update in place about a sync period after the Secret changes; subPath mounts never update.',
     workedExample: {
       title: 'Prove the mode on the real file',
       language: 'bash',
