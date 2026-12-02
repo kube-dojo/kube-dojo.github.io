@@ -491,8 +491,9 @@ resources:
   - security/default-deny-networkpolicy.yaml
   - monitoring/namespace.yaml
   - networking/ingress-namespace.yaml
-commonLabels:
-  app.kubernetes.io/managed-by: gitops
+labels:
+  - pairs:
+      app.kubernetes.io/managed-by: gitops
 ```
 
 ```yaml
@@ -501,8 +502,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-commonLabels:
-  platform.example.com/environment: production
+labels:
+  - pairs:
+      platform.example.com/environment: production
 commonAnnotations:
   platform.example.com/oncall: pagerduty
 patches:
@@ -521,9 +523,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../environments/production
-commonLabels:
-  platform.example.com/region: eu-west
-  platform.example.com/compliance: gdpr
+labels:
+  - pairs:
+      platform.example.com/region: eu-west
+      platform.example.com/compliance: gdpr
 configMapGenerator:
   - name: regional-settings
     namespace: kube-system
@@ -538,8 +541,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../regions/eu-west
-commonLabels:
-  platform.example.com/cluster: prod-eu-west-1
+labels:
+  - pairs:
+      platform.example.com/cluster: prod-eu-west-1
 configMapGenerator:
   - name: cluster-identity
     namespace: kube-system
@@ -551,6 +555,8 @@ configMapGenerator:
 generatorOptions:
   disableNameSuffixHash: true
 ```
+
+Each layer adds its identity through the [`labels` field](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/). Older fleet repositories use [`commonLabels`, which Kustomize deprecated in v5.0.0](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/) and which still renders, with a deprecation warning. The two fields differ in one decision: selectors. `commonLabels` always writes its labels into selectors and Pod templates as well as object metadata. Kustomize finishes each layer, transformers included, before the next layer pulls it in, so an identity label declared in a regional or cluster layer would enter the selector of every Deployment and Service that layer renders: the workloads it adds and the ones it inherits from the layers below. Adding such a label to a running fleet is then a rejected update, because [a Deployment's selector cannot change after creation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/). `labels` touches only object metadata unless you set `includeTemplates: true` (Pod templates too) or `includeSelectors: true` (selectors and Pod templates). Fleet identity labels say where an object belongs, not which Pods a controller owns, so these layers leave both switches off.
 
 The `cluster-identity` ConfigMap deserves special attention. It is not only a convenient set of variables; it is a declaration of what the cluster believes it is. Workloads, policies, admission checks, and observability pipelines can use that identity to verify that the rendered configuration matches the intended target. Without this identity layer, a bad selector can make the cluster accept a configuration meant for another region.
 
@@ -1137,8 +1143,9 @@ kind: Kustomization
 resources:
   - security/default-deny-networkpolicy.yaml
   - monitoring/namespace.yaml
-commonLabels:
-  app.kubernetes.io/managed-by: gitops
+labels:
+  - pairs:
+      app.kubernetes.io/managed-by: gitops
 ```
 
 ### Part 3: Add Environment Overlays
@@ -1151,24 +1158,27 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-commonLabels:
-  platform.example.com/environment: dev
+labels:
+  - pairs:
+      platform.example.com/environment: dev
 ---
 # fleet-config/environments/staging/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-commonLabels:
-  platform.example.com/environment: staging
+labels:
+  - pairs:
+      platform.example.com/environment: staging
 ---
 # fleet-config/environments/production/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-commonLabels:
-  platform.example.com/environment: production
+labels:
+  - pairs:
+      platform.example.com/environment: production
 commonAnnotations:
   platform.example.com/oncall: pagerduty
 patches:
@@ -1191,8 +1201,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../environments/production
-commonLabels:
-  platform.example.com/region: us-east
+labels:
+  - pairs:
+      platform.example.com/region: us-east
 configMapGenerator:
   - name: regional-settings
     namespace: kube-system
@@ -1204,9 +1215,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../environments/production
-commonLabels:
-  platform.example.com/region: eu-west
-  platform.example.com/compliance: gdpr
+labels:
+  - pairs:
+      platform.example.com/region: eu-west
+      platform.example.com/compliance: gdpr
 configMapGenerator:
   - name: regional-settings
     namespace: kube-system
@@ -1225,8 +1237,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../regions/us-east
-commonLabels:
-  platform.example.com/cluster: prod-us-east-1
+labels:
+  - pairs:
+      platform.example.com/cluster: prod-us-east-1
 configMapGenerator:
   - name: cluster-identity
     namespace: kube-system
@@ -1242,8 +1255,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../regions/eu-west
-commonLabels:
-  platform.example.com/cluster: prod-eu-west-1
+labels:
+  - pairs:
+      platform.example.com/cluster: prod-eu-west-1
 configMapGenerator:
   - name: cluster-identity
     namespace: kube-system
@@ -1262,9 +1276,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../environments/dev
-commonLabels:
-  platform.example.com/cluster: dev-us-east-1
-  platform.example.com/region: us-east
+labels:
+  - pairs:
+      platform.example.com/cluster: dev-us-east-1
+      platform.example.com/region: us-east
 configMapGenerator:
   - name: cluster-identity
     namespace: kube-system
@@ -1280,10 +1295,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../environments/dev
-commonLabels:
-  platform.example.com/cluster: dev-eu-west-1
-  platform.example.com/region: eu-west
-  platform.example.com/compliance: gdpr
+labels:
+  - pairs:
+      platform.example.com/cluster: dev-eu-west-1
+      platform.example.com/region: eu-west
+      platform.example.com/compliance: gdpr
 configMapGenerator:
   - name: cluster-identity
     namespace: kube-system
@@ -1302,9 +1318,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../environments/staging
-commonLabels:
-  platform.example.com/cluster: staging-us-east-1
-  platform.example.com/region: us-east
+labels:
+  - pairs:
+      platform.example.com/cluster: staging-us-east-1
+      platform.example.com/region: us-east
 configMapGenerator:
   - name: cluster-identity
     namespace: kube-system
@@ -1320,10 +1337,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../environments/staging
-commonLabels:
-  platform.example.com/cluster: staging-eu-west-1
-  platform.example.com/region: eu-west
-  platform.example.com/compliance: gdpr
+labels:
+  - pairs:
+      platform.example.com/cluster: staging-eu-west-1
+      platform.example.com/region: eu-west
+      platform.example.com/compliance: gdpr
 configMapGenerator:
   - name: cluster-identity
     namespace: kube-system

@@ -2,7 +2,7 @@
  * Daily Dojo pack: seven units derived from CKA Module 1.3 (Helm - Kubernetes Package Manager),
  * renewed for Kubernetes 1.37 and Helm 4.3 (#2280). Registered in registry.ts. Unit ids are saved-progress keys: keep them stable.
  * Facts here must stay consistent with the parent module; each unit's parentAnchor is a heading id there.
- * Unit sources are kubernetes.io pages (the pack test requires them); the Helm facts are backed by the parent module's Sources.
+ * Each unit's sources are the official Helm pages that state its Helm facts.
  */
 
 import type { DailyPack, DailyUnit } from './types';
@@ -12,33 +12,77 @@ export const CKA_MODULE_1_3_PARENT_TITLE = 'Module 1.3: Helm - Kubernetes Packag
 export const CKA_MODULE_1_3_LAB_ID = 'cka-1.3-helm';
 export const CKA_MODULE_1_3_LAB_URL = 'https://killercoda.com/kubedojo/scenario/cka-1.3-helm';
 
-const MANAGING_WORKLOADS = {
-  title: 'Kubernetes Docs: Managing Workloads (Helm)',
-  url: 'https://kubernetes.io/docs/concepts/workloads/management/',
+const HELM_CHARTS = {
+  title: 'Helm Docs: Charts',
+  url: 'https://helm.sh/docs/topics/charts/',
 };
-const NAMESPACES = {
-  title: 'Kubernetes Docs: Namespaces',
-  url: 'https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/',
+const HELM_GLOSSARY = {
+  title: 'Helm Docs: Glossary',
+  url: 'https://helm.sh/docs/glossary/',
 };
-const SERVER_SIDE_APPLY = {
-  title: 'Kubernetes Docs: Server-Side Apply',
-  url: 'https://kubernetes.io/docs/reference/using-api/server-side-apply/',
+const HELM_ADVANCED = {
+  title: 'Helm Docs: Advanced Techniques',
+  url: 'https://helm.sh/docs/topics/advanced/',
 };
-const SERVICE = {
-  title: 'Kubernetes Docs: Service',
-  url: 'https://kubernetes.io/docs/concepts/services-networking/service/',
+const HELM_OVERVIEW = {
+  title: 'Helm Docs: Helm 4 Overview',
+  url: 'https://helm.sh/docs/overview/',
 };
-const SECRETS = {
-  title: 'Kubernetes Docs: Secrets',
-  url: 'https://kubernetes.io/docs/concepts/configuration/secret/',
+const HELM_VERSION_SKEW = {
+  title: 'Helm Docs: Version Support Policy',
+  url: 'https://helm.sh/docs/topics/version_skew/',
 };
-const DEPLOYMENTS = {
-  title: 'Kubernetes Docs: Deployments',
-  url: 'https://kubernetes.io/docs/concepts/workloads/controllers/deployment/',
+const HELM_LIST = {
+  title: 'Helm Docs: helm list',
+  url: 'https://helm.sh/docs/helm/helm_list/',
 };
-const RECOMMENDED_LABELS = {
-  title: 'Kubernetes Docs: Recommended Labels',
-  url: 'https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/',
+const HELM_LIST_V3 = {
+  title: 'Helm Docs: helm list (Helm 3)',
+  url: 'https://helm.sh/docs/v3/helm/helm_list/',
+};
+const HELM_SHOW_VALUES = {
+  title: 'Helm Docs: helm show values',
+  url: 'https://helm.sh/docs/helm/helm_show_values/',
+};
+const HELM_TEMPLATE = {
+  title: 'Helm Docs: helm template',
+  url: 'https://helm.sh/docs/helm/helm_template/',
+};
+const HELM_INSTALL = {
+  title: 'Helm Docs: helm install',
+  url: 'https://helm.sh/docs/helm/helm_install/',
+};
+const HELM_USING = {
+  title: 'Helm Docs: Using Helm',
+  url: 'https://helm.sh/docs/intro/using_helm/',
+};
+const HELM_UPGRADE = {
+  title: 'Helm Docs: helm upgrade',
+  url: 'https://helm.sh/docs/helm/helm_upgrade/',
+};
+const HELM_GET_VALUES = {
+  title: 'Helm Docs: helm get values',
+  url: 'https://helm.sh/docs/helm/helm_get_values/',
+};
+const HELM_HISTORY = {
+  title: 'Helm Docs: helm history',
+  url: 'https://helm.sh/docs/helm/helm_history/',
+};
+const HELM_ROLLBACK = {
+  title: 'Helm Docs: helm rollback',
+  url: 'https://helm.sh/docs/helm/helm_rollback/',
+};
+const HELM_UNINSTALL = {
+  title: 'Helm Docs: helm uninstall',
+  url: 'https://helm.sh/docs/helm/helm_uninstall/',
+};
+const HELM_RESOURCE_POLICY = {
+  title: 'Helm Docs: Resource Policy Keep',
+  url: 'https://helm.sh/docs/howto/charts_tips_and_tricks/',
+};
+const HELM_CRDS = {
+  title: 'Helm Docs: Chart CRDs',
+  url: 'https://helm.sh/docs/chart_best_practices/custom_resource_definitions/',
 };
 
 export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
@@ -86,7 +130,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 1: Helm as Release Management, Not Just Packaging',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [MANAGING_WORKLOADS, NAMESPACES],
+    sources: [HELM_CHARTS, HELM_GLOSSARY, HELM_ADVANCED],
   },
   {
     id: 'cka-1-3-helm-versions',
@@ -130,7 +174,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Which Helm You Are Running',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [SERVER_SIDE_APPLY],
+    sources: [HELM_OVERVIEW, HELM_LIST, HELM_LIST_V3, HELM_VERSION_SKEW],
   },
   {
     id: 'cka-1-3-inspect-render',
@@ -174,7 +218,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 3: Inspecting and Installing Charts Safely',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [SERVICE, MANAGING_WORKLOADS],
+    sources: [HELM_SHOW_VALUES, HELM_TEMPLATE, HELM_INSTALL],
   },
   {
     id: 'cka-1-3-values-precedence',
@@ -219,7 +263,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 4: Customizing with Values and Understanding Precedence',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [MANAGING_WORKLOADS, SECRETS],
+    sources: [HELM_USING, HELM_INSTALL, HELM_ADVANCED],
   },
   {
     id: 'cka-1-3-upgrade-values',
@@ -265,7 +309,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 5: Upgrades, Rollbacks, and Release History',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [DEPLOYMENTS],
+    sources: [HELM_UPGRADE, HELM_GET_VALUES],
   },
   {
     id: 'cka-1-3-history-rollback',
@@ -310,7 +354,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 5: Upgrades, Rollbacks, and Release History',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [SECRETS, DEPLOYMENTS],
+    sources: [HELM_HISTORY, HELM_ROLLBACK, HELM_ADVANCED],
   },
   {
     id: 'cka-1-3-uninstall-orphans',
@@ -354,7 +398,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 6: Uninstalling, Orphaned Resources, and Chart Anatomy',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [RECOMMENDED_LABELS, SERVER_SIDE_APPLY],
+    sources: [HELM_UNINSTALL, HELM_USING, HELM_RESOURCE_POLICY, HELM_CRDS, HELM_ADVANCED, HELM_INSTALL, HELM_UPGRADE],
   },
 ];
 

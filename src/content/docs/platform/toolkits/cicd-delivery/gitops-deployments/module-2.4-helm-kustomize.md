@@ -531,12 +531,16 @@ resources:
   - service.yaml
   - configmap.yaml
 
-commonLabels:
-  app: my-app
+labels:
+  - pairs:
+      app: my-app
+    includeTemplates: true
 
 commonAnnotations:
   team: platform
 ```
+
+The [`labels` field](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/) adds `app: my-app` to every object's metadata, and `includeTemplates: true` also adds it to Pod templates so the running Pods carry it. Selectors stay as written: the Deployment below already selects on `app.kubernetes.io/name`, so the base has no reason to change them. Older bases use [`commonLabels`, which Kustomize deprecated in v5.0.0](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/); it always writes its labels into selectors too, which is the risk discussed under rendered-output review below.
 
 The base resources are normal manifests. That is valuable because Kubernetes engineers can read them without learning a template language first. The trade-off is that Kustomize cannot express arbitrary logic the way Helm can. It transforms known structures; it does not ask you to write a program inside YAML.
 
@@ -753,7 +757,7 @@ Apply only after the diff matches the intent:
 ────────────────────────────────────────────────────────────────────
 ```
 
-One subtle Kustomize risk involves labels and selectors. Older examples often use [`commonLabels`, which may add labels to selectors as well as metadata](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/). Changing selectors on an existing Deployment can fail because [Kubernetes treats selectors as immutable](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/). Newer label transformer patterns allow you to add labels to metadata without touching selectors, which is safer for existing workloads.
+One subtle Kustomize risk involves labels and selectors. Older examples often use the deprecated [`commonLabels` field, which always adds its labels to selectors and Pod templates as well as metadata](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/). Changing selectors on an existing Deployment fails because [Kubernetes treats a Deployment's selector as immutable](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/). The [`labels` field](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/) adds labels to metadata without touching selectors unless you set `includeSelectors: true`, which is safer for existing workloads; add `includeTemplates: true` when the Pods need the label too.
 
 ```yaml
 labels:
@@ -1302,7 +1306,7 @@ The lesson is that configuration mechanisms should reduce review burden, not tra
 | Using mutable image tags such as `latest` in values files | Helm and GitOps diffs may show no meaningful change while the runtime artifact changes underneath | Promote immutable tags or image digests and make image changes explicit in review |
 | Copying full manifests into every Kustomize overlay | Environment drift becomes invisible because every overlay owns its own version of shared resources | Keep shared resources in a base and let overlays contain only intentional differences |
 | Patching every resource with broad Kustomize targets | Future resources may accidentally receive patches that were meant for one workload | Target by kind and name or by a precise label selector, then inspect rendered output |
-| Adding common labels without considering selectors | Selector changes can break traffic or be rejected because some selector fields are immutable | Use label transformer options such as `includeSelectors: false` when metadata-only labels are intended |
+| Adding common labels without considering selectors | Selector changes can break traffic or be rejected because some selector fields are immutable | Use the `labels` field, which leaves selectors alone unless `includeSelectors: true` is set, when metadata-only labels are intended |
 | Treating Helm release status as workload health | A release can be deployed while Pods are crash-looping or failing readiness checks | Inspect Kubernetes events, logs, rollout status, and GitOps health separately from Helm status |
 | Combining Helm and Kustomize without documenting ownership | Engineers cannot tell whether a field should be changed in values, templates, overlays, or controller settings | Document the boundary: chart owns package behavior, overlay owns environment policy, controller owns reconciliation |
 
@@ -1350,12 +1354,12 @@ Use Helm for the third-party package and apply a Kustomize post-render patch thr
 
 ### Question 5
 
-A developer changes `commonLabels` in a Kustomize base to add `team: platform`. The rendered diff shows changes under `spec.selector.matchLabels` for an existing Deployment. Why is this risky, and what safer pattern should the team consider?
+A developer adds `team: platform` to the deprecated `commonLabels` field in an older Kustomize base. The rendered diff shows changes under `spec.selector.matchLabels` for an existing Deployment. Why is this risky, and what safer pattern should the team consider?
 
 <details>
 <summary>Show Answer</summary>
 
-Deployment selectors are immutable after creation, so changing selector labels may be rejected by the Kubernetes API. Even where selector changes are accepted for other resources, they can change traffic routing or workload selection unexpectedly. A safer pattern is using the newer `labels` transformer with `includeSelectors: false` when the goal is metadata labeling only, or applying labels through a targeted patch that avoids selectors.
+Deployment selectors are immutable after creation, so changing selector labels may be rejected by the Kubernetes API. Even where selector changes are accepted for other resources, they can change traffic routing or workload selection unexpectedly. A safer pattern is to migrate to the `labels` field and leave `includeSelectors` off (its default) when the goal is metadata labeling, adding `includeTemplates: true` if the Pods need the label, or to apply labels through a targeted patch that avoids selectors. Migrating a label that live selectors already carry is different: there `labels` with `includeSelectors: true` is the faithful replacement, because dropping a label from a selector is also a selector change.
 </details>
 
 ### Question 6
