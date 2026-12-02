@@ -91,6 +91,9 @@ tiers:
     - azure.microsoft.com
     - support.microsoft.com # official Microsoft support documentation, for Microsoft's own products
     - developer.apple.com # official Apple developer documentation, for Apple's own platforms
+    - support.apple.com # official Apple support documentation, for Apple's own products
+    - intel.com # official Intel documentation, for Intel's own products
+    - sandisk.com # official Sandisk documentation, for Sandisk's own products
     - redhat.com
     - docs.openshift.com
     - ibm.com
@@ -140,6 +143,8 @@ tiers:
                               # the same claim is covered upstream.
     - gs.statcounter.com      # market-share statistics (OS usage etc.);
                               # surfaces often in Fundamentals modules.
+    - computerhistory.org     # Computer History Museum, for the museum's own
+                              # attributed historical statements.
 
 # Project-hosted user-content exclusions (forums, trackers, mailing-list
 # archives) that share a bare domain with an allowlisted official host.
