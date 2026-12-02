@@ -1658,13 +1658,17 @@ def check_kind_cleanup_kubeconfig(docs: Mapping[str, str]) -> None:
 # would remove the run directory while the cluster keeps running. So in every lab that
 # check 17 reads, each fenced `kind delete cluster` must come after a line, in the same
 # fenced block, that compares `docker info --format '{{.ID}}'` with a variable the page
-# records from that same command (issue #4020; CKAD 4.3 is the pattern). English pages
+# records from that same command (issue #4020; CKAD 4.3 is the pattern), or with a value
+# read back from a record (such as a file Setup wrote) on a line that checks it against
+# such a variable (CKAD 4.6). English pages
 # only: the Ukrainian mirrors are a separate follow-up (#4020 non-goal), so `uk/` is not
 # read until they carry the fix.
 
 DOCKER_ID_COMMAND = r"docker info --format '\{\{\.ID\}\}'"
 DOCKER_ID_RECORD_RE = re.compile(r"\b(\w+)=\$\(" + DOCKER_ID_COMMAND)
 DOCKER_ID_COMPARE_RE = re.compile(DOCKER_ID_COMMAND + r".*!= \"\$\{?(\w+)\}?\"")
+VARIABLE_COMPARE_RE = re.compile(r"!= \"\$\{?(\w+)\}?\"")
+ASSIGNMENT_RE = re.compile(r"\b(\w+)=\$\(")
 
 
 def find_kind_deletes_without_daemon_check(docs: Mapping[str, str]) -> list[str]:
@@ -1685,6 +1689,13 @@ def find_kind_deletes_without_daemon_check(docs: Mapping[str, str]) -> list[str]
             if fenced[index]
             for match in DOCKER_ID_RECORD_RE.finditer(line)
         }
+        for index, line in enumerate(lines):
+            if (
+                fenced[index]
+                and not re.search(DOCKER_ID_COMMAND, line)
+                and any(match.group(1) in recorded for match in VARIABLE_COMPARE_RE.finditer(line))
+            ):
+                recorded.update(ASSIGNMENT_RE.findall(line))
         for line_number, verb, _ in commands:
             if verb != "delete" or not fenced[line_number - 1]:
                 continue

@@ -255,8 +255,9 @@ def test_lab_cleanup_not_bound_to_the_setup_docker_daemon_is_refused():
     daemon, reports success because no nodes match, and Cleanup removes the run directory
     while the lab cluster keeps running. Found in renewed CKA/CKAD labs whose Cleanup went
     straight to kind. A comparison in another fenced block, or with a variable Setup never
-    recorded from `docker info`, does not bind the delete; the Ukrainian mirrors are a
-    separate follow-up and are not read.
+    recorded from `docker info`, does not bind the delete; a value read back from a record
+    and checked against the recorded ID does; the Ukrainian mirrors are a separate
+    follow-up and are not read.
     """
     setup = (
         "```bash\n"
@@ -271,11 +272,14 @@ def test_lab_cleanup_not_bound_to_the_setup_docker_daemon_is_refused():
     other_block = _page(body=setup + "```bash\n" + compare % "LAB_DOCKER_ID" + "```\n```bash\n" + delete + "```\n")
     unrecorded = _page(body=setup + "```bash\n" + compare % "OTHER_ID" + delete + "```\n")
     fixed = _page(body=setup + "```bash\nlab_cleanup() {\n  " + compare % "LAB_DOCKER_ID" + "  " + delete + "}\n```\n")
+    read_back = "if ! recorded=$(<\"$DIR/docker-id\") || [[ $recorded != \"$LAB_DOCKER_ID\" ]]; then return 1; fi\n"
+    record_file = _page(body=setup + "```bash\n" + read_back + compare % "recorded" + delete + "```\n")
     docs = {
         "old.md": old_cleanup,
         "other.md": other_block,
         "unrecorded.md": unrecorded,
         "fixed.md": fixed,
+        "record_file.md": record_file,
         "uk/old.md": old_cleanup,
     }
     assert csh.find_kind_deletes_without_daemon_check(docs) == [
