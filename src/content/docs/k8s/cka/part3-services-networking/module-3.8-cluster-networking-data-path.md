@@ -881,7 +881,7 @@ The exercise uses two container images, both pinned by tag. `nginx:1.30` is the 
 
 You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider, and Tasks 4 and 6 run commands inside the kind node container with `docker exec`), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name and creates the `trace-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then records the cluster's single node name and creates the `trace-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
 
 The block defines four helpers. `tracelab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `trace-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `tracelab_http ok|timeout <url>` runs `curl` with a 5-second limit inside the client pod and passes only when both the exit status and the output match: `ok` needs exit 0 and HTTP status `200`, `timeout` needs `curl`'s timeout exit status 28 and the status `000` it prints when no response arrived. `kubectl exec` returns the remote command's exit status, and a failure of `kubectl` itself (a missing pod, an unreachable API server) exits 1, so it can never pass as a timeout. `tracelab_wait` repeats that check every 2 seconds, up to ten times, for changes a controller applies after your command returns. `tracelab_dns <name> <address>` runs `dig` inside the client pod and passes only when `dig` exits 0 and prints exactly the expected address.
 
@@ -893,8 +893,8 @@ tracelab() {
 }
 tracelab_http() {  # usage: tracelab_http ok|timeout <url>
   local want=$1 url=$2 out rc
-  out=$(tracelab exec client -- curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "$url")
-  rc=$?
+  rc=0
+  out=$(tracelab exec client -- curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "$url") || rc=$?
   if [[ $want == ok && $rc -eq 0 && $out == 200 ]] || [[ $want == timeout && $rc -eq 28 && $out == 000 ]]; then
     echo "PASS $want: $url"
   else
@@ -912,8 +912,8 @@ tracelab_wait() {  # usage: tracelab_wait ok|timeout <url>
 }
 tracelab_dns() {  # usage: tracelab_dns <name> <expected address>
   local out rc
-  out=$(tracelab exec client -- dig +short +search +time=2 +tries=1 "$1")
-  rc=$?
+  rc=0
+  out=$(tracelab exec client -- dig +short +search +time=2 +tries=1 "$1") || rc=$?
   if [[ $rc -eq 0 && -n $2 && $out == "$2" ]]; then
     echo "PASS dns: $1 -> $out"
   else
@@ -923,15 +923,18 @@ tracelab_dns() {  # usage: tracelab_dns <name> <expected address>
 }
 tracelab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${TRACELAB_CREATED:-} || -n ${TRACELAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${TRACELAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2
+  echo "This shell already records lab cluster '${TRACELAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2; false
 elif [[ -z $tracelab_minor || $tracelab_minor -lt 36 || $tracelab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${tracelab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${tracelab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! TRACELAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $TRACELAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset TRACELAB_DOCKER_ID; false
 else
   TRACELAB_DIR=$(mktemp -d /tmp/cka-tracelab.XXXXXXXX) &&
     TRACELAB_CLUSTER=cka-tracelab-$(printf %s "${TRACELAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'TRACELAB_DIR=%s\nTRACELAB_CLUSTER=%s\n' "$TRACELAB_DIR" "$TRACELAB_CLUSTER" &&
+    printf 'TRACELAB_DIR=%s\nTRACELAB_CLUSTER=%s\nTRACELAB_DOCKER_ID=%s\n' "$TRACELAB_DIR" "$TRACELAB_CLUSTER" "$TRACELAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$TRACELAB_CLUSTER" \
       --kubeconfig "$TRACELAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -944,7 +947,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `TRACELAB_DIR=...` and `TRACELAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/trace-lab created` appeared, and `tracelab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$TRACELAB_DIR"`, run `unset TRACELAB_DIR TRACELAB_CLUSTER`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `TRACELAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$TRACELAB_DIR/kubeconfig"; rmdir "$TRACELAB_DIR"` and run `unset TRACELAB_DIR TRACELAB_CLUSTER`.
+Continue only when the block printed the `TRACELAB_DIR=...`, `TRACELAB_CLUSTER=...` and `TRACELAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/trace-lab created` appeared, and `tracelab version` shows a server version of `v1.37.0`. The node check expects exactly one node named `<cluster name>-control-plane`, which is what kind creates without a config file; if it fails, the cluster is still this run's and the Cleanup block below removes it. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$TRACELAB_DIR"`, run `unset TRACELAB_DIR TRACELAB_CLUSTER TRACELAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$TRACELAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `TRACELAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$TRACELAB_DIR/kubeconfig"; rmdir "$TRACELAB_DIR"` and run `unset TRACELAB_DIR TRACELAB_CLUSTER TRACELAB_DOCKER_ID`.
 
 `tracelab` refuses to run when `TRACELAB_DIR` or `TRACELAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `TRACELAB_DIR: run the Setup block first` and runs nothing. A later `-n kube-system` on a `tracelab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster. Each helper prints a `PASS ...` line or a `FAIL: ...` line; any `FAIL:` means the cluster disagrees with the expected result, so stop and explain it before you continue.
 
@@ -1191,14 +1194,21 @@ Failure layer: collapsing a name lookup failure into a CNI plugin outage. Next a
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `TRACELAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `TRACELAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 tracelab_cleanup() {
-  local clusters
-  [[ ${TRACELAB_CREATED:-} == true && -n ${TRACELAB_CLUSTER:-} && -d ${TRACELAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${TRACELAB_CREATED:-} == true && -n ${TRACELAB_CLUSTER:-} && -d ${TRACELAB_DIR:-} && -n ${TRACELAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $TRACELAB_DIR =~ ^/tmp/cka-tracelab\.[[:alnum:]]{8}$ ||
+    $TRACELAB_CLUSTER != "cka-tracelab-$(printf %s "${TRACELAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$TRACELAB_DIR and $TRACELAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$TRACELAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($TRACELAB_DOCKER_ID); point Docker back at it and run tracelab_cleanup again." >&2; return 1
+  fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$TRACELAB_CLUSTER" --kubeconfig "$TRACELAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $TRACELAB_DIR until deletion of $TRACELAB_CLUSTER is confirmed." >&2; return 1
@@ -1210,14 +1220,16 @@ tracelab_cleanup() {
     rm -f -- "$TRACELAB_DIR/kubeconfig" &&
     rmdir -- "$TRACELAB_DIR" || return
   echo "Removed kind cluster $TRACELAB_CLUSTER and $TRACELAB_DIR."
-  unset TRACELAB_CREATED TRACELAB_CLUSTER TRACELAB_DIR TRACELAB_NODE tracelab_minor tracelab_svc_ip tracelab_ep_ip \
+  unset TRACELAB_CREATED TRACELAB_CLUSTER TRACELAB_DIR TRACELAB_DOCKER_ID TRACELAB_NODE tracelab_minor tracelab_svc_ip tracelab_ep_ip \
     tracelab_kp tracelab_nat tracelab_client_ip tracelab_listening tracelab_try tracelab_log tracelab_ct tracelab_kn
   unset -f tracelab tracelab_http tracelab_wait tracelab_dns
 }
-tracelab_cleanup
+if ! tracelab_cleanup; then
+  echo "tracelab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-tracelab-..."`, then the final line reads `Removed kind cluster cka-tracelab-<suffix> and /tmp/cka-tracelab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every object the tasks created, because they exist only inside this run's cluster. If the block stops with an error, fix the cause it names and run the whole Cleanup block again; do not remove the run directory by hand, because the shell variables would still record the run, so the next Setup would refuse to start and Cleanup could no longer find its state. For example, if `rmdir` reports that the directory is not empty, you saved other files there: move them out, then run the Cleanup block again, which finds the cluster already gone and finishes. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$TRACELAB_DIR/kubeconfig" "$TRACELAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `TRACELAB_DIR=...` and `TRACELAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-tracelab.*` shows run directories, and each cluster name is `cka-tracelab-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `TRACELAB_CREATED=true` and the Cleanup block: it deletes the cluster with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$TRACELAB_CLUSTER" --kubeconfig "$TRACELAB_DIR/kubeconfig"`, through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-tracelab-..."`, then the final line reads `Removed kind cluster cka-tracelab-<suffix> and /tmp/cka-tracelab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every object the tasks created, because they exist only inside this run's cluster. If the block stops with an error, fix the cause it names and run the whole Cleanup block again; do not remove the run directory by hand, because the shell variables would still record the run, so the next Setup would refuse to start and Cleanup could no longer find its state. For example, if `rmdir` reports that the directory is not empty, you saved other files there: move them out, then run the Cleanup block again, which finds the cluster already gone and finishes. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$TRACELAB_DIR/kubeconfig" "$TRACELAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `TRACELAB_DIR=...`, `TRACELAB_CLUSTER=...` and `TRACELAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-tracelab.*` shows run directories, and each cluster name is `cka-tracelab-` plus its directory's suffix in lower case; set `TRACELAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `TRACELAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$TRACELAB_CLUSTER" --kubeconfig "$TRACELAB_DIR/kubeconfig"`, through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ---
 

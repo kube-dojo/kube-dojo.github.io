@@ -971,7 +971,7 @@ The exercise intentionally repeats render commands more often than a rushed oper
 
 You need Docker with a running daemon, kind v0.33.0, network access to pull the `nginx` images, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The expected results assume the Kustomize v5.8.1 that the 1.36 and 1.37 clients embed; if `kubectl version --client` reports another Kustomize version, compare its release notes before trusting the expected output. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it checks that Docker answers. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It defines `kzlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, prints the versions, and finally changes into the run's directory, where every later step creates its files. <!-- exam-version-literal: example 1.36 1.38 -->
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It defines `kzlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, prints the versions, and finally changes into the run's directory, where every later step creates its files. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 kzlab() {
@@ -981,16 +981,19 @@ kzlab() {
 }
 kzlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${KZLAB_CREATED:-} || -n ${KZLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${KZLAB_CLUSTER:-unknown}'; run kzlab_cleanup first." >&2
+  echo "This shell already records lab cluster '${KZLAB_CLUSTER:-unknown}'; run kzlab_cleanup first." >&2; false
 elif [[ -z $kzlab_minor || $kzlab_minor -lt 36 || $kzlab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${kzlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  echo "kubectl client minor '${kzlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! KZLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $KZLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset KZLAB_DOCKER_ID; false
 else
   KZLAB_HOME=$PWD &&
     KZLAB_DIR=$(mktemp -d /tmp/cka-kustomize.XXXXXXXX) &&
     KZLAB_CLUSTER=cka-kz-$(printf %s "${KZLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf 'KZLAB_DIR=%s\nKZLAB_CLUSTER=%s\n' "$KZLAB_DIR" "$KZLAB_CLUSTER" &&
+    printf 'KZLAB_DIR=%s\nKZLAB_CLUSTER=%s\nKZLAB_DOCKER_ID=%s\n' "$KZLAB_DIR" "$KZLAB_CLUSTER" "$KZLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$KZLAB_CLUSTER" \
       --kubeconfig "$KZLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
@@ -1000,7 +1003,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `KZLAB_DIR=...` and `KZLAB_CLUSTER=...` lines, kind reported the cluster ready, `kzlab version` printed a `Kustomize Version` line and a server version of `v1.37.0`, and `pwd` now prints the run's directory. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$KZLAB_DIR"`, run `unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME`, and run Setup again for a new name. For any other creation failure, run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `KZLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$KZLAB_DIR/kubeconfig"; rmdir "$KZLAB_DIR"` and run `unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME`.
+Continue only when the block printed the `KZLAB_DIR=...`, `KZLAB_CLUSTER=...` and `KZLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `kzlab version` printed a `Kustomize Version` line and a server version of `v1.37.0`, and `pwd` now prints the run's directory. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `rmdir "$KZLAB_DIR"`, run `unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME KZLAB_DOCKER_ID`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$KZLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `KZLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$KZLAB_DIR/kubeconfig"; rmdir "$KZLAB_DIR"` and run `unset KZLAB_DIR KZLAB_CLUSTER KZLAB_HOME KZLAB_DOCKER_ID`.
 
 `kzlab` refuses to run when `KZLAB_DIR` or `KZLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `KZLAB_DIR: run the Setup block first` and runs nothing. `kzlab kustomize` is `kubectl kustomize` with this run's kubeconfig and context; rendering never contacts the cluster, so in the exam you type `kubectl kustomize` the same way. `kzlab` sets no default namespace: `apply -k` takes each object's namespace from the rendered output, and the `get` commands name their namespace with `-n`. Stay in the run's directory: the steps use relative paths such as `webapp/overlays/prod/`, exactly as an exam task would.
 
@@ -1235,10 +1238,14 @@ kzlab apply --dry-run=client -k webapp/overlays/prod/
 kzlab create namespace development
 kzlab create namespace production
 kzlab apply --dry-run=server -k webapp/overlays/prod/
-kzlab diff -k webapp/overlays/prod/; echo "diff exit status: $?"
+if kzlab diff -k webapp/overlays/prod/; then
+  echo 'UNEXPECTED: kubectl diff found no differences before anything was applied.' >&2
+else
+  echo "diff exit status: $?"
+fi
 ```
 
-Expected: the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`, `service/prod-webapp`, and `deployment.apps/prod-webapp`. The two `create namespace` commands print `namespace/development created` and `namespace/production created`; the server dry run needs the namespace to exist, which is why it runs after them, and prints the same three objects ending in `created (server dry run)`. The diff shows all three objects as additions and ends with `diff exit status: 1`, meaning "differences found"; 0 would mean no change, and more than 1 an error.
+Expected: the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`, `service/prod-webapp`, and `deployment.apps/prod-webapp`. The two `create namespace` commands print `namespace/development created` and `namespace/production created`; the server dry run needs the namespace to exist, which is why it runs after them, and prints the same three objects ending in `created (server dry run)`. The diff shows all three objects as additions and ends with `diff exit status: 1`, meaning "differences found"; 0 would mean no change (the block then prints an `UNEXPECTED:` line instead), and more than 1 an error. The diff sits in an `if` because `kubectl diff` exits 1 when it finds differences. Each command this exercise expects to fail or to exit non-zero sits in an `if`, so that status is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means a command succeeded where it should have failed, so stop and explain it.
 
 ### Step 13: Apply development and production
 
@@ -1282,7 +1289,9 @@ commonLabels:
 EOF
 kzlab kustomize webapp/overlays/legacy/ > webapp/legacy-old.yaml
 kzlab kustomize webapp/overlays/legacy/ | grep -A 4 -E 'selector:|matchLabels:'
-kzlab apply --dry-run=server -k webapp/overlays/legacy/
+if kzlab apply --dry-run=server -k webapp/overlays/legacy/; then
+  echo 'UNEXPECTED: the server dry run accepted the selector change on dev-webapp.' >&2
+fi
 ```
 
 Expected: each render prints two warnings on standard error, `# Warning: 'bases' is deprecated. Please use 'resources' instead.` and `# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`, each followed by `Run 'kustomize edit fix' to update your Kustomization automatically.` The `grep` shows `team: web` inside the Service `selector` and the Deployment `matchLabels`. The server dry run reports the ConfigMap and Service as `configured (server dry run)` and rejects the Deployment: `The Deployment "dev-webapp" is invalid`, naming `spec.selector` and `field is immutable`. The ConfigMap keeps its name, because the hash covers its name and data, not its labels.
@@ -1314,7 +1323,9 @@ Expected: no warnings this time, then `renders identical`, because `labels` with
 ```bash
 cp webapp/overlays/prod/kustomization.yaml prod-kustomization.good
 sed 's|^  - \.\./\.\./base$|  - ../base|' prod-kustomization.good > webapp/overlays/prod/kustomization.yaml
-kzlab kustomize webapp/overlays/prod/
+if kzlab kustomize webapp/overlays/prod/; then
+  echo 'UNEXPECTED: the overlay with the broken base path rendered.' >&2
+fi
 ```
 
 Expected: no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`, the path Kustomize could not load from `webapp/overlays/prod/`. Read the error message, then restore the overlay and prove that the restored render is exactly what is running:
@@ -1376,19 +1387,26 @@ Failure layer: misunderstanding Kustomize transformation execution ordering and 
 
 ### Cleanup
 
-If you plan to do the Practice Drills below, do them before this block: they use `kzlab` and this cluster. Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and the exercise files. The function refuses to run unless this session created the cluster, returns to the directory you started Setup from, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the exercise's own files, the run's `kubectl` cache directory and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+If you plan to do the Practice Drills below, do them before this block: they use `kzlab` and this cluster. Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and the exercise files. The function refuses to run unless this session created the cluster and `KZLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `KZLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It returns to the directory you started Setup from, deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the exercise's own files, the run's `kubectl` cache directory and the empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 kzlab_cleanup() {
-  local clusters
-  [[ ${KZLAB_CREATED:-} == true && -n ${KZLAB_CLUSTER:-} && -d ${KZLAB_DIR:-} ]] || {
+  local clusters daemon
+  [[ ${KZLAB_CREATED:-} == true && -n ${KZLAB_CLUSTER:-} && -d ${KZLAB_DIR:-} && -n ${KZLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  if [[ ! $KZLAB_DIR =~ ^/tmp/cka-kustomize\.[[:alnum:]]{8}$ ||
+    $KZLAB_CLUSTER != "cka-kz-$(printf %s "${KZLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$KZLAB_DIR and $KZLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$KZLAB_DOCKER_ID" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($KZLAB_DOCKER_ID); point Docker back at it and run kzlab_cleanup again." >&2; return 1
+  fi
   cd -- "${KZLAB_HOME:-$HOME}" || return
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$KZLAB_CLUSTER" --kubeconfig "$KZLAB_DIR/kubeconfig" || return
-  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || {
-    echo "Cannot list kind clusters; kept $KZLAB_DIR until deletion of $KZLAB_CLUSTER is confirmed." >&2; return 1;
-  }
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $KZLAB_DIR until deletion of $KZLAB_CLUSTER is confirmed." >&2; return 1
+  fi
   if grep -qx -- "$KZLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $KZLAB_CLUSTER; run kzlab_cleanup again." >&2; return 1
   fi
@@ -1397,13 +1415,15 @@ kzlab_cleanup() {
     rm -f -- "$KZLAB_DIR/kubeconfig" "$KZLAB_DIR/prod-kustomization.good" &&
     rmdir -- "$KZLAB_DIR" || return
   echo "Removed kind cluster $KZLAB_CLUSTER and $KZLAB_DIR."
-  unset KZLAB_CREATED KZLAB_CLUSTER KZLAB_DIR KZLAB_HOME kzlab_minor
+  unset KZLAB_CREATED KZLAB_CLUSTER KZLAB_DIR KZLAB_DOCKER_ID KZLAB_HOME kzlab_minor
   unset -f kzlab
 }
-kzlab_cleanup
+if ! kzlab_cleanup; then
+  echo "kzlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
 ```
 
-Expected: kind prints `Deleting cluster "cka-kz-..."`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$KZLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$KZLAB_DIR/kubeconfig" "$KZLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If you lose the Bash session, recover in a new one with the `KZLAB_DIR=...` and `KZLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-kustomize.*` shows run directories, and each cluster name is `cka-kz-` plus its directory's suffix in lower case). Set both variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KZLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. The new session does not know the directory you started Setup from, so the block returns to your home directory. Do this only for a run directory and cluster you know this exercise created.
+Expected: kind prints `Deleting cluster "cka-kz-..."`, then the final line reads `Removed kind cluster cka-kz-<suffix> and /tmp/cka-kustomize.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out and run `rmdir "$KZLAB_DIR"` yourself rather than deleting them. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$KZLAB_DIR/kubeconfig" "$KZLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `KZLAB_DIR=...`, `KZLAB_CLUSTER=...` and `KZLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-kustomize.*` shows run directories, and each cluster name is `cka-kz-` plus its directory's suffix in lower case; set `KZLAB_DOCKER_ID` to the output of `docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KZLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. The new session does not know the directory you started Setup from, so the block returns to your home directory. Do this only for a run directory and cluster you know this exercise created.
 
 ---
 

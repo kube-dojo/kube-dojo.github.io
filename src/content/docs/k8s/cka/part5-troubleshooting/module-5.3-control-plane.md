@@ -986,7 +986,7 @@ sudo etcdctl \
 
 The hosted Killercoda lab does not execute this local experiment. Use it only when Docker, kind, kubectl, and jq are installed, a Docker daemon is available, and the kubectl client is 1.36 to 1.38 ([version-skew policy](https://kubernetes.io/releases/version-skew-policy/#kubectl)). The fixture's node image is the Kubernetes 1.37 kind image from `docs/pins/kubernetes.yaml`, pinned by tag and digest: `kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`. That digest is the one the [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) publish for this image, so use kind v0.33.0, and pull the image once beforehand with `docker pull kindest/node@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`; the script refuses to start without it and checks that the new cluster's server is 1.37. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The fixture pins the Docker provider and that image, creates a uniquely named cluster with a private kubeconfig and a private `kubectl` cache directory beside it (passed with `--cache-dir` on every `kubectl` call, so discovery and HTTP caches never land in `~/.kube/cache`), names that cluster's context (`kind-<cluster>`) on every `kubectl` call, and changes a scheduler manifest only inside that fixture's verified control-plane container. It never changes the user's kubeconfig or a host path, and its cleanup removes only the namespace, cluster, kubeconfig and cache directory it created. Run the complete Bash block as one script so its interruption trap remains active. Moving the manifest out of the watched directory and back is the static Pod restart method the kubeadm documentation describes. The Pod checks test scheduling: `PodScheduled` and `spec.nodeName` are the signals. The Pod need not become `Ready`: its `pause` image (`registry.k8s.io/pause:3.10.2`, the kubeadm 1.37 default) is configured not to pull, and if the node image does not hold that tag the container reports an image error while the Pod stays scheduled. <!-- exam-version-literal: example 1.37 -->
+The fixture pins the Docker provider and that image, creates a uniquely named cluster with a private kubeconfig and a private `kubectl` cache directory beside it (passed with `--cache-dir` on every `kubectl` call, so discovery and HTTP caches never land in `~/.kube/cache`), names that cluster's context (`kind-<cluster>`) on every `kubectl` call, and changes a scheduler manifest only inside that fixture's verified control-plane container. It never changes the user's kubeconfig or a host path, and its cleanup removes only the namespace, cluster, kubeconfig and cache directory it created. Before it creates anything, it records the ID of the Docker daemon that answered and prints it with the cluster name (the `CLUSTER=...` and `DOCKER_ID=...` lines), so its cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon; keep those lines. Run the complete Bash block as one script so its interruption trap remains active. Moving the manifest out of the watched directory and back is the static Pod restart method the kubeadm documentation describes. The Pod checks test scheduling: `PodScheduled` and `spec.nodeName` are the signals. The Pod need not become `Ready`: its `pause` image (`registry.k8s.io/pause:3.10.2`, the kubeadm 1.37 default) is configured not to pull, and if the node image does not hold that tag the container reports an image error while the Pod stays scheduled. <!-- exam-version-literal: example 1.37 -->
 
 <details>
 <summary>View Solution</summary>
@@ -1002,6 +1002,7 @@ NAMESPACE="cka53-${RUN_ID}"
 KUBECONFIG_PATH="$PWD/.cka53-${RUN_ID}.kubeconfig"
 KUBE_CACHE_DIR="$PWD/.cka53-${RUN_ID}.kube-cache"
 CONTROL_PLANE=""
+DOCKER_ID=""
 MANIFEST=/etc/kubernetes/manifests/kube-scheduler.yaml
 HOLD_DIR="/tmp/cka53-scheduler-${RUN_ID}"
 HOLD="$HOLD_DIR/kube-scheduler.yaml"
@@ -1080,7 +1081,7 @@ spec:
 EOF
 }
 cleanup() {
-  local rc=$? cleanup_rc=0 clusters cluster_deleted=0 namespace_cleanup_ok=1
+  local rc=$? cleanup_rc=0 clusters daemon cluster_deleted=0 namespace_cleanup_ok=1
   trap - EXIT
   trap '' INT TERM
   set +e
@@ -1096,7 +1097,10 @@ cleanup() {
     fi
   fi
   if [[ "$CLUSTER_ATTEMPTED" -eq 1 && "$namespace_cleanup_ok" -eq 1 ]]; then
-    if ! clusters="$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null)"; then
+    if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$DOCKER_ID" ]]; then
+      printf 'Docker is not answering from the daemon the script used (%s); preserving owned cluster %s and %s. Point Docker back at it and finish the cleanup by hand.\n' "$DOCKER_ID" "$CLUSTER" "$KUBECONFIG_PATH" >&2
+      cleanup_rc=1
+    elif ! clusters="$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null)"; then
       printf 'Cannot determine whether owned cluster %s exists; preserving it and %s.\n' "$CLUSTER" "$KUBECONFIG_PATH" >&2
       cleanup_rc=1
     elif printf '%s\n' "$clusters" | grep -Fxq "$CLUSTER"; then
@@ -1132,6 +1136,8 @@ trap cleanup EXIT
 for tool in kind docker kubectl jq; do command -v "$tool" >/dev/null || die "missing required command: $tool"; done
 kubectl version --client=true -o json | jq -e '(.clientVersion.major == "1") and ((.clientVersion.minor | sub("[^0-9].*";"") | tonumber) >= 36) and ((.clientVersion.minor | sub("[^0-9].*";"") | tonumber) <= 38)' >/dev/null || die 'kubectl client 1.36-1.38 required for the v1.37 fixture'
 docker info >/dev/null || die 'Docker daemon is unavailable'
+DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ -n "$DOCKER_ID" ]] || die 'Docker reported no daemon ID; this lab needs it so cleanup can refuse another daemon.'
+printf 'CLUSTER=%s\nDOCKER_ID=%s\n' "$CLUSTER" "$DOCKER_ID"
 docker image inspect "kindest/node@${NODE_IMAGE_DIGEST}" >/dev/null || die "pinned node image kindest/node@${NODE_IMAGE_DIGEST} is not available locally"
 [[ ! -e "$KUBECONFIG_PATH" ]] || die "refusing existing kubeconfig path: $KUBECONFIG_PATH"
 [[ ! -e "$KUBE_CACHE_DIR" ]] || die "refusing existing kubectl cache path: $KUBE_CACHE_DIR"
@@ -1178,7 +1184,7 @@ printf 'Scheduler failure/recovery observation complete in owned cluster %s; cle
 
 ### Cleanup
 
-The script owns its namespace, kind cluster, private kubeconfig, private `kubectl` cache directory, and in-container hold path. Its exit and interrupt traps restore the scheduler manifest before deleting those resources. If restoration or ownership cannot be confirmed, it preserves the named resources and prints a recovery boundary; it never deletes a host scheduler path or the user's kubeconfig. When it keeps the cluster, fix what its message names (for example, start Docker again or restore the manifest), then finish by hand from the directory you ran the script in, using the run ID in the printed names (`cka53-scheduler-<run id>`, `cka53-<run id>`). Run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`; if that command fails, it lists nothing and proves nothing: keep everything and run it again once Docker answers. If it lists `cka53-scheduler-<run id>`, delete that cluster, and the namespace with it, through the private kubeconfig: `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name cka53-scheduler-<run id> --kubeconfig .cka53-<run id>.kubeconfig`. If kind reports `failed to update kubeconfig`, it could not read or lock that file, for example after a creation whose kubeconfig export failed part-way: remove the file and its lock with `rm -f .cka53-<run id>.kubeconfig .cka53-<run id>.kubeconfig.lock` and run the delete again, because kind reads a missing kubeconfig as empty. Once `kind get clusters` succeeds and no longer lists the name, remove the kubeconfig and the cache directory beside it with `rm -rf .cka53-<run id>.kubeconfig .cka53-<run id>.kube-cache`. `crictl` errors, malformed JSON, missing `containers`, or a non-array `containers` field are unknown states, not proof of scheduler absence.
+The script owns its namespace, kind cluster, private kubeconfig, private `kubectl` cache directory, and in-container hold path. Its exit and interrupt traps restore the scheduler manifest before deleting those resources. If restoration or ownership cannot be confirmed, it preserves the named resources and prints a recovery boundary; it never deletes a host scheduler path or the user's kubeconfig. It also keeps the cluster and its kubeconfig unless Docker still answers from the daemon the script recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. When it keeps the cluster, fix what its message names (for example, start Docker again, restore the manifest, or switch your Docker context or `DOCKER_HOST` back to the daemon the script used), then finish by hand from the directory you ran the script in, using the run ID in the printed names (`cka53-scheduler-<run id>`, `cka53-<run id>`). First check that `docker info --format '{{.ID}}'` prints the `DOCKER_ID` the script printed at its start; if it does not, point Docker back at that daemon before you go on. Then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`; if that command fails, it lists nothing and proves nothing: keep everything and run it again once Docker answers. If it lists `cka53-scheduler-<run id>`, delete that cluster, and the namespace with it, through the private kubeconfig: `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name cka53-scheduler-<run id> --kubeconfig .cka53-<run id>.kubeconfig`. If kind reports `failed to update kubeconfig`, it could not read or lock that file, for example after a creation whose kubeconfig export failed part-way: remove the file and its lock with `rm -f .cka53-<run id>.kubeconfig .cka53-<run id>.kubeconfig.lock` and run the delete again, because kind reads a missing kubeconfig as empty. Once `kind get clusters` succeeds and no longer lists the name, remove the kubeconfig and the cache directory beside it with `rm -rf .cka53-<run id>.kubeconfig .cka53-<run id>.kube-cache`. `crictl` errors, malformed JSON, missing `containers`, or a non-array `containers` field are unknown states, not proof of scheduler absence.
 
 <details>
 <summary>View Solution</summary>
