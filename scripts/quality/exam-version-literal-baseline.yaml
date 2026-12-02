@@ -110,16 +110,6 @@ files:
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
     - {literal: "1.35", context: "re | Kubernetes API Reference 1.35", kind: example}
 
-  "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md":
-    - {literal: "1.35", context: "way API v1.5.0. On Kubernetes 1.35, you should still check which", kind: claim}
-    - {literal: "1.35", context: "more freely. For a Kubernetes 1.35 cluster, the current supporte", kind: claim}
-    - {literal: "1.35", context: "best default for a Kubernetes 1.35 study cluster. Use a current", kind: claim}
-    - {literal: "1.25", context: "rt in the cluster (Kubernetes 1.25+), so a Kubernetes 1.35 clust", kind: historical}
-    - {literal: "1.35", context: "netes 1.25+), so a Kubernetes 1.35 cluster is an appropriate bas", kind: claim}
-    - {literal: "1.35", context: "manifest works on Kubernetes 1.35. How would you explain the di", kind: claim}
-    - {literal: "1.35", context: "ed CRD validation. Kubernetes 1.35 is new enough for the current", kind: claim}
-    - {literal: "1.35", context: "sources with valid Kubernetes 1.35-compatible manifests.", kind: claim}
-
   "src/content/docs/k8s/cka/part3-services-networking/module-3.6-network-policies.md":
     - {literal: "1.35", context: "Kubernetes 1.35 continues to use for Network", kind: claim}
     - {literal: "1.35", context: "d APIs long before Kubernetes 1.35.", kind: historical}
