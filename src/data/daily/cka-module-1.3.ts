@@ -32,6 +32,10 @@ const HELM_SEARCH_REPO = {
   title: 'Helm Docs: helm search repo',
   url: 'https://helm.sh/docs/helm/helm_search_repo/',
 };
+const HELM_REGISTRIES = {
+  title: 'Helm Docs: OCI-based Registries',
+  url: 'https://helm.sh/docs/topics/registries/',
+};
 const HELM_OVERVIEW = {
   title: 'Helm Docs: Helm 4 Overview',
   url: 'https://helm.sh/docs/overview/',
@@ -138,7 +142,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 1: Helm as Release Management, Not Just Packaging',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_CHARTS, HELM_GLOSSARY, HELM_ADVANCED, HELM_CHANGES_SINCE_V2],
+    sources: [HELM_CHARTS, HELM_GLOSSARY, HELM_ADVANCED, HELM_CHANGES_SINCE_V2, HELM_REGISTRIES],
   },
   {
     id: 'cka-1-3-helm-versions',
@@ -147,7 +151,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'As of 2026-11, Helm 4.3 is current and Helm 3.22 is the last Helm 3 minor, with security fixes until 10 February 2027; both list Kubernetes 1.37 to 1.34 in their skew tables. The Linux Foundation exam pages state the Kubernetes version but not a Helm version, so run helm version first. The differences that bite: in Helm 4 a plain helm list shows releases in every status and there is no --all flag, while Helm 3 shows only deployed and failed releases unless you add --all. Helm 4 renames --atomic to --rollback-on-failure and --force to --force-replace; the old names still work with a deprecation warning. A bare --dry-run is deprecated: write --dry-run=client or --dry-run=server. Helm 4 sends new releases with server-side apply, and --wait alone selects the watcher strategy.',
+      'As of 2026-11, Helm 4.3 is current and Helm 3.22 is in the Helm 3 line; both list Kubernetes 1.37 to 1.34 in their skew tables. The Linux Foundation exam pages state the Kubernetes version but not a Helm version, so run helm version first. The differences that bite: in Helm 4 a plain helm list shows releases in every status and there is no --all flag, while Helm 3 shows only deployed and failed releases unless you add --all. Helm 4 renames --atomic to --rollback-on-failure and --force to --force-replace; the old names still work with a deprecation warning. Pass an explicit value to --dry-run: --dry-run=client or --dry-run=server (the flag takes none, client or server). Helm 4 sends new releases with server-side apply, and --wait alone selects the watcher strategy.',
     workedExample: {
       title: 'Forms that work on both lines',
       language: 'bash',
@@ -191,7 +195,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Treat the chart as local documentation. helm search repo <chart> --versions lists the chart versions, newest first. helm show values prints every configurable key, and --jsonpath prints one branch, which is how you find the exact key for a Service type or node port without the web. helm template renders the manifests on your machine without touching the cluster; add --skip-tests to drop test hook Pods that only helm test would create. helm install --dry-run=client follows the install path and prints the planned release, STATUS: pending-install, REVISION: 1 and DESCRIPTION: Dry run complete, then the manifest. --dry-run=server lets the API server validate the objects without saving them. Pin what you install: --version for a repository chart, and a digest such as oci://.../podinfo@sha256:... for an OCI chart, which Helm refuses to install if the digest does not match.',
+      'Treat the chart as local documentation. helm search repo <chart> --versions prints a long listing with each chart version on its own line. helm show values prints every configurable key, and --jsonpath prints one branch, which is how you find the exact key for a Service type or node port without the web. helm template renders the manifests on your machine without touching the cluster; add --skip-tests to drop test hook Pods that only helm test would create. helm install --dry-run=client simulates the install client-side only without cluster connections and prints the generated manifests; --dry-run=server simulates it on the server without persisting changes. Pin what you install: --version for a repository chart, and an oci:// reference with a digest (@sha256:...) when pinning an OCI chart.',
     workedExample: {
       title: 'Find the keys, then prove the override landed',
       language: 'bash',
@@ -226,7 +230,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 3: Inspecting and Installing Charts Safely',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_SEARCH_REPO, HELM_SHOW_VALUES, HELM_TEMPLATE, HELM_INSTALL],
+    sources: [HELM_SEARCH_REPO, HELM_SHOW_VALUES, HELM_TEMPLATE, HELM_INSTALL, HELM_REGISTRIES],
   },
   {
     id: 'cka-1-3-values-precedence',
@@ -326,15 +330,15 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Each revision is a Secret named sh.helm.release.v1.<release>.v<revision>, of type helm.sh/release.v1, in the release namespace, labelled owner=helm, name, status and version. Its data is the release (chart, values, manifest) gzipped and base64-encoded: encoding, not encryption. helm history lists REVISION, UPDATED, STATUS, CHART, APP VERSION and DESCRIPTION. helm rollback goes to the previous revision by default or to the one you name, and it records a new revision described as "Rollback to <n>", so history only grows. helm upgrade and helm rollback keep 10 revisions by default (--history-max, 0 for no limit). An interrupted upgrade can leave a pending-upgrade release that refuses the next upgrade with "another operation (install/upgrade/rollback) is in progress"; roll back to the last deployed revision. kubectl rollout undo does not change Helm\'s record.',
+      'By default, Helm stores release information as Secrets in the release namespace, labelled owner=helm, so you can inspect them with kubectl get secret -l owner=helm. helm history lists REVISION, UPDATED, STATUS, CHART, APP VERSION and DESCRIPTION, and --show-rollback-revision adds a ROLLBACK column showing which revision each rollback targeted. helm rollback <RELEASE> [REVISION] rolls back to the previous release when the revision is omitted or 0, or to the revision you name. Every install, upgrade or rollback increments the revision number by 1, starting at 1, so release history only grows and never deletes earlier revisions. helm upgrade and helm rollback limit saved revisions to 10 by default (--history-max, 0 for no limit). Running kubectl rollout undo directly on a Deployment changes the workload without updating Helm\'s release history, so use helm rollback when managing a Helm release.',
     workedExample: {
       title: 'Read the records, then roll back',
       language: 'bash',
       code: [
-        'kubectl get secrets -n apps -l owner=helm,name=web -L status,version',
-        'helm history web -n apps',
+        'kubectl get secrets -n apps -l owner=helm',
+        'helm history web -n apps --show-rollback-revision',
         'helm get values web -n apps --revision 1     # inspect the target first',
-        'helm rollback web 1 -n apps                  # creates a new revision: Rollback to 1',
+        'helm rollback web 1 -n apps                  # increments the revision number',
       ].join('\n'),
       takeaway: 'Inspect the target revision, roll back, then verify the workload with kubectl.',
     },
@@ -351,9 +355,9 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'A new revision 3, deployed, described "Rollback to 1".',
+            label: 'A new revision 3, because every rollback increments the revision number by 1.',
             correct: true,
-            explanation: 'Correct. Helm stores revision 1\'s chart and values as revision 3, so the audit trail keeps the bad upgrade.',
+            explanation: 'Correct. Every install, upgrade or rollback increments the revision number by 1, keeping earlier revisions in history.',
           },
         ],
       },
@@ -362,7 +366,7 @@ export const CKA_MODULE_1_3_UNITS: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 5: Upgrades, Rollbacks, and Release History',
     labId: CKA_MODULE_1_3_LAB_ID,
     labUrl: CKA_MODULE_1_3_LAB_URL,
-    sources: [HELM_HISTORY, HELM_ROLLBACK, HELM_USING, HELM_UPGRADE, HELM_ADVANCED],
+    sources: [HELM_HISTORY, HELM_ROLLBACK, HELM_USING, HELM_UPGRADE, HELM_GET_VALUES, HELM_ADVANCED],
   },
   {
     id: 'cka-1-3-uninstall-orphans',
