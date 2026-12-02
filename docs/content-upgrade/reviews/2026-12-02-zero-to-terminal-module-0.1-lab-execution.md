@@ -61,5 +61,7 @@ temporary directory, which is deleted when the task settles.
   `Get-PSDrive -PSProvider FileSystem`), Task Manager and the Settings paths.
 - The Linux desktop settings panel.
 
-These are other branches of the choose-one-path exercise. Their source checks are in the source receipt
-(`2026-12-02-zero-to-terminal-module-0.1-source-acceptance.json`); no behavior is claimed for them.
+These are other branches of the choose-one-path exercise; no behavior is claimed for them. Their claims were
+checked only by the independent source verifier (`2026-12-02-zero-to-terminal-module-0.1-source-verdicts.json`).
+No source-acceptance receipt exists, because that verification did not pass. In it, claim Z084 (the macOS
+System Settings paths, page line 396) is UNSUPPORTED and belongs to the page-fix residual.
