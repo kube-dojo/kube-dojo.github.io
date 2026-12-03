@@ -325,7 +325,7 @@ With only two eligible domains the minimum becomes zero. The smaller zone's proj
 
 Hypothetical scenario: you need to reserve one worker for storage workloads, keep web replicas on different hosts where possible, and explain why a replica stays Pending. Predict each placement before running the block.
 
-This exercise was NOT EXECUTED for this revision. The expected results below come from the Kubernetes and kind behavior cited in Sources.
+The complete exercise ran on 2026-12-03 on a GitHub-hosted runner with kind v0.33.0 and the pinned Kubernetes 1.37.0 node image (`sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`). <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -793,6 +793,23 @@ The third Pod can share a worker if the other filters pass. A preference affects
 The global minimum is zero because one eligible zone is fewer than two. The first Pod can bind if the other filters pass. The second and third stay Pending because the next placement would raise the only zone's count to two, above `maxSkew: 1`.
 
 </details>
+
+### Transfer challenge: Reserve one worker for an overnight import
+
+Hypothetical scenario: Worker B belongs to a storage team. An import Pod must run there, while two replicas of a customer-facing service must remain assignable when only worker A is available. Prefer to spread the service replicas if more eligible workers become available later.
+
+Choose the labels, taint and placement rules. Write the manifests and use `schedlab` to apply them in this run's cluster. Before submitting them, predict the import's node assignment, the service's assignments, and what the import would do if you removed its toleration before recreating it.
+
+Compare your predictions with `.spec.nodeName` for all three Pods. Recreate the import without its toleration and inspect its `PodScheduled` condition and scheduling event. Explain which decision filters out a node and which influences the order of eligible nodes. Remove your added resources, labels and taint, then verify their absence through `schedlab` before running Cleanup.
+
+<details>
+<summary>If the import stays Pending or the service loses a replica</summary>
+
+Start with the intersection of nodes allowed by the Pod's rules. If the event reports an untolerated taint, compare its key, value and effect with the toleration as in Part B. If the second service replica is rejected by a required separation rule, revisit the required and preferred comparison in Part C and Drill 3.
+
+</details>
+
+This optional challenge uses your own manifests. The hosted run covered the supplied command blocks.
 
 ### Cleanup
 
