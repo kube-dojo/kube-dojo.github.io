@@ -1,0 +1,369 @@
+---
+/**
+ * Daily Dojo hub content (Curriculum Explorer).
+ * Surface-integrated dashboard header with instant search, full-width Today session card and
+ * Your packs card grid, plus a 2-column Master-Detail Track Rail + collapsible Section Grid
+ * workbench. Every pack is a static HTML link inside native <details> so the full catalogue
+ * remains reachable without JavaScript.
+ */
+import { segmentLabel } from '../../data/curriculum-labels';
+import type { DailyBrowseTrack, DailyIndexEntry } from '../../data/daily/packs';
+import { dailyPackPlace, dailyPackRoute, serializeForScript } from '../../data/daily/packs';
+import { DAILY_FEATURE_NAME } from '../../data/daily/types';
+
+interface Props {
+  tracks: readonly DailyBrowseTrack[];
+  courses: readonly string[];
+  index: readonly DailyIndexEntry[];
+  totalPacks: number;
+}
+
+const { tracks, courses, index, totalPacks } = Astro.props;
+
+// Curriculum route order with Certifications/Kubernetes first.
+const TRACK_ORDER: readonly string[] = [
+  'k8s',
+  'prerequisites',
+  'linux',
+  'cloud',
+  'platform',
+  'on-premises',
+  'ai',
+  'ai-ml-engineering',
+];
+
+// Human track labels extending src/data/curriculum-labels.ts for tracks not yet in SEGMENT_LABELS.
+const TRACK_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
+  ai: 'AI',
+  'ai-ml-engineering': 'AI/ML Engineering',
+};
+
+function trackRank(trackKey: string): number {
+  const idx = TRACK_ORDER.indexOf(trackKey);
+  return idx >= 0 ? idx : TRACK_ORDER.length;
+}
+
+function humanTrackLabel(track: DailyBrowseTrack): string {
+  if (Object.hasOwn(TRACK_LABEL_OVERRIDES, track.track)) return TRACK_LABEL_OVERRIDES[track.track];
+  return segmentLabel(track.track) || track.label;
+}
+
+function humanSectionLabel(trackKey: string, sectionKey: string, fallback: string): string {
+  const parts = sectionKey.split('/').slice(1);
+  if (parts.length === 0) return fallback;
+  return parts
+    .map((seg) => (trackKey !== 'prerequisites' && seg === 'prerequisites' ? 'Prerequisites' : segmentLabel(seg)))
+    .join(' › ');
+}
+
+const orderedTracks = [...tracks]
+  .map((track) => ({
+    ...track,
+    label: humanTrackLabel(track),
+    sections: track.sections.map((section) => ({
+      ...section,
+      label: humanSectionLabel(track.track, section.key, section.label),
+    })),
+  }))
+  .sort((a, b) => {
+    const diff = trackRank(a.track) - trackRank(b.track);
+    return diff !== 0 ? diff : a.label.localeCompare(b.label, 'en');
+  });
+
+// Order index entries to follow curriculum track order (CKA/Certifications first).
+const indexById = new Map(index.map((e) => [e.id, e]));
+const orderedIndex: DailyIndexEntry[] = [];
+const addedIds = new Set<string>();
+for (const track of orderedTracks) {
+  for (const section of track.sections) {
+    for (const pack of section.packs) {
+      const entry = indexById.get(pack.id);
+      if (entry && !addedIds.has(entry.id)) {
+        orderedIndex.push(entry);
+        addedIds.add(entry.id);
+      }
+    }
+  }
+}
+for (const entry of index) {
+  if (!addedIds.has(entry.id)) orderedIndex.push(entry);
+}
+
+const courseList =
+  courses.length > 1
+    ? `${courses.slice(0, -1).join(', ')} and ${courses[courses.length - 1]}`
+    : courses[0] ?? 'Kubernetes';
+const totalSections = orderedTracks.reduce((sum, t) => sum + t.sections.length, 0);
+
+const headerSub =
+  orderedTracks.length > 1
+    ? `Master ${totalPacks} curriculum modules across ${orderedTracks.length} tracks in 3–5 minute active-recall units — browser-only progress, zero analytics.`
+    : `Practice ${courseList} in 3–5 minute active-recall units with spaced review — browser-only progress, zero analytics.`;
+
+// First-visit "Start here": prefer the CKA starting pack (cka-module-1.1 or first CKA pack),
+// then CKAD and Fundamentals/CKS (or next distinct courses in curriculum order), capped at 3.
+const PREFERRED_STARTER_COURSES: readonly string[] = ['CKA', 'CKAD', 'Fundamentals', 'CKS'];
+const starters: DailyIndexEntry[] = [];
+const seenCourses = new Set<string>();
+const ckaStart =
+  orderedIndex.find((entry) => entry.id === 'cka-module-1.1') ??
+  orderedIndex.find((entry) => entry.course === 'CKA');
+if (ckaStart) {
+  starters.push(ckaStart);
+  seenCourses.add(ckaStart.course);
+}
+for (const course of PREFERRED_STARTER_COURSES) {
+  if (starters.length >= 3) break;
+  if (seenCourses.has(course)) continue;
+  const match = orderedIndex.find((entry) => entry.course === course);
+  if (match) {
+    starters.push(match);
+    seenCourses.add(match.course);
+  }
+}
+for (const entry of orderedIndex) {
+  if (starters.length >= 3) break;
+  if (seenCourses.has(entry.course)) continue;
+  seenCourses.add(entry.course);
+  starters.push(entry);
+}
+const primaryStarter = starters[0];
+const secondaryStarters = starters.slice(1);
+
+function subgroupOf(sectionLabel: string): string {
+  const idx = sectionLabel.indexOf(' › ');
+  return idx > 0 ? sectionLabel.slice(0, idx) : '';
+}
+---
+
+<div class="dd-main dd-hub dd-exp" data-daily-hub data-hub-layout="explorer">
+  <div class="dd-sr-only" aria-live="polite" aria-atomic="true" data-daily-live></div>
+  <script type="application/json" data-daily-index set:html={serializeForScript(orderedIndex)} />
+
+  <header class="dd-exp-header">
+    <div class="dd-exp-header-top">
+      <div class="dd-exp-header-copy">
+        <span class="dd-exp-kicker">5-min spaced practice · browser-only</span>
+        <h1>{DAILY_FEATURE_NAME}</h1>
+        <p class="dd-exp-sub">{headerSub}</p>
+      </div>
+      <div class="dd-exp-kpis" aria-label="Catalogue summary">
+        <div class="dd-exp-kpi">
+          <span class="dd-exp-kpi-v">{totalPacks}</span>
+          <span class="dd-exp-kpi-l">{totalPacks === 1 ? 'Pack' : 'Packs'}</span>
+        </div>
+        <div class="dd-exp-kpi">
+          <span class="dd-exp-kpi-v">{orderedTracks.length}</span>
+          <span class="dd-exp-kpi-l">{orderedTracks.length === 1 ? 'Track' : 'Tracks'}</span>
+        </div>
+        <div class="dd-exp-kpi">
+          <span class="dd-exp-kpi-v">{totalSections}</span>
+          <span class="dd-exp-kpi-l">{totalSections === 1 ? 'Section' : 'Sections'}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dd-hub-search dd-exp-search" data-hub-filter hidden>
+      <label class="dd-sr-only" for="dd-filter-input">Search all packs by topic, course, or module number</label>
+      <div class="dd-hub-search-row">
+        <div class="dd-hub-search-field">
+          <svg class="dd-hub-search-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M8.5 3a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65a.75.75 0 1 1-1.06 1.06l-3.65-3.65A5.5 5.5 0 1 1 8.5 3Zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/>
+          </svg>
+          <input
+            id="dd-filter-input"
+            type="search"
+            autocomplete="off"
+            placeholder={`Jump to any of ${totalPacks} packs (e.g. RBAC, Helm, 5.1, etcd)…`}
+            data-hub-filter-input
+          />
+        </div>
+        <button type="button" class="dd-btn dd-btn-secondary" data-hub-filter-clear hidden>Clear</button>
+      </div>
+      <p class="dd-hub-search-count" data-hub-filter-count></p>
+    </div>
+  </header>
+
+  <div class="dd-hub-notice" data-hub-notice hidden></div>
+  <div class="dd-hub-results" data-hub-results hidden></div>
+
+  <div class="dd-exp-deck" data-hub-top data-hub-hide-on-search>
+    <section id="today" class="dd-hub-panel dd-exp-today" data-hub-today aria-labelledby="today-title">
+      <div class="dd-hub-panel-head">
+        <div>
+          <p class="dd-hub-eyebrow">Start here</p>
+          <h2 id="today-title">Today</h2>
+        </div>
+      </div>
+      <div class="dd-hub-body">
+        {primaryStarter && (
+          <div class="dd-hub-start-card">
+            <div class="dd-hub-start-info">
+              <span class="dd-hub-chip">{primaryStarter.course} · {primaryStarter.moduleLabel}</span>
+              <p class="dd-hub-start-title">{primaryStarter.title}</p>
+              <p class="dd-hub-lead">
+                {primaryStarter.units.length} units · 3–5 minutes each. Read one idea, check yourself, and build a streak.
+              </p>
+            </div>
+            <a class="dd-btn dd-btn-primary dd-hub-cta" href={dailyPackRoute(primaryStarter.id)} data-hub-start>
+              Start first lesson &rarr;
+            </a>
+          </div>
+        )}
+        {secondaryStarters.length > 0 && (
+          <div class="dd-hub-alt-starts">
+            <p class="dd-hub-alt-label">Or start in another area</p>
+            <ul class="dd-hub-alt-grid">
+              {secondaryStarters.map((entry) => (
+                <li>
+                  <a class="dd-hub-alt-card" href={dailyPackRoute(entry.id)}>
+                    <span class="dd-hub-chip">{entry.course} · {entry.moduleLabel}</span>
+                    <span class="dd-hub-alt-title">{entry.title}</span>
+                    <span class="dd-hub-alt-meta">{entry.units.length} units &rarr;</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <noscript>
+          <p class="dd-hub-lead">
+            Progress tracking, spaced reviews, and instant search need JavaScript. Every pack below opens without it.
+          </p>
+        </noscript>
+      </div>
+    </section>
+
+    <section id="your-packs" class="dd-hub-panel dd-exp-yours" data-hub-yours aria-labelledby="your-packs-title" hidden>
+      <div class="dd-hub-panel-head">
+        <div>
+          <p class="dd-hub-eyebrow">In progress</p>
+          <h2 id="your-packs-title">Your packs</h2>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section id="browse" class="dd-exp-browse" aria-labelledby="browse-title" data-hub-hide-on-search>
+    <div class="dd-exp-browse-head">
+      <h2 id="browse-title">Curriculum directory</h2>
+      <p class="dd-hub-lead">Pick a track, then open a section to view its packs.</p>
+    </div>
+
+    <div class:list={['dd-exp-workbench', { 'has-rail': orderedTracks.length > 1 }]} data-hub-workbench>
+      {orderedTracks.length > 1 && (
+        <aside class="dd-exp-rail" role="group" aria-label="Curriculum tracks" data-hub-track-bar hidden>
+          <p class="dd-exp-rail-label">Tracks ({orderedTracks.length})</p>
+          <div class="dd-exp-rail-list">
+            {orderedTracks.map((track, idx) => {
+              const cnt = track.sections.reduce((n, s) => n + s.packs.length, 0);
+              return (
+                <button
+                  type="button"
+                  class="dd-exp-track-btn"
+                  data-track-accent={track.track}
+                  data-hub-track-tab={track.track}
+                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                  aria-controls={track.anchor}
+                >
+                  <span class="dd-exp-track-dot" aria-hidden="true"></span>
+                  <span class="dd-exp-track-name">{track.label}</span>
+                  <span class="dd-exp-track-cnt">{cnt}</span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+
+      <div class="dd-hub-tracks dd-exp-main-pane" data-hub-tracks>
+        {orderedTracks.map((track, trackIdx) => {
+          const trackPackCount = track.sections.reduce((n, s) => n + s.packs.length, 0);
+          return (
+            <details
+              class="dd-hub-track dd-exp-pane"
+              id={track.anchor}
+              data-hub-track={track.track}
+              data-track-accent={track.track}
+              data-browse-group
+              open={trackIdx === 0}
+            >
+              <summary class="dd-hub-track-summary">
+                <span class="dd-hub-track-title">{track.label}</span>
+                <span class="dd-hub-track-meta">
+                  {track.sections.length} {track.sections.length === 1 ? 'section' : 'sections'} · {trackPackCount} {trackPackCount === 1 ? 'pack' : 'packs'}
+                </span>
+                <span class="dd-hub-chevron" aria-hidden="true"></span>
+              </summary>
+
+              <div class="dd-exp-pane-head">
+                <h3 class="dd-exp-pane-title">
+                  <span class="dd-exp-track-dot" aria-hidden="true"></span>
+                  {track.label}
+                </h3>
+                <span class="dd-exp-pane-meta">
+                  {track.sections.length} {track.sections.length === 1 ? 'section' : 'sections'} · {trackPackCount} {trackPackCount === 1 ? 'pack' : 'packs'}
+                </span>
+              </div>
+
+              <div class="dd-hub-subfilter" data-hub-subfilter={track.track} hidden></div>
+
+              <div class="dd-exp-sec-grid">
+                {track.sections.map((section) => {
+                  const sub = subgroupOf(section.label);
+                  return (
+                    <details
+                      class="dd-hub-section dd-exp-sec"
+                      id={section.anchor}
+                      data-hub-section={section.key}
+                      data-hub-subgroup={sub}
+                      data-browse-group
+                    >
+                      <summary class="dd-hub-section-summary">
+                        <span class="dd-hub-section-title">{section.label}</span>
+                        <span class="dd-hub-section-right">
+                          <span class="dd-hub-section-count">{section.packs.length}</span>
+                          <span class="dd-hub-chevron" aria-hidden="true"></span>
+                        </span>
+                      </summary>
+                      <ul class="dd-hub-pack-grid dd-exp-pack-list">
+                        {section.packs.map((pack) => {
+                          const place = dailyPackPlace(pack);
+                          const minutes = Math.max(...pack.units.map((unit) => unit.estimatedMinutes));
+                          return (
+                            <li class="dd-hub-pack-card" data-pack-row data-pack-id={pack.id}>
+                              <a class="dd-hub-pack-link" href={dailyPackRoute(pack.id)}>
+                                <span class="dd-hub-pack-title">{pack.title}</span>
+                                <span class="dd-hub-pack-meta">
+                                  {place.moduleLabel} · {pack.units.length} units · up to {minutes} min
+                                </span>
+                              </a>
+                              <span class="dd-hub-pack-status" data-pack-status={pack.id}></span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section id="saved-progress" class="dd-hub-saved" aria-labelledby="saved-progress-title">
+    <div class="dd-hub-saved-copy">
+      <h2 id="saved-progress-title">Saved progress</h2>
+      <p>
+        Progress for all {totalPacks} packs is stored only in this browser (<code>localStorage</code>) and never sent anywhere.
+      </p>
+      <p class="dd-hub-orphans" data-hub-orphans hidden></p>
+    </div>
+    <button type="button" class="dd-btn dd-btn-secondary dd-hub-reset-btn" data-hub-reset hidden>
+      Reset saved progress…
+    </button>
+  </section>
+</div>
