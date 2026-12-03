@@ -66,6 +66,13 @@ interface ActiveUnitSession {
   nextReviewAt: string | null;
 }
 
+/** A step the learner can take next, with the minutes it would add to this visit. */
+interface NextStep {
+  target: DailyUnitSummary;
+  minutes: number;
+  track: 'retry' | 'review' | 'new';
+}
+
 /** Marks the explanation of an answer checked after the first one for the same check. */
 const NOT_SCORED = 'Not scored: only your first answer counts.';
 
@@ -455,16 +462,100 @@ export function mountDailyPlayer(
     }
   }
 
+  /**
+   * The next step after the active unit's recorded result, in one order: Retry after a missed
+   * first attempt, else the next due review, else the next new unit (never the active unit).
+   * The result box and the plan card both use it, so they never lead with different steps.
+   */
+  function nextStepAfterResult(rec: DailyRecommendation): NextStep | null {
+    const unit = findUnit(activeUnitId);
+    if (session.nextReviewAt === null) return { target: unit, minutes: unit.estimatedMinutes, track: 'retry' };
+    const nextDue = rec.dueUnits.find((u) => u.id !== unit.id);
+    if (nextDue) return { target: nextDue, minutes: nextDue.reviewMinutes, track: 'review' };
+    if (rec.nextNewUnit && rec.nextNewUnit.id !== unit.id) {
+      return { target: rec.nextNewUnit, minutes: rec.nextNewUnit.estimatedMinutes, track: 'new' };
+    }
+    return null;
+  }
+
+  /** Whether a step still fits this visit's session budget. */
+  function stepFits(step: NextStep): boolean {
+    return minutesThisVisit + step.minutes <= SESSION_BUDGET_MINUTES;
+  }
+
+  /** "That's today's practice": "Done for today" leads and the step, if any, stays optional. */
+  function renderDoneForToday(box: HTMLElement, step: NextStep | null): void {
+    box.dataset.planMode = 'done-for-today';
+    const done = el('a', 'dd-btn dd-btn-primary', 'Done for today');
+    done.href = DONE_FOR_TODAY_ROUTE;
+    done.dataset.doneForToday = '';
+    const actions = el('div', 'dd-plan-actions');
+    actions.appendChild(done);
+    if (step) actions.appendChild(planStepButton(step, 'dd-btn dd-btn-quiet', 'Optional: '));
+    box.append(
+      el('h2', 'dd-plan-title', "That's today's practice"),
+      el(
+        'p',
+        'dd-plan-desc',
+        step
+          ? `About ${minutesThisVisit} minutes done, today's ${SESSION_BUDGET_MINUTES}-minute practice. Everything else keeps for another day.`
+          : `About ${minutesThisVisit} minutes done. Nothing else is due in this pack today.`,
+      ),
+      actions,
+    );
+    planEl!.appendChild(box);
+  }
+
+  /** A plan-card button for a step: Retry restarts the active unit; the others open their unit. */
+  function planStepButton(step: NextStep, className: string, prefix = ''): HTMLButtonElement {
+    const action =
+      step.track === 'retry' ? 'retry this unit' : `${step.track === 'review' ? 'review' : 'start'} Unit ${step.target.number}`;
+    const text = `${action} (~${step.minutes} min)`;
+    const btn = el('button', className, prefix ? `${prefix}${text}` : `${text.charAt(0).toUpperCase()}${text.slice(1)}`);
+    btn.type = 'button';
+    btn.dataset.planAction = step.track;
+    btn.addEventListener('click', () =>
+      step.track === 'retry' ? restartUnit(step.target.id) : openUnit(step.target.id, step.track as 'review' | 'new'),
+    );
+    return btn;
+  }
+
   function renderPlan(rec: DailyRecommendation): void {
     clearNode(planEl!);
     const box = el('div', 'dd-plan-card');
     box.dataset.planMode = rec.mode;
 
-    // Same budget rule as the result box: once this visit's minutes leave no room for the plan's
-    // next step, the card says so, leads with "Done for today" and keeps the step optional. The
-    // next step is chosen in the result box's order (a due review, then the next new unit), so
-    // both never lead with different steps. A learner's earlier pick only sets the emphasis
-    // before anything is recorded in this visit.
+    // While the active unit shows a recorded result, the card offers exactly the result box's
+    // next step: it leads when it fits; otherwise "Done for today" leads.
+    if (session.recorded) {
+      const step = nextStepAfterResult(rec);
+      if (!step || !stepFits(step)) {
+        renderDoneForToday(box, step);
+        return;
+      }
+      box.dataset.planMode = 'next-step';
+      const done = el('a', 'dd-btn dd-btn-secondary', 'Done for today');
+      done.href = DONE_FOR_TODAY_ROUTE;
+      done.dataset.doneForToday = '';
+      const actions = el('div', 'dd-plan-actions');
+      actions.append(planStepButton(step, 'dd-btn dd-btn-primary'), done);
+      box.append(
+        el('h2', 'dd-plan-title', 'Next step'),
+        el(
+          'p',
+          'dd-plan-desc',
+          `About ${minutesThisVisit} minutes done. The next step (~${step.minutes} min) still fits today's ${SESSION_BUDGET_MINUTES}-minute practice.`,
+        ),
+        actions,
+      );
+      planEl!.appendChild(box);
+      return;
+    }
+
+    // Between units (a unit was recorded earlier in this visit, the active one not yet): the same
+    // budget rule. The lead step is the first due review, else the next new unit; when it no
+    // longer fits, "Done for today" leads and the step stays optional. A learner's earlier pick
+    // only sets the emphasis before anything is recorded in this visit.
     const used = minutesThisVisit > 0;
     const fits = (minutes: number) => !used || minutesThisVisit + minutes <= SESSION_BUDGET_MINUTES;
     /**
@@ -486,36 +577,13 @@ export function mountDailyPlayer(
       btn.addEventListener('click', () => openUnit(unit.id, track));
       return btn;
     };
-    const nextStep = rec.dueUnits.length > 0
-      ? { unit: rec.dueUnits[0], minutes: rec.nextReviewMinutes, track: 'review' as const }
+    const nextStep: NextStep | null = rec.dueUnits.length > 0
+      ? { target: rec.dueUnits[0], minutes: rec.nextReviewMinutes, track: 'review' }
       : rec.nextNewUnit
-        ? { unit: rec.nextNewUnit, minutes: rec.nextNewMinutes, track: 'new' as const }
+        ? { target: rec.nextNewUnit, minutes: rec.nextNewMinutes, track: 'new' }
         : null;
     if (nextStep && !fits(nextStep.minutes)) {
-      box.dataset.planMode = 'done-for-today';
-      const done = el('a', 'dd-btn dd-btn-primary', 'Done for today');
-      done.href = DONE_FOR_TODAY_ROUTE;
-      done.dataset.doneForToday = '';
-      const optional = el(
-        'button',
-        'dd-btn dd-btn-quiet',
-        `Optional: ${nextStep.track === 'review' ? 'review' : 'start'} Unit ${nextStep.unit.number} (~${nextStep.minutes} min)`,
-      );
-      optional.type = 'button';
-      optional.dataset.planAction = nextStep.track;
-      optional.addEventListener('click', () => openUnit(nextStep.unit.id, nextStep.track));
-      const actions = el('div', 'dd-plan-actions');
-      actions.append(done, optional);
-      box.append(
-        el('h2', 'dd-plan-title', "That's today's practice"),
-        el(
-          'p',
-          'dd-plan-desc',
-          `About ${minutesThisVisit} minutes done, today's ${SESSION_BUDGET_MINUTES}-minute practice. Everything else keeps for another day.`,
-        ),
-        actions,
-      );
-      planEl!.appendChild(box);
+      renderDoneForToday(box, nextStep);
       return;
     }
 
@@ -820,16 +888,9 @@ export function mountDailyPlayer(
       resultBox.appendChild(el('p', 'dd-result-text', resultSummary()));
 
       // Stopping point: the next step leads only while it fits the session budget.
-      const retry = session.nextReviewAt === null;
-      const nextDue = rec.dueUnits.find((u) => u.id !== unit.id);
-      const candidate: { target: DailyUnitSummary; minutes: number } | null = retry
-        ? { target: unit, minutes: unit.estimatedMinutes }
-        : nextDue
-          ? { target: nextDue, minutes: nextDue.reviewMinutes }
-          : rec.nextNewUnit && rec.nextNewUnit.id !== unit.id
-            ? { target: rec.nextNewUnit, minutes: rec.nextNewUnit.estimatedMinutes }
-            : null;
-      const fits = candidate !== null && minutesThisVisit + candidate.minutes <= SESSION_BUDGET_MINUTES;
+      const candidate = nextStepAfterResult(rec);
+      const retry = candidate?.track === 'retry';
+      const fits = candidate !== null && stepFits(candidate);
       const actions = el('div', 'dd-result-actions');
       if (candidate && fits) {
         actions.appendChild(nextButton(candidate.target, candidate.minutes, retry, 'dd-btn dd-btn-primary'));
