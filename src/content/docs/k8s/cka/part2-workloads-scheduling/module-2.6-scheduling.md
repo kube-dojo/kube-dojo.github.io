@@ -325,7 +325,7 @@ With only two eligible domains the minimum becomes zero. The smaller zone's proj
 
 Hypothetical scenario: you need to reserve one worker for storage workloads, keep web replicas on different hosts where possible, and explain why a replica stays Pending. Predict each placement before running the block.
 
-The complete exercise ran on 2026-12-03 on a GitHub-hosted runner with kind v0.33.0 and the pinned Kubernetes 1.37.0 node image (`sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`). <!-- exam-version-literal: example 1.37 -->
+This exercise was NOT EXECUTED for this revision. The expected results below come from the Kubernetes and kind behavior cited in Sources.
 
 ### Setup
 
@@ -409,9 +409,9 @@ else
             schedlab wait node --all --for=condition=Ready --timeout=180s &&
             schedlab_workers=$(schedlab get nodes -l '!node-role.kubernetes.io/control-plane' \
               -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') &&
-            mapfile -t schedlab_nodes <<<"$schedlab_workers" &&
-            schedlab_expect 'worker count' 2 "${#schedlab_nodes[@]}" &&
-            SCHEDLAB_A=${schedlab_nodes[0]} && SCHEDLAB_B=${schedlab_nodes[1]}
+            schedlab_worker_count=$(awk 'END { print NR }' <<<"$schedlab_workers") &&
+            schedlab_expect 'worker count' 2 "$schedlab_worker_count" &&
+            SCHEDLAB_A=${schedlab_workers%%$'\n'*} && SCHEDLAB_B=${schedlab_workers#*$'\n'}
         else
           printf 'FAIL: expected the pinned Kubernetes release, got:\n%s\n' "$schedlab_server" >&2
           false
@@ -479,6 +479,15 @@ Expected results. `selected` binds to worker A. The last checks confirm the labe
 
 Reserve worker B with both a label and a taint. The first Pod requires its label and has no toleration. The second Pod keeps the selection rule and adds the missing toleration. Inspect the first Pod's condition and event before creating the second.
 
+Write the two Pod specs in a scratch file before reading the reference block. Both specs must require the label `scheduling-lab.example/pool=storage`. The first Pod should stay unbound. The second must tolerate `scheduling-lab.example/reserved=storage:NoSchedule`. Compare your specs with the block before running it.
+
+<details>
+<summary>Hint for the reservation manifest</summary>
+
+Match the pool label under `nodeSelector`. In the second spec, use `operator: Equal` and copy the taint's key, value and effect into one toleration. If the second Pod stays Pending, compare all three against the Node object.
+
+</details>
+
 ```bash
 schedlab_observed=true
 schedlab label node "$SCHEDLAB_B" scheduling-lab.example/pool=storage &&
@@ -535,6 +544,8 @@ Expected results. `no-toleration` stays unbound with `PodScheduled=False` and re
 ### Part C: Prove required pod anti-affinity
 
 Roll out two replicas and compare their node assignments with the two workers. Then create a third Pod with the same label and required anti-affinity term. The control-plane taint also applies to the third Pod.
+
+If the replicas do not separate, check two things before editing the rule. The peer selector must match the template's `app` label, and the two workers must have distinct values for `kubernetes.io/hostname` to count as separate domains.
 
 ```bash
 schedlab apply -f - <<EOF &&
@@ -600,6 +611,15 @@ Expected results. The deployment completes with one replica on each worker. The 
 ### Drill 1: Compare required and preferred affinity
 
 Label worker A `hdd` and worker B `nvme`. Require SSD or NVMe but prefer the hostname of worker A. Explain the decision before reading `.spec.nodeName`.
+
+Write the Pod's `affinity` block first. Either SSD or NVMe must satisfy the disk requirement. Worker A should earn preference points if it passes the filters. Compare your two terms with the reference block below.
+
+<details>
+<summary>Hint for the affinity terms</summary>
+
+Use `In` with both disk values in one required term. Put the hostname preference under a separate weighted term. Check the indentation at `nodeAffinity` if the server refuses the manifest.
+
+</details>
 
 ```bash
 schedlab_observed=true
@@ -747,9 +767,32 @@ Expected results. The two workers hold two and one replicas, in either order. Th
 
 ### Learner check
 
-- Explain what would happen in Part B if the tolerating Pod lost its pool selector before creation.
-- Predict when the third replica in Part C would bind if the anti-affinity rule were preferred.
-- Recalculate the spread result if only one zone were eligible and `minDomains` were still two.
+1. What changes if the tolerating Pod in Part B has no pool selector?
+
+<details>
+<summary>Check the pool prediction</summary>
+
+The toleration lets the Pod pass worker B's reservation taint. Worker A can also take the Pod because the pool selector no longer excludes it. The scheduler can choose either eligible worker.
+
+</details>
+
+2. What changes if all three web Pods in Part C use preferred anti-affinity?
+
+<details>
+<summary>Check the anti-affinity prediction</summary>
+
+The third Pod can share a worker if the other filters pass. A preference affects scoring. Changing only the incoming Pod's rule would still leave the required anti-affinity of the existing replicas in force.
+
+</details>
+
+3. How many Pods in Drill 3 can bind if only one zone is eligible and `minDomains` stays at two?
+
+<details>
+<summary>Check the skew prediction</summary>
+
+The global minimum is zero because one eligible zone is fewer than two. The first Pod can bind if the other filters pass. The second and third stay Pending because the next placement would raise the only zone's count to two, above `maxSkew: 1`.
+
+</details>
 
 ### Cleanup
 
@@ -811,7 +854,7 @@ schedlab_cleanup() {
     { mkdir -p -- "$SCHEDLAB_DIR" && printf '%s\n' "$recorded" > "$SCHEDLAB_DIR/docker-id" &&
       if [[ ${create_result+x} ]]; then printf '%s\n' "$create_result" > "$SCHEDLAB_DIR/kind-create.log"; fi
       return 1; }
-  unset schedlab_client schedlab_cgroup schedlab_server schedlab_workers schedlab_nodes schedlab_create_error \
+  unset schedlab_client schedlab_cgroup schedlab_server schedlab_workers schedlab_worker_count schedlab_create_error \
     schedlab_daemon schedlab_clusters schedlab_node schedlab_label schedlab_taint schedlab_placed \
     schedlab_observed schedlab_restored schedlab_expected schedlab_host schedlab_labels schedlab_counts
   unset -f schedlab schedlab_must_fail schedlab_expect schedlab_pending
