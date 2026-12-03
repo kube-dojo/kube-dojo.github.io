@@ -11,43 +11,32 @@ lab:
   difficulty: advanced
   environment: kubernetes
 ---
-> **Complexity**: `[MEDIUM]` - Critical exam topic
+> **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 45-55 minutes
+> **Time to Complete**: 45–55 minutes
 >
-> **Prerequisites**: Module 2.1 (Pods), Module 2.5 (Resource Management)
+> **Prerequisites**: [Module 2.1: Pods](../module-2.1-pods/) and [Module 2.5: Resource Management](../module-2.5-resource-management/)
 
----
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-2.6) (6 units, browser-only progress).
 
 ## What You'll Be Able to Do
 
-After this module, you will be able to:
-
-- **Design** node placement rules with nodeSelector, node affinity, pod affinity, and pod anti-affinity while explaining the scheduling tradeoffs.
-- **Implement** taints and tolerations so dedicated, special-purpose, or temporarily protected nodes accept only the pods that should run there.
-- **Evaluate** topology spread constraints for high availability across zones and nodes without creating avoidable Pending pods.
-- **Diagnose** Pending pods by reading scheduler events and matching them to labels, taints, resources, affinity, and topology constraints.
-- **Compare** hard and soft scheduling rules so exam answers and production manifests choose the least fragile control that still satisfies the requirement.
-
----
+- Write and verify node selectors, required node affinity and preferred node affinity.
+- Combine a taint and toleration with a node selection rule to reserve a node pool.
+- Choose between pod affinity, anti-affinity and topology spread for replica placement.
+- Diagnose an unbound Pod from its scheduling condition, events and node data.
 
 ## Why This Module Matters
 
-Hypothetical scenario: a platform team adds three new worker nodes to a Kubernetes 1.35 cluster, labels them for storage workloads, and expects a database rollout to land there. The pods stay Pending even though `kubectl top nodes` shows idle CPU and memory. The actual problem is not capacity in the broad sense; the pod requires one label, prefers another label, lacks a toleration for a node taint, and uses anti-affinity that cannot be satisfied in the current node layout. A person who only checks resource usage will chase the wrong problem, while a person who understands scheduling can read the event and move directly to the failing constraint.
+Hypothetical scenario: a team labels three new workers for storage, then finds its database replicas Pending. One worker has an untolerated taint. The other two already run replicas that the new Pods must avoid. A resource-usage chart alone cannot tell you which worker satisfies the Pod's placement rules.
 
-Scheduling is where Kubernetes turns a declarative pod spec into a concrete node assignment. By default, the scheduler can place a pod on any feasible node with enough resources, but real clusters rarely stay that simple for long. Teams reserve GPU nodes for machine learning workloads, keep replicas apart so one node failure does not remove an entire service, prefer lower-cost instance types for batch jobs, and avoid zones that would create unnecessary network charges. These controls are powerful because they let one cluster host different reliability, cost, and hardware profiles without manually binding pods to nodes.
-
-The risk is that every placement rule reduces the scheduler's freedom. A hard node affinity rule can make a rollout fail when a label is missing. A toleration can let a pod run on a dedicated node but does not force it to run there. A required anti-affinity rule can express perfect separation and accidentally make the last replica impossible to schedule. This module teaches scheduling as a decision process rather than a bag of YAML fragments, so you can choose the narrowest constraint that solves the real operational problem and debug the event trail when Kubernetes refuses to bind the pod.
-
-The wedding seating analogy is still useful if you keep its limits in mind. `nodeSelector` is like assigning a guest to tables with an exact tag, such as "VIP." Node affinity is a richer seating preference: guests can require any table near the stage or merely prefer one side of the room. Taints are reserved-table signs, and tolerations are the badges that allow certain guests to sit there. Pod anti-affinity is the rule that keeps two people apart, while topology spread constraints are the seating chart rule that keeps each section of the room evenly filled.
+This lesson follows the CKA exam environment, Kubernetes {{exam-version cka}}. Work through the examples as placement decisions. Identify which nodes are eligible, then predict how a preference could rank those nodes.
 
 ## Node Labels, nodeSelector, and the Smallest Useful Constraint
 
-The simplest scheduling rule is a node label match. Nodes are Kubernetes API objects, and labels on nodes work like labels on pods: they are key-value metadata that other components can select. A pod's `nodeSelector` is an exact AND match against those node labels. If the pod says `disk: ssd`, the scheduler removes every node that does not have `disk=ssd` from the feasible set before it scores the remaining nodes. That makes `nodeSelector` easy to read, easy to test, and easy to overuse.
+`nodeSelector` requires all its key-value pairs to match labels on the same node. Use it for an exact requirement such as `kubernetes.io/os: linux` or a pool label your team maintains. Inspect a node's labels before using them in a manifest. A topology label such as `topology.kubernetes.io/zone` may be absent, and `kubernetes.io/hostname` need not equal the node's object name.
 
-Use `nodeSelector` when the requirement is binary and stable. Operating system, architecture, and a small number of hardware classes are good examples because the labels describe real node properties and the manifest usually has no reason to express alternatives. If a workload cannot run on Windows nodes, `kubernetes.io/os: linux` is clearer than a more elaborate affinity rule. If a test workload must land on one labeled training node during an exam lab, a selector is fast and defensible.
-
-The tradeoff is that `nodeSelector` cannot express "one of these values," "prefer this but allow fallback," or "avoid this label if possible." It also combines every key with AND logic, so a pod requiring `disk=ssd` and `zone=us-west-1a` needs a node that has both labels at the same time. That exactness is helpful when you truly need it, but it can be brittle when cluster inventory changes. Before adding a selector, ask whether the pod must fail if the label is absent or whether a preference would be safer.
+Here the only acceptable nodes have `disk=ssd`. The nginx container gives the example a workload whose placement you can inspect.
 
 ```yaml
 apiVersion: v1
@@ -56,77 +45,42 @@ metadata:
   name: ssd-pod
 spec:
   nodeSelector:
-    disk: ssd              # Only schedule on nodes with this label
+    disk: ssd
   containers:
-  - name: nginx
-    image: nginx
+  - name: web
+    image: nginx:1.30.8
 ```
 
-Node label management is often the fastest way to prove whether a scheduling rule is correct. On the CKA exam, you are likely to label a node, create a pod, and then verify placement with `kubectl get pod -o wide`. In production, label changes need more governance because they change the eligible node set for every pod that selects those labels. A misspelled key such as `disks=ssd` instead of `disk=ssd` is enough to make a perfectly healthy pod stay Pending.
-
-```bash
-# List node labels
-kubectl get nodes --show-labels
-
-# Label a node
-kubectl label node worker-1 disk=ssd
-
-# Remove a label
-kubectl label node worker-1 disk-
-
-# Overwrite a label
-kubectl label node worker-1 disk=hdd --overwrite
-```
-
-Kubernetes and cloud providers attach several useful built-in labels to nodes. These labels are safer than ad hoc labels when they describe facts maintained by the platform, such as operating system or topology zone. You should still verify the actual keys in your cluster because older clusters, local labs, and managed services can differ in what they expose. The scheduler only sees the labels that exist on the Node object at scheduling time.
-
-| Label | Description |
-|-------|-------------|
-| `kubernetes.io/hostname` | Node hostname |
-| `kubernetes.io/os` | Operating system (linux, windows) |
-| `kubernetes.io/arch` | Architecture (amd64, arm64) |
-| `topology.kubernetes.io/zone` | Cloud availability zone |
-| `topology.kubernetes.io/region` | Cloud region |
-| `node.kubernetes.io/instance-type` | Instance type (cloud) |
-
-```yaml
-# Example: Schedule only on Linux nodes
-spec:
-  nodeSelector:
-    kubernetes.io/os: linux
-```
-
-**Pause and predict:** a pod selects both `kubernetes.io/os: linux` and `disk: ssd`. The cluster has Linux nodes and SSD nodes, but no node carries both labels. What happens when the scheduler tries to place this pod, and what evidence would you check?
+On your assigned cluster, read the labels with `kubectl get nodes --show-labels`. In the exercise, you will label an owned node, check the Pod's `.spec.nodeName`, and remove the label again.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>A Pod selects both <code>disk: ssd</code> and <code>kubernetes.io/os: linux</code>. Can one node satisfy each half of the selector?</summary>
 
-The scheduler requires every `nodeSelector` key to match on the same node; it cannot combine a Linux match from one node with an SSD match from another. It finds no eligible node, so the pod stays Pending. A `FailedScheduling` event points to the node selector mismatch.
+Both labels must match on the selected node. If no node carries both, the scheduler cannot place the Pod. Compare the Pod's selector with a single row of node labels at a time.
 
 </details>
 
-The next section is node affinity, which gives you more ways to describe placement requirements and preferences when a simple selector is too restrictive.
-
-That behavior is why selectors should describe required facts, not vague preferences. If SSD placement improves performance but ordinary disks are acceptable during a capacity crunch, a hard selector is too strict. If Linux is required because the container image or workload cannot run on Windows, a selector is appropriate. The CKA mindset is to convert the sentence in the task into a scheduling contract: "must run on" means hard filtering, while "should prefer" means scoring.
-
 ## Node Affinity: Required Rules, Preferred Rules, and Operators
 
-Node affinity is the next step up from `nodeSelector`. It still places pods based on node labels, but it gives you richer expressions, multiple values per key, and soft preferences. The most important naming pattern is `requiredDuringSchedulingIgnoredDuringExecution` versus `preferredDuringSchedulingIgnoredDuringExecution`. The first phrase says whether the rule is mandatory or a preference during scheduling; the second phrase says label changes after placement do not automatically evict or reschedule the pod.
+`requiredDuringSchedulingIgnoredDuringExecution` filters nodes. `preferredDuringSchedulingIgnoredDuringExecution` gives matching nodes a higher node-affinity score. Other scoring plugins can outweigh that preference. The `IgnoredDuringExecution` suffix means a later label change does not cause eviction through node affinity.
 
-That "ignored during execution" suffix prevents a common misconception. If a pod lands on a node because the node has `disk=ssd`, and someone later removes that label, the pod keeps running. Kubernetes does not continuously re-run every node affinity decision for already-bound pods. If you need runtime eviction based on node conditions or administrative action, you are in taint, toleration, drain, or controller territory rather than node affinity territory.
+Required affinity combines `nodeSelectorTerms` with OR and the expressions within each term with AND. If the Pod also sets `nodeSelector`, a node must pass both fields.
 
-| Type | Behavior |
-|------|----------|
-| `requiredDuringSchedulingIgnoredDuringExecution` | Hard requirement (like nodeSelector) |
-| `preferredDuringSchedulingIgnoredDuringExecution` | Soft preference |
+| Operator | Match |
+| --- | --- |
+| `In` | The key exists and its value is in the list. |
+| `NotIn` | The key is absent or its value is outside the list. |
+| `Exists` | The key is present. |
+| `DoesNotExist` | The key is absent. |
+| `Gt`, `Lt` | The label and the single comparison value must parse as integers. |
 
-Required node affinity is useful when you need more expression than `nodeSelector` but still want a hard filter. The classic example is "disk must be SSD or NVMe." `nodeSelector` cannot express two acceptable values for the same key, but affinity can use the `In` operator with multiple values. The scheduler treats terms as alternatives and expressions within a term as combined requirements, so read the indentation carefully before you trust the rule.
+This Pod accepts SSD or NVMe and prefers one zone. If a node lacks the zone label, that node cannot earn the points for the preference.
 
 ```yaml
 apiVersion: v1
 kind: Pod
 metadata:
-  name: affinity-required
+  name: storage-client
 spec:
   affinity:
     nodeAffinity:
@@ -135,104 +89,28 @@ spec:
         - matchExpressions:
           - key: disk
             operator: In
-            values:
-            - ssd
-            - nvme
-  containers:
-  - name: nginx
-    image: nginx
-```
-
-Preferred node affinity changes the scheduler's scoring phase instead of the filtering phase. A preferred rule says, "If eligible nodes match this preference, score them higher, but do not fail the pod when they do not." The weight can be from 1 to 100, and multiple preferences add to the final score used by the scheduler profile. This is the right tool when a hardware class, zone, or instance family is beneficial but not absolutely required for correctness.
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: affinity-preferred
-spec:
-  affinity:
-    nodeAffinity:
+            values: [ssd, nvme]
       preferredDuringSchedulingIgnoredDuringExecution:
-      - weight: 80               # Higher weight = stronger preference
+      - weight: 80
         preference:
           matchExpressions:
-          - key: disk
+          - key: topology.kubernetes.io/zone
             operator: In
-            values:
-            - ssd
-      - weight: 20
-        preference:
-          matchExpressions:
-          - key: zone
-            operator: In
-            values:
-            - us-west-1a
+            values: [us-west-1a]
   containers:
-  - name: nginx
-    image: nginx
+  - name: web
+    image: nginx:1.30.8
 ```
 
-In this example, `zone` is a custom node label you apply in the lab (for example `kubectl label node ... zone=us-west-1a`). On cloud clusters, prefer the well-known `topology.kubernetes.io/zone` key instead — nodes must expose zone labels for either key to contribute to preferred-affinity scoring.
-
-Think of required affinity as a locked door and preferred affinity as a recommendation from the seating host. A locked door keeps a pod out even when the room has empty chairs. A recommendation can influence where the pod lands, but other scoring factors may still win. This distinction matters when you debug, because a pod that violates a preference can still be Running, while a pod that violates a requirement cannot be bound at all.
-
-Node affinity operators make the rule expressive enough for real scheduling contracts. `In` and `NotIn` compare label values against a set. `Exists` and `DoesNotExist` care only about whether the key is present. `Gt` and `Lt` perform integer comparisons, which can be helpful for numeric labels but are less common in exam tasks. The scheduler evaluates the labels on the node, not data inside the container image or application.
-
-| Operator | Meaning |
-|----------|---------|
-| `In` | Label value is in set |
-| `NotIn` | Label value not in set |
-| `Exists` | Label exists (any value) |
-| `DoesNotExist` | Label doesn't exist |
-| `Gt` | Greater than (integer comparison) |
-| `Lt` | Less than (integer comparison) |
-
-```yaml
-# Example: Node must have "gpu" label with any value
-matchExpressions:
-  - key: gpu
-    operator: Exists
-
-# Example: Node must NOT be in zone us-east-1c
-matchExpressions:
-  - key: topology.kubernetes.io/zone
-    operator: NotIn
-    values:
-    - us-east-1c
-```
-
-Before running this, what output do you expect if every node lacks the `gpu` label and the pod uses required node affinity with `operator: Exists`? The pod should remain Pending because the scheduler has no feasible node after the node affinity filter. If the same rule is written as a preferred affinity term, the pod can still run somewhere, but the preference contributes no useful score because no node matches it.
-
-Affinity becomes confusing when you combine it with selectors. A pod can have both `nodeSelector` and `nodeAffinity`, and both must be satisfied. That can be exactly what you want, such as requiring Linux and then preferring one instance family, but it can also create hidden contradictions. When a Pending pod has both fields, do not debug them separately as if one overrides the other. Read the whole pod spec and reduce the rules until you find the first filter that removes every node.
+A preferred term takes a weight in the range 1–100. The scheduler sums the weight of each matching term for that node before combining the plugin's normalized score with the other plugin scores. Two workers with acceptable disks can both pass the required term even if only one receives the preference.
 
 ## Pod Affinity and Anti-Affinity: Placing Workloads Relative to Other Pods
 
-Node affinity asks, "What labels does the node have?" Pod affinity asks, "What other pods are already running in this topology domain?" That shift is subtle but important. You use pod affinity when proximity to another workload matters, such as putting a web pod near a cache pod in the same node or zone. You use pod anti-affinity when separation matters, such as keeping replicas away from one another so one node failure does not remove all copies.
+Inter-pod affinity compares the incoming Pod with other Pods selected by a label query. A topology domain groups nodes with the same value of the `topologyKey` label. Use `kubernetes.io/hostname` for one domain per host when each node has a distinct value. Use `topology.kubernetes.io/zone` to group nodes by zone. Apply the topology label consistently to the candidate nodes before relying on the rule.
 
-Inter-pod affinity rules use a `labelSelector` to identify the peer pods and a `topologyKey` to define what "near" or "apart" means. With `topologyKey: kubernetes.io/hostname`, the domain is a node. With `topology.kubernetes.io/zone`, the domain is a zone. The scheduler looks at the existing pods that match the selector, finds their nodes, reads those nodes' topology labels, and then decides whether the candidate node is allowed.
+For required pod affinity, the candidate domain must contain a matching peer. If the incoming Pod matches its own affinity terms and no peer exists anywhere, the scheduler can place the first Pod on a node that meets the topology criteria. For anti-affinity, the required term excludes domains that already have matching Pods. Preferred terms influence scores. An affinity term with neither an explicit namespace list nor a namespace selector looks in the incoming Pod's own namespace.
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: web-pod
-spec:
-  affinity:
-    podAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-      - labelSelector:
-          matchLabels:
-            app: cache
-        topologyKey: kubernetes.io/hostname    # Same node
-  containers:
-  - name: web
-    image: nginx
-```
-
-Required pod affinity is less common than required pod anti-affinity because it can create startup ordering problems. If the cache pod does not exist yet, a web pod that requires proximity to `app=cache` has no matching peer to anchor the rule. For tightly coupled side-by-side components, a single pod with multiple containers may be a better design. For workloads that only benefit from proximity, preferred pod affinity is usually more resilient.
-
-Pod anti-affinity is a common high-availability pattern, especially with Deployments and StatefulSets. The following rule says a pod should not schedule onto a node that already has a pod labeled `app=web`. When used with required semantics, it enforces one matching pod per topology domain. That can be exactly right for three replicas on three nodes, and exactly wrong for four replicas on three nodes.
+In this example, the new `app=web` Pod cannot share a hostname domain with another `app=web` Pod in the same namespace. On two eligible workers that already run one web Pod each, the third replica has no eligible hostname.
 
 ```yaml
 apiVersion: v1
@@ -251,146 +129,69 @@ spec:
         topologyKey: kubernetes.io/hostname
   containers:
   - name: web
-    image: nginx
+    image: nginx:1.30.8
 ```
 
-Hypothetical scenario: a team scales a Deployment from two replicas to four after a traffic increase, but the cluster has only three worker nodes and the template uses required pod anti-affinity by hostname. The first three replicas can occupy different nodes. The fourth has no legal destination because every node already has a matching pod. The cluster still has unused resources, but the placement rule is stricter than the capacity model.
-
-The topology key determines the size of the separation domain. Hostname anti-affinity spreads across nodes. Zone anti-affinity spreads across zones. Region anti-affinity is rarely useful inside a single cluster because most clusters are scoped to one region, but the label exists in many cloud environments. The key must exist on candidate nodes, because a missing topology label can make a rule impossible to evaluate the way you intended.
-
-| topologyKey | Meaning |
-|-------------|---------|
-| `kubernetes.io/hostname` | Same node |
-| `topology.kubernetes.io/zone` | Same availability zone |
-| `topology.kubernetes.io/region` | Same region |
-
-```
-┌────────────────────────────────────────────────────────────────┐
-│            Anti-Affinity with Different topologyKeys           │
-│                                                                │
-│   topologyKey: kubernetes.io/hostname                          │
-│   -> Pods spread across nodes (one per node)                   │
-│                                                                │
-│   Node1: [web-1]    Node2: [web-2]    Node3: [web-3]           │
-│                                                                │
-│   topologyKey: topology.kubernetes.io/zone                     │
-│   -> Pods spread across zones (one per zone)                   │
-│                                                                │
-│   Zone-A            Zone-B            Zone-C                   │
-│   [web-1]           [web-2]           [web-3]                  │
-│   Node1,Node2       Node3,Node4       Node5,Node6              │
-│                                                                │
-└────────────────────────────────────────────────────────────────┘
-```
-
-For CKA tasks, the fastest diagnostic is to translate the topology key into plain language. `kubernetes.io/hostname` means "same or different node." `topology.kubernetes.io/zone` means "same or different zone." If the question asks for replicas across nodes, hostname is the likely key. If it asks for availability zones, use the zone label and make sure the cluster actually has that label on the nodes in the lab.
-
-Pod anti-affinity is not the same thing as topology spread constraints. Anti-affinity answers whether a candidate domain already has a matching pod and can enforce strict absence. Topology spread counts how many matching pods exist in each domain and limits the skew between domains. If you want six replicas across three zones, anti-affinity by zone may block the fourth pod, while topology spread can allow two per zone with a skew of one or zero depending on the current distribution.
+`matchLabelKeys` lets the rule select peers with the same value as the incoming Pod for each listed key. `mismatchLabelKeys` adds `NotIn` expressions using the incoming Pod's label values. The API server combines those expressions with the explicit `labelSelector`. Editing the incoming Pod's label later leaves the merged selector unchanged. For example, matching on `pod-template-hash` limits the peer set to the incoming Deployment revision when the base selector selects that Deployment's Pods.
 
 ## Taints and Tolerations: Repulsion, Permission, and Eviction
 
-Taints live on nodes, and tolerations live on pods. The mental model is repulsion: a tainted node repels pods that do not tolerate that taint. This is different from node affinity, which attracts or filters pods based on labels. A toleration does not attract a pod to the tainted node by itself; it only allows the pod to pass a filter that would otherwise reject it. To dedicate nodes, you commonly combine a taint with node affinity or a selector.
+A node's taint can repel Pods that lack a matching toleration. A toleration lets the Pod pass that taint check and leaves other placement checks in force. To reserve a pool, taint its nodes, label them, and give the intended Pods both a toleration and a required selection rule.
 
-```
-┌────────────────────────────────────────────────────────────────┐
-│                   Taints and Tolerations                       │
-│                                                                │
-│   Node with taint: gpu=true:NoSchedule                         │
-│   ┌─────────────────────────────────────────────┐              │
-│   │                                             │              │
-│   │  Regular Pod:        blocked from node      │              │
-│   │                                             │              │
-│   │  Pod with matching   allowed on node        │              │
-│   │  toleration:                                │              │
-│   │                                             │              │
-│   └─────────────────────────────────────────────┘              │
-│                                                                │
-└────────────────────────────────────────────────────────────────┘
-```
+| Effect | Consequence for a Pod without a matching toleration |
+| --- | --- |
+| `NoSchedule` | The scheduler excludes the node for new placements. Existing Pods stay bound. |
+| `PreferNoSchedule` | The scheduler prefers to avoid the node. It can still place the Pod there. |
+| `NoExecute` | The scheduler excludes the node, and the taint eviction controller evicts existing Pods that do not tolerate the taint. |
 
-The taint effect controls how strong the repulsion is. `NoSchedule` prevents new pods from being scheduled unless they tolerate the taint, while existing pods remain. `PreferNoSchedule` asks the scheduler to avoid the node but permits placement when necessary. `NoExecute` is stronger because it also affects existing pods; pods without a matching toleration can be evicted from the node. That makes `NoExecute` useful for some node-condition behavior and dangerous as a casual maintenance tool.
+For a matching `NoExecute` toleration, `tolerationSeconds` sets how long the Pod can stay bound after the taint is added. Omitting `tolerationSeconds` tolerates the taint indefinitely. With the default `DefaultTolerationSeconds` admission plugin enabled, the API server supplies 300-second tolerations for `node.kubernetes.io/not-ready:NoExecute` and `node.kubernetes.io/unreachable:NoExecute` when the Pod does not already tolerate the corresponding taint.
 
-| Effect | Behavior |
-|--------|----------|
-| `NoSchedule` | Pods won't be scheduled (existing pods stay) |
-| `PreferNoSchedule` | Soft version - avoid but allow if necessary |
-| `NoExecute` | Evict existing pods, prevent new scheduling |
+`Equal`, the default operator, compares the key and value. `Exists` matches a key without comparing a value. An empty effect matches all effects for the matched key. An empty key with `Exists` matches every key and value, so a toleration consisting solely of `operator: Exists` covers every taint. Reserve that broad permission for workloads that need it.
 
-Stop and think: an SRE wants to prepare a node for maintenance by preventing new placements, but they want existing pods to keep running until a controlled drain later in the window. `NoSchedule` is the right taint effect because it blocks new scheduling without evicting existing pods. If the goal is to remove existing pods, use a deliberate drain procedure or a `NoExecute` taint only when you understand the eviction behavior and controller impact.
-
-```bash
-# Add taint to node
-kubectl taint nodes worker-1 gpu=true:NoSchedule
-
-# View taints
-kubectl describe node worker-1 | grep Taints
-
-# Remove taint (note the minus sign)
-kubectl taint nodes worker-1 gpu=true:NoSchedule-
-
-# Multiple taints
-kubectl taint nodes worker-1 dedicated=ml:NoSchedule
-kubectl taint nodes worker-1 gpu=nvidia:NoSchedule
-```
-
-The syntax of a toleration mirrors the taint, but the semantics are still permission rather than attraction. A pod with a toleration for `gpu=true:NoSchedule` may run on a GPU-tainted node, but it may also run on an untainted node unless another rule restricts it. This is a frequent source of surprise. If the requirement says "only GPU pods should run on GPU nodes," taint the GPU nodes and add tolerations to GPU pods. If it says "GPU pods must run on GPU nodes," also add node affinity for a GPU label.
+Illustrative GPU example. Assume the cluster has the NVIDIA device plugin, a node labeled `accelerator=nvidia`, and a separate taint `dedicated=gpu:NoSchedule`. Keep this example out of the kind exercise.
 
 ```yaml
 apiVersion: v1
 kind: Pod
 metadata:
-  name: gpu-pod
+  name: gpu-check
 spec:
+  restartPolicy: Never
+  nodeSelector:
+    accelerator: nvidia
   tolerations:
-  - key: "gpu"
-    operator: "Equal"
-    value: "true"
-    effect: "NoSchedule"
+  - key: dedicated
+    operator: Equal
+    value: gpu
+    effect: NoSchedule
   containers:
-  - name: cuda-app
-    image: nvidia/cuda
+  - name: cuda
+    image: nvidia/cuda:13.5.0-base-ubuntu24.04@sha256:8c30b31b13a97ee353c21e666b227dea44f4331d38a221f257de70fc04b437d0
+    command: ["nvidia-smi"]
+    resources:
+      limits:
+        nvidia.com/gpu: 1
 ```
 
-Toleration operators are simpler than affinity operators. `Equal` requires the key, value, and effect to match the taint. `Exists` can match any value for a given key, and a toleration with only `operator: Exists` can tolerate all taints. That wildcard form is powerful and should be rare for application pods because it bypasses the isolation intent of taints across the cluster.
-
-| Operator | Meaning |
-|----------|---------|
-| `Equal` | Key and value must match |
-| `Exists` | Key exists (any value matches) |
-
-```yaml
-# Match specific value
-tolerations:
-- key: "gpu"
-  operator: "Equal"
-  value: "nvidia"
-  effect: "NoSchedule"
-
-# Match any value for key
-tolerations:
-- key: "gpu"
-  operator: "Exists"
-  effect: "NoSchedule"
-
-# Tolerate all taints (wildcard)
-tolerations:
-- operator: "Exists"
-```
-
-Several common cluster patterns use taints deliberately. Control plane nodes are often tainted so ordinary application pods do not compete with control plane components. GPU nodes are tainted so non-GPU pods do not waste specialized hardware. Batch or spot nodes may be tainted so only workloads designed for interruption run there. The exact keys are a local policy decision, but the scheduling mechanics are the same.
-
-| Use Case | Taint Example |
-|----------|---------------|
-| GPU nodes | `gpu=true:NoSchedule` |
-| Dedicated nodes | `dedicated=team-a:NoSchedule` |
-| Control plane nodes | `node-role.kubernetes.io/control-plane:NoSchedule` |
-| Draining nodes | `node.kubernetes.io/unschedulable:NoSchedule` |
-
-When you troubleshoot taints, read the scheduler event literally. A message such as `node(s) had untolerated taint` means adding CPU will not help, changing the image will not help, and restarting the pod will not help. Either the pod needs a matching toleration, the taint needs to be removed, or the workload should not be trying to use that node. The right fix depends on policy, not merely syntax.
+The resource limit requests one GPU exposed by the device plugin. The selector requires the node label and the toleration permits placement on nodes with the reservation taint. A node with a matching label but no available GPU still fails placement.
 
 ## Topology Spread Constraints: Even Distribution Without One-Per-Domain Rigidity
 
-Topology spread constraints were designed for the common case where you want balanced distribution across failure domains, not strict one-per-domain uniqueness. The scheduler counts matching pods in each topology domain and evaluates whether placing the new pod would exceed `maxSkew`. With `maxSkew: 1` across zones, Kubernetes tries to keep the difference between the most populated and least populated eligible zones no greater than one. That is often a better high-availability expression than required zone anti-affinity.
+Spread constraints count matching Pods in each eligible topology domain. For `DoNotSchedule`, the scheduler compares the target domain's count after placement with the global minimum. With `ScheduleAnyway`, topology spread contributes a score favoring placements that reduce skew.
+
+| Field | Role |
+| --- | --- |
+| `topologyKey` | The node label whose distinct values define the counted domains. |
+| `labelSelector` | Selects matching Pods in the incoming Pod's namespace. Match the Pod template's own labels so replicas count themselves. |
+| `maxSkew` | With `DoNotSchedule`, caps the target count minus the global minimum. The number must be positive. |
+| `minDomains` | Applies only with `DoNotSchedule`. Defaults to 1. If fewer eligible domains exist than this value, use zero as the global minimum. |
+| `nodeAffinityPolicy` | Defaults to `Honor`, so the count includes nodes that match the incoming Pod's node selector and required node affinity. `Ignore` leaves those requirements out of the count. |
+| `nodeTaintsPolicy` | Defaults to `Ignore`. `Honor` excludes nodes with untolerated scheduling-blocking taints from the count. |
+| `matchLabelKeys` | Narrows the count by matching values from the incoming Pod for the listed keys. |
+
+The inclusion policies change the skew calculation. Filtering for node requirements and taints still applies when the scheduler chooses a node. A domain can count toward the minimum even when all its nodes lack capacity for the new Pod.
+
+Suppose two eligible zones contain two and one web Pods. With `maxSkew: 1` and `DoNotSchedule`, adding a matching Pod to the first zone makes the target count 3, giving a skew of 2. The second zone can accept the Pod with a skew of 1, provided it passes the other filters. If the constraint also requires `minDomains: 3`, the minimum becomes zero and neither target passes.
 
 ```yaml
 apiVersion: v1
@@ -401,723 +202,645 @@ metadata:
     app: web
 spec:
   topologySpreadConstraints:
-  - maxSkew: 1                              # Max difference between zones
+  - maxSkew: 1
     topologyKey: topology.kubernetes.io/zone
-    whenUnsatisfiable: DoNotSchedule        # Hard requirement
+    whenUnsatisfiable: DoNotSchedule
     labelSelector:
       matchLabels:
         app: web
   containers:
-  - name: nginx
-    image: nginx
+  - name: web
+    image: nginx:1.30.8
 ```
 
-The four core fields are worth memorizing because they map directly to scheduler behavior. `labelSelector` tells Kubernetes which pods to count. `topologyKey` defines the domains, such as nodes or zones. `maxSkew` defines the maximum allowed imbalance. `whenUnsatisfiable` decides whether the rule is a hard filter with `DoNotSchedule` or a soft scoring preference with `ScheduleAnyway`. A mistake in any of these fields changes the meaning of the whole constraint.
-
-| Parameter | Description |
-|-----------|-------------|
-| `maxSkew` | Maximum allowed difference in pod count across domains |
-| `topologyKey` | Label key defining domains (zone, node, etc.) |
-| `whenUnsatisfiable` | `DoNotSchedule` (hard) or `ScheduleAnyway` (soft) |
-| `labelSelector` | Which pods to count for distribution |
-
-The `labelSelector` usually matches the pod template labels of the same Deployment, which makes the scheduler count sibling replicas. If the selector is too broad, unrelated pods can influence placement and make the distribution look worse than it is. If the selector is too narrow, the scheduler may not count the replicas you meant to spread. In exam conditions, compare the selector against the pod template labels before you spend time looking at node resources.
-
-```
-┌────────────────────────────────────────────────────────────────┐
-│              Topology Spread (maxSkew: 1)                      │
-│                                                                │
-│   Zone A          Zone B          Zone C                       │
-│   [pod][pod]      [pod]           [pod]                        │
-│   Count: 2        Count: 1        Count: 1                     │
-│                                                                │
-│   Max difference = 2-1 = 1 <= maxSkew                          │
-│                                                                │
-│   New pod arrives - where can it go?                           │
-│   Zone A: 3 pods -> difference 3-1=2 > maxSkew                 │
-│   Zone B: 2 pods -> difference 2-1=1 <= maxSkew                │
-│   Zone C: 2 pods -> difference 2-1=1 <= maxSkew                │
-│                                                                │
-└────────────────────────────────────────────────────────────────┘
-```
-
-Topology spread still has failure modes. If one zone has no eligible nodes because of labels, taints, or resource pressure, a hard spread constraint may block scheduling in the other zones once the skew would become too large. `ScheduleAnyway` can be a better fit for user-facing services where running slightly imbalanced is better than not running. `DoNotSchedule` is appropriate when the availability requirement is stronger than the desire to complete the rollout immediately.
-
-**Pause and predict:** a three-replica Deployment uses required pod anti-affinity on `kubernetes.io/hostname` in a cluster with two nodes. What happens to its third replica, and which constraint better expresses a goal to "spread as evenly as possible"?
-
-<details>
-<summary>Check your prediction</summary>
-
-The third replica cannot schedule: required hostname anti-affinity excludes both nodes because each already runs a matching pod. For a goal of spreading as evenly as possible, a topology spread constraint with `ScheduleAnyway` or a carefully chosen `DoNotSchedule` rule expresses the distribution goal more accurately than required anti-affinity.
-
-</details>
-
-The next section is the cost and traffic tradeoff of distributing workloads across failure domains, which belongs in the same placement decision.
-
-There is also a cost dimension. Spreading across zones improves fault tolerance, but some cloud environments charge for cross-zone data transfer or make cross-zone traffic slower than same-zone traffic. That does not mean you should avoid zone spreading; it means you should choose it for stateless front ends, replicated services, and workloads designed for zone failure, while being more deliberate with chatty storage systems. Scheduling is always reliability, cost, and performance negotiated in YAML.
+If you need strict uniqueness, use required anti-affinity on the relevant domain. If you need balanced replicas and still want a rollout to progress when a domain is full, use `ScheduleAnyway` and check the actual distribution after the rollout.
 
 ## Scheduling Decision Flow and Troubleshooting Pending Pods
 
-The scheduler is easier to debug when you separate filtering from scoring. Filtering removes nodes that cannot run the pod because they fail a hard requirement: insufficient resources, node selector mismatch, required affinity mismatch, untolerated taints, required anti-affinity, or hard topology spread. Scoring ranks the nodes that remain using preferences and plugin scores. If there are no remaining nodes, the pod stays Pending and the event tells you which filters rejected nodes.
+The scheduler filters nodes before it scores them. A node with a high preferred-affinity score must still pass every applicable filter. A Pod can be Pending after binding while the kubelet prepares its containers, so begin by checking whether `.spec.nodeName` is set.
 
-```
-┌────────────────────────────────────────────────────────────────┐
-│                   Scheduling Decision Flow                     │
-│                                                                │
-│   Pod Created                                                  │
-│       │                                                        │
-│       ▼                                                        │
-│   Filter Nodes                                                 │
-│   ├── nodeSelector matches?                                    │
-│   ├── Node affinity required matches?                          │
-│   ├── Taints tolerated?                                        │
-│   ├── Resources available?                                     │
-│   ├── Pod anti-affinity satisfied?                             │
-│   └── Topology spread constraints ok?                          │
-│       │                                                        │
-│       ▼                                                        │
-│   Score Remaining Nodes                                        │
-│   ├── Node affinity preferred                                  │
-│   ├── Pod affinity preferred                                   │
-│   └── Resource optimization                                    │
-│       │                                                        │
-│       ▼                                                        │
-│   Select Highest Scoring Node                                  │
-│       │                                                        │
-│       ▼                                                        │
-│   Bind Pod to Node                                             │
-│                                                                │
-└────────────────────────────────────────────────────────────────┘
-```
+| Evidence | What to inspect next |
+| --- | --- |
+| `PodScheduled=False` with reason `Unschedulable` | Read the `FailedScheduling` event and compare the Pod's requirements with candidate nodes. |
+| The event reports insufficient CPU or memory | Compare requests against allocatable resources and existing requests on a node. Usage alone cannot establish that the requests fit. |
+| The event mentions an untolerated taint | Read node taints and compare each key, value and effect with the Pod's tolerations. |
+| The event mentions topology spread or anti-affinity | Resolve the topology key and count matching Pods by domain. |
+| A node assignment exists | Investigate preparation on the assigned node, for example image pulls or volume mounts. |
+| The Pod has a scheduling gate | Inspect `.spec.schedulingGates` and identify which controller or operator must clear it. |
 
-The best first command is usually `kubectl describe pod <name>`, because the Events section includes FailedScheduling messages produced by the scheduler. Those messages often compress several independent reasons into one line, such as insufficient CPU on some nodes and an untolerated taint on another. Treat each reason as a separate filter result. Do not assume there is one root cause until you know whether any node satisfies all requirements at once.
+Set `schedulingGates` at creation to hold a Pod out of scheduling until prerequisites are ready. You can remove gates after creation. You cannot add new ones then.
 
-| Symptom | Likely Cause | Debug Command |
-|---------|--------------|---------------|
-| Pending (no events) | No nodes match constraints | `kubectl describe pod` |
-| Pending (Insufficient) | Resource shortage | Check node resources |
-| Pending (Taints) | No toleration for taint | Check node taints, pod tolerations |
-| Pending (Affinity) | No nodes match affinity rules | Simplify/remove affinity |
-
-```bash
-# Check pod events
-kubectl describe pod <pod-name> | grep -A10 Events
-
-# Check node labels
-kubectl get nodes --show-labels
-
-# Check node taints
-kubectl describe node <node> | grep Taints
-
-# Check node resources
-kubectl describe node <node> | grep -A10 "Allocated resources"
-
-# Verify where pods landed
-kubectl get pods -o wide
-```
-
-A disciplined troubleshooting loop starts with the pod event, then checks the pod spec, then checks node reality. If the event mentions node affinity, inspect the affinity block and the node labels. If it mentions taints, inspect node taints and pod tolerations. If it mentions insufficient resources, compare requests against allocatable capacity and existing allocations. If it mentions topology spread or anti-affinity, count matching pods by topology domain instead of staring only at CPU and memory.
-
-Exercise scenario: a pod says it requires `tier=frontend`, prefers `zone=us-east-1a`, and tolerates `frontend=true:NoSchedule`, yet it lands outside `us-east-1a`. That is not automatically a bug. The zone rule is preferred, so it can be ignored if another node scores higher or if no eligible node in that zone passes the hard filters. To force the zone, make it a required node affinity rule, but accept that the pod may then remain Pending when the zone lacks capacity.
-
-The exam trick is to change as little as possible. If a task asks you to make one pod schedule, do not remove every constraint unless the question explicitly says the constraints are wrong. Add the missing label, add the missing toleration, lower an unrealistic request, or change a required rule to preferred only when that matches the stated goal. A broad cleanup may make the pod Running, but it can fail the intent of the task.
+`kubectl describe pod` shows events associated with the Pod. For a fit failure, the scheduler can start the message with `0/N nodes are available:` and include counts by rejection reason. The taint filter reports `node(s) had untolerated taint(s)` without naming the offending key or value. Check the actual taints before choosing a toleration.
 
 ## Patterns & Anti-Patterns
 
-Pattern: use labels for stable node capabilities and taints for node access policy. A label such as `disk=ssd` tells the scheduler what the node is. A taint such as `dedicated=ml:NoSchedule` tells the scheduler who is allowed to use it. Combining both gives you a complete contract for special nodes: ordinary pods are repelled, and approved pods both tolerate the taint and require the matching capability label.
-
-Pattern: prefer soft rules when the business requirement is preference rather than correctness. Preferred node affinity, preferred pod anti-affinity, and `ScheduleAnyway` topology spread keep rollouts moving during partial capacity shortages. They are not weaker engineering; they are honest representations of requirements that can bend. The operational advantage is that the service remains available while still nudging placement toward the desired shape.
-
-Pattern: use topology spread constraints for replica distribution across zones or nodes when you need balance rather than uniqueness. Required anti-affinity is excellent for "never two replicas in the same domain," but it becomes fragile when replica count exceeds domain count. Topology spread lets the scheduler reason about skew, which matches the way most multi-replica services are operated. For six replicas across three zones, balanced two-per-zone placement is usually the desired outcome.
-
-Pattern: debug Pending pods as a set intersection problem. The feasible node set is the intersection of resources, selectors, required affinity, taints, anti-affinity, and topology spread. If any one constraint leaves an empty set, the pod cannot bind. This framing prevents random command use and helps you explain your fix during a review or exam debrief.
-
-Anti-pattern: tainting dedicated nodes without adding a positive placement rule to the dedicated pods. The toleration lets the pod use the node, but it does not stop the pod from using untainted nodes. The better alternative is a taint plus a toleration plus node affinity or nodeSelector. That combination repels everyone else and attracts the intended workload.
-
-Anti-pattern: writing required anti-affinity for every high-availability workload. Teams fall into this because "required" sounds safer than "preferred," but strict uniqueness can block scale-outs and rollouts. If the real goal is even distribution, use topology spread constraints. If the real goal is best-effort separation, use preferred anti-affinity and monitor placement.
-
-Anti-pattern: treating labels as casual notes. A node label used by scheduling is part of the production control plane contract. Renaming, deleting, or applying it inconsistently can break workloads without changing a single Deployment manifest. Manage scheduling labels deliberately, document their meaning, and prefer provider-maintained labels when they accurately represent the property you need.
-
-Anti-pattern: fixing scheduler failures by deleting constraints until the pod runs. That can hide the operational requirement the manifest was supposed to enforce. If a database replica required SSD nodes, making it run on any node may pass a shallow readiness check and still create a durability or performance problem. The better approach is to identify the failed constraint and decide whether to satisfy it, soften it, or correct it.
+- Name the failure you want to avoid before adding a required rule. A strict one-Pod-per-host rule can leave a rolling update short of eligible hosts.
+- Combine a node selector with the reserved pool's toleration when the workload must land in that pool. A toleration alone still allows scheduling to untainted nodes.
+- Match the spread selector to the workload's labels. An unrelated Pod that matches the selector can count toward skew.
+- Keep the intended policy while repairing a Pending Pod. A misplaced label and a deliberately reserved node call for different fixes.
 
 ## Decision Framework
 
-Choose the scheduling control by starting with the sentence you need to make true. If the sentence is about a node property, use node labels with `nodeSelector` or node affinity. If the sentence is about reserving or protecting nodes, use taints and tolerations. If the sentence is about relationship to other pods, use pod affinity or anti-affinity. If the sentence is about evenness across a topology, use topology spread constraints.
-
-For a required node property, decide whether the condition is simple or expressive. A simple exact match, such as "Linux only" or "disk must be SSD," can use `nodeSelector` when there is only one acceptable value for each key. If the rule needs alternatives, operators, or preference, node affinity is clearer and safer. This keeps basic manifests readable while preserving affinity for cases where its extra structure carries real meaning.
-
-For node reservation, start with the repulsion side of the policy. A taint on the node protects the node from ordinary pods, but that only answers who may enter. The allowed workload still needs a toleration to pass the taint filter, and it may need affinity to guarantee that it lands on the reserved nodes. This three-part design is common for GPU, platform, ingress, and batch pools because it separates "what the node is" from "who may use it."
-
-For pod relationships, ask whether proximity is a correctness requirement or a best-effort optimization. Required pod affinity can block startup if the peer pod is missing, while required anti-affinity can block scale-out if there are not enough topology domains. Preferred pod affinity and preferred anti-affinity preserve intent without turning every temporary shortage into a failed rollout. Use required relationship rules only when a violation is worse than a Pending pod.
-
-For balanced replicas, prefer topology spread constraints over clever anti-affinity unless the requirement is strict uniqueness. A spread rule makes the scheduler count matching pods per domain and reason about skew, which maps naturally to "keep these replicas balanced across zones." This is especially useful when replica count changes over time. A future scale-up that should create three pods per zone should not be blocked by a rule that was written as if one pod per zone were the permanent goal.
-
-The final decision is whether the rule should fail closed or degrade gracefully. Fail closed when the wrong placement would break the workload, expose a protected node, or invalidate a reliability guarantee. Degrade gracefully when the rule is about cost, preference, latency, or best-effort separation. This wording is useful in reviews because it forces the team to say what harm the rule prevents rather than merely choosing the most restrictive field available.
-
-Hard rules are for correctness boundaries. A pod that cannot run without a GPU should use a hard rule. A system component that must tolerate a control plane taint should declare that toleration. A replica that must never share a node with another matching replica can use required anti-affinity if the cluster has enough nodes. The cost of hard rules is rollout fragility, so every hard rule should be tied to a clear failure mode it prevents.
-
-Soft rules are for preferences that improve reliability, performance, or cost without defining correctness. A web tier can prefer newer instance types while accepting older nodes. A service can prefer spreading across zones while still running during a temporary zone capacity issue. A cache client can prefer co-location with cache pods without blocking startup if the cache moves. The value of soft rules is graceful degradation.
-
-When rules combine, order your thinking from broad to narrow. First, can any node run the pod based on resources and basic selectors? Second, do taints require permissions that the pod lacks? Third, do relationship rules with other pods remove the remaining nodes? Fourth, do topology constraints require a domain that is unavailable or imbalanced? This framework maps closely to scheduler events and keeps troubleshooting grounded.
-
-For production design, write down the owner of each scheduling label and taint. If the platform team owns `dedicated=ml`, application teams should not invent competing meanings. If cloud automation applies topology labels, do not overwrite them with manual values. If a team needs a new placement class, create a small policy contract rather than letting every application create a one-off key. Scheduling remains maintainable only when the labels and taints are treated as shared infrastructure.
+| Requirement | First option to consider | Verification |
+| --- | --- | --- |
+| Require one exact hardware or OS label | `nodeSelector` | Compare the node's labels and `.spec.nodeName`. |
+| Require alternatives, or prefer one pool | Required or preferred node affinity | Find which terms match each node and which nodes pass all required terms. |
+| Reserve a pool for certain workloads | Node taint, Pod toleration and required node selection | Compare an otherwise identical Pod with and without the toleration. |
+| Run near or away from another workload | Inter-pod affinity or anti-affinity | Compare Pod labels, namespace scope and topology labels. |
+| Balance multiple replicas across failure domains | Topology spread | Count assignments by domain and compare the counts with the intended skew. |
 
 ## Did You Know?
 
-- **`IgnoredDuringExecution` is literal.** A pod that already passed node affinity keeps running if the matching node label changes after binding, so label drift affects future scheduling rather than immediately moving existing pods.
+- The DaemonSet controller adds tolerations for several node conditions, including indefinite `NoExecute` tolerations for not-ready and unreachable nodes.
+- Topology spread constraints became stable in Kubernetes 1.19. <!-- exam-version-literal: historical 1.19 -->
+- A Pod with a specified `.spec.nodeName` bypasses the scheduler, so a `NoSchedule` taint alone cannot prevent that assignment.
 
-- **A toleration is not a destination.** It allows a pod onto a tainted node, but it does not require that node. Dedicated-node designs usually need a taint, a matching toleration, and a positive node selection rule.
+### Version snapshot (checked 2026-12-03)
 
-- **Topology spread constraints became stable in Kubernetes 1.19 and remain a core Kubernetes 1.35 scheduling tool.** They are often a better fit than required anti-affinity for multi-replica services that need balanced placement rather than strict uniqueness.
-
-- **DaemonSets receive several built-in tolerations automatically.** That helps node-level agents continue running on nodes with common condition taints, which is why DaemonSet scheduling often behaves differently from ordinary Deployment pods.
+| Feature or tool | Verified behavior or pin |
+| --- | --- |
+| Inter-pod `matchLabelKeys` and `mismatchLabelKeys` | Stable. The tagged source locks `MatchLabelKeysInPodAffinity` on, despite the conflicting beta note in the assigning-Pods guide. |
+| Spread `nodeAffinityPolicy` and `nodeTaintsPolicy` | Stable. The tagged source locks `NodeInclusionPolicyInPodTopologySpread` on. |
+| Spread `matchLabelKeys` | Beta, enabled by default. The separate beta `MatchLabelKeysInPodTopologySpreadSelectorMerge` gate makes the API server merge values into the selector by default. |
+| Spread `minDomains` and Pod `schedulingGates` | Stable. |
+| Toleration `Gt` and `Lt` | Alpha and off by default under `TaintTolerationComparisonOperators`. Node affinity's integer operators are separate. |
+| kind and kubectl | The exercise uses kind v0.33.0 and runs Kubernetes 1.37.0. The acceptable kubectl client minors are 1.36 through 1.38, the supported one-minor skew around this API server. <!-- exam-version-literal: example 1.36 1.37 1.38 --> |
+| Example images | nginx `1.30.8` provides a small HTTP workload for placement checks. The CUDA `13.5.0-base-ubuntu24.04` example illustrates device placement and is outside the lab. |
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| `nodeSelector` typo | The manifest looks correct at a glance, but no node has the exact key and value. | Verify with `kubectl get nodes --show-labels`, then correct the key or label the intended node. |
-| Missing toleration | The node has a `NoSchedule` taint, and the pod has no matching permission to pass that filter. | Add a toleration that matches key, value, and effect, or remove the taint if the node should be general purpose. |
-| Treating toleration as attraction | A pod tolerates a dedicated node taint but still lands on an untainted node. | Combine the toleration with node affinity or nodeSelector for the dedicated node label. |
-| Wrong topologyKey | The rule spreads by hostname when the intent was zone, or spreads by zone when the cluster lacks zone labels. | Match the key to the failure domain and confirm that every candidate node has the label. |
-| `NoExecute` instead of `NoSchedule` | The operator wanted to block new placements but accidentally triggered eviction behavior. | Use `NoSchedule` for placement control, and use drain or `NoExecute` only when eviction is intended. |
-| Anti-affinity too strict | Required separation demands more topology domains than the cluster actually has. | Use preferred anti-affinity or topology spread constraints with an appropriate `maxSkew`. |
-| Ignoring resource requests | The team focuses on labels and taints while the event also reports insufficient CPU or memory. | Read the full FailedScheduling event and compare pod requests with node allocatable capacity. |
+| Mistake | Check |
+| --- | --- |
+| Assuming a preferred rule guarantees placement | Look for a hard condition or competing score before tightening the rule. |
+| Using a label spelling that no node carries | Compare each selector key and value with the Node object. |
+| Applying `NoExecute` to stop only new placements | Choose `NoSchedule` if existing Pods should stay bound. |
+| Using a domain key missing from the nodes | Read the labels on every candidate node before applying the workload. |
+| Treating Pending as a scheduler verdict | Read the node assignment, condition and events together. |
 
 ## Quiz
 
 <details>
-<summary>Question 1: Your team needs pods to run on SSD nodes but also accept NVMe nodes. A junior engineer used <code>nodeSelector: {disk: ssd}</code>, which excludes NVMe nodes. What rule should you write, and why?</summary>
+<summary>A storage Pod must accept SSD or NVMe nodes. How do you express that in one rule?</summary>
 
-Use `requiredDuringSchedulingIgnoredDuringExecution` node affinity with `operator: In` and values `ssd` and `nvme`. This is a hard requirement because the workload must use one of those disk classes, but it needs OR logic that `nodeSelector` cannot express for a single key. A preferred rule would allow non-SSD and non-NVMe nodes, which violates the requirement. A toleration would not help because taints control permission onto nodes rather than selecting disk labels.
-
-</details>
-
-<details>
-<summary>Question 2: A pod tolerates <code>gpu=nvidia:NoSchedule</code>. The cluster has one node with that taint, one node with <code>dedicated=ml-team:NoSchedule</code>, and one untainted node. Where can the pod schedule, and what extra rule would make it use only GPU nodes?</summary>
-
-The pod can schedule on the GPU-tainted node because it has a matching toleration, and it can also schedule on the untainted node because no toleration is needed there. It cannot schedule on the `dedicated=ml-team` node because that taint is different and remains untolerated. To make the pod use only GPU nodes, add node affinity or a nodeSelector for a GPU label such as `gpu=nvidia`. The toleration grants permission, while the label rule creates attraction or a hard requirement.
+Use required node affinity with `operator: In` and the values `ssd` and `nvme` under the same key. A preferred term leaves other disk classes eligible.
 
 </details>
 
 <details>
-<summary>Question 3: You deploy six web replicas across three zones with required pod anti-affinity using <code>topology.kubernetes.io/zone</code>, and later replicas stay Pending. What went wrong, and what should you use instead?</summary>
+<summary>A Pod tolerates <code>dedicated=gpu:NoSchedule</code>. Can the scheduler select an untainted node?</summary>
 
-Required zone anti-affinity says that no two matching pods may share a zone, so it can schedule at most three replicas across three zones. The fourth and later replicas have no legal zone even if every zone has spare CPU and memory. Topology spread constraints are the better fit because they balance counts across zones instead of enforcing one-per-zone uniqueness. With `maxSkew: 1`, six replicas can settle into an even two-per-zone shape when capacity exists.
-
-</details>
-
-<details>
-<summary>Question 4: During a CKA task, <code>kubectl describe pod</code> shows <code>0/3 nodes are available: 2 Insufficient cpu, 1 node(s) had untolerated taint</code>. What are the two separate problems, and how do you decide which fix is appropriate?</summary>
-
-Two nodes failed the resource filter because the pod's CPU request cannot fit there, so you can reduce the request, free capacity, or add capacity if that matches the task. The remaining node failed the taint filter because the pod lacks a matching toleration. Adding a toleration is appropriate only if that workload is supposed to run on the tainted node, such as an infrastructure pod on a reserved node. The key is that both reasons are independent filters, and a complete fix must leave at least one node satisfying all constraints.
+Yes, if that node satisfies the other requirements. Add a required selector for the GPU pool to make the pool mandatory, and request the GPU as an extended resource if the application needs a device.
 
 </details>
 
 <details>
-<summary>Question 5: A Deployment has preferred node affinity for <code>zone=us-east-1a</code>, but a pod lands in another zone. A teammate says Kubernetes ignored the manifest. How do you explain the behavior?</summary>
+<summary>Three matching replicas need to run on two eligible workers. What happens with required hostname anti-affinity?</summary>
 
-Preferred node affinity affects scoring, not feasibility, so the scheduler is allowed to bind the pod to another eligible node. That can happen when no node in `us-east-1a` passes hard filters, or when other scoring factors outweigh the preference. If the zone is required for correctness, change the rule to required node affinity and accept that the pod may remain Pending when that zone lacks capacity. If the zone is only a cost or latency preference, the current behavior is expected.
-
-</details>
-
-<details>
-<summary>Question 6: A cache client uses required pod affinity to run on the same node as <code>app=cache</code>, but the cache Deployment is temporarily scaled to zero. What happens, and what design would be less fragile?</summary>
-
-The client pod can remain Pending because there is no matching cache pod that satisfies the required affinity term. Required pod affinity depends on existing matching pods in the specified topology domain, so startup ordering and scale-to-zero events matter. A less fragile design is preferred pod affinity if proximity is beneficial but not mandatory. If the containers truly must run together, place them in the same pod as separate containers instead of relying on scheduler co-location.
+The third replica stays unbound after each worker takes one, because every eligible hostname already contains a matching Pod. If the requirement is balanced distribution, a spread constraint can permit two replicas on one worker and one on the other.
 
 </details>
 
 <details>
-<summary>Question 7: You need to protect GPU nodes from ordinary workloads and also guarantee GPU workloads land there. Which combination of scheduling controls should you choose?</summary>
+<summary>A scheduling event mentions insufficient CPU and an untolerated taint. Can you tell from the counts which node each check rejected?</summary>
 
-Taint the GPU nodes, add matching tolerations to approved GPU pods, and add node affinity or nodeSelector for a GPU node label. The taint repels ordinary pods that lack permission. The toleration lets approved pods pass the taint filter. The node affinity or selector makes those approved pods require the GPU nodes instead of merely being allowed to use them. Using only a toleration is incomplete because the pods could still run on untainted general-purpose nodes.
+No. Read each candidate node's allocatable CPU, existing requests and taints. Fix a CPU request or add a toleration only when the change respects that workload's placement and capacity requirements.
+
+</details>
+
+<details>
+<summary>A web Pod requires a peer labeled <code>app=cache</code>. The cache scales to zero and the web Pod is created. What happens?</summary>
+
+If the incoming web Pod does not match that selector, it cannot use the self-affinity exception. Without a matching peer in scope the required term blocks scheduling. Use a preferred term if the web Pod can work while the cache is elsewhere or unavailable.
+
+</details>
+
+<details>
+<summary>Two eligible zones hold two and one matching replicas. What changes if <code>minDomains: 3</code> is added to a hard spread rule with <code>maxSkew: 1</code>?</summary>
+
+With only two eligible domains the minimum becomes zero. The smaller zone's projected count of two now exceeds the allowed skew, even though its current count is only one.
 
 </details>
 
 ## Hands-On Exercise
 
-In this exercise, you will practice the scheduling controls as a sequence rather than isolated commands. Use a disposable lab cluster, because you will add labels and taints to nodes and then remove them. Read each expected result before running the command, then compare it with the scheduler's actual behavior. The goal is not only to create Running pods; it is to explain why each pod was eligible or ineligible for each node.
+Hypothetical scenario: you need to reserve one worker for storage workloads, keep web replicas on different hosts where possible, and explain why a replica stays Pending. Predict each placement before running the block.
 
-### Part A: nodeSelector
+This exercise was NOT EXECUTED for this revision. The expected results below come from the Kubernetes and kind behavior cited in Sources.
 
-Start with the smallest useful constraint: label one node and require that label from a pod. This proves that you can create a node label, use it from `nodeSelector`, verify placement, and clean up without leaving cluster state behind. If the pod does not land where expected, check whether the label key and value on the node exactly match the pod spec.
+### Setup
 
-1. **Label a node and use nodeSelector**:
+Use one Bash session with Docker on a cgroup v2 host and the kind and kubectl versions in the [version snapshot](#version-snapshot-checked-2026-12-03). The pinned node image runs a control plane and two workers. Allow for three node containers and access to Docker Hub. The lab uses the pinned official nginx image so you can also check rollout readiness.
+
+Setup refuses to run over an earlier run recorded in this shell. It records the Docker daemon ID in a private directory before creating the cluster. The `schedlab` wrapper uses only this run's kubeconfig, context, namespace and cache directory, and sets a per-request timeout. Each task chains its steps with `&&`. A failed read stops that chain before its output can be used in a comparison. The matched-refusal helper passes only when the command fails and the error contains the specified API message.
 
 ```bash
-# Get a node name
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+schedlab() {
+  command kubectl --kubeconfig "${SCHEDLAB_DIR:?run Setup first}/kubeconfig" \
+    --cache-dir "$SCHEDLAB_DIR/cache" --request-timeout=30s \
+    --context "kind-${SCHEDLAB_CLUSTER:?run Setup first}" --namespace scheduling-lab "$@"
+}
+schedlab_must_fail() {  # usage: schedlab_must_fail '<required error text>' <schedlab args...>
+  local out
+  if out=$(schedlab "${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
+schedlab_expect() {
+  if [[ $3 != "$2" ]]; then
+    printf 'FAIL: %s expected [%s], got [%s].\n' "$1" "$2" "$3" >&2
+    return 1
+  fi
+  printf 'PASS: %s is [%s].\n' "$1" "$3"
+}
+schedlab_pending() {
+  local state uid events attempt
+  schedlab wait "pod/$1" --for=jsonpath='{.status.conditions[?(@.type=="PodScheduled")].reason}'=Unschedulable --timeout=90s &&
+    state=$(schedlab get pod "$1" -o jsonpath='{.status.phase}/{.status.conditions[?(@.type=="PodScheduled")].status}/{.status.conditions[?(@.type=="PodScheduled")].reason}/{.spec.nodeName}') &&
+    schedlab_expect "$1 phase, scheduling condition, reason and node" 'Pending/False/Unschedulable/' "$state" &&
+    uid=$(schedlab get pod "$1" -o jsonpath='{.metadata.uid}') || return
+  for ((attempt=0; attempt<12; attempt++)); do
+    events=$(schedlab get events --field-selector "involvedObject.uid=$uid,reason=FailedScheduling" \
+      -o jsonpath='{range .items[*]}{.message}{"\n"}{end}') || return
+    if [[ $events == *"$2"* ]]; then
+      printf 'PASS: %s has a matching FailedScheduling event.\n%s\n' "$1" "$events"
+      return 0
+    fi
+    sleep 2
+  done
+  printf 'FAIL: %s had no FailedScheduling event containing [%s].\n' "$1" "$2" >&2
+  return 1
+}
+if [[ -n ${SCHEDLAB_CREATED:-} || -n ${SCHEDLAB_DIR:-} ]]; then
+  echo 'This shell already records a lab run. Run Cleanup first.' >&2
+  false
+elif ! schedlab_client=$(command kubectl version --client 2>/dev/null) ||
+     [[ ! $schedlab_client =~ (^|[[:space:]])Client[[:space:]]Version:[[:space:]]v1\.(36|37|38)\.[0-9]+ ]]; then
+  echo 'Install a kubectl client with minor 36, 37 or 38 before running Setup.' >&2
+  false
+elif ! schedlab_cgroup=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null) || [[ $schedlab_cgroup != 2 ]]; then
+  echo 'This lab needs a running Docker daemon on a cgroup v2 host.' >&2
+  false
+elif ! SCHEDLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SCHEDLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID. Setup needs it so Cleanup can refuse another daemon.' >&2
+  unset SCHEDLAB_DOCKER_ID
+  false
+else
+  SCHEDLAB_NGINX=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
+  SCHEDLAB_DIR=$(mktemp -d /tmp/cka-schedlab.XXXXXXXX) &&
+    SCHEDLAB_CLUSTER=cka-schedlab-$(printf %s "${SCHEDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$SCHEDLAB_DOCKER_ID" > "$SCHEDLAB_DIR/docker-id" &&
+    printf 'SCHEDLAB_DIR=%s\nSCHEDLAB_CLUSTER=%s\nSCHEDLAB_DOCKER_ID=%s\n' "$SCHEDLAB_DIR" "$SCHEDLAB_CLUSTER" "$SCHEDLAB_DOCKER_ID" &&
+    printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' \
+      '- role: control-plane' '- role: worker' '- role: worker' > "$SCHEDLAB_DIR/kind-config.yaml" &&
+    if KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SCHEDLAB_CLUSTER" \
+        --config "$SCHEDLAB_DIR/kind-config.yaml" --kubeconfig "$SCHEDLAB_DIR/kubeconfig" --wait 180s \
+        --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 \
+        > "$SCHEDLAB_DIR/kind-create.log" 2>&1; then
+      SCHEDLAB_CREATED=true
+      cat "$SCHEDLAB_DIR/kind-create.log" &&
+        schedlab_server=$(schedlab version) &&
+        if [[ $schedlab_server =~ (^|[[:space:]])Server[[:space:]]Version:[[:space:]]v1\.37\.0($|[[:space:]]) ]]; then
+          schedlab create namespace scheduling-lab &&
+            schedlab wait node --all --for=condition=Ready --timeout=180s &&
+            schedlab_workers=$(schedlab get nodes -l '!node-role.kubernetes.io/control-plane' \
+              -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') &&
+            mapfile -t schedlab_nodes <<<"$schedlab_workers" &&
+            schedlab_expect 'worker count' 2 "${#schedlab_nodes[@]}" &&
+            SCHEDLAB_A=${schedlab_nodes[0]} && SCHEDLAB_B=${schedlab_nodes[1]}
+        else
+          printf 'FAIL: expected the pinned Kubernetes release, got:\n%s\n' "$schedlab_server" >&2
+          false
+        fi
+    else
+      if ! schedlab_create_error=$(<"$SCHEDLAB_DIR/kind-create.log"); then
+        echo 'Cannot read the kind result. Kept the run directory for Cleanup.' >&2
+      else
+        printf '%s\n' "$schedlab_create_error" >&2
+        if [[ $schedlab_create_error == *'node(s) already exist for a cluster with the name'* ]]; then
+          echo 'Name clash. Cleanup will leave the existing cluster alone.' >&2
+        elif ! schedlab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $schedlab_daemon != "$SCHEDLAB_DOCKER_ID" ]]; then
+          echo 'Switch back to the original Docker daemon, then run Cleanup.' >&2
+        elif ! schedlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+          echo 'Cannot list kind clusters. Kept the run for Cleanup once Docker answers.' >&2
+        elif grep -qx -- "$SCHEDLAB_CLUSTER" <<<"$schedlab_clusters"; then
+          SCHEDLAB_CREATED=true
+          echo "kind still lists this run's cluster. Run Cleanup to delete it." >&2
+        else
+          echo 'kind does not list this run. Run Cleanup to remove its local files.' >&2
+        fi
+      fi
+      false
+    fi
+fi
+```
 
-# Label the node
-kubectl label node $NODE disk=ssd
+Continue after `namespace/scheduling-lab created` and `PASS: worker count is [2].` Setup selects workers from the Node objects and saves their names in `SCHEDLAB_A` and `SCHEDLAB_B`. If Setup fails, run Cleanup before trying another run. A failed create can leave nodes behind, and the saved kind result lets Cleanup distinguish a name clash from this run's partially created cluster.
 
-# Create pod with nodeSelector
-cat << EOF | kubectl apply -f -
+### Part A: Place a Pod with nodeSelector
+
+Label worker A and predict where the Pod will bind. Check the API assignment, then remove the Pod and the label even if the placement check fails.
+
+```bash
+schedlab_observed=true
+schedlab label node "$SCHEDLAB_A" scheduling-lab.example/disk=ssd &&
+  schedlab apply -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
-  name: ssd-pod
+  name: selected
 spec:
   nodeSelector:
-    disk: ssd
+    scheduling-lab.example/disk: ssd
   containers:
-  - name: nginx
-    image: nginx
+  - name: web
+    image: $SCHEDLAB_NGINX
 EOF
-
-# Verify placement
-kubectl get pod ssd-pod -o wide
-
-# Cleanup
-kubectl delete pod ssd-pod
-kubectl label node $NODE disk-
+  schedlab wait pod/selected --for=condition=PodScheduled --timeout=90s &&
+  schedlab_node=$(schedlab get pod selected -o jsonpath='{.spec.nodeName}') &&
+  schedlab_expect 'selected Pod node' "$SCHEDLAB_A" "$schedlab_node" ||
+  schedlab_observed=false
+schedlab_restored=true
+schedlab delete pod selected --ignore-not-found --timeout=60s || schedlab_restored=false
+schedlab label node "$SCHEDLAB_A" scheduling-lab.example/disk- &&
+  schedlab_label=$(schedlab get node "$SCHEDLAB_A" -o go-template='{{with index .metadata.labels "scheduling-lab.example/disk"}}{{.}}{{end}}') &&
+  schedlab_expect 'restored worker disk label' '' "$schedlab_label" || schedlab_restored=false
+schedlab_expect 'worker A restore passed' true "$schedlab_restored" &&
+  schedlab_expect 'selector observation passed' true "$schedlab_observed"
 ```
 
-### Part B: Taints and Tolerations
+Expected results. `selected` binds to worker A. The last checks confirm the label is absent again and the placement observation succeeded.
 
-Now add a node taint and compare a pod without a toleration to a pod with a matching toleration. In a single-node lab, the pod without a toleration usually stays Pending. In a multi-node lab, it may land on another untainted node, which is still correct because taints repel only from the tainted node. The with-toleration pod should be allowed onto the tainted node, but remember that permission is not the same as attraction.
+### Part B: Explain a Pending Pod, then add a toleration
 
-2. **Add taint and create pod with toleration**:
+Reserve worker B with both a label and a taint. The first Pod requires its label and has no toleration. The second Pod keeps the selection rule and adds the missing toleration. Inspect the first Pod's condition and event before creating the second.
 
 ```bash
-# Taint the node
-kubectl taint nodes $NODE dedicated=special:NoSchedule
-
-# Try to create pod without toleration
-kubectl run no-toleration --image=nginx
-
-# Check - should be Pending or on different node
-kubectl get pod no-toleration -o wide
-
-# Create pod with toleration
-cat << EOF | kubectl apply -f -
+schedlab_observed=true
+schedlab label node "$SCHEDLAB_B" scheduling-lab.example/pool=storage &&
+  schedlab taint node "$SCHEDLAB_B" scheduling-lab.example/reserved=storage:NoSchedule &&
+  schedlab apply -f - <<EOF &&
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-toleration
+spec:
+  nodeSelector:
+    scheduling-lab.example/pool: storage
+  containers:
+  - name: web
+    image: $SCHEDLAB_NGINX
+EOF
+  schedlab_pending no-toleration 'node(s) had untolerated taint(s)' &&
+  schedlab apply -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
   name: with-toleration
 spec:
-  tolerations:
-  - key: "dedicated"
-    operator: "Equal"
-    value: "special"
-    effect: "NoSchedule"
-  containers:
-  - name: nginx
-    image: nginx
-EOF
-
-# Verify placement
-kubectl get pod with-toleration -o wide
-
-# Cleanup
-kubectl delete pod no-toleration with-toleration
-kubectl taint nodes $NODE dedicated-
-```
-
-### Part C: Pod Anti-Affinity
-
-Next, deploy three replicas with preferred pod anti-affinity by hostname. This rule asks the scheduler to spread matching pods across nodes when it can, but it does not block the Deployment if the lab has fewer nodes than replicas. That makes it a good exam-safe demonstration of the difference between preference and requirement. Check the `NODE` column and explain whether the result was fully spread or only best effort.
-
-3. **Spread pods across nodes**:
-
-```bash
-cat << EOF | kubectl apply -f -
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: spread-deploy
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: spread
-  template:
-    metadata:
-      labels:
-        app: spread
-    spec:
-      affinity:
-        podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            podAffinityTerm:
-              labelSelector:
-                matchLabels:
-                  app: spread
-              topologyKey: kubernetes.io/hostname
-      containers:
-      - name: nginx
-        image: nginx
-EOF
-
-# Check pod distribution
-kubectl get pods -l app=spread -o wide
-
-# Cleanup
-kubectl delete deployment spread-deploy
-```
-
-**Card A: A nodeSelector with `kubernetes.io/os: linux` and `disk: ssd` is satisfied when some nodes are Linux and other nodes have SSDs.** An operator applies both keys to a pod while the cluster inventory splits those labels across separate machines.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: node selector conjunction versus cluster-wide label inventory. Next action: inspect labels on individual nodes and find one node carrying both values, or change the placement requirement; the scheduler cannot assemble a match from separate nodes.
-
-</details>
-
-**Card B: Removing the `disk=ssd` label from a node evicts pods that scheduled there because of required node affinity.** An operator removes the label after a pod has already been bound to that node.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: scheduling-time affinity versus runtime eviction. Next action: recognize that `requiredDuringSchedulingIgnoredDuringExecution` does not evict the already-bound pod when the label disappears; inspect the pod's node assignment, then use an appropriate drain or eviction workflow if relocation is required.
-
-</details>
-
-**Card C: Required pod anti-affinity on `kubernetes.io/hostname` still places all three replicas when the cluster has only two nodes.** A team expects every replica of its Deployment to start while also forbidding matching pods from sharing a hostname.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: strict one-per-host separation versus available topology domains. Next action: expect the third replica to remain unschedulable because both nodes already host a matching pod; add an eligible node or use a suitable topology spread constraint when balanced placement permits sharing.
-
-</details>
-
-**Card D: A toleration for a GPU taint forces the pod to run on GPU nodes.** An operator adds a matching toleration and assumes it also selects the GPU pool.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: taint permission versus node attraction. Next action: use node affinity or a node selector alongside the toleration when the pod must run on GPU nodes; the toleration only permits scheduling onto nodes with that taint.
-
-</details>
-
-**Success Criteria**:
-
-- [ ] Design a nodeSelector-based placement rule and verify the selected node.
-- [ ] Implement a taint and a matching toleration, then remove both cleanly.
-- [ ] Compare allowed placement with required placement by explaining why toleration alone is not attraction.
-- [ ] Evaluate pod anti-affinity behavior by checking whether replicas spread across nodes.
-- [ ] Evaluate topology spread constraints by verifying replica placement across labeled zones.
-- [ ] Diagnose at least one Pending pod from scheduler events rather than guessing from the manifest alone.
-
-### Practice Drills
-
-These drills reinforce the same ideas under time pressure. Run them only in a lab cluster, and clean up each drill before starting the next one. If a drill behaves differently from the comment, first check how many nodes your lab has and whether previous labels or taints are still present. Many scheduling surprises are simply leftover cluster state.
-
-### Drill 1: nodeSelector (Target: 3 minutes)
-
-```bash
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-
-# Label node
-kubectl label node $NODE env=production
-
-# Create pod with nodeSelector (YAML matches exam-style manifests)
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: selector-test
-spec:
   nodeSelector:
-    env: production
-  containers:
-  - name: nginx
-    image: nginx
-EOF
-
-# Verify
-kubectl get pod selector-test -o wide
-
-# Cleanup
-kubectl delete pod selector-test
-kubectl label node $NODE env-
-```
-
-### Drill 2: Taints (Target: 5 minutes)
-
-```bash
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-
-# Add taint
-kubectl taint nodes $NODE app=critical:NoSchedule
-
-# View taint
-kubectl describe node $NODE | grep Taints
-
-# Pod without toleration - will be Pending or elsewhere
-kubectl run no-tol --image=nginx
-kubectl get pod no-tol -o wide
-
-# Pod with toleration
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: with-tol
-spec:
+    scheduling-lab.example/pool: storage
   tolerations:
-  - key: "app"
-    operator: "Equal"
-    value: "critical"
-    effect: "NoSchedule"
+  - key: scheduling-lab.example/reserved
+    operator: Equal
+    value: storage
+    effect: NoSchedule
   containers:
-  - name: nginx
-    image: nginx
+  - name: web
+    image: $SCHEDLAB_NGINX
 EOF
-
-kubectl get pod with-tol -o wide
-
-# Cleanup
-kubectl delete pod no-tol with-tol
-kubectl taint nodes $NODE app-
+  schedlab wait pod/with-toleration --for=condition=PodScheduled --timeout=90s &&
+  schedlab_node=$(schedlab get pod with-toleration -o jsonpath='{.spec.nodeName}') &&
+  schedlab_expect 'tolerating Pod node' "$SCHEDLAB_B" "$schedlab_node" ||
+  schedlab_observed=false
+schedlab_restored=true
+schedlab delete pod no-toleration with-toleration --ignore-not-found --timeout=60s || schedlab_restored=false
+schedlab label node "$SCHEDLAB_B" scheduling-lab.example/pool- &&
+  schedlab_label=$(schedlab get node "$SCHEDLAB_B" -o go-template='{{with index .metadata.labels "scheduling-lab.example/pool"}}{{.}}{{end}}') &&
+  schedlab_expect 'restored worker pool label' '' "$schedlab_label" || schedlab_restored=false
+schedlab_taint=$(schedlab get node "$SCHEDLAB_B" -o jsonpath='{.spec.taints[?(@.key=="scheduling-lab.example/reserved")].effect}') &&
+  { [[ -z $schedlab_taint ]] || schedlab taint node "$SCHEDLAB_B" scheduling-lab.example/reserved:NoSchedule-; } &&
+  schedlab_taint=$(schedlab get node "$SCHEDLAB_B" -o jsonpath='{.spec.taints[?(@.key=="scheduling-lab.example/reserved")].effect}') &&
+  schedlab_expect 'restored worker reservation taint' '' "$schedlab_taint" || schedlab_restored=false
+schedlab_expect 'worker B restore passed' true "$schedlab_restored" &&
+  schedlab_expect 'taint observation passed' true "$schedlab_observed"
 ```
 
-### Drill 3: Node Affinity (Target: 5 minutes)
+Expected results. `no-toleration` stays unbound with `PodScheduled=False` and reason `Unschedulable`. Its `FailedScheduling` event includes an untolerated-taint reason. The second Pod binds to worker B. The last checks compare the restored label and taint with empty values.
+
+### Part C: Prove required pod anti-affinity
+
+Roll out two replicas and compare their node assignments with the two workers. Then create a third Pod with the same label and required anti-affinity term. The control-plane taint also applies to the third Pod.
 
 ```bash
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-kubectl label node $NODE size=large
-
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: affinity-test
-spec:
-  affinity:
-    nodeAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-        nodeSelectorTerms:
-        - matchExpressions:
-          - key: size
-            operator: In
-            values:
-            - large
-            - xlarge
-  containers:
-  - name: nginx
-    image: nginx
-EOF
-
-kubectl get pod affinity-test -o wide
-
-# Cleanup
-kubectl delete pod affinity-test
-kubectl label node $NODE size-
-```
-
-### Drill 4: Pod Anti-Affinity (Target: 5 minutes)
-
-```bash
-cat << 'EOF' | kubectl apply -f -
+schedlab apply -f - <<EOF &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: anti-affinity
+  name: separate-web
 spec:
-  replicas: 3
+  replicas: 2
   selector:
     matchLabels:
-      app: anti-test
+      app: separate-web
   template:
     metadata:
       labels:
-        app: anti-test
+        app: separate-web
     spec:
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
           - labelSelector:
               matchLabels:
-                app: anti-test
+                app: separate-web
             topologyKey: kubernetes.io/hostname
       containers:
-      - name: nginx
-        image: nginx
+      - name: web
+        image: $SCHEDLAB_NGINX
 EOF
-
-# Check distribution (each pod on different node)
-kubectl get pods -l app=anti-test -o wide
-
-# Cleanup
-kubectl delete deployment anti-affinity
-```
-
-### Drill 5: Troubleshooting - Pending Pod (Target: 5 minutes)
-
-```bash
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-
-# Create impossible scenario
-kubectl taint nodes $NODE impossible=true:NoSchedule
-
-cat << 'EOF' | kubectl apply -f -
+  schedlab rollout status deployment/separate-web --timeout=120s &&
+  schedlab_placed=$(schedlab get pods -l app=separate-web \
+    -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}') &&
+  schedlab_placed=$(LC_ALL=C sort <<<"$schedlab_placed") &&
+  schedlab_expected=$(LC_ALL=C sort <<<"$SCHEDLAB_A"$'\n'"$SCHEDLAB_B") &&
+  schedlab_expect 'anti-affinity node set' "$schedlab_expected" "$schedlab_placed" &&
+  schedlab apply -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
-  name: pending-pod
+  name: third-web
+  labels:
+    app: separate-web
 spec:
-  nodeSelector:
-    nonexistent: label
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app: separate-web
+        topologyKey: kubernetes.io/hostname
   containers:
-  - name: nginx
-    image: nginx
+  - name: web
+    image: $SCHEDLAB_NGINX
 EOF
-
-# Diagnose
-kubectl get pod pending-pod
-kubectl describe pod pending-pod | grep -A10 Events
-
-# YOUR TASK: Why is it Pending? Fix it.
-
-# Cleanup
-kubectl delete pod pending-pod
-kubectl taint nodes $NODE impossible-
+  schedlab_pending third-web "node(s) didn't match pod anti-affinity rules" &&
+  schedlab delete pod third-web --timeout=60s &&
+  schedlab delete deployment separate-web --timeout=60s
 ```
 
-<details>
-<summary>Solution</summary>
+Expected results. The deployment completes with one replica on each worker. The third Pod stays unbound with reason `Unschedulable` and an anti-affinity rejection in the event. If the task stops early, Cleanup removes the remaining objects with the run's cluster.
 
-The pod is Pending for two reasons. The `nodeSelector` requires `nonexistent=label`, which no node has unless you add it. The node also has a taint that the pod does not tolerate. Fix the scenario by adding the missing label to the intended node and adding a matching toleration, or by removing the artificial taint and selector if the workload should be general purpose.
+### Practice Drills
 
-</details>
+### Drill 1: Compare required and preferred affinity
 
-### Drill 6: Challenge - Complex Scheduling
-
-Create a pod that must run on nodes with label `tier=frontend`, prefers nodes with label `zone=us-east-1a`, and tolerates taint `frontend=true:NoSchedule`. This challenge combines a hard node requirement, a soft placement preference, and a taint permission. After it schedules, explain which part of the manifest would be responsible if the pod were Pending.
+Label worker A `hdd` and worker B `nvme`. Require SSD or NVMe but prefer the hostname of worker A. Explain the decision before reading `.spec.nodeName`.
 
 ```bash
-# YOUR TASK: Create this pod
-```
-
-<details>
-<summary>Solution</summary>
-
-```bash
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-kubectl label node $NODE tier=frontend zone=us-east-1a
-kubectl taint nodes $NODE frontend=true:NoSchedule
-
-cat << 'EOF' | kubectl apply -f -
+schedlab_observed=true
+schedlab label node "$SCHEDLAB_A" scheduling-lab.example/disk=hdd &&
+  schedlab label node "$SCHEDLAB_B" scheduling-lab.example/disk=nvme &&
+  schedlab_host=$(schedlab get node "$SCHEDLAB_A" -o jsonpath='{.metadata.labels.kubernetes\.io/hostname}') &&
+  schedlab apply -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
-  name: complex-schedule
+  name: affinity-check
 spec:
-  tolerations:
-  - key: "frontend"
-    operator: "Equal"
-    value: "true"
-    effect: "NoSchedule"
   affinity:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
         - matchExpressions:
-          - key: tier
+          - key: scheduling-lab.example/disk
             operator: In
-            values:
-            - frontend
+            values: [ssd, nvme]
       preferredDuringSchedulingIgnoredDuringExecution:
       - weight: 100
         preference:
           matchExpressions:
-          - key: zone
+          - key: kubernetes.io/hostname
             operator: In
-            values:
-            - us-east-1a
+            values: ["$schedlab_host"]
   containers:
-  - name: nginx
-    image: nginx
+  - name: web
+    image: $SCHEDLAB_NGINX
 EOF
-
-kubectl get pod complex-schedule -o wide
-
-# Cleanup
-kubectl delete pod complex-schedule
-kubectl label node $NODE tier- zone-
-kubectl taint nodes $NODE frontend-
+  schedlab wait pod/affinity-check --for=condition=PodScheduled --timeout=90s &&
+  schedlab_node=$(schedlab get pod affinity-check -o jsonpath='{.spec.nodeName}') &&
+  schedlab_expect 'required affinity Pod node' "$SCHEDLAB_B" "$schedlab_node" ||
+  schedlab_observed=false
+schedlab_restored=true
+schedlab delete pod affinity-check --ignore-not-found --timeout=60s || schedlab_restored=false
+schedlab label node "$SCHEDLAB_A" "$SCHEDLAB_B" scheduling-lab.example/disk- &&
+  schedlab_labels=$(schedlab get nodes "$SCHEDLAB_A" "$SCHEDLAB_B" \
+    -o jsonpath='{range .items[*]}{.metadata.labels.scheduling-lab\.example/disk}{end}') &&
+  schedlab_expect 'restored worker disk labels' '' "$schedlab_labels" || schedlab_restored=false
+schedlab_expect 'worker disk restore passed' true "$schedlab_restored" &&
+  schedlab_expect 'affinity observation passed' true "$schedlab_observed"
 ```
 
-</details>
+Expected result. Worker B passes the required term and worker A fails it, so the preference cannot put the Pod on worker A. Both labels are absent after the restore.
 
-### Drill 7: Topology Spread (Target: 5 minutes)
+### Drill 2: Release a scheduling gate
 
-Apply the topology spread constraint from the theory section and verify that `app: web` replicas distribute across labeled zones. This drill works best on a multi-node lab (minikube with `--nodes 3`, kind, or a cloud cluster); on a single-node cluster, pods still schedule but zone skew is not meaningful.
+Create a Pod with a gate. Wait for the scheduler's condition and verify the node assignment is empty. Try to add a second gate and check the API's refusal before removing the original gate.
 
 ```bash
-# Label nodes with zone topology (adjust node count to your lab)
-NODE1=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-NODE2=$(kubectl get nodes -o jsonpath='{.items[1].metadata.name}')
-kubectl label node $NODE1 topology.kubernetes.io/zone=zone-a --overwrite
-kubectl label node $NODE2 topology.kubernetes.io/zone=zone-b --overwrite
+schedlab apply -f - <<EOF &&
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gated
+spec:
+  schedulingGates:
+  - name: scheduling-lab.example/ready
+  containers:
+  - name: web
+    image: $SCHEDLAB_NGINX
+EOF
+  schedlab wait pod/gated --for=jsonpath='{.status.conditions[?(@.type=="PodScheduled")].reason}'=SchedulingGated --timeout=90s &&
+  schedlab_node=$(schedlab get pod gated -o jsonpath='{.spec.nodeName}') &&
+  schedlab_expect 'gated Pod assignment' '' "$schedlab_node" &&
+  schedlab_must_fail 'only deletion is allowed, but found new scheduling gate' patch pod gated --type=json \
+    -p '[{"op":"add","path":"/spec/schedulingGates/-","value":{"name":"scheduling-lab.example/extra"}}]' &&
+  schedlab patch pod gated --type=json -p '[{"op":"remove","path":"/spec/schedulingGates/0"}]' &&
+  schedlab wait pod/gated --for=condition=PodScheduled --timeout=90s &&
+  schedlab_node=$(schedlab get pod gated -o jsonpath='{.spec.nodeName}') &&
+  if [[ $schedlab_node == "$SCHEDLAB_A" || $schedlab_node == "$SCHEDLAB_B" ]]; then
+    printf 'PASS: released Pod bound to worker %s.\n' "$schedlab_node"
+  else
+    printf 'FAIL: released Pod bound to [%s], outside the worker set.\n' "$schedlab_node" >&2
+    false
+  fi &&
+  schedlab delete pod gated --timeout=60s
+```
 
-# Deploy replicas with topology spread (same labels/key as the theory example)
-cat << 'EOF' | kubectl apply -f -
+Expected results. The gated Pod has no assignment, adding the second gate is refused with the expected message, and removing the first lets the Pod bind to a worker.
+
+### Drill 3: Measure topology skew
+
+Give each worker a synthetic zone under a lab-specific key. Predict the assignment counts for three matching replicas. Compute the difference from `.spec.nodeName` instead of judging a sorted table by eye.
+
+```bash
+schedlab_observed=true
+schedlab label node "$SCHEDLAB_A" scheduling-lab.example/zone=zone-a &&
+  schedlab label node "$SCHEDLAB_B" scheduling-lab.example/zone=zone-b &&
+  schedlab apply -f - <<EOF &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: web-spread
+  name: spread-web
 spec:
-  replicas: 4
+  replicas: 3
   selector:
     matchLabels:
-      app: web
+      app: spread-web
   template:
     metadata:
       labels:
-        app: web
+        app: spread-web
     spec:
       topologySpreadConstraints:
       - maxSkew: 1
-        topologyKey: topology.kubernetes.io/zone
-        whenUnsatisfiable: ScheduleAnyway
+        minDomains: 2
+        topologyKey: scheduling-lab.example/zone
+        whenUnsatisfiable: DoNotSchedule
+        nodeTaintsPolicy: Honor
         labelSelector:
           matchLabels:
-            app: web
+            app: spread-web
       containers:
-      - name: nginx
-        image: nginx
+      - name: web
+        image: $SCHEDLAB_NGINX
 EOF
-
-# Verify spread — check NODE column and zone labels on those nodes
-kubectl get pods -l app=web -o wide
-kubectl get nodes -L topology.kubernetes.io/zone
-
-# Expected: when two zones have eligible nodes, no zone should hold more
-# than one extra replica compared to the least-populated zone (maxSkew: 1)
-
-# Cleanup
-kubectl delete deployment web-spread
-kubectl label node $NODE1 topology.kubernetes.io/zone-
-kubectl label node $NODE2 topology.kubernetes.io/zone-
+  schedlab rollout status deployment/spread-web --timeout=120s &&
+  schedlab_placed=$(schedlab get pods -l app=spread-web \
+    -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}') &&
+  schedlab_counts=$(awk -v a="$SCHEDLAB_A" -v b="$SCHEDLAB_B" '
+    $0 == a { first++; next }
+    $0 == b { second++; next }
+    { other++ }
+    END {
+      skew = first > second ? first - second : second - first
+      printf "%d/%d/%d", first + second, other, skew
+    }
+  ' <<<"$schedlab_placed") &&
+  schedlab_expect 'worker assignments, other assignments and skew' '3/0/1' "$schedlab_counts" ||
+  schedlab_observed=false
+schedlab_restored=true
+schedlab delete deployment spread-web --ignore-not-found --timeout=60s || schedlab_restored=false
+schedlab label node "$SCHEDLAB_A" "$SCHEDLAB_B" scheduling-lab.example/zone- &&
+  schedlab_labels=$(schedlab get nodes "$SCHEDLAB_A" "$SCHEDLAB_B" \
+    -o jsonpath='{range .items[*]}{.metadata.labels.scheduling-lab\.example/zone}{end}') &&
+  schedlab_expect 'restored worker zone labels' '' "$schedlab_labels" || schedlab_restored=false
+schedlab_expect 'worker zone restore passed' true "$schedlab_restored" &&
+  schedlab_expect 'spread observation passed' true "$schedlab_observed"
 ```
 
-## Learner check
+Expected results. The two workers hold two and one replicas, in either order. The check compares three worker assignments, zero other assignments and a skew of one. The final checks confirm that both zone labels were removed.
 
-Before moving on, confirm you can explain why a pod with preferred node affinity can land outside its preferred zone, and why topology spread with `maxSkew: 1` differs from required pod anti-affinity.
+### Learner check
 
-> In this example, `zone` is a custom node label you apply in the lab (for example `kubectl label node ... zone=us-west-1a`). On cloud clusters, prefer the well-known `topology.kubernetes.io/zone` key instead — nodes must expose zone labels for either key to contribute to preferred-affinity scoring.
+- Explain what would happen in Part B if the tolerating Pod lost its pool selector before creation.
+- Predict when the third replica in Part C would bind if the anti-affinity rule were preferred.
+- Recalculate the spread result if only one zone were eligible and `minDomains` were still two.
+
+### Cleanup
+
+Remove only this run's cluster and private files. Cleanup derives the cluster name from the run directory and compares Docker's current daemon ID with Setup's record before it lists or deletes anything. It checks the stored cluster list before removing local state. A recorded name clash leaves the existing cluster alone.
+
+```bash
+schedlab_cleanup() {
+  local clusters cluster daemon recorded create_result extra removed_dir
+  [[ ${SCHEDLAB_DIR:-} =~ ^/tmp/cka-schedlab\.[A-Za-z0-9]{8}$ && -d $SCHEDLAB_DIR && -n ${SCHEDLAB_DOCKER_ID:-} ]] || {
+    echo 'Expected this lab run directory and its recorded daemon ID. Nothing removed.' >&2; return 1;
+  }
+  cluster=cka-schedlab-$(printf %s "${SCHEDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  if [[ -L $SCHEDLAB_DIR || ! -O $SCHEDLAB_DIR ]]; then
+    echo 'The lab directory must belong to this user and must not be a symlink.' >&2; return 1
+  fi
+  if [[ -n ${SCHEDLAB_CLUSTER:-} && $SCHEDLAB_CLUSTER != "$cluster" ]]; then
+    echo "SCHEDLAB_CLUSTER does not match $cluster derived from this run directory." >&2; return 1
+  fi
+  if ! recorded=$(<"$SCHEDLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$SCHEDLAB_DOCKER_ID" ]]; then
+    echo 'The daemon record is missing or differs from SCHEDLAB_DOCKER_ID. Nothing removed.' >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded). Switch back to it." >&2; return 1
+  fi
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters. Kept $SCHEDLAB_DIR." >&2; return 1
+  fi
+  if grep -qx -- "$cluster" <<<"$clusters"; then
+    if ! create_result=$(<"$SCHEDLAB_DIR/kind-create.log") || [[ -z $create_result ]]; then
+      echo 'The cluster is listed but its create result is unavailable. Nothing removed.' >&2; return 1
+    fi
+    if [[ $create_result == *'node(s) already exist for a cluster with the name'* ]]; then
+      printf 'Left the existing cluster %s alone.\n' "$cluster"
+    else
+      KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SCHEDLAB_DIR/kubeconfig" || return
+      if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+        echo "Cannot confirm deletion. Kept $SCHEDLAB_DIR." >&2; return 1
+      fi
+      if grep -qx -- "$cluster" <<<"$clusters"; then
+        echo "kind still lists $cluster. Kept $SCHEDLAB_DIR." >&2; return 1
+      fi
+    fi
+  fi
+  if ! extra=$(find "$SCHEDLAB_DIR" -mindepth 1 -maxdepth 1 \
+      ! -name docker-id ! -name kind-config.yaml ! -name kind-create.log ! -name cache \
+      ! -name kubeconfig ! -name kubeconfig.lock -print -quit) || [[ -n $extra ]]; then
+    echo "The run directory has unexpected files (${extra:-unreadable}). Move your files out and retry." >&2; return 1
+  fi
+  rm -rf -- "$SCHEDLAB_DIR/cache" &&
+    rm -f -- "$SCHEDLAB_DIR/kubeconfig" "$SCHEDLAB_DIR/kubeconfig.lock" "$SCHEDLAB_DIR/kind-config.yaml" || return
+  if [[ -e $SCHEDLAB_DIR/kind-create.log ]]; then
+    create_result=$(<"$SCHEDLAB_DIR/kind-create.log") || return
+  fi
+  removed_dir=$SCHEDLAB_DIR
+  rm -f -- "$SCHEDLAB_DIR/kind-create.log" &&
+    rm -f -- "$SCHEDLAB_DIR/docker-id" && rmdir -- "$SCHEDLAB_DIR" &&
+    unset SCHEDLAB_CREATED SCHEDLAB_CLUSTER SCHEDLAB_DOCKER_ID SCHEDLAB_NGINX SCHEDLAB_A SCHEDLAB_B &&
+    unset SCHEDLAB_DIR ||
+    { mkdir -p -- "$SCHEDLAB_DIR" && printf '%s\n' "$recorded" > "$SCHEDLAB_DIR/docker-id" &&
+      if [[ ${create_result+x} ]]; then printf '%s\n' "$create_result" > "$SCHEDLAB_DIR/kind-create.log"; fi
+      return 1; }
+  unset schedlab_client schedlab_cgroup schedlab_server schedlab_workers schedlab_nodes schedlab_create_error \
+    schedlab_daemon schedlab_clusters schedlab_node schedlab_label schedlab_taint schedlab_placed \
+    schedlab_observed schedlab_restored schedlab_expected schedlab_host schedlab_labels schedlab_counts
+  unset -f schedlab schedlab_must_fail schedlab_expect schedlab_pending
+  printf 'Removed the lab files in %s.\n' "$removed_dir"
+}
+if ! schedlab_cleanup; then
+  echo 'Fix the cause above and run the Cleanup block again.' >&2
+  false
+fi
+```
+
+Expected result. kind deletes this run's cluster, its name is absent from the cluster list, and Cleanup prints `Removed the lab files in /tmp/cka-schedlab.<suffix>.` If kind reports `failed to update kubeconfig`, remove this run's kubeconfig and its lock with `rm -f -- "$SCHEDLAB_DIR/kubeconfig" "$SCHEDLAB_DIR/kubeconfig.lock"`, then run Cleanup again. If Docker reports a different daemon, switch back to the daemon whose ID Setup printed. If Cleanup stops for any other reason, fix the cause it reports and run the block again. Leave the run directory in place for recovery.
+
+If you lose the Bash session, take the `SCHEDLAB_DIR=...` value from Setup. If needed, `ls -d /tmp/cka-schedlab.*` lists candidate directories. Leave a directory alone if it has no daemon record or you cannot identify it as the run you created. Recover the ID with `SCHEDLAB_DOCKER_ID=$(<"$SCHEDLAB_DIR/docker-id")`, leave `SCHEDLAB_CLUSTER` unset, and run Cleanup. It derives the cluster name and, if deletion is needed, runs `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SCHEDLAB_DIR/kubeconfig"`. It can finish a run whose cluster is already gone.
 
 ## Sources
 
-- [Assign Pods to Nodes](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/)
-- [Taints and Tolerations](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)
-- [Pod Topology Spread Constraints](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/)
-- [Kubernetes Scheduler](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/)
-- [Well-Known Labels, Annotations, and Taints](https://v1-35.docs.kubernetes.io/docs/reference/labels-annotations-taints/)
-- [Nodes](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/nodes/)
-- [Assign Pods to Nodes Using Node Labels](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/assign-pods-nodes/)
-- [Assign Pods to Nodes Using Node Affinity](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/assign-pods-nodes-using-node-affinity/)
-- [Safely Drain a Node](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/)
-- [Node-Pressure Eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
-- [DaemonSet](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/daemonset/)
-- [AWS Cost and Usage Report data transfer details](https://docs.aws.amazon.com/cur/latest/userguide/cur-data-transfers-charges.html)
+Checked 2026-12-03.
+
+- [Linux Foundation exam environment](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) and [CNCF CKA curriculum](https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf) cover the exam pin and scheduling objective.
+- [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/) covers selectors and affinity. [Well-known labels](https://kubernetes.io/docs/reference/labels-annotations-taints/) identifies the OS, hostname and zone keys.
+- [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) covers matching and eviction. [DefaultTolerationSeconds admission source](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/plugin/pkg/admission/defaulttolerationseconds/admission.go) establishes the two 300-second defaults. [DaemonSet behavior](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#taints-and-tolerations) gives the controller's tolerations.
+- [Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) defines skew and the inclusion policies. [Pod Scheduling Readiness](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-scheduling-readiness/) covers adding and removing gates. [Tagged feature gates](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/features/kube_features.go) settle the feature states and defaults in the snapshot.
+- [Kubernetes Scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) explains filtering and scoring. [Scheduler fit error](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/types.go), [schedule failure handling](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/schedule_one.go) and [the taint filter](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go) show the event and condition messages. [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) explains the Pending phase.
+- [Kubernetes 1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) and [1.37 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md) track release changes, including the removal of taint keys and values from scheduling failures. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
+- [Kind release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) publish the node image digest, [kind configuration](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) documents the multi-node layout, and [kind create](https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go) and [delete](https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go) explain failure handling.
+- [Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/#kubectl) gives the client window. The [kubectl label](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/), [taint](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/) and [wait](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) references describe the exercise commands.
+- [Official nginx tag metadata](https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8) gives the image pin and [nginx downloads](https://nginx.org/en/download.html) identifies the stable release. [Schedule GPUs](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/) covers requesting devices, and [NVIDIA's CUDA image](https://hub.docker.com/r/nvidia/cuda/) lists the supported example tag.
 
 ## Next Module
 
-[Module 2.7: ConfigMaps & Secrets](../module-2.7-configmaps-secrets/) - Application configuration management.
+[Module 2.7: ConfigMaps & Secrets](../module-2.7-configmaps-secrets/) covers application configuration.
