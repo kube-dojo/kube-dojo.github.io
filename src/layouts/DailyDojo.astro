@@ -378,8 +378,16 @@ const {
     .dd-section-label { font-size: 0.9375rem; font-weight: 700; color: var(--dd-text); }
     .dd-idea { font-size: 1rem; color: var(--dd-text); }
 
+    /* A long line scrolls sideways; phones hide the scrollbar, so a light edge shadow shows where
+       more code is hidden. The two covers scroll with the code (local) and hide each shadow
+       (scroll) once that edge is reached, so no shadow shows when nothing overflows. */
     .dd-code {
-      background: var(--dd-code-bg);
+      background:
+        linear-gradient(to right, var(--dd-code-bg) 30%, transparent) left center / 2.5rem 100% no-repeat local,
+        linear-gradient(to left, var(--dd-code-bg) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, rgba(229, 237, 249, 0.45), transparent) left center / 0.875rem 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, rgba(229, 237, 249, 0.45), transparent) right center / 0.875rem 100% no-repeat scroll,
+        var(--dd-code-bg);
       color: var(--dd-code-fg);
       padding: 1rem 1.1rem;
       border-radius: var(--dd-radius-sm);

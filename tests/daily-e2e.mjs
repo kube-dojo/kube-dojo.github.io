@@ -567,10 +567,10 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     assert.equal(savedAfterReview.streak.current, 2);
     assert.equal(savedAfterReview.units['observe-before-mutating'].intervalIndex, 1);
     assert.equal(savedAfterReview.units['observe-before-mutating'].nextReviewAt, reviewDate);
-    // Checking a distractor afterwards only compares explanations; the first checked answer counts.
+    // Checking a distractor afterwards is marked as not scored; the first checked answer counts.
     await evalValue(cdp, sessionId, answerExpression(false));
     assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-feedback-hint").textContent'),
-      new RegExp(`next review: ${reviewDate}`));
+      new RegExp(`^Not scored: only your first answer counts\\. Next review: ${reviewDate}\\.$`));
     assert.deepEqual(JSON.parse(await evalValue(cdp, sessionId, 'window.localStorage.getItem("kubedojo-daily-v1")')),
       savedAfterReview);
 

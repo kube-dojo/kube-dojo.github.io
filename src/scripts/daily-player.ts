@@ -12,8 +12,10 @@
  * practice is a clearly optional, secondary action. The exit is always visible.
  *
  * Answers use native radios plus an explicit "Check answer" button: choosing an answer never
- * records anything, and only the first checked answer per check counts. Every re-render keeps
- * keyboard focus on the same control, and opening a unit moves focus to its lesson heading.
+ * records anything, and only the first checked answer per check counts. Checking another answer
+ * afterwards shows that answer's explanation, marked "Not scored", and leaves the result as it is.
+ * Every re-render keeps keyboard focus on the same control, and opening a unit moves focus to its
+ * lesson heading.
  * Feedback is announced through the page's persistent live region ([data-daily-live]).
  */
 
@@ -51,8 +53,8 @@ export interface MountDailyPlayerOptions {
 
 interface ActiveUnitSession {
   unitId: string;
-  /** First submitted answer per check: the only attempt that counts. */
-  firstAttemptCorrect: Record<string, boolean>;
+  /** First submitted option per check: the only attempt that counts. */
+  firstOption: Record<string, string>;
   /** Last submitted ("Check answer") option per check; its explanation is shown. */
   selectedOption: Record<string, string>;
   /** Chosen radio not yet submitted. Choosing never writes state. */
@@ -63,6 +65,9 @@ interface ActiveUnitSession {
   recordedOutcome: SessionOutcome | null;
   nextReviewAt: string | null;
 }
+
+/** Marks the explanation of an answer checked after the first one for the same check. */
+const NOT_SCORED = 'Not scored: only your first answer counts.';
 
 /** Attributes that identify a focusable control across a re-render. */
 const FOCUS_KEYS = [
@@ -140,7 +145,7 @@ function httpsHref(raw: string): string | null {
 function createUnitSession(unitId: string): ActiveUnitSession {
   return {
     unitId,
-    firstAttemptCorrect: {},
+    firstOption: {},
     selectedOption: {},
     pendingOption: {},
     promptedEmpty: {},
@@ -297,20 +302,22 @@ export function mountDailyPlayer(
     const wasRecorded = session.recorded;
     recordAnswer(unit, check, option);
     const { verdict: label, detail } = splitVerdict(option);
-    const verdict = `${label} ${detail}`;
+    const verdict = `${label} ${detail}${session.firstOption[check.id] === option.id ? '' : ` ${NOT_SCORED}`}`;
     announce(!wasRecorded && session.recorded ? `${verdict} ${resultSummary()}` : verdict);
     render();
   }
 
   function recordAnswer(unit: DailyUnit, check: DailyCheck, option: DailyCheckOption): void {
-    if (!Object.hasOwn(session.firstAttemptCorrect, check.id)) {
-      session.firstAttemptCorrect[check.id] = option.correct;
+    if (!Object.hasOwn(session.firstOption, check.id)) {
+      session.firstOption[check.id] = option.id;
     }
     session.selectedOption[check.id] = option.id;
 
-    const allAnswered = unit.checks.every((item) => Object.hasOwn(session.firstAttemptCorrect, item.id));
+    const allAnswered = unit.checks.every((item) => Object.hasOwn(session.firstOption, item.id));
     if (allAnswered && !session.recorded) {
-      const outcome: SessionOutcome = unit.checks.every((item) => session.firstAttemptCorrect[item.id])
+      const firstCorrect = (item: DailyCheck) =>
+        item.options.some((o) => o.id === session.firstOption[item.id] && o.correct);
+      const outcome: SessionOutcome = unit.checks.every(firstCorrect)
         ? 'correct'
         : 'missed';
       const today = getToday();
@@ -348,7 +355,9 @@ export function mountDailyPlayer(
   /** Text of the recorded-session result; distinguishes a saved result from one kept in memory. */
   function resultSummary(): string {
     const persisted = storageBlockedReason === null;
-    if (session.nextReviewAt === null) return 'Try this unit again to complete it.';
+    if (session.nextReviewAt === null) {
+      return 'Not complete yet: a first answer was not right. Retry this unit to complete it.';
+    }
     if (session.recordedOutcome === 'correct') {
       return persisted
         ? `Unit complete! Saved locally — next review due ${session.nextReviewAt}.`
@@ -752,22 +761,23 @@ export function mountDailyPlayer(
         const { verdict, detail } = splitVerdict(chosen);
         feedback.appendChild(el('strong', undefined, verdict));
         feedback.appendChild(document.createTextNode(` ${detail}`));
-        if (!chosen.correct) {
+        // One rule: only the first checked answer counts. A later check shows that answer's
+        // explanation, marked as not scored, and never changes the result.
+        const scored = session.firstOption[check.id] === chosen.id;
+        if (!scored || !chosen.correct) {
           const persisted = storageBlockedReason === null;
-          let hintText =
-            'Choose another answer and check it to compare explanations. Only your first answer counts; answer any remaining checks to finish the unit.';
-          if (session.recorded && session.recordedOutcome === 'missed' && session.nextReviewAt) {
-            hintText = persisted
-              ? `Choose another answer and check it to compare explanations. Next review: ${session.nextReviewAt}.`
-              : 'Choose another answer and check it to compare explanations. Recorded for this visit only (storage unavailable).';
-          } else if (session.recorded && session.nextReviewAt) {
-            hintText = persisted
-              ? `Choose another answer and check it to compare explanations. Your recorded result stays saved (next review: ${session.nextReviewAt}).`
-              : 'Choose another answer and check it to compare explanations. Your result is recorded for this visit only (storage unavailable).';
+          let status = 'Answer any remaining checks to finish the unit.';
+          if (session.recorded && session.nextReviewAt === null) {
+            status = 'Retry this unit to complete it.';
           } else if (session.recorded) {
-            hintText = 'Choose another answer and check it to compare explanations before trying the unit again.';
+            status = persisted
+              ? `Next review: ${session.nextReviewAt}.`
+              : 'Recorded for this visit only (storage unavailable).';
           }
-          feedback.appendChild(el('p', 'dd-feedback-hint', hintText));
+          const lead = scored
+            ? 'Only your first answer counts. You can check another answer to read its explanation.'
+            : NOT_SCORED;
+          feedback.appendChild(el('p', 'dd-feedback-hint', `${lead} ${status}`));
         }
         fieldset.appendChild(feedback);
       }

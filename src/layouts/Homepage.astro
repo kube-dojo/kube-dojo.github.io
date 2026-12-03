@@ -153,7 +153,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
 
     /* Footer */
     .footer { background: var(--g900); color: var(--g500); padding: 2.5rem 2rem; font-size: 0.8125rem; text-align: center; }
-    .footer a { color: var(--kube-blue); text-decoration: none; } .footer a:hover { text-decoration: underline; }
+    .footer a { color: #93B4F5; text-decoration: underline; } .footer a:hover { color: white; }
 
     /* Dark mode */
     html[data-theme='dark'] body { background: var(--g900); color: var(--g200); }
@@ -292,7 +292,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
 
 <!-- Footer -->
 <footer class="footer">
-  <p>{t.footerText} <a href="https://github.com/kube-dojo/kube-dojo.github.io">GitHub</a> · <a href={`${p}/changelog/`}>{t.footerChangelog}</a> · <a href={`${p}/progress/`}>{t.footerProgress}</a></p>
+  <p>{t.footerText} <a href="https://github.com/kube-dojo/kube-dojo.github.io">GitHub</a> · <a href={`${p}/changelog/`}>{t.footerChangelog}</a> · <a href={`${p}/progress/`}>{t.footerProgress}</a>{t.lang === 'en' && <> · <a href={DAILY_ROUTE}>{DAILY_FEATURE_NAME}</a></>}</p>
 </footer>
 
 </body>
