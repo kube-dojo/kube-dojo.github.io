@@ -1,0 +1,28 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer.md",
+  "page_digest": "sha256:caabf4e778a22977066f2def0d4c67c188a4483bbc911b3cba9a9f70f878186c",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/",
+      "status": 200,
+      "retrieved_at": "2026-12-03T11:51:23.945055+00:00",
+      "html_sha256": "cb5af7a2960c6d2875af65264573833c27355d67831c0b8f11f07ebbbf181913",
+      "checks": {
+        "Module 0.1: What is a Computer?": true,
+        "The Kitchen Model: A Whole Computer Before the Parts": true,
+        "Reading Symptoms Like an Operator": true,
+        "module-0.2-what-is-a-terminal/": true,
+        "because they can be saved in a script and run again": true,
+        "If the whole screen stops updating and input stops responding": true,
+        "and an administrator can hide some of them": true,
+        "or on a logical volume built from several devices": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "fd1fd43524832820f46b5786f02f5ebb781b2b1d",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47098850857"
+      }
+    }
+  }
+}
