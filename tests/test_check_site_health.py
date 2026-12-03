@@ -576,7 +576,8 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     # after `false`, `return` only inside the message), a compare with something other
     # than the directory's derivation, checks joined so one failing check does not refuse
     # (`&&` in an `if` guard), a derived name overwritten or a checked name unset before
-    # the delete, a `--name` wrapped onto the next line, or a missing `mktemp` shape guard
+    # the delete, a `--name` wrapped onto the next line, a shape test whose line does not
+    # refuse (a later guard's refusal is not its own), or a missing `mktemp` shape guard
     # is the same defect. Pages are selected by content: no docker-id mention or hand-kept
     # list needed.
     setup = (
@@ -664,6 +665,14 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "  fi\n"
         "  unset PODLAB_CLUSTER\n" + delete + "}\n"
         "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n"
+        f"  [[ ${{PODLAB_DIR:-}} =~ {shape} ]] && echo 'The run directory looks right.'\n"
+        "  [[ ${PODLAB_CREATED:-} == true ]] || { echo 'No lab cluster.' >&2; return 1; }\n"
+        f"  cluster={derive}\n"
+        "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
     ))
     checked = _page(body=setup + (
         "```bash\n"
@@ -731,7 +740,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     assert problems == [
         f"src/content/docs/{rel}:{line}: kind delete {names}"
         for rel in (pods, renewed)
-        for line in (17, 28, 39, 48, 55, 65, 76, 87, 96, 104, 117)
+        for line in (17, 28, 39, 48, 55, 65, 76, 87, 96, 104, 117, 125)
     ]
 
 

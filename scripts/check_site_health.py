@@ -2171,6 +2171,8 @@ _BRANCH_END_RE = re.compile(r"(?:fi|elif|else)\b")
 _REFUSE_RE = re.compile(r"\b(?:return|exit)\b")
 # The `}` that closes a `{ …; }` group, at the end of its line.
 _GROUP_END_RE = re.compile(r"(?:^|[;\s])\}\s*(?:&&|\|\||;)?\s*$")
+# The `]]` token that closes a `[[ … ]]` test, never the `]]` of `[[:alnum:]]`.
+_TEST_CLOSE_RE = re.compile(r"\s\]\](?=\s|;|$)")
 
 
 def _shell_levels(text: str) -> list[bool]:
@@ -2289,14 +2291,16 @@ def _refusing_guards(lines: list[str], stop: int) -> list[tuple[int, str, bool]]
             ):
                 guards.append((index, condition, True))
         elif stripped.startswith("[["):
+            # Join lines only until the `]]` token that closes this test (not the one in
+            # `[[:alnum:]]`), so a later, separate guard never lends this test its refusal.
             joined, last = stripped, index
-            while "]] ||" not in joined and last + 1 < stop:
+            while (close := _TEST_CLOSE_RE.search(joined)) is None and last + 1 < stop:
                 last += 1
                 joined += " " + lines[last].strip()
-            split = joined.find("]] ||")
-            if split < 0:
+            if close is None or not joined[close.end() :].lstrip().startswith("||"):
                 continue
-            action = joined[split + len("]] ||") :].strip()
+            split = close.start()
+            action = joined[close.end() :].lstrip()[2:].strip()
             if action.startswith("{"):
                 body = [action]
                 while _GROUP_END_RE.search(body[-1]) is None and last + 1 < stop:
