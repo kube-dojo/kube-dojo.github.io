@@ -461,13 +461,37 @@ export function mountDailyPlayer(
     box.dataset.planMode = rec.mode;
 
     // Same budget rule as the result box: once this visit's minutes leave no room for the plan's
-    // next step, the card says so, leads with "Done for today" and keeps the step optional.
+    // next step, the card says so, leads with "Done for today" and keeps the step optional. The
+    // next step is chosen in the result box's order (a due review, then the next new unit), so
+    // both never lead with different steps. A learner's earlier pick only sets the emphasis
+    // before anything is recorded in this visit.
+    const used = minutesThisVisit > 0;
+    const fits = (minutes: number) => !used || minutesThisVisit + minutes <= SESSION_BUDGET_MINUTES;
+    /**
+     * A plan action. Once this visit has recorded a unit, a step that no longer fits the budget
+     * is never solid: it becomes a quiet "Optional: …" action, as in the result box.
+     */
+    const planButton = (
+      track: 'review' | 'new',
+      unit: DailyUnitSummary,
+      minutes: number,
+      label: string,
+      emphasis: 'primary' | 'secondary',
+    ): HTMLButtonElement => {
+      const btn = fits(minutes)
+        ? el('button', `dd-btn dd-btn-${emphasis}`, label)
+        : el('button', 'dd-btn dd-btn-quiet', `Optional: ${track === 'review' ? 'review' : 'start'} Unit ${unit.number} (~${minutes} min)`);
+      btn.type = 'button';
+      btn.dataset.planAction = track;
+      btn.addEventListener('click', () => openUnit(unit.id, track));
+      return btn;
+    };
     const nextStep = rec.dueUnits.length > 0
       ? { unit: rec.dueUnits[0], minutes: rec.nextReviewMinutes, track: 'review' as const }
       : rec.nextNewUnit
         ? { unit: rec.nextNewUnit, minutes: rec.nextNewMinutes, track: 'new' as const }
         : null;
-    if (minutesThisVisit > 0 && nextStep && minutesThisVisit + nextStep.minutes > SESSION_BUDGET_MINUTES) {
+    if (nextStep && !fits(nextStep.minutes)) {
       box.dataset.planMode = 'done-for-today';
       const done = el('a', 'dd-btn dd-btn-primary', 'Done for today');
       done.href = DONE_FOR_TODAY_ROUTE;
@@ -496,31 +520,33 @@ export function mountDailyPlayer(
     }
 
     if (rec.mode === 'choice' && rec.dueUnits.length > 0 && rec.nextNewUnit) {
-      const heading = el('h2', 'dd-plan-title', `Choose today's ${rec.budgetMinutes}-minute session`);
+      // A choice exists only while the new unit still fits; otherwise say what still fits.
+      const newFits = fits(rec.nextNewMinutes);
+      const heading = el('h2', 'dd-plan-title', newFits ? `Choose today's ${rec.budgetMinutes}-minute session` : 'Due review ready');
       const body = el(
         'p',
         'dd-plan-desc',
-        `You have ${rec.dueUnits.length} due ${rec.dueUnits.length === 1 ? 'review' : 'reviews'} (~${rec.nextReviewMinutes} min) and a new unit (~${rec.nextNewMinutes} min). Doing both takes ~${rec.combinedMinutes} min (over the ${rec.budgetMinutes}-minute daily target). Pick one for today:`,
+        newFits
+          ? `You have ${rec.dueUnits.length} due ${rec.dueUnits.length === 1 ? 'review' : 'reviews'} (~${rec.nextReviewMinutes} min) and a new unit (~${rec.nextNewMinutes} min). Doing both takes ~${rec.combinedMinutes} min (over the ${rec.budgetMinutes}-minute daily target). Pick one for today:`
+          : `About ${minutesThisVisit} minutes done. Your due review (~${rec.nextReviewMinutes} min) still fits today's ${rec.budgetMinutes}-minute practice.`,
       );
       const actions = el('div', 'dd-plan-actions');
 
-      const reviewBtn = el(
-        'button',
-        `dd-btn ${chosenPlanTrack === 'review' ? 'dd-btn-primary' : 'dd-btn-secondary'}`,
+      // After a recorded unit the due review leads (it fits, or the card above would show).
+      const reviewBtn = planButton(
+        'review',
+        rec.dueUnits[0],
+        rec.nextReviewMinutes,
         `Review due: #${rec.dueUnits[0].number} ${rec.dueUnits[0].title} (~${rec.nextReviewMinutes} min)`,
+        used || chosenPlanTrack === 'review' ? 'primary' : 'secondary',
       );
-      reviewBtn.type = 'button';
-      reviewBtn.dataset.planAction = 'review';
-      reviewBtn.addEventListener('click', () => openUnit(rec.dueUnits[0].id, 'review'));
-
-      const newBtn = el(
-        'button',
-        `dd-btn ${chosenPlanTrack === 'new' ? 'dd-btn-primary' : 'dd-btn-secondary'}`,
+      const newBtn = planButton(
+        'new',
+        rec.nextNewUnit,
+        rec.nextNewMinutes,
         `Learn new: #${rec.nextNewUnit.number} ${rec.nextNewUnit.title} (~${rec.nextNewMinutes} min)`,
+        !used && chosenPlanTrack === 'new' ? 'primary' : 'secondary',
       );
-      newBtn.type = 'button';
-      newBtn.dataset.planAction = 'new';
-      newBtn.addEventListener('click', () => openUnit(rec.nextNewUnit!.id, 'new'));
 
       actions.append(reviewBtn, newBtn);
       box.append(heading, body, actions);
@@ -541,21 +567,19 @@ export function mountDailyPlayer(
       btn.addEventListener('click', () => openUnit(rec.dueUnits[0].id, 'review'));
       box.append(heading, body, btn);
     } else if (rec.mode === 'both' && rec.dueUnits.length > 0 && rec.nextNewUnit) {
-      const heading = el('h2', 'dd-plan-title', 'Quick review + next unit fit today');
+      // Both fit only while this visit's minutes leave room for both; otherwise say what still fits.
+      const bothFit = fits(rec.combinedMinutes);
+      const heading = el('h2', 'dd-plan-title', bothFit ? 'Quick review + next unit fit today' : 'Due review ready');
       const body = el(
         'p',
         'dd-plan-desc',
-        `Your due review (~${rec.nextReviewMinutes} min) and next new unit (~${rec.nextNewMinutes} min) fit within ${rec.budgetMinutes} minutes.`,
+        bothFit
+          ? `Your due review (~${rec.nextReviewMinutes} min) and next new unit (~${rec.nextNewMinutes} min) fit within ${rec.budgetMinutes} minutes.`
+          : `About ${minutesThisVisit} minutes done. Your due review (~${rec.nextReviewMinutes} min) still fits today's ${rec.budgetMinutes}-minute practice.`,
       );
       const actions = el('div', 'dd-plan-actions');
-      const reviewBtn = el('button', 'dd-btn dd-btn-primary', `Start review #${rec.dueUnits[0].number}`);
-      reviewBtn.type = 'button';
-      reviewBtn.dataset.planAction = 'review';
-      reviewBtn.addEventListener('click', () => openUnit(rec.dueUnits[0].id, 'review'));
-      const newBtn = el('button', 'dd-btn dd-btn-secondary', `Start new #${rec.nextNewUnit.number}`);
-      newBtn.type = 'button';
-      newBtn.dataset.planAction = 'new';
-      newBtn.addEventListener('click', () => openUnit(rec.nextNewUnit!.id, 'new'));
+      const reviewBtn = planButton('review', rec.dueUnits[0], rec.nextReviewMinutes, `Start review #${rec.dueUnits[0].number}`, 'primary');
+      const newBtn = planButton('new', rec.nextNewUnit, rec.nextNewMinutes, `Start new #${rec.nextNewUnit.number}`, 'secondary');
       actions.append(reviewBtn, newBtn);
       box.append(heading, body, actions);
     } else if (rec.mode === 'new' && rec.nextNewUnit) {
