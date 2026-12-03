@@ -60,6 +60,13 @@ jobs:
       - name: Build site (fails on schema or render errors)
         run: npm run build
 
+      # Daily Dojo browser walkthrough on the built dist/ (#4076): zero analytics or external
+      # requests, the answer flow and saved progress in two time zones, and no serious or
+      # critical axe-core violation at 360/1280 px in light and dark. Uses the runner's
+      # preinstalled google-chrome; runs before the warm-rebuild proof rebuilds dist/.
+      - name: Daily Dojo browser e2e (flow, analytics, axe)
+        run: node tests/daily-e2e.mjs
+
       # Decisive test for the exam-version marker: two more full builds with a
       # fixture pin, changing only the pin between them, then the HTML (en, uk),
       # Pagefind and code blocks are compared. Runs only when the PR changes the

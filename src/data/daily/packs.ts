@@ -35,3 +35,15 @@ function validatePacks(packs: readonly DailyPack[]): readonly DailyPack[] {
 export const DAILY_PACKS: readonly DailyPack[] = validatePacks(
   Object.values(registered).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })),
 );
+
+/**
+ * Course a pack belongs to, read from its parent module path (/k8s/cka/... is "CKA").
+ * Paths outside the certification track fall back to their track segment.
+ */
+export function dailyPackCourse(pack: DailyPack): string {
+  const [track, course] = pack.parentModulePath.split('/').filter(Boolean);
+  return track === 'k8s' && course ? course.toUpperCase() : track;
+}
+
+/** Courses with at least one registered pack, in pack order ("CKA", "CKAD"). */
+export const DAILY_COURSES: readonly string[] = [...new Set(DAILY_PACKS.map(dailyPackCourse))];

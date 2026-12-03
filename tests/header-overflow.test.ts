@@ -31,22 +31,22 @@ describe('home header overflow (#2266)', () => {
     expect(header).toContain("'kd-header-standalone': standalone");
   });
 
-  it('collapses the standalone home nav at 80rem (covers 1027px / 1268px)', () => {
-    const rem = 80;
-    expect(rem * 16).toBeGreaterThan(1027);
+  it('collapses every header at 82rem, wide enough for the 10-link nav and its controls (#2266, #4076)', () => {
+    // Measured in a production build: the standalone header needs ~1,268 px (#2266) and the
+    // Starlight header with Search, Theme, GitHub and the language select ~1,305 px.
+    const rem = 82;
     expect(rem * 16).toBeGreaterThanOrEqual(1268);
+    expect(rem * 16).toBeGreaterThanOrEqual(1305);
 
-    const block = mediaBlock(header, 'max-width: 80rem');
-    expect(block).toContain('.kd-header-standalone .kd-nav');
-    expect(block).toMatch(/\.kd-header-standalone \.kd-nav[\s\S]*display:\s*none/);
-    expect(block).toContain('.kd-header-standalone .kd-menu-toggle');
+    const block = mediaBlock(header, 'max-width: 82rem');
+    expect(block).toMatch(/\.kd-nav[^{]*\{[^}]*display:\s*none/);
+    expect(block).toContain('.kd-menu-toggle');
+    expect(block).not.toContain('.kd-header-standalone');
   });
 
-  it('keeps Starlight content pages on the 50rem collapse', () => {
-    const block = mediaBlock(header, 'max-width: 50rem');
-    expect(block).toMatch(/\.kd-nav[^{]*\{|display:\s*none/);
-    expect(block).toContain('.kd-nav');
-    expect(block).not.toContain('.kd-header-standalone');
+  it('has no second, narrower collapse that would show a nav the header cannot fit', () => {
+    expect(header).not.toContain('@media (max-width: 50rem)');
+    expect(header).not.toContain('@media (max-width: 80rem)');
   });
 
   it('lets standalone search size to its label instead of clipping to Sear…', () => {
@@ -57,10 +57,8 @@ describe('home header overflow (#2266)', () => {
     expect(header).toMatch(/\.kd-header-standalone \.kd-search :global\(kbd\)\s*\{[^}]*display:\s*none/);
   });
 
-  it('keeps the JS menu closer in sync with the CSS collapse queries', () => {
-    expect(header).toContain("'(max-width: 80rem)'");
-    expect(header).toContain("'(max-width: 50rem)'");
-    expect(header).toMatch(/classList\.contains\('kd-header-standalone'\)/);
+  it('keeps the JS menu closer in sync with the CSS collapse query', () => {
+    expect(header).toContain("const navCollapseQuery = '(max-width: 82rem)'");
     expect(header).not.toMatch(/innerWidth\s*>\s*800/);
   });
 });

@@ -9,18 +9,23 @@
  *    parent module HTML.
  * 3. Serves dist/ on 127.0.0.1 (ephemeral port) and runs a real headless Chrome
  *    walkthrough:
- *    - Parent module banner -> /daily/
- *    - Open /daily/ -> answer Unit 1 (correct) -> reload persistence
+ *    - Parent module banner -> /daily/#cka-module-5.1 (opens that pack)
+ *    - Choose an answer, then "Check answer" on Unit 1 (correct) -> reload persistence
  *    - Answer Unit 2 incorrectly and verify progress is unchanged after reload
  *    - Advance browser date by +1 day -> due review + 5-min choice UI
  *    - Switch between new unit and due review, complete due review -> interval advances
  *    - Verify parent anchor link navigation and Killercoda lab link
  * 4. Records every network request on /daily/ and fails if ANY analytics or
  *    external request occurs.
+ * 5. Runs axe-core (devDependency) on first visit, a correct answer, a missed answer and the
+ *    review-or-new choice, each at 360 and 1280 px in light and dark themes, and fails on any
+ *    serious or critical violation (defect class: a Daily Dojo page state that fails WCAG
+ *    contrast, labelling or keyboard rules).
  */
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -39,6 +44,20 @@ const parentHtmlPath = path.join(
   'module-5.1-methodology',
   'index.html',
 );
+
+const AXE_SOURCE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+// Choose the correct or a wrong answer in one check, then press that check's "Check answer".
+function answerExpression(correct, checkIndex = 0) {
+  return `(() => {
+    const fieldset = document.querySelectorAll('.dd-check')[${checkIndex}];
+    fieldset.querySelector('input[type="radio"][data-correct="${correct}"]').click();
+    const submit = fieldset.querySelector('[data-check-submit]');
+    submit.focus();
+    submit.click();
+  })()`;
+}
 
 const EXPECTED_ANCHORS = [
   '11-observe-the-symptom-without-mutating-the-cluster',
@@ -244,6 +263,27 @@ async function setClock(cdp, sessionId, instant) {
   return identifier;
 }
 
+// Fails when the current page state has a serious or critical axe violation at either width or theme.
+async function assertNoSeriousAxe(cdp, sessionId, label) {
+  await evalValue(cdp, sessionId, AXE_SOURCE);
+  const originalTheme = await evalValue(cdp, sessionId, 'document.documentElement.dataset.theme');
+  for (const width of [360, 1280]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride',
+      { width, height: width === 360 ? 780 : 900, deviceScaleFactor: 1, mobile: width === 360 }, sessionId);
+    for (const theme of ['light', 'dark']) {
+      await evalValue(cdp, sessionId, `document.documentElement.dataset.theme = ${JSON.stringify(theme)}`);
+      // Let colour transitions finish so axe reads the settled colours.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const violations = await evalValue(cdp, sessionId, `axe.run(document, { runOnly: { type: 'tag', values: ${JSON.stringify(AXE_TAGS)} } })
+        .then((r) => r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+          .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) })))`);
+      assert.deepEqual(violations, [], `axe serious/critical violations on ${label} at ${width}px ${theme}: ${JSON.stringify(violations)}`);
+    }
+  }
+  await evalValue(cdp, sessionId, `document.documentElement.dataset.theme = ${JSON.stringify(originalTheme)}`);
+  await cdp.send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
+}
+
 async function reloadDaily(cdp, sessionId) {
   await evalValue(cdp, sessionId, 'window.dailyTestBeforeReload = true');
   await cdp.send('Page.reload', {}, sessionId);
@@ -326,47 +366,51 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
       if (status >= 400) dailyHttpErrors.push({ url, status });
     });
 
-    // Step 1: Open parent module and click the Daily Dojo banner link -> /daily/
+    // Step 1: Open parent module and click the Daily Dojo banner link -> /daily/#cka-module-5.1
     await cdp.send('Page.navigate', { url: `${baseUrl}${parentModulePath}` }, sessionId);
     await waitForCondition(
       cdp,
       sessionId,
-      'document.readyState === "complete" && document.querySelector(\'a[href="/daily/"]\')',
+      'document.readyState === "complete" && document.querySelector(\'a[href="/daily/#cka-module-5.1"]\')',
       'parent module banner link',
     );
     const bannerText = await evalValue(
       cdp,
       sessionId,
-      'document.querySelector(\'a[href="/daily/"]\').textContent.trim()',
+      'document.querySelector(\'a[href="/daily/#cka-module-5.1"]\').textContent.trim()',
     );
     assert.equal(bannerText, 'Daily Dojo');
 
     // Start recording /daily/ network traffic right before clicking the banner link
     recordingDaily = true;
-    await evalValue(cdp, sessionId, 'document.querySelector(\'a[href="/daily/"]\').click()');
+    await evalValue(cdp, sessionId, 'document.querySelector(\'a[href="/daily/#cka-module-5.1"]\').click()');
     await waitForCondition(
       cdp,
       sessionId,
       'window.location.pathname === "/daily/" && document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"',
       '/daily/ mounted after clicking banner',
     );
-    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-pack-select="cka-module-5.1"]\').click()');
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-daily-pack-title]").textContent'),
+      'CKA Troubleshooting Methodology', 'The CKA 5.1 banner must open the CKA 5.1 pack');
+    if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'first visit');
 
     const unitCount = await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-unit-select]").length');
     assert.equal(unitCount, 10, 'Expected 10 pilot units rendered on /daily/');
 
     // Step 2: Answer Unit 1 correctly -> feedback + localStorage saved
-    await evalValue(
-      cdp,
-      sessionId,
-      'document.querySelector(\'[data-check-option][data-correct="true"]\').click()',
-    );
+    await evalValue(cdp, sessionId, answerExpression(true));
     await waitForCondition(
       cdp,
       sessionId,
       'document.querySelector(\'[data-feedback-status="correct"]\') && document.querySelector(\'[data-unit-result="correct"]\')',
       'Unit 1 correct feedback and completion',
     );
+    // Keyboard focus stays on the check's button after the re-render, and the live region speaks.
+    assert.equal(await evalValue(cdp, sessionId, 'document.activeElement?.dataset.checkSubmit ?? document.activeElement?.tagName'),
+      await evalValue(cdp, sessionId, 'document.querySelector(".dd-check").dataset.checkId'));
+    assert.match(await evalValue(cdp, sessionId, 'document.querySelector("[data-daily-live]").textContent'),
+      /^Correct\. .*Unit complete!/);
+    if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'answered correct');
 
     const savedAfterUnit1 = JSON.parse(
       await evalValue(cdp, sessionId, 'window.localStorage.getItem("kubedojo-daily-v1")'),
@@ -400,17 +444,14 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     assert.equal(activeAfterReload, 'isolate-by-layer');
 
     // Step 4: An incorrect outcome must not record a completion or advance the streak.
-    await evalValue(
-      cdp,
-      sessionId,
-      'document.querySelector(\'[data-check-option][data-correct="false"]\').click()',
-    );
+    await evalValue(cdp, sessionId, answerExpression(false));
     await waitForCondition(
       cdp,
       sessionId,
       'document.querySelector(\'[data-feedback-status="incorrect"]\') && document.querySelector(\'[data-unit-result="missed"]\')',
       'Unit 2 incorrect feedback and missed result',
     );
+    if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'answered missed');
     await reloadDaily(cdp, sessionId);
     assert.deepEqual(JSON.parse(await evalValue(cdp, sessionId,
       'window.localStorage.getItem("kubedojo-daily-v1")')), savedAfterUnit1);
@@ -435,6 +476,7 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
       'document.querySelector(\'[data-stat="due"] .dd-stat-value\').textContent.trim()',
     );
     assert.equal(dueCount, '1', 'Only Unit 1 should be due tomorrow');
+    if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'review-or-new choice');
 
     // Test review-or-new choice switching
     await evalValue(cdp, sessionId, 'document.querySelector(\'[data-plan-action="new"]\').click()');
@@ -456,11 +498,7 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
       `Due since ${tomorrow}`);
 
     // Complete due review of Unit 1 correctly -> interval advances from 0 (1d) to 1 (3d), streak -> 2
-    await evalValue(
-      cdp,
-      sessionId,
-      'document.querySelector(\'[data-check-option][data-correct="true"]\').click()',
-    );
+    await evalValue(cdp, sessionId, answerExpression(true));
     await waitForCondition(
       cdp,
       sessionId,
@@ -473,13 +511,18 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     assert.equal(savedAfterReview.streak.current, 2);
     assert.equal(savedAfterReview.units['observe-before-mutating'].intervalIndex, 1);
     assert.equal(savedAfterReview.units['observe-before-mutating'].nextReviewAt, reviewDate);
-    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-check-option][data-correct="false"]\').click()');
+    // Checking a distractor afterwards only compares explanations; the first checked answer counts.
+    await evalValue(cdp, sessionId, answerExpression(false));
     assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-feedback-hint").textContent'),
       new RegExp(`next review: ${reviewDate}`));
+    assert.deepEqual(JSON.parse(await evalValue(cdp, sessionId, 'window.localStorage.getItem("kubedojo-daily-v1")')),
+      savedAfterReview);
 
     // A missed review can reschedule a completed unit without counting as streak activity.
+    // Re-opening the active unit keeps its answers, so start a fresh attempt from another unit.
+    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-unit-select="isolate-by-layer"]\').click()');
     await evalValue(cdp, sessionId, 'document.querySelector(\'[data-unit-select="observe-before-mutating"]\').click()');
-    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-check-option][data-correct="false"]\').click()');
+    await evalValue(cdp, sessionId, answerExpression(false));
     assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-feedback-hint").textContent'),
       new RegExp(`Next review: ${retryDate}`));
     assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-result-text").textContent'),

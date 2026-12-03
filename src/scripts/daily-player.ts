@@ -6,6 +6,11 @@
  * localStorage['kubedojo-daily-v1'] with zero network requests. One pack is active at a
  * time: /daily/#<pack-id> or the pack picker selects it. Progress is keyed by unit id, so
  * each pack's units are tracked independently while the streak is shared.
+ *
+ * Answers use native radios plus an explicit "Check answer" button: choosing an answer never
+ * records anything, and only the first checked answer per check counts. Every re-render keeps
+ * keyboard focus on the same control, and opening a unit moves focus to its lesson heading.
+ * Feedback is announced through the page's persistent live region ([data-daily-live]).
  */
 
 import { DAILY_PACKS } from '../data/daily/packs';
@@ -42,12 +47,32 @@ export interface MountDailyPlayerOptions {
 
 interface ActiveUnitSession {
   unitId: string;
+  /** First submitted answer per check: the only attempt that counts. */
   firstAttemptCorrect: Record<string, boolean>;
+  /** Last submitted ("Check answer") option per check; its explanation is shown. */
   selectedOption: Record<string, string>;
+  /** Chosen radio not yet submitted. Choosing never writes state. */
+  pendingOption: Record<string, string>;
+  /** Checks whose "Check answer" was pressed with nothing chosen. */
+  promptedEmpty: Record<string, boolean>;
   recorded: boolean;
   recordedOutcome: SessionOutcome | null;
   nextReviewAt: string | null;
 }
+
+/** Attributes that identify a focusable control across a re-render. */
+const FOCUS_KEYS = [
+  'data-check-option',
+  'data-check-submit',
+  'data-unit-select',
+  'data-plan-action',
+  'data-pack-select',
+  'data-pack-chooser',
+  'data-next-unit',
+  'data-reset-storage',
+] as const;
+
+const SITE_TITLE_SUFFIX = ' | KubeDojo';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -92,6 +117,8 @@ function createUnitSession(unitId: string): ActiveUnitSession {
     unitId,
     firstAttemptCorrect: {},
     selectedOption: {},
+    pendingOption: {},
+    promptedEmpty: {},
     recorded: false,
     recordedOutcome: null,
     nextReviewAt: null,
@@ -119,6 +146,8 @@ export function mountDailyPlayer(
   const planEl = root.querySelector<HTMLElement>('[data-daily-plan]');
   const navEl = root.querySelector<HTMLElement>('[data-daily-nav]');
   const unitEl = root.querySelector<HTMLElement>('[data-daily-unit]');
+  // Persistent polite live region (static in the page, never rebuilt), so answer feedback is announced.
+  const liveEl = root.querySelector<HTMLElement>('[data-daily-live]');
 
   if (!statsEl || !noticeEl || !planEl || !navEl || !unitEl) {
     return { destroy: () => {} };
@@ -148,6 +177,7 @@ export function mountDailyPlayer(
   let activeUnitId = pickInitialUnitId(pack, initialRec);
   let chosenPlanTrack: 'review' | 'new' | null = null;
   let session = createUnitSession(activeUnitId);
+  let packChooserOpen = false;
 
   function getToday(): string {
     return formatLocalDate(now());
@@ -157,12 +187,55 @@ export function mountDailyPlayer(
     return pack.units.find((u) => u.id === unitId) ?? pack.units[0];
   }
 
+  function announce(message: string): void {
+    if (!liveEl) return;
+    // Re-announce an identical message by changing the text node.
+    liveEl.textContent = liveEl.textContent === message ? `${message} ` : message;
+  }
+
+  function prefersReducedMotion(): boolean {
+    const view = root.ownerDocument.defaultView;
+    return typeof view?.matchMedia !== 'function' || view.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** Focus the active lesson heading and bring it to the top (below the sticky header). */
+  function focusLesson(): void {
+    const heading = unitEl!.querySelector<HTMLElement>('.dd-lesson-title');
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    if (typeof heading.scrollIntoView === 'function') {
+      heading.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
+  }
+
+  function captureFocus(): { attr: string; value: string } | null {
+    const active = root.ownerDocument.activeElement;
+    if (!active || !root.contains(active)) return null;
+    for (const attr of FOCUS_KEYS) {
+      const value = active.getAttribute(attr);
+      if (value !== null) return { attr, value };
+    }
+    return null;
+  }
+
+  function restoreFocus(key: { attr: string; value: string }): void {
+    for (const node of root.querySelectorAll<HTMLElement>(`[${key.attr}]`)) {
+      if (node.getAttribute(key.attr) === key.value) {
+        node.focus({ preventScroll: true });
+        return;
+      }
+    }
+    // The focused control is gone (for example a reset button): fall back to the lesson heading.
+    unitEl!.querySelector<HTMLElement>('.dd-lesson-title')?.focus({ preventScroll: true });
+  }
+
   function selectPack(packId: string): void {
     const next = packs.find((p) => p.id === packId);
     if (!next) return;
     unknownPackId = null;
+    packChooserOpen = false;
     if (next.id === pack.id) {
-      render();
+      render('lesson');
       return;
     }
     pack = next;
@@ -171,17 +244,52 @@ export function mountDailyPlayer(
       window.history.replaceState(null, '', `#${encodeURIComponent(pack.id)}`);
     }
     const rec = getDailyRecommendation(pack.units, state, getToday(), SESSION_BUDGET_MINUTES);
-    selectUnit(pickInitialUnitId(pack, rec));
+    restartUnit(pickInitialUnitId(pack, rec));
   }
 
-  function selectUnit(unitId: string, track: 'review' | 'new' | null = null): void {
-    activeUnitId = unitId;
+  /**
+   * Open a unit and jump to its lesson. Opening the unit that is already active keeps the
+   * answers chosen so far; it only moves focus and scroll to the lesson heading.
+   */
+  function openUnit(unitId: string, track: 'review' | 'new' | null = null): void {
     chosenPlanTrack = track;
+    if (unitId !== activeUnitId) {
+      activeUnitId = unitId;
+      session = createUnitSession(unitId);
+    }
+    render('lesson');
+  }
+
+  /** Start a unit from a clean attempt (Retry, or a pack switch). */
+  function restartUnit(unitId: string): void {
+    activeUnitId = unitId;
+    chosenPlanTrack = null;
     session = createUnitSession(unitId);
+    render('lesson');
+  }
+
+  function handleCheckSubmit(unit: DailyUnit, check: DailyCheck): void {
+    // The shown radio is either a new choice or the answer already checked.
+    const optionId = Object.hasOwn(session.pendingOption, check.id)
+      ? session.pendingOption[check.id]
+      : Object.hasOwn(session.selectedOption, check.id) ? session.selectedOption[check.id] : undefined;
+    const option = optionId ? check.options.find((o) => o.id === optionId) : undefined;
+    if (!option) {
+      session.promptedEmpty[check.id] = true;
+      announce('Choose an answer first.');
+      render();
+      return;
+    }
+    delete session.pendingOption[check.id];
+    delete session.promptedEmpty[check.id];
+    const wasRecorded = session.recorded;
+    recordAnswer(unit, check, option);
+    const verdict = `${option.correct ? 'Correct.' : 'Not quite.'} ${option.explanation}`;
+    announce(!wasRecorded && session.recorded ? `${verdict} ${resultSummary()}` : verdict);
     render();
   }
 
-  function handleOptionSelect(unit: DailyUnit, check: DailyCheck, option: DailyCheckOption): void {
+  function recordAnswer(unit: DailyUnit, check: DailyCheck, option: DailyCheckOption): void {
     if (!Object.hasOwn(session.firstAttemptCorrect, check.id)) {
       session.firstAttemptCorrect[check.id] = option.correct;
     }
@@ -220,8 +328,20 @@ export function mountDailyPlayer(
         }
       }
     }
+  }
 
-    render();
+  /** Text of the recorded-session result; distinguishes a saved result from one kept in memory. */
+  function resultSummary(): string {
+    const persisted = storageBlockedReason === null;
+    if (session.nextReviewAt === null) return 'Try this unit again to complete it.';
+    if (session.recordedOutcome === 'correct') {
+      return persisted
+        ? `Unit complete! Saved locally — next review due ${session.nextReviewAt}.`
+        : 'Unit complete! Recorded for this visit only (browser storage unavailable).';
+    }
+    return persisted
+      ? `Review saved locally. Next review due ${session.nextReviewAt}.`
+      : 'Review recorded for this visit only (browser storage unavailable).';
   }
 
   function renderNotice(): void {
@@ -240,7 +360,7 @@ export function mountDailyPlayer(
           'p',
           'dd-alert-text',
           packs.length > 1
-            ? `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}; pick a pack above.`
+            ? `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}; use "Change pack" above to pick another.`
             : `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}.`,
         ),
       );
@@ -268,8 +388,9 @@ export function mountDailyPlayer(
           state = cleared.state;
           storageBlockedReason = null;
           storageBlockedDetail = null;
+          announce(`Saved ${DAILY_FEATURE_NAME} progress was reset.`);
           const rec = getDailyRecommendation(pack.units, state, getToday(), SESSION_BUDGET_MINUTES);
-          selectUnit(pickInitialUnitId(pack, rec));
+          restartUnit(pickInitialUnitId(pack, rec));
         } else {
           storageBlockedReason = 'write';
           storageBlockedDetail = cleared.detail;
@@ -283,14 +404,30 @@ export function mountDailyPlayer(
   }
 
   function renderPacks(today: string): void {
-    const titleEl = root.ownerDocument.querySelector<HTMLElement>('[data-daily-pack-title]');
-    const subtitleEl = root.ownerDocument.querySelector<HTMLElement>('[data-daily-pack-subtitle]');
+    const doc = root.ownerDocument;
+    const titleEl = doc.querySelector<HTMLElement>('[data-daily-pack-title]');
+    const subtitleEl = doc.querySelector<HTMLElement>('[data-daily-pack-subtitle]');
     if (titleEl) titleEl.textContent = pack.title;
     if (subtitleEl) subtitleEl.textContent = pack.subtitle;
+    // The browser title follows the active pack, like the heading.
+    doc.title = `${pack.title} · ${DAILY_FEATURE_NAME}${SITE_TITLE_SUFFIX}`;
     if (!packsEl) return;
     clearNode(packsEl);
     packsEl.hidden = packs.length < 2;
     if (packs.length < 2) return;
+    // Compact chooser: one closed disclosure instead of a wall of buttons before the lesson.
+    const chooser = el('details', 'dd-pack-chooser');
+    chooser.open = packChooserOpen;
+    chooser.addEventListener('toggle', () => {
+      packChooserOpen = chooser.open;
+    });
+    const summary = el('summary', 'dd-pack-summary');
+    summary.dataset.packChooser = '';
+    summary.append(
+      el('span', 'dd-pack-summary-label', 'Change pack'),
+      el('span', 'dd-pack-summary-meta', `${packs.length} packs`),
+    );
+    chooser.appendChild(summary);
     const list = el('ul', 'dd-pack-list');
     for (const candidate of packs) {
       const dueCount = getDailyRecommendation(candidate.units, state, today, SESSION_BUDGET_MINUTES).dueUnits.length;
@@ -308,7 +445,8 @@ export function mountDailyPlayer(
       li.appendChild(btn);
       list.appendChild(li);
     }
-    packsEl.appendChild(list);
+    chooser.appendChild(list);
+    packsEl.appendChild(chooser);
   }
 
   function renderStats(rec: DailyRecommendation): void {
@@ -369,7 +507,7 @@ export function mountDailyPlayer(
       );
       reviewBtn.type = 'button';
       reviewBtn.dataset.planAction = 'review';
-      reviewBtn.addEventListener('click', () => selectUnit(rec.dueUnits[0].id, 'review'));
+      reviewBtn.addEventListener('click', () => openUnit(rec.dueUnits[0].id, 'review'));
 
       const newBtn = el(
         'button',
@@ -378,7 +516,7 @@ export function mountDailyPlayer(
       );
       newBtn.type = 'button';
       newBtn.dataset.planAction = 'new';
-      newBtn.addEventListener('click', () => selectUnit(rec.nextNewUnit!.id, 'new'));
+      newBtn.addEventListener('click', () => openUnit(rec.nextNewUnit!.id, 'new'));
 
       actions.append(reviewBtn, newBtn);
       box.append(heading, body, actions);
@@ -396,7 +534,7 @@ export function mountDailyPlayer(
       );
       btn.type = 'button';
       btn.dataset.planAction = 'review';
-      btn.addEventListener('click', () => selectUnit(rec.dueUnits[0].id, 'review'));
+      btn.addEventListener('click', () => openUnit(rec.dueUnits[0].id, 'review'));
       box.append(heading, body, btn);
     } else if (rec.mode === 'both' && rec.dueUnits.length > 0 && rec.nextNewUnit) {
       const heading = el('h2', 'dd-plan-title', 'Quick review + next unit fit today');
@@ -409,11 +547,11 @@ export function mountDailyPlayer(
       const reviewBtn = el('button', 'dd-btn dd-btn-primary', `Start review #${rec.dueUnits[0].number}`);
       reviewBtn.type = 'button';
       reviewBtn.dataset.planAction = 'review';
-      reviewBtn.addEventListener('click', () => selectUnit(rec.dueUnits[0].id, 'review'));
+      reviewBtn.addEventListener('click', () => openUnit(rec.dueUnits[0].id, 'review'));
       const newBtn = el('button', 'dd-btn dd-btn-secondary', `Start new #${rec.nextNewUnit.number}`);
       newBtn.type = 'button';
       newBtn.dataset.planAction = 'new';
-      newBtn.addEventListener('click', () => selectUnit(rec.nextNewUnit!.id, 'new'));
+      newBtn.addEventListener('click', () => openUnit(rec.nextNewUnit!.id, 'new'));
       actions.append(reviewBtn, newBtn);
       box.append(heading, body, actions);
     } else if (rec.mode === 'new' && rec.nextNewUnit) {
@@ -423,17 +561,19 @@ export function mountDailyPlayer(
         'dd-plan-desc',
         `Up next: Unit ${rec.nextNewUnit.number} — ${rec.nextNewUnit.title} (~${rec.nextNewUnit.estimatedMinutes} min).`,
       );
-      const btn = el('button', 'dd-btn dd-btn-primary', `Open Unit ${rec.nextNewUnit.number}`);
+      const btn = el('button', 'dd-btn dd-btn-primary', `Start Unit ${rec.nextNewUnit.number}`);
       btn.type = 'button';
       btn.dataset.planAction = 'new';
-      btn.addEventListener('click', () => selectUnit(rec.nextNewUnit!.id, 'new'));
+      btn.addEventListener('click', () => openUnit(rec.nextNewUnit!.id, 'new'));
       box.append(heading, body, btn);
     } else {
+      // Caught up: nothing due and no new unit, so every unit has a future review date.
       const heading = el('h2', 'dd-plan-title', 'All caught up for today');
-      const nextText = rec.nextScheduledDate
-        ? `Next scheduled review: ${rec.nextScheduledDate}. You can still revisit any unit below.`
-        : `All ${pack.units.length} units in this pack are complete. Revisit any unit below anytime.`;
-      const body = el('p', 'dd-plan-desc', nextText);
+      const body = el(
+        'p',
+        'dd-plan-desc',
+        `Next scheduled review: ${rec.nextScheduledDate}. You can still revisit any unit below.`,
+      );
       box.append(heading, body);
     }
 
@@ -464,7 +604,7 @@ export function mountDailyPlayer(
       const badge = el('span', 'dd-pill-badge', badgeText);
 
       btn.append(num, title, badge);
-      btn.addEventListener('click', () => selectUnit(unit.id));
+      btn.addEventListener('click', () => openUnit(unit.id));
       li.appendChild(btn);
       list.appendChild(li);
     }
@@ -496,7 +636,11 @@ export function mountDailyPlayer(
       );
     }
     const title = el('h2', 'dd-lesson-title', unit.title);
+    // Programmatic focus target when a unit is opened (Start, Open, Next, Retry, pack change).
+    title.id = 'dd-lesson-title';
+    title.tabIndex = -1;
     header.append(meta, title);
+    article.setAttribute('aria-labelledby', title.id);
     article.appendChild(header);
 
     // Core idea
@@ -505,16 +649,20 @@ export function mountDailyPlayer(
     ideaSection.appendChild(el('p', 'dd-idea', unit.idea));
     article.appendChild(ideaSection);
 
-    // Worked example
+    // Worked example: the code block scrolls sideways on phones, so it must be keyboard-focusable.
     const exSection = el('section', 'dd-section dd-example');
-    exSection.appendChild(el('h3', 'dd-section-label', `Worked example: ${unit.workedExample.title}`));
+    const exHeading = el('h3', 'dd-section-label', `Worked example: ${unit.workedExample.title}`);
+    exHeading.id = 'dd-example-title';
     const pre = el('pre', 'dd-code');
-    const code = el('code', undefined, unit.workedExample.code);
-    pre.appendChild(code);
-    exSection.append(pre, el('p', 'dd-takeaway', unit.workedExample.takeaway));
+    pre.tabIndex = 0;
+    pre.setAttribute('role', 'region');
+    pre.setAttribute('aria-labelledby', exHeading.id);
+    pre.appendChild(el('code', undefined, unit.workedExample.code));
+    exSection.append(exHeading, pre, el('p', 'dd-takeaway', unit.workedExample.takeaway));
     article.appendChild(exSection);
 
-    // Active checks
+    // Active checks: choose an answer (native radios), then "Check answer". Choosing never records;
+    // the first checked answer per check is the one that counts.
     const checksSection = el('section', 'dd-section dd-checks');
     checksSection.appendChild(
       el('h3', 'dd-section-label', unit.checks.length === 1 ? 'Quick check' : 'Quick checks'),
@@ -523,95 +671,102 @@ export function mountDailyPlayer(
     for (const check of unit.checks) {
       const fieldset = el('fieldset', 'dd-check');
       fieldset.dataset.checkId = check.id;
-      const legend = el('legend', 'dd-check-prompt', check.prompt);
-      fieldset.appendChild(legend);
+      fieldset.appendChild(el('legend', 'dd-check-prompt', check.prompt));
 
       const optionsWrap = el('div', 'dd-options');
-      const selectedId = session.selectedOption[check.id];
+      const submittedId = Object.hasOwn(session.selectedOption, check.id) ? session.selectedOption[check.id] : undefined;
+      const pendingId = Object.hasOwn(session.pendingOption, check.id) ? session.pendingOption[check.id] : undefined;
+      const shownId = pendingId ?? submittedId;
+      const promptId = `dd-check-prompt-${check.id}`;
 
       for (const option of check.options) {
-        const isSelected = selectedId === option.id;
-        let stateClass = '';
-        if (isSelected) {
-          stateClass = option.correct ? ' is-correct' : ' is-incorrect';
-        }
-        const optBtn = el('button', `dd-option${stateClass}`);
-        optBtn.type = 'button';
-        optBtn.dataset.checkOption = `${check.id}:${option.id}`;
-        optBtn.dataset.correct = String(option.correct);
-        optBtn.setAttribute('aria-pressed', String(isSelected));
-        optBtn.textContent = option.label;
-        optBtn.addEventListener('click', () => handleOptionSelect(unit, check, option));
-        optionsWrap.appendChild(optBtn);
+        const inputId = `dd-option-${check.id}-${option.id}`;
+        const isSubmitted = submittedId === option.id;
+        const label = el(
+          'label',
+          `dd-option${isSubmitted ? (option.correct ? ' is-correct' : ' is-incorrect') : ''}`,
+        );
+        label.htmlFor = inputId;
+        const input = el('input', 'dd-option-input');
+        input.type = 'radio';
+        input.id = inputId;
+        input.name = `dd-check-${check.id}`;
+        input.value = option.id;
+        input.checked = shownId === option.id;
+        input.dataset.checkOption = `${check.id}:${option.id}`;
+        input.dataset.correct = String(option.correct);
+        // A choice is only remembered (so a re-render keeps it); nothing is recorded until "Check answer".
+        const choose = () => {
+          session.pendingOption[check.id] = option.id;
+          if (session.promptedEmpty[check.id]) {
+            delete session.promptedEmpty[check.id];
+            fieldset.querySelector(`#${promptId}`)?.remove();
+            fieldset.querySelector('[data-check-submit]')?.removeAttribute('aria-describedby');
+          }
+        };
+        input.addEventListener('change', choose);
+        input.addEventListener('click', choose);
+        label.append(input, el('span', 'dd-option-label', option.label));
+        optionsWrap.appendChild(label);
       }
       fieldset.appendChild(optionsWrap);
 
-      if (selectedId) {
-        const chosen = check.options.find((o) => o.id === selectedId);
-        if (chosen) {
-          const feedback = el(
-            'div',
-            `dd-feedback ${chosen.correct ? 'dd-feedback-correct' : 'dd-feedback-incorrect'}`,
-          );
-          feedback.setAttribute('role', 'status');
-          feedback.setAttribute('aria-live', 'polite');
-          feedback.dataset.feedbackStatus = chosen.correct ? 'correct' : 'incorrect';
-          feedback.appendChild(
-            el('strong', undefined, chosen.correct ? 'Right answer: ' : 'Not quite: '),
-          );
-          feedback.appendChild(document.createTextNode(chosen.explanation));
-          if (!chosen.correct) {
-            const persisted = storageBlockedReason === null;
-            let hintText =
-              'Select another option to compare explanations, then answer any remaining checks to record this session.';
-            if (session.recorded && session.recordedOutcome === 'missed' && session.nextReviewAt) {
-              hintText = persisted
-                ? `Select another option to compare explanations. Next review: ${session.nextReviewAt}.`
-                : 'Select another option to compare explanations. Recorded for this visit only (storage unavailable).';
-            } else if (session.recorded && session.nextReviewAt) {
-              hintText = persisted
-                ? `Select another option to compare explanations. Your recorded result stays saved (next review: ${session.nextReviewAt}).`
-                : 'Select another option to compare explanations. Your result is recorded for this visit only (storage unavailable).';
-            } else if (session.recorded) {
-              hintText = 'Select another option to compare explanations before trying the unit again.';
-            }
-            const hint = el('p', 'dd-feedback-hint', hintText);
-            feedback.appendChild(hint);
+      // Never disabled: pressing it with nothing chosen explains what to do instead.
+      const submit = el('button', 'dd-btn dd-btn-secondary dd-check-submit', 'Check answer');
+      submit.type = 'button';
+      submit.dataset.checkSubmit = check.id;
+      submit.addEventListener('click', () => handleCheckSubmit(unit, check));
+      fieldset.appendChild(submit);
+      if (session.promptedEmpty[check.id]) {
+        const prompt = el('p', 'dd-check-empty', 'Choose an answer first.');
+        prompt.id = promptId;
+        submit.setAttribute('aria-describedby', promptId);
+        fieldset.appendChild(prompt);
+      }
+
+      const chosen = submittedId ? check.options.find((o) => o.id === submittedId) : undefined;
+      if (chosen) {
+        const feedback = el(
+          'div',
+          `dd-feedback ${chosen.correct ? 'dd-feedback-correct' : 'dd-feedback-incorrect'}`,
+        );
+        feedback.dataset.feedbackStatus = chosen.correct ? 'correct' : 'incorrect';
+        feedback.appendChild(el('strong', undefined, chosen.correct ? 'Correct. ' : 'Not quite. '));
+        feedback.appendChild(document.createTextNode(chosen.explanation));
+        if (!chosen.correct) {
+          const persisted = storageBlockedReason === null;
+          let hintText =
+            'Choose another answer and check it to compare explanations. Only your first answer counts; answer any remaining checks to finish the unit.';
+          if (session.recorded && session.recordedOutcome === 'missed' && session.nextReviewAt) {
+            hintText = persisted
+              ? `Choose another answer and check it to compare explanations. Next review: ${session.nextReviewAt}.`
+              : 'Choose another answer and check it to compare explanations. Recorded for this visit only (storage unavailable).';
+          } else if (session.recorded && session.nextReviewAt) {
+            hintText = persisted
+              ? `Choose another answer and check it to compare explanations. Your recorded result stays saved (next review: ${session.nextReviewAt}).`
+              : 'Choose another answer and check it to compare explanations. Your result is recorded for this visit only (storage unavailable).';
+          } else if (session.recorded) {
+            hintText = 'Choose another answer and check it to compare explanations before trying the unit again.';
           }
-          fieldset.appendChild(feedback);
+          feedback.appendChild(el('p', 'dd-feedback-hint', hintText));
         }
+        fieldset.appendChild(feedback);
       }
 
       checksSection.appendChild(fieldset);
     }
     article.appendChild(checksSection);
 
-    // Session completion result
+    // Session completion result (announced through the live region when it first appears).
     if (session.recorded) {
       const resultBox = el(
         'div',
         `dd-result ${session.recordedOutcome === 'correct' ? 'dd-result-pass' : 'dd-result-review'}`,
       );
       resultBox.dataset.unitResult = session.recordedOutcome ?? '';
-      resultBox.setAttribute('role', 'status');
-      resultBox.setAttribute('aria-live', 'polite');
+      resultBox.appendChild(el('p', 'dd-result-text', resultSummary()));
 
-      const persisted = storageBlockedReason === null;
       const retry = session.nextReviewAt === null;
-      let summaryText: string;
-      if (retry) {
-        summaryText = 'Try this unit again to complete it.';
-      } else if (session.recordedOutcome === 'correct') {
-        summaryText = persisted
-          ? `Unit complete! Saved locally — next review due ${session.nextReviewAt}.`
-          : 'Unit complete! Recorded for this visit only (browser storage unavailable).';
-      } else {
-        summaryText = persisted
-          ? `Review saved locally. Next review due ${session.nextReviewAt}.`
-          : 'Review recorded for this visit only (browser storage unavailable).';
-      }
-      resultBox.appendChild(el('p', 'dd-result-text', summaryText));
-
       const nextTarget = retry
         ? unit
         : rec.dueUnits.find((u) => u.id !== unit.id) ??
@@ -626,7 +781,7 @@ export function mountDailyPlayer(
         );
         nextBtn.type = 'button';
         nextBtn.dataset.nextUnit = nextTarget.id;
-        nextBtn.addEventListener('click', () => selectUnit(nextTarget.id));
+        nextBtn.addEventListener('click', () => (retry ? restartUnit(unit.id) : openUnit(nextTarget.id)));
         resultBox.appendChild(nextBtn);
       }
       article.appendChild(resultBox);
@@ -653,12 +808,13 @@ export function mountDailyPlayer(
     labLink.append(
       el('span', 'dd-link-kicker', 'Hands-on Killercoda lab'),
       el('span', 'dd-link-main', `Launch ${unit.labId} ↗`),
+      el('span', 'dd-sr-only', ' (opens in a new tab)'),
     );
 
     actionsRow.append(parentLink, labLink);
     footer.appendChild(actionsRow);
 
-    const sourcesWrap = el('div', 'dd-sources');
+    const sourcesWrap = el('p', 'dd-sources');
     sourcesWrap.appendChild(el('span', 'dd-sources-label', 'Official documentation: '));
     unit.sources.forEach((src, index) => {
       if (index > 0) sourcesWrap.appendChild(document.createTextNode(' · '));
@@ -666,6 +822,7 @@ export function mountDailyPlayer(
       a.href = src.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
+      a.appendChild(el('span', 'dd-sr-only', ' (opens in a new tab)'));
       sourcesWrap.appendChild(a);
     });
     footer.appendChild(sourcesWrap);
@@ -674,7 +831,12 @@ export function mountDailyPlayer(
     unitEl!.appendChild(article);
   }
 
-  function render(): void {
+  /**
+   * Rebuild every region from state. `restore` puts focus back on the same control (or on the
+   * lesson heading if that control is gone); `lesson` moves focus and scroll to the lesson heading.
+   */
+  function render(focus: 'restore' | 'lesson' = 'restore'): void {
+    const previousFocus = focus === 'restore' ? captureFocus() : null;
     const today = getToday();
     const rec = getDailyRecommendation(pack.units, state, today, SESSION_BUDGET_MINUTES);
     renderNotice();
@@ -683,6 +845,8 @@ export function mountDailyPlayer(
     renderPlan(rec);
     renderNav(today);
     renderUnit(today, rec);
+    if (focus === 'lesson') focusLesson();
+    else if (previousFocus) restoreFocus(previousFocus);
   }
 
   render();
