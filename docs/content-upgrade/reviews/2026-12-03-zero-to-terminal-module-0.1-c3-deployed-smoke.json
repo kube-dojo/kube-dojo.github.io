@@ -1,0 +1,28 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer.md",
+  "page_digest": "sha256:436b71a4b8e1be0ec4697a94d54efdd06ede188b2a48fd4554b78faeb6096918",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/",
+      "status": 200,
+      "retrieved_at": "2026-12-03T09:39:51.018659+00:00",
+      "html_sha256": "5990ca44e218975df8d3dfb62c0097688f1462f1f58a2469887f108485ca68c4",
+      "checks": {
+        "Module 0.1: What is a Computer?": true,
+        "The Kitchen Model: A Whole Computer Before the Parts": true,
+        "Reading Symptoms Like an Operator": true,
+        "Task 6: Diagnose three telemetry profiles": true,
+        "module-0.2-what-is-a-terminal/": true,
+        "are built from machines that still have finite CPU, memory, and storage": true,
+        "the commands here only read and display information": true,
+        "A restart stops running processes and starts the operating system and its background services again.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "3236cd36e40d2b44262168a4feaf492c3eca52da",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47076921398"
+      }
+    }
+  }
+}
