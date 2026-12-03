@@ -475,6 +475,13 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
   });
 });
 
+// Choose an answer (radio) in one check, then press that check's "Check answer" button.
+function answer(root: HTMLElement, correct: boolean, checkIndex = 0): void {
+  const fieldset = root.querySelectorAll<HTMLFieldSetElement>('.dd-check')[checkIndex];
+  fieldset.querySelector<HTMLInputElement>(`input[type="radio"][data-correct="${correct}"]`)!.click();
+  fieldset.querySelector<HTMLButtonElement>('[data-check-submit]')!.click();
+}
+
 describe('Daily Dojo player DOM workflow', () => {
   it('completes a unit, persists across remount, and shows the 5-minute choice UI on the due date', () => {
     const store = memoryStorage(null);
@@ -498,10 +505,18 @@ describe('Daily Dojo player DOM workflow', () => {
     );
     expect(root1.querySelector('[data-lab-link]')?.getAttribute('href')).toBe(PARENT_LAB_URL);
 
-    // Click the correct option on Unit 1
-    const correctBtn = root1.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]');
-    expect(correctBtn).not.toBeNull();
-    correctBtn!.click();
+    // Choosing an answer records nothing; "Check answer" with nothing chosen asks for a choice.
+    root1.querySelector<HTMLButtonElement>('[data-check-submit]')!.click();
+    expect(root1.querySelector('.dd-check-empty')?.textContent).toBe('Choose an answer first.');
+    root1.querySelector<HTMLInputElement>('input[data-correct="true"]')!.click();
+    expect(root1.querySelector('[data-feedback-status]')).toBeNull();
+    expect(store.writes.length).toBe(0);
+    // Opening the already-active unit keeps the chosen answer.
+    root1.querySelector<HTMLButtonElement>('[data-plan-action="new"]')!.click();
+    expect(root1.querySelector<HTMLInputElement>('input[data-correct="true"]')?.checked).toBe(true);
+
+    // Check the correct answer on Unit 1
+    root1.querySelector<HTMLButtonElement>('[data-check-submit]')!.click();
 
     expect(root1.querySelector('[data-feedback-status]')?.getAttribute('data-feedback-status')).toBe('correct');
     expect(root1.querySelector('[data-unit-result]')?.getAttribute('data-unit-result')).toBe('correct');
@@ -529,11 +544,14 @@ describe('Daily Dojo player DOM workflow', () => {
     reviewDueBtn!.click();
     expect(root2.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
 
-    // Complete due review of Unit 1 correctly (+3 days -> 2026-12-02), then click a distractor to compare explanations:
+    // Complete due review of Unit 1 correctly (+3 days -> 2026-12-02), then check a distractor to compare explanations:
     // hint must reflect the saved 2026-12-02 date rather than falsely claiming tomorrow (F2).
-    root2.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
+    answer(root2, true);
     expect(root2.querySelector('[data-unit-result]')?.getAttribute('data-unit-result')).toBe('correct');
-    root2.querySelector<HTMLButtonElement>('[data-check-option][data-correct="false"]')!.click();
+    const writesAfterReview = store.writes.length;
+    answer(root2, false);
+    expect(store.writes.length).toBe(writesAfterReview);
+    expect(root2.querySelector('[data-unit-result]')?.getAttribute('data-unit-result')).toBe('correct');
     const postReviewHint = root2.querySelector('.dd-feedback-hint')?.textContent ?? '';
     expect(postReviewHint).toContain('2026-12-02');
     expect(postReviewHint).not.toContain('tomorrow');
@@ -541,7 +559,8 @@ describe('Daily Dojo player DOM workflow', () => {
     // On a two-check unit (Unit 8), answering only check 1 wrong must not claim the unit is already scheduled for tomorrow (F2).
     const beforeAbandon = store.raw();
     root2.querySelector<HTMLButtonElement>('[data-unit-select="service-endpoints-before-dns"]')!.click();
-    root2.querySelector<HTMLButtonElement>('[data-check-option="svc-q1:a"]')!.click();
+    root2.querySelector<HTMLInputElement>('[data-check-option="svc-q1:a"]')!.click();
+    root2.querySelector<HTMLButtonElement>('[data-check-submit="svc-q1"]')!.click();
     const partialHint = root2.querySelector('.dd-feedback-hint')?.textContent ?? '';
     expect(partialHint).not.toContain('tomorrow');
     expect(root2.querySelector('[data-unit-result]')).toBeNull();
@@ -553,17 +572,17 @@ describe('Daily Dojo player DOM workflow', () => {
     let roDay = new Date(2026, 10, 29, 10, 0, 0);
     const root3 = createShell();
     mountDailyPlayer(root3, { packs: [CKA_MODULE_5_1_PACK], storage: readOnlyStore.storage, now: () => roDay });
-    root3.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
+    answer(root3, true);
     expect(root3.querySelector('.dd-result-text')?.textContent).toContain('this visit only');
     expect(root3.querySelector('.dd-result-text')?.textContent).not.toContain('Saved locally');
-    root3.querySelector<HTMLButtonElement>('[data-check-option][data-correct="false"]')!.click();
+    answer(root3, false);
     expect(root3.querySelector('.dd-feedback-hint')?.textContent).toContain('this visit only');
     expect(root3.querySelector('.dd-feedback-hint')?.textContent).not.toContain('stays saved');
 
     // Keep the page open across a 3-day gap with writes blocked: streak banner must not claim prior completions remain saved.
     roDay = new Date(2026, 11, 2, 10, 0, 0);
     root3.querySelector<HTMLButtonElement>('[data-unit-select="isolate-by-layer"]')!.click();
-    root3.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
+    answer(root3, true);
     const gentleBanner = root3.querySelector('[data-gentle-resume]')?.textContent ?? '';
     expect(gentleBanner).toContain('fresh streak started');
     expect(gentleBanner).not.toContain('remain saved');
@@ -609,7 +628,7 @@ describe('Daily Dojo player DOM workflow', () => {
     expect(rootUnknown.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
 
     // (2) Completing a unit in pack B leaves pack A's count unchanged while the shared streak advances.
-    rootB.querySelector<HTMLButtonElement>('[data-check-option][data-correct="true"]')!.click();
+    answer(rootB, true);
     expect(completed(rootB)).toBe('1 / 2');
     expect(Object.keys(JSON.parse(store.raw()!).units)).toEqual(['second-a']);
     rootB.querySelector<HTMLButtonElement>(`[data-pack-select="${CKA_MODULE_5_1_PACK.id}"]`)!.click();

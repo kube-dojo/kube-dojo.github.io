@@ -7,6 +7,7 @@
  */
 import type { HomepageStrings } from '../i18n/homepage';
 import Header from '../components/Header.astro';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
 import ThemeProvider from '@astrojs/starlight/components/ThemeProvider.astro';
 // `~starlight-style` is a Vite alias (astro.config.mjs) for Starlight's dist/style/.
 import '~starlight-style/layers.css';
@@ -186,6 +187,8 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
       <a class="btn-primary" href={`${p}/prerequisites/`}>{t.ctaStart}</a>
       <a class="btn-secondary" href={`${p}/changelog/`}>{t.ctaWhatsNew}</a>
       <a class="btn-secondary" href={`${p}/progress/`}>{t.ctaProgress}</a>
+      {/* Daily Dojo lessons are English-only, so the entry point is English-only (#4076). */}
+      {t.lang === 'en' && <a class="btn-secondary" href={DAILY_ROUTE}>{DAILY_FEATURE_NAME}</a>}
     </div>
     <div class="hero-stats">
       <div><span class="stat-num">824</span><span class="stat-label">{t.statModules}</span></div>

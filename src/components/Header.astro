@@ -7,6 +7,7 @@ import Search from 'virtual:starlight/components/Search';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import { DAILY_ROUTE } from '../data/daily/types';
 
 interface HeaderProps {
   standalone?: boolean;
@@ -41,6 +42,7 @@ const nav = isUk
       ['/k8s/', 'Certifications'],
       ['/platform/', 'Platform'],
       ['/on-premises/', 'On-Premises'],
+      [DAILY_ROUTE, 'Daily'],
     ];
 ---
 
@@ -57,8 +59,8 @@ const nav = isUk
       {
         standalone ? (
           langSwitchHref && langFlag ? (
-            <a class="kd-lang-link" href={langSwitchHref} aria-label="Switch language">
-              {langFlag}
+            <a class="kd-lang-link" href={langSwitchHref}>
+              {langFlag}<span class="kd-sr-only"> (switch language)</span>
             </a>
           ) : null
         ) : (
@@ -92,11 +94,14 @@ const nav = isUk
     const isUk = pathname.startsWith('/uk/') || pathname === '/uk';
     const home = isUk ? '/uk/' : '/';
 
+    // aria-current needs a token: "page" on the exact page, "true" inside that section.
     root.querySelectorAll('.kd-nav a, .kd-mobile-nav a').forEach((anchor) => {
       const href = anchor.getAttribute('href') || '';
-      const active = href === home ? pathname === home : pathname.startsWith(href);
+      const exact = pathname === href;
+      const active = href === home ? exact : pathname.startsWith(href);
       anchor.classList.toggle('active', active);
-      anchor.toggleAttribute('aria-current', active);
+      if (active) anchor.setAttribute('aria-current', exact ? 'page' : 'true');
+      else anchor.removeAttribute('aria-current');
     });
 
     if (!(panel instanceof HTMLElement) || !(toggle instanceof HTMLButtonElement)) return;
@@ -116,9 +121,32 @@ const nav = isUk
       root.querySelectorAll('.kd-mobile-nav a').forEach((anchor) => {
         anchor.addEventListener('click', closeMenu);
       });
-      const navCollapseQuery = root.classList.contains('kd-header-standalone')
-        ? '(max-width: 80rem)'
-        : '(max-width: 50rem)';
+      // Escape closes the open menu and returns focus to its toggle.
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || panel.hidden) return;
+        closeMenu();
+        toggle.focus();
+      });
+      // Moving outside the header closes the open menu, so the tall sticky panel never covers what
+      // the learner moved to (WCAG 2.4.11). A pointer closes it on the click itself (capture phase,
+      // after the click target is fixed), never on press, because the closing panel shifts the page
+      // and a press-time close would move the control out from under the pointer. Keyboard focus
+      // closes it on focusin; focus that a pointer press causes waits for that click.
+      const closeIfOutside = (event: Event) => {
+        if (!panel.hidden && event.target instanceof Node && !root.contains(event.target)) closeMenu();
+      };
+      let pointerSequence = false;
+      document.addEventListener('pointerdown', () => { pointerSequence = true; }, true);
+      document.addEventListener('keydown', () => { pointerSequence = false; }, true);
+      document.addEventListener('click', (event) => {
+        pointerSequence = false;
+        closeIfOutside(event);
+      }, true);
+      document.addEventListener('focusin', (event) => {
+        if (!pointerSequence) closeIfOutside(event);
+      });
+      // Same query as the CSS collapse below.
+      const navCollapseQuery = '(max-width: 82rem)';
       window.addEventListener('resize', () => {
         if (!window.matchMedia(navCollapseQuery).matches) closeMenu();
       });
@@ -139,19 +167,19 @@ const nav = isUk
   .kd-logo { font-weight: 800; font-size: 1.125rem; letter-spacing: -0.5px; display: flex; align-items: center; gap: 0.5rem; color: #0F172A; text-decoration: none; }
   :global([data-theme='dark']) .kd-logo { color: white; }
   .kd-logo-icon { width: 1.75rem; height: 1.75rem; background: #326CE5; border-radius: 0.4rem; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.875rem; font-weight: 900; }
-  .kd-nav { display: flex; gap: 0.25rem; margin-left: 2rem; }
-  .kd-nav a, .kd-mobile-nav a { padding: 0.375rem 0.875rem; font-size: 0.8125rem; font-weight: 500; color: #6B7280; border-radius: 0.375rem; transition: all 0.2s; text-decoration: none; }
+  .kd-nav { display: flex; gap: 0.25rem; margin-left: 1rem; }
+  .kd-nav a { white-space: nowrap; }
+  .kd-nav a, .kd-mobile-nav a { padding: 0.375rem 0.625rem; font-size: 0.8125rem; font-weight: 500; color: #6B7280; border-radius: 0.375rem; transition: all 0.2s; text-decoration: none; }
   .kd-nav a:hover, .kd-mobile-nav a:hover { color: #0F172A; background: #F3F4F6; }
-  :global([data-theme='dark']) .kd-nav a, :global([data-theme='dark']) .kd-mobile-nav a { color: #9CA3AF; }
+  :global([data-theme='dark']) .kd-nav a, :global([data-theme='dark']) .kd-mobile-nav a { color: #D1D5DB; }
   :global([data-theme='dark']) .kd-nav a:hover, :global([data-theme='dark']) .kd-mobile-nav a:hover { color: white; background: #374151; }
-  .kd-nav a.active, .kd-mobile-nav a.active { color: #326CE5; background: #EBF1FF; font-weight: 600; }
+  .kd-nav a.active, .kd-mobile-nav a.active { color: #1D4ED8; background: #EBF1FF; font-weight: 600; }
   :global([data-theme='dark']) .kd-nav a.active, :global([data-theme='dark']) .kd-mobile-nav a.active { color: #93B4F5; background: rgba(50,108,229,0.15); }
   .kd-right { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
   .kd-search { min-width: 10rem; }
   .kd-search :global(button) { border-radius: 0.5rem !important; height: 2rem !important; font-size: 0.8125rem !important; }
-  /* #2266: standalone home header intrinsic width was ~1268px (search clipped).
-     Keep Starlight pages on the 50rem collapse; home collapses earlier and lets
-     the search button size to its label so "Search" stays fully visible. */
+  /* #2266: the standalone header lets the search button size to its label so "Search"
+     stays fully visible. */
   .kd-header-standalone .kd-topbar { max-width: 100%; min-width: 0; }
   .kd-header-standalone .kd-right { flex-shrink: 0; }
   .kd-header-standalone .kd-search { min-width: 0; }
@@ -160,7 +188,9 @@ const nav = isUk
   .kd-theme :global(select), .kd-lang :global(select) { font-size: 0.75rem; }
   .kd-social :global(a) { color: #9CA3AF; } .kd-social :global(a:hover) { color: #0F172A; }
   :global([data-theme='dark']) .kd-social :global(a:hover) { color: white; }
-  .kd-lang-link { color: #9CA3AF; text-decoration: none; font-size: 1rem; line-height: 1; padding: 0.25rem; }
+  .kd-lang-link { color: #6B7280; text-decoration: none; font-size: 1rem; line-height: 1; padding: 0.25rem; }
+  :global([data-theme='dark']) .kd-lang-link { color: #D1D5DB; }
+  .kd-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .kd-lang-link:hover { color: #0F172A; }
   :global([data-theme='dark']) .kd-lang-link:hover { color: white; }
   .kd-menu-toggle { display: none; border: 1px solid #D1D5DB; border-radius: 0.5rem; background: transparent; color: #4B5563; cursor: pointer; font-size: 0.75rem; font-weight: 600; padding: 0.45rem 0.75rem; }
@@ -173,21 +203,22 @@ const nav = isUk
   .kd-mobile-nav { display: grid; gap: 0.375rem; }
   .kd-mobile-nav a { display: block; }
 
-  @media (max-width: 50rem) {
+  /* One nav collapse point for every page (#2266, #4076). On Starlight pages the 10-link nav plus
+     Search (with its key hint), Theme, GitHub and the language select measure about 1,305 px,
+     so the nav moves into Menu at 82rem (1,312 px) and below. At the old 50rem Starlight
+     collapse the right-hand controls were cut off between 801 px and about 1,264 px.
+     Only the nav collapses here: the language switch and GitHub stay in the bar (they have no
+     place in Menu) until the narrow 50rem layout, as before. */
+  @media (max-width: 82rem) {
     .kd-topbar { padding: 0 1rem; }
-    .kd-nav, .kd-social, .kd-lang, .kd-lang-link { display: none; }
+    .kd-nav { display: none; }
     .kd-search { min-width: 0; }
     .kd-search :global(button) { max-width: none; width: auto; }
     .kd-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
   }
 
-  /* #2266: mid-desktop home viewports (e.g. 1027px) still show the 9-item nav. */
-  @media (max-width: 80rem) {
-    .kd-header-standalone .kd-topbar { padding: 0 1rem; }
-    .kd-header-standalone .kd-nav,
-    .kd-header-standalone .kd-social,
-    .kd-header-standalone .kd-lang,
-    .kd-header-standalone .kd-lang-link { display: none; }
-    .kd-header-standalone .kd-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  @media (max-width: 50rem) {
+    .kd-social, .kd-lang, .kd-lang-link { display: none; }
   }
+
 </style>
