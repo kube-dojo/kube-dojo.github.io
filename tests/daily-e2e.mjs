@@ -32,11 +32,12 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(repoRoot, 'dist');
@@ -138,10 +139,204 @@ function dailyScripts(html) {
   return [...seen].map(([file, text]) => ({ file, text }));
 }
 
-function startStaticServer(rootDir) {
+const HUB_COMPRESSED_BUDGET_BYTES = 150 * 1024;
+const SYNTH_TRACK_ORDER = [
+  'k8s', 'prerequisites', 'linux', 'cloud', 'platform', 'on-premises', 'ai', 'ai-ml-engineering',
+];
+const SYNTH_LABELS = {
+  k8s: 'Certifications', platform: 'Platform', prerequisites: 'Fundamentals',
+  cloud: 'Cloud', linux: 'Linux', 'on-premises': 'On-Premises',
+  ai: 'AI', 'ai-ml-engineering': 'AI/ML Engineering',
+  cka: 'CKA', ckad: 'CKAD', cks: 'CKS', kcna: 'KCNA', kcsa: 'KCSA',
+  extending: 'Extending K8s', disciplines: 'Disciplines', foundations: 'Foundations',
+  toolkits: 'Toolkits', sre: 'SRE', gitops: 'GitOps', devsecops: 'DevSecOps',
+  mlops: 'MLOps', aiops: 'AIOps', finops: 'FinOps', iac: 'IaC',
+};
+
+function escHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function titleCase(words) {
+  return words.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function walkEnglishModuleFiles(dir, relPrefix = '') {
+  const found = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (relPrefix === '' && entry.name === 'uk') continue;
+    const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...walkEnglishModuleFiles(full, rel));
+    else if (/^module-.*\.md$/.test(entry.name)) found.push(rel);
+  }
+  return found;
+}
+
+function readFrontmatterField(filePath, field) {
+  if (!existsSync(filePath)) return null;
+  const text = readFileSync(filePath, 'utf8');
+  if (!text.startsWith('---')) return null;
+  const end = text.indexOf('\n---', 3);
+  if (end < 0) return null;
+  const fm = text.slice(3, end);
+  const re = field === 'label' ? /^\s+label:\s*(.+)$/m : /^title:\s*(.+)$/m;
+  const raw = re.exec(fm)?.[1]?.trim();
+  return raw ? raw.replace(/^["']|["']$/g, '').trim() : null;
+}
+
+// Build a synthetic full-curriculum hub page (~831 packs across 8 tracks) using the built
+// /daily/index.html layout, CSS, and hub script so scalability and no-JS checks run in CI.
+function buildSyntheticFullHub(realHubHtml) {
+  const docsDir = path.join(repoRoot, 'src', 'content', 'docs');
+  const files = walkEnglishModuleFiles(docsDir).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const segLabel = (seg, topLevel) => {
+    if (!topLevel && seg === 'prerequisites') return 'Prerequisites';
+    if (Object.hasOwn(SYNTH_LABELS, seg)) return SYNTH_LABELS[seg];
+    const part = /^part(\d+)-(.+)/.exec(seg);
+    return part ? `Part ${part[1]}: ${titleCase(part[2])}` : titleCase(seg);
+  };
+  const anchor = (kind, key) => `${kind}-${key.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`;
+  const seenIds = new Set();
+  const packs = files.map((rel, idx) => {
+    const noExt = rel.replace(/\.mdx?$/, '');
+    const segs = noExt.split('/');
+    const track = segs[0];
+    const middle = segs.slice(1, -1);
+    const leaf = segs[segs.length - 1];
+    const modMatch = /^module-(\d+(?:\.\d+)*)-(.+)$/.exec(leaf);
+    const modNum = modMatch ? modMatch[1] : `${idx + 1}`;
+    const rawTitle = readFrontmatterField(path.join(docsDir, rel), 'title');
+    const cleanTitle = (rawTitle ?? (modMatch ? titleCase(modMatch[2]) : titleCase(leaf)))
+      .replace(/^Module\s+\d+(?:\.\d+)*[:\s—–-]+/i, '').trim();
+    let id = track === 'k8s' && /^(cka|ckad)$/.test(segs[1] ?? '') && modMatch
+      ? `${segs[1]}-module-${modNum}`
+      : `${track}-${middle.join('-')}-m${modNum}`.replace(/[^a-z0-9.-]+/gi, '-').toLowerCase();
+    if (seenIds.has(id)) {
+      let n = 2;
+      while (seenIds.has(`${id}-${n}`)) n += 1;
+      id = `${id}-${n}`;
+    }
+    seenIds.add(id);
+    const course = track === 'k8s' && segs[1] ? segLabel(segs[1], false) : segLabel(track, true);
+    const sectionLabel = middle.map((s, i) => {
+      const idxPath = path.join(docsDir, track, ...middle.slice(0, i + 1), 'index.md');
+      if (Object.hasOwn(SYNTH_LABELS, s) && s !== 'prerequisites') return SYNTH_LABELS[s];
+      if (s === 'prerequisites') return 'Prerequisites';
+      const fmLabel = readFrontmatterField(idxPath, 'label') ?? readFrontmatterField(idxPath, 'title');
+      const pm = /^part(\d+)-/.exec(s);
+      if (pm && fmLabel && !/^Part\s+\d+/i.test(fmLabel)) return `Part ${pm[1]}: ${fmLabel}`;
+      return fmLabel ?? segLabel(s, false);
+    }).join(' › ');
+    return {
+      id,
+      title: track === 'k8s' && segs[1] && !cleanTitle.toUpperCase().startsWith(segs[1].toUpperCase())
+        ? `${segLabel(segs[1], false)} ${cleanTitle}`
+        : cleanTitle,
+      course,
+      track,
+      trackLabel: segLabel(track, true),
+      sectionKey: `${track}/${middle.join('/')}`,
+      sectionLabel: sectionLabel || segLabel(track, true),
+      moduleLabel: modMatch ? `Module ${modNum}` : cleanTitle,
+      units: Array.from({ length: 8 }, (_, u) => [`${id}-u${u + 1}`, 2, 4]),
+    };
+  });
+
+  const tracks = [];
+  for (const p of packs) {
+    let t = tracks.find((x) => x.track === p.track);
+    if (!t) {
+      t = { track: p.track, label: p.trackLabel, anchor: anchor('track', p.track), sections: [] };
+      tracks.push(t);
+    }
+    let s = t.sections.find((x) => x.key === p.sectionKey);
+    if (!s) {
+      s = { key: p.sectionKey, label: p.sectionLabel, anchor: anchor('section', p.sectionKey), packs: [] };
+      t.sections.push(s);
+    }
+    s.packs.push(p);
+  }
+  tracks.sort((a, b) => {
+    const ai = SYNTH_TRACK_ORDER.indexOf(a.track);
+    const bi = SYNTH_TRACK_ORDER.indexOf(b.track);
+    return (ai >= 0 ? ai : 99) - (bi >= 0 ? bi : 99) || a.label.localeCompare(b.label, 'en');
+  });
+
+  const orderedPacks = tracks.flatMap((t) => t.sections.flatMap((s) => s.packs));
+  const index = orderedPacks.map((p) => ({
+    id: p.id, title: p.title, course: p.course, moduleLabel: p.moduleLabel, units: p.units,
+  }));
+  const starters = [];
+  const seenCourse = new Set();
+  const cka = index.find((e) => e.id === 'cka-module-1.1') ?? index.find((e) => e.course === 'CKA');
+  if (cka) { starters.push(cka); seenCourse.add(cka.course); }
+  for (const course of ['CKA', 'CKAD', 'Fundamentals', 'CKS']) {
+    if (starters.length >= 3) break;
+    if (seenCourse.has(course)) continue;
+    const m = index.find((e) => e.course === course);
+    if (m) { starters.push(m); seenCourse.add(m.course); }
+  }
+  for (const e of index) {
+    if (starters.length >= 3) break;
+    if (seenCourse.has(e.course)) continue;
+    seenCourse.add(e.course);
+    starters.push(e);
+  }
+  const primary = starters[0];
+  const alts = starters.slice(1);
+  const totalSections = tracks.reduce((n, t) => n + t.sections.length, 0);
+
+  const mainOpen = '<main id="main" tabindex="-1">';
+  const mainStart = realHubHtml.indexOf(mainOpen);
+  const mainEnd = realHubHtml.indexOf('</main>', mainStart);
+  assert(mainStart >= 0 && mainEnd > mainStart, 'Built /daily/index.html must contain <main id="main">');
+  const scriptTag = /<script type="module"[^>]*><\/script>/.exec(realHubHtml.slice(mainStart, mainEnd))?.[0] ?? '';
+  const serializedIndex = JSON.stringify(index).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+  const railHtml = `<aside class="dd-exp-rail" role="group" aria-label="Curriculum tracks" data-hub-track-bar hidden><p class="dd-exp-rail-label">Tracks (${tracks.length})</p><div class="dd-exp-rail-list">${tracks.map((t, i) => {
+    const cnt = t.sections.reduce((n, s) => n + s.packs.length, 0);
+    return `<button type="button" class="dd-exp-track-btn" data-track-accent="${escHtml(t.track)}" data-hub-track-tab="${escHtml(t.track)}" aria-pressed="${i === 0 ? 'true' : 'false'}" aria-controls="${escHtml(t.anchor)}"><span class="dd-exp-track-dot" aria-hidden="true"></span><span class="dd-exp-track-name">${escHtml(t.label)}</span><span class="dd-exp-track-cnt">${cnt}</span></button>`;
+  }).join('')}</div></aside>`;
+
+  const tracksHtml = tracks.map((t, ti) => {
+    const cnt = t.sections.reduce((n, s) => n + s.packs.length, 0);
+    const secsHtml = t.sections.map((s) => {
+      const subIdx = s.label.indexOf(' › ');
+      const sub = subIdx > 0 ? s.label.slice(0, subIdx) : '';
+      const packItems = s.packs.map((p) =>
+        `<li class="dd-hub-pack-card" data-pack-row data-pack-id="${escHtml(p.id)}"><a class="dd-hub-pack-link" href="/daily/${escHtml(p.id)}/"><span class="dd-hub-pack-title">${escHtml(p.title)}</span><span class="dd-hub-pack-meta">${escHtml(p.moduleLabel)} · 8 units · up to 4 min</span></a><span class="dd-hub-pack-status" data-pack-status="${escHtml(p.id)}"></span></li>`,
+      ).join('');
+      return `<details class="dd-hub-section dd-exp-sec" id="${escHtml(s.anchor)}" data-hub-section="${escHtml(s.key)}" data-hub-subgroup="${escHtml(sub)}" data-browse-group><summary class="dd-hub-section-summary"><span class="dd-hub-section-title">${escHtml(s.label)}</span><span class="dd-hub-section-right"><span class="dd-hub-section-count">${s.packs.length}</span><span class="dd-hub-chevron" aria-hidden="true"></span></span></summary><ul class="dd-hub-pack-grid dd-exp-pack-list">${packItems}</ul></details>`;
+    }).join('');
+    return `<details class="dd-hub-track dd-exp-pane" id="${escHtml(t.anchor)}" data-hub-track="${escHtml(t.track)}" data-track-accent="${escHtml(t.track)}" data-browse-group${ti === 0 ? ' open' : ''}><summary class="dd-hub-track-summary"><span class="dd-hub-track-title">${escHtml(t.label)}</span><span class="dd-hub-track-meta">${t.sections.length} sections · ${cnt} packs</span><span class="dd-hub-chevron" aria-hidden="true"></span></summary><div class="dd-exp-pane-head"><h3 class="dd-exp-pane-title"><span class="dd-exp-track-dot" aria-hidden="true"></span>${escHtml(t.label)}</h3><span class="dd-exp-pane-meta">${t.sections.length} sections · ${cnt} packs</span></div><div class="dd-hub-subfilter" data-hub-subfilter="${escHtml(t.track)}" hidden></div><div class="dd-exp-sec-grid">${secsHtml}</div></details>`;
+  }).join('');
+
+  const mainBody = `<div class="dd-main dd-hub dd-exp" data-daily-hub data-hub-layout="explorer"><div class="dd-sr-only" aria-live="polite" aria-atomic="true" data-daily-live></div>`
+    + `<script type="application/json" data-daily-index>${serializedIndex}</script>`
+    + `<header class="dd-exp-header"><div class="dd-exp-header-top"><div class="dd-exp-header-copy"><span class="dd-exp-kicker">5-min spaced practice · browser-only</span><h1>Daily Dojo</h1><p class="dd-exp-sub">Master ${orderedPacks.length} curriculum modules across ${tracks.length} tracks in 3–5 minute active-recall units — browser-only progress, zero analytics.</p></div><div class="dd-exp-kpis" aria-label="Catalogue summary"><div class="dd-exp-kpi"><span class="dd-exp-kpi-v">${orderedPacks.length}</span><span class="dd-exp-kpi-l">Packs</span></div><div class="dd-exp-kpi"><span class="dd-exp-kpi-v">${tracks.length}</span><span class="dd-exp-kpi-l">Tracks</span></div><div class="dd-exp-kpi"><span class="dd-exp-kpi-v">${totalSections}</span><span class="dd-exp-kpi-l">Sections</span></div></div></div><div class="dd-hub-search dd-exp-search" data-hub-filter hidden><label class="dd-sr-only" for="dd-filter-input">Search all packs</label><div class="dd-hub-search-row"><div class="dd-hub-search-field"><input id="dd-filter-input" type="search" autocomplete="off" placeholder="Jump to any of ${orderedPacks.length} packs…" data-hub-filter-input></div><button type="button" class="dd-btn dd-btn-secondary" data-hub-filter-clear hidden>Clear</button></div><p class="dd-hub-search-count" data-hub-filter-count></p></div></header>`
+    + `<div class="dd-hub-notice" data-hub-notice hidden></div><div class="dd-hub-results" data-hub-results hidden></div>`
+    + `<div class="dd-exp-deck" data-hub-top data-hub-hide-on-search><section id="today" class="dd-hub-panel dd-exp-today" data-hub-today aria-labelledby="today-title"><div class="dd-hub-panel-head"><div><p class="dd-hub-eyebrow">Start here</p><h2 id="today-title">Today</h2></div></div><div class="dd-hub-body"><div class="dd-hub-start-card"><div class="dd-hub-start-info"><span class="dd-hub-chip">${escHtml(primary.course)} · ${escHtml(primary.moduleLabel)}</span><p class="dd-hub-start-title">${escHtml(primary.title)}</p></div><a class="dd-btn dd-btn-primary dd-hub-cta" href="/daily/${escHtml(primary.id)}/" data-hub-start>Start first lesson →</a></div><div class="dd-hub-alt-starts"><p class="dd-hub-alt-label">Or start in another area</p><ul class="dd-hub-alt-grid">${alts.map((e) => `<li><a class="dd-hub-alt-card" href="/daily/${escHtml(e.id)}/"><span class="dd-hub-chip">${escHtml(e.course)} · ${escHtml(e.moduleLabel)}</span><span class="dd-hub-alt-title">${escHtml(e.title)}</span></a></li>`).join('')}</ul></div></div></section><section id="your-packs" class="dd-hub-panel dd-exp-yours" data-hub-yours aria-labelledby="your-packs-title" hidden><div class="dd-hub-panel-head"><div><p class="dd-hub-eyebrow">In progress</p><h2 id="your-packs-title">Your packs</h2></div></div></section></div>`
+    + `<section id="browse" class="dd-exp-browse" aria-labelledby="browse-title" data-hub-hide-on-search><div class="dd-exp-browse-head"><h2 id="browse-title">Curriculum directory</h2><p class="dd-hub-lead">Pick a track, then open a section to view its packs.</p></div><div class="dd-exp-workbench has-rail" data-hub-workbench>${railHtml}<div class="dd-hub-tracks dd-exp-main-pane" data-hub-tracks>${tracksHtml}</div></div></section>`
+    + `<section id="saved-progress" class="dd-hub-saved" aria-labelledby="saved-progress-title"><div class="dd-hub-saved-copy"><h2 id="saved-progress-title">Saved progress</h2><p>Progress for all ${orderedPacks.length} packs is stored only in this browser.</p><p class="dd-hub-orphans" data-hub-orphans hidden></p></div><button type="button" class="dd-btn dd-btn-secondary dd-hub-reset-btn" data-hub-reset hidden>Reset saved progress…</button></section></div>${scriptTag}`;
+
+  return {
+    html: realHubHtml.slice(0, mainStart + mainOpen.length) + mainBody + realHubHtml.slice(mainEnd),
+    packCount: orderedPacks.length,
+    trackCount: tracks.length,
+    packIds: orderedPacks.map((p) => p.id),
+  };
+}
+
+function startStaticServer(rootDir, virtualFiles = new Map()) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       const urlPath = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+      if (virtualFiles.has(urlPath)) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        res.end(virtualFiles.get(urlPath));
+        return;
+      }
       const file = readStaticFile(rootDir, urlPath);
       if (!file) {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
@@ -360,9 +555,18 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     );
   }
 
+  const synthHub = buildSyntheticFullHub(dailyHtml);
+  const synthHtmlGz = zlib.gzipSync(Buffer.from(synthHub.html, 'utf8'), { level: 6 }).length;
+  const hubAssetsGz = dailyScripts(dailyHtml).reduce((sum, s) => sum + zlib.gzipSync(Buffer.from(s.text, 'utf8'), { level: 6 }).length, 0);
+  assert(
+    synthHtmlGz + hubAssetsGz <= HUB_COMPRESSED_BUDGET_BYTES,
+    `Synthetic ${synthHub.packCount}-pack hub compressed size (${synthHtmlGz + hubAssetsGz} bytes) exceeds 150 KB budget`,
+  );
+
   const chromeBin = findChromeBinary();
   const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'kubedojo-daily-e2e-'));
-  const { server, baseUrl } = await startStaticServer(distDir);
+  const virtualFiles = new Map([['/daily-synth-831/', Buffer.from(synthHub.html, 'utf8')]]);
+  const { server, baseUrl } = await startStaticServer(distDir, virtualFiles);
 
   const chrome = spawn(
     chromeBin,
@@ -408,15 +612,96 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
       if (status >= 400) dailyHttpErrors.push({ url, status });
     });
 
-    // Step 0: the hub on a first visit suggests one pack per course and passes axe.
+    // Step 0: the hub on a first visit offers one clear primary CTA (CKA starter first) + course
+    // suggestions, keeps Your packs hidden, and passes axe.
     recordingDaily = true;
     await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'hub mounted');
+    const expectedFirstVisit = [];
+    const seenCourses = new Set();
+    const ckaLead = hubIndex.find((e) => e.id === 'cka-module-1.1') ?? hubIndex.find((e) => e.course === 'CKA');
+    if (ckaLead) { expectedFirstVisit.push(`/daily/${ckaLead.id}/`); seenCourses.add(ckaLead.course); }
+    for (const course of ['CKA', 'CKAD', 'Fundamentals', 'CKS']) {
+      if (expectedFirstVisit.length >= 3) break;
+      if (seenCourses.has(course)) continue;
+      const m = hubIndex.find((e) => e.course === course);
+      if (m) { expectedFirstVisit.push(`/daily/${m.id}/`); seenCourses.add(m.course); }
+    }
+    for (const entry of hubIndex) {
+      if (expectedFirstVisit.length >= 3) break;
+      if (seenCourses.has(entry.course)) continue;
+      seenCourses.add(entry.course);
+      expectedFirstVisit.push(`/daily/${entry.id}/`);
+    }
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-today] [data-hub-start]")?.getAttribute("href")'),
+      expectedFirstVisit[0], 'First-visit primary CTA must point to the CKA starting pack');
     assert.deepEqual(await evalValue(cdp, sessionId, 'Array.from(document.querySelectorAll("[data-hub-today] a"), (a) => a.getAttribute("href"))'),
-      ['/daily/cka-module-1.1/', '/daily/ckad-module-4.1/']);
+      expectedFirstVisit);
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-yours]").hidden'), true);
+    assert.equal(await evalValue(cdp, sessionId, 'getComputedStyle(document.querySelector("[data-hub-yours]")).display'), 'none');
     if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'hub first visit');
     recordingDaily = false;
+
+    // Approved check 1 (#4089): at the synthetic 831-pack registry the first screen shows no more
+    // than one track's sections expanded, reaches any pack in <=3 actions, and passes axe
+    // (defect class: hub collapses into an unscalable flat list).
+    if (timezoneId === 'UTC') {
+      await cdp.send('Page.navigate', { url: `${baseUrl}/daily-synth-831/` }, sessionId);
+      await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'synthetic 831-pack hub mounted');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-hub-track]").length'), synthHub.trackCount);
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-track]:not([hidden])")?.dataset.hubTrack'), 'k8s',
+        'Certifications (k8s) track must appear first in curriculum order');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-today] [data-hub-start]")?.getAttribute("href")'),
+        '/daily/cka-module-1.1/', 'First-visit Start here must suggest the CKA starting pack at 831-pack scale');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-hub-track]:not([hidden])").length'), 1,
+        'At most one track may be expanded on the first screen at 831 packs');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-hub-section][open]").length'), 0,
+        'Sections must start collapsed so the first screen is not a flat pack list');
+      // Reach a pack in another track in 3 actions: (1) select Platform track -> (2) open section -> (3) pack link visible
+      await evalValue(cdp, sessionId, 'document.querySelector(\'[data-hub-track-tab="platform"]\').click()');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-hub-track]:not([hidden])").length'), 1);
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-track]:not([hidden])")?.dataset.hubTrack'), 'platform');
+      await evalValue(cdp, sessionId, 'document.querySelector(\'[data-hub-track="platform"] [data-hub-section] > summary\').click()');
+      assert.match(
+        await evalValue(cdp, sessionId, 'document.querySelector(\'[data-hub-track="platform"] [data-hub-section][open] a[href^="/daily/"]\')?.getAttribute("href") ?? ""'),
+        /^\/daily\/[^/]+\/$/,
+      );
+      // Reach a pack via search in 2 actions: (1) type query -> (2) matching pack link rendered
+      await evalValue(cdp, sessionId, `(() => {
+        const input = document.querySelector('#dd-filter-input');
+        input.value = 'methodology';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+      assert.ok(await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-hub-results] a[href^=\\"/daily/\\"]").length >= 1'),
+        'Search must surface matching pack links directly');
+      await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-filter-clear]").click()');
+      await assertNoSeriousAxe(cdp, sessionId, 'synthetic 831-pack hub');
+
+      // Approved check 2 (#4089): without JavaScript every pack is still reachable by links
+      // (defect class: catalogue unreachable without scripts).
+      await cdp.send('Emulation.setScriptExecutionDisabled', { value: true }, sessionId);
+      await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
+      await waitForCondition(cdp, sessionId, 'document.readyState === "complete" && document.querySelector("[data-daily-hub]") !== null', 'real hub loaded without JS');
+      const noJsRealHrefs = new Set(await evalValue(cdp, sessionId,
+        'Array.from(document.querySelectorAll("[data-hub-tracks] a[href^=\\"/daily/\\"]"), (a) => a.getAttribute("href"))'));
+      for (const entry of hubIndex) {
+        assert.ok(noJsRealHrefs.has(`/daily/${entry.id}/`), `Pack ${entry.id} must be reachable by link without JS`);
+      }
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-start]")?.getAttribute("href")'),
+        expectedFirstVisit[0], 'First-visit primary CTA link must work without JS');
+
+      await cdp.send('Page.navigate', { url: `${baseUrl}/daily-synth-831/` }, sessionId);
+      await waitForCondition(cdp, sessionId, 'document.readyState === "complete" && document.querySelector("[data-daily-hub]") !== null', 'synthetic 831-pack hub loaded without JS');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-hub-track][open]").length'), 1,
+        'Without JS, at most one track <details> is open by default');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-hub-tracks] a[href^=\\"/daily/\\"]").length'), synthHub.packCount,
+        'Without JS, all synthetic packs must exist as real links in the static catalogue');
+      await evalValue(cdp, sessionId, 'document.querySelector(\'[data-hub-track="platform"] > summary\').click()');
+      await evalValue(cdp, sessionId, 'document.querySelector(\'[data-hub-track="platform"] [data-hub-section] > summary\').click()');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelector(\'[data-hub-track="platform"] [data-hub-section]\').open'), true,
+        'Native <details> must open sections without JavaScript');
+      await cdp.send('Emulation.setScriptExecutionDisabled', { value: false }, sessionId);
+    }
 
     // Step 1: Open parent module and click the Daily Dojo banner link -> /daily/#cka-module-5.1
     await cdp.send('Page.navigate', { url: `${baseUrl}${parentModulePath}` }, sessionId);
@@ -617,6 +902,8 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     await cdp.send('Page.navigate', { url: `${baseUrl}/daily/#browse` }, sessionId);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true" && location.hash === "#browse"', 'hub anchor');
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unknown-pack]")'), null);
+    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/#section-k8s-cka-part5-troubleshooting` }, sessionId);
+    await waitForCondition(cdp, sessionId, 'document.getElementById("section-k8s-cka-part5-troubleshooting")?.open === true', 'section breadcrumb anchor opens its section');
     await cdp.send('Page.navigate', { url: `${baseUrl}${packRoute}` }, sessionId);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', 'pack page mounted again');
 
