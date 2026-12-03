@@ -1,4 +1,4 @@
-name: CKA 2.1 lab proof
+name: CKA 2.3 lab proof
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   lab:
-    name: CKA 2.1 lab on kind
+    name: CKA 2.3 lab on kind
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -18,7 +18,7 @@ jobs:
       KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
       KUBECTL_VERSION: v1.37.3
       KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
-      MODULE: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md
+      MODULE: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -61,7 +61,7 @@ jobs:
           script="$RUNNER_TEMP/lab.sh"
           log="$RUNNER_TEMP/lab.log"
           block_count=$(wc -l < "$blocks/index.tsv")
-          [[ $block_count == 11 ]]
+          [[ $block_count == 14 ]]
           {
             printf '%s\n' 'set -E' "trap 'printf \"LAB-CMD-FAIL line %s\\n\" \"\$LINENO\"' ERR"
             for attempt in 1 2; do
@@ -76,4 +76,4 @@ jobs:
           if grep -nE '^(LAB-CMD-FAIL|UNEXPECTED|FAIL:)' "$log"; then
             exit 1
           fi
-          [[ $(grep -c '^Removed kind cluster cka-podlab-' "$log") == 2 ]]
+          [[ $(grep -c '^Removed kind cluster cka-stslab-' "$log") == 2 ]]
