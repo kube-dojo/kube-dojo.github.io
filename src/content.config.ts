@@ -46,8 +46,8 @@ const starlightDocsLoader = {
     glob({
       base: new URL('content/docs/', context.config.srcDir),
       pattern: docsPattern,
-      // The dev server already stores parsed frontmatter plus rendered output.
-      // Dropping raw source bodies reduces the content-layer memory footprint.
+      // Keep rendered HTML and raw Markdown out of the content store.
+      deferRender: true,
       retainBody: false,
     }).load(withFilteredWatcher(context)),
 };

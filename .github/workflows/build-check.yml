@@ -75,63 +75,110 @@ jobs:
       - name: Exam-version warm-rebuild proof (pin-only edit)
         run: node scripts/quality/exam-version-warm-proof.mjs --if-changed HEAD^1
 
-      - name: Screen native build settings
+      - name: Compare eager and deferred Markdown on the same runner
         run: |
           set -euo pipefail
           scratch=$(mktemp -d)
-          cp astro.config.mjs "$scratch/original.mjs"
-          trap 'cp "$scratch/original.mjs" astro.config.mjs' EXIT
-          node --input-type=module - "$scratch" <<'NODE'
-          import { readFileSync, writeFileSync } from 'node:fs';
-          import { join } from 'node:path';
-
-          const dir = process.argv[2];
-          const original = readFileSync(join(dir, 'original.mjs'), 'utf8');
-          const start = 'export default defineConfig({';
-          if (original.split(start).length !== 2 || original.includes('collectionStorage:')) {
-            throw new Error('unexpected Astro config shape');
-          }
-          writeFileSync(join(dir, 'chunked.mjs'),
-            original.replace(start, start + '\n  experimental: { collectionStorage: "chunked" },'));
-          NODE
-          git rev-parse HEAD HEAD^1
-          sha256sum package-lock.json "$scratch/original.mjs" "$scratch/chunked.mjs"
+          config=src/content.config.ts
+          fixture=src/content/docs/k8s/releases/perf-schema-proof.md
+          test ! -e "$fixture"
+          git diff --exit-code HEAD^1 HEAD -- . ':(exclude)src/content.config.ts' ':(exclude).github/workflows/build-check.yml'
+          git show "HEAD^1:$config" > "$scratch/base.ts"
+          cp "$config" "$scratch/deferred.ts"
+          trap 'cp "$scratch/deferred.ts" "$config"; rm -f -- "$fixture"' EXIT
+          git rev-parse HEAD^1 HEAD
+          sha256sum package-lock.json "$scratch/base.ts" "$scratch/deferred.ts"
           git ls-tree -r HEAD -- src public docs/pins package.json package-lock.json | sha256sum
           node --version
           nproc
 
-          run_trial() {
-            local name=$1 config=$2 options=$3 status=0
-            cp "$scratch/$config.mjs" astro.config.mjs
+          reset_build() {
             rm -rf -- node_modules/.astro node_modules/.vite .astro dist
-            NODE_OPTIONS="$options" /usr/bin/time -f 'elapsed=%e user=%U system=%S peak_rss_kb=%M exit=%x' -o "$scratch/$name.time" \
+          }
+
+          run_trial() {
+            local name=$1 mode=$2 status=0
+            cp "$scratch/$mode.ts" "$config"
+            reset_build
+            /usr/bin/time -f 'elapsed=%e user=%U system=%S peak_rss_kb=%M exit=%x' -o "$scratch/$name.time" \
               npm run build > "$scratch/$name.log" 2>&1 || status=$?
             printf 'Trial %s status=%s ' "$name" "$status"
             cat "$scratch/$name.time"
             if [ "$status" -ne 0 ]; then
-              tail -50 "$scratch/$name.log"
+              tail -80 "$scratch/$name.log"
               return "$status"
             fi
             grep -aE 'Syncing content|Synced content|generating static routes|page\(s\) built|Finished building search index' "$scratch/$name.log"
-            (cd dist && find . -type f -print0 | LC_ALL=C sort -z) > "$scratch/$name.paths"
-            (cd dist && xargs -0 sha256sum < "$scratch/$name.paths") > "$scratch/$name.content"
-            sha256sum "$scratch/$name.paths" "$scratch/$name.content"
+            (
+              cd dist
+              find . -type f -print0 | LC_ALL=C sort -z > "$scratch/$name.paths"
+              find . -type f -name '*.html' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+              sha256sum progress-catalog.json test.json sitemap-index.xml
+            ) > "$scratch/$name.routes"
+            printf 'HTML files '; find dist -type f -name '*.html' | wc -l
             sha256sum dist/k8s/cka/part1-cluster-architecture/module-1.1-control-plane/index.html
+            (
+              cd dist
+              find pagefind -type f ! -path 'pagefind/pagefind-entry.json' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+              jq -cS . pagefind/pagefind-entry.json
+            ) > "$scratch/$name.search"
+            sha256sum "$scratch/$name.paths" "$scratch/$name.routes" "$scratch/$name.search"
           }
 
-          run_trial base original ""
-          run_trial heap original "--max-semi-space-size=64"
-          run_trial chunked chunked ""
-          run_trial both chunked "--max-semi-space-size=64"
-
-          for variant in heap chunked both; do
-            if cmp -s "$scratch/base.paths" "$scratch/$variant.paths"; then
-              echo "Artifact paths match for $variant"
+          check_pair() {
+            local pair=$1
+            for kind in routes search; do
+              if ! cmp -s "$scratch/$pair-base.$kind" "$scratch/$pair-deferred.$kind"; then
+                echo "Pair $pair differs in $kind"
+                diff -U0 "$scratch/$pair-base.$kind" "$scratch/$pair-deferred.$kind" > "$scratch/$pair-$kind.diff" || test "$?" -eq 1
+                sed -n '1,30p' "$scratch/$pair-$kind.diff"
+                return 1
+              fi
+            done
+            if cmp -s "$scratch/$pair-base.paths" "$scratch/$pair-deferred.paths"; then
+              echo "Pair $pair: all artifact paths match"
             else
-              echo "Artifact paths differ for $variant"
+              echo "Pair $pair: artifact paths differ"
+              tr '\0' '\n' < "$scratch/$pair-base.paths" > "$scratch/$pair-base.paths.txt"
+              tr '\0' '\n' < "$scratch/$pair-deferred.paths" > "$scratch/$pair-deferred.paths.txt"
+              diff -U0 "$scratch/$pair-base.paths.txt" "$scratch/$pair-deferred.paths.txt" > "$scratch/$pair-paths.diff" || test "$?" -eq 1
+              sed -n '1,30p' "$scratch/$pair-paths.diff"
+              return 1
             fi
-            printf 'Byte-different assets for %s: ' "$variant"
-            diff -U0 "$scratch/base.content" "$scratch/$variant.content" > "$scratch/$variant.diff" || test "$?" -eq 1
-            grep -cE '^-[0-9a-f]{64} ' "$scratch/$variant.diff" || test "$?" -eq 1
-            sed -n '1,17p' "$scratch/$variant.diff"
+          }
+
+          run_trial one-base base
+          run_trial one-deferred deferred
+          check_pair one
+
+          run_trial two-deferred deferred
+          run_trial two-base base
+          check_pair two
+
+          run_trial three-base base
+          run_trial three-deferred deferred
+          check_pair three
+
+          cat > "$fixture" <<'MARKDOWN'
+          ---
+          title: Schema rejection proof
+          lab:
+            id: perf-schema-proof
+            url: https://example.com/
+            duration: 10 minutes
+            difficulty: invalid-proof-value
+            environment: ubuntu
+          ---
+          MARKDOWN
+          for mode in base deferred; do
+            cp "$scratch/$mode.ts" "$config"
+            reset_build
+            if npm run build > "$scratch/$mode.schema" 2>&1; then
+              echo "$mode accepted invalid lab frontmatter"
+              exit 1
+            fi
+            echo "Schema rejection from $mode"
+            grep -aE 'InvalidContentEntryDataError|lab\.difficulty|invalid-proof-value' "$scratch/$mode.schema"
+            grep -aq 'InvalidContentEntryDataError' "$scratch/$mode.schema"
+            grep -aq 'lab.difficulty' "$scratch/$mode.schema"
           done
