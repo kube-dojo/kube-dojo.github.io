@@ -7,10 +7,11 @@
  *      packs, because saved progress is keyed by unit id.
  *   2. Add ONE line below, for example:
  *        export { CKA_MODULE_5_2_PACK } from './cka-module-5.2';
- *   3. Link the parent module's Daily Dojo banner to /daily/#<pack-id>.
+ *   3. Link the parent module's Daily Dojo banner to /daily/<pack-id>/ (older banners use
+ *      /daily/#<pack-id>, which the hub sends to the same page).
  *
- * Nothing else changes: /daily/, the player and tests/daily-state.test.ts read DAILY_PACKS
- * (packs.ts). Packs appear in pack-id order. Export only DailyPack constants from this file.
+ * Nothing else changes: the hub /daily/, the page /daily/<pack-id>/ and tests/daily-state.test.ts
+ * read DAILY_PACKS (packs.ts). Export only DailyPack constants from this file.
  */
 export { CKA_MODULE_1_1_PACK } from './cka-module-1.1';
 export { CKA_MODULE_1_2_PACK } from './cka-module-1.2';

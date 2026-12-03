@@ -7,7 +7,7 @@ import Search from 'virtual:starlight/components/Search';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
-import { DAILY_ROUTE } from '../data/daily/types';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
 
 interface HeaderProps {
   standalone?: boolean;
@@ -42,13 +42,13 @@ const nav = isUk
       ['/k8s/', 'Certifications'],
       ['/platform/', 'Platform'],
       ['/on-premises/', 'On-Premises'],
-      [DAILY_ROUTE, 'Daily'],
+      [DAILY_ROUTE, DAILY_FEATURE_NAME],
     ];
 ---
 
 <div class:list={['kd-header-shell', { 'kd-header-standalone': standalone }]}>
   <div class="kd-topbar">
-    <a class="kd-logo" href={`${p}/` || '/'}><span class="kd-logo-icon">K</span><span>KubeDojo</span></a>
+    <a class="kd-logo" href={`${p}/` || '/'}><span class="kd-logo-icon">K</span><span class="kd-logo-text">KubeDojo</span></a>
     <nav class="kd-nav" aria-label="Primary">
       {nav.map(([href, label]) => <a href={href}>{label}</a>)}
     </nav>
@@ -146,7 +146,7 @@ const nav = isUk
         if (!pointerSequence) closeIfOutside(event);
       });
       // Same query as the CSS collapse below.
-      const navCollapseQuery = '(max-width: 82rem)';
+      const navCollapseQuery = '(max-width: 84rem)';
       window.addEventListener('resize', () => {
         if (!window.matchMedia(navCollapseQuery).matches) closeMenu();
       });
@@ -185,7 +185,13 @@ const nav = isUk
   .kd-header-standalone .kd-search { min-width: 0; }
   .kd-header-standalone .kd-search :global(button) { max-width: none; width: auto; white-space: nowrap; }
   .kd-header-standalone .kd-search :global(kbd) { display: none; }
+  /* Standalone pages lack Starlight's border-box reset, so the full-width search dialog's borders
+     made it 2 px wider than a phone screen. */
+  .kd-header-standalone .kd-search :global(dialog) { box-sizing: border-box; }
   .kd-theme :global(select), .kd-lang :global(select) { font-size: 0.75rem; }
+  /* Without JavaScript no theme is set, the theme select cannot work, and Starlight's default
+     (dark) palette made its text unreadable on this light bar (1.76:1), so it is hidden. */
+  :global(html:not([data-theme])) .kd-theme { display: none; }
   .kd-social :global(a) { color: #9CA3AF; } .kd-social :global(a:hover) { color: #0F172A; }
   :global([data-theme='dark']) .kd-social :global(a:hover) { color: white; }
   .kd-lang-link { color: #6B7280; text-decoration: none; font-size: 1rem; line-height: 1; padding: 0.25rem; }
@@ -203,22 +209,34 @@ const nav = isUk
   .kd-mobile-nav { display: grid; gap: 0.375rem; }
   .kd-mobile-nav a { display: block; }
 
-  /* One nav collapse point for every page (#2266, #4076). On Starlight pages the 10-link nav plus
-     Search (with its key hint), Theme, GitHub and the language select measure about 1,305 px,
-     so the nav moves into Menu at 82rem (1,312 px) and below. At the old 50rem Starlight
+  /* One nav collapse point for every page (#2266, #4076). On Starlight pages the 10-link nav
+     (with "Daily Dojo") plus Search (with its key hint), Theme, GitHub and the language select
+     measure about 1,316 px, so the nav moves into Menu at 84rem (1,344 px) and below. At the old 50rem Starlight
      collapse the right-hand controls were cut off between 801 px and about 1,264 px.
      Only the nav collapses here: the language switch and GitHub stay in the bar (they have no
      place in Menu) until the narrow 50rem layout, as before. */
-  @media (max-width: 82rem) {
+  @media (max-width: 84rem) {
     .kd-topbar { padding: 0 1rem; }
     .kd-nav { display: none; }
     .kd-search { min-width: 0; }
     .kd-search :global(button) { max-width: none; width: auto; }
     .kd-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+    /* The collapsed header is the phone and tablet layout: every control is at least a 44 px
+       touch target (#4076), which still fits the 3.5rem bar and a 360 px screen. */
+    .kd-search :global(button) { height: 2.75rem !important; min-width: 2.75rem; justify-content: center; }
+    .kd-theme :global(select) { min-height: 2.75rem; }
+    .kd-menu-toggle { min-height: 2.75rem; min-width: 2.75rem; }
   }
 
   @media (max-width: 50rem) {
     .kd-social, .kd-lang, .kd-lang-link { display: none; }
+  }
+
+  /* On Starlight pages a phone header also holds Starlight's own sidebar button, so the bar has
+     about 250 px for the logo and the 44 px controls. Below 30rem the logo keeps only its mark
+     and its name stays available to screen readers. */
+  @media (max-width: 30rem) {
+    .kd-header-shell:not(.kd-header-standalone) .kd-logo-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   }
 
 </style>

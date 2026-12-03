@@ -31,14 +31,15 @@ describe('home header overflow (#2266)', () => {
     expect(header).toContain("'kd-header-standalone': standalone");
   });
 
-  it('collapses every header at 82rem, wide enough for the 10-link nav and its controls (#2266, #4076)', () => {
+  it('collapses every header at 84rem, wide enough for the 10-link nav and its controls (#2266, #4076)', () => {
     // Measured in a production build: the standalone header needs ~1,268 px (#2266) and the
-    // Starlight header with Search, Theme, GitHub and the language select ~1,305 px.
-    const rem = 82;
+    // Starlight header with the "Daily Dojo" nav link, Search, Theme, GitHub and the language
+    // select ~1,316 px.
+    const rem = 84;
     expect(rem * 16).toBeGreaterThanOrEqual(1268);
-    expect(rem * 16).toBeGreaterThanOrEqual(1305);
+    expect(rem * 16).toBeGreaterThanOrEqual(1316);
 
-    const block = mediaBlock(header, 'max-width: 82rem');
+    const block = mediaBlock(header, 'max-width: 84rem');
     expect(block).toMatch(/\.kd-nav[^{]*\{[^}]*display:\s*none/);
     expect(block).toContain('.kd-menu-toggle');
     expect(block).not.toContain('.kd-header-standalone');
@@ -62,7 +63,7 @@ describe('home header overflow (#2266)', () => {
   });
 
   it('keeps the JS menu closer in sync with the CSS collapse query', () => {
-    expect(header).toContain("const navCollapseQuery = '(max-width: 82rem)'");
+    expect(header).toContain("const navCollapseQuery = '(max-width: 84rem)'");
     expect(header).not.toMatch(/innerWidth\s*>\s*800/);
   });
 });

@@ -3,8 +3,9 @@
  * Register packs in registry.ts, not here.
  */
 
+import { segmentLabel } from '../curriculum-labels';
 import * as registry from './registry';
-import type { DailyPack } from './types';
+import { DAILY_ROUTE, type DailyPack } from './types';
 
 // Type-checks that registry.ts exports only DailyPack constants.
 const registered: Record<string, DailyPack> = registry;
@@ -47,3 +48,105 @@ export function dailyPackCourse(pack: DailyPack): string {
 
 /** Courses with at least one registered pack, in pack order ("CKA", "CKAD"). */
 export const DAILY_COURSES: readonly string[] = [...new Set(DAILY_PACKS.map(dailyPackCourse))];
+
+/** Where a pack sits in the curriculum, read from its parent module path. */
+export interface DailyPackPlace {
+  /** First path segment ("k8s"). */
+  track: string;
+  trackLabel: string;
+  /** Path segments between the track and the module ("cka/part1-cluster-architecture"). */
+  section: string;
+  sectionLabel: string;
+  /** "Module 1.1", from the module segment. */
+  moduleLabel: string;
+}
+
+export function dailyPackPlace(pack: DailyPack): DailyPackPlace {
+  const segments = pack.parentModulePath.split('/').filter(Boolean);
+  const track = segments[0];
+  const middle = segments.slice(1, -1);
+  const moduleNumber = /^module-(\d+(?:\.\d+)*)/.exec(segments[segments.length - 1] ?? '')?.[1];
+  return {
+    track,
+    trackLabel: segmentLabel(track),
+    section: middle.join('/'),
+    sectionLabel: middle.map((segment) => segmentLabel(segment)).join(' › '),
+    moduleLabel: moduleNumber ? `Module ${moduleNumber}` : pack.parentModuleTitle,
+  };
+}
+
+/** Hub anchor for a track or section ("k8s", "k8s/cka/part1-…"): letters, digits and dashes only. */
+export function dailyAnchor(kind: 'track' | 'section', key: string): string {
+  return `${kind}-${key.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`;
+}
+
+/** Route of a pack page. */
+export function dailyPackRoute(packId: string): string {
+  return `${DAILY_ROUTE}${packId}/`;
+}
+
+/**
+ * What the hub ships to the browser: no lesson text, only what Today and Your packs need.
+ * Each unit is [unit id, review minutes, first-time minutes].
+ */
+export interface DailyIndexEntry {
+  id: string;
+  title: string;
+  course: string;
+  moduleLabel: string;
+  units: Array<[string, number, number]>;
+}
+
+export const DAILY_INDEX: readonly DailyIndexEntry[] = DAILY_PACKS.map((pack) => ({
+  id: pack.id,
+  title: pack.title,
+  course: dailyPackCourse(pack),
+  moduleLabel: dailyPackPlace(pack).moduleLabel,
+  units: pack.units.map((unit): [string, number, number] => [unit.id, unit.reviewMinutes, unit.estimatedMinutes]),
+}));
+
+export interface DailyBrowseSection {
+  key: string;
+  label: string;
+  anchor: string;
+  packs: DailyPack[];
+}
+
+export interface DailyBrowseTrack {
+  track: string;
+  label: string;
+  anchor: string;
+  sections: DailyBrowseSection[];
+}
+
+/** Every pack grouped track, then course and part, in curriculum (numeric path) order. */
+export function dailyBrowseTracks(packs: readonly DailyPack[] = DAILY_PACKS): DailyBrowseTrack[] {
+  const ordered = [...packs].sort((a, b) =>
+    a.parentModulePath.localeCompare(b.parentModulePath, 'en', { numeric: true }),
+  );
+  const tracks: DailyBrowseTrack[] = [];
+  for (const pack of ordered) {
+    const place = dailyPackPlace(pack);
+    let track = tracks.find((t) => t.track === place.track);
+    if (!track) {
+      track = { track: place.track, label: place.trackLabel, anchor: dailyAnchor('track', place.track), sections: [] };
+      tracks.push(track);
+    }
+    const key = `${place.track}/${place.section}`;
+    let section = track.sections.find((s) => s.key === key);
+    if (!section) {
+      section = { key, label: place.sectionLabel || place.trackLabel, anchor: dailyAnchor('section', key), packs: [] };
+      track.sections.push(section);
+    }
+    section.packs.push(pack);
+  }
+  return tracks;
+}
+
+/**
+ * JSON for an inline <script type="application/json">: "<", ">", "&" and the two JavaScript line
+ * separators are written as \u escapes, so lesson text such as "</script>" cannot end the element.
+ */
+export function serializeForScript(value: unknown): string {
+  return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}

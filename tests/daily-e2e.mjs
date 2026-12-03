@@ -4,12 +4,18 @@
  *
  * Uses Node built-ins + headless Chrome DevTools Protocol (CDP) with zero extra
  * npm dependencies:
- * 1. Verifies built dist/daily/index.html contains zero count.js / goatcounter.
+ * 1. Verifies the built hub and every built pack page contain zero count.js / goatcounter, and
+ *    that each pack page ships only its own pack: its inline JSON holds exactly its own unit ids
+ *    and no Daily script it loads holds any unit id (defect class: a route sending other packs'
+ *    lessons to the browser).
  * 2. Verifies all 10 unit parent anchors exist as real heading IDs in the built
  *    parent module HTML.
  * 3. Serves dist/ on 127.0.0.1 (ephemeral port) and runs a real headless Chrome
  *    walkthrough:
- *    - Parent module banner -> /daily/#cka-module-5.1 (opens that pack)
+ *    - Hub first visit: one suggestion per course
+ *    - Parent module banner -> old /daily/#cka-module-5.1 link -> /daily/cka-module-5.1/, with the
+ *      hub replaced in history so Back returns to the module (defect class: an old
+ *      /daily/#<pack> link not reaching its pack)
  *    - Choose an answer, then "Check answer" on Unit 1 (correct) -> reload persistence
  *    - Answer Unit 2 incorrectly and verify progress is unchanged after reload
  *    - Advance browser date by +1 day -> due review + 5-min choice UI
@@ -26,7 +32,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(repoRoot, 'dist');
 const dailyHtmlPath = path.join(distDir, 'daily', 'index.html');
+const packRoute = '/daily/cka-module-5.1/';
 const parentModulePath = '/k8s/cka/part5-troubleshooting/module-5.1-methodology/';
 const parentHtmlPath = path.join(
   distDir,
@@ -117,6 +124,20 @@ function readStaticFile(rootDir, urlPath) {
   return null;
 }
 
+// The page's module scripts and every chunk they import, read from dist/.
+function dailyScripts(html) {
+  const seen = new Map();
+  const queue = [...html.matchAll(/src="(\/_astro\/[^"]+\.js)"/g)].map((m) => m[1]);
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (seen.has(file)) continue;
+    const text = readFileSync(path.join(distDir, file), 'utf8');
+    seen.set(file, text);
+    for (const m of text.matchAll(/from\s*"\.\/([^"]+\.js)"|import\s*"\.\/([^"]+\.js)"/g)) queue.push(`/_astro/${m[1] ?? m[2]}`);
+  }
+  return [...seen].map(([file, text]) => ({ file, text }));
+}
+
 function startStaticServer(rootDir) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
@@ -143,7 +164,8 @@ function startStaticServer(rootDir) {
   });
 }
 
-async function waitForDevToolsPort(proc, timeoutMs = 15000) {
+// A cold CI runner can take well over 15 s to start Chrome; 60 s still fails a hung start.
+async function waitForDevToolsPort(proc, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     let stderrBuf = '';
     const timer = setTimeout(() => {
@@ -304,6 +326,26 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
   }
   assert(!/count\.js/i.test(dailyHtml), 'Built dist/daily/index.html must NOT reference count.js');
   assert(!/goatcounter/i.test(dailyHtml), 'Built dist/daily/index.html must NOT reference goatcounter');
+  const indexMatch = /<script type="application\/json" data-daily-index>([\s\S]*?)<\/script>/.exec(dailyHtml);
+  assert(indexMatch, 'Built /daily/ hub must inline its pack index (script[data-daily-index])');
+  const hubIndex = JSON.parse(indexMatch[1]);
+  const allUnitIds = hubIndex.flatMap((entry) => entry.units.map((unit) => unit[0]));
+  assert(hubIndex.length > 1 && allUnitIds.length > hubIndex.length, 'Hub index lists the packs and their units');
+  for (const entry of hubIndex) {
+    const packHtmlPath = path.join(distDir, 'daily', entry.id, 'index.html');
+    assert(existsSync(packHtmlPath), `Missing built pack page ${`/daily/${entry.id}/`}`);
+    const packHtml = readFileSync(packHtmlPath, 'utf8');
+    assert(!/count\.js|goatcounter/i.test(packHtml), `${`/daily/${entry.id}/`} must NOT reference analytics`);
+    const packMatch = /<script type="application\/json" data-daily-pack>([\s\S]*?)<\/script>/.exec(packHtml);
+    assert(packMatch, `${`/daily/${entry.id}/`} must inline its own pack (script[data-daily-pack])`);
+    const inline = JSON.parse(packMatch[1]);
+    assert.deepEqual(inline.units.map((unit) => unit.id), entry.units.map((unit) => unit[0]),
+      `${`/daily/${entry.id}/`} inlines exactly its own units`);
+    for (const script of dailyScripts(packHtml)) {
+      const leaked = allUnitIds.filter((unitId) => script.text.includes(`"${unitId}"`) || script.text.includes(`\`${unitId}\``));
+      assert.deepEqual(leaked, [], `${`/daily/${entry.id}/`} script ${script.file} must not carry lesson data`);
+    }
+  }
 
   let parentHtml;
   try {
@@ -366,6 +408,16 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
       if (status >= 400) dailyHttpErrors.push({ url, status });
     });
 
+    // Step 0: the hub on a first visit suggests one pack per course and passes axe.
+    recordingDaily = true;
+    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
+    await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'hub mounted');
+    assert.deepEqual(await evalValue(cdp, sessionId, 'Array.from(document.querySelectorAll("[data-hub-today] a"), (a) => a.getAttribute("href"))'),
+      ['/daily/cka-module-1.1/', '/daily/ckad-module-4.1/']);
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-yours]").hidden'), true);
+    if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'hub first visit');
+    recordingDaily = false;
+
     // Step 1: Open parent module and click the Daily Dojo banner link -> /daily/#cka-module-5.1
     await cdp.send('Page.navigate', { url: `${baseUrl}${parentModulePath}` }, sessionId);
     await waitForCondition(
@@ -387,11 +439,15 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     await waitForCondition(
       cdp,
       sessionId,
-      'window.location.pathname === "/daily/" && document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"',
-      '/daily/ mounted after clicking banner',
+      `window.location.pathname === "${packRoute}" && document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"`,
+      'old /daily/#cka-module-5.1 link reaches the pack page',
     );
-    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-daily-pack-title]").textContent'),
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("h1").textContent'),
       'CKA Troubleshooting Methodology', 'The CKA 5.1 banner must open the CKA 5.1 pack');
+    const history = await cdp.send('Page.getNavigationHistory', {}, sessionId);
+    assert.equal(new URL(history.entries[history.currentIndex].url).pathname, packRoute);
+    assert.equal(new URL(history.entries[history.currentIndex - 1].url).pathname, parentModulePath,
+      'Back from the pack page returns to the module (the hub hop is replaced)');
     if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'first visit');
 
     const unitCount = await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-unit-select]").length');
@@ -511,10 +567,10 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     assert.equal(savedAfterReview.streak.current, 2);
     assert.equal(savedAfterReview.units['observe-before-mutating'].intervalIndex, 1);
     assert.equal(savedAfterReview.units['observe-before-mutating'].nextReviewAt, reviewDate);
-    // Checking a distractor afterwards only compares explanations; the first checked answer counts.
+    // Checking a distractor afterwards is marked as not scored; the first checked answer counts.
     await evalValue(cdp, sessionId, answerExpression(false));
     assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-feedback-hint").textContent'),
-      new RegExp(`next review: ${reviewDate}`));
+      new RegExp(`^Not scored: only your first answer counts\\. Next review: ${reviewDate}\\.$`));
     assert.deepEqual(JSON.parse(await evalValue(cdp, sessionId, 'window.localStorage.getItem("kubedojo-daily-v1")')),
       savedAfterReview);
 
@@ -545,6 +601,24 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     assert.equal(await evalValue(cdp, sessionId, 'localStorage.getItem("kubedojo-daily-v1")'), legacyRaw);
     assert.match(await evalValue(cdp, sessionId, 'document.querySelector(\'[data-plan-mode="caught-up"]\').textContent'),
       new RegExp(`Next scheduled review: ${retryDate}`));
+
+    // Step 5b: the hub shows that progress, and old links that name no pack stay on the hub.
+    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
+    await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'hub mounted (returning)');
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector(\'[data-pack-status="cka-module-5.1"]\').textContent'), '10 of 10 done');
+    assert.notEqual(await evalValue(cdp, sessionId, 'document.querySelector(\'[data-your-pack="cka-module-5.1"]\')'), null);
+    assert.match(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-today]").textContent'), /All caught up/);
+    assert.equal(await evalValue(cdp, sessionId, 'localStorage.getItem("kubedojo-daily-v1")'), legacyRaw, 'Opening the hub writes nothing');
+    if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'hub returning');
+    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/#no-such-pack` }, sessionId);
+    await waitForCondition(cdp, sessionId, 'document.querySelector("[data-unknown-pack]")', 'unknown pack notice');
+    assert.equal(await evalValue(cdp, sessionId, 'location.pathname'), '/daily/');
+    assert.equal(await evalValue(cdp, sessionId, 'document.activeElement?.id'), 'dd-filter-input');
+    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/#browse` }, sessionId);
+    await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true" && location.hash === "#browse"', 'hub anchor');
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unknown-pack]")'), null);
+    await cdp.send('Page.navigate', { url: `${baseUrl}${packRoute}` }, sessionId);
+    await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', 'pack page mounted again');
 
     // Step 6: Verify parent anchor link and Killercoda lab link on the active unit
     const links = await evalValue(

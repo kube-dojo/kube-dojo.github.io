@@ -196,55 +196,17 @@ const {
       gap: 1.25rem;
     }
 
-    /* Compact pack chooser (closed disclosure). */
-    .dd-pack-chooser {
-      background: var(--dd-surface);
-      border: 1px solid var(--dd-border);
-      border-radius: var(--dd-radius-sm);
-    }
-    .dd-pack-summary {
-      cursor: pointer;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0.25rem 0.75rem;
-      min-height: 2.75rem;
-      padding: 0.6rem 1rem;
-      font-weight: 700;
-      color: var(--dd-text);
-    }
-    .dd-pack-summary-meta { font-weight: 400; font-size: 0.875rem; color: var(--dd-text-muted); }
-    .dd-pack-list {
-      list-style: none;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      padding: 0 1rem 1rem;
-    }
-    .dd-pack-pill {
-      display: flex;
-      flex-direction: column;
-      gap: 0.1rem;
-      text-align: left;
-      background: var(--dd-surface);
-      border: 1px solid var(--dd-border-strong);
-      border-radius: var(--dd-radius-sm);
-      padding: 0.5rem 0.75rem;
-      cursor: pointer;
-      color: var(--dd-text);
-      font: inherit;
-    }
-    .dd-pack-pill:hover { border-color: var(--dd-brand); }
-    .dd-pack-pill.is-active { background: var(--dd-accent-subtle); border-color: var(--dd-brand); color: var(--dd-accent-text); }
-    .dd-pack-title { font-size: 0.875rem; font-weight: 600; }
-
     .dd-stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0.75rem;
     }
+    /* Phones: one compact strip, so the lesson starts sooner (lesson first). */
     @media (max-width: 44rem) {
-      .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dd-stats { gap: 0.4rem; }
+      .dd-stat { padding: 0.45rem 0.5rem; }
+      .dd-stat-value { font-size: 1rem; }
+      .dd-hero-compact h1 { font-size: 1.6rem; }
     }
     .dd-stat {
       background: var(--dd-surface);
@@ -325,9 +287,10 @@ const {
     .dd-btn-secondary { background: var(--dd-surface); color: var(--dd-text); border-color: var(--dd-border-strong); }
     .dd-btn-secondary:hover { border-color: var(--dd-brand); }
 
+    /* Lesson first in the page order; the unit list follows (to its right on wide screens). */
     .dd-workspace {
       display: grid;
-      grid-template-columns: 18rem minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) 18rem;
       gap: 1.25rem;
       align-items: start;
     }
@@ -377,8 +340,7 @@ const {
     .dd-pill-title { font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
     .dd-pill-badge { font-size: 0.8125rem; color: var(--dd-text-muted); font-family: var(--dd-mono); }
     .dd-unit-pill.is-active .dd-pill-title,
-    .dd-unit-pill.is-active .dd-pill-badge,
-    .dd-pack-pill.is-active .dd-pill-badge { color: var(--dd-accent-text); }
+    .dd-unit-pill.is-active .dd-pill-badge { color: var(--dd-accent-text); }
     .dd-unit-pill.is-due .dd-pill-badge { color: var(--dd-warn-fg); font-weight: 700; }
 
     .dd-lesson {
@@ -416,8 +378,16 @@ const {
     .dd-section-label { font-size: 0.9375rem; font-weight: 700; color: var(--dd-text); }
     .dd-idea { font-size: 1rem; color: var(--dd-text); }
 
+    /* A long line scrolls sideways; phones hide the scrollbar, so a light edge shadow shows where
+       more code is hidden. The two covers scroll with the code (local) and hide each shadow
+       (scroll) once that edge is reached, so no shadow shows when nothing overflows. */
     .dd-code {
-      background: var(--dd-code-bg);
+      background:
+        linear-gradient(to right, var(--dd-code-bg) 30%, transparent) left center / 2.5rem 100% no-repeat local,
+        linear-gradient(to left, var(--dd-code-bg) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, rgba(229, 237, 249, 0.45), transparent) left center / 0.875rem 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, rgba(229, 237, 249, 0.45), transparent) right center / 0.875rem 100% no-repeat scroll,
+        var(--dd-code-bg);
       color: var(--dd-code-fg);
       padding: 1rem 1.1rem;
       border-radius: var(--dd-radius-sm);
@@ -545,8 +515,116 @@ const {
     .dd-footer a { color: var(--dd-footer-link); }
     .dd-footer code { font-family: var(--dd-mono); }
 
+    /* Pack pages and the hub. */
+    .dd-hero-compact { padding: 1.5rem 1.5rem 1.25rem; }
+    .dd-breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin-bottom: 0.5rem; font-size: 0.875rem; }
+    .dd-breadcrumb li + li::before { content: '›'; margin-right: 0.5rem; color: var(--dd-hero-muted); }
+    .dd-breadcrumb a { color: var(--dd-hero-text); }
+    .dd-breadcrumb [aria-current] { color: var(--dd-hero-muted); }
+    .dd-hero .dd-privacy-note a { color: var(--dd-hero-text); }
+
+    .dd-units { min-width: 0; }
+    .dd-units > summary {
+      cursor: pointer;
+      min-height: 2.75rem;
+      display: flex;
+      align-items: center;
+      padding: 0.5rem 1rem;
+      margin-bottom: 0.5rem;
+      background: var(--dd-surface);
+      border: 1px solid var(--dd-border);
+      border-radius: var(--dd-radius-sm);
+      font-weight: 700;
+    }
+    @media (min-width: 56rem) {
+      .dd-units > summary { display: none; }
+      .dd-units { position: sticky; top: 4.5rem; }
+    }
+    .dd-unit-list-static { padding: 0.5rem 1rem; font-size: 0.9375rem; display: grid; gap: 0.35rem; }
+
+    .dd-result-stop { flex-basis: 100%; font-size: 0.9375rem; }
+    .dd-result-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
+    .dd-main a.dd-btn { text-decoration: none; }
+    .dd-main a.dd-btn-primary { color: var(--dd-on-brand); }
+    .dd-main a.dd-btn-secondary { color: var(--dd-text); }
+    /* Optional extra practice: plain underlined text in the result box's own (checked) colour. */
+    .dd-btn-quiet { background: transparent; color: inherit; text-decoration: underline; padding-left: 0.25rem; padding-right: 0.25rem; }
+    .dd-main a.dd-btn-quiet { color: inherit; text-decoration: underline; justify-self: start; }
+
+    .dd-hub-top { display: grid; gap: 1.25rem; }
+    @media (min-width: 56rem) {
+      .dd-hub-top:has(> :not([hidden]) + :not([hidden])) { grid-template-columns: 3fr 2fr; align-items: start; }
+    }
+    .dd-hub-card, .dd-saved, .dd-browse-track {
+      background: var(--dd-surface);
+      border: 1px solid var(--dd-border);
+      border-radius: var(--dd-radius);
+      padding: 1.125rem 1.25rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+    .dd-hub h2 { font-size: 1.15rem; font-weight: 800; }
+    .dd-hub-body { display: grid; gap: 0.75rem; }
+    .dd-hub-streak { font-family: var(--dd-mono); font-size: 0.9375rem; }
+    .dd-hub-lead { font-size: 0.9375rem; color: var(--dd-text-muted); }
+    .dd-hub-list { padding-left: 1.25rem; display: grid; gap: 0.35rem; }
+    .dd-hub-packs { list-style: none; display: grid; gap: 0.75rem; }
+    .dd-hub-pack { display: grid; gap: 0.25rem; }
+    .dd-hub-pack progress { width: 100%; height: 0.6rem; accent-color: var(--dd-brand); }
+    .dd-hub-meta { font-size: 0.875rem; color: var(--dd-text-muted); }
+    .dd-hub-notice { display: grid; gap: 0.75rem; }
+
+    .dd-browse { display: grid; gap: 1rem; }
+    .dd-browse-track h3 { font-size: 1.05rem; font-weight: 800; }
+    .dd-browse-section { display: grid; gap: 0.5rem; }
+    .dd-browse-section h4 { font-size: 0.9375rem; font-weight: 700; color: var(--dd-text-muted); }
+    .dd-browse-list { list-style: none; display: grid; gap: 0.25rem; }
+    .dd-browse-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.1rem 1rem;
+      padding: 0.5rem 0;
+      border-top: 1px solid var(--dd-border);
+    }
+    @media (min-width: 56rem) {
+      .dd-browse-row { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr); align-items: baseline; }
+    }
+    .dd-browse-row a { font-weight: 600; }
+    .dd-browse-meta, .dd-browse-status { font-size: 0.875rem; color: var(--dd-text-muted); }
+    .dd-filter { display: grid; gap: 0.4rem; }
+    .dd-filter label { font-weight: 600; }
+    .dd-filter-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .dd-filter input {
+      flex: 1 1 14rem;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      font: inherit;
+      color: var(--dd-text);
+      background: var(--dd-surface);
+      border: 1px solid var(--dd-border-strong);
+      border-radius: var(--dd-radius-sm);
+    }
+    .dd-filter input:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
+    .dd-filter-count { font-size: 0.875rem; color: var(--dd-text-muted); }
+    .dd-saved code { font-family: var(--dd-mono); }
+
+    .dd-dialog {
+      margin: auto;
+      max-width: min(30rem, calc(100vw - 2rem));
+      padding: 1.25rem;
+      border: 1px solid var(--dd-border-strong);
+      border-radius: var(--dd-radius);
+      background: var(--dd-surface);
+      color: var(--dd-text);
+    }
+    .dd-dialog::backdrop { background: rgba(15, 23, 42, 0.6); }
+    .dd-dialog h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+    .dd-dialog p { margin: 0 0 1rem; }
+    .dd-dialog-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+    .dd-dialog :focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
+
     @media (prefers-reduced-motion: no-preference) {
-      .dd-btn, .dd-option, .dd-unit-pill, .dd-pack-pill { transition: background-color 0.15s, border-color 0.15s; }
+      .dd-btn, .dd-option, .dd-unit-pill { transition: background-color 0.15s, border-color 0.15s; }
     }
   </style>
   <ThemeProvider />
@@ -566,6 +644,17 @@ const {
   <main id="main" tabindex="-1">
     <slot />
   </main>
+  {/* Shared confirmation for the global reset (hub Saved progress and the corrupt-storage notice). */}
+  <dialog class="dd-dialog" data-daily-reset-dialog aria-labelledby="dd-reset-title" aria-describedby="dd-reset-desc">
+    <form method="dialog">
+      <h2 id="dd-reset-title">Reset all {DAILY_FEATURE_NAME} progress in this browser?</h2>
+      <p id="dd-reset-desc">This removes every pack's saved units and your streak, for all packs. It cannot be undone.</p>
+      <div class="dd-dialog-actions">
+        <button class="dd-btn dd-btn-primary" value="cancel" autofocus>Cancel</button>
+        <button class="dd-btn dd-btn-secondary" value="reset">Reset</button>
+      </div>
+    </form>
+  </dialog>
   <footer class="dd-footer">
     <div class="dd-footer-inner">
       <p>
