@@ -29,7 +29,7 @@ After this module, you will be able to:
 
 Hypothetical scenario: an app is down. One person suggests the server is out of memory, another says its disk is full, and a third suggests restarting it. Knowing the roles of memory, storage, processing, and the operating system helps you choose what to check before taking action.
 
-The systems in this curriculum run on computers. In the laptop and server environments discussed here, instructions need a processor, active work needs memory, durable information needs storage, and an operating system coordinates access. The vocabulary changes as systems get larger, but the physical constraints do not disappear.
+The systems in this curriculum run on computers. In the laptop and server environments discussed here, instructions need a processor, active work needs memory, durable information needs storage, and an operating system coordinates access. Larger systems, such as Kubernetes clusters, are built from machines that still have finite CPU, memory, and storage.
 
 These distinctions also help when you encounter container memory limits or disk pressure on a Kubernetes node. The next module introduces the terminal and the shell that interprets commands entered through it.
 
@@ -68,7 +68,7 @@ Pause and predict: if a chef has plenty of recipes and ingredients in the pantry
 <details>
 <summary>Check your prediction</summary>
 
-The chef may still be skilled, and the pantry may still be full, but work slows down because every task requires constant shuffling. That is the shape of a computer that has enough storage but not enough RAM for the programs currently open. The bottleneck is the counter, not the chef's skill or the pantry's contents, which is why adding more storage would not speed this kitchen up.
+The chef may still be skilled, and the pantry may still be full, but work slows down because every task requires constant shuffling. That is the shape of a computer that has enough storage but not enough RAM for the programs currently open. The bottleneck is the counter, not the chef's skill or the pantry's contents, so this kitchen needs more counter space or fewer dishes at once.
 </details>
 
 ```
@@ -94,20 +94,20 @@ The CPU executes instructions: arithmetic, comparisons, data movement, and decis
 
 Modern CPUs are usually described by brand names, model families, clock speeds, and core counts. You might see "Intel Core Ultra," "Apple Silicon M-series," or "AMD Ryzen 5" on a laptop description. Those names are not skills you need to memorize today. Several cores can handle parallel work if the software can use them. Thinking of a core as one chef is only a starting point: as the scheduling section explains, some cores share their resources among multiple hardware threads.
 
-Clock speed is often measured in gigahertz, which means billions of cycles per second, but clock speed is not the whole story. A newer CPU can sometimes do more useful work per cycle than an older one, and a CPU with more cores can keep many tasks moving even if one task is busy. That is why "four gigahertz" is not automatically better than "three gigahertz" in every situation. Architecture, cores, cooling, and workload shape the real result.
+Clock speed is often measured in gigahertz, which means billions of cycles per second, but clock speed is not the whole story. Different CPU designs can do different amounts of useful work per cycle, and a CPU with more cores can keep many tasks moving even if one task is busy. That is why "four gigahertz" is not automatically better than "three gigahertz" in every situation. Architecture, core count, and the kind of work shape the real result.
 
 RAM holds active program code and data. The operating system can bring needed portions into RAM as they are used; opening a program does not require loading every instruction or every file at once. This working memory needs power to retain its contents, so unsaved changes held only in RAM are at risk if power disappears.
 
-When RAM fills up, the operating system has several unpleasant choices. It can compress memory, discard cached data that can be recreated, move less active data to disk, or in severe cases terminate programs. Moving data between RAM and disk is called swapping or paging, depending on the system. Swapping can keep a machine alive, but it is much slower than working directly in RAM, especially if the disk is also busy.
+When RAM fills up, the operating system has several unpleasant choices. It can compress memory, discard cached data that can be recreated, move less active data to disk, or in severe cases terminate programs. Moving data between RAM and disk is called swapping or paging, depending on the system. Swapping can keep a machine alive, but it is much slower than working directly in RAM.
 
-Available memory estimates RAM that applications can use without swapping; memory pressure describes how well memory is serving current work. Swap is disk space used to move less active data out of RAM, while disk activity means input/output (I/O), or reads and writes, not the amount of free space. On macOS, Activity Monitor's Memory tab shows the Memory Pressure graph and Swap Used, and its Disk tab shows disk activity. On Windows, Task Manager's Performance view has Memory and Disk sections; on Linux, `free -h` shows the available memory column and swap row, `top` shows CPU and memory summaries, and `iostat` shows device I/O if already available.
+Available memory estimates RAM that applications can use without swapping; memory pressure describes how well memory is serving current work. Swap is disk space used to move less active data out of RAM, while disk activity means input/output (I/O), or reads and writes, not the amount of free space. On macOS, Activity Monitor's Memory tab shows the Memory Pressure graph and Swap Used, and its Disk tab shows disk activity. On Windows, Task Manager's Performance view shows memory usage and disk activity; on Linux, `free -h` shows the available memory column and swap row, `top` shows CPU and memory summaries, and `iostat` shows device I/O if already available.
 
 > **Pause and predict**: You have 8 GB of RAM and you open a web browser with 30 tabs, a video editor, and a music player all at once. What do you think happens? Make a specific guess about what the operating system does next.
 
 <details>
 <summary>Check your prediction</summary>
 
-The result depends on how much memory those programs actually need; tab count alone does not establish a bottleneck. If their active data exceeds the available workspace, the OS may reclaim caches, compress memory, or move data to disk, and switching applications may slow down. Check memory pressure and ongoing swap activity before concluding that RAM is the cause.
+The result depends on how much memory those programs actually need, so measure that rather than counting tabs. If their active data exceeds the available workspace, the OS may reclaim caches, compress memory, or move data to disk, and switching applications may slow down. Check memory pressure and ongoing swap activity before concluding that RAM is the cause.
 </details>
 
 A slow video edit can justify checking CPU activity alongside other resources; editing software may use several cores. If a laptop slows after opening many applications, check memory pressure or available memory and ongoing paging. If opening files is slow, check storage activity. These checks help distinguish hypotheses; a symptom alone does not establish the cause.
@@ -125,7 +125,7 @@ sysctl -n hw.memsize
 df -h /
 ```
 
-The first command asks macOS for the CPU brand string, which is a human-readable description of the processor. The second prints memory size in bytes, so a large number is expected. The third command shows filesystem usage in a readable format, including the root filesystem mounted at `/`. You do not need to memorize these commands today; you need to notice that CPU, RAM, and disk can be inspected separately.
+The first command asks macOS for the CPU brand string, which is a human-readable description of the processor. The second prints memory size in bytes, so a large number is expected. The third command shows, in a readable format, the space used and available on the filesystem that contains `/`. You do not need to memorize these commands today; you need to notice that CPU, RAM, and disk can be inspected separately.
 
 On Linux, `lscpu` summarizes the processor, `free -h` summarizes memory, and `df -h` summarizes filesystem space. They answer the same three inventory questions using Linux tools.
 
@@ -217,7 +217,7 @@ Examples of desktop and server operating systems:
 
 The operating system helps programs share the machine through process memory boundaries, scheduling, file permissions, and common services. These mechanisms have different jobs: a memory boundary separates processes unless they share memory, while file permissions govern access to files. A program's access also depends on the identity and privileges it runs with.
 
-That coordination is why a restart can fix some temporary problems. Restarting clears RAM, stops processes, reloads the operating system, and gives background services a clean starting point. It does not make a weak CPU stronger or a small disk larger, but it can remove accumulated temporary state. The important point is to treat restart as a diagnostic and recovery tool, not as a substitute for understanding the underlying resource pressure.
+That coordination is why a restart can fix some temporary problems. A restart stops running processes and starts the operating system and its background services again. It does not make a weak CPU stronger or a small disk larger, but it can remove accumulated temporary state. The important point is to treat restart as a diagnostic and recovery tool, not as a substitute for understanding the underlying resource pressure.
 
 A program, also called an application or app, is a set of instructions. When you open a web browser, you ask the operating system to start the browser program, reserve memory for it, load its code from disk, give it CPU time, and connect it to input, display, storage, and network services. The browser then follows its own recipe for handling tabs, pages, images, extensions, and media playback.
 
@@ -261,7 +261,7 @@ When you later read about Kubernetes requests and limits, you will see CPU and m
 
 Storage also reappears in Kubernetes: images, logs, and application files consume capacity even when CPU and RAM are available. A Pod is a group of one or more containers that Kubernetes runs together. Ephemeral volumes have lifetimes tied to a Pod, while persistent volumes can outlive an individual Pod. The word "storage" alone does not promise that Kubernetes will retain the data.
 
-The operating system also remains central. Kubernetes does not run directly on bare metal without an OS layer doing ordinary OS work. Linux nodes run Linux processes, use Linux filesystems, and rely on Linux networking behavior. Windows worker nodes exist for Windows workloads, but Kubernetes control plane components are Linux-based. This is why the track moves from "what is a computer" to "what is a terminal" and then to Unix-style terminal commands.
+The operating system also remains central. Kubernetes does not run directly on bare metal without an OS layer doing ordinary OS work. Linux nodes run Linux processes, use Linux filesystems, and rely on Linux networking behavior. Windows worker nodes exist for Windows workloads, but Kubernetes control plane components are Linux-based. The track moves from "what is a computer" to "what is a terminal" and then to Unix-style terminal commands.
 
 ```bash
 # A later Kubernetes command will look like this when you inspect nodes.
@@ -326,7 +326,7 @@ Use more detailed models when an initial resource check cannot answer your quest
 
 - **Memory has used magnetic rings.** The [Computer History Museum](https://www.computerhistory.org/revolution/memory-storage/8/253) describes core memory in MIT's Whirlwind in 1953. Each ring stored one bit through its magnetization. This is a different implementation from the modern volatile RAM used in the laptop examples above.
 
-- **SSDs avoid spinning mechanisms.** [IBM's SSD overview](https://www.ibm.com/think/topics/solid-state-drives) describes SSDs as storage that typically uses NAND flash memory and has no moving parts, while HDDs rely on a spinning platter and a moving read/write head. That explains an important access-time and mechanical-shock difference; it does not guarantee that every SSD will outperform every HDD for every workload or survive every failure.
+- **SSDs avoid spinning mechanisms.** [IBM's SSD overview](https://www.ibm.com/think/topics/solid-state-drives) describes SSDs as storage that typically uses NAND flash memory and has no moving parts, while HDDs rely on a spinning platter and a moving read/write head. That explains an important access-time and mechanical-shock difference, but SSDs are not failure-proof: they support a limited lifetime number of writes.
 
 ## Common Mistakes
 
@@ -336,7 +336,7 @@ Use more detailed models when an initial resource check cannot answer your quest
 | Buying more storage to fix every slow computer | A bigger pantry does not make the chef cook faster | Check CPU use, RAM pressure, disk fullness, and disk type before upgrading |
 | Ignoring RAM when many apps are open | Free disk space does not establish that working memory is sufficient | Check available memory or pressure and ongoing paging, then compare responsiveness after reducing work |
 | Blaming CPU speed for internet lag | Slow pages feel local even when the delay is network or remote-service related | Compare other devices, check network quality, and inspect CPU only if local work is heavy |
-| Judging a CPU only by clock speed | Clock speed is only one factor in performance | Consider cores, generation, cooling, and the kind of work being done |
+| Judging a CPU only by clock speed | Clock speed is only one factor in performance | Consider architecture, cores, and the kind of work being done |
 | Treating Linux as optional trivia | Kubernetes control-plane components run on Linux | Distinguish your laptop OS from the cluster-node OS and learn the commands each exercise uses |
 
 ## Quiz
@@ -381,7 +381,7 @@ The Kubernetes control plane runs on Linux, and Windows worker nodes support Win
 
 Hypothetical scenario: someone recommends upgrading a computer because an app feels slow. Your task is to decide what evidence you would need before agreeing. Inventory your own machine, inspect its current activity, then practice with the supplied profiles. Your machine need not be slow: an honest result may be that the available observations do not justify a change. Do not change settings, install software, or induce a slowdown.
 
-Use the instructions for your operating system. If you are on a managed school or work computer, some screens may be restricted, but the read-only commands are safe. If one command is unavailable, use the graphical path instead and keep moving. The important result is a short spec inventory that you can explain in plain language.
+Use the instructions for your operating system. If you are on a managed school or work computer, some screens may be restricted, but the commands here only read and display information. If one command is unavailable, use the graphical path instead and keep moving. The important result is a short spec inventory that you can explain in plain language.
 
 ### Task 1: Implement a personal spec inventory
 
