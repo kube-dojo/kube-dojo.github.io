@@ -1,0 +1,27 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer.md",
+  "page_digest": "sha256:85b51ed9a4724038e3ed935915ec1c958eb4b0bd856fae7049d20155a4c5c703",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/",
+      "status": 200,
+      "retrieved_at": "2026-12-03T03:36:58.458212+00:00",
+      "html_sha256": "e97831e7257b64004c7cfe4a44ed91a1860448117b3b0188fd650572d9514401",
+      "checks": {
+        "Module 0.1: What is a Computer?": true,
+        "The Kitchen Model: A Whole Computer Before the Parts": true,
+        "Reading Symptoms Like an Operator": true,
+        "Task 6: Diagnose three telemetry profiles": true,
+        "module-0.2-what-is-a-terminal/": true,
+        "https://www.ibm.com/think/topics/solid-state-drives": true,
+        "then to Unix-style terminal commands": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "61872fc9ed385a3af6bab5cf17bafdd31359ed54",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47028095829"
+      }
+    }
+  }
+}
