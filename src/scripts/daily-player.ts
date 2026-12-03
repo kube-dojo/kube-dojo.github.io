@@ -76,6 +76,11 @@ interface NextStep {
 /** Marks the explanation of an answer checked after the first one for the same check. */
 const NOT_SCORED = 'Not scored: only your first answer counts.';
 
+/** "1 minute", and "N minutes" for every other count, including 0. */
+function formatMinutes(count: number): string {
+  return `${count} ${count === 1 ? 'minute' : 'minutes'}`;
+}
+
 /** Attributes that identify a focusable control across a re-render. */
 const FOCUS_KEYS = [
   'data-check-option',
@@ -498,8 +503,8 @@ export function mountDailyPlayer(
         'p',
         'dd-plan-desc',
         step
-          ? `About ${minutesThisVisit} minutes done, today's ${SESSION_BUDGET_MINUTES}-minute practice. Everything else keeps for another day.`
-          : `About ${minutesThisVisit} minutes done. Nothing else is due in this pack today.`,
+          ? `About ${formatMinutes(minutesThisVisit)} done, today's ${SESSION_BUDGET_MINUTES}-minute practice. Everything else keeps for another day.`
+          : `About ${formatMinutes(minutesThisVisit)} done. Nothing else is due in this pack today.`,
       ),
       actions,
     );
@@ -544,7 +549,7 @@ export function mountDailyPlayer(
         el(
           'p',
           'dd-plan-desc',
-          `About ${minutesThisVisit} minutes done. The next step (~${step.minutes} min) still fits today's ${SESSION_BUDGET_MINUTES}-minute practice.`,
+          `About ${formatMinutes(minutesThisVisit)} done. The next step (~${step.minutes} min) still fits today's ${SESSION_BUDGET_MINUTES}-minute practice.`,
         ),
         actions,
       );
@@ -596,7 +601,7 @@ export function mountDailyPlayer(
         'dd-plan-desc',
         newFits
           ? `You have ${rec.dueUnits.length} due ${rec.dueUnits.length === 1 ? 'review' : 'reviews'} (~${rec.nextReviewMinutes} min) and a new unit (~${rec.nextNewMinutes} min). Doing both takes ~${rec.combinedMinutes} min (over the ${rec.budgetMinutes}-minute daily target). Pick one for today:`
-          : `About ${minutesThisVisit} minutes done. Your due review (~${rec.nextReviewMinutes} min) still fits today's ${rec.budgetMinutes}-minute practice.`,
+          : `About ${formatMinutes(minutesThisVisit)} done. Your due review (~${rec.nextReviewMinutes} min) still fits today's ${rec.budgetMinutes}-minute practice.`,
       );
       const actions = el('div', 'dd-plan-actions');
 
@@ -643,7 +648,7 @@ export function mountDailyPlayer(
         'dd-plan-desc',
         bothFit
           ? `Your due review (~${rec.nextReviewMinutes} min) and next new unit (~${rec.nextNewMinutes} min) fit within ${rec.budgetMinutes} minutes.`
-          : `About ${minutesThisVisit} minutes done. Your due review (~${rec.nextReviewMinutes} min) still fits today's ${rec.budgetMinutes}-minute practice.`,
+          : `About ${formatMinutes(minutesThisVisit)} done. Your due review (~${rec.nextReviewMinutes} min) still fits today's ${rec.budgetMinutes}-minute practice.`,
       );
       const actions = el('div', 'dd-plan-actions');
       const reviewBtn = planButton('review', rec.dueUnits[0], rec.nextReviewMinutes, `Start review #${rec.dueUnits[0].number}`, 'primary');
@@ -899,7 +904,7 @@ export function mountDailyPlayer(
           el(
             'p',
             'dd-result-stop',
-            `That is about ${minutesThisVisit} minutes, today's ${SESSION_BUDGET_MINUTES}-minute practice. You can stop here.`,
+            `That is about ${formatMinutes(minutesThisVisit)}, today's ${SESSION_BUDGET_MINUTES}-minute practice. You can stop here.`,
           ),
         );
       } else {
