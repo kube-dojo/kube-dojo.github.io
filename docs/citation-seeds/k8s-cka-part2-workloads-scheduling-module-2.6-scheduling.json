@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md",
   "module_key": "k8s/cka/part2-workloads-scheduling/module-2.6-scheduling",
-  "page_sha256": "237604fa4616cb86461b91e41c30aa1074c0016d219dfc751030c800efe10d01",
-  "page_commit": "6e20045e4f487b1149e383d8fcb3ad04c22718c1",
-  "page_blob": "4518be6bc75a82f63e4a912b399134d8aabdd8f5",
+  "page_sha256": "254acb805431070464e6662a5d05414ddd889d67829d3dba7c063dc4bead530d",
+  "page_commit": "694d232355404b0eb1588dfdfa1adbfb945a224a",
+  "page_blob": "928e49f12c0e96b551a5f1ab289ff502c7166db1",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 4,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -58,7 +58,7 @@
       "line_end": 9,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -68,7 +68,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -78,7 +78,7 @@
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -88,7 +88,7 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -98,7 +98,7 @@
       "line_end": 14,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -108,7 +108,7 @@
       "line_end": 16,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -118,7 +118,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -185,7 +185,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -196,7 +196,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -206,7 +206,7 @@
       "line_end": 54,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -366,7 +366,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -377,7 +377,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -502,7 +502,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -514,7 +514,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -709,7 +709,7 @@
         "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -722,7 +722,7 @@
         "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -735,7 +735,7 @@
         "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1188,7 +1188,7 @@
         "https://nginx.org/en/download.html",
         "https://hub.docker.com/v2/repositories/nvidia/cuda/tags/13.5.0-base-ubuntu24.04",
         "https://hub.docker.com/r/nvidia/cuda/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1306,7 +1306,7 @@
       "line_end": 328,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
@@ -1322,7 +1322,7 @@
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
         "https://hub.docker.com/_/nginx",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1338,7 +1338,7 @@
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
         "https://hub.docker.com/_/nginx",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1350,7 +1350,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1362,7 +1362,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1374,7 +1374,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1386,7 +1386,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1398,7 +1398,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1410,7 +1410,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Lists.html",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1421,7 +1421,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1432,7 +1432,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1444,8 +1444,8 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
@@ -1457,8 +1457,8 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
@@ -1470,7 +1470,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -1482,14 +1482,14 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S133",
       "claim_text": "`no-toleration` stays unbound with `PodScheduled=False` and reason `Unschedulable`.",
-      "line_start": 533,
-      "line_end": 533,
+      "line_start": 542,
+      "line_end": 542,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
@@ -1498,15 +1498,15 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S134",
       "claim_text": "Its `FailedScheduling` event includes an untolerated-taint reason.",
-      "line_start": 533,
-      "line_end": 533,
+      "line_start": 542,
+      "line_end": 542,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
@@ -1515,15 +1515,15 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S135",
       "claim_text": "The second Pod binds to worker B.",
-      "line_start": 533,
-      "line_end": 533,
+      "line_start": 542,
+      "line_end": 542,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
@@ -1532,15 +1532,15 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S136",
       "claim_text": "The last checks compare the restored label and taint with empty values.",
-      "line_start": 533,
-      "line_end": 533,
+      "line_start": 542,
+      "line_end": 542,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
@@ -1549,236 +1549,236 @@
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S137",
       "claim_text": "The control-plane taint also applies to the third Pod.",
-      "line_start": 537,
-      "line_end": 537,
+      "line_start": 546,
+      "line_end": 546,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S138",
       "claim_text": "The deployment completes with one replica on each worker.",
-      "line_start": 596,
-      "line_end": 596,
+      "line_start": 607,
+      "line_end": 607,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/schedule_one.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S139",
       "claim_text": "The third Pod stays unbound with reason `Unschedulable` and an anti-affinity rejection in the event.",
-      "line_start": 596,
-      "line_end": 596,
+      "line_start": 607,
+      "line_end": 607,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/schedule_one.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S140",
       "claim_text": "If the task stops early, Cleanup removes the remaining objects with the run's cluster.",
-      "line_start": 596,
-      "line_end": 596,
+      "line_start": 607,
+      "line_end": 607,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/schedule_one.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S141",
       "claim_text": "Worker B passes the required term and worker A fails it, so the preference cannot put the Pod on worker A.",
-      "line_start": 648,
-      "line_end": 648,
+      "line_start": 668,
+      "line_end": 668,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/nodeaffinity/node_affinity.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S142",
       "claim_text": "Both labels are absent after the restore.",
-      "line_start": 648,
-      "line_end": 648,
+      "line_start": 668,
+      "line_end": 668,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/nodeaffinity/node_affinity.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S143",
       "claim_text": "The gated Pod has no assignment, adding the second gate is refused with the expected message, and removing the first lets the Pod bind to a worker.",
-      "line_start": 684,
-      "line_end": 684,
+      "line_start": 704,
+      "line_end": 704,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/pod-scheduling-readiness/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S144",
       "claim_text": "The two workers hold two and one replicas, in either order.",
-      "line_start": 746,
-      "line_end": 746,
+      "line_start": 766,
+      "line_end": 766,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S145",
       "claim_text": "The check compares three worker assignments, zero other assignments and a skew of one.",
-      "line_start": 746,
-      "line_end": 746,
+      "line_start": 766,
+      "line_end": 766,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S146",
       "claim_text": "The final checks confirm that both zone labels were removed.",
-      "line_start": 746,
-      "line_end": 746,
+      "line_start": 766,
+      "line_end": 766,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S147",
       "claim_text": "Cleanup derives the cluster name from the run directory and compares Docker's current daemon ID with Setup's record before it lists or deletes anything.",
-      "line_start": 756,
-      "line_end": 756,
+      "line_start": 816,
+      "line_end": 816,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S148",
       "claim_text": "It checks the stored cluster list before removing local state.",
-      "line_start": 756,
-      "line_end": 756,
+      "line_start": 816,
+      "line_end": 816,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S149",
       "claim_text": "A recorded name clash leaves the existing cluster alone.",
-      "line_start": 756,
-      "line_end": 756,
+      "line_start": 816,
+      "line_end": 816,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://docs.docker.com/reference/cli/docker/system/info/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S150",
       "claim_text": "kind deletes this run's cluster, its name is absent from the cluster list, and Cleanup prints `Removed the lab files in /tmp/cka-schedlab.<suffix>.`",
-      "line_start": 826,
-      "line_end": 826,
+      "line_start": 886,
+      "line_end": 886,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
       ]
     },
     {
       "claim_id": "S151",
       "claim_text": "It derives the cluster name and, if deletion is needed, runs `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$cluster\" --kubeconfig \"$SCHEDLAB_DIR/kubeconfig\"`.",
-      "line_start": 828,
-      "line_end": 828,
+      "line_start": 888,
+      "line_end": 888,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S152",
       "claim_text": "It can finish a run whose cluster is already gone.",
-      "line_start": 828,
-      "line_end": 828,
+      "line_start": 888,
+      "line_end": 888,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S153",
       "claim_text": "Checked 2026-12-03.",
-      "line_start": 832,
-      "line_end": 832,
+      "line_start": 892,
+      "line_end": 892,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S154",
       "claim_text": "[Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) covers matching and eviction.",
-      "line_start": 836,
-      "line_end": 836,
+      "line_start": 896,
+      "line_end": 896,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
@@ -1789,8 +1789,8 @@
     {
       "claim_id": "S155",
       "claim_text": "[DefaultTolerationSeconds admission source](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/plugin/pkg/admission/defaulttolerationseconds/admission.go) establishes the two 300-second defaults.",
-      "line_start": 836,
-      "line_end": 836,
+      "line_start": 896,
+      "line_end": 896,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
@@ -1801,8 +1801,8 @@
     {
       "claim_id": "S156",
       "claim_text": "[DaemonSet behavior](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#taints-and-tolerations) gives the controller's tolerations.",
-      "line_start": 836,
-      "line_end": 836,
+      "line_start": 896,
+      "line_end": 896,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
@@ -1813,8 +1813,8 @@
     {
       "claim_id": "S157",
       "claim_text": "[Kubernetes 1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) and [1.37 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md) track release changes, including the removal of taint keys and values from scheduling failures.",
-      "line_start": 839,
-      "line_end": 839,
+      "line_start": 899,
+      "line_end": 899,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/master/CHANGELOG/CHANGELOG-1.35.md"
@@ -1823,8 +1823,8 @@
     {
       "claim_id": "S158",
       "claim_text": "[Official nginx tag metadata](https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8) gives the image pin and [nginx downloads](https://nginx.org/en/download.html) identifies the stable release.",
-      "line_start": 842,
-      "line_end": 842,
+      "line_start": 902,
+      "line_end": 902,
       "kind": "external",
       "candidate_source_refs": [
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
@@ -1837,8 +1837,8 @@
     {
       "claim_id": "S159",
       "claim_text": "[Schedule GPUs](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/) covers requesting devices, and [NVIDIA's CUDA image](https://hub.docker.com/r/nvidia/cuda/) lists the supported example tag.",
-      "line_start": 842,
-      "line_end": 842,
+      "line_start": 902,
+      "line_end": 902,
       "kind": "external",
       "candidate_source_refs": [
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
@@ -1987,7 +1987,7 @@
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://kind.sigs.k8s.io/docs/user/configuration/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -2000,7 +2000,7 @@
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://kind.sigs.k8s.io/docs/user/configuration/",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
@@ -2010,38 +2010,38 @@
       "line_end": 442,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S175",
       "claim_text": "If kind reports `failed to update kubeconfig`, remove this run's kubeconfig and its lock with `rm -f -- \"$SCHEDLAB_DIR/kubeconfig\" \"$SCHEDLAB_DIR/kubeconfig.lock\"`, then run Cleanup again.",
-      "line_start": 826,
-      "line_end": 826,
+      "line_start": 886,
+      "line_end": 886,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S176",
       "claim_text": "If needed, `ls -d /tmp/cka-schedlab.*` lists candidate directories.",
-      "line_start": 828,
-      "line_end": 828,
+      "line_start": 888,
+      "line_end": 888,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.gnu.org/software/coreutils/manual/html_node/Which-files-are-listed.html",
-        "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5"
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
       ]
     },
     {
       "claim_id": "S177",
       "claim_text": "[Kind release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) publish the node image digest",
-      "line_start": 840,
-      "line_end": 840,
+      "line_start": 900,
+      "line_end": 900,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
@@ -2050,8 +2050,8 @@
     {
       "claim_id": "S178",
       "claim_text": "[Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/#kubectl) gives the client window.",
-      "line_start": 841,
-      "line_end": 841,
+      "line_start": 901,
+      "line_end": 901,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/releases/version-skew-policy/"
@@ -2060,8 +2060,8 @@
     {
       "claim_id": "S179",
       "claim_text": "[Linux Foundation exam environment](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) confirms the exam pin.",
-      "line_start": 834,
-      "line_end": 834,
+      "line_start": 894,
+      "line_end": 894,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks"
@@ -2070,8 +2070,8 @@
     {
       "claim_id": "S180",
       "claim_text": "[CKA domains and competencies](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/#domains-and-competencies) lists Pod admission and scheduling.",
-      "line_start": 834,
-      "line_end": 834,
+      "line_start": 894,
+      "line_end": 894,
       "kind": "external",
       "candidate_source_refs": [
         "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/"
@@ -2080,8 +2080,8 @@
     {
       "claim_id": "S181",
       "claim_text": "[SIG Scheduling's topology spread history](https://kubernetes.io/blog/2023/04/17/fine-grained-pod-topology-spread-features-beta/) records when the base feature reached general availability.",
-      "line_start": 837,
-      "line_end": 837,
+      "line_start": 897,
+      "line_end": 897,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/blog/2023/04/17/fine-grained-pod-topology-spread-features-beta/"
@@ -2090,18 +2090,260 @@
     {
       "claim_id": "S182",
       "claim_text": "[kubeadm's implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/#mark-the-node-as-control-plane) give the control-plane taint.",
-      "line_start": 840,
-      "line_end": 840,
+      "line_start": 900,
+      "line_end": 900,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/"
       ]
+    },
+    {
+      "claim_id": "S183",
+      "claim_text": "The first Pod should stay unbound.",
+      "line_start": 482,
+      "line_end": 482,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
+      ]
+    },
+    {
+      "claim_id": "S184",
+      "claim_text": "The second must tolerate `scheduling-lab.example/reserved=storage:NoSchedule`.",
+      "line_start": 482,
+      "line_end": 482,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
+      ]
+    },
+    {
+      "claim_id": "S185",
+      "claim_text": "Match the pool label under `nodeSelector`.",
+      "line_start": 487,
+      "line_end": 487,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/"
+      ]
+    },
+    {
+      "claim_id": "S186",
+      "claim_text": "In the second spec, use `operator: Equal` and copy the taint's key, value and effect into one toleration.",
+      "line_start": 487,
+      "line_end": 487,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+      ]
+    },
+    {
+      "claim_id": "S187",
+      "claim_text": "If the second Pod stays Pending, compare all three against the Node object.",
+      "line_start": 487,
+      "line_end": 487,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go"
+      ]
+    },
+    {
+      "claim_id": "S188",
+      "claim_text": "The peer selector must match the template's `app` label, and the two workers must have distinct values for `kubernetes.io/hostname` to count as separate domains.",
+      "line_start": 548,
+      "line_end": 548,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://kubernetes.io/docs/reference/labels-annotations-taints/"
+      ]
+    },
+    {
+      "claim_id": "S189",
+      "claim_text": "Either SSD or NVMe must satisfy the disk requirement.",
+      "line_start": 615,
+      "line_end": 615,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
+      ]
+    },
+    {
+      "claim_id": "S190",
+      "claim_text": "Worker A should earn preference points if it passes the filters.",
+      "line_start": 615,
+      "line_end": 615,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/component-helpers/scheduling/corev1/nodeaffinity/nodeaffinity.go",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
+      ]
+    },
+    {
+      "claim_id": "S191",
+      "claim_text": "Use `In` with both disk values in one required term.",
+      "line_start": 620,
+      "line_end": 620,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/component-helpers/scheduling/corev1/nodeaffinity/nodeaffinity.go"
+      ]
+    },
+    {
+      "claim_id": "S192",
+      "claim_text": "Put the hostname preference under a separate weighted term.",
+      "line_start": 620,
+      "line_end": 620,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/component-helpers/scheduling/corev1/nodeaffinity/nodeaffinity.go"
+      ]
+    },
+    {
+      "claim_id": "S193",
+      "claim_text": "The toleration lets the Pod pass worker B's reservation taint.",
+      "line_start": 775,
+      "line_end": 775,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
+      ]
+    },
+    {
+      "claim_id": "S194",
+      "claim_text": "Worker A can also take the Pod because the pool selector no longer excludes it.",
+      "line_start": 775,
+      "line_end": 775,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
+      ]
+    },
+    {
+      "claim_id": "S195",
+      "claim_text": "The scheduler can choose either eligible worker.",
+      "line_start": 775,
+      "line_end": 775,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
+      ]
+    },
+    {
+      "claim_id": "S196",
+      "claim_text": "The third Pod can share a worker if the other filters pass.",
+      "line_start": 784,
+      "line_end": 784,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go",
+        "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1"
+      ]
+    },
+    {
+      "claim_id": "S197",
+      "claim_text": "A preference affects scoring.",
+      "line_start": 784,
+      "line_end": 784,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+      ]
+    },
+    {
+      "claim_id": "S198",
+      "claim_text": "Changing only the incoming Pod's rule would still leave the required anti-affinity of the existing replicas in force.",
+      "line_start": 784,
+      "line_end": 784,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go"
+      ]
+    },
+    {
+      "claim_id": "S199",
+      "claim_text": "The global minimum is zero because one eligible zone is fewer than two.",
+      "line_start": 793,
+      "line_end": 793,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+      ]
+    },
+    {
+      "claim_id": "S200",
+      "claim_text": "The first Pod can bind if the other filters pass.",
+      "line_start": 793,
+      "line_end": 793,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+      ]
+    },
+    {
+      "claim_id": "S201",
+      "claim_text": "The second and third stay Pending because the next placement would raise the only zone's count to two, above `maxSkew: 1`.",
+      "line_start": 793,
+      "line_end": 793,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+      ]
+    },
+    {
+      "claim_id": "S202",
+      "claim_text": "If the event reports an untolerated taint, compare its key, value and effect with the toleration as in Part B.",
+      "line_start": 808,
+      "line_end": 808,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go",
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
+      ]
+    },
+    {
+      "claim_id": "S203",
+      "claim_text": "If the second service replica is rejected by a required separation rule, revisit the required and preferred comparison in Part C and Drill 3.",
+      "line_start": 808,
+      "line_end": 808,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/framework/plugins/interpodaffinity/filtering.go",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+      ]
+    },
+    {
+      "claim_id": "S204",
+      "claim_text": "The hosted run covered the supplied command blocks.",
+      "line_start": 812,
+      "line_end": 812,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675"
+      ]
     }
   ],
   "sources": {
-    "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5": {
-      "retrieval_uri": "git-object://4518be6bc75a82f63e4a912b399134d8aabdd8f5",
-      "snapshot_digest": "sha256:237604fa4616cb86461b91e41c30aa1074c0016d219dfc751030c800efe10d01",
+    "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1": {
+      "retrieval_uri": "git-object://928e49f12c0e96b551a5f1ab289ff502c7166db1",
+      "snapshot_digest": "sha256:254acb805431070464e6662a5d05414ddd889d67829d3dba7c063dc4bead530d",
       "path": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md"
     },
     "git-object://ec84c0d72cfb3cb7357a5402e1a31cb6c6836e0b": {
@@ -2439,10 +2681,10 @@
       "text": "nvidia/cuda - Docker Image\n\nSearch Docker Hub\nK\n\nHelp\n\nSystem theme\n\nDocker Suite\n\nGo back\n\nHelp\n\nSystem theme\n\nDocker Suite\nSign inSign up\n\nExplore\n/\nnvidia\n/\n\ncuda\n\nnvidia/cuda\n\nBy nvidia•Updated 27 days ago\nCUDA and cuDNN images from gitlab.com/nvidia/cuda\nImage\n\n2.0K\n\n100M+\n\nOverviewTags\n\nnvidia/cuda repository overview\n\n⁠NVIDIA CUDA\n\nCUDA⁠ is a parallel computing platform and programming model developed by NVIDIA for general computing on graphical processing units (GPUs). With CUDA, developers can dramatically speed up computing applications by harnessing the power of GPUs.\n\nThe CUDA Toolkit from NVIDIA provides everything you need to develop GPU-accelerated applications. The CUDA Toolkit includes GPU-accelerated libraries, a compiler, development tools and the CUDA runtime.\n\nThe CUDA container images provide an easy-to-use distribution for CUDA supported platforms and architectures.\n\n⁠End User License Agreements\n\nThe images are governed by the following NVIDIA End User License Agreements. By pulling and using the CUDA images, you accept the terms and conditions of these licenses.\nSince the images may include components licensed under open-source licenses such as GPL, the sources for these components are archived here⁠.\n\n⁠NVIDIA Deep learning Container License\n\nTo view the NVIDIA Deep Learning Container license, click here⁠\n\n⁠Documentation\n\nFor more information on CUDA, including the release notes, programming model, APIs and developer tools, visit the CUDA documentation site⁠.\n\n⁠Announcement\n\n⁠CUDA Container Support Policy\n\nCUDA image container tags have a lifetime. The tags will be deleted Six Months after the last supported \"Tesla Recommended Driver\" has gone end-of-life OR a newer update release has been made for the same CUDA version.\n\nPlease see CUDA Container Support Policy⁠ for more information.\n\nBreaking changes are announced on Gitlab Issue #209⁠.\n\n⁠Cuda Repo Signing Key has Changed!\n\nThis may present itself as the following errors.\n\ndebian:\n\nReading package lists... Done\nW: GPG error: http://developer.download.nvidia.com/compute/cuda/repos/ubuntu1604/x86_64 InRelease: The following signatures couldn't be verified because the public key is not available: NO_PUBKEY A4B469963BF863CC\nW: The repository 'http://developer.download.nvidia.com/compute/cuda/repos/ubuntu1604/x86_64 InRelease' is not signed.\nN: Data from such a repository can't be authenticated and is therefore potentially dangerous to use.\nN: See apt-secure(8) manpage for repository creation and user configuration details.\nCopy\n\nRPM:\n\nwarning: /var/cache/dnf/cuda-fedora32-x86_64-d60aafcddb176bf5/packages/libnvjpeg-11-1-11.3.0.105-1.x86_64.rpm: Header V4 RSA/SHA512 Signature, key ID d42d0685: NOKEY\ncuda-fedora32-x86_64 23 kB/s | 1.6 kB 00:00\nImporting GPG key 0x7FA2AF80:\n Userid : \"cudatools <[email protected]>\"\n Fingerprint: AE09 FE4B BD22 3A84 B2CC FCE3 F60F 4B3D 7FA2 AF80\n From : https://developer.download.nvidia.com/compute/cuda/repos/fedora32/x86_64/7fa2af80.pub\nIs this ok [y/N]: y\nKey imported successfully\nImport of key(s) didn't help, wrong key(s)?\nPublic key for libnvjpeg-11-1-11.3.0.105-1.x86_64.rpm is not installed. Failing package is: libnvjpeg-11-1-11.3.0.105-1.x86_64\n GPG Keys are configured as: https://developer.download.nvidia.com/compute/cuda/repos/fedora32/x86_64/7fa2af80.pub\nThe downloaded packages were saved in cache until the next successful transaction.\nYou can remove cached packages by executing 'dnf clean packages'.\nError: GPG check FAILED\nCopy\n\nUpdated images will be pushed out over the next few days containing the new repo key. Please follow progress using the links below:\n\nhttps://gitlab.com/nvidia/container-images/cuda/-/work_items/158⁠\n\n⁠Multi-arch image manifests are now LIVE for all supported CUDA container image versions\n\nIt is now possible to build CUDA container images for all supported architectures using Docker\nBuildkit in one step. See the example script below.\n\nThe deprecated image names nvidia/cuda-arm64 and nvidia/cuda-ppc64le will remain available, but no longer supported.\n\nThe following product pages still exist but will no longer be supported:\n\nhttps://hub.docker.com/r/nvidia/cuda-ppc64le⁠\n\nhttps://hub.docker.com/r/nvidia/cuda-arm64⁠\n\nThe following gitlab repositories will be archived:\n\nhttps://gitlab.com/nvidia/container-images/cuda-ppc64le⁠\n\n⁠Deprecated: \"latest\" tag\n\nThe \"latest\" tag for CUDA, CUDAGL, and OPENGL images has been deprecated on NGC and Docker Hub.\n\nWith the removal of the latest tag, the following use case will result in the \"manifest unknown\" error:\n\n$ docker pull nvidia/cuda\nError response from daemon: manifest for nvidia/cuda:latest not found: manifest unknown: manifest\nunknown\nCopy\n\nThis is not a bug.\n\n⁠Overview of Images\n\nThree flavors of images are provided:\n\nbase: Includes the CUDA runtime (cudart)\n\nruntime: Builds on the base and includes the CUDA math libraries⁠, and NCCL⁠. A runtime image that also includes cuDNN⁠ is available. Some images may also include TensorRT⁠.\n\ndevel: Builds on the runtime and includes headers, development tools for building CUDA images. These images are particularly useful for multi-stage builds.\n\nThe Dockerfiles for the images are open-source and licensed under 3-clause BSD. For more information see the Supported Tags section below.\n\n⁠NVIDIA Container Toolkit\n\nThe NVIDIA Container Toolkit⁠ for Docker is required to run CUDA images.\n\nFor CUDA 10.0, nvidia-docker2 (v2.1.0) or greater is recommended. It is also recommended to use Docker 19.03.\n\n⁠Azure Linux 4 (azl4)\n\nThe azl4 images are built on the Azure Linux 4.0 preview base image (azurelinux-beta), which Microsoft states is limited to evaluation and testing and is not suitable for production use. Use these images with caution. See the Azure Linux container images overview⁠ for details.\n\n⁠How to report a problem\n\nRead NVIDIA Container Toolkit Frequently Asked Questions⁠ to see if the problem has been encountered before.\n\nAfter it has been determined the problem is not with the NVIDIA runtime, report an issue at the CUDA Container Image Issue Tracker⁠.\n\n⁠Supported tags\n\nSupported tags are updated to the latest CUDA, cuDNN, and TensorRT versions. These tags are also periodically updated to fix CVE vulnerabilities.\n\nFor a full list of supported tags, click here⁠.\n\n⁠LATEST CUDA 13.5.0\n\nVisit OpenSource @ Nvidia⁠ for the GPL sources of the packages contained in the CUDA base image layers.\n\n⁠ubuntu26.04 [arm64, x86_64]\n\n13.5.0-tensorrt-runtime-ubuntu26.04 (13.5.0/ubuntu2604/runtime/tensorrt/Dockerfile)⁠\n\n13.5.0-cudnn-runtime-ubuntu26.04 (13.5.0/ubuntu2604/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-ubuntu26.04 (13.5.0/ubuntu2604/runtime/Dockerfile)⁠\n\n13.5.0-tensorrt-devel-ubuntu26.04 (13.5.0/ubuntu2604/devel/tensorrt/Dockerfile)⁠\n\n13.5.0-cudnn-devel-ubuntu26.04 (13.5.0/ubuntu2604/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-ubuntu26.04 (13.5.0/ubuntu2604/devel/Dockerfile)⁠\n\n13.5.0-base-ubuntu26.04 (13.5.0/ubuntu2604/base/Dockerfile)⁠\n\n⁠ubuntu24.04 [arm64, x86_64]\n\n13.5.0-tensorrt-runtime-ubuntu24.04 (13.5.0/ubuntu2404/runtime/tensorrt/Dockerfile)⁠\n\n13.5.0-cudnn-runtime-ubuntu24.04 (13.5.0/ubuntu2404/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-ubuntu24.04 (13.5.0/ubuntu2404/runtime/Dockerfile)⁠\n\n13.5.0-tensorrt-devel-ubuntu24.04 (13.5.0/ubuntu2404/devel/tensorrt/Dockerfile)⁠\n\n13.5.0-cudnn-devel-ubuntu24.04 (13.5.0/ubuntu2404/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-ubuntu24.04 (13.5.0/ubuntu2404/devel/Dockerfile)⁠\n\n13.5.0-base-ubuntu24.04 (13.5.0/ubuntu2404/base/Dockerfile)⁠\n\n⁠ubuntu22.04 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-ubuntu22.04 (13.5.0/ubuntu2204/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-ubuntu22.04 (13.5.0/ubuntu2204/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-ubuntu22.04 (13.5.0/ubuntu2204/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-ubuntu22.04 (13.5.0/ubuntu2204/devel/Dockerfile)⁠\n\n13.5.0-base-ubuntu22.04 (13.5.0/ubuntu2204/base/Dockerfile)⁠\n\n⁠ubi9 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-ubi9 (13.5.0/ubi9/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-ubi9 (13.5.0/ubi9/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-ubi9 (13.5.0/ubi9/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-ubi9 (13.5.0/ubi9/devel/Dockerfile)⁠\n\n13.5.0-base-ubi9 (13.5.0/ubi9/base/Dockerfile)⁠\n\n⁠ubi8 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-ubi8 (13.5.0/ubi8/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-ubi8 (13.5.0/ubi8/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-ubi8 (13.5.0/ubi8/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-ubi8 (13.5.0/ubi8/devel/Dockerfile)⁠\n\n13.5.0-base-ubi8 (13.5.0/ubi8/base/Dockerfile)⁠\n\n⁠ubi10 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-ubi10 (13.5.0/ubi10/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-ubi10 (13.5.0/ubi10/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-ubi10 (13.5.0/ubi10/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-ubi10 (13.5.0/ubi10/devel/Dockerfile)⁠\n\n13.5.0-base-ubi10 (13.5.0/ubi10/base/Dockerfile)⁠\n\n⁠suse16 [arm64, x86_64]\n\n13.5.0-runtime-suse16 (13.5.0/suse16/runtime/Dockerfile)⁠\n\n13.5.0-devel-suse16 (13.5.0/suse16/devel/Dockerfile)⁠\n\n13.5.0-base-suse16 (13.5.0/suse16/base/Dockerfile)⁠\n\n⁠rockylinux9 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-rockylinux9 (13.5.0/rockylinux9/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-rockylinux9 (13.5.0/rockylinux9/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-rockylinux9 (13.5.0/rockylinux9/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-rockylinux9 (13.5.0/rockylinux9/devel/Dockerfile)⁠\n\n13.5.0-base-rockylinux9 (13.5.0/rockylinux9/base/Dockerfile)⁠\n\n⁠rockylinux8 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-rockylinux8 (13.5.0/rockylinux8/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-rockylinux8 (13.5.0/rockylinux8/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-rockylinux8 (13.5.0/rockylinux8/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-rockylinux8 (13.5.0/rockylinux8/devel/Dockerfile)⁠\n\n13.5.0-base-rockylinux8 (13.5.0/rockylinux8/base/Dockerfile)⁠\n\n⁠rockylinux10 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-rockylinux10 (13.5.0/rockylinux10/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-rockylinux10 (13.5.0/rockylinux10/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-rockylinux10 (13.5.0/rockylinux10/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-rockylinux10 (13.5.0/rockylinux10/devel/Dockerfile)⁠\n\n13.5.0-base-rockylinux10 (13.5.0/rockylinux10/base/Dockerfile)⁠\n\n⁠oraclelinux9 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-oraclelinux9 (13.5.0/oraclelinux9/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-oraclelinux9 (13.5.0/oraclelinux9/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-oraclelinux9 (13.5.0/oraclelinux9/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-oraclelinux9 (13.5.0/oraclelinux9/devel/Dockerfile)⁠\n\n13.5.0-base-oraclelinux9 (13.5.0/oraclelinux9/base/Dockerfile)⁠\n\n⁠oraclelinux8 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-oraclelinux8 (13.5.0/oraclelinux8/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-oraclelinux8 (13.5.0/oraclelinux8/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-oraclelinux8 (13.5.0/oraclelinux8/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-oraclelinux8 (13.5.0/oraclelinux8/devel/Dockerfile)⁠\n\n13.5.0-base-oraclelinux8 (13.5.0/oraclelinux8/base/Dockerfile)⁠\n\n⁠oraclelinux10 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-oraclelinux10 (13.5.0/oraclelinux10/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-oraclelinux10 (13.5.0/oraclelinux10/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-oraclelinux10 (13.5.0/oraclelinux10/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-oraclelinux10 (13.5.0/oraclelinux10/devel/Dockerfile)⁠\n\n13.5.0-base-oraclelinux10 (13.5.0/oraclelinux10/base/Dockerfile)⁠\n\n⁠opensuse15 [x86_64]\n\n13.5.0-cudnn-runtime-opensuse15 (13.5.0/opensuse15/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-opensuse15 (13.5.0/opensuse15/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-opensuse15 (13.5.0/opensuse15/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-opensuse15 (13.5.0/opensuse15/devel/Dockerfile)⁠\n\n13.5.0-base-opensuse15 (13.5.0/opensuse15/base/Dockerfile)⁠\n\n⁠azl4 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-azl4 (13.5.0/azl4/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-azl4 (13.5.0/azl4/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-azl4 (13.5.0/azl4/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-azl4 (13.5.0/azl4/devel/Dockerfile)⁠\n\n13.5.0-base-azl4 (13.5.0/azl4/base/Dockerfile)⁠\n\n⁠azl3 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-azl3 (13.5.0/azl3/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-azl3 (13.5.0/azl3/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-azl3 (13.5.0/azl3/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-azl3 (13.5.0/azl3/devel/Dockerfile)⁠\n\n13.5.0-base-azl3 (13.5.0/azl3/base/Dockerfile)⁠\n\n⁠amzn2023 [arm64, x86_64]\n\n13.5.0-cudnn-runtime-amzn2023 (13.5.0/amzn2023/runtime/cudnn/Dockerfile)⁠\n\n13.5.0-runtime-amzn2023 (13.5.0/amzn2023/runtime/Dockerfile)⁠\n\n13.5.0-cudnn-devel-amzn2023 (13.5.0/amzn2023/devel/cudnn/Dockerfile)⁠\n\n13.5.0-devel-amzn2023 (13.5.0/amzn2023/devel/Dockerfile)⁠\n\n13.5.0-base-amzn2023 (13.5.0/amzn2023/base/Dockerfile)⁠\n\n⁠Unsupported tags\n\nA list of tags that are no longer supported can be found here⁠\n\n⁠Source of this description\n\nThis Readme⁠ is located in the doc directory of the CUDA Container Image source repository. (history⁠)\n\n⁠Help\n\nIf you run into any issues, please file an issue at https://gitlab.com/nvidia/container-images/cuda/-/work_items⁠.\n\nTag summary\n\nRecent tags13.5.0-tensorrt-devel-ubuntu24.04\nContent typeImage\nDigestsha256:bf6498c3e…\nSize7.8 GB\nLast updated27 days ago\n\ndocker pull nvidia/cuda:13.5.0-tensorrt-devel-ubuntu24.04\n\nWhyOverviewWhat is a Container\n\nProductsProduct Overview\nProduct OfferingsDocker DesktopDocker Hub\nFeaturesContainer RuntimeDeveloper ToolsDocker AppKubernetes\nDevelopersGetting StartedPlay with DockerCommunityOpen SourceDocumentation\nCompanyAbout UsResourcesBlogCustomersPartnersNewsroomEvents and WebinarsCareersContact UsSystem Status⁠\n\n© 2026 Docker, Inc. All rights reserved. | Terms of Service | Subscription Service Agreement | Privacy | Legal\n\nCookies SettingsArchive\n\nGo back",
       "text_extraction": "full-v1"
     },
-    "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55": {
-      "retrieval_uri": "git-object://caf47c5ee3c4b2d57d23a0224cf12c97e4e0bc55",
-      "snapshot_digest": "sha256:11f6447c7a782b47940fee4872e26103998eb9ebabeda64a799071be9028a97f",
-      "path": "docs/content-upgrade/reviews/2026-12-03-cka-module-2.6-lab-execution.md"
+    "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675": {
+      "retrieval_uri": "git-object://7e94a18b6d88d5a5c5ebd8069c920cb38820b675",
+      "snapshot_digest": "sha256:903705c98875c3addf6d417834dc0c6da841f413fe7e07f0e2239922e56fc460",
+      "path": "docs/content-upgrade/reviews/2026-12-03-cka-module-2.6-lab-execution-revision-2.md"
     },
     "https://kind.sigs.k8s.io/docs/user/configuration/": {
       "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
