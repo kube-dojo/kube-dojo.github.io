@@ -154,6 +154,43 @@ function httpsHref(raw: string): string | null {
   }
 }
 
+export interface ResolvedLabLink {
+  href: string;
+  external: boolean;
+  kicker: string;
+  main: string;
+}
+
+/**
+ * Resolve a unit's lab link for both SSR and the client player:
+ * - Leading-'/' same-site path (rejecting protocol-relative // and /\) renders a same-tab exercise card.
+ * - https:// URL renders an external Killercoda card.
+ * - Empty or invalid values return null (fail closed; no card rendered).
+ */
+export function resolveLabLink(raw: string, labId: string): ResolvedLabLink | null {
+  const label = labId.trim();
+  if (!raw || !label) return null;
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
+    try {
+      const parsed = new URL(raw, 'https://same-site.invalid');
+      if (parsed.origin !== 'https://same-site.invalid' || !parsed.pathname.startsWith('/') || parsed.pathname.startsWith('//')) {
+        return null;
+      }
+      return {
+        href: encodeURI(decodeURI(`${parsed.pathname}${parsed.search}${parsed.hash}`)),
+        external: false,
+        kicker: 'Hands-on exercise',
+        main: `${label} →`,
+      };
+    } catch {
+      return null;
+    }
+  }
+  const href = httpsHref(raw);
+  if (!href) return null;
+  return { href, external: true, kicker: 'Hands-on Killercoda lab', main: `Launch ${label} ↗` };
+}
+
 function createUnitSession(unitId: string): ActiveUnitSession {
   return {
     unitId,
@@ -934,20 +971,24 @@ export function mountDailyPlayer(
       el('span', 'dd-link-main', `${unit.parentSectionTitle} →`),
     );
 
-    const labHref = httpsHref(unit.labUrl);
-    const labLink = el('a', 'dd-link-card');
-    if (labHref) labLink.href = labHref;
-    labLink.target = '_blank';
-    labLink.rel = 'noopener noreferrer';
-    labLink.dataset.labLink = '';
-    labLink.append(
-      el('span', 'dd-link-kicker', 'Hands-on Killercoda lab'),
-      el('span', 'dd-link-main', `Launch ${unit.labId} ↗`),
-      el('span', 'dd-sr-only', ' (opens in a new tab)'),
-    );
+    const labSpec = resolveLabLink(unit.labUrl, unit.labId);
+    const labLink = labSpec ? el('a', 'dd-link-card') : null;
+    if (labSpec && labLink) {
+      labLink.href = labSpec.href;
+      if (labSpec.external) {
+        labLink.target = '_blank';
+        labLink.rel = 'noopener noreferrer';
+      }
+      labLink.dataset.labLink = '';
+      labLink.append(
+        el('span', 'dd-link-kicker', labSpec.kicker),
+        el('span', 'dd-link-main', labSpec.main),
+      );
+      if (labSpec.external) labLink.appendChild(el('span', 'dd-sr-only', ' (opens in a new tab)'));
+    }
 
-    // A lab URL that is not https is left out rather than linked (fail closed).
-    actionsRow.append(...(labHref ? [parentLink, labLink] : [parentLink]));
+    // An empty or unsafe lab URL is left out rather than linked (fail closed).
+    actionsRow.append(...(labLink ? [parentLink, labLink] : [parentLink]));
     footer.appendChild(actionsRow);
 
     const sourcesWrap = el('p', 'dd-sources');
