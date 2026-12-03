@@ -1937,7 +1937,8 @@ def _unmatched_unexpected_offsets(body: str) -> list[int]:
         elif stripped == "else" and stack:
             stack[-1][-1][2] = index
             stack[-1].append([None, index, None])
-        elif stripped == "fi" and stack:
+        elif re.match(r"fi\b", stripped) and stack:
+            # `fi`, or `fi &&` / `fi ||` / `fi;` continuing the list, closes the `if`.
             stack[-1][-1][2] = index
             compounds.append(stack.pop())
     while stack:
@@ -1985,7 +1986,9 @@ def _unmatched_unexpected_offsets(body: str) -> list[int]:
         if "UNEXPECTED" not in line:
             continue
         enclosing = sorted(
-            (c for c in compounds if int(c[0][1]) <= index <= int(c[-1][2])),
+            # Half-open, like the branch ranges: a compound ends before its `fi` line,
+            # and a one-line `if … fi` ends before the next line.
+            (c for c in compounds if int(c[0][1]) <= index < int(c[-1][2])),
             key=lambda c: int(c[0][1]),
         )
         if not enclosing:

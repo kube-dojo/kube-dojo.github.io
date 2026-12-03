@@ -320,7 +320,8 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     `! v=$(cmd)`, a command on the line before `then`, a value test nested in a
     command's success branch, or `cmd && echo UNEXPECTED` in a value branch) must stay
     flagged; a one-line `if cmd; then …; fi` closes on its own line and does not
-    enclose a later value test. A page whose only record write is a Cleanup write-back, or a prose
+    enclose a later value test, including one on the very next line, and a `fi &&`
+    closes its `if` as a bare `fi` does. A page whose only record write is a Cleanup write-back, or a prose
     mention, has no Setup record before `kind create cluster` and fails.
     """
     bad = _page(body=(
@@ -397,6 +398,20 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "fi\n"
         "if cplab get secrets; then echo 'UNEXPECTED: secrets were listed.' >&2; fi\n"
         "if [[ -n $cplab_x ]]; then echo ok; else echo 'UNEXPECTED: the value is empty.' >&2; fi\n"
+        "if cplab get pods >/dev/null; then cplab_ok=1; fi\n"
+        "if [[ -z $cplab_x ]]; then echo 'UNEXPECTED: the value is empty.' >&2; fi\n"
+        "if [[ -z $cplab_y ]]; then cplab_ok=1; fi\n"
+        "if [[ -z $cplab_x ]]; then echo 'UNEXPECTED: the value is empty.' >&2\n"
+        "fi\n"
+        "if ! cplab_v=$(cplab get pod p -o name); then\n"
+        "  echo 'Reading the pod failed.' >&2\n"
+        "else\n"
+        "  echo \"Read $cplab_v\"\n"
+        "fi &&\n"
+        "  cplab_n=1\n"
+        "if [[ -z $cplab_x ]]; then\n"
+        "  echo 'UNEXPECTED: the value is empty.' >&2\n"
+        "fi\n"
         "```\n"
         + recovery
     ))
@@ -548,7 +563,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "src/content/docs/k8s/writeback-only.md:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
     ]
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
-    for value_line in (10, 12, 15, 17, 59):
+    for value_line in (10, 12, 15, 17, 59, 64, 66, 75):
         assert f"{value_page}:{value_line}:" not in "\n".join(problems)
 
 
