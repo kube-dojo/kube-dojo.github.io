@@ -409,7 +409,7 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     assert.equal(await evalValue(cdp, sessionId, 'document.activeElement?.dataset.checkSubmit ?? document.activeElement?.tagName'),
       await evalValue(cdp, sessionId, 'document.querySelector(".dd-check").dataset.checkId'));
     assert.match(await evalValue(cdp, sessionId, 'document.querySelector("[data-daily-live]").textContent'),
-      /^Correct\. .*Unit complete!/);
+      /^Correct\. (?!Correct\.).*Unit complete!/);
     if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'answered correct');
 
     const savedAfterUnit1 = JSON.parse(

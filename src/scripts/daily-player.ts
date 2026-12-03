@@ -112,6 +112,18 @@ function pickInitialUnitId(pack: DailyPack, recommendation: DailyRecommendation)
   return pack.units[0].id;
 }
 
+/**
+ * Verdict ("Correct." or "Not quite.") and the rest of an option's explanation, so the verdict is
+ * stated once: most correct-option explanations already open with "Correct.".
+ */
+function splitVerdict(option: DailyCheckOption): { verdict: string; detail: string } {
+  const verdict = option.correct ? 'Correct.' : 'Not quite.';
+  const detail = option.explanation.startsWith(verdict)
+    ? option.explanation.slice(verdict.length).trimStart()
+    : option.explanation;
+  return { verdict, detail };
+}
+
 function createUnitSession(unitId: string): ActiveUnitSession {
   return {
     unitId,
@@ -284,7 +296,8 @@ export function mountDailyPlayer(
     delete session.promptedEmpty[check.id];
     const wasRecorded = session.recorded;
     recordAnswer(unit, check, option);
-    const verdict = `${option.correct ? 'Correct.' : 'Not quite.'} ${option.explanation}`;
+    const { verdict: label, detail } = splitVerdict(option);
+    const verdict = `${label} ${detail}`;
     announce(!wasRecorded && session.recorded ? `${verdict} ${resultSummary()}` : verdict);
     render();
   }
@@ -731,8 +744,9 @@ export function mountDailyPlayer(
           `dd-feedback ${chosen.correct ? 'dd-feedback-correct' : 'dd-feedback-incorrect'}`,
         );
         feedback.dataset.feedbackStatus = chosen.correct ? 'correct' : 'incorrect';
-        feedback.appendChild(el('strong', undefined, chosen.correct ? 'Correct. ' : 'Not quite. '));
-        feedback.appendChild(document.createTextNode(chosen.explanation));
+        const { verdict, detail } = splitVerdict(chosen);
+        feedback.appendChild(el('strong', undefined, verdict));
+        feedback.appendChild(document.createTextNode(` ${detail}`));
         if (!chosen.correct) {
           const persisted = storageBlockedReason === null;
           let hintText =
