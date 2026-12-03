@@ -62,11 +62,6 @@ files:
   "src/content/docs/k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md":
-    - {literal: "1.35", context: "In Kubernetes 1.35, you should also be aware of", kind: claim}
-    - {literal: "1.21", context: "the stable API in Kubernetes 1.21, replacing the older beta API", kind: historical}
-    - {literal: "1.35", context: "rn Kubernetes, and Kubernetes 1.35 continues to support for nam", kind: claim}
-
   "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md":
     - {literal: "1.35", context: "rst tolerance, and Kubernetes 1.35+ resize options.", kind: claim}
     - {literal: "1.35", context: "g, Monitoring, and Kubernetes 1.35 Resize", kind: claim}

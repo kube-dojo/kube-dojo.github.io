@@ -26,7 +26,9 @@ Checks:
       an expected refusal matches the message the task names (a branch chosen only by a
       value test is not a refusal), Setup writes the record, lost-session recovery reads
       it, and every removal of it, fenced or in prose, writes it back when a later
-      step fails.
+      step fails. On every English page whose fenced `kind delete cluster --name "$X"`
+      deletes a name derived from a run directory's suffix, Cleanup derives that name
+      itself or compares the supplied one with it and refuses on a mismatch.
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -2152,6 +2154,365 @@ def _setup_records_daemon_before_create(text: str) -> bool:
     return False
 
 
+# A kind lab names its cluster after the suffix of its private run directory
+# (`X=prefix-$(printf %s "${P_DIR##*.}" | …)`, CKA 2.2's `$(printf 'prefix-%s' "${P_DIR##*.}")`
+# or `prefix-${P_DIR##*.}`). Cleanup that deletes `--name "$X"` with the value the learner
+# supplied (recovery asks them to set it by hand) can delete another run's cluster, so
+# Cleanup either derives the name from the directory itself (CKAD 4.2, CKA 2.3) or compares
+# the supplied name with that derivation and refuses on a mismatch (CKAD 4.3), and in both
+# forms a refusing guard first checks the directory's `mktemp` shape (#4054). A guard counts
+# only when each check is a term that decides the refusal on its own: an `if` whose
+# condition is an `||` list of failure tests (`! $DIR =~ …`, `$X != …`), or a
+# `[[ … ]] || { …; return; }` whose condition is an `&&` list of success tests. Its refusal
+# branch may only print and then stop (`return`, `exit`, or `false` joined by `fi &&` to
+# an unbroken `&&` list that reaches the delete), and it stays in scope down to the delete.
+# The value that reaches a check or the delete is the one the last assignment before it
+# gave, command by command. This is a lint for mistakes on reviewed pages: shell that hides
+# its effect (`eval`, `source`, aliases, redefined builtins) is not read.
+_DERIVED_NAME_RE = re.compile(r"\b(\w+)=\"?[\w.-]*(?:\$\([^\n)]*?)?\$\{(\w+)##\*\.\}")
+_DELETE_NAME_RE = re.compile(r"(?:^|\s)(?:--name|-n)(?:=|\s+)\"?\$\{?(\w+)\}?")
+_BRANCH_END_RE = re.compile(r"(?:fi|elif|else)\b")
+# A statement that only prints: `echo`/`printf` with no list operator, pipe, group or
+# subshell (a `>&2` redirection is allowed).
+_OUTPUT_ONLY_RE = re.compile(r"(?:echo|printf)\b(?:[^&|(){}]|[<>]&[0-9-])*")
+_STOP_RE = re.compile(r"(?:return|exit)(?:\s+[0-9]+)?")
+# The `]]` token that closes a `[[ … ]]` test (Bash needs a blank before it), never the
+# `]]` of `[[:alnum:]]`; a control operator may follow it directly (`]]&&`, `]]||`).
+_TEST_CLOSE_RE = re.compile(r"(?<=\s)\]\](?=\s|;|&|\||$)")
+
+
+def _shell_levels(text: str) -> list[bool]:
+    """Per character of ``text``: whether it is outside every quote and ``$( … )``.
+
+    Quotes nest inside a command substitution, as Bash reads them, so the ``"`` inside
+    ``"prefix-$(printf %s "${DIR##*.}")"`` does not end the outer string.
+    """
+    stack: list[str] = []
+    outside: list[bool] = []
+    index = 0
+    while index < len(text):
+        char = text[index]
+        top = stack[-1] if stack else ""
+        outside.append(not stack)
+        if top == "'":
+            if char == "'":
+                stack.pop()
+        elif char == "\\":
+            outside.append(not stack)
+            index += 1
+        elif char == "$" and text[index + 1 : index + 2] == "(":
+            stack.append("(")
+            outside.append(False)
+            index += 1
+        elif char == "(" and top == "(":
+            stack.append("(")
+        elif char == ")" and top == "(":
+            stack.pop()
+        elif char == '"':
+            if top == '"':
+                stack.pop()
+            else:
+                stack.append('"')
+        elif char == "'" and top != '"':
+            stack.append("'")
+        index += 1
+    return outside[: len(text)]
+
+
+def _unquoted(text: str) -> str:
+    """``text`` without its quoted strings and command substitutions, so the words of a
+    message (`echo 'return to Setup'`) never read as commands."""
+    return "".join(char for char, outside in zip(text, _shell_levels(text)) if outside)
+
+
+def _commands(line: str) -> list[str]:
+    """The commands of one line, split at top-level ``;``, ``&&``, ``||``, ``|`` and ``&``
+    (outside quotes and command substitutions; ``>&2`` is a redirection, not a split)."""
+    outside = _shell_levels(line)
+    parts: list[str] = []
+    begin = index = 0
+    while index < len(line):
+        char = line[index]
+        if outside[index] and char in ";&|":
+            if char == "&" and (line[index - 1 : index] in ("<", ">") or line[index + 1 : index + 2] == ">"):
+                index += 1
+                continue
+            parts.append(line[begin:index])
+            index += 2 if line[index : index + 2] in ("&&", "||") else 1
+            begin = index
+            continue
+        index += 1
+    parts.append(line[begin:])
+    return [part.strip() for part in parts if part.strip()]
+
+
+def _condition_terms(condition: str) -> tuple[list[str], set[str]]:
+    """The terms of a condition list split at top-level ``&&`` and ``||``, without the
+    ``[[``/``]]`` brackets, and the set of operators that joined them."""
+    outside = _shell_levels(condition)
+    terms: list[str] = []
+    operators: set[str] = set()
+    begin = index = 0
+    while index < len(condition) - 1:
+        pair = condition[index : index + 2]
+        if outside[index] and pair in ("&&", "||"):
+            terms.append(condition[begin:index])
+            operators.add(pair)
+            begin = index = index + 2
+            continue
+        index += 1
+    terms.append(condition[begin:])
+    cleaned = [re.sub(r"^\[\[?\s*|\s*\]\]?$", "", term.strip().rstrip(";").strip()) for term in terms]
+    return cleaned, operators
+
+
+def _stops(body: str) -> str | None:
+    """How a refusal branch ends: ``"stop"`` when it only prints and then returns or exits,
+    ``"false"`` when it only prints and then runs ``false``, ``"print"`` when it only
+    prints, and ``None`` otherwise (`echo … || return` can skip its ``return``)."""
+    statements = [s.strip() for s in re.split(r"[;\n]", _unquoted(body)) if s.strip()]
+    if any(_OUTPUT_ONLY_RE.fullmatch(s) is None for s in statements[:-1]):
+        return None
+    if not statements or _OUTPUT_ONLY_RE.fullmatch(statements[-1]):
+        return "print"
+    if _STOP_RE.fullmatch(statements[-1]):
+        return "stop"
+    return "false" if statements[-1] == "false" else None
+
+
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def _depths(lines: list[str]) -> list[int]:
+    """Compound depth after each line: ``if``/``while``/``until``/``for``/``case``/
+    ``select``, ``{`` (a group or a function body) and a ``(`` subshell open one level;
+    ``fi``/``done``/``esac``, ``}`` and ``)`` close one. Here-document bodies are skipped.
+    Counting keywords, not indentation, keeps a misindented dead branch visible."""
+    depths: list[int] = []
+    depth = 0
+    heredoc: str | None = None
+    for line in lines:
+        if heredoc is not None:
+            if line.strip() == heredoc:
+                heredoc = None
+            depths.append(depth)
+            continue
+        for command in _commands(line):
+            text = _unquoted(command).strip()
+            word = text.split()[0] if text.split() else ""
+            opens = word in ("if", "while", "until", "for", "case", "select", "{") or text.endswith("{")
+            if opens or (text.startswith("(") and not text.startswith("((")):
+                depth += 1
+            if word in ("fi", "done", "esac") or text.startswith(("}", ")")) and not text.startswith("))"):
+                depth -= 1
+        marker = re.search(r"<<-?\s*['\"]?(\w+)['\"]?", line)
+        if marker and "<<<" not in line:
+            heredoc = marker.group(1)
+        depths.append(depth)
+    return depths
+
+
+def _in_scope(lines: list[str], first: int, after: int, stop: int) -> bool:
+    """Whether the guard starting on ``lines[first]`` is still in scope at ``lines[stop]``:
+    from the guard's end (``after``) to the delete the compound depth never drops below
+    the depth the guard started at, so no compound that holds the guard (a dead branch,
+    another function, a subshell) has closed."""
+    depths = _depths(lines)
+    base = depths[first - 1] if first else 0
+    return all(depth >= base for depth in depths[after:stop])
+
+
+def _and_chain_reaches(lines: list[str], first: int, closing: int, stop: int) -> bool:
+    """Whether the ``fi &&`` on ``lines[closing]`` joins one ``&&`` list that reaches
+    ``lines[stop]``: every line before the delete that ends a statement at the guard's
+    depth ends with ``&&``, and none leaves that depth."""
+    depths = _depths(lines)
+    base = depths[first - 1] if first else 0
+    for index in range(closing + 1, stop):
+        if not lines[index].strip() or depths[index] > base:
+            continue
+        if depths[index] < base or not _unquoted(lines[index]).rstrip().endswith("&&"):
+            return False
+    return True
+
+
+def _refusing_guards(lines: list[str], stop: int) -> list[tuple[int, str, bool]]:
+    """(index, condition, refuses when true) for each guard in ``lines[:stop]`` whose
+    refusal stops ``lines[stop]`` from running.
+
+    An ``if``/``elif`` guard refuses when its condition is true: its branch only prints
+    and then returns or exits, or prints and runs ``false`` with a ``fi &&`` whose
+    ``&&`` list reaches ``lines[stop]``, or only prints as a sibling of a later branch of
+    the same chain that holds ``lines[stop]``. A ``[[ … ]] || { …; return 1; }`` or
+    ``[[ … ]] || return`` guard refuses when its condition is false. Every guard must
+    still be in scope at ``lines[stop]``.
+    """
+    guards: list[tuple[int, str, bool]] = []
+    for index in range(stop):
+        stripped = lines[index].strip()
+        keyword = next((k for k in ("if", "elif") if stripped.startswith(k + " ")), None)
+        if keyword:
+            condition = _condition_from(lines, index, keyword)
+            then_at = index
+            while then_at < stop and (then := _THEN_RE.search(lines[then_at])) is None:
+                then_at += 1
+            if then_at >= stop or then is None:
+                continue
+            after = lines[then_at][then.end() :]
+            inline_end = re.search(r"(?:^|[;\s])((?:fi|elif|else)\b.*)", after)
+            if inline_end:
+                body, end, closing = after[: inline_end.start()], then_at, inline_end.group(1)
+            else:
+                # The branch may end on ``lines[stop]`` itself: ``elif ! kind delete …``.
+                end = then_at + 1
+                while end <= stop and _BRANCH_END_RE.match(lines[end].strip()) is None:
+                    end += 1
+                if end > stop:
+                    continue
+                body, closing = "\n".join([after, *lines[then_at + 1 : end]]), lines[end].strip()
+            ends = _stops(body)
+            indent = _indent(lines[index])
+            chain_end = next(
+                (k for k in range(end, len(lines)) if lines[k].strip().startswith("fi") and _indent(lines[k]) == indent),
+                len(lines),
+            )
+            refuses = (
+                (ends == "stop" and _in_scope(lines, index, end, stop))
+                or (
+                    ends == "false"
+                    and re.fullmatch(r"fi\s*&&", _unquoted(closing).strip()) is not None
+                    and _in_scope(lines, index, end, stop)
+                    and _and_chain_reaches(lines, index, end, stop)
+                )
+                or (ends is not None and re.match(r"(?:elif|else)\b", closing) is not None and stop < chain_end)
+            )
+            if refuses:
+                guards.append((index, condition, True))
+        elif stripped.startswith("[["):
+            # Join lines only until the `]]` token that closes this test, so a later,
+            # separate guard never lends this test its refusal.
+            joined, last = stripped, index
+            while (close := _TEST_CLOSE_RE.search(joined)) is None and last + 1 < stop:
+                last += 1
+                joined += " " + lines[last].strip()
+            rest = joined[close.end() :].lstrip() if close else ""
+            if close is None or not rest.startswith("||"):
+                continue
+            action = rest[2:].strip()
+            if action.startswith("{"):
+                body = [action]
+                while re.search(r"(?:^|[;\s])\}\s*$", _unquoted(body[-1])) is None and last + 1 < stop:
+                    last += 1
+                    body.append(lines[last])
+                group = "\n".join(body).strip()
+                stopped = group.endswith("}") and _stops(group[1:-1]) == "stop"
+            else:
+                stopped = _STOP_RE.fullmatch(_unquoted(action).strip().rstrip(";").strip()) is not None
+            if last < stop and stopped and _in_scope(lines, index, last, stop):
+                guards.append((index, joined[: close.start()], False))
+    return guards
+
+
+_SETS_RE = r"(?:^|[\s(]){0}\+?=(?!=)|^printf\s+-v\s+{0}\b|^(?:read|unset|mapfile|readarray)\b.*(?<![\w$]){0}\b"
+
+
+def _last_assignment(lines: list[str], name: str) -> tuple[int, str] | None:
+    """(line index, command) of the last command in ``lines`` that sets or clears
+    ``name``: ``name=`` or ``name+=`` (not ``==``), ``printf -v name``, ``read``,
+    ``unset``, ``mapfile`` or ``readarray`` naming it. Commands are read in order within
+    a line, so ``x=derived; x=$OTHER`` ends with the second."""
+    sets = re.compile(_SETS_RE.format(re.escape(name)))
+    found = None
+    for index, line in enumerate(lines):
+        for command in _commands(line):
+            if sets.search(_unquoted(command)):
+                found = (index, command)
+    return found
+
+
+def _derivation(directory: str) -> str:
+    """Regex text for the cluster name derived from ``directory``'s ``mktemp`` suffix."""
+    return rf"[\w.-]*(?:\$\([^\n)]*?)?\$\{{{re.escape(directory)}##\*\.\}}"
+
+
+def _derives(lines: list[str], variable: str, directory: str) -> bool:
+    """Whether the last command in ``lines`` that sets ``variable`` derives it from
+    ``directory`` with a plain ``=``."""
+    last = _last_assignment(lines, variable)
+    if last is None:
+        return False
+    command = last[1]
+    plain = re.search(rf"(?:^|[\s(]){re.escape(variable)}=", _unquoted(command)) is not None
+    return plain and (variable, directory) in _DERIVED_NAME_RE.findall(command)
+
+
+def _unchecked_supplied_name_deletes(text: str) -> list[tuple[int, str]]:
+    """(line, run-directory variable) for each fenced ``kind delete cluster --name "$X"``
+    that trusts a supplied ``X``.
+
+    Only deletes whose ``X`` the page derives from a run directory's suffix are read.
+    Such a delete passes when, earlier in its fenced block, a refusing guard checks the
+    directory's ``mktemp`` shape with nothing setting the directory from that guard on,
+    and either the last command before the delete that sets ``X`` derives it from that
+    directory, or a refusing guard compares ``X`` with the derivation (or with a variable
+    whose last setting before the guard derives it) and nothing sets ``X`` from that
+    guard on.
+    """
+    lines = text.split("\n")
+    fenced = fenced_lines(lines)
+    derived: dict[str, set[str]] = {}
+    for index, line in enumerate(lines):
+        if fenced[index]:
+            for name, directory in _DERIVED_NAME_RE.findall(line):
+                derived.setdefault(name, set()).add(directory)
+    found: list[tuple[int, str]] = []
+    for line_number, verb, args in kind_cluster_commands(text):
+        name = _DELETE_NAME_RE.search(args)
+        if verb != "delete" or not fenced[line_number - 1] or name is None:
+            continue
+        target = name.group(1)
+        directories = sorted(derived.get(target, ()))
+        if not directories:
+            continue
+        start = line_number - 2
+        while start >= 0 and not FENCE_RE.match(lines[start]):
+            start -= 1
+        block = lines[start + 1 : line_number]
+        stop = len(block) - 1
+        guards = _refusing_guards(block, stop)
+        checked = False
+        for directory in directories:
+            shape = re.compile(
+                rf"(!\s*)?\$\{{?{re.escape(directory)}(?:##\*/|:-)?\}}?\s*=~\s*\^\S*\\\."
+                r"(?:\[\[:alnum:\]\]|\[A-Za-z0-9\])\{8\}\$"
+            )
+            compare = re.compile(
+                rf"\$\{{?{re.escape(target)}(?::-)?\}}?\s*(!=|==)\s*"
+                rf"\"(?:{_derivation(directory)}[^\n]*|\$\{{?(\w+)\}}?)\""
+            )
+            shaped = compared = False
+            for index, condition, refuses_when_true in guards:
+                terms, operators = _condition_terms(condition)
+                if operators - {"||" if refuses_when_true else "&&"}:
+                    continue
+                since = block[index:stop]
+                for term in terms:
+                    if (match := shape.fullmatch(term)) and bool(match.group(1)) == refuses_when_true:
+                        shaped = shaped or _last_assignment(since, directory) is None
+                    match = compare.fullmatch(term)
+                    if match and (match.group(1) == "!=") == refuses_when_true:
+                        expected = match.group(2)
+                        if expected is None or _derives(block[:index], expected, directory):
+                            compared = compared or _last_assignment(since, target) is None
+            if shaped and (compared or _derives(block[:stop], target, directory)):
+                checked = True
+                break
+        if not checked:
+            found.append((line_number, directories[0]))
+    return found
+
+
 def lab_pages_with_daemon_record(docs: Mapping[str, str]) -> list[str]:
     """English pages check 19 reads: every page that mentions the ``docker-id`` record.
 
@@ -2166,7 +2527,9 @@ def lab_pages_with_daemon_record(docs: Mapping[str, str]) -> list[str]:
 def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) -> list[str]:
     """One ``file:line: reason`` per unmatched UNEXPECTED guard, live-daemon recovery,
     missing docker-id write, or removal of the docker-id record that is not written
-    back on failure, on each page ``lab_pages_with_daemon_record`` selects."""
+    back on failure, on each page ``lab_pages_with_daemon_record`` selects, and per
+    ``kind delete`` that trusts a supplied cluster name on any English page
+    (``_unchecked_supplied_name_deletes``)."""
     problems: list[str] = []
     for rel in lab_pages_with_daemon_record(docs):
         text = docs[rel]
@@ -2204,12 +2567,23 @@ def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) 
                 f"{DOCS_PREFIX}{rel}:{line_no}: {where} removes the daemon id without "
                 "writing it back when a later step fails"
             )
+    for rel in sorted(docs):
+        if rel.startswith("uk/"):
+            continue
+        problems.extend(
+            f"{DOCS_PREFIX}{rel}:{line_no}: kind delete trusts a supplied cluster name "
+            f"(derive it from {directory} as CKAD 4.2 does)"
+            for line_no, directory in _unchecked_supplied_name_deletes(docs[rel])
+        )
     return problems
 
 
 def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
     """Labs that record the daemon match the refusal text and keep Setup's daemon id."""
-    print("\n19. Labs that record the Docker daemon match a refusal message and keep its id...")
+    print(
+        "\n19. Labs that record the Docker daemon match a refusal message and keep its id, "
+        "and delete only the run's own cluster..."
+    )
     pages = lab_pages_with_daemon_record(docs)
     problems = find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
     for problem in problems:
@@ -2221,12 +2595,14 @@ def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
             "that mention a docker-id record: an UNEXPECTED guard must require the task's "
             "message, lost-session recovery must read the docker-id file Setup wrote, as "
             "CKAD 4.6 does, and every removal of that file must write the id back when a "
-            "later step fails, as CKAD 4.2 and CKAD 4.7 do"
+            "later step fails, as CKAD 4.2 and CKAD 4.7 do; a kind delete must use the cluster "
+            "name derived from the run directory, or refuse a supplied name that differs"
         )
     else:
         print(
             f"    {len(pages)} pages that mention a docker-id record match the expected "
-            "refusal, read the recorded daemon id and keep it until Cleanup finishes"
+            "refusal, read the recorded daemon id and keep it until Cleanup finishes, and "
+            "no kind delete trusts a supplied cluster name"
         )
 
 
@@ -2241,7 +2617,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "delete their cluster through the run's kubeconfig and only on the Docker daemon "
             "Setup recorded, and, on every page that mentions a docker-id record, a refusal "
             "that matches the expected message, a recovery that reads Setup's docker-id file, "
-            "and removals of that file that write the id back when a later step fails.\n"
+            "and removals of that file that write the id back when a later step fails, and "
+            "kind deletes that use the cluster name derived from the run directory.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -2259,10 +2636,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "that creates its cluster with --kubeconfig, such a delete with no earlier check of "
             "the Docker daemon ID Setup recorded, an unmatched UNEXPECTED guard, a "
             "lost-session recovery that reads the current daemon or a docker-id removal "
-            "without write-back on a page that records the daemon, or a check that could "
-            "not run.\n"
+            "without write-back on a page that records the daemon, a kind delete that trusts "
+            "a supplied cluster name, or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
-            "astro.config.mjs redirects, issues #3952, #2280, #4020, #4048 and #4055."
+            "astro.config.mjs redirects, issues #3952, #2280, #4020, #4048, #4054 and #4055."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
