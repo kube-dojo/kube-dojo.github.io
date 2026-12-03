@@ -894,10 +894,12 @@ EOF
   cdlab_wait_discovery example.com websites.example.com &&
   cdlab get crd websites.example.com &&
   cdlab api-resources --api-group=example.com &&
+  cdlab_tries=0 &&
+  until cdlab explain websites.spec >/dev/null 2>&1 || (( ++cdlab_tries >= 15 )); do sleep 2; done &&
   cdlab explain websites.spec
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.example.com created`, then `customresourcedefinition.apiextensions.k8s.io/websites.example.com condition met`, then `cdlab_wait_discovery` returns without output once fresh discovery lists `websites.example.com`, usually at once. If it prints its timeout message instead, the chain stops: describe the CRD with `cdlab describe crd websites.example.com` and read its `NamesAccepted` and `Established` conditions before going on. `get crd` prints one row with NAME `websites.example.com`, SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp. `api-resources` lists `websites` with SHORTNAMES `ws`, APIVERSION `example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `example.com`, kind `Website`, and version `v1`, and lists the `domain` field marked `-required-` and the `replicas` field. If `explain` cannot find the resource yet, the published schema is a few seconds behind discovery: repeat only the `cdlab explain websites.spec` command.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.example.com created`, then `customresourcedefinition.apiextensions.k8s.io/websites.example.com condition met`, then `cdlab_wait_discovery` returns without output once fresh discovery lists `websites.example.com`, usually at once. If it prints its timeout message instead, the chain stops: describe the CRD with `cdlab describe crd websites.example.com` and read its `NamesAccepted` and `Established` conditions before going on. `get crd` prints one row with NAME `websites.example.com`, SCOPE `Namespaced`, VERSIONS `v1(storage)`, and a CREATED AT timestamp. `api-resources` lists `websites` with SHORTNAMES `ws`, APIVERSION `example.com/v1`, NAMESPACED `true`, and KIND `Website`. `explain` names group `example.com`, kind `Website`, and version `v1`, and lists the `domain` field marked `-required-` and the `replicas` field. The published schema can be a few seconds behind discovery, so the block first retries `explain` quietly every 2 seconds, about 15 times, and then runs it once more to print the answer. If `explain` still cannot find the resource, the block ends with its error: describe the CRD as above before going on.
 
 - [ ] Predicted that `kubectl`, not the API server, refused the first apply.
 - [ ] Explained why `Established` and a discovery listing are two separate readiness checks.
@@ -1195,7 +1197,7 @@ cdlab_cleanup() {
   fi
   rm -f -- "$CDLAB_DIR/docker-id" && rmdir -- "$CDLAB_DIR" || { printf '%s\n' "$recorded" > "$CDLAB_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $cluster and $CDLAB_DIR."
-  unset CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches
+  unset CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches cdlab_tries
   unset -f cdlab cdlab_wait_discovery cdlab_must_fail
 }
 cdlab_cleanup
