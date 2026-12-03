@@ -164,7 +164,8 @@ function startStaticServer(rootDir) {
   });
 }
 
-async function waitForDevToolsPort(proc, timeoutMs = 15000) {
+// A cold CI runner can take well over 15 s to start Chrome; 60 s still fails a hung start.
+async function waitForDevToolsPort(proc, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     let stderrBuf = '';
     const timer = setTimeout(() => {
@@ -332,17 +333,17 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
   assert(hubIndex.length > 1 && allUnitIds.length > hubIndex.length, 'Hub index lists the packs and their units');
   for (const entry of hubIndex) {
     const packHtmlPath = path.join(distDir, 'daily', entry.id, 'index.html');
-    assert(existsSync(packHtmlPath), `Missing built pack page ${entry.route}`);
+    assert(existsSync(packHtmlPath), `Missing built pack page ${`/daily/${entry.id}/`}`);
     const packHtml = readFileSync(packHtmlPath, 'utf8');
-    assert(!/count\.js|goatcounter/i.test(packHtml), `${entry.route} must NOT reference analytics`);
+    assert(!/count\.js|goatcounter/i.test(packHtml), `${`/daily/${entry.id}/`} must NOT reference analytics`);
     const packMatch = /<script type="application\/json" data-daily-pack>([\s\S]*?)<\/script>/.exec(packHtml);
-    assert(packMatch, `${entry.route} must inline its own pack (script[data-daily-pack])`);
+    assert(packMatch, `${`/daily/${entry.id}/`} must inline its own pack (script[data-daily-pack])`);
     const inline = JSON.parse(packMatch[1]);
     assert.deepEqual(inline.units.map((unit) => unit.id), entry.units.map((unit) => unit[0]),
-      `${entry.route} inlines exactly its own units`);
+      `${`/daily/${entry.id}/`} inlines exactly its own units`);
     for (const script of dailyScripts(packHtml)) {
       const leaked = allUnitIds.filter((unitId) => script.text.includes(`"${unitId}"`) || script.text.includes(`\`${unitId}\``));
-      assert.deepEqual(leaked, [], `${entry.route} script ${script.file} must not carry lesson data`);
+      assert.deepEqual(leaked, [], `${`/daily/${entry.id}/`} script ${script.file} must not carry lesson data`);
     }
   }
 

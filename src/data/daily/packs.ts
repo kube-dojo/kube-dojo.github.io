@@ -92,7 +92,6 @@ export function dailyPackRoute(packId: string): string {
 export interface DailyIndexEntry {
   id: string;
   title: string;
-  route: string;
   course: string;
   moduleLabel: string;
   units: Array<[string, number, number]>;
@@ -101,7 +100,6 @@ export interface DailyIndexEntry {
 export const DAILY_INDEX: readonly DailyIndexEntry[] = DAILY_PACKS.map((pack) => ({
   id: pack.id,
   title: pack.title,
-  route: dailyPackRoute(pack.id),
   course: dailyPackCourse(pack),
   moduleLabel: dailyPackPlace(pack).moduleLabel,
   units: pack.units.map((unit): [string, number, number] => [unit.id, unit.reviewMinutes, unit.estimatedMinutes]),

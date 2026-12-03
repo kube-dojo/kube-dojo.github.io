@@ -115,6 +115,23 @@ function splitVerdict(option: DailyCheckOption): { verdict: string; detail: stri
   return { verdict, detail };
 }
 
+/** Same-site link to a module section: every path segment and the anchor are URI-encoded. */
+function moduleSectionHref(modulePath: string, anchor: string): string {
+  const segments = modulePath.split('/').filter(Boolean).map(encodeURIComponent);
+  return `/${segments.join('/')}/#${encodeURIComponent(anchor)}`;
+}
+
+/** An external lab or documentation link: https only, rebuilt from its parsed parts; otherwise null. */
+function httpsHref(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  return url.protocol === 'https:' ? `https://${url.host}${url.pathname}${url.search}${url.hash}` : null;
+}
+
 function createUnitSession(unitId: string): ActiveUnitSession {
   return {
     unitId,
@@ -770,15 +787,16 @@ export function mountDailyPlayer(
 
     const actionsRow = el('div', 'dd-deep-links');
     const parentLink = el('a', 'dd-link-card');
-    parentLink.href = `${pack.parentModulePath}#${unit.parentAnchor}`;
+    parentLink.href = moduleSectionHref(pack.parentModulePath, unit.parentAnchor);
     parentLink.dataset.parentLink = '';
     parentLink.append(
       el('span', 'dd-link-kicker', 'Full module section'),
       el('span', 'dd-link-main', `${unit.parentSectionTitle} →`),
     );
 
+    const labHref = httpsHref(unit.labUrl);
     const labLink = el('a', 'dd-link-card');
-    labLink.href = unit.labUrl;
+    if (labHref) labLink.href = labHref;
     labLink.target = '_blank';
     labLink.rel = 'noopener noreferrer';
     labLink.dataset.labLink = '';
@@ -788,15 +806,20 @@ export function mountDailyPlayer(
       el('span', 'dd-sr-only', ' (opens in a new tab)'),
     );
 
-    actionsRow.append(parentLink, labLink);
+    // A lab URL that is not https is left out rather than linked (fail closed).
+    actionsRow.append(...(labHref ? [parentLink, labLink] : [parentLink]));
     footer.appendChild(actionsRow);
 
     const sourcesWrap = el('p', 'dd-sources');
     sourcesWrap.appendChild(el('span', 'dd-sources-label', 'Official documentation: '));
-    unit.sources.forEach((src, index) => {
-      if (index > 0) sourcesWrap.appendChild(document.createTextNode(' · '));
+    let linkedSources = 0;
+    unit.sources.forEach((src) => {
+      const href = httpsHref(src.url);
+      if (!href) return; // Only https documentation is linked.
+      if (linkedSources > 0) sourcesWrap.appendChild(document.createTextNode(' · '));
+      linkedSources += 1;
       const a = el('a', 'dd-source-link', src.title);
-      a.href = src.url;
+      a.href = href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.appendChild(el('span', 'dd-sr-only', ' (opens in a new tab)'));

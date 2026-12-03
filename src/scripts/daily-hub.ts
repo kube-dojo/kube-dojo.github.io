@@ -7,7 +7,7 @@
  * The Browse list is static HTML and works without JavaScript.
  */
 
-import { DAILY_FEATURE_NAME } from '../data/daily/types';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
 import {
   SESSION_BUDGET_MINUTES,
   daysBetween,
@@ -22,11 +22,18 @@ import {
 export interface HubIndexEntry {
   id: string;
   title: string;
-  route: string;
   /** Course the pack belongs to ("CKA"); first-visit suggestions take one pack per course. */
   course: string;
   moduleLabel: string;
   units: Array<[string, number, number]>;
+}
+
+/**
+ * Address of a pack page. Built from the constant route and the URI-encoded id, never from text
+ * read back out of the page, so it can only ever be a same-site path.
+ */
+export function packRoute(packId: string): string {
+  return `${DAILY_ROUTE}${encodeURIComponent(packId)}/`;
 }
 
 export type LegacyHashTarget =
@@ -54,7 +61,7 @@ export function resolveLegacyHash(
     return { kind: 'unknown', text: raw };
   }
   const pack = index.find((entry) => entry.id === decoded);
-  if (pack) return { kind: 'pack', id: pack.id, route: pack.route };
+  if (pack) return { kind: 'pack', id: pack.id, route: packRoute(pack.id) };
   if (hubAnchors.has(decoded)) return { kind: 'anchor' };
   return { kind: 'unknown', text: decoded };
 }
@@ -264,7 +271,7 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
         if (seen.has(p.entry.course) || seen.size >= 3) continue;
         seen.add(p.entry.course);
         const li = el(doc, 'li');
-        li.appendChild(link(doc, p.entry.route, `${p.entry.title} (${p.entry.moduleLabel})`));
+        li.appendChild(link(doc, packRoute(p.entry.id), `${p.entry.title} (${p.entry.moduleLabel})`));
         list.appendChild(li);
       }
       body.appendChild(list);
@@ -272,7 +279,7 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
       const duePacks = progress.packs.filter((p) => p.due.length > 0).sort((a, b) => (a.due[0][1] < b.due[0][1] ? -1 : a.due[0][1] > b.due[0][1] ? 1 : 0));
       const continuePack = started.find((p) => p.due.length > 0 || p.hasNew);
       if (continuePack) {
-        const go = link(doc, continuePack.entry.route, `Continue: ${continuePack.entry.title}`, 'dd-btn dd-btn-primary');
+        const go = link(doc, packRoute(continuePack.entry.id), `Continue: ${continuePack.entry.title}`, 'dd-btn dd-btn-primary');
         go.dataset.hubContinue = continuePack.entry.id;
         body.appendChild(go);
       }
@@ -292,7 +299,7 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
         const list = el(doc, 'ul', 'dd-hub-list');
         for (const p of duePacks) {
           const li = el(doc, 'li');
-          li.append(link(doc, p.entry.route, p.entry.title), doc.createTextNode(` — ${p.due.length} due`));
+          li.append(link(doc, packRoute(p.entry.id), p.entry.title), doc.createTextNode(` — ${p.due.length} due`));
           list.appendChild(li);
         }
         body.appendChild(list);
@@ -332,7 +339,7 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
       bar.value = p.done;
       bar.setAttribute('aria-label', `${p.entry.title}: ${p.done} of ${p.entry.units.length} units done`);
       li.append(
-        link(doc, p.entry.route, p.entry.title),
+        link(doc, packRoute(p.entry.id), p.entry.title),
         bar,
         el(doc, 'span', 'dd-hub-meta', `${p.done} of ${p.entry.units.length} units${p.due.length ? ` · ${p.due.length} due` : ''}`),
       );
