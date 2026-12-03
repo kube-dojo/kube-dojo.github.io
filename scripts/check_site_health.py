@@ -1753,9 +1753,11 @@ def check_kind_cleanup_docker_daemon(docs: Mapping[str, str]) -> None:
 # `unset` drops the record first: if the later step fails, the directory stays without
 # the record, and every later Cleanup refuses. Each removal, in a fenced block or in
 # prose, writes the id back on that failure path (CKAD 4.2's `kept_id` sentence, the
-# CKAD 4.7 `elif` form). The check reads every English page that mentions the
-# `docker-id` record (#4048), so a renewed lab is covered without a hand-kept list,
-# and a page that mentions the record but never writes it fails.
+# CKAD 4.7 `elif` form): the failure path covers the `rmdir`, and the value written
+# back is the one read from, or written to, the record. The check reads every English
+# page that mentions the `docker-id` record (#4048), so a renewed lab is covered
+# without a hand-kept list, and a page that mentions the record but does not write it
+# in Setup, before `kind create cluster`, fails.
 
 _MSG_COND_RE = re.compile(r"\[\[\s+\$\w+\s+!=\s+\*")
 _STATUS_143_RE = re.compile(r"-(?:eq|ne)\s+143\b")
@@ -1767,12 +1769,17 @@ _STATUS_VAR_RE = re.compile(r"\b(\w+)=\$\{?\?")
 _DOCKER_ID_WRITE_RE = re.compile(r"> \"\$[A-Z0-9_]+/docker-id\"")
 _RECORDED_READ_RE = re.compile(r"""[A-Z0-9_]+_DOCKER_ID=\$\(<"\$[A-Z0-9_]+/docker-id"\)""")
 _LIVE_DAEMON_READ = "docker info --format '{{.ID}}'"
-# `rm` and its arguments, up to the next list operator, closing paren or brace.
-_RM_COMMAND_RE = re.compile(r"\brm\b([^;&|\n`)}]*)")
-_RECORD_PATH_RE = re.compile(r"\$\{?(\w+)\}?/docker-id\b")
-_RECORD_READ_RE = re.compile(r"""\b(\w+)=\$\(<"\$\{?(\w+)\}?/docker-id"\)""")
-_RECORD_WRITE_RE = re.compile(r"""printf '%s\\n' "\$\{?(\w+)\}?" > "\$\{?(\w+)\}?/docker-id\"""")
+# `rm` or `unlink` and its arguments, up to the next list operator, closing paren or brace.
+_RM_COMMAND_RE = re.compile(r"\b(?:rm|unlink)\b([^;&|\n`)}]*)")
+# `$DIR/docker-id`, `${DIR}/docker-id` or `"$DIR"/docker-id`.
+_RECORD_PATH_RE = re.compile(r"\$\{?(\w+)\}?\"?/docker-id\b")
+_RECORD_READ_RE = re.compile(r"""\b(\w+)=\$\(<"?\$\{?(\w+)\}?"?/docker-id"?\)""")
+_RECORD_WRITE_RE = re.compile(r"""printf '%s\\n' "\$\{?(\w+)\}?" > "?\$\{?(\w+)\}?"?/docker-id""")
+_RECURSIVE_RE = re.compile(r"(?:^|\s)(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)(?=\s|$)")
 _FAILURE_PATH_RE = re.compile(r"\|\||\belse\b")
+_THEN_RE = re.compile(r"(?:^|[;\s])then(?=\s|$)")
+_OUTPUT_RE = re.compile(r"(?:echo|printf)\b")
+_KIND_CREATE_RE = re.compile(r"\bkind\s+create\s+cluster\b")
 
 
 def _fenced_blocks(text: str) -> list[tuple[int, str]]:
@@ -1812,23 +1819,21 @@ def _fenced_blocks(text: str) -> list[tuple[int, str]]:
 
 
 def _condition_from(lines: list[str], index: int, keyword: str) -> str:
-    """The whole condition of the ``if``/``elif`` on ``lines[index]``, up to ``then``.
+    """The whole condition list of the ``if``/``elif`` on ``lines[index]``, up to ``then``.
 
-    A condition continued over several lines (a trailing ``||`` or ``&&``) is joined,
-    so a later operand is read too. Without a ``then`` the text read so far is kept,
-    and an incomplete condition is never a value test.
+    Bash reads the list up to ``then`` across any number of lines, and its status is
+    the last command's. Lines are joined with a space, so two commands on separate
+    lines never read as one value test. Without a ``then`` the condition is
+    incomplete and never a value test.
     """
-    parts = [lines[index].strip()[len(keyword) :]]
+    text = lines[index].strip()[len(keyword) :]
     following = index + 1
-    while not re.search(r"(?:^|[;\s])then$", parts[-1].strip()) and following < len(lines):
-        if not parts[-1].rstrip().endswith(("||", "&&", "\\")):
-            break
-        parts.append(lines[following].strip())
+    while (match := _THEN_RE.search(text)) is None and following < len(lines):
+        text = text.rstrip().rstrip("\\") + " " + lines[following].strip()
         following += 1
-    condition = " ".join(part.strip().rstrip("\\") for part in parts).strip()
-    if re.search(r"(?:^|[;\s])then$", condition):
-        condition = condition[:-4].strip()
-    return condition
+    if match is None:
+        return text.strip() + " <no then>"
+    return text[: match.start()].strip()
 
 
 def _capture_end(text: str, opening: int) -> int | None:
@@ -1904,7 +1909,8 @@ def _unmatched_unexpected_offsets(body: str) -> list[int]:
     tests (its own condition and every earlier one in its ``if``, see
     ``_is_value_test``) is an assertion, not a refusal guard. An ``else`` branch counts
     as one only when every condition before it is a ``[[ ]]`` or ``(( ))`` test: after
-    ``! v=$(cmd)`` the ``else`` is the branch where ``cmd`` succeeded.
+    ``! v=$(cmd)`` the ``else`` is the branch where ``cmd`` succeeded. Every ``if``
+    that encloses the line must be reached that way, not only the innermost one.
     """
     lines = body.split("\n")
     status_vars = set(_STATUS_VAR_RE.findall(body))
@@ -1929,36 +1935,61 @@ def _unmatched_unexpected_offsets(body: str) -> list[int]:
         stack[-1][-1][2] = len(lines)
         compounds.append(stack.pop())
 
+    def reached_by_values(compound: list[list[object]], index: int) -> tuple[str | None, bool]:
+        """The condition of the branch holding ``index``, and whether only value tests
+        reach that branch."""
+        earlier: list[str] = []
+        for condition, start, end in compound:
+            if int(start) <= index < int(end):
+                if condition is None:
+                    return None, all(_is_value_test(c, status_vars, False) for c in earlier)
+                branch = str(condition)
+                return branch, all(_is_value_test(c, status_vars, True) for c in [*earlier, branch])
+            if isinstance(condition, str):
+                earlier.append(condition)
+        return None, False
+
+    def only_output_before(compound: list[list[object]], index: int) -> bool:
+        """Whether the line and everything above it in its branch are plain ``echo`` or
+        ``printf`` statements, so no command's status (``cmd && echo …``) gates it."""
+        for condition, start, end in compound:
+            if not int(start) <= index < int(end):
+                continue
+            body_start = int(start)
+            if condition is not None:
+                while body_start < index and _THEN_RE.search(lines[body_start]) is None:
+                    body_start += 1
+            header = _THEN_RE.search(lines[body_start]) if condition is not None else None
+            statements = [lines[body_start][header.end() :] if header else ""]
+            statements += lines[body_start + 1 : index + 1]
+            for statement in statements:
+                text = statement.strip()
+                if not text or text.startswith("#"):
+                    continue
+                if not _OUTPUT_RE.match(text) or text.endswith(("&&", "||", "|", "\\")):
+                    return False
+            return True
+        return False
+
     unmatched: list[int] = []
     for index, line in enumerate(lines):
         if "UNEXPECTED" not in line:
             continue
-        owner: list[list[object]] | None = None
-        for compound in compounds:
-            start = int(compound[0][1])
-            end = int(compound[-1][2])
-            if start <= index <= end and (owner is None or start >= int(owner[0][1])):
-                owner = compound
-        if owner is None:
+        enclosing = sorted(
+            (c for c in compounds if int(c[0][1]) <= index <= int(c[-1][2])),
+            key=lambda c: int(c[0][1]),
+        )
+        if not enclosing:
             unmatched.append(index)
             continue
-        branch: str | None = None
-        earlier: list[str] = []
-        is_else = False
-        for condition, start, end in owner:
-            if int(start) <= index < int(end):
-                branch = condition if isinstance(condition, str) else None
-                is_else = condition is None
-                break
-            if isinstance(condition, str):
-                earlier.append(condition)
-        if is_else:
-            value_branch = all(_is_value_test(c, status_vars, False) for c in earlier)
-        else:
-            value_branch = bool(branch) and all(
-                _is_value_test(c, status_vars, True) for c in [*earlier, branch]
-            )
-        if value_branch:
+        owner = enclosing[-1]
+        branch, _ = reached_by_values(owner, index)
+        # A value test nested in a command's success branch still runs only when the
+        # command succeeded, so every enclosing branch must be reached by values alone,
+        # and inside its branch the line must not sit behind a command (`cmd && echo`).
+        if all(reached_by_values(compound, index)[1] for compound in enclosing) and only_output_before(
+            owner, index
+        ):
             continue
         conditions = "\n".join(condition for condition, _, _ in owner if isinstance(condition, str))
         bound = bool(branch) and (
@@ -2001,57 +2032,112 @@ def _mask_fenced_blocks(text: str) -> str:
 def _removal_is_guarded(before: str, after: str, directory: str) -> bool:
     """Whether a removal of ``$directory/docker-id`` writes the id back on failure.
 
-    ``after`` is the rest of the command from the ``rm``. After a ``||`` or ``else``
-    it must write a variable back to the same record, and ``before`` (earlier text of
-    the same fence or inline span) must hold that variable's value of the record: it
-    read the file into it, or wrote the file from it.
+    ``after`` is the rest of the command from the ``rm``. The ``rmdir`` of the same
+    directory has to come before the first ``||`` or ``else``, so that failure path
+    covers it, and that path must write a variable back to the same record.
+    ``before`` (earlier text of the same fence or inline span) must hold that
+    variable's value of the record: it read the file into it, or wrote the file from
+    it, and nothing assigned the variable again after that.
     """
     failure = _FAILURE_PATH_RE.search(after)
     if failure is None:
         return False
-    sources = {
-        name
-        for name, owner in _RECORD_READ_RE.findall(before) + _RECORD_WRITE_RE.findall(before)
-        if owner == directory
-    }
+    rmdir = re.compile(rf"\brmdir\b[^;&|\n]*\$\{{?{re.escape(directory)}\b")
+    if rmdir.search(after[: failure.start()]) is None:
+        return False
+    sources: set[str] = set()
+    for match in [*_RECORD_READ_RE.finditer(before), *_RECORD_WRITE_RE.finditer(before)]:
+        name = match.group(1)
+        reassigned = re.search(rf"(?:^|[\s;&|(!]){re.escape(name)}=", before[match.end() :])
+        if match.group(2) == directory and reassigned is None:
+            sources.add(name)
     return any(
         name in sources and owner == directory
         for name, owner in _RECORD_WRITE_RE.findall(after[failure.start() :])
     )
 
 
+def _removes_record_directory(arguments: str, record_dirs: set[str]) -> bool:
+    """Whether recursive ``rm`` arguments name a directory that holds a docker-id record.
+
+    Removing the whole run directory removes the record with it, and nothing is left
+    to write the id back into, so such a removal is never guarded.
+    """
+    if _RECURSIVE_RE.search(arguments) is None:
+        return False
+    return any(
+        re.search(rf'(?:^|\s)"?\$\{{?{re.escape(name)}\}}?"?/?(?=\s|$)', arguments)
+        for name in record_dirs
+    )
+
+
+def _logical_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """(first index, text) per command line, a trailing ``\\`` joining the next line."""
+    joined: list[tuple[int, str]] = []
+    index = 0
+    while index < len(lines):
+        first, text = index, lines[index]
+        while text.rstrip().endswith("\\") and index + 1 < len(lines):
+            index += 1
+            text = text.rstrip()[:-1] + " " + lines[index].strip()
+        joined.append((first, text))
+        index += 1
+    return joined
+
+
 def _unguarded_docker_id_removals(text: str) -> list[tuple[int, bool]]:
     """(line, fenced) for each removal of the docker-id record that is not written back.
 
-    In a fence the command runs on while a line ends with ``&&``, ``||``, ``|`` or
-    ``\\``. In prose the command is the inline code span. A removal is any ``rm`` whose
-    arguments name ``$DIR/docker-id``.
+    In a fence a ``\\`` continues a command line, and the command runs on while a line
+    ends with ``&&``, ``||`` or ``|``. In prose the command is the inline code span. A
+    removal is any ``rm`` whose arguments name ``$DIR/docker-id``.
     """
     found: list[tuple[int, bool]] = []
+    record_dirs = set(_RECORD_PATH_RE.findall(text))
     for start, body in _fenced_blocks(text):
-        lines = body.split("\n")
-        for index, line in enumerate(lines):
+        lines = _logical_lines(body.split("\n"))
+        for position, (index, line) in enumerate(lines):
             for match in _RM_COMMAND_RE.finditer(line):
+                if _removes_record_directory(match.group(1), record_dirs):
+                    found.append((start + index, True))
+                    continue
                 record = _RECORD_PATH_RE.search(match.group(1))
                 if record is None:
                     continue
-                last = index
-                while last + 1 < len(lines) and lines[last].rstrip().endswith(("&&", "||", "|", "\\")):
+                last = position
+                while last + 1 < len(lines) and lines[last][1].rstrip().endswith(("&&", "||", "|")):
                     last += 1
-                before = "\n".join(lines[:index] + [line[: match.start()]])
-                after = "\n".join([line[match.start() :]] + lines[index + 1 : last + 1])
+                before = "\n".join([text for _, text in lines[:position]] + [line[: match.start()]])
+                after = "\n".join([line[match.start() :]] + [text for _, text in lines[position + 1 : last + 1]])
                 if not _removal_is_guarded(before, after, record.group(1)):
                     found.append((start + index, True))
     masked = _mask_fenced_blocks(text)
     for span in re.finditer(r"`([^`]*)`", masked):
         code = span.group(1)
         for match in _RM_COMMAND_RE.finditer(code):
+            if _removes_record_directory(match.group(1), record_dirs):
+                found.append((masked.count("\n", 0, span.start()) + 1, False))
+                continue
             record = _RECORD_PATH_RE.search(match.group(1))
             if record is None:
                 continue
             if not _removal_is_guarded(code[: match.start()], code[match.start() :], record.group(1)):
                 found.append((masked.count("\n", 0, span.start()) + 1, False))
     return sorted(found)
+
+
+def _setup_records_daemon_before_create(text: str) -> bool:
+    """Whether a fence writes the docker-id record before its ``kind create cluster``.
+
+    A write-back in Cleanup or recovery is not Setup's record: without the record
+    written first, Cleanup stops at its record read and never reaches a write-back.
+    """
+    for _, body in _fenced_blocks(text):
+        lines = body.split("\n")
+        for index, line in enumerate(lines):
+            if _KIND_CREATE_RE.search(line) and _DOCKER_ID_WRITE_RE.search("\n".join(lines[:index])):
+                return True
+    return False
 
 
 def lab_pages_with_daemon_record(docs: Mapping[str, str]) -> list[str]:
@@ -2095,9 +2181,10 @@ def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) 
                 problems.append(
                     f"{DOCS_PREFIX}{rel}:{line_no}: recovery does not read the daemon id Setup recorded"
                 )
-        if _DOCKER_ID_WRITE_RE.search(text) is None:
+        if not _setup_records_daemon_before_create(text):
             problems.append(
-                f"{DOCS_PREFIX}{rel}:1: Setup does not write the docker-id file recovery reads"
+                f"{DOCS_PREFIX}{rel}:1: Setup does not write the docker-id file recovery reads "
+                "before it creates the cluster"
             )
         for line_no, fenced in _unguarded_docker_id_removals(text):
             where = "a fenced block" if fenced else "the guidance"

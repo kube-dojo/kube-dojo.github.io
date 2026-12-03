@@ -644,7 +644,7 @@ else
 fi
 ```
 
-Continue when Setup reports `namespace/deploy-lab created` and `dlab version` shows server `v1.37.0`. If kind fails, stop. A name clash leaves the existing cluster alone. Other failures can leave a cluster or a partial kubeconfig. If Setup could not list clusters, keep the directory and use the recovery instructions in Cleanup once the Setup daemon is reachable. If kind succeeded but namespace creation or version inspection failed, run Cleanup before trying Setup again.
+Continue when Setup reports `namespace/deploy-lab created` and `dlab version` shows server `v1.37.0`. If kind fails, stop. A name clash leaves the existing cluster alone. Other failures can leave a cluster or a partial kubeconfig. If Setup could not list clusters, keep the directory and use the recovery instructions in Cleanup once the Setup daemon is reachable. If kind succeeded but namespace creation or version inspection failed, run Cleanup before trying Setup again. If Setup's own removal of the empty run directory fails (`rmdir` prints the error), Setup writes the daemon record back and keeps `DLAB_DIR`, `DLAB_CLUSTER` and `DLAB_DOCKER_ID` set, so neither Setup nor Cleanup runs yet. Move out whatever the error names, then finish the removal with `kept_id=$(<"$DLAB_DIR/docker-id"); rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock" "$DLAB_DIR/docker-id" && rmdir -- "$DLAB_DIR" && unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$DLAB_DIR/docker-id"; false; }`, and run Setup again. That command removes only the run directory, never a cluster, so a cluster that clashed by name stays untouched.
 
 ### Task 1: Create a Deployment
 

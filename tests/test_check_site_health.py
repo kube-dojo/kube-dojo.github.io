@@ -316,8 +316,11 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     and a value assertion (`[[ -z $x ]]`, `(( n < 5 ))`, `! v=$(cmd)` then a test of
     `v`) read as a refusal guard makes correct labs fail (#4055), while a branch on a
     command's status (`if cmd`, `[[ $? ... ]]`, `rc=$?` or `|| rc=$?` then
-    `(( rc == 0 ))`, `if v=$(cmd)`, `[[ -n $(cmd) ]]`, or the `else` after
-    `! v=$(cmd)`) must stay flagged.
+    `(( rc == 0 ))`, `if v=$(cmd)`, `[[ -n $(cmd) ]]`, the `else` after
+    `! v=$(cmd)`, a command on the line before `then`, a value test nested in a
+    command's success branch, or `cmd && echo UNEXPECTED` in a value branch) must stay
+    flagged. A page whose only record write is a Cleanup write-back, or a prose
+    mention, has no Setup record before `kind create cluster` and fails.
     """
     bad = _page(body=(
         "Setup writes the daemon id to a `docker-id` file.\n"
@@ -337,6 +340,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     values = _page(body=(
         "```bash\n"
         "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "kind create cluster --name c --kubeconfig \"$CPLAB_DIR/kubeconfig\"\n"
         "if [[ -z $cplab_a ]] ||\n"
         "   [[ -z $cplab_b ]]; then\n"
         "  echo 'UNEXPECTED: a value is missing.' >&2\n"
@@ -374,6 +378,28 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "else\n"
         "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
         "fi\n"
+        "if [[ -n $cplab_x ]]\n"
+        "   cplab get secrets; then\n"
+        "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "if cplab get secrets; then\n"
+        "  if [[ -n $cplab_x ]]; then\n"
+        "    echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "  fi\n"
+        "fi\n"
+        "if [[ -n $cplab_x ]]; then\n"
+        "  cplab get secrets && echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "```\n"
+        + recovery
+    ))
+    writeback_only = _page(body=(
+        "Setup writes the daemon id to a `docker-id` file.\n"
+        "```bash\n"
+        "kind create cluster --name c --kubeconfig \"$CPLAB_DIR/kubeconfig\"\n"
+        "recorded=$(<\"$CPLAB_DIR/docker-id\")\n"
+        "rm -f -- \"$CPLAB_DIR/docker-id\" && rmdir -- \"$CPLAB_DIR\" || "
+        "{ printf '%s\\n' \"$recorded\" > \"$CPLAB_DIR/docker-id\"; return 1; }\n"
         "```\n"
         + recovery
     ))
@@ -397,6 +423,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "  fi\n"
         "}\n"
         "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "kind create cluster --name c --kubeconfig \"$CPLAB_DIR/kubeconfig\"\n"
         "```\n"
         "```bash\n"
         "cplab_must_fail 'secrets is forbidden' cplab get secrets\n"
@@ -413,6 +440,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "  fi\n"
         "}\n"
         "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "kind create cluster --name c --kubeconfig \"$CPLAB_DIR/kubeconfig\"\n"
         "```\n"
         "```bash\n"
         "if cplab get pods; then\n"
@@ -441,6 +469,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "  fi\n"
         "}\n"
         "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "kind create cluster --name c --kubeconfig \"$CPLAB_DIR/kubeconfig\"\n"
         "```\n"
         "If you lose the Bash session, take the daemon ID from the run's own record with "
         "`CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
@@ -462,6 +491,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md": same_fence,
         "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md": named_file,
         value_page: values,
+        "k8s/writeback-only.md": writeback_only,
         newly_scoped: bad,
         later_page: bad,
         any_path: bad,
@@ -476,35 +506,40 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         f"src/content/docs/{_SCOPED}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         f"src/content/docs/{_SCOPED}:11: recovery reads the current daemon",
         f"src/content/docs/{_SCOPED}:11: recovery does not read the daemon id Setup recorded",
-        f"src/content/docs/{_SCOPED}:1: Setup does not write the docker-id file recovery reads",
+        f"src/content/docs/{_SCOPED}:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:15: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md:1: Setup does not write the docker-id file recovery reads",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:16: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:7: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:11: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:14: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{value_page}:22: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{value_page}:26: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{value_page}:31: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{value_page}:34: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{value_page}:37: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{value_page}:42: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:23: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:27: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:32: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:35: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:38: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:43: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:47: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:51: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:55: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md:6: recovery does not read the daemon id Setup recorded",
+        "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
         f"src/content/docs/{later_page}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         f"src/content/docs/{later_page}:11: recovery reads the current daemon",
         f"src/content/docs/{later_page}:11: recovery does not read the daemon id Setup recorded",
-        f"src/content/docs/{later_page}:1: Setup does not write the docker-id file recovery reads",
+        f"src/content/docs/{later_page}:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
         f"src/content/docs/{any_path}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         f"src/content/docs/{any_path}:11: recovery reads the current daemon",
         f"src/content/docs/{any_path}:11: recovery does not read the daemon id Setup recorded",
-        f"src/content/docs/{any_path}:1: Setup does not write the docker-id file recovery reads",
+        f"src/content/docs/{any_path}:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
         f"src/content/docs/{newly_scoped}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         f"src/content/docs/{newly_scoped}:11: recovery reads the current daemon",
         f"src/content/docs/{newly_scoped}:11: recovery does not read the daemon id Setup recorded",
-        f"src/content/docs/{newly_scoped}:1: Setup does not write the docker-id file recovery reads",
+        f"src/content/docs/{newly_scoped}:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
+        "src/content/docs/k8s/writeback-only.md:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
     ]
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
-    for value_line in (9, 11, 14, 16):
+    for value_line in (10, 12, 15, 17):
         assert f"{value_page}:{value_line}:" not in "\n".join(problems)
 
 
@@ -516,14 +551,18 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
     back. The guarded form reads the id first and writes it back when ``rmdir`` or
     ``unset`` fails. The same defect in a fenced Cleanup or Setup block (CKA 2.1,
     CKA 2.2 and CKAD 4.6 before #4048) is refused too, as is a write-back that is not
-    on the failure path or does not restore the recorded value. Every page that
-    mentions the record is read, CKA 5.5 included; ``uk/`` mirrors are not.
+    on the failure path, whose failure path does not cover the ``rmdir``, or that
+    restores a variable reassigned after the record was read. A removal hidden by a
+    ``\\`` continuation, spelled ``"$DIR"/docker-id`` or ``unlink``, or a recursive
+    removal of the whole run directory is refused as well. Every page that mentions
+    the record is read, CKA 5.5 included; ``uk/`` mirrors are not.
     """
     page = "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
     outside = "k8s/cka/part5-troubleshooting/module-5.5-networking.md"
     lab = (
         "```bash\n"
         "printf '%s\\n' \"$PODLAB_DOCKER_ID\" > \"$PODLAB_DIR/docker-id\"\n"
+        "kind create cluster --name c --kubeconfig \"$PODLAB_DIR/kubeconfig\"\n"
         "```\n"
         "If you lose the Bash session, take the id from "
         "`PODLAB_DOCKER_ID=$(<\"$PODLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
@@ -549,6 +588,8 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
         "{ printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR/docker-id\"; return 1; }\n"
         'if false; then true; elif rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR"; then true; '
         "else printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR/docker-id\"; false; fi\n"
+        'rm -f -- "$PODLAB_DIR"/docker-id && rmdir -- "$PODLAB_DIR" || '
+        "{ printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR\"/docker-id; return 1; }\n"
         "```\n"
         "```bash\n"
         "printf '%s\\n' \"$PODLAB_DOCKER_ID\" > \"$PODLAB_DIR/docker-id\" &&\n"
@@ -571,6 +612,19 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
         '  rm -f -- "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/docker-id" &&\n'
         '  rmdir -- "$PODLAB_DIR" && unset PODLAB_DIR\n'
         "```\n"
+        "```bash\n"
+        'recorded=$(<"$PODLAB_DIR/docker-id")\n'
+        'rm -f -- "$PODLAB_DIR/docker-id" || '
+        "{ printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR/docker-id\"; return 1; }\n"
+        'rmdir -- "$PODLAB_DIR" || return\n'
+        'recorded=\n'
+        'rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" || '
+        "{ printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR/docker-id\"; return 1; }\n"
+        'rm -f -- "$PODLAB_DIR/kubeconfig" \\\n'
+        '  "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR"\n'
+        'rm -rf -- "$PODLAB_DIR"\n'
+        'unlink "$PODLAB_DIR"/docker-id && rmdir -- "$PODLAB_DIR"\n'
+        "```\n"
     ))
     prose = "the guidance removes the daemon id without writing it back when a later step fails"
     in_fence = "a fenced block removes the daemon id without writing it back when a later step fails"
@@ -578,17 +632,22 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
         {page: unguarded, outside: unguarded, f"uk/{page}": unguarded}
     )
     assert problems == [
-        f"src/content/docs/{page}:9: {prose}",
-        f"src/content/docs/{page}:9: {prose}",
-        f"src/content/docs/{outside}:9: {prose}",
-        f"src/content/docs/{outside}:9: {prose}",
+        f"src/content/docs/{page}:10: {prose}",
+        f"src/content/docs/{page}:10: {prose}",
+        f"src/content/docs/{outside}:10: {prose}",
+        f"src/content/docs/{outside}:10: {prose}",
     ]
     assert csh.find_unmatched_lab_refusal_or_live_daemon_recovery({page: guarded}) == []
     assert csh.find_unmatched_lab_refusal_or_live_daemon_recovery({page: fenced}) == [
-        f"src/content/docs/{page}:11: {in_fence}",
         f"src/content/docs/{page}:12: {in_fence}",
         f"src/content/docs/{page}:13: {in_fence}",
-        f"src/content/docs/{page}:17: {in_fence}",
+        f"src/content/docs/{page}:14: {in_fence}",
+        f"src/content/docs/{page}:18: {in_fence}",
+        f"src/content/docs/{page}:23: {in_fence}",
+        f"src/content/docs/{page}:26: {in_fence}",
+        f"src/content/docs/{page}:27: {in_fence}",
+        f"src/content/docs/{page}:29: {in_fence}",
+        f"src/content/docs/{page}:30: {in_fence}",
     ]
 
 
