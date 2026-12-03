@@ -8,7 +8,8 @@ that deletes a kind cluster through the learner's default kubeconfig; and, on ev
 page that records the Docker daemon in a docker-id file, a refusal that accepts any
 failure (while a value assertion is not one), a lost-session recovery that reads the
 live Docker daemon, and a removal of the recorded daemon id, fenced or in prose,
-that is not written back when a later step fails.
+that is not written back when a later step fails; and a kind lab Cleanup that deletes
+a supplied cluster name it never checks against the run directory.
 """
 
 import importlib.util
@@ -322,7 +323,9 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     flagged; a one-line `if cmd; then …; fi` closes on its own line and does not
     enclose a later value test, including one on the very next line, and a `fi &&`
     closes its `if` as a bare `fi` does. A page whose only record write is a Cleanup write-back, or a prose
-    mention, has no Setup record before `kind create cluster` and fails.
+    mention, has no Setup record before `kind create cluster` and fails. Last defect
+    class (#4054): a `kind delete cluster --name "$X"` of a run-directory-derived name
+    that trusts the supplied `X`, on any English page, with or without a docker-id record.
     """
     bad = _page(body=(
         "Setup writes the daemon id to a `docker-id` file.\n"
@@ -565,6 +568,133 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
     for value_line in (10, 12, 15, 17, 59, 64, 66, 75):
         assert f"{value_page}:{value_line}:" not in "\n".join(problems)
+
+    # Defect class (#4054): Cleanup deletes the kind cluster named by a supplied
+    # `PODLAB_CLUSTER` that it never checks against the run directory, so a name restored
+    # by hand from another run deletes that run's cluster (CKA 2.1 and CKAD 4.6 at
+    # 4a150f283). A refusal that does not stop the delete, a compare with something other
+    # than the directory's derivation, or a missing `mktemp` shape guard is the same
+    # defect. Pages are selected by content: no docker-id mention or hand-kept list needed.
+    setup = (
+        "```bash\n"
+        "PODLAB_DIR=$(mktemp -d /tmp/cka-podlab.XXXXXXXX) &&\n"
+        "  PODLAB_CLUSTER=cka-podlab-$(printf %s \"${PODLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&\n"
+        "  printf '%s\\n' \"$PODLAB_DOCKER_ID\" > \"$PODLAB_DIR/docker-id\" &&\n"
+        "  kind create cluster --name \"$PODLAB_CLUSTER\" --kubeconfig \"$PODLAB_DIR/kubeconfig\"\n"
+        "```\n"
+        "If you lose the Bash session, take the id from "
+        "`PODLAB_DOCKER_ID=$(<\"$PODLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
+    )
+    guard = (
+        "  [[ ${PODLAB_CREATED:-} == true && -n ${PODLAB_CLUSTER:-} && -d ${PODLAB_DIR:-} ]] || {\n"
+        "    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;\n"
+        "  }\n"
+    )
+    shape = "^/tmp/cka-podlab\\.[[:alnum:]]{8}$"
+    derive = "cka-podlab-$(printf %s \"${PODLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+    delete = "  kind delete cluster --name \"$PODLAB_CLUSTER\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+    supplied = _page(body=setup + (
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2; return 1\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  cluster={derive}\n"
+        "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
+        "```bash\n"
+        + f"if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "  echo 'Not a pair Setup made.' >&2; false\n"
+        "fi;\n" + delete.replace(" || return", "") +
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"$other\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2; return 1\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+    ))
+    checked = _page(body=setup + (
+        "```bash\n"
+        "podlab_cleanup() {\n"
+        "  local cluster\n"
+        f"  [[ ${{PODLAB_CREATED:-}} == true && ${{PODLAB_DIR:-}} =~ {shape} && -d $PODLAB_DIR ]] || {{\n"
+        "    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;\n"
+        "  }\n"
+        f"  cluster={derive}\n"
+        "  if [[ -n ${PODLAB_CLUSTER:-} && $PODLAB_CLUSTER != \"$cluster\" ]]; then\n"
+        "    echo \"PODLAB_CLUSTER does not belong to $PODLAB_DIR; nothing removed.\" >&2; return 1\n"
+        "  fi\n"
+        "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ ! $PODLAB_DIR =~ {shape} ||\n"
+        f"    $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2; return 1\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "if [[ ${PODLAB_CREATED:-} == true ]]; then\n"
+        f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made; nothing removed.' >&2\n"
+        "  elif ! kind delete cluster --name \"$PODLAB_CLUSTER\" --kubeconfig \"$PODLAB_DIR/kubeconfig\"; then\n"
+        "    echo 'kind could not delete the cluster.' >&2\n"
+        "  fi\n"
+        "fi\n"
+        "```\n"
+        "```bash\n"
+        + f"if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "  echo 'Not a pair Setup made.' >&2; false\n"
+        "fi &&\n" + delete.replace(" || return", "") +
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n"
+        "  local expected\n"
+        f"  [[ ${{PODLAB_DIR:-}} =~ {shape} &&\n"
+        "     -d $PODLAB_DIR ]] || {\n"
+        "    echo 'No run directory.' >&2\n"
+        "    return 1\n"
+        "  }\n"
+        "  expected=$(printf 'cka-podlab-%s' \"${PODLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return\n"
+        "  if [[ ${PODLAB_CLUSTER:-} != \"$expected\" ]]; then\n"
+        "    echo 'The cluster name does not match the run directory.' >&2\n"
+        "    return 1\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+    ))
+    no_record = supplied.replace("docker-id", "daemon-id")
+    fixed_name = _page(body="```bash\nkind delete cluster --name lab --kubeconfig \"$1\"\nkind delete cluster --name \"$1\"\n```\n")
+    names = "trusts a supplied cluster name (derive it from PODLAB_DIR as CKAD 4.2 does)"
+    pods = "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
+    renewed = "k8s/new-track/module-9.9-unrecorded-lab.md"
+    problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery({
+        pods: supplied,
+        "k8s/ckad/part4-environment/module-4.2-secrets.md": checked,
+        renewed: no_record,
+        "k8s/fixed-name.md": fixed_name,
+        f"uk/{pods}": supplied,
+    })
+    assert renewed not in csh.lab_pages_with_daemon_record({renewed: no_record})
+    assert problems == [
+        f"src/content/docs/{rel}:{line}: kind delete {names}"
+        for rel in (pods, renewed)
+        for line in (17, 28, 39, 48, 55, 65)
+    ]
 
 
 def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():

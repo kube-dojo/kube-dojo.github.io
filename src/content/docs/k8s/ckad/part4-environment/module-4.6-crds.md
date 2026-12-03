@@ -1164,40 +1164,44 @@ Expected results: `website.example.com/my-blog` and `website.example.com/my-shop
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and the run directory still holds the `docker-id` record Setup wrote, with the same ID as `CDLAB_DOCKER_ID`. It then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory and kubeconfig. It removes the daemon record and the directory last, and only when nothing else is left in the directory, so a rerun still finds the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, `CDLAB_DIR` has the `/tmp/ckad-crdlab.XXXXXXXX` shape Setup's `mktemp` gives it, and the run directory still holds the `docker-id` record Setup wrote, with the same ID as `CDLAB_DOCKER_ID`. It derives the cluster name from that directory, as Setup did, and refuses a `CDLAB_CLUSTER` that names any other cluster, so it can never delete another run's cluster. It then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory and kubeconfig. It removes the daemon record and the directory last, and only when nothing else is left in the directory, so a rerun still finds the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 cdlab_cleanup() {
-  local clusters daemon recorded extra
-  [[ ${CDLAB_CREATED:-} == true && -n ${CDLAB_CLUSTER:-} && -d ${CDLAB_DIR:-} && -n ${CDLAB_DOCKER_ID:-} ]] || {
+  local clusters cluster daemon recorded extra
+  [[ ${CDLAB_CREATED:-} == true && ${CDLAB_DIR:-} =~ ^/tmp/ckad-crdlab\.[[:alnum:]]{8}$ && -d $CDLAB_DIR && -n ${CDLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  cluster=ckad-crdlab-$(printf %s "${CDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  if [[ -n ${CDLAB_CLUSTER:-} && $CDLAB_CLUSTER != "$cluster" ]]; then
+    echo "CDLAB_CLUSTER '$CDLAB_CLUSTER' does not belong to $CDLAB_DIR (expected '$cluster'); nothing removed." >&2; return 1
+  fi
   if ! recorded=$(<"$CDLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$CDLAB_DOCKER_ID" ]]; then
     echo "The daemon record $CDLAB_DIR/docker-id is missing or differs from CDLAB_DOCKER_ID; nothing removed." >&2; return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run cdlab_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CDLAB_CLUSTER" --kubeconfig "$CDLAB_DIR/kubeconfig" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$CDLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $CDLAB_DIR until deletion of $CDLAB_CLUSTER is confirmed." >&2; return 1
+    echo "Cannot list kind clusters; kept $CDLAB_DIR until deletion of $cluster is confirmed." >&2; return 1
   fi
-  if grep -qx -- "$CDLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $CDLAB_CLUSTER; run cdlab_cleanup again." >&2; return 1
+  if grep -qx -- "$cluster" <<<"$clusters"; then
+    echo "kind still lists $cluster; run cdlab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$CDLAB_DIR/cache" && rm -f -- "$CDLAB_DIR/kubeconfig" "$CDLAB_DIR/kubeconfig.lock" || return
   if ! extra=$(find "$CDLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-    echo "Cluster $CDLAB_CLUSTER is gone, but $CDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run cdlab_cleanup again." >&2; return 1
+    echo "Cluster $cluster is gone, but $CDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run cdlab_cleanup again." >&2; return 1
   fi
   rm -f -- "$CDLAB_DIR/docker-id" && rmdir -- "$CDLAB_DIR" || { printf '%s\n' "$recorded" > "$CDLAB_DIR/docker-id"; return 1; }
-  echo "Removed kind cluster $CDLAB_CLUSTER and $CDLAB_DIR."
+  echo "Removed kind cluster $cluster and $CDLAB_DIR."
   unset CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches
   unset -f cdlab cdlab_wait_discovery cdlab_must_fail
 }
 cdlab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-crdlab-..."`, then the final line reads `Removed kind cluster ckad-crdlab-<suffix> and /tmp/ckad-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CDLAB_DIR/kubeconfig" "$CDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CDLAB_DIR=...` and `CDLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-crdlab.*` shows run directories, and each cluster name is `ckad-crdlab-` plus its directory's suffix in lower case), and take the daemon ID from the run's own record with `CDLAB_DOCKER_ID=$(<"$CDLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CDLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CDLAB_CLUSTER" --kubeconfig "$CDLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-crdlab-..."`, then the final line reads `Removed kind cluster ckad-crdlab-<suffix> and /tmp/ckad-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CDLAB_DIR/kubeconfig" "$CDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CDLAB_DIR=...` line Setup printed (if you no longer have it, `ls -d /tmp/ckad-crdlab.*` shows run directories, and each cluster name is `ckad-crdlab-` plus its directory's suffix in lower case), and take the daemon ID from the run's own record with `CDLAB_DOCKER_ID=$(<"$CDLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CDLAB_CREATED=true` and the Cleanup block. You do not set `CDLAB_CLUSTER`: Cleanup derives the cluster name from the run directory, and if `CDLAB_CLUSTER` is set to anything else it refuses and removes nothing. It deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$CDLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Learner check
 

@@ -1197,33 +1197,37 @@ Expected results: nothing is created by the first command; `grep` prints the lin
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and the run directory still holds the `docker-id` record Setup wrote, with the same ID as `PODLAB_DOCKER_ID`. It then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, kubeconfig, and any manifest Drill C left behind. It removes the daemon record and the directory last, and only when nothing else is left in the directory, so a rerun still finds the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, `PODLAB_DIR` has the `/tmp/cka-podlab.XXXXXXXX` shape Setup's `mktemp` gives it, and the run directory still holds the `docker-id` record Setup wrote, with the same ID as `PODLAB_DOCKER_ID`. It derives the cluster name from that directory, as Setup did, and refuses a `PODLAB_CLUSTER` that names any other cluster, so it can never delete another run's cluster. It then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, kubeconfig, and any manifest Drill C left behind. It removes the daemon record and the directory last, and only when nothing else is left in the directory, so a rerun still finds the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
 podlab_cleanup() {
-  local clusters daemon recorded extra
-  [[ ${PODLAB_CREATED:-} == true && -n ${PODLAB_CLUSTER:-} && -d ${PODLAB_DIR:-} && -n ${PODLAB_DOCKER_ID:-} ]] || {
+  local clusters cluster daemon recorded extra
+  [[ ${PODLAB_CREATED:-} == true && ${PODLAB_DIR:-} =~ ^/tmp/cka-podlab\.[[:alnum:]]{8}$ && -d $PODLAB_DIR && -n ${PODLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
+  cluster=cka-podlab-$(printf %s "${PODLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  if [[ -n ${PODLAB_CLUSTER:-} && $PODLAB_CLUSTER != "$cluster" ]]; then
+    echo "PODLAB_CLUSTER '$PODLAB_CLUSTER' does not belong to $PODLAB_DIR (expected '$cluster'); nothing removed." >&2; return 1
+  fi
   if ! recorded=$(<"$PODLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$PODLAB_DOCKER_ID" ]]; then
     echo "The daemon record $PODLAB_DIR/docker-id is missing or differs from PODLAB_DOCKER_ID; nothing removed." >&2; return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run podlab_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$PODLAB_CLUSTER" --kubeconfig "$PODLAB_DIR/kubeconfig" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$PODLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $PODLAB_DIR until deletion of $PODLAB_CLUSTER is confirmed." >&2; return 1
+    echo "Cannot list kind clusters; kept $PODLAB_DIR until deletion of $cluster is confirmed." >&2; return 1
   fi
-  if grep -qx -- "$PODLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $PODLAB_CLUSTER; run podlab_cleanup again." >&2; return 1
+  if grep -qx -- "$cluster" <<<"$clusters"; then
+    echo "kind still lists $cluster; run podlab_cleanup again." >&2; return 1
   fi
   rm -rf -- "$PODLAB_DIR/cache" && rm -f -- "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/kubeconfig.lock" "$PODLAB_DIR/quick.yaml" || return
   if ! extra=$(find "$PODLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-    echo "Cluster $PODLAB_CLUSTER is gone, but $PODLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run podlab_cleanup again." >&2; return 1
+    echo "Cluster $cluster is gone, but $PODLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run podlab_cleanup again." >&2; return 1
   fi
   rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" || { printf '%s\n' "$recorded" > "$PODLAB_DIR/docker-id"; return 1; }
-  echo "Removed kind cluster $PODLAB_CLUSTER and $PODLAB_DIR."
+  echo "Removed kind cluster $cluster and $PODLAB_DIR."
   unset PODLAB_CREATED PODLAB_CLUSTER PODLAB_DIR PODLAB_DOCKER_ID PODLAB_NGINX PODLAB_BUSYBOX podlab_minor podlab_cgroup \
     podlab_init_done podlab_sidecar_start podlab_web_start podlab_msg podlab_ip podlab_env podlab_start podlab_elapsed
   unset -f podlab podlab_must_fail
@@ -1231,7 +1235,7 @@ podlab_cleanup() {
 podlab_cleanup
 ```
 
-Expected result: kind prints `Deleting cluster "cka-podlab-..."`, then the final line reads `Removed kind cluster cka-podlab-<suffix> and /tmp/cka-podlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If any other step fails, fix the cause it reports and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `PODLAB_DIR=...` and `PODLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-podlab.*` shows run directories, and each cluster name is `cka-podlab-` plus its directory's suffix in lower case), and take the daemon ID from the run's own record with `PODLAB_DOCKER_ID=$(<"$PODLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `PODLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$PODLAB_CLUSTER" --kubeconfig "$PODLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-podlab-..."`, then the final line reads `Removed kind cluster cka-podlab-<suffix> and /tmp/cka-podlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory and clears the variables. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If any other step fails, fix the cause it reports and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `PODLAB_DIR=...` line Setup printed (if you no longer have it, `ls -d /tmp/cka-podlab.*` shows run directories, and each cluster name is `cka-podlab-` plus its directory's suffix in lower case), and take the daemon ID from the run's own record with `PODLAB_DOCKER_ID=$(<"$PODLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `PODLAB_CREATED=true` and the Cleanup block. You do not set `PODLAB_CLUSTER`: Cleanup derives the cluster name from the run directory, and if `PODLAB_CLUSTER` is set to anything else it refuses and removes nothing. It deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$PODLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ### Prediction Cards
 

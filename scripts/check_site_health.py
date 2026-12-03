@@ -26,7 +26,9 @@ Checks:
       an expected refusal matches the message the task names (a branch chosen only by a
       value test is not a refusal), Setup writes the record, lost-session recovery reads
       it, and every removal of it, fenced or in prose, writes it back when a later
-      step fails.
+      step fails. On every English page whose fenced `kind delete cluster --name "$X"`
+      deletes a name derived from a run directory's suffix, Cleanup derives that name
+      itself or compares the supplied one with it and refuses on a mismatch.
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -2152,6 +2154,150 @@ def _setup_records_daemon_before_create(text: str) -> bool:
     return False
 
 
+# A kind lab names its cluster after the suffix of its private run directory
+# (`X=prefix-$(printf %s "${P_DIR##*.}" | …)`, CKA 2.2's `$(printf 'prefix-%s' "${P_DIR##*.}")`
+# or `prefix-${P_DIR##*.}`). Cleanup that deletes `--name "$X"` with the value the learner
+# supplied (recovery asks them to set it by hand) can delete another run's cluster, so
+# Cleanup either derives the name from the directory itself (CKAD 4.2, CKA 2.3) or compares
+# the supplied name with that derivation and refuses on a mismatch (CKAD 4.3), and in both
+# forms a refusing guard first checks the directory's `mktemp` shape (#4054).
+_DERIVED_NAME_RE = re.compile(r"\b(\w+)=\"?[\w.-]*(?:\$\([^\n)]*?)?\$\{(\w+)##\*\.\}")
+_DELETE_NAME_RE = re.compile(r"--name[= ]\"?\$\{?(\w+)\}?")
+_BRANCH_END_RE = re.compile(r"(?:fi|elif|else)\b")
+_REFUSE_RE = re.compile(r"\b(?:return|exit)\b")
+# The `}` that closes a `{ …; }` group, at the end of its line.
+_GROUP_END_RE = re.compile(r"(?:^|[;\s])\}\s*(?:&&|\|\||;)?\s*$")
+
+
+def _derivation(directory: str) -> str:
+    """Regex text for the cluster name derived from ``directory``'s ``mktemp`` suffix."""
+    return rf"[\w.-]*(?:\$\([^\n)]*?)?\$\{{{re.escape(directory)}##\*\.\}}"
+
+
+def _refusing_guards(lines: list[str], stop: int) -> list[str]:
+    """Conditions in ``lines[:stop]`` whose failing branch stops before ``lines[stop]`` runs.
+
+    ``if``/``elif`` guards refuse when their branch returns or exits, ends in ``false``
+    with the ``fi &&`` that joins it to the rest, or is a sibling of a later branch of
+    the same chain that holds ``lines[stop]``. ``[[ … ]] || { …; return 1; }`` and
+    ``[[ … ]] || return`` guards refuse through their ``return`` or ``exit``.
+    """
+    guards: list[str] = []
+    for index in range(stop):
+        stripped = lines[index].strip()
+        keyword = next((k for k in ("if", "elif") if stripped.startswith(k + " ")), None)
+        if keyword:
+            condition = _condition_from(lines, index, keyword)
+            then_at = index
+            while then_at < stop and (then := _THEN_RE.search(lines[then_at])) is None:
+                then_at += 1
+            if then_at >= stop or then is None:
+                continue
+            after = lines[then_at][then.end() :]
+            inline_end = re.search(r"(?:^|[;\s])((?:fi|elif|else)\b.*)", after)
+            if inline_end:
+                body, end, closing = [after[: inline_end.start()]], then_at, inline_end.group(1)
+            else:
+                # The branch may end on ``lines[stop]`` itself: ``elif ! kind delete …``.
+                body, end = [after], then_at + 1
+                while end <= stop and _BRANCH_END_RE.match(lines[end].strip()) is None:
+                    body.append(lines[end])
+                    end += 1
+                if end > stop:
+                    continue
+                closing = lines[end].strip()
+            text = "\n".join(body)
+            indent = len(lines[index]) - len(lines[index].lstrip())
+            chain_end = next(
+                (
+                    k
+                    for k in range(end, len(lines))
+                    if lines[k].strip().startswith("fi")
+                    and len(lines[k]) - len(lines[k].lstrip()) == indent
+                ),
+                len(lines),
+            )
+            if (
+                _REFUSE_RE.search(text)
+                or (re.search(r"\bfalse\s*;?\s*$", text.rstrip()) and re.match(r"fi\s*&&", closing))
+                or (re.match(r"(?:elif|else)\b", closing) and stop < chain_end)
+            ):
+                guards.append(condition)
+        elif stripped.startswith("[["):
+            joined, last = stripped, index
+            while "]] ||" not in joined and last + 1 < stop:
+                last += 1
+                joined += " " + lines[last].strip()
+            split = joined.find("]] ||")
+            if split < 0:
+                continue
+            action = joined[split + len("]] ||") :].strip()
+            if action.startswith("{"):
+                body = [action]
+                while _GROUP_END_RE.search(body[-1]) is None and last + 1 < stop:
+                    last += 1
+                    body.append(lines[last])
+                action = "\n".join(body)
+            if last < stop and _REFUSE_RE.search(action):
+                guards.append(joined[:split])
+    return guards
+
+
+def _unchecked_supplied_name_deletes(text: str) -> list[tuple[int, str]]:
+    """(line, run-directory variable) for each fenced ``kind delete cluster --name "$X"``
+    that trusts a supplied ``X``.
+
+    Only deletes whose ``X`` the page derives from a run directory's suffix are read.
+    Such a delete passes when, earlier in its fenced block, a refusing guard checks the
+    directory's ``mktemp`` shape and either the block derives ``X`` from that directory
+    or a refusing guard compares ``X`` with the derivation (or a variable the block
+    derived from it).
+    """
+    lines = text.split("\n")
+    fenced = fenced_lines(lines)
+    derived: dict[str, set[str]] = {}
+    for index, line in enumerate(lines):
+        if fenced[index]:
+            for name, directory in _DERIVED_NAME_RE.findall(line):
+                derived.setdefault(name, set()).add(directory)
+    found: list[tuple[int, str]] = []
+    for line_number, verb, args in kind_cluster_commands(text):
+        name = _DELETE_NAME_RE.search(args)
+        if verb != "delete" or not fenced[line_number - 1] or name is None:
+            continue
+        directories = sorted(derived.get(name.group(1), ()))
+        if not directories:
+            continue
+        start = line_number - 2
+        while start >= 0 and not FENCE_RE.match(lines[start]):
+            start -= 1
+        block = lines[start + 1 : line_number]
+        stop = len(block) - 1
+        guards = _refusing_guards(block, stop)
+        local = [_DERIVED_NAME_RE.findall(line) for line in block[:stop]]
+        checked = False
+        for directory in directories:
+            shape = re.compile(
+                rf"\$\{{?{re.escape(directory)}(?:##\*/|:-)?\}}?\s*=~\s*\^\S*\\\.(?:\[\[:alnum:\]\]|\[A-Za-z0-9\])\{{8\}}\$"
+            )
+            here = {var for found_line in local for var, owner in found_line if owner == directory}
+            target = re.escape(name.group(1))
+            compare = re.compile(
+                rf"\$\{{?{target}(?::-)?\}}?\s*!=\s*\"(?:{_derivation(directory)}|\$\{{?(\w+)\}}?\")"
+            )
+            compared = any(
+                match.group(1) is None or match.group(1) in here
+                for guard in guards
+                for match in compare.finditer(guard)
+            )
+            if any(shape.search(guard) for guard in guards) and (name.group(1) in here or compared):
+                checked = True
+                break
+        if not checked:
+            found.append((line_number, directories[0]))
+    return found
+
+
 def lab_pages_with_daemon_record(docs: Mapping[str, str]) -> list[str]:
     """English pages check 19 reads: every page that mentions the ``docker-id`` record.
 
@@ -2166,7 +2312,9 @@ def lab_pages_with_daemon_record(docs: Mapping[str, str]) -> list[str]:
 def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) -> list[str]:
     """One ``file:line: reason`` per unmatched UNEXPECTED guard, live-daemon recovery,
     missing docker-id write, or removal of the docker-id record that is not written
-    back on failure, on each page ``lab_pages_with_daemon_record`` selects."""
+    back on failure, on each page ``lab_pages_with_daemon_record`` selects, and per
+    ``kind delete`` that trusts a supplied cluster name on any English page
+    (``_unchecked_supplied_name_deletes``)."""
     problems: list[str] = []
     for rel in lab_pages_with_daemon_record(docs):
         text = docs[rel]
@@ -2204,12 +2352,23 @@ def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) 
                 f"{DOCS_PREFIX}{rel}:{line_no}: {where} removes the daemon id without "
                 "writing it back when a later step fails"
             )
+    for rel in sorted(docs):
+        if rel.startswith("uk/"):
+            continue
+        problems.extend(
+            f"{DOCS_PREFIX}{rel}:{line_no}: kind delete trusts a supplied cluster name "
+            f"(derive it from {directory} as CKAD 4.2 does)"
+            for line_no, directory in _unchecked_supplied_name_deletes(docs[rel])
+        )
     return problems
 
 
 def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
     """Labs that record the daemon match the refusal text and keep Setup's daemon id."""
-    print("\n19. Labs that record the Docker daemon match a refusal message and keep its id...")
+    print(
+        "\n19. Labs that record the Docker daemon match a refusal message and keep its id, "
+        "and delete only the run's own cluster..."
+    )
     pages = lab_pages_with_daemon_record(docs)
     problems = find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
     for problem in problems:
@@ -2221,12 +2380,14 @@ def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
             "that mention a docker-id record: an UNEXPECTED guard must require the task's "
             "message, lost-session recovery must read the docker-id file Setup wrote, as "
             "CKAD 4.6 does, and every removal of that file must write the id back when a "
-            "later step fails, as CKAD 4.2 and CKAD 4.7 do"
+            "later step fails, as CKAD 4.2 and CKAD 4.7 do; a kind delete must use the cluster "
+            "name derived from the run directory, or refuse a supplied name that differs"
         )
     else:
         print(
             f"    {len(pages)} pages that mention a docker-id record match the expected "
-            "refusal, read the recorded daemon id and keep it until Cleanup finishes"
+            "refusal, read the recorded daemon id and keep it until Cleanup finishes, and "
+            "no kind delete trusts a supplied cluster name"
         )
 
 
@@ -2241,7 +2402,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "delete their cluster through the run's kubeconfig and only on the Docker daemon "
             "Setup recorded, and, on every page that mentions a docker-id record, a refusal "
             "that matches the expected message, a recovery that reads Setup's docker-id file, "
-            "and removals of that file that write the id back when a later step fails.\n"
+            "and removals of that file that write the id back when a later step fails, and "
+            "kind deletes that use the cluster name derived from the run directory.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -2259,10 +2421,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "that creates its cluster with --kubeconfig, such a delete with no earlier check of "
             "the Docker daemon ID Setup recorded, an unmatched UNEXPECTED guard, a "
             "lost-session recovery that reads the current daemon or a docker-id removal "
-            "without write-back on a page that records the daemon, or a check that could "
-            "not run.\n"
+            "without write-back on a page that records the daemon, a kind delete that trusts "
+            "a supplied cluster name, or a check that could not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
-            "astro.config.mjs redirects, issues #3952, #2280, #4020, #4048 and #4055."
+            "astro.config.mjs redirects, issues #3952, #2280, #4020, #4048, #4054 and #4055."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
