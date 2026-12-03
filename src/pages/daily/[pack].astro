@@ -12,6 +12,7 @@ import {
   serializeForScript,
 } from '../../data/daily/packs';
 import { DAILY_FEATURE_NAME, DAILY_ROUTE, type DailyPack } from '../../data/daily/types';
+import { resolveLabLink } from '../../scripts/daily-player';
 
 export function getStaticPaths() {
   return DAILY_PACKS.map((pack) => ({ params: { pack: pack.id }, props: { pack } }));
@@ -24,6 +25,7 @@ interface Props {
 const { pack } = Astro.props;
 const place = dailyPackPlace(pack);
 const firstUnit = pack.units[0];
+const firstLab = resolveLabLink(firstUnit.labUrl, firstUnit.labId);
 const pageTitle = `${pack.title} · ${DAILY_FEATURE_NAME} | KubeDojo`;
 const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-dojo.github.io').href;
 ---
@@ -107,11 +109,19 @@ const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-d
                 <span class="dd-link-kicker">Full module section</span>
                 <span class="dd-link-main">{firstUnit.parentSectionTitle} &rarr;</span>
               </a>
-              <a class="dd-link-card" data-lab-link href={firstUnit.labUrl} target="_blank" rel="noopener noreferrer">
-                <span class="dd-link-kicker">Hands-on Killercoda lab</span>
-                <span class="dd-link-main">Launch {firstUnit.labId} &#8599;</span>
-                <span class="dd-sr-only"> (opens in a new tab)</span>
-              </a>
+              {firstLab && (
+                <a
+                  class="dd-link-card"
+                  data-lab-link
+                  href={firstLab.href}
+                  target={firstLab.external ? '_blank' : undefined}
+                  rel={firstLab.external ? 'noopener noreferrer' : undefined}
+                >
+                  <span class="dd-link-kicker">{firstLab.kicker}</span>
+                  <span class="dd-link-main">{firstLab.main}</span>
+                  {firstLab.external && <span class="dd-sr-only"> (opens in a new tab)</span>}
+                </a>
+              )}
             </div>
             <p class="dd-sources">
               <span class="dd-sources-label">Official documentation: </span>
