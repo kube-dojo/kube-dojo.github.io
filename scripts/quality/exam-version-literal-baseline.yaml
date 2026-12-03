@@ -62,11 +62,6 @@ files:
   "src/content/docs/k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md":
-    - {literal: "1.35", context: "worker nodes to a Kubernetes 1.35 cluster, labels them for stor", kind: claim}
-    - {literal: "1.19", context: "s became stable in Kubernetes 1.19 and remain a core Kubernetes", kind: historical}
-    - {literal: "1.35", context: "and remain a core Kubernetes 1.35 scheduling tool. They are oft", kind: claim}
-
   "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md":
     - {literal: "1.35", context: "lso have a running Kubernetes 1.35+ cluster, such as kind or min", kind: example}
 

@@ -24,6 +24,7 @@ export { CKA_MODULE_2_2_PACK } from './cka-module-2.2';
 export { CKA_MODULE_2_3_PACK } from './cka-module-2.3';
 export { CKA_MODULE_2_4_PACK } from './cka-module-2.4';
 export { CKA_MODULE_2_5_PACK } from './cka-module-2.5';
+export { CKA_MODULE_2_6_PACK } from './cka-module-2.6';
 export { CKA_MODULE_3_1_PACK } from './cka-module-3.1';
 export { CKA_MODULE_3_2_PACK } from './cka-module-3.2';
 export { CKA_MODULE_3_3_PACK } from './cka-module-3.3';
