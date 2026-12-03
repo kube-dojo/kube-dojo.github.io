@@ -17,10 +17,9 @@
  * Feedback is announced through the page's persistent live region ([data-daily-live]).
  */
 
-import { confirmReset, displayStreak } from './daily-hub';
+import { DONE_FOR_TODAY_ROUTE, confirmReset, displayStreak } from './daily-hub';
 import {
   DAILY_FEATURE_NAME,
-  DAILY_ROUTE,
   type DailyCheck,
   type DailyCheckOption,
   type DailyPack,
@@ -161,7 +160,7 @@ export function mountDailyPlayer(
   const unitEl = root.querySelector<HTMLElement>('[data-daily-unit]');
   // Persistent polite live region (static in the page, never rebuilt), so answer feedback is announced.
   const liveEl = root.querySelector<HTMLElement>('[data-daily-live]');
-  // Unit list disclosure: open beside the lesson on wide screens, closed above it on phones.
+  // Unit list disclosure, after the lesson: open beside it on wide screens, closed below it on phones.
   const unitsEl = root.querySelector<HTMLDetailsElement>('details[data-daily-units]');
   const unitsSummaryEl = unitsEl?.querySelector<HTMLElement>('summary') ?? null;
   const view = root.ownerDocument.defaultView;
@@ -445,6 +444,41 @@ export function mountDailyPlayer(
     clearNode(planEl!);
     const box = el('div', 'dd-plan-card');
     box.dataset.planMode = rec.mode;
+
+    // Same budget rule as the result box: once this visit's minutes leave no room for the plan's
+    // next step, the card says so, leads with "Done for today" and keeps the step optional.
+    const nextStep = rec.dueUnits.length > 0
+      ? { unit: rec.dueUnits[0], minutes: rec.nextReviewMinutes, track: 'review' as const }
+      : rec.nextNewUnit
+        ? { unit: rec.nextNewUnit, minutes: rec.nextNewMinutes, track: 'new' as const }
+        : null;
+    if (minutesThisVisit > 0 && nextStep && minutesThisVisit + nextStep.minutes > SESSION_BUDGET_MINUTES) {
+      box.dataset.planMode = 'done-for-today';
+      const done = el('a', 'dd-btn dd-btn-primary', 'Done for today');
+      done.href = DONE_FOR_TODAY_ROUTE;
+      done.dataset.doneForToday = '';
+      const optional = el(
+        'button',
+        'dd-btn dd-btn-quiet',
+        `Optional: ${nextStep.track === 'review' ? 'review' : 'start'} Unit ${nextStep.unit.number} (~${nextStep.minutes} min)`,
+      );
+      optional.type = 'button';
+      optional.dataset.planAction = nextStep.track;
+      optional.addEventListener('click', () => openUnit(nextStep.unit.id, nextStep.track));
+      const actions = el('div', 'dd-plan-actions');
+      actions.append(done, optional);
+      box.append(
+        el('h2', 'dd-plan-title', "That's today's practice"),
+        el(
+          'p',
+          'dd-plan-desc',
+          `About ${minutesThisVisit} minutes done, today's ${SESSION_BUDGET_MINUTES}-minute practice. Everything else keeps for another day.`,
+        ),
+        actions,
+      );
+      planEl!.appendChild(box);
+      return;
+    }
 
     if (rec.mode === 'choice' && rec.dueUnits.length > 0 && rec.nextNewUnit) {
       const heading = el('h2', 'dd-plan-title', `Choose today's ${rec.budgetMinutes}-minute session`);
@@ -771,7 +805,7 @@ export function mountDailyPlayer(
         resultBox.appendChild(el('p', 'dd-result-stop', 'Nothing else is due in this pack today.'));
       }
       const done = el('a', candidate && fits ? 'dd-btn dd-btn-secondary' : 'dd-btn dd-btn-primary', 'Done for today');
-      done.href = DAILY_ROUTE;
+      done.href = DONE_FOR_TODAY_ROUTE;
       done.dataset.doneForToday = '';
       actions.appendChild(done);
       if (candidate && !fits) {

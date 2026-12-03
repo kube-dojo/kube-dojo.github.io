@@ -534,9 +534,13 @@ describe('Daily Dojo player DOM workflow', () => {
     // neutral "Done for today" leads and the next unit is an optional, secondary action.
     const firstAction = root1.querySelector('.dd-result-actions > :first-child');
     expect(firstAction?.textContent).toBe('Done for today');
-    expect(firstAction?.getAttribute('href')).toBe('/daily/');
+    expect(firstAction?.getAttribute('href')).toBe('/daily/?today=done');
     expect(root1.querySelector('.dd-result-stop')?.textContent).toContain('You can stop here.');
     expect(root1.querySelector('[data-next-unit]')?.textContent).toMatch(/^Optional: Next: Unit 2/);
+    // The plan card above follows the same rule: no primary Start once the budget is used.
+    expect(root1.querySelector('[data-plan-mode]')?.getAttribute('data-plan-mode')).toBe('done-for-today');
+    expect(root1.querySelector('.dd-plan-card .dd-btn-primary')?.textContent).toBe('Done for today');
+    expect(root1.querySelector('[data-plan-action]')?.textContent).toMatch(/^Optional: start Unit 2/);
 
     // Advance clock to tomorrow and remount (simulating reload the next day)
     currentDay = new Date(2026, 10, 29, 10, 0, 0);

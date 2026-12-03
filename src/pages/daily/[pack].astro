@@ -83,15 +83,6 @@ const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-d
     </section>
 
     <div class="dd-workspace">
-      <details class="dd-units" data-daily-units open>
-        <summary>All units ({pack.units.length})</summary>
-        <nav data-daily-nav aria-label="Units in this pack">
-          <ol class="dd-unit-list dd-unit-list-static">
-            {pack.units.map((unit) => <li>Unit {unit.number}: {unit.title}</li>)}
-          </ol>
-        </nav>
-      </details>
-
       <section data-daily-unit aria-label="Active daily unit">
         <article class="dd-lesson" data-unit-id={firstUnit.id} aria-labelledby="dd-lesson-title">
           <header class="dd-lesson-header">
@@ -136,6 +127,15 @@ const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-d
           </footer>
         </article>
       </section>
+
+      <details class="dd-units" data-daily-units open>
+        <summary>All units ({pack.units.length})</summary>
+        <nav data-daily-nav aria-label="Units in this pack">
+          <ol class="dd-unit-list dd-unit-list-static">
+            {pack.units.map((unit) => <li>Unit {unit.number}: {unit.title}</li>)}
+          </ol>
+        </nav>
+      </details>
     </div>
   </div>
 

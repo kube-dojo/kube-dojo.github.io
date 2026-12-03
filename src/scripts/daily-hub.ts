@@ -36,6 +36,9 @@ export function packRoute(packId: string): string {
   return `${DAILY_ROUTE}${encodeURIComponent(packId)}/`;
 }
 
+/** Where "Done for today" leads: the hub, told the learner chose to stop, so it does not nudge on. */
+export const DONE_FOR_TODAY_ROUTE = `${DAILY_ROUTE}?today=done`;
+
 export type LegacyHashTarget =
   | { kind: 'none' }
   | { kind: 'pack'; id: string; route: string }
@@ -170,6 +173,8 @@ export interface MountDailyHubOptions {
   /** Navigation used for a legacy pack link; defaults to location.replace (Back skips the hub). */
   navigate?: (route: string) => void;
   hash?: string;
+  /** The query string; "?today=done" arrives from "Done for today". */
+  search?: string;
 }
 
 export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions = {}): void {
@@ -192,6 +197,7 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
     return;
   }
 
+  const doneForToday = new URLSearchParams(options.search ?? window.location.search).get('today') === 'done';
   const live = root.querySelector<HTMLElement>('[data-daily-live]');
   const noticeEl = root.querySelector<HTMLElement>('[data-hub-notice]');
   const todayEl = root.querySelector<HTMLElement>('[data-hub-today]');
@@ -278,8 +284,17 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
     } else {
       const duePacks = progress.packs.filter((p) => p.due.length > 0).sort((a, b) => (a.due[0][1] < b.due[0][1] ? -1 : a.due[0][1] > b.due[0][1] ? 1 : 0));
       const continuePack = started.find((p) => p.due.length > 0 || p.hasNew);
+      if (doneForToday) {
+        body.appendChild(el(doc, 'p', 'dd-hub-lead', "You're done for today. Anything left keeps for another day."));
+      }
       if (continuePack) {
-        const go = link(doc, packRoute(continuePack.entry.id), `Continue: ${continuePack.entry.title}`, 'dd-btn dd-btn-primary');
+        // After "Done for today" the next step is optional, never the lead action.
+        const go = link(
+          doc,
+          packRoute(continuePack.entry.id),
+          `${doneForToday ? 'Optional: continue' : 'Continue'}: ${continuePack.entry.title}`,
+          doneForToday ? 'dd-btn dd-btn-quiet' : 'dd-btn dd-btn-primary',
+        );
         go.dataset.hubContinue = continuePack.entry.id;
         body.appendChild(go);
       }

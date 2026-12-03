@@ -287,9 +287,10 @@ const {
     .dd-btn-secondary { background: var(--dd-surface); color: var(--dd-text); border-color: var(--dd-border-strong); }
     .dd-btn-secondary:hover { border-color: var(--dd-brand); }
 
+    /* Lesson first in the page order; the unit list follows (to its right on wide screens). */
     .dd-workspace {
       display: grid;
-      grid-template-columns: 18rem minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) 18rem;
       gap: 1.25rem;
       align-items: start;
     }
@@ -540,6 +541,7 @@ const {
     .dd-main a.dd-btn-secondary { color: var(--dd-text); }
     /* Optional extra practice: plain underlined text in the result box's own (checked) colour. */
     .dd-btn-quiet { background: transparent; color: inherit; text-decoration: underline; padding-left: 0.25rem; padding-right: 0.25rem; }
+    .dd-main a.dd-btn-quiet { color: inherit; text-decoration: underline; justify-self: start; }
 
     .dd-hub-top { display: grid; gap: 1.25rem; }
     @media (min-width: 56rem) {
