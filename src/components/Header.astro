@@ -59,8 +59,8 @@ const nav = isUk
       {
         standalone ? (
           langSwitchHref && langFlag ? (
-            <a class="kd-lang-link" href={langSwitchHref} aria-label="Switch language">
-              {langFlag}
+            <a class="kd-lang-link" href={langSwitchHref}>
+              {langFlag}<span class="kd-sr-only"> (switch language)</span>
             </a>
           ) : null
         ) : (
@@ -127,6 +127,13 @@ const nav = isUk
         closeMenu();
         toggle.focus();
       });
+      // Focus or a press outside the header closes the open menu, so the tall sticky panel never
+      // covers what the learner moved to (WCAG 2.4.11).
+      const closeIfOutside = (event: Event) => {
+        if (!panel.hidden && event.target instanceof Node && !root.contains(event.target)) closeMenu();
+      };
+      document.addEventListener('focusin', closeIfOutside);
+      document.addEventListener('pointerdown', closeIfOutside);
       // Same query as the CSS collapse below.
       const navCollapseQuery = '(max-width: 82rem)';
       window.addEventListener('resize', () => {
@@ -170,7 +177,9 @@ const nav = isUk
   .kd-theme :global(select), .kd-lang :global(select) { font-size: 0.75rem; }
   .kd-social :global(a) { color: #9CA3AF; } .kd-social :global(a:hover) { color: #0F172A; }
   :global([data-theme='dark']) .kd-social :global(a:hover) { color: white; }
-  .kd-lang-link { color: #9CA3AF; text-decoration: none; font-size: 1rem; line-height: 1; padding: 0.25rem; }
+  .kd-lang-link { color: #6B7280; text-decoration: none; font-size: 1rem; line-height: 1; padding: 0.25rem; }
+  :global([data-theme='dark']) .kd-lang-link { color: #D1D5DB; }
+  .kd-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .kd-lang-link:hover { color: #0F172A; }
   :global([data-theme='dark']) .kd-lang-link:hover { color: white; }
   .kd-menu-toggle { display: none; border: 1px solid #D1D5DB; border-radius: 0.5rem; background: transparent; color: #4B5563; cursor: pointer; font-size: 0.75rem; font-weight: 600; padding: 0.45rem 0.75rem; }
@@ -183,16 +192,22 @@ const nav = isUk
   .kd-mobile-nav { display: grid; gap: 0.375rem; }
   .kd-mobile-nav a { display: block; }
 
-  /* One collapse point for every page (#2266, #4076). On Starlight pages the 10-link nav plus
+  /* One nav collapse point for every page (#2266, #4076). On Starlight pages the 10-link nav plus
      Search (with its key hint), Theme, GitHub and the language select measure about 1,305 px,
-     so the nav collapses into Menu at 82rem (1,312 px) and below. At the old 50rem Starlight
-     collapse the right-hand controls were cut off between 801 px and about 1,264 px. */
+     so the nav moves into Menu at 82rem (1,312 px) and below. At the old 50rem Starlight
+     collapse the right-hand controls were cut off between 801 px and about 1,264 px.
+     Only the nav collapses here: the language switch and GitHub stay in the bar (they have no
+     place in Menu) until the narrow 50rem layout, as before. */
   @media (max-width: 82rem) {
     .kd-topbar { padding: 0 1rem; }
-    .kd-nav, .kd-social, .kd-lang, .kd-lang-link { display: none; }
+    .kd-nav { display: none; }
     .kd-search { min-width: 0; }
     .kd-search :global(button) { max-width: none; width: auto; }
     .kd-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  }
+
+  @media (max-width: 50rem) {
+    .kd-social, .kd-lang, .kd-lang-link { display: none; }
   }
 
 </style>

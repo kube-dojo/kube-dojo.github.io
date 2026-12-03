@@ -42,11 +42,15 @@ describe('home header overflow (#2266)', () => {
     expect(block).toMatch(/\.kd-nav[^{]*\{[^}]*display:\s*none/);
     expect(block).toContain('.kd-menu-toggle');
     expect(block).not.toContain('.kd-header-standalone');
+    // The language switch and GitHub have no place in Menu, so this collapse keeps them.
+    expect(block).not.toMatch(/\.kd-lang|\.kd-social/);
   });
 
-  it('has no second, narrower collapse that would show a nav the header cannot fit', () => {
-    expect(header).not.toContain('@media (max-width: 50rem)');
+  it('hides the nav at one point only, and the language switch only in the narrow layout', () => {
     expect(header).not.toContain('@media (max-width: 80rem)');
+    const narrow = mediaBlock(header, 'max-width: 50rem');
+    expect(narrow).not.toContain('.kd-nav');
+    expect(narrow).toMatch(/\.kd-lang[^{]*\{[^}]*display:\s*none/);
   });
 
   it('lets standalone search size to its label instead of clipping to Sear…', () => {

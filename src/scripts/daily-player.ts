@@ -72,7 +72,6 @@ const FOCUS_KEYS = [
   'data-reset-storage',
 ] as const;
 
-const SITE_TITLE_SUFFIX = ' | KubeDojo';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -190,6 +189,8 @@ export function mountDailyPlayer(
   let chosenPlanTrack: 'review' | 'new' | null = null;
   let session = createUnitSession(activeUnitId);
   let packChooserOpen = false;
+  // The server-rendered title ("Daily Dojo: 5-minute CKA and CKAD practice | KubeDojo").
+  const baseTitle = root.ownerDocument.title;
 
   function getToday(): string {
     return formatLocalDate(now());
@@ -422,8 +423,9 @@ export function mountDailyPlayer(
     const subtitleEl = doc.querySelector<HTMLElement>('[data-daily-pack-subtitle]');
     if (titleEl) titleEl.textContent = pack.title;
     if (subtitleEl) subtitleEl.textContent = pack.subtitle;
-    // The browser title follows the active pack, like the heading.
-    doc.title = `${pack.title} · ${DAILY_FEATURE_NAME}${SITE_TITLE_SUFFIX}`;
+    // The browser title leads with the active pack, like the heading, and keeps the page's own
+    // title (which names the courses) after it.
+    doc.title = `${pack.title} · ${baseTitle}`;
     if (!packsEl) return;
     clearNode(packsEl);
     packsEl.hidden = packs.length < 2;

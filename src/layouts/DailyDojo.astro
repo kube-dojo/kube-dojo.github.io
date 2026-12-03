@@ -40,6 +40,7 @@ const {
     :root {
       --dd-brand: #326CE5;
       --dd-on-brand: #FFFFFF;
+      /* Hover darkens the brand blue in both themes, so white button text keeps >= 4.5:1. */
       --dd-brand-hover: #2657BD;
       --dd-page: #F8FAFC;
       --dd-surface: #FFFFFF;
@@ -74,7 +75,6 @@ const {
       --dd-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
     }
     html[data-theme='dark'] {
-      --dd-brand-hover: #3F7BF0;
       --dd-page: #0F172A;
       --dd-surface: #1F2937;
       --dd-surface-sunken: #111827;
