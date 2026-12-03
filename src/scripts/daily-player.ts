@@ -210,8 +210,8 @@ export function mountDailyPlayer(
         state = applied.state;
         session.recorded = true;
         session.recordedOutcome = outcome;
-        session.nextReviewAt = state.units[unit.id]?.nextReviewAt ?? null;
-        if (storageBlockedReason === null) {
+        session.nextReviewAt = Object.hasOwn(state.units, unit.id) ? state.units[unit.id].nextReviewAt : null;
+        if (state !== baseState && storageBlockedReason === null) {
           const written = writeDailyState(storage, state);
           if (!written.ok) {
             storageBlockedReason = 'write';
@@ -460,7 +460,7 @@ export function mountDailyPlayer(
         ? 'New'
         : isDue
           ? 'Due'
-          : `Done · ${progress.nextReviewAt}`;
+          : `Done · ${progress.completedAt}`;
       const badge = el('span', 'dd-pill-badge', badgeText);
 
       btn.append(num, title, badge);
@@ -566,12 +566,14 @@ export function mountDailyPlayer(
               'Select another option to compare explanations, then answer any remaining checks to record this session.';
             if (session.recorded && session.recordedOutcome === 'missed' && session.nextReviewAt) {
               hintText = persisted
-                ? `Select another option to compare explanations. This unit is scheduled for review tomorrow (${session.nextReviewAt}).`
+                ? `Select another option to compare explanations. Next review: ${session.nextReviewAt}.`
                 : 'Select another option to compare explanations. Recorded for this visit only (storage unavailable).';
             } else if (session.recorded && session.nextReviewAt) {
               hintText = persisted
                 ? `Select another option to compare explanations. Your recorded result stays saved (next review: ${session.nextReviewAt}).`
                 : 'Select another option to compare explanations. Your result is recorded for this visit only (storage unavailable).';
+            } else if (session.recorded) {
+              hintText = 'Select another option to compare explanations before trying the unit again.';
             }
             const hint = el('p', 'dd-feedback-hint', hintText);
             feedback.appendChild(hint);
@@ -585,7 +587,7 @@ export function mountDailyPlayer(
     article.appendChild(checksSection);
 
     // Session completion result
-    if (session.recorded && session.nextReviewAt) {
+    if (session.recorded) {
       const resultBox = el(
         'div',
         `dd-result ${session.recordedOutcome === 'correct' ? 'dd-result-pass' : 'dd-result-review'}`,
@@ -595,26 +597,32 @@ export function mountDailyPlayer(
       resultBox.setAttribute('aria-live', 'polite');
 
       const persisted = storageBlockedReason === null;
-      const summaryText = persisted
-        ? session.recordedOutcome === 'correct'
+      const retry = session.nextReviewAt === null;
+      let summaryText: string;
+      if (retry) {
+        summaryText = 'Try this unit again to complete it.';
+      } else if (session.recordedOutcome === 'correct') {
+        summaryText = persisted
           ? `Unit complete! Saved locally — next review due ${session.nextReviewAt}.`
-          : `Saved locally — because a check was missed, this unit is due tomorrow (${session.nextReviewAt}) for a quick refresher.`
-        : session.recordedOutcome === 'correct'
-          ? 'Unit complete! Recorded for this visit only (browser storage unavailable).'
-          : 'Recorded for this visit only (browser storage unavailable) — review this unit again tomorrow.';
+          : 'Unit complete! Recorded for this visit only (browser storage unavailable).';
+      } else {
+        summaryText = persisted
+          ? `Review saved locally. Next review due ${session.nextReviewAt}.`
+          : 'Review recorded for this visit only (browser storage unavailable).';
+      }
       resultBox.appendChild(el('p', 'dd-result-text', summaryText));
 
-      const nextTarget =
-        rec.dueUnits.find((u) => u.id !== unit.id) ??
-        rec.nextNewUnit ??
-        pack.units.find((u) => u.number === unit.number + 1) ??
-        null;
+      const nextTarget = retry
+        ? unit
+        : rec.dueUnits.find((u) => u.id !== unit.id) ??
+          rec.nextNewUnit ??
+          pack.units.find((u) => u.number === unit.number + 1);
 
       if (nextTarget) {
         const nextBtn = el(
           'button',
           'dd-btn dd-btn-primary',
-          `Next: Unit ${nextTarget.number} — ${nextTarget.title}`,
+          retry ? 'Retry unit' : `Next: Unit ${nextTarget.number} — ${nextTarget.title}`,
         );
         nextBtn.type = 'button';
         nextBtn.dataset.nextUnit = nextTarget.id;

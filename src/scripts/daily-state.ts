@@ -288,9 +288,10 @@ export function resetDailyState(storage: DailyStorage): DailyStateResult {
 
 /**
  * Pure transition: update completion, gentle streak, and next due date.
- * - First completion (correct or missed): intervalIndex 0 -> due tomorrow (+1 day).
+ * - First correct session: completes the unit and schedules a review for tomorrow.
  * - Review answered correctly: advances intervalIndex (1 -> 3 -> 7 -> 14 -> 30 days).
- * - Any missed check: resets intervalIndex to 0 -> due tomorrow (+1 day).
+ * - Missed review: resets the interval to one day without updating the streak.
+ * - Missed first session: leaves all progress intact.
  */
 export function applyUnitSession(
   state: DailyProgressState,
@@ -306,41 +307,26 @@ export function applyUnitSession(
     return { ok: false, reason: 'invalid-date', detail: `Invalid calendar date: ${today}` };
   }
 
-  const nextStreak: StreakState = { ...state.streak };
-  if (state.streak.lastActiveDate === null) {
-    nextStreak.current = 1;
-    nextStreak.best = Math.max(state.streak.best, 1);
-    nextStreak.lastActiveDate = today;
-    nextStreak.resumedAfterGap = false;
-  } else {
-    const gap = daysBetween(state.streak.lastActiveDate, today);
-    if (gap === 0) {
-      // Same calendar day: preserve streak without double-counting.
-    } else if (gap === 1) {
-      nextStreak.current = state.streak.current + 1;
-      nextStreak.best = Math.max(state.streak.best, nextStreak.current);
-      nextStreak.lastActiveDate = today;
-      nextStreak.resumedAfterGap = false;
-    } else if (gap > 1) {
-      // Gentle resume: start a fresh streak without erasing prior completions or best streak.
-      nextStreak.current = 1;
-      nextStreak.best = Math.max(state.streak.best, 1);
-      nextStreak.lastActiveDate = today;
-      nextStreak.resumedAfterGap = true;
-    }
-    // If gap < 0 (device clock moved backward), keep streak and lastActiveDate intact.
-  }
-
   const existing = Object.hasOwn(state.units, unitId) ? state.units[unitId] : undefined;
-  let nextIntervalIndex: number;
-  if (outcome === 'missed') {
-    nextIntervalIndex = 0;
-  } else if (!existing) {
-    nextIntervalIndex = 0;
-  } else {
-    nextIntervalIndex = Math.min(existing.intervalIndex + 1, REVIEW_INTERVALS_DAYS.length - 1);
+  if (outcome === 'missed' && !existing) return { ok: true, state };
+
+  let nextStreak = state.streak;
+  if (outcome === 'correct') {
+    const gap = state.streak.lastActiveDate === null ? null : daysBetween(state.streak.lastActiveDate, today);
+    if (gap === null || gap > 0) {
+      const current = gap === 1 ? state.streak.current + 1 : 1;
+      nextStreak = {
+        current,
+        best: Math.max(state.streak.best, current),
+        lastActiveDate: today,
+        resumedAfterGap: gap !== null && gap > 1,
+      };
+    }
   }
 
+  const nextIntervalIndex = existing && outcome === 'correct'
+    ? Math.min(existing.intervalIndex + 1, REVIEW_INTERVALS_DAYS.length - 1)
+    : 0;
   const nextUnit: UnitProgress = {
     completedAt: existing ? existing.completedAt : today,
     lastReviewedAt: today,
@@ -373,7 +359,7 @@ export function recordUnitSession(
   const current = readDailyState(storage);
   if (!current.ok) return current;
   const updated = applyUnitSession(current.state, unitId, outcome, today, validUnitIds);
-  if (!updated.ok) return updated;
+  if (!updated.ok || updated.state === current.state) return updated;
   return writeDailyState(storage, updated.state);
 }
 

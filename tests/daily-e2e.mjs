@@ -11,7 +11,7 @@
  *    walkthrough:
  *    - Parent module banner -> /daily/
  *    - Open /daily/ -> answer Unit 1 (correct) -> reload persistence
- *    - Answer Unit 2 (wrong option explanation + miss scheduling)
+ *    - Answer Unit 2 incorrectly and verify progress is unchanged after reload
  *    - Advance browser date by +1 day -> due review + 5-min choice UI
  *    - Switch between new unit and due review, complete due review -> interval advances
  *    - Verify parent anchor link navigation and Killercoda lab link
@@ -227,7 +227,32 @@ async function evalValue(cdp, sessionId, expression) {
   return res.result?.value;
 }
 
-async function main() {
+async function setClock(cdp, sessionId, instant) {
+  const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      const fixedMs = Date.parse(${JSON.stringify(instant)});
+      const RealDate = Date;
+      window.Date = class extends RealDate {
+        constructor(...args) {
+          if (args.length === 0) super(fixedMs);
+          else super(...args);
+        }
+        static now() { return fixedMs; }
+      };
+    })();`,
+  }, sessionId);
+  return identifier;
+}
+
+async function reloadDaily(cdp, sessionId) {
+  await evalValue(cdp, sessionId, 'window.dailyTestBeforeReload = true');
+  await cdp.send('Page.reload', {}, sessionId);
+  await waitForCondition(cdp, sessionId,
+    '!window.dailyTestBeforeReload && document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"',
+    '/daily/ mounted after reload');
+}
+
+async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
   const startTime = Date.now();
 
   // 1. Static built HTML assertions (AC-01 + parent anchor check)
@@ -281,6 +306,8 @@ async function main() {
     await cdp.send('Page.enable', {}, sessionId);
     await cdp.send('Runtime.enable', {}, sessionId);
     await cdp.send('Network.enable', {}, sessionId);
+    await cdp.send('Emulation.setTimezoneOverride', { timezoneId }, sessionId);
+    const initialClockId = await setClock(cdp, sessionId, '2026-12-03T23:30:00Z');
 
     const allRequests = [];
     let recordingDaily = false;
@@ -323,6 +350,7 @@ async function main() {
       'window.location.pathname === "/daily/" && document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"',
       '/daily/ mounted after clicking banner',
     );
+    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-pack-select="cka-module-5.1"]\').click()');
 
     const unitCount = await evalValue(cdp, sessionId, 'document.querySelectorAll("[data-unit-select]").length');
     assert.equal(unitCount, 10, 'Expected 10 pilot units rendered on /daily/');
@@ -346,16 +374,18 @@ async function main() {
     assert.equal(savedAfterUnit1.version, 1);
     assert.equal(savedAfterUnit1.streak.current, 1);
     const unit1NextReview = savedAfterUnit1.units['observe-before-mutating'].nextReviewAt;
-    assert.match(unit1NextReview, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(unit1NextReview, tomorrow);
+    assert.equal(savedAfterUnit1.streak.lastActiveDate, today);
+    assert.equal(await evalValue(cdp, sessionId,
+      'document.querySelector(\'[data-unit-select="observe-before-mutating"] .dd-pill-badge\').textContent'),
+    `Done · ${today}`, `Done date is one day off across the time-zone boundary in ${timezoneId}`);
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector(".dd-tag-done").textContent'),
+      `Next review: ${tomorrow}`);
+    assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-result-text").textContent'),
+      new RegExp(`next review due ${tomorrow}`));
 
     // Step 3: Reload /daily/ and confirm persistence across reload
-    await cdp.send('Page.reload', {}, sessionId);
-    await waitForCondition(
-      cdp,
-      sessionId,
-      'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"',
-      '/daily/ mounted after reload',
-    );
+    await reloadDaily(cdp, sessionId);
     const completedAfterReload = await evalValue(
       cdp,
       sessionId,
@@ -369,7 +399,7 @@ async function main() {
     );
     assert.equal(activeAfterReload, 'isolate-by-layer');
 
-    // Step 4: Answer Unit 2 with a distractor (wrong option) -> wrong explanation + missed outcome
+    // Step 4: An incorrect outcome must not record a completion or advance the streak.
     await evalValue(
       cdp,
       sessionId,
@@ -379,30 +409,17 @@ async function main() {
       cdp,
       sessionId,
       'document.querySelector(\'[data-feedback-status="incorrect"]\') && document.querySelector(\'[data-unit-result="missed"]\')',
-      'Unit 2 incorrect feedback and missed schedule',
+      'Unit 2 incorrect feedback and missed result',
     );
+    await reloadDaily(cdp, sessionId);
+    assert.deepEqual(JSON.parse(await evalValue(cdp, sessionId,
+      'window.localStorage.getItem("kubedojo-daily-v1")')), savedAfterUnit1);
+    assert.equal(await evalValue(cdp, sessionId,
+      'document.querySelector(\'[data-unit-select="isolate-by-layer"] .dd-pill-badge\').textContent'), 'New');
 
     // Step 5: Advance browser date by +1 day (to tomorrow = unit1NextReview) and reload
-    const [y, m, d] = unit1NextReview.split('-').map(Number);
-    const tomorrowIso = new Date(y, m - 1, d, 10, 0, 0).toISOString();
-    const { identifier: clockScriptId } = await cdp.send(
-      'Page.addScriptToEvaluateOnNewDocument',
-      {
-        source: `(() => {
-          const fixedMs = Date.parse(${JSON.stringify(tomorrowIso)});
-          const RealDate = Date;
-          class MockDate extends RealDate {
-            constructor(...args) {
-              if (args.length === 0) super(fixedMs);
-              else super(...args);
-            }
-            static now() { return fixedMs; }
-          }
-          window.Date = MockDate;
-        })();`,
-      },
-      sessionId,
-    );
+    await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: initialClockId }, sessionId);
+    const clockScriptId = await setClock(cdp, sessionId, '2026-12-04T23:30:00Z');
 
     await cdp.send('Page.reload', {}, sessionId);
     await waitForCondition(
@@ -417,7 +434,7 @@ async function main() {
       sessionId,
       'document.querySelector(\'[data-stat="due"] .dd-stat-value\').textContent.trim()',
     );
-    assert.equal(dueCount, '2', 'Both Unit 1 and Unit 2 should be due tomorrow');
+    assert.equal(dueCount, '1', 'Only Unit 1 should be due tomorrow');
 
     // Test review-or-new choice switching
     await evalValue(cdp, sessionId, 'document.querySelector(\'[data-plan-action="new"]\').click()');
@@ -426,7 +443,7 @@ async function main() {
       sessionId,
       'document.querySelector("[data-unit-id]").getAttribute("data-unit-id")',
     );
-    assert.equal(chosenNewUnit, 'follow-pod-lifecycle');
+    assert.equal(chosenNewUnit, 'isolate-by-layer');
 
     await evalValue(cdp, sessionId, 'document.querySelector(\'[data-plan-action="review"]\').click()');
     const chosenReviewUnit = await evalValue(
@@ -435,6 +452,8 @@ async function main() {
       'document.querySelector("[data-unit-id]").getAttribute("data-unit-id")',
     );
     assert.equal(chosenReviewUnit, 'observe-before-mutating');
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector(".dd-tag-done").textContent'),
+      `Due since ${tomorrow}`);
 
     // Complete due review of Unit 1 correctly -> interval advances from 0 (1d) to 1 (3d), streak -> 2
     await evalValue(
@@ -453,6 +472,36 @@ async function main() {
     );
     assert.equal(savedAfterReview.streak.current, 2);
     assert.equal(savedAfterReview.units['observe-before-mutating'].intervalIndex, 1);
+    assert.equal(savedAfterReview.units['observe-before-mutating'].nextReviewAt, reviewDate);
+    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-check-option][data-correct="false"]\').click()');
+    assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-feedback-hint").textContent'),
+      new RegExp(`next review: ${reviewDate}`));
+
+    // A missed review can reschedule a completed unit without counting as streak activity.
+    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-unit-select="observe-before-mutating"]\').click()');
+    await evalValue(cdp, sessionId, 'document.querySelector(\'[data-check-option][data-correct="false"]\').click()');
+    assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-feedback-hint").textContent'),
+      new RegExp(`Next review: ${retryDate}`));
+    assert.match(await evalValue(cdp, sessionId, 'document.querySelector(".dd-result-text").textContent'),
+      new RegExp(`Next review due ${retryDate}`));
+
+    // A version 1 record written before the fix still loads, including a stored miss.
+    const legacy = {
+      ...savedAfterUnit1,
+      units: Object.fromEntries((await evalValue(cdp, sessionId,
+        'Array.from(document.querySelectorAll("[data-unit-select]"), (el) => el.dataset.unitSelect)'))
+        .map((id) => [id, {
+          ...savedAfterUnit1.units['observe-before-mutating'],
+          nextReviewAt: retryDate,
+          lastOutcome: 'missed',
+        }])),
+    };
+    const legacyRaw = JSON.stringify(legacy);
+    await evalValue(cdp, sessionId, `localStorage.setItem("kubedojo-daily-v1", ${JSON.stringify(legacyRaw)})`);
+    await reloadDaily(cdp, sessionId);
+    assert.equal(await evalValue(cdp, sessionId, 'localStorage.getItem("kubedojo-daily-v1")'), legacyRaw);
+    assert.match(await evalValue(cdp, sessionId, 'document.querySelector(\'[data-plan-mode="caught-up"]\').textContent'),
+      new RegExp(`Next scheduled review: ${retryDate}`));
 
     // Step 6: Verify parent anchor link and Killercoda lab link on the active unit
     const links = await evalValue(
@@ -494,6 +543,9 @@ async function main() {
 
     const summary = {
       ok: true,
+      timezoneId,
+      completedAt: today,
+      dueAt: tomorrow,
       durationMs: Date.now() - startTime,
       unitsRendered: unitCount,
       parentAnchorsVerified: EXPECTED_ANCHORS.length,
@@ -538,7 +590,16 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+async function run() {
+  await main({
+    timezoneId: 'UTC', today: '2026-12-03', tomorrow: '2026-12-04', reviewDate: '2026-12-07', retryDate: '2026-12-05',
+  });
+  await main({
+    timezoneId: 'Europe/Kyiv', today: '2026-12-04', tomorrow: '2026-12-05', reviewDate: '2026-12-08', retryDate: '2026-12-06',
+  });
+}
+
+run().catch((err) => {
   process.stderr.write(`${err.stack ?? err.message}\n`);
   process.exit(1);
 });
