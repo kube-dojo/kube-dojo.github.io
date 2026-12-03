@@ -1761,6 +1761,7 @@ LAB_REFUSAL_SCOPE = (
     "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
     "k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
     "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
+    "k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md",
     "k8s/cka/part3-services-networking/module-3.1-services.md",
     "k8s/cka/part3-services-networking/module-3.2-endpoints.md",
     "k8s/cka/part3-services-networking/module-3.3-dns.md",

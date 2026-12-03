@@ -8,9 +8,13 @@ sidebar:
 
 > **Complexity**: `[MEDIUM]` - Specialized workload patterns
 >
-> **Time to Complete**: 40-50 minutes
+> **Time to Complete**: 40-50 minutes for the reading; allow about 60 minutes more for the hands-on exercise. Both are unmeasured planning estimates; lab cluster creation and image pulls are excluded.
 >
 > **Prerequisites**: Module 2.1 (Pods), Module 2.2 (Deployments)
+>
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-12-03; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-2.3) (8 units, browser-only progress, no analytics).
 
 ---
 
@@ -18,25 +22,25 @@ sidebar:
 
 After completing this module, you will be able to:
 
-- **Deploy** DaemonSets for node-level services and StatefulSets for stateful applications across diverse Kubernetes 1.35+ architectures.
+- **Deploy** DaemonSets for node-level services and StatefulSets for stateful applications, and prove from object status that each controller did what it promises.
 - **Compare** DaemonSet, Deployment, and StatefulSet behavior when identity, storage, update order, or node coverage affects application correctness.
-- **Configure** DaemonSet tolerations, selectors, and StatefulSet headless Services so workloads land on the intended nodes and expose stable DNS names.
-- **Diagnose** StatefulSet failures involving PVC retention, ordered rollout stalls, headless Service DNS records, and partitioned updates.
+- **Configure** DaemonSet tolerations, selectors, and update strategies, and StatefulSet headless Services, partitions, and claim retention, so workloads land on the intended nodes and expose stable DNS names.
+- **Diagnose** StatefulSet failures involving PVC retention, ordered rollout stalls, headless Service DNS records, partitioned updates, and refused changes to immutable fields.
 - **Design** workload-controller choices that match production requirements for logging agents, monitoring agents, databases, distributed systems, and stateless services.
 
 ## Why This Module Matters
 
 Hypothetical scenario: your cluster autoscaler adds three worker nodes during a traffic spike, but the new nodes do not receive the log collector that forwards container logs to your incident-response system. The web application is healthy, the Deployment has enough replicas, and the node capacity looks fine, yet the exact nodes handling the busiest traffic are invisible to observability. A Deployment can spread replicas, but it cannot express the operational rule "one copy must run on every eligible node, including future nodes." That rule belongs to a DaemonSet, and the difference becomes visible at the worst possible moment.
 
-Exercise scenario: a team tries to run a database cluster as a normal Deployment because the YAML feels familiar and the pods start successfully during a quiet test. Later, one replica moves to another node, receives a new pod name, and loses the stable DNS identity that the replication configuration expected. Kubernetes did what a Deployment promises: it kept the desired number of interchangeable pods running. The application needed a stronger promise: stable ordinal identity, predictable network names, and storage that stays paired with each replica.
+Hypothetical scenario: a team tries to run a database cluster as a normal Deployment because the YAML feels familiar and the pods start successfully during a quiet test. Later, one replica moves to another node, receives a new pod name, and loses the stable DNS identity that the replication configuration expected. Kubernetes did what a Deployment promises: it kept the desired number of interchangeable pods running. The application needed a stronger promise: stable ordinal identity, predictable network names, and storage that stays paired with each replica.
 
 This module teaches the two workload controllers you reach for when Deployments are too generic. DaemonSets solve node-local coverage problems such as logging, monitoring, networking, storage, and security agents. StatefulSets solve identity and storage problems for systems that treat individual replicas as named members rather than anonymous copies. The skill is not memorizing that "databases use StatefulSets" or "agents use DaemonSets"; the skill is recognizing the guarantee your workload needs and choosing the controller whose reconciliation loop naturally maintains that guarantee.
 
-The hospital analogy from the original lesson is useful because it separates interchangeable service capacity from specialized placement. Deployments are like general practitioners: you can have more or fewer, and most patients do not care which one answers. DaemonSets are like security guards posted at entrances: every eligible entrance needs coverage, and a new entrance needs a guard automatically. StatefulSets are like surgeons with named rooms and dedicated tools: the identity matters, the equipment matters, and replacement must preserve the relationship between the person, room, and instruments.
+A hospital analogy separates interchangeable service capacity from specialized placement. Deployments are like general practitioners: you can have more or fewer, and most patients do not care which one answers. DaemonSets are like security guards posted at entrances: every eligible entrance needs coverage, and a new entrance needs a guard automatically. StatefulSets are like surgeons with named rooms and dedicated tools: the identity matters, the equipment matters, and replacement must preserve the relationship between the person, room, and instruments.
 
 ## DaemonSets: Node-Level Coverage as a Contract
 
-A DaemonSet ensures that all, or a selected subset, of nodes run a copy of a pod. When a matching node joins the cluster, the DaemonSet controller creates a pod for that node. When a node leaves, the associated pod is cleaned up with the node. The controller is therefore not asking, "How many replicas should exist?" in the way a Deployment does. It is asking, "Which nodes are eligible, and does each eligible node have its local copy?"
+A DaemonSet ensures that all, or a selected subset, of nodes run a copy of a pod. When a matching node joins the cluster, the DaemonSet controller creates a pod for that node. When a node is removed, the garbage collector removes the pods bound to it. The controller is therefore not asking, "How many replicas should exist?" in the way a Deployment does. It is asking, "Which nodes are eligible, and does each eligible node have its local copy?"
 
 That distinction is why DaemonSets fit infrastructure components more naturally than ordinary applications. Log collectors need access to node-local log paths, network plugins need a presence on each node participating in the pod network, and security scanners often need visibility from the node boundary. A Deployment with anti-affinity can try to spread pods, but it cannot automatically track the node set as the cluster grows and shrinks. A DaemonSet turns node coverage into the desired state, so autoscaling events and node replacement events are part of normal reconciliation rather than special operational procedures.
 
@@ -63,15 +67,15 @@ flowchart TD
     style DS4 fill:#f9f,color:#111,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5
 ```
 
-The diagram shows the important mental model: the fourth pod is not a scaling decision made by a human after the new node appears. It is the natural result of the DaemonSet controller noticing that the new node matches the DaemonSet's placement rules. If a node does not match those rules because of labels, selectors, affinity, or taints that the pod does not tolerate, the absence of a pod is also expected behavior. Troubleshooting DaemonSets therefore starts by asking whether the node is eligible, not by asking whether the replica count is wrong.
+The diagram shows the important mental model: the fourth pod is not a scaling decision made by a human after the new node appears. It is the natural result of the DaemonSet controller noticing that the new node matches the DaemonSet's placement rules. If a node does not match those rules because of its name, labels, node affinity, or taints that the pod does not tolerate, the absence of a pod is also expected behavior. Troubleshooting DaemonSets therefore starts by asking whether the node is eligible, not by asking whether the replica count is wrong.
 
 | Use Case | Example |
 |----------|---------|
-| Log collection | Fluentd, Filebeat |
-| Node monitoring | Node Exporter, Datadog agent |
-| Network plugins | Calico, Cilium, Weave |
-| Storage daemons | GlusterFS, Ceph |
-| Security agents | Falco, Sysdig |
+| Log collection | Fluent Bit, Fluentd, Filebeat |
+| Node monitoring | Prometheus node exporter, vendor monitoring agents |
+| Network plugins | The CNI plugin's node agent, kube-proxy |
+| Storage daemons | CSI node plugins, Ceph daemons |
+| Security agents | Falco, runtime security agents |
 
 Those use cases share one property: each pod does useful work because of where it runs, not just because it exists somewhere in the cluster. A node exporter without a pod on a node cannot export that node's metrics. A log collector on one node cannot read arbitrary host paths from another node. A storage daemon that expects local disks must land on the machines with those disks. This placement-coupled value is the clearest signal that a DaemonSet may be the correct controller.
 
@@ -96,7 +100,7 @@ spec:
     spec:
       containers:
       - name: fluentd
-        image: fluent/fluentd:v1.18-debian-1
+        image: fluent/fluentd:v1.20.1-debian-1.3
         resources:
           limits:
             memory: 200Mi
@@ -112,7 +116,7 @@ spec:
           path: /var/log
 ```
 
-The `hostPath` volume in this example is not decorative; it explains why a DaemonSet is useful for this workload. The pod needs the `/var/log` directory from the node where it is running, and each node has its own local view of that path. A Deployment could accidentally concentrate replicas on a smaller set of nodes and leave other nodes uncollected. The DaemonSet makes the local-node relationship explicit.
+The `hostPath` volume in this example is not decorative; it explains why a DaemonSet is useful for this workload. The pod needs the `/var/log` directory from the node where it is running, and each node has its own local view of that path. A Deployment could accidentally concentrate replicas on a smaller set of nodes and leave other nodes uncollected. The DaemonSet makes the local-node relationship explicit. The image tag `fluent/fluentd:v1.20.1-debian-1.3` was the current Fluentd Debian release on Docker Hub when this lesson was checked; it is a Fluentd version, not a Kubernetes version.
 
 ```bash
 kubectl apply -f fluentd-daemonset.yaml
@@ -139,7 +143,7 @@ kubectl get pods -l app=fluentd -o wide
 kubectl delete ds fluentd
 ```
 
-The `-o wide` view matters more for DaemonSets than it does for many stateless Deployments because the node column tells you whether coverage matches expectation. If the DaemonSet says desired pods are fewer than the cluster node count, that is not automatically a bug. It may mean selectors excluded some nodes, taints repelled the pod, or the cluster has unschedulable nodes. A good DaemonSet diagnosis reads the controller status together with node labels, taints, and pod scheduling events.
+The `-o wide` view matters more for DaemonSets than it does for many stateless Deployments because the node column tells you whether coverage matches expectation. If the DaemonSet's DESIRED count is lower than the cluster node count, that is not automatically a bug. It means some nodes are not eligible: a `nodeSelector` or node affinity excludes them, or they carry a taint the pod does not tolerate. A good DaemonSet diagnosis reads the controller status together with node labels, taints, and pod scheduling events.
 
 **Pause and predict:** A five-node cluster runs this fluentd DaemonSet, and a sixth node joins with labels and taints compatible with its pod template. How many fluentd pods should you expect, and would you edit a replica field? Compare that outcome with a Deployment configured for five replicas when the same node joins.
 
@@ -150,8 +154,8 @@ The DaemonSet adds a fluentd pod on the eligible sixth node, taking its pod coun
 
 | Aspect | DaemonSet | Deployment |
 |--------|-----------|------------|
-| Pod count | One per node (automatic) | Specified replicas |
-| Scheduling | Targets eligible nodes and then uses the scheduler to bind Pods | Uses scheduler |
+| Pod count | One per eligible node (automatic) | Specified replicas |
+| Scheduling | The controller picks the nodes; the default scheduler binds each Pod to its node | The scheduler picks any feasible node |
 | Node addition | Auto-creates pod | No automatic action |
 | Use case | Node-level services | Application workloads |
 
@@ -165,7 +169,13 @@ When you review a DaemonSet manifest, read it from the bottom up as well as from
 
 ## DaemonSet Scheduling, Taints, and Updates
 
-DaemonSets do not mean "ignore scheduling rules." They mean "create one pod for each node that the pod template can legally run on." That distinction prevents a common misconception: teams expect a DaemonSet to appear everywhere, then discover that control plane nodes, GPU nodes, or isolated storage nodes do not receive pods. The controller is still constrained by node labels, affinity, taints, resource requests, and readiness of the underlying node. Kubernetes 1.35 keeps that model consistent: the DaemonSet expresses desired coverage, while scheduling rules determine eligibility.
+DaemonSets do not mean "ignore scheduling rules." They mean "create one pod for each node that the pod template can legally run on." That distinction prevents a common misconception: teams expect a DaemonSet to appear everywhere, then discover that control plane nodes, GPU nodes, or isolated storage nodes do not receive pods. The DaemonSet expresses desired coverage, while the node's name, labels and taints decide eligibility.
+
+### How the DaemonSet Controller Places Pods
+
+The DaemonSet controller decides eligibility itself, node by node. A node is eligible when the pod template's `nodeName` (if set) names it, its labels satisfy the template's `nodeSelector` and required node affinity, and it has no `NoSchedule` or `NoExecute` taint that the pod does not tolerate. `desiredNumberScheduled` in the DaemonSet status is the count of eligible nodes. For each eligible node without a pod, the controller creates one whose required node affinity is a single term, `matchFields` on `metadata.name`, that names exactly that node; on the created pod it replaces the template's required node affinity terms, which the controller has already evaluated. The default scheduler then binds the Pod to that node.
+
+Two consequences follow. First, resources do not change eligibility: if a node lacks the CPU or memory the pod requests, the pod is created and stays `Pending` with a `FailedScheduling` event, and the default scheduler may preempt lower-priority pods to make room. The desired count does not drop. Second, a pod already running on a node that later gains an untolerated `NoSchedule` taint keeps running: the node stops being eligible, so the desired count drops and the status counts that pod in `numberMisscheduled`, but only an untolerated `NoExecute` taint, or a label change that breaks the node selector or affinity, makes the controller delete it.
 
 You often restrict a DaemonSet intentionally. A disk health monitor for SSD hosts should not consume CPU on standard nodes. A GPU telemetry agent should not run on nodes without GPUs. A host-level storage agent may be meaningful only on a labeled pool. The right question is not "How do I make the DaemonSet run everywhere?" but "What is the precise set of nodes whose local state this agent must observe or manage?"
 
@@ -187,7 +197,7 @@ spec:
         disk: ssd            # Only nodes with this label
       containers:
       - name: monitor
-        image: busybox
+        image: busybox:1.38.0
         command: ["sleep", "infinity"]
 ```
 
@@ -203,7 +213,25 @@ kubectl label node worker-1 disk=ssd
 kubectl get pods -l app=ssd-monitor -o wide
 ```
 
-Taints are the other half of the placement story. A taint says that a node repels pods unless those pods declare a matching toleration. Control plane nodes commonly carry a `NoSchedule` taint because arbitrary application pods should not compete with the components that run the cluster. Some dedicated nodes use taints to reserve hardware or isolate sensitive workloads. A DaemonSet that truly must cover those nodes needs tolerations in its pod template.
+Removing the label reverses the decision: the node stops matching the selector, the desired count drops, and the controller deletes that node's pod.
+
+### Taints and Tolerations for Node Agents
+
+Taints are the other half of the placement story. A taint says that a node repels pods unless those pods declare a matching toleration. kubeadm taints control plane nodes with `node-role.kubernetes.io/control-plane:NoSchedule` because arbitrary application pods should not compete with the components that run the cluster. Some dedicated nodes use taints to reserve hardware or isolate sensitive workloads. A DaemonSet that truly must cover those nodes needs tolerations in its pod template.
+
+The DaemonSet controller already adds some tolerations to every pod it creates, so that node agents survive the node conditions they often exist to report:
+
+| Toleration key the controller adds | Effect | Why |
+|------------------------------------|--------|-----|
+| `node.kubernetes.io/not-ready` | `NoExecute` | Not evicted when the node turns not ready |
+| `node.kubernetes.io/unreachable` | `NoExecute` | Not evicted when the node controller loses the node |
+| `node.kubernetes.io/disk-pressure` | `NoSchedule` | Still placed on a node with disk pressure |
+| `node.kubernetes.io/memory-pressure` | `NoSchedule` | Still placed on a node with memory pressure |
+| `node.kubernetes.io/pid-pressure` | `NoSchedule` | Still placed on a node with PID pressure |
+| `node.kubernetes.io/unschedulable` | `NoSchedule` | Still placed on a cordoned node |
+| `node.kubernetes.io/network-unavailable` | `NoSchedule` | Added only for pods with `hostNetwork: true` |
+
+The control-plane taint is not in that list, which is why a DaemonSet without its own toleration has no pod on a kubeadm control plane node. Do not confuse these controller-added tolerations with the `PodTolerationRestriction` admission plugin, which adds namespace default tolerations only on clusters that enable it; it is not in the API server's default plugin set.
 
 ```yaml
 apiVersion: apps/v1
@@ -220,20 +248,24 @@ spec:
         app: node-monitor
     spec:
       tolerations:
-      # Tolerate control-plane taint
+      # Tolerate the control-plane taint only
       - key: node-role.kubernetes.io/control-plane
         operator: Exists
         effect: NoSchedule
-      # Tolerate all taints (run everywhere)
-      - operator: Exists
+      # Alternative: tolerate every taint (run everywhere)
+      # - operator: Exists
       containers:
       - name: monitor
-        image: prom/node-exporter
+        image: prom/node-exporter:v1.13.1
 ```
 
-The broad `- operator: Exists` toleration is powerful and should be treated as an intentional design choice rather than a default. It says the pod may tolerate any taint, which can be appropriate for core node agents but risky for ordinary software. If you use it for a security agent, document why every node class must be covered. If you use it because a pod was pending and you did not investigate the taint, you may accidentally defeat isolation that another team depends on.
+The commented broad `- operator: Exists` toleration is powerful and should be treated as an intentional design choice rather than a default. It says the pod may tolerate any taint, which can be appropriate for core node agents but risky for ordinary software. If you use it for a security agent, document why every node class must be covered. If you use it because a pod was pending and you did not investigate the taint, you may accidentally defeat isolation that another team depends on. The image tag `prom/node-exporter:v1.13.1` was the current node exporter release when this lesson was checked.
 
-DaemonSet updates also deserve respect because node-level agents sit close to the health of the cluster. Updating all log collectors, network agents, or monitoring agents at the same instant can create blind spots or local disruption. The default `RollingUpdate` strategy limits unavailable DaemonSet pods so the cluster gradually replaces them. `OnDelete` shifts control to the operator: the controller records the new template, but individual pods update only when someone deletes the old pods.
+Because of the `unschedulable` toleration, cordoning a node does not remove or block its DaemonSet pod, and `kubectl drain` refuses to continue while DaemonSet-managed pods are on the node: it reports `cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore)`. With `--ignore-daemonsets`, drain evicts everything else and leaves the node agents running, which is usually what you want during maintenance.
+
+### DaemonSet Rolling Updates
+
+DaemonSet updates deserve respect because node-level agents sit close to the health of the cluster. Updating all log collectors, network agents, or monitoring agents at the same instant can create blind spots or local disruption. A DaemonSet without an `updateStrategy` gets `type: RollingUpdate` with `maxUnavailable: 1` and `maxSurge: 0`, so by default the controller deletes the old pod on one node, waits for the new pod there to become available, and moves on. `maxSurge` (a number or a percentage, and only when `maxUnavailable` is `0`) lets the new pod start on a node before the old one stops, which suits agents that must never leave a node uncovered. `minReadySeconds` (default `0`) makes the controller treat a new pod as available only after it has been ready that long. `OnDelete` shifts control to the operator: the controller records the new template, but individual pods update only when someone deletes the old pods.
 
 ```yaml
 apiVersion: apps/v1
@@ -244,7 +276,9 @@ spec:
   updateStrategy:
     type: RollingUpdate        # Default
     rollingUpdate:
-      maxUnavailable: 1        # Update one node at a time
+      maxUnavailable: 1        # Default: one node's pod down at a time
+      maxSurge: 0              # Default: no overlap on a node
+  minReadySeconds: 10          # Default 0
   selector:
     matchLabels:
       app: fluentd
@@ -254,22 +288,24 @@ spec:
 
 | Strategy | Behavior |
 |----------|----------|
-| [`RollingUpdate`](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set/) | Gradually update pods, one node at a time |
-| `OnDelete` | Only update when pod is manually deleted |
+| [`RollingUpdate`](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set/) (default) | Replaces pods node by node, at most `maxUnavailable` unavailable and at most `maxSurge` extra at a time |
+| `OnDelete` | Replaces a pod only when you delete it |
 
-Before running this in a real cluster, what output would convince you that the update is progressing safely? Look at desired, current, ready, updated, and available counts together. If the updated count rises while ready pods stay near the desired count, the rollout is behaving as intended. If updated pods stall or ready pods drop sharply, inspect pod events, image pulls, resource pressure, and any node-specific failures before forcing the next step.
+Before running this in a real cluster, what output would convince you that the update is progressing safely? `kubectl rollout status ds/fluentd` reads the same status fields and finishes with `daemon set "fluentd" successfully rolled out` once `updatedNumberScheduled` and `numberAvailable` both reach `desiredNumberScheduled`. If updated pods stall or ready pods drop sharply, inspect pod events, image pulls, resource pressure, and any node-specific failures before forcing the next step.
 
-A useful DaemonSet troubleshooting loop has three layers. First, inspect the DaemonSet status to see what the controller believes should exist. Second, inspect the nodes that did not receive pods, including labels, taints, readiness, and schedulability. Third, inspect pending or failed pods for events that mention resource pressure, image pulls, host path access, or admission policies. Moving in that order keeps you from editing YAML randomly when the real issue is node eligibility.
+A useful DaemonSet troubleshooting loop has three layers. First, inspect the DaemonSet status to see what the controller believes should exist. Second, inspect the nodes that did not receive pods, including labels and taints. Third, inspect pending or failed pods for events that mention resource pressure, image pulls, host path access, or admission policies. Moving in that order keeps you from editing YAML randomly when the real issue is node eligibility.
 
 Be careful with resource requests on DaemonSets because the cost scales with node count rather than replica count. A request that looks tiny on a three-node lab cluster may become meaningful across many worker nodes, and a memory-heavy agent can reduce allocatable capacity everywhere. This does not mean node agents should omit requests; it means requests must represent the real minimum needed for stable operation. Under-requested agents can be evicted or throttled precisely when the cluster is already under pressure.
 
-The CKA often frames DaemonSet questions as "why is the pod missing from this node?" In those scenarios, resist the urge to recreate the controller first. Check whether the node has a taint the DaemonSet pod does not tolerate, whether a nodeSelector or affinity rule excludes it, whether allocatable CPU or memory is insufficient, whether an image pull or admission rejection blocked the pod, and whether node-specific events explain a lower desired count. Cordoning alone does not stop DaemonSet pods—they tolerate `node.kubernetes.io/unschedulable:NoSchedule` by default. Recreating the controller with the same template rarely changes the scheduling answer because the same rules are applied again.
+The CKA often frames DaemonSet questions as "why is the pod missing from this node?" In those scenarios, resist the urge to recreate the controller first. Check whether the node has a taint the DaemonSet pod does not tolerate and whether a `nodeSelector` or affinity rule excludes it; both lower the desired count. If the desired count already includes the node, look for a `Pending` pod there and read its events for insufficient CPU or memory, an image pull failure, or an admission rejection. Recreating the controller with the same template rarely changes the answer because the same rules are applied again.
 
 ## StatefulSets: Identity, Storage, and Ordered Change
 
-StatefulSets manage applications whose replicas are not interchangeable. The controller gives each pod a stable ordinal name such as `web-0`, `web-1`, and `web-2`. It pairs those identities with stable network records through a headless Service and, when configured, stable PersistentVolumeClaims through `volumeClaimTemplates`. These guarantees matter when application members form a cluster, elect leaders, replicate data, shard workloads, or store local state that must reconnect to the same logical member after a restart.
+StatefulSets manage applications whose replicas are not interchangeable. The controller gives each pod a stable ordinal name such as `web-0`, `web-1`, and `web-2`, and labels each pod with `statefulset.kubernetes.io/pod-name` (its name) and `apps.kubernetes.io/pod-index` (its ordinal), so a Service or a metric query can target one member. It pairs those identities with stable network records through a headless Service and, when configured, stable PersistentVolumeClaims through `volumeClaimTemplates`. These guarantees matter when application members form a cluster, elect leaders, replicate data, shard workloads, or store local state that must reconnect to the same logical member after a restart.
 
-Deployments intentionally hide pod identity because that is ideal for stateless services. A frontend replica that dies can be replaced by another pod with a different generated name, and a Service can load-balance traffic without clients knowing the difference. Stateful systems often have the opposite requirement. A peer may need to contact `web-0` specifically, a database replica may need its own disk, and a rolling update may need to proceed from the highest ordinal downward so the oldest or most central members are disturbed last.
+Ordinals start at `0` by default. `.spec.ordinals.start` moves the first ordinal: with `start: 5` and three replicas the pods are `web-5`, `web-6`, and `web-7`, which helps when members are migrated between StatefulSets or clusters without renaming them.
+
+Deployments intentionally hide pod identity because that is ideal for stateless services. A frontend replica that dies can be replaced by another pod with a different generated name, and a Service can load-balance traffic without clients knowing the difference. Stateful systems often have the opposite requirement. A peer may need to contact `web-0` specifically, a database replica may need its own disk, and a rolling update proceeds from the highest ordinal downward so the lowest ordinals, often the founding members, are disturbed last.
 
 ```mermaid
 flowchart TD
@@ -277,17 +313,17 @@ flowchart TD
         subgraph pod-0 [web-0]
             direction TB
             DNS0[DNS: web-0...]
-            PVC0[(PVC: data-0)]
+            PVC0[(PVC: data-web-0)]
         end
         subgraph pod-1 [web-1]
             direction TB
             DNS1[DNS: web-1...]
-            PVC1[(PVC: data-1)]
+            PVC1[(PVC: data-web-1)]
         end
         subgraph pod-2 [web-2]
             direction TB
             DNS2[DNS: web-2...]
-            PVC2[(PVC: data-2)]
+            PVC2[(PVC: data-web-2)]
         end
     end
 
@@ -302,16 +338,16 @@ The crash arrow is the key detail. If `web-1` disappears, Kubernetes does not cr
 | Use Case | Example |
 |----------|---------|
 | Databases | PostgreSQL, MySQL, MongoDB |
-| Distributed systems | Kafka, Zookeeper, etcd |
-| Search engines | Elasticsearch |
+| Distributed systems | Kafka, ZooKeeper, etcd |
+| Search engines | Elasticsearch, OpenSearch |
 | Message queues | RabbitMQ |
 
 The examples in the table are not a license to put every database into Kubernetes without thinking. Some stateful systems are better consumed as managed services, and some teams lack the operational maturity to run storage-heavy systems inside the cluster. The StatefulSet is a tool for expressing identity and storage semantics, not a promise that backup, failover, performance tuning, schema migration, and disaster recovery are solved. On the CKA, you need the controller mechanics; in production, you also need the application-specific runbook.
 
-StatefulSets require a Service name because the controller uses it to shape stable DNS records. A headless Service, defined with `clusterIP: None`, is the usual companion because it returns endpoint records rather than hiding all pods behind a single virtual IP. The Service selector must match the StatefulSet pod labels, and the StatefulSet `serviceName` must reference that Service. If those fields do not line up, pods may exist and look healthy while DNS-based peer discovery fails.
+The StatefulSet's `serviceName` names its governing Service, which shapes the pods' stable DNS records: the controller sets each pod's `hostname` to the pod name and its `subdomain` to `serviceName`. The API accepts a StatefulSet without `serviceName`, but then its pods get no per-pod DNS names. The controller does not create the Service; you must, and it must be headless (`clusterIP: None`) so that DNS returns endpoint records rather than hiding all pods behind a single virtual IP. The Service selector must match the StatefulSet pod labels, and the Service name must equal `serviceName`. If those fields do not line up, pods may exist and look healthy while DNS-based peer discovery fails.
 
 ```yaml
-# Headless Service (required)
+# Headless Service (create it yourself)
 apiVersion: v1
 kind: Service
 metadata:
@@ -336,7 +372,7 @@ kind: StatefulSet
 metadata:
   name: web
 spec:
-  serviceName: nginx       # Must reference the headless service
+  serviceName: nginx       # The governing headless Service
   replicas: 3
   selector:
     matchLabels:
@@ -348,13 +384,13 @@ spec:
     spec:
       containers:
       - name: nginx
-        image: nginx
+        image: nginx:1.30.8
         ports:
         - containerPort: 80
         volumeMounts:
         - name: data
           mountPath: /usr/share/nginx/html
-  volumeClaimTemplates:    # Creates PVC for each pod
+  volumeClaimTemplates:    # Creates one PVC for each pod
   - metadata:
       name: data
     spec:
@@ -364,7 +400,7 @@ spec:
           storage: 1Gi
 ```
 
-The volume claim template creates one PVC per pod ordinal, not one shared claim for the whole StatefulSet. That is why a three-replica StatefulSet with a template named `data` produces claims such as `data-web-0`, `data-web-1`, and `data-web-2`. Each claim has its own lifecycle and binding status. If `web-1` is pending because its claim cannot bind, scaling or restarting the StatefulSet will not fix the root cause; you need to inspect storage classes, capacity, access modes, and events on the PVC.
+The volume claim template creates one PVC per pod ordinal, not one shared claim for the whole StatefulSet. That is why a three-replica StatefulSet with a template named `data` produces claims such as `data-web-0`, `data-web-1`, and `data-web-2`. Each claim has its own lifecycle and binding status. If `web-1` is pending because its claim cannot bind, scaling or restarting the StatefulSet will not fix the root cause; you need to inspect storage classes, capacity, access modes, and events on the PVC. Without a `storageClassName`, the claims use the cluster's default StorageClass.
 
 ```bash
 # Pod DNS names follow pattern:
@@ -372,14 +408,14 @@ The volume claim template creates one PVC per pod ordinal, not one shared claim 
 ```
 
 ```bash
-# For StatefulSet "web" with headless service "nginx":
+# For StatefulSet "web" with headless service "nginx" in namespace "default":
 web-0.nginx.default.svc.cluster.local
 web-1.nginx.default.svc.cluster.local
 web-2.nginx.default.svc.cluster.local
 ```
 
 ```bash
-# Other pods can reach specific instances:
+# Other pods in the same namespace can reach specific instances:
 curl web-0.nginx
 curl web-1.nginx
 ```
@@ -389,36 +425,36 @@ curl web-1.nginx
 <details>
 <summary>Check your prediction</summary>
 
-The replacement pod is named `web-1` and mounts `data-web-1`: the volumeClaimTemplate name `data` is prefixed to the pod name. The StatefulSet restores that ordinal and its existing claim rather than creating a Deployment-style interchangeable pod, a new ordinal, or an empty claim.
+The replacement pod is named `web-1` and mounts `data-web-1`: the claim name is the volumeClaimTemplate name, the StatefulSet name and the ordinal, joined with hyphens. The StatefulSet restores that ordinal and its existing claim rather than creating a Deployment-style interchangeable pod, a new ordinal, or an empty claim.
 
 ```bash
 # Each pod gets its own PVC named:
-# <volumeClaimTemplates.name>-<pod-name>
+# <volumeClaimTemplates.name>-<statefulset name>-<ordinal>
 data-web-0
 data-web-1
 data-web-2
 ```
 
 ```bash
-# When pod restarts, it reattaches to its specific PVC
-# Data persists across pod restarts
+# When the pod is recreated, it reattaches its own PVC
+# Data on that volume persists across pod replacement
 ```
 
-The storage pairing also changes how you think about node failure. If `web-1` moves to a different node, the important question is not whether the new pod has the same IP address; it usually will not. The important question is whether the logical member `web-1` can reattach the correct claim and rejoin peers under the same DNS identity. StatefulSet identity is therefore logical identity, not physical node identity. The pod may move, but the member name and storage relationship remain stable.
+The storage pairing also changes how you think about node failure. If `web-1` moves to a different node, the important question is not whether the new pod has the same IP address; it usually will not. The important question is whether the logical member `web-1` can reattach the correct claim and rejoin peers under the same DNS identity. StatefulSet identity is therefore logical identity, not physical node identity. The pod may move, but the member name and storage relationship remain stable. A volume that exists on one node only, such as a local volume, pins the pod back to that node.
 
 </details>
 
-The next section is how claims behave after the controller is removed, where you will trace which resources still exist before choosing a recovery action.
+### PersistentVolumeClaim Retention
 
-PVC retention is intentionally conservative because accidental data deletion is harder to recover from than an extra cleanup step. By default, deleting a StatefulSet does not automatically delete the PVCs created from its `volumeClaimTemplates`. Newer Kubernetes versions support configurable persistent volume claim retention policies, but the safety principle remains the same: know whether you are deleting compute, identity, storage claims, or the underlying data. Many expensive storage surprises come from deleting only the controller and leaving claims behind.
+PVC retention is intentionally conservative because accidental data deletion is harder to recover from than an extra cleanup step. `.spec.persistentVolumeClaimRetentionPolicy` has two fields, each `Retain` or `Delete`, and both default to `Retain`. `whenDeleted` applies when the StatefulSet itself is deleted; `whenScaled` applies to the claims of the ordinals removed by a scale-down. With `Delete`, the controller makes the StatefulSet (for `whenDeleted`) or the condemned pod (for `whenScaled`) an owner of the claim, and the garbage collector removes the claim after the pod has terminated. Neither policy deletes a claim when a pod is merely replaced, for example after a node failure: the replacement pod gets the existing claim. Whether the PersistentVolume and its data survive a deleted claim is then up to the volume's reclaim policy. Know whether you are deleting compute, identity, storage claims, or the underlying data.
 
 Do not confuse a StatefulSet with a backup strategy. A retained PVC protects against accidental pod deletion, but it does not protect against corrupted data, application-level mistakes, region failure, or a storage backend problem. StatefulSets make it easier to run systems that expect named members; they do not remove the need for snapshots, restores, replication testing, and upgrade runbooks. On real platforms, the StatefulSet manifest should be only one part of a larger operational design.
 
-When storage binding stalls, the fastest useful clue is often on the PVC rather than the pod. A pod event may say the volume is unavailable, but the PVC event can reveal whether no StorageClass matched, capacity was unavailable, an access mode was unsupported, or a dynamic provisioner failed. Because StatefulSets create predictable claim names, you can quickly map `web-2` to `data-web-2` and inspect the exact resource that blocks that ordinal. That mapping is one of the main reasons the naming convention is worth memorizing.
+When storage binding stalls, the fastest useful clue is often on the PVC rather than the pod. A pod event may say the volume is unavailable, but the PVC event can reveal whether no StorageClass matched, capacity was unavailable, an access mode was unsupported, or a dynamic provisioner failed. A StorageClass with `volumeBindingMode: WaitForFirstConsumer` leaves a claim `Pending` until a pod that uses it is scheduled; that is expected, not a failure. Because StatefulSets create predictable claim names, you can quickly map `web-2` to `data-web-2` and inspect the exact resource that blocks that ordinal.
 
 ## StatefulSet Operations and Headless Service DNS
 
-StatefulSets enforce ordered creation and deletion by default. When scaling from zero to three, `web-0` is created and must become Running and Ready before `web-1` proceeds, and `web-1` must be ready before `web-2` proceeds. When scaling down, the controller removes higher ordinals first. This behavior protects systems where startup order, peer discovery, or leadership assumptions depend on earlier members being available before later members join.
+StatefulSets enforce ordered creation and deletion by default. When scaling from zero to three, `web-0` is created and must become Running and Ready before `web-1` is created, and `web-1` must be ready before `web-2` is created; if `minReadySeconds` is set, each predecessor must also have been ready for that long. When scaling down, the controller removes higher ordinals first and waits for each to be completely shut down before removing the next. This behavior protects systems where startup order, peer discovery, or leadership assumptions depend on earlier members being available before later members join.
 
 ```mermaid
 flowchart LR
@@ -439,6 +475,8 @@ flowchart LR
 
 The ordered default can also make failures look confusing. If `web-0` cannot become Ready, `web-1` and `web-2` may never appear during initial creation. That is not because the scheduler forgot about them; it is because the controller is honoring `OrderedReady`. In a real incident, this is useful information. You inspect the earliest missing or unready ordinal first because later ordinals may simply be waiting for it rather than failing independently.
 
+### Pod Management, Updates and Partitions
+
 ```yaml
 apiVersion: apps/v1
 kind: StatefulSet
@@ -446,17 +484,19 @@ metadata:
   name: web
 spec:
   podManagementPolicy: OrderedReady   # Default - sequential
-  # podManagementPolicy: Parallel     # All at once (like Deployment)
+  # podManagementPolicy: Parallel     # Create and delete without waiting
 ```
 
 | Policy | Behavior |
 |--------|----------|
-| `OrderedReady` | Sequential creation/deletion (default) |
-| `Parallel` | All pods created/deleted simultaneously |
+| `OrderedReady` | Sequential creation and deletion (default) |
+| `Parallel` | Pods created or deleted without waiting for each other; identities and claims are kept |
 
-`Parallel` pod management is not a performance button for every StatefulSet. It is appropriate only when the application does not need ordered readiness for correctness. Some workloads need stable identities and independent storage but do not require sequential startup, so parallel creation can reduce rollout time. Other distributed systems assume the lower ordinal members exist first, and parallel creation can amplify failure noise. Choose the policy from the application's membership model, not from impatience during a rollout.
+`Parallel` pod management is not a performance button for every StatefulSet. It is appropriate only when the application does not need ordered readiness for correctness. Some workloads need stable identities and independent storage but do not require sequential startup, so parallel creation can reduce rollout time. Other distributed systems assume the lower ordinal members exist first, and parallel creation can amplify failure noise. Choose the policy from the application's membership model, not from impatience during a rollout; you cannot switch it later on an existing StatefulSet.
 
-StatefulSet rolling updates proceed in a controlled ordinal order. The `partition` field lets you canary a change by updating only pods whose ordinal is greater than or equal to the partition. With three replicas and `partition: 2`, only `web-2` receives the new template. This is a native way to test a new image or configuration against one member while preserving the rest of the set on the old version.
+`.spec.updateStrategy.type` chooses how template changes reach the pods. `RollingUpdate`, the default, deletes and recreates pods from the highest ordinal to the lowest, and waits for each updated pod to be Running and Ready (plus `minReadySeconds`) before updating the next. `OnDelete` updates a pod only when you delete it. `.spec.updateStrategy.rollingUpdate.maxUnavailable` (default `1`; a number or a percentage, never `0`) caps how many pods may be unavailable during the update, and every unavailable pod counts, not only the ones being updated; values above `1` let a `Parallel` StatefulSet replace several pods at once. A `Recreate` strategy that deletes all pods before creating new ones is alpha in 1.37 and off by default. <!-- exam-version-literal: historical 1.37 -->
+
+The `partition` field lets you canary a change by updating only pods whose ordinal is greater than or equal to the partition. With three replicas and `partition: 2`, only `web-2` receives the new template; `web-0` and `web-1` keep the old one, and even if you delete them they come back at the old version. Lowering the partition continues the rollout downward. A partition greater than `replicas` stops template changes from reaching any pod.
 
 ```yaml
 apiVersion: apps/v1
@@ -467,10 +507,29 @@ spec:
   updateStrategy:
     type: RollingUpdate
     rollingUpdate:
-      partition: 2          # Only update pods >= 2
+      partition: 2          # Only update pods with ordinal >= 2
+      maxUnavailable: 1     # Default
 ```
 
 Which approach would you choose here and why: a partitioned StatefulSet rollout or a separate canary Deployment? If the application member must keep a stable ordinal and its own storage, a StatefulSet partition matches the risk you are trying to control. If the workload is stateless and can receive traffic through ordinary Service load balancing, a Deployment canary may be simpler. The controller choice should follow the unit of risk: anonymous capacity for Deployments, named members for StatefulSets.
+
+A rollout can also stall for good. With `RollingUpdate` and the default `OrderedReady` policy, a template that never becomes Running and Ready (a bad image or a broken configuration) stops the rollout at that pod. The StatefulSet documentation calls this the forced-rollback case: reverting the template is not enough, because the controller keeps waiting for the broken pod to become Ready before it reverts it. After reverting the template, delete the pods that already run the bad configuration, and the controller recreates them from the reverted template.
+
+> **Feature-state snapshot — as of 2026-12, Kubernetes 1.37. These states change between releases; check the feature-gates reference and the release notes of your cluster's version before relying on them.** <!-- exam-version-literal: example 1.37 -->
+
+| Behavior | Field | State in this snapshot | Default |
+|----------|-------|------------------------|---------|
+| StatefulSet `maxUnavailable` | `spec.updateStrategy.rollingUpdate.maxUnavailable` | Beta, gate `MaxUnavailableStatefulSet` on by default in 1.37; it was on in 1.35.0, then off from 1.35.4 and in 1.36 after a regression with `Parallel` <!-- exam-version-literal: historical 1.35 1.36 1.37 --> | `1` |
+| StatefulSet `Recreate` update strategy | `spec.updateStrategy.type: Recreate` | Alpha since 1.37, gate `StatefulSetRecreateStrategy` off by default <!-- exam-version-literal: historical 1.37 --> | not set |
+| PVC retention policy | `spec.persistentVolumeClaimRetentionPolicy` | Stable since 1.32; no feature gate left <!-- exam-version-literal: historical 1.32 --> | `Retain` and `Retain` |
+| Pod index label | `apps.kubernetes.io/pod-index` | Stable since 1.32; no feature gate left <!-- exam-version-literal: historical 1.32 --> | Always added |
+| Start ordinal | `spec.ordinals.start` | Stable since 1.31; no feature gate left <!-- exam-version-literal: historical 1.31 --> | `0` |
+| StatefulSet `minReadySeconds` | `spec.minReadySeconds` | Stable since 1.25; no feature gate left <!-- exam-version-literal: historical 1.25 --> | `0` |
+| DaemonSet `maxSurge` | `spec.updateStrategy.rollingUpdate.maxSurge` | Stable; no feature gate left | `0` |
+
+### What an Update May Change
+
+An update to an existing StatefulSet may change `replicas`, `template`, `updateStrategy`, `ordinals`, `minReadySeconds`, `revisionHistoryLimit` and `persistentVolumeClaimRetentionPolicy`. Four fields are fixed at creation: `selector`, `serviceName`, `podManagementPolicy` and `volumeClaimTemplates`. In 1.37 the API server refuses a change to one of them field by field, for example `The StatefulSet "web" is invalid: spec.podManagementPolicy: Invalid value: "Parallel": field is immutable`. Before 1.37 the same change was refused with one message for the whole spec, `spec: Forbidden: updates to statefulset spec for fields other than 'replicas', 'ordinals', 'template', 'updateStrategy', 'revisionHistoryLimit', 'persistentVolumeClaimRetentionPolicy' and 'minReadySeconds' are forbidden`, so older guides quote that text. The way out is the same: delete the StatefulSet without deleting its pods (`kubectl delete sts web --cascade=orphan`), create it again with the new fields, and let it adopt the pods and claims whose labels and names still match. Adoption does not rewrite a running pod, so a change that must reach the pods themselves, such as a new `serviceName` (the pods' `subdomain`), takes effect only as each pod is recreated, for example by `kubectl rollout restart sts/web`. <!-- exam-version-literal: historical 1.37 -->
 
 ```bash
 # List StatefulSets
@@ -479,13 +538,18 @@ kubectl get sts
 ```
 
 ```bash
-# Describe
+# Describe (1.37 adds ServiceName, PodManagementPolicy and the PVC retention policy to the output)
 kubectl describe sts web
 ```
 
 ```bash
 # Scale
 kubectl scale sts web --replicas=5
+```
+
+```bash
+# Watch an update; with the default partition 0 it ends with "partitioned roll out complete: N new pods have been updated..."
+kubectl rollout status sts/web
 ```
 
 ```bash
@@ -499,16 +563,18 @@ kubectl get pvc
 ```
 
 ```bash
-# Delete StatefulSet (PVCs remain!)
+# Delete StatefulSet (PVCs remain with the default whenDeleted: Retain)
 kubectl delete sts web
 ```
 
 ```bash
-# Delete PVCs manually
+# Delete PVCs manually once the data is no longer needed
 kubectl delete pvc data-web-0 data-web-1 data-web-2
 ```
 
-Headless Services complete the StatefulSet story because they expose stable records without forcing every connection through a single virtual IP. A normal Service receives a ClusterIP, and clients resolve the Service name to that virtual IP. A headless Service skips that virtual IP and lets DNS return endpoint information directly. For StatefulSets, the important benefit is not merely "multiple IPs"; it is the ability to resolve per-pod names that encode ordinal identity.
+### Headless Service DNS
+
+Headless Services complete the StatefulSet story because they expose stable records without forcing every connection through a single virtual IP. A normal Service receives a ClusterIP, and clients resolve the Service name to that virtual IP. A headless Service skips that virtual IP and lets DNS return the addresses of its ready endpoints directly. For StatefulSets, the important benefit is not merely "multiple IPs"; it is the ability to resolve per-pod names that encode ordinal identity.
 
 ```yaml
 # Regular Service
@@ -536,12 +602,12 @@ spec:
     app: nginx
   ports:
   - port: 80
-# DNS: nginx-headless -> Returns all pod IPs
-# DNS: web-0.nginx-headless -> Specific pod IP
+# DNS: nginx-headless -> the IPs of the ready pods
+# DNS: web-0.nginx-headless -> one pod's IP, when the StatefulSet's serviceName is nginx-headless
 ```
 
 ```bash
-# Regular service - returns ClusterIP
+# Regular service - returns the ClusterIP (illustrative addresses)
 nslookup nginx-regular
 # Server: 10.96.0.10
 # Address: 10.96.0.10#53
@@ -550,7 +616,7 @@ nslookup nginx-regular
 ```
 
 ```bash
-# Headless service - returns pod IPs
+# Headless service - returns the ready pod IPs (illustrative addresses)
 nslookup nginx-headless
 # Server: 10.96.0.10
 # Address: 10.96.0.10#53
@@ -560,7 +626,9 @@ nslookup nginx-headless
 # Address: 10.244.3.7  (Pod IP)
 ```
 
-When DNS fails for a StatefulSet, avoid jumping straight to CoreDNS as the culprit. First check that the Service is headless, the selector matches the pod labels, the StatefulSet `serviceName` matches the Service name, the pods are Ready when readiness is required for records, and the query uses the correct namespace. DNS is often the symptom of a mismatch in ordinary Kubernetes objects. The best troubleshooters move from the API objects to the generated endpoints and only then to the DNS layer.
+DNS publishes records only for ready endpoints. A pod that is not ready, for example while `OrderedReady` waits on it, has no A record under the headless Service until it becomes ready, unless the Service sets `publishNotReadyAddresses: true`, which peer-discovery systems use so members can find each other before they report ready. DNS answers are also cached: a client that looked up `web-2` before the pod existed may keep getting the cached negative answer for a few seconds after it appears.
+
+When DNS fails for a StatefulSet, avoid jumping straight to CoreDNS as the culprit. First check that the Service is headless, the selector matches the pod labels, the StatefulSet `serviceName` matches the Service name, the pods are Ready (or the Service publishes not-ready addresses), and the query uses the correct namespace. DNS is often the symptom of a mismatch in ordinary Kubernetes objects. The best troubleshooters move from the API objects to the generated EndpointSlices and only then to the DNS layer.
 
 Ordered updates have a similar diagnostic rhythm. If a StatefulSet rollout pauses, identify the highest ordinal that should have updated and inspect that pod before changing the partition or deleting lower ordinals. The controller may be waiting because the updated pod is not Ready, because its PVC cannot mount, or because the application rejects the new configuration. Forcing additional pods to update before understanding that first failure can turn a controlled canary into a multi-member outage.
 
@@ -575,10 +643,10 @@ The cleanest way to compare Deployments, DaemonSets, and StatefulSets is to ask 
 | Aspect | Deployment | StatefulSet |
 |--------|------------|-------------|
 | Pod names | Random suffix (nginx-5d5dd5d5fb-xyz) | Ordinal index (web-0, web-1) |
-| Network identity | None (use Service) | Stable DNS per pod |
-| Storage | Shared or none | Dedicated PVC per pod |
-| Scaling order | Any order | Sequential (ordered) |
-| Rolling update | No stable ordinal update order guarantee | Reverse ordinal order (N-1 first) |
+| Network identity | None (use Service) | Stable DNS per pod through the governing headless Service |
+| Storage | Shared claim or none | Dedicated PVC per pod from `volumeClaimTemplates` |
+| Scaling order | Any order | Sequential with `OrderedReady` (default) |
+| Rolling update | No stable ordinal update order guarantee | Reverse ordinal order (highest first), `partition` for canaries |
 | Use case | Stateless apps | Stateful apps |
 
 This comparison does not include DaemonSet because it answers a different first question. Deployments and StatefulSets both manage application replica sets, but they disagree about identity. DaemonSets manage node coverage, so the first question is whether every eligible node needs a local pod. Once you see the axes separately, controller choice becomes less mystical: node coverage points to DaemonSet, stable identity points to StatefulSet, and anonymous horizontal capacity points to Deployment.
@@ -601,9 +669,9 @@ flowchart TD
 
 The flowchart intentionally asks about identity before storage because some stateful protocols need stable names even when storage is external. A clustered application may store data elsewhere but still need predictable peer addresses. Conversely, an application might mount persistent storage but remain effectively single-replica and not need a multi-member StatefulSet. Use the chart as a starting point, then verify the application's own documentation, especially for databases and distributed systems that have strict membership rules.
 
-Exercise scenario: a database depends on per-replica identity for peer configuration, and someone proposes a Deployment because it is easier to scale. The safer default is a StatefulSet because Kubernetes will preserve ordinal names, predictable DNS records, and PVC pairing. That does not mean the StatefulSet alone makes the database highly available. It means the Kubernetes controller now expresses the identity model the database already assumes, which gives your backup, failover, and recovery procedures a stable platform to build on.
+Hypothetical scenario: a database depends on per-replica identity for peer configuration, and someone proposes a Deployment because it is easier to scale. The safer default is a StatefulSet because Kubernetes will preserve ordinal names, predictable DNS records, and PVC pairing. That does not mean the StatefulSet alone makes the database highly available. It means the Kubernetes controller now expresses the identity model the database already assumes, which gives your backup, failover, and recovery procedures a stable platform to build on.
 
-Another way to evaluate controller choice is to imagine deleting a single pod during a quiet maintenance window. If deleting any pod merely causes another equivalent pod to appear, a Deployment is probably fine. If deleting a pod must produce a replacement on the same node class because node-local coverage matters, the DaemonSet model is showing through. If deleting a pod must preserve the same member name and storage identity, a StatefulSet is the model that matches the consequence you care about.
+Another way to evaluate controller choice is to imagine deleting a single pod during a quiet maintenance window. If deleting any pod merely causes another equivalent pod to appear, a Deployment is probably fine. If deleting a pod must produce a replacement on the same node because node-local coverage matters, the DaemonSet model is showing through. If deleting a pod must preserve the same member name and storage identity, a StatefulSet is the model that matches the consequence you care about.
 
 This deletion thought experiment is useful because it avoids product names. "Kafka" and "PostgreSQL" often lead people to memorized answers, but real environments contain custom services, vendor agents, and hybrid patterns. Ask what the workload must remember after disruption. Must it remember the node, the ordinal, the disk, or nothing at all? The answer is more reliable than the application's category label, especially when a vendor chart hides several controllers behind one installation command.
 
@@ -617,14 +685,16 @@ Patterns are useful because they connect API fields to operational intent. A Dae
 |---------|----------------|--------------|-----------------------|
 | Node agent DaemonSet | Logging, metrics, security, networking, or storage agents need local node access | The controller reconciles one pod per eligible node as nodes join or leave | Watch resource requests because every new node receives another pod |
 | Label-scoped DaemonSet | Only certain node pools need an agent, such as SSD, GPU, or storage nodes | Labels describe infrastructure capability and keep placement declarative | Keep labels automated through node provisioning or documented operations |
+| Surge update for gap-free agents | An agent must never leave a node uncovered during an update | `maxSurge` starts the new pod before the old one stops | Each node briefly runs two copies, so budget for both |
 | Headless Service plus StatefulSet | Members need stable peer names such as `web-0.nginx` | The Service and StatefulSet combine DNS records with ordinal pod identity | Verify selector, namespace, and `serviceName` before blaming DNS |
-| StatefulSet PVC template | Each member needs its own disk or persistent data directory | Claims are generated per ordinal and reattached after pod replacement | Plan cleanup and retention so unused claims do not consume storage indefinitely |
+| StatefulSet PVC template | Each member needs its own disk or persistent data directory | Claims are generated per ordinal and reattached after pod replacement | Set `whenScaled` and `whenDeleted` deliberately so unused claims do not consume storage indefinitely |
+| Partitioned canary | One member should run a new version before the rest | Only ordinals at or above the partition update | Lower the partition step by step after each check |
 
-The strongest pattern in this module is separating desired behavior from cleanup behavior. StatefulSets preserve PVCs because data loss is more dangerous than leftover claims. DaemonSets clean up their pods when nodes disappear because node-local agents without nodes have no useful work to do. These lifecycle choices are not arbitrary defaults. They mirror the cost of being wrong: losing database storage is severe, while leaving a node agent pod around for a removed node is pointless.
+The strongest pattern in this module is separating desired behavior from cleanup behavior. StatefulSets preserve PVCs by default because data loss is more dangerous than leftover claims. DaemonSet pods disappear with their nodes because node-local agents without nodes have no useful work to do. These lifecycle choices are not arbitrary defaults. They mirror the cost of being wrong: losing database storage is severe, while leaving a node agent pod around for a removed node is pointless.
 
 For DaemonSets, a mature pattern is to design the manifest as part of node lifecycle management. If autoscaling adds nodes, the agent appears automatically; if node provisioning adds labels, the DaemonSet follows those labels; if dedicated node pools use taints, the tolerations document which agents are allowed through. This makes platform behavior auditable. Someone reading the YAML can see not only that an agent exists, but which classes of nodes it is expected to cover.
 
-For StatefulSets, a mature pattern is to document storage cleanup separately from application cleanup. The command that removes the controller should not be the same mental operation as the command that removes data. In practice, teams often require a second review, a backup check, or an explicit change ticket before deleting retained claims. That ceremony may feel slow, but it matches the risk profile of stateful data far better than automatic deletion hidden behind controller removal.
+For StatefulSets, a mature pattern is to document storage cleanup separately from application cleanup. The command that removes the controller should not be the same mental operation as the command that removes data. In practice, teams often require a second review, a backup check, or an explicit change ticket before deleting retained claims or switching a retention policy to `Delete`. That ceremony may feel slow, but it matches the risk profile of stateful data far better than automatic deletion hidden behind controller removal.
 
 Anti-patterns often start from familiar YAML. A Deployment is familiar, so teams use it for databases. A DaemonSet sounds like "run everywhere," so teams add a universal toleration without understanding taints. A headless Service looks like a normal Service with one field changed, so teams forget that selectors and readiness still affect endpoint records. Most failures are not caused by obscure Kubernetes features; they are caused by applying a correct feature to the wrong operational question.
 
@@ -633,8 +703,9 @@ Anti-patterns often start from familiar YAML. A Deployment is familiar, so teams
 | Deployment for a multi-member database | Pod names change, PVC pairing is awkward, and peers cannot rely on ordinal identity | Use a StatefulSet with a headless Service and explicit storage planning |
 | DaemonSet as a cheap replica spreader | It creates node-coupled pods even when the application only needs capacity | Use a Deployment with topology spread or affinity rules |
 | Universal toleration without review | Workloads may land on isolated or control plane nodes unexpectedly | Add only the tolerations required by the node-level responsibility |
-| Deleting StatefulSet and assuming data is gone | PVCs remain bound and storage cost continues | Audit PVCs and use retention policy intentionally |
+| Deleting StatefulSet and assuming data is gone | PVCs remain bound and storage cost continues | Audit PVCs and use the retention policy intentionally |
 | Troubleshooting DNS before labels | Headless Service records fail because selectors do not match pods | Compare Service selector, pod labels, endpoints, and namespace first |
+| Editing `serviceName` or `volumeClaimTemplates` in place | The API server refuses the change as immutable | Recreate the StatefulSet with `--cascade=orphan` so it adopts the existing pods and claims |
 
 ## Decision Framework
 
@@ -656,153 +727,263 @@ It is also acceptable to combine controllers in one product, as long as each con
 
 ## Did You Know?
 
-- DaemonSets automatically respond to node membership changes, so adding a matching node creates another DaemonSet pod without editing a replica count.
-- StatefulSet pod ordinals start at 0 by default and proceed sequentially, so a three-replica set normally creates `web-0`, `web-1`, and `web-2`.
-- A headless Service uses `clusterIP: None`, which means DNS can return endpoint records directly instead of a single virtual Service IP.
-- StatefulSet PVCs are retained by default when the controller is deleted, and Kubernetes also provides retention policy fields for teams that need explicit cleanup behavior.
+- The DaemonSet controller, not the scheduler, decides which nodes get a pod: it pins each pod to its node with a node affinity term on `metadata.name`, and the default scheduler only binds it there.
+- Cordoning a node never removes its DaemonSet pods, because every DaemonSet pod tolerates `node.kubernetes.io/unschedulable:NoSchedule`; that is why `kubectl drain` needs `--ignore-daemonsets`.
+- A StatefulSet's claim names are fixed by a simple rule, `<claim template>-<statefulset>-<ordinal>`, so `data-web-1` always belongs to `web-1` and survives every replacement of that pod.
+- `kubectl rollout status` on a StatefulSet with the default `partition: 0` reports `partitioned roll out complete`, because the API server always fills in a partition for the default rolling update.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Creating a StatefulSet without a matching headless Service | The pods run, so the missing stable DNS path is not obvious until peer discovery fails | Create a Service with `clusterIP: None`, match selectors to pod labels, and set `spec.serviceName` correctly |
-| Deleting a StatefulSet and expecting PVC cleanup | Operators think controller deletion implies data deletion | Inspect PVCs after deletion and remove claims only when the data is intentionally retired |
+| Creating a StatefulSet without a matching headless Service | The pods run, so the missing stable DNS path is not obvious until peer discovery fails | Create a Service with `clusterIP: None`, match selectors to pod labels, and set `spec.serviceName` to its name |
+| Deleting a StatefulSet and expecting PVC cleanup | Operators think controller deletion implies data deletion | Inspect PVCs after deletion and remove claims only when the data is intentionally retired, or set `whenDeleted: Delete` on purpose |
 | Using a Deployment for a clustered database | The Deployment manifest is familiar and starts pods quickly | Use a StatefulSet when stable ordinal identity, peer names, or per-member storage matters |
 | Letting a DaemonSet run on more nodes than intended | A broad toleration or missing selector makes every node eligible | Scope nodes with labels, affinity, and precise tolerations that match the agent's responsibility |
+| Expecting a DaemonSet pod on the control plane node | The control-plane taint is not among the tolerations the controller adds | Add a `node-role.kubernetes.io/control-plane` toleration only for agents that must run there |
 | Forgetting the DaemonSet selector/template label match | The API requires selectors to match the pod template labels | Keep `spec.selector.matchLabels` and `template.metadata.labels` aligned before applying |
 | Misreading ordered StatefulSet stalls | Later pods are absent, so the failure appears widespread | Diagnose the lowest unready ordinal first because later ordinals may be waiting |
 | Updating a StatefulSet with an unexpected partition | Some pods keep the old template by design | Check `spec.updateStrategy.rollingUpdate.partition` and lower it deliberately after validation |
-| Troubleshooting headless DNS without checking endpoints | DNS looks broken, but the Service has no matching or ready endpoints | Verify Service selector, pod labels, endpoint slices, readiness, and namespace before editing CoreDNS |
+| Editing `podManagementPolicy`, `serviceName`, `selector` or `volumeClaimTemplates` | They look like ordinary spec fields, but the API server refuses the change with `field is immutable` | Recreate the StatefulSet with `kubectl delete sts <name> --cascade=orphan` and the new manifest |
+| Troubleshooting headless DNS without checking endpoints | DNS looks broken, but the Service has no matching or ready endpoints | Verify Service selector, pod labels, EndpointSlices, readiness, and namespace before editing CoreDNS |
 
 ## Quiz
 
-1. **Your monitoring team needs exactly one log collector pod on every node, including nodes added later. A colleague suggests using a Deployment with `replicas` set to the current node count and pod anti-affinity. Why is a DaemonSet the better controller, and what should happen when a new eligible node joins?**
+<details>
+<summary>1. Your monitoring team needs exactly one log collector pod on every node, including nodes added later. A colleague suggests a Deployment with <code>replicas</code> set to the current node count and pod anti-affinity. Why is a DaemonSet the better controller, and what should happen when a new eligible node joins?</summary>
 
-   <details>
-   <summary>Answer</summary>
+A DaemonSet is better because its desired state is tied to eligible nodes rather than to a manually chosen replica count. When a new node joins and matches the pod's selectors and tolerates the node's taints, the DaemonSet controller creates a log collector pod for that node automatically and `desiredNumberScheduled` rises by one. A Deployment with anti-affinity can spread replicas, but it still counts pods rather than nodes, so a new node would not necessarily receive coverage. The diagnostic proof is `kubectl get pods -l <label> -o wide`, where you should see one pod on each intended node.
 
-   A DaemonSet is better because its desired state is tied to eligible nodes rather than to a manually chosen replica count. When a new node joins and matches the pod's selectors, taints, and resource requirements, the DaemonSet controller creates a log collector pod for that node automatically. A Deployment with anti-affinity can spread replicas, but it still counts pods rather than nodes, so a new node would not necessarily receive coverage. The diagnostic proof is `kubectl get pods -l app=<label> -o wide`, where you should see one pod on each intended node.
+</details>
 
-   </details>
+<details>
+<summary>2. You are deploying a three-member PostgreSQL-style cluster where each member needs a stable DNS name and its own persistent volume. Which controller and supporting Service pattern should you use, and what happens if <code>web-1</code> crashes?</summary>
 
-2. **You are deploying a three-member PostgreSQL-style cluster where each member needs a stable DNS name and its own persistent volume. Which controller and supporting Service pattern should you use, and what happens if `web-1` crashes?**
+Use a StatefulSet with a headless Service, because the workload requires stable per-member identity rather than anonymous replicas. The headless Service enables predictable names such as `web-1.nginx.default.svc.cluster.local`, while `volumeClaimTemplates` create per-ordinal PVCs such as `data-web-1`. If `web-1` crashes, the kubelet restarts its container in place; if the pod itself is deleted, the StatefulSet controller recreates `web-1` rather than creating `web-3`, and the new pod mounts the PVC associated with that ordinal. That behavior preserves peer configuration and storage identity across pod replacement.
 
-   <details>
-   <summary>Answer</summary>
+</details>
 
-   Use a StatefulSet with a headless Service, because the workload requires stable per-member identity rather than anonymous replicas. The headless Service enables predictable names such as `web-1.nginx.default.svc.cluster.local`, while `volumeClaimTemplates` create per-ordinal PVCs such as `data-web-1`. If `web-1` crashes, the StatefulSet controller recreates `web-1` rather than creating `web-3`, and it reattaches the PVC associated with that ordinal. That behavior preserves peer configuration and storage identity across pod replacement.
+<details>
+<summary>3. You delete a StatefulSet with <code>kubectl delete sts web</code>, but storage usage does not drop. What happened, and what should you inspect before deleting anything else?</summary>
 
-   </details>
+The PVCs created by the StatefulSet's `volumeClaimTemplates` were retained, because `persistentVolumeClaimRetentionPolicy.whenDeleted` defaults to `Retain`. Deleting the controller removes the controller and its pods, but it does not mean the data is disposable. Inspect the PVCs, their bound PersistentVolumes and reclaim policies, backups, retention requirements, and any application recovery plan before removing claims. Once you are certain the data is no longer needed, delete the specific PVCs deliberately.
 
-3. **You delete a StatefulSet with `kubectl delete sts web`, but storage usage does not drop. What happened, and what should you inspect before deleting anything else?**
+</details>
 
-   <details>
-   <summary>Answer</summary>
+<details>
+<summary>4. A StatefulSet scaled from one replica to three keeps <code>web-0</code> but never creates <code>web-1</code>. The scheduler has capacity, and no quota is exceeded. What behavior should you suspect first, and where should you look?</summary>
 
-   The PVCs created by the StatefulSet's `volumeClaimTemplates` were retained, which is the safe default for stateful data. Deleting the controller removes the controller and pods, but it does not automatically mean the data is disposable. Inspect the PVCs, their bound PersistentVolumes, backups, retention requirements, and any application recovery plan before removing claims. Once you are certain the data is no longer needed, delete the specific PVCs deliberately.
+Suspect the default `OrderedReady` pod management policy. The StatefulSet controller will not create `web-1` until `web-0` is Running and Ready (and ready for `minReadySeconds`, if set), so later pods can be absent because the first ordinal is unhealthy. Inspect `web-0` events, readiness probes, logs, image pulls, PVC binding, and Service dependencies before chasing nonexistent failures on later ordinals. `Parallel` would avoid the wait only if the application does not need ordered readiness, and it cannot be switched on an existing StatefulSet.
 
-   </details>
+</details>
 
-4. **A StatefulSet scaled from one replica to three creates `web-0` but never creates `web-1`. The scheduler has capacity, and no quota is exceeded. What behavior should you suspect first, and where should you look?**
+<details>
+<summary>5. You need to test a risky StatefulSet image on only one member of a five-replica set while keeping the rest on the old version. How does the <code>partition</code> field help, and which pod updates with <code>partition: 4</code>?</summary>
 
-   <details>
-   <summary>Answer</summary>
+The StatefulSet rolling update partition updates only pods with ordinals greater than or equal to the partition. In a five-replica set with ordinals `web-0` through `web-4`, setting `partition: 4` updates only `web-4`. The lower ordinals remain on the old template until you lower the partition, and if one of them is deleted it is recreated from the old template. This is useful for stateful canaries because the canary remains a real named member of the set instead of an anonymous extra pod.
 
-   Suspect the default `OrderedReady` pod management policy. The StatefulSet controller will not proceed to `web-1` until `web-0` is Running and Ready, so later pods can be absent because the first ordinal is unhealthy. Inspect `web-0` events, readiness probes, logs, image pulls, PVC binding, and Service dependencies before chasing nonexistent failures on later ordinals. If the application truly does not require ordered readiness, then `Parallel` may be appropriate, but that is an application design decision.
+</details>
 
-   </details>
+<details>
+<summary>6. A security scanner DaemonSet is absent from control plane nodes during an audit, but it runs on worker nodes. What is the likely placement cause, and how do you resolve it without making every workload tolerate the taint?</summary>
 
-5. **You need to test a risky StatefulSet image on only one member of a five-replica set while keeping the rest on the old version. How can the `partition` field help, and which pod updates first with `partition: 4`?**
+The control plane nodes carry the `node-role.kubernetes.io/control-plane:NoSchedule` taint, and that taint is not among the tolerations the DaemonSet controller adds, so those nodes are not eligible and the desired count excludes them. Add that toleration to this DaemonSet's pod template because this specific node-level scanner requires control plane coverage. Do not remove the taint globally or teach unrelated workloads to tolerate it. Verify the result by checking that `desiredNumberScheduled` and `numberReady` grew by the number of control plane nodes and that `kubectl get pods -o wide` shows a pod on each.
 
-   <details>
-   <summary>Answer</summary>
+</details>
 
-   The StatefulSet rolling update partition updates only pods with ordinals greater than or equal to the partition. In a five-replica set with ordinals `web-0` through `web-4`, setting `partition: 4` updates only `web-4`. The lower ordinals remain on the old template until you lower the partition. This is useful for stateful canaries because the canary remains a real named member of the set instead of an anonymous extra pod.
+<details>
+<summary>7. A developer runs <code>nslookup nginx-headless</code> and sees several pod IPs instead of one load-balanced virtual IP. Why is this expected for a headless Service, and why does that help StatefulSets?</summary>
 
-   </details>
+A headless Service has `clusterIP: None`, so Kubernetes does not allocate a single virtual Service IP for clients to use. DNS returns the addresses of the ready endpoints directly, and pods whose StatefulSet names this Service in `serviceName` also get per-pod names tied to ordinals. This helps stateful applications because clients or peers can choose a specific member instead of being load-balanced randomly. If the records are missing, inspect Service selectors, pod labels, readiness, EndpointSlices, and namespace before changing DNS components.
 
-6. **A security scanner DaemonSet is absent from control plane nodes during an audit, but it runs on worker nodes. What is the likely placement cause, and how do you resolve it without making every workload tolerate the taint?**
+</details>
 
-   <details>
-   <summary>Answer</summary>
+<details>
+<summary>8. You run <code>kubectl patch sts web --type=merge -p '{"spec":{"serviceName":"db"}}'</code> and it is refused. What does the error say, and how do you move the StatefulSet to the new Service name without losing its data?</summary>
 
-   The control plane nodes are likely tainted with a `NoSchedule` taint such as `node-role.kubernetes.io/control-plane`, so pods without a matching toleration are repelled. Add a toleration to the DaemonSet pod template because this specific node-level scanner requires control plane coverage. Do not remove the taint globally or teach unrelated workloads to tolerate it. Verify the result by checking DaemonSet desired and ready counts together with `kubectl get pods -o wide`.
+On a 1.37 cluster the API server answers `The StatefulSet "web" is invalid: spec.serviceName: Invalid value: "db": field is immutable`, because `serviceName`, `selector`, `podManagementPolicy` and `volumeClaimTemplates` are fixed when the StatefulSet is created; older releases refused the same patch with a single `spec: Forbidden` message listing the fields that may change. Create the new headless Service, delete the StatefulSet with `--cascade=orphan` so its pods and claims stay, then create it again with the new `serviceName`. The recreated StatefulSet adopts the existing pods, whose names and labels still match, and its pods keep the existing claims, because the claim names do not depend on `serviceName`. The adopted pods still carry the old `subdomain`, because the controller does not compare it and a pod's `subdomain` cannot change; run `kubectl rollout restart sts/web` so each pod is recreated, highest ordinal first, with the new name under `db`. <!-- exam-version-literal: historical 1.37 -->
 
-   </details>
-
-7. **A developer runs `nslookup nginx-headless` and sees several pod IPs instead of one load-balanced virtual IP. Why is this expected for a headless Service, and why does that help StatefulSets?**
-
-   <details>
-   <summary>Answer</summary>
-
-   A headless Service has `clusterIP: None`, so Kubernetes does not allocate a single virtual Service IP for clients to use. DNS can return records for the backing endpoints directly, and StatefulSets can also expose predictable per-pod names tied to ordinals. This helps stateful applications because clients or peers can choose a specific member instead of being load-balanced randomly. If the records are missing, inspect Service selectors, pod labels, readiness, endpoint slices, and namespace before changing DNS components.
-
-   </details>
+</details>
 
 ## Hands-On Exercise
 
-This lab preserves the original module's practical path: create a DaemonSet, observe one-pod-per-node behavior, create a StatefulSet with a headless Service, and then prove that StatefulSet names and DNS records are stable. Run it on a disposable Kubernetes 1.35+ practice cluster because the commands create and delete resources. If your environment has only one node, the DaemonSet portion still works, but the "one per node" observation will be less interesting than it is on a multi-node cluster.
+Exercise scenario: in a three-node kind cluster that this exercise creates and deletes, you prove that a DaemonSet covers exactly the eligible nodes and why the control plane node is not one of them, then add one toleration and watch exactly one pod appear there. You create a StatefulSet and prove its ordered start from object state, delete a member and prove that it returns with its name, its claim, and the data written before the deletion, resolve per-pod DNS names from a probe pod, canary an image with a partition, watch the API server refuse a change to an immutable field, and change the claim retention policy before a scale-down. Short drills on the same cluster follow.
 
-### Part A: DaemonSet Coverage
+This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
-Create a small DaemonSet whose pod prints its hostname. The image and command are intentionally simple so the controller behavior is the focus rather than the application. After applying the manifest, compare DaemonSet desired, current, and ready counts with the number of schedulable nodes. Then look at the pod node placement with `-o wide`.
+Read each task as a miniature troubleshooting lab, not just a typing exercise. Predict the output before you run each block, and after each command ask which component (API server, controller, scheduler, kubelet, DNS, or application) produced the answer.
+
+### Setup
+
+You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image, and network access to Docker Hub and registry.k8s.io for the application images. The Kubernetes 1.37 kubelet refuses to start on cgroup v1 by default, so the block checks the cgroup version Docker reports. The cluster runs three node containers, so allow for their memory. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+
+The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each failed check prints why and ends the block with a non-zero status. It makes a private, empty directory with `mktemp -d`, derives a per-run cluster name from that directory's random suffix, so two runs never share a name, and writes the daemon ID into a `docker-id` file in that directory before it creates anything, so the record survives a lost shell. It writes a kind configuration with one control plane node and two workers into the same directory, creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `sts-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
+
+The block defines two functions. `stslab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `sts-lab` namespace, a `kubectl` cache directory inside the run directory, and a 30-second limit on each API request, so discovery and HTTP caches for this cluster never land in your home directory and no request can hang a block; `wait`, `rollout status`, `drain` and `delete` keep their own `--timeout` deadlines. For node commands `kubectl` ignores the namespace. `stslab_must_fail` runs a `stslab` command that the task expects to fail, inside an `if`: it passes only when the command fails and its error contains the text the task names, and otherwise prints an `UNEXPECTED:` line and returns a non-zero status.
+
+The lab uses four images, each pinned by tag and by its registry index digest as checked on 2026-12-03, and none of the tags is a Kubernetes version. `busybox:1.38.0` runs the DaemonSet agents because it is small and its shell can trap the stop signal. `nginx:1.30.8`, the current release of the nginx stable branch, runs the StatefulSet members because it serves the files on its volume over HTTP. `nginx:1.30.8-alpine` is the same nginx release on an Alpine base, so the partition task changes a real image reference without changing nginx itself. `registry.k8s.io/e2e-test-images/agnhost:2.39` is the image the kubernetes.io "Debugging DNS Resolution" task uses; it carries `dig`. Every command run inside a container goes through `timeout 20`, so a stuck command ends with a non-zero status instead of hanging the session.
 
 ```bash
-cat > node-monitor-ds.yaml << 'EOF'
+stslab() {
+  command kubectl --kubeconfig "${STSLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "$STSLAB_DIR/cache" --request-timeout=30s \
+    --context "kind-${STSLAB_CLUSTER:?run the Setup block first}" --namespace sts-lab "$@"
+}
+stslab_must_fail() {  # usage: stslab_must_fail '<text the error must contain>' <stslab arguments...>
+  local out
+  if out=$(stslab "${@:2}" 2>&1); then
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Failed as expected: %s\n' "$out"
+}
+STSLAB_BUSYBOX=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+STSLAB_NGINX=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
+STSLAB_NGINX_CANARY=nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+STSLAB_AGNHOST=registry.k8s.io/e2e-test-images/agnhost:2.39@sha256:7e8bdd271312fd25fc5ff5a8f04727be84044eb3d7d8d03611972a6752e2e11e
+stslab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+if [[ -n ${STSLAB_CREATED:-} || -n ${STSLAB_DIR:-} ]]; then
+  echo "This shell already records lab cluster '${STSLAB_CLUSTER:-unknown}'; run stslab_cleanup first." >&2
+  false
+elif [[ -z $stslab_minor || $stslab_minor -lt 36 || $stslab_minor -gt 38 ]]; then
+  echo "kubectl client minor '${stslab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
+  false
+elif ! stslab_cgroup=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null); then
+  echo 'This lab needs a running Docker daemon; start it first.' >&2
+  false
+elif [[ $stslab_cgroup != 2 ]]; then
+  echo "Docker reports cgroup version '${stslab_cgroup}'; the Kubernetes 1.37 kubelet needs a cgroup v2 host." >&2
+  false
+elif ! STSLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $STSLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset STSLAB_DOCKER_ID
+  false
+else
+  STSLAB_DIR=$(mktemp -d /tmp/cka-stslab.XXXXXXXX) &&
+    STSLAB_CLUSTER=cka-stslab-$(printf %s "${STSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$STSLAB_DOCKER_ID" > "$STSLAB_DIR/docker-id" &&
+    printf 'STSLAB_DIR=%s\nSTSLAB_CLUSTER=%s\nSTSLAB_DOCKER_ID=%s\n' "$STSLAB_DIR" "$STSLAB_CLUSTER" "$STSLAB_DOCKER_ID" &&
+    printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' \
+      '- role: control-plane' '- role: worker' '- role: worker' > "$STSLAB_DIR/kind-config.yaml" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$STSLAB_CLUSTER" \
+      --config "$STSLAB_DIR/kind-config.yaml" --kubeconfig "$STSLAB_DIR/kubeconfig" \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    STSLAB_CREATED=true &&
+    command kubectl --kubeconfig "$STSLAB_DIR/kubeconfig" --cache-dir "$STSLAB_DIR/cache" --request-timeout=30s \
+      --context "kind-$STSLAB_CLUSTER" create namespace sts-lab &&
+    stslab version
+fi
+```
+
+Continue only when the block printed the `STSLAB_DIR=...`, `STSLAB_CLUSTER=...` and `STSLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/sts-lab created` appeared, and `stslab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `rm -f "$STSLAB_DIR/kind-config.yaml"; kept_id=$(<"$STSLAB_DIR/docker-id"); rm -f "$STSLAB_DIR/docker-id" && rmdir "$STSLAB_DIR" && unset STSLAB_DIR STSLAB_CLUSTER STSLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$STSLAB_DIR/docker-id"; false; }`, and run Setup again for a new name.
+For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$STSLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `STSLAB_CREATED=true` and then the Cleanup block below.
+If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$STSLAB_DIR/cache"; rm -f "$STSLAB_DIR/kubeconfig" "$STSLAB_DIR/kind-config.yaml"; kept_id=$(<"$STSLAB_DIR/docker-id"); rm -f "$STSLAB_DIR/docker-id" && rmdir "$STSLAB_DIR" && unset STSLAB_DIR STSLAB_CLUSTER STSLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$STSLAB_DIR/docker-id"; false; }`.
+
+`stslab` refuses to run when `STSLAB_DIR` or `STSLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `STSLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
+
+Every command this exercise expects to be refused runs through `stslab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. Each task block chains its steps with `&&`, so a failed step stops the block with a non-zero status before any later check can run, and each check prints a `PASS:` line or a `FAIL:` line with a non-zero status. An `UNEXPECTED:` or `FAIL:` line, or a block that stops early, means something was accepted, refused for another reason, or did not answer: stop and explain the difference before going on. Log lines are hints; every claim the tasks make is proved from object state or from a command run in a container.
+
+### Task 1: Create a DaemonSet and Prove Its Coverage
+
+Wait for the three nodes, read their taints, create the `node-agent` DaemonSet without tolerations, and read back the update strategy the API server filled in. Predict the DESIRED count before you run it.
+
+```bash
+stslab wait node --all --for=condition=Ready --timeout=180s &&
+  stslab get nodes -o custom-columns='NAME:.metadata.name,TAINTS:.spec.taints[*].key' &&
+  stslab apply -f - <<EOF &&
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: node-monitor
+  name: node-agent
 spec:
   selector:
     matchLabels:
-      app: node-monitor
+      app: node-agent
   template:
     metadata:
       labels:
-        app: node-monitor
+        app: node-agent
     spec:
+      terminationGracePeriodSeconds: 5
       containers:
-      - name: monitor
-        image: busybox
-        command: ["sh", "-c", "while true; do echo $(hostname); sleep 60; done"]
+      - name: agent
+        image: $STSLAB_BUSYBOX
+        command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
         resources:
-          limits:
-            memory: 50Mi
-            cpu: 50m
+          requests:
+            cpu: 10m
+            memory: 16Mi
 EOF
-
-kubectl apply -f node-monitor-ds.yaml
+  stslab rollout status ds/node-agent --timeout=180s &&
+  stslab get ds node-agent -o jsonpath='{.spec.updateStrategy.type} maxUnavailable={.spec.updateStrategy.rollingUpdate.maxUnavailable} maxSurge={.spec.updateStrategy.rollingUpdate.maxSurge}{"\n"}'
 ```
 
+Expected results: three `condition met` lines, then a node table with `cka-stslab-<suffix>-control-plane` showing `node-role.kubernetes.io/control-plane` in TAINTS and the two workers, `-worker` and `-worker2`, showing `<none>`. kind keeps kubeadm's control-plane taint whenever the cluster has more than one node. Then `daemonset.apps/node-agent created`, `daemon set "node-agent" successfully rolled out`, and `RollingUpdate maxUnavailable=1 maxSurge=0`: the defaults the API server set because the manifest named no strategy. If the rollout times out, `stslab describe ds node-agent` and `stslab get pods -l app=node-agent` show whether an image pull is the problem.
+
+Now prove the coverage from object state. The block lists every node with its taint keys, keeps the nodes without the control-plane taint as the eligible ones, and compares them with the nodes the pods are bound to and with the DaemonSet's own counts. It then reads one pod's node affinity and tolerations, which the controller wrote.
+
 ```bash
-kubectl get pods -l app=node-monitor -o wide
-kubectl get ds node-monitor
-# DESIRED = CURRENT = READY = number of eligible nodes
+stslab_nodes=$(stslab get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.taints[*].key}{"\n"}{end}') &&
+  stslab_eligible=$(awk '!/node-role\.kubernetes\.io\/control-plane/ {print $1}' <<<"$stslab_nodes" | LC_ALL=C sort) &&
+  stslab_placed=$(stslab get pods -l app=node-agent -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}') &&
+  stslab_placed=$(LC_ALL=C sort <<<"$stslab_placed") &&
+  stslab_status=$(stslab get ds node-agent -o jsonpath='{.status.desiredNumberScheduled} {.status.numberReady}') &&
+  if [[ $stslab_eligible != "$STSLAB_CLUSTER-worker"$'\n'"$STSLAB_CLUSTER-worker2" ]]; then
+    echo "FAIL: the nodes without the control-plane taint are [$stslab_eligible], not the two workers." >&2
+    false
+  elif [[ $stslab_status != '2 2' ]]; then
+    echo "FAIL: desiredNumberScheduled and numberReady are '$stslab_status', not '2 2'." >&2
+    false
+  elif [[ $stslab_placed != "$stslab_eligible" ]]; then
+    echo "FAIL: the pods are bound to [$stslab_placed], not to the eligible nodes [$stslab_eligible]." >&2
+    false
+  else
+    echo "PASS: desired 2, ready 2, one pod on each eligible node: $(tr '\n' ' ' <<<"$stslab_placed")"
+  fi &&
+  stslab_pod=$(stslab get pods -l app=node-agent -o jsonpath='{.items[0].metadata.name}') &&
+  stslab get pod "$stslab_pod" -o jsonpath='nodeName={.spec.nodeName} affinity={.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchFields[0].key}={.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchFields[0].values[0]}{"\n"}{range .spec.tolerations[*]}{.key}:{.effect}{"\n"}{end}'
 ```
 
+Expected results: `PASS: desired 2, ready 2, one pod on each eligible node:` followed by the two worker names. Then one line `nodeName=<a worker> affinity=metadata.name=<the same worker>`: the controller pinned the pod to its node, and the scheduler only bound it there. The toleration lines are the six the controller added: `node.kubernetes.io/not-ready:NoExecute`, `node.kubernetes.io/unreachable:NoExecute`, `node.kubernetes.io/disk-pressure:NoSchedule`, `node.kubernetes.io/memory-pressure:NoSchedule`, `node.kubernetes.io/pid-pressure:NoSchedule` and `node.kubernetes.io/unschedulable:NoSchedule`. There is no `network-unavailable` line because the pod does not use the host network, and no control-plane line, which is why the control plane node is not eligible.
+
+- [ ] Explained why DESIRED is 2 on a three-node cluster.
+- [ ] Named the component that chose each pod's node.
+
+### Task 2: Add the Control-Plane Toleration and Watch Exactly One Pod Appear
+
+Add a toleration for the control-plane taint to the pod template. Predict the new DESIRED count, and predict what happens to the two existing pods, whose template has just changed.
+
 ```bash
-kubectl logs -l app=node-monitor --all-containers
+stslab patch ds node-agent --type=json \
+    -p '[{"op":"add","path":"/spec/template/spec/tolerations","value":[{"key":"node-role.kubernetes.io/control-plane","operator":"Exists","effect":"NoSchedule"}]}]' &&
+  stslab rollout status ds/node-agent --timeout=180s &&
+  stslab_status=$(stslab get ds node-agent -o jsonpath='{.status.desiredNumberScheduled} {.status.numberReady} {.status.updatedNumberScheduled} {.status.numberMisscheduled}') &&
+  stslab_cp=$(stslab get pods -l app=node-agent --field-selector "spec.nodeName=$STSLAB_CLUSTER-control-plane" -o name) &&
+  if [[ $stslab_status != '3 3 3 0' ]]; then
+    echo "FAIL: desired, ready, updated and misscheduled are '$stslab_status', not '3 3 3 0'." >&2
+    false
+  elif [[ $(grep -c . <<<"$stslab_cp") != 1 ]]; then
+    echo "FAIL: the control plane node runs [$stslab_cp], not exactly one node-agent pod." >&2
+    false
+  else
+    echo "PASS: desired 3, ready 3, all updated, and the control plane node runs $stslab_cp"
+  fi
 ```
 
-```bash
-kubectl delete ds node-monitor
-rm node-monitor-ds.yaml
-```
+Expected results: `daemonset.apps/node-agent patched`, then possibly a few `Waiting for daemon set "node-agent" rollout to finish:` lines and `daemon set "node-agent" successfully rolled out`, then `PASS: desired 3, ready 3, all updated, and the control plane node runs pod/node-agent-<suffix>`. The new toleration made the control plane node eligible, so the controller created one pod there. The template change also started a rolling update of the two worker pods: with `maxUnavailable` 1 and `maxSurge` 0, the controller replaced them one node at a time, old pod first. `stslab get pods -l app=node-agent -o wide` now shows one pod on each of the three nodes, all younger than the patch.
 
-<details>
-<summary>Solution notes</summary>
+- [ ] Explained why the worker pods were replaced although only a toleration changed.
+- [ ] Explained why the control plane node received exactly one pod.
 
-The DaemonSet should create one pod on each eligible node. If the counts are lower than the number of nodes you expected, inspect node taints, selectors, unschedulable status, and pod events. The cleanup removes the controller and its pods because DaemonSet pods are owned by the controller and tied to node coverage rather than retained storage.
+### Task 3: Create the StatefulSet and Prove the Start Order
 
-</details>
-
-### Part B: StatefulSet Identity
-
-Now create a headless Service and a StatefulSet. The Service selector and StatefulSet labels must match, and the StatefulSet `serviceName` must reference the Service. Watch the pods appear in ordinal order, then query pod-specific DNS names from a temporary BusyBox pod. This proves that Kubernetes is maintaining identity, not just replica count.
+Create the headless Service `nginx` and the three-replica StatefulSet `web` with a claim template `data` mounted as the nginx document root. The readiness probe opens a TCP connection to port 80, which nginx accepts as soon as it starts; an HTTP probe on `/` would get a 403 from an empty document root. kind's default StorageClass `standard` uses the local-path provisioner with `volumeBindingMode: WaitForFirstConsumer` and `reclaimPolicy: Delete`, so each claim binds when its pod is scheduled, to a directory on that pod's node. Predict the order of creation and the claim names.
 
 ```bash
-cat > statefulset-demo.yaml << 'EOF'
+stslab apply -f - <<EOF &&
 apiVersion: v1
 kind: Service
 metadata:
@@ -810,9 +991,10 @@ metadata:
 spec:
   clusterIP: None
   selector:
-    app: nginx
+    app: web
   ports:
-  - port: 80
+  - name: http
+    port: 80
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -823,347 +1005,329 @@ spec:
   replicas: 3
   selector:
     matchLabels:
-      app: nginx
+      app: web
   template:
     metadata:
       labels:
-        app: nginx
+        app: web
     spec:
+      terminationGracePeriodSeconds: 10
       containers:
       - name: nginx
-        image: nginx
+        image: $STSLAB_NGINX
         ports:
-        - containerPort: 80
+        - name: http
+          containerPort: 80
+        readinessProbe:
+          tcpSocket:
+            port: 80
+          periodSeconds: 2
+        volumeMounts:
+        - name: data
+          mountPath: /usr/share/nginx/html
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 64Mi
 EOF
-
-kubectl apply -f statefulset-demo.yaml
+  stslab rollout status sts/web --timeout=300s &&
+  stslab get pods -l app=web -L apps.kubernetes.io/pod-index -o wide &&
+  stslab get pvc &&
+  stslab get sts web -o jsonpath='{.spec.podManagementPolicy} {.spec.updateStrategy.type} partition={.spec.updateStrategy.rollingUpdate.partition} maxUnavailable={.spec.updateStrategy.rollingUpdate.maxUnavailable} whenDeleted={.spec.persistentVolumeClaimRetentionPolicy.whenDeleted} whenScaled={.spec.persistentVolumeClaimRetentionPolicy.whenScaled}{"\n"}'
 ```
 
+Expected results: `service/nginx created` and `statefulset.apps/web created`, then `Waiting for N pods to be ready...` lines and `partitioned roll out complete: 3 new pods have been updated...`; kubectl uses the partitioned message because the API server filled in `partition: 0`. The pod table shows `web-0`, `web-1` and `web-2` Running and `1/1` ready, with POD-INDEX `0`, `1` and `2`, on the two workers only: the StatefulSet pods do not tolerate the control-plane taint. The claim table shows `data-web-0`, `data-web-1` and `data-web-2`, each `Bound` with STORAGECLASS `standard`. The last line reads `OrderedReady RollingUpdate partition=0 maxUnavailable=1 whenDeleted=Retain whenScaled=Retain`; `maxUnavailable=1` appears because the `MaxUnavailableStatefulSet` gate is on by default in 1.37. If the rollout stalls, look at the lowest ordinal that is not ready and at its claim's events. <!-- exam-version-literal: historical 1.37 -->
+
+Now prove the order from the timestamps the API server and kubelet recorded, not from logs or from watching. Under `OrderedReady`, `web-1` cannot be created before `web-0` became Ready, and `web-2` cannot be created before `web-1` became Ready. The block refuses if any timestamp is missing.
+
 ```bash
-kubectl get pods -l app=nginx -w
-# web-0 Running, then web-1, then web-2
+stslab_ready0=$(stslab get pod web-0 -o jsonpath='{.status.conditions[?(@.type=="Ready")].lastTransitionTime}') &&
+  stslab_created1=$(stslab get pod web-1 -o jsonpath='{.metadata.creationTimestamp}') &&
+  stslab_ready1=$(stslab get pod web-1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].lastTransitionTime}') &&
+  stslab_created2=$(stslab get pod web-2 -o jsonpath='{.metadata.creationTimestamp}') &&
+  if [[ -z $stslab_ready0 || -z $stslab_created1 || -z $stslab_ready1 || -z $stslab_created2 ]]; then
+    echo "FAIL: a timestamp is missing (web-0 ready '$stslab_ready0', web-1 created '$stslab_created1', web-1 ready '$stslab_ready1', web-2 created '$stslab_created2')." >&2
+    false
+  elif [[ $stslab_created1 < $stslab_ready0 || $stslab_created2 < $stslab_ready1 ]]; then
+    echo "FAIL: order web-0 ready $stslab_ready0, web-1 created $stslab_created1, web-1 ready $stslab_ready1, web-2 created $stslab_created2" >&2
+    false
+  else
+    echo "PASS: web-0 ready $stslab_ready0 <= web-1 created $stslab_created1; web-1 ready $stslab_ready1 <= web-2 created $stslab_created2"
+  fi
 ```
 
+Expected result: one `PASS:` line with four UTC timestamps. The timestamps are RFC 3339 strings in one format with one-second resolution, so comparing them as text compares them as times, and a pair can be equal. The Ready condition's `lastTransitionTime` records the latest change, so a member that flapped after its successor started would make this check fail; the TCP probe on a healthy nginx does not flap.
+
+- [ ] Explained why `web-1` could not exist before `web-0` was ready.
+- [ ] Mapped each pod to its claim by name.
+
+### Task 4: Delete a Member and Prove It Returns With Its Name, Claim, and Data
+
+Write a file into `web-1`'s volume, record the pod's UID and node and the node its volume lives on, delete the pod, and wait for the controller to recreate it. Predict the new pod's name, its claim, and its node.
+
 ```bash
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-0.nginx
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.nginx
+stslab exec web-1 -c nginx -- timeout 20 sh -c 'echo "written by web-1 before deletion" > /usr/share/nginx/html/index.html' &&
+  stslab_uid=$(stslab get pod web-1 -o jsonpath='{.metadata.uid}') &&
+  stslab_node=$(stslab get pod web-1 -o jsonpath='{.spec.nodeName}') &&
+  stslab_pv=$(stslab get pvc data-web-1 -o jsonpath='{.spec.volumeName}') &&
+  stslab_pv_node=$(stslab get pv "$stslab_pv" -o jsonpath='{.spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values[0]}') &&
+  [[ -n $stslab_uid && -n $stslab_node && -n $stslab_pv_node ]] &&
+  stslab delete pod web-1 --timeout=60s &&
+  stslab wait pod/web-1 --for=create --for=condition=Ready --timeout=180s &&
+  stslab_new_uid=$(stslab get pod web-1 -o jsonpath='{.metadata.uid}') &&
+  stslab_new_node=$(stslab get pod web-1 -o jsonpath='{.spec.nodeName}') &&
+  stslab_claim=$(stslab get pod web-1 -o jsonpath='{.spec.volumes[?(@.name=="data")].persistentVolumeClaim.claimName}') &&
+  stslab_data=$(stslab exec web-1 -c nginx -- timeout 20 cat /usr/share/nginx/html/index.html) &&
+  if [[ -z $stslab_new_uid || $stslab_new_uid == "$stslab_uid" ]]; then
+    echo "FAIL: web-1 has UID '$stslab_new_uid'; expected a new pod, not '$stslab_uid'." >&2
+    false
+  elif [[ $stslab_claim != data-web-1 ]]; then
+    echo "FAIL: the new web-1 mounts claim '$stslab_claim', not data-web-1." >&2
+    false
+  elif [[ $stslab_data != 'written by web-1 before deletion' ]]; then
+    echo "FAIL: the volume holds '$stslab_data', not the line written before the deletion." >&2
+    false
+  else
+    echo "PASS: a new web-1 (UID $stslab_new_uid) mounts data-web-1 and reads: $stslab_data"
+    echo "web-1 ran on $stslab_node and now runs on $stslab_new_node; its volume lives on $stslab_pv_node"
+  fi
 ```
 
+Expected results: the write prints nothing, `pod "web-1" deleted from sts-lab namespace` follows once the old pod is gone (`delete` waits for it), then `pod/web-1 condition met` for the new pod's creation and readiness. The check prints `PASS: a new web-1 (UID <new uid>) mounts data-web-1 and reads: written by web-1 before deletion`: same name, a new object, the same claim, and the data that was on the volume. The last line names the same worker three times: the local-path provisioner created the volume as a directory on that node and pinned the PersistentVolume to it with node affinity, so the scheduler had to place the replacement there. On network storage the replacement could have moved.
+
+- [ ] Explained which object proves the pod is new and which proves the identity is the same.
+- [ ] Explained why the replacement returned to the same node in this cluster.
+
+### Task 5: Resolve Per-Pod DNS Names From a Probe Pod
+
+Start a probe pod from the agnhost image, resolve each member's fully qualified name and the headless Service name, and compare the answers with the pod IPs in the API. Predict how many addresses the Service name returns.
+
 ```bash
-kubectl scale sts web --replicas=1
-kubectl get pods -l app=nginx -w
-# web-2 terminates, then web-1
+stslab run dns-probe --image="$STSLAB_AGNHOST" --restart=Never &&
+  stslab wait pod/dns-probe --for=condition=Ready --timeout=180s &&
+  stslab_dns_ok=true &&
+  for stslab_i in 0 1 2; do
+    stslab_ip= stslab_dns=
+    stslab_ip=$(stslab get pod "web-$stslab_i" -o jsonpath='{.status.podIP}') &&
+      stslab_dns=$(stslab exec dns-probe -- timeout 20 dig +short "web-$stslab_i.nginx.sts-lab.svc.cluster.local") &&
+      [[ -n $stslab_ip && $stslab_dns == "$stslab_ip" ]] &&
+      echo "PASS: web-$stslab_i.nginx.sts-lab.svc.cluster.local -> $stslab_dns" ||
+      { echo "FAIL: web-$stslab_i resolved to '${stslab_dns:-nothing}', its pod IP is '${stslab_ip:-unknown}'." >&2; stslab_dns_ok=false; break; }
+  done &&
+  [[ $stslab_dns_ok == true ]] &&
+  stslab_all=$(stslab exec dns-probe -- timeout 20 dig +short nginx.sts-lab.svc.cluster.local) &&
+  stslab_ips=$(stslab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}') &&
+  if [[ $(LC_ALL=C sort <<<"$stslab_all") != "$(LC_ALL=C sort <<<"$stslab_ips")" ]]; then
+    echo "FAIL: nginx.sts-lab.svc.cluster.local returned [$stslab_all], the pod IPs are [$stslab_ips]." >&2
+    false
+  else
+    echo "PASS: the headless Service name returns the three pod IPs: $(tr '\n' ' ' <<<"$stslab_all")"
+  fi &&
+  stslab exec dns-probe -- timeout 20 dig +short +search web-0.nginx &&
+  stslab delete pod dns-probe --timeout=60s
 ```
 
+Expected results: `pod/dns-probe created`, `pod/dns-probe condition met`, three `PASS:` lines that each map a member's name to its own pod IP, then `PASS: the headless Service name returns the three pod IPs:` with three addresses. `dig +short +search web-0.nginx` prints `web-0`'s IP: the probe's search list starts with `sts-lab.svc.cluster.local`, so the namespace-relative name expands to the full one. Finally `pod "dns-probe" deleted from sts-lab namespace`. `dig +short` prints nothing for a name with no record, and an empty answer fails the comparison, so a missing record cannot pass. If the block stops early, the probe pod is left behind: remove it with `stslab delete pod dns-probe --ignore-not-found --timeout=60s` before you run the block again. These answers agree with Module 3.3: per-pod records come from the pod's `hostname` and `subdomain`, which the StatefulSet set to `web-N` and `nginx`.
+
+- [ ] Explained which two pod fields produce the per-pod DNS name.
+- [ ] Predicted what the Service name would return while one member is not ready.
+
+### Task 6: Canary an Image With a Partition, Then Finish the Rollout
+
+Set `partition: 2`, change the image to the Alpine build of the same nginx release, and read every pod's image back. Then lower the partition to `0` and prove the rest followed in reverse ordinal order. Predict which pod changes first and which last.
+
 ```bash
-kubectl scale sts web --replicas=3
-kubectl get pods -l app=nginx -w
-# web-1 created, then web-2
+stslab patch sts web --type=merge -p '{"spec":{"updateStrategy":{"rollingUpdate":{"partition":2}}}}' &&
+  stslab set image sts/web nginx="$STSLAB_NGINX_CANARY" &&
+  stslab rollout status sts/web --timeout=300s &&
+  stslab_images=$(stslab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}={.spec.containers[0].image}{"\n"}{end}') &&
+  stslab_want=$(printf 'web-0=%s\nweb-1=%s\nweb-2=%s' "$STSLAB_NGINX" "$STSLAB_NGINX" "$STSLAB_NGINX_CANARY") &&
+  if [[ $stslab_images != "$stslab_want" ]]; then
+    printf 'FAIL: the pods run\n%s\nexpected\n%s\n' "$stslab_images" "$stslab_want" >&2
+    false
+  else
+    printf 'PASS: only web-2 runs the canary image:\n%s\n' "$stslab_images"
+  fi &&
+  stslab get sts web -o jsonpath='updatedReplicas={.status.updatedReplicas} currentRevision={.status.currentRevision} updateRevision={.status.updateRevision}{"\n"}'
 ```
 
+Expected results: `statefulset.apps/web patched`, `statefulset.apps/web image updated`, then a few `Waiting for ...` lines while `web-2` is replaced (for example `Waiting for partitioned roll out to finish: 0 out of 1 new pods have been updated...`) and `partitioned roll out complete: 1 new pods have been updated...`. The check prints `PASS: only web-2 runs the canary image:` with `web-0` and `web-1` on `nginx:1.30.8@sha256:...` and `web-2` on `nginx:1.30.8-alpine@sha256:...`. The last line shows `updatedReplicas=1` and two different revisions, `web-<hash>`: `web-0` and `web-1` still belong to the current revision.
+
 ```bash
-kubectl delete -f statefulset-demo.yaml
-rm statefulset-demo.yaml
+stslab_before0=$(stslab get pod web-0 -o jsonpath='{.metadata.creationTimestamp}') &&
+  stslab patch sts web --type=merge -p '{"spec":{"updateStrategy":{"rollingUpdate":{"partition":0}}}}' &&
+  stslab rollout status sts/web --timeout=300s &&
+  stslab_images=$(stslab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}={.spec.containers[0].image}{"\n"}{end}') &&
+  stslab_want=$(printf 'web-0=%s\nweb-1=%s\nweb-2=%s' "$STSLAB_NGINX_CANARY" "$STSLAB_NGINX_CANARY" "$STSLAB_NGINX_CANARY") &&
+  stslab_created0=$(stslab get pod web-0 -o jsonpath='{.metadata.creationTimestamp}') &&
+  stslab_created1=$(stslab get pod web-1 -o jsonpath='{.metadata.creationTimestamp}') &&
+  if [[ $stslab_images != "$stslab_want" ]]; then
+    printf 'FAIL: the pods run\n%s\nexpected all on the canary image\n' "$stslab_images" >&2
+    false
+  elif [[ -z $stslab_created0 || $stslab_created0 == "$stslab_before0" || $stslab_created0 < $stslab_created1 ]]; then
+    echo "FAIL: web-0 created $stslab_created0 (before the patch: $stslab_before0), web-1 created $stslab_created1." >&2
+    false
+  else
+    echo "PASS: all three run the canary image; web-1 was recreated at $stslab_created1, then web-0 at $stslab_created0"
+  fi &&
+  stslab get sts web -o jsonpath='updatedReplicas={.status.updatedReplicas} currentRevision={.status.currentRevision} updateRevision={.status.updateRevision}{"\n"}'
 ```
 
-<details>
-<summary>Solution notes</summary>
+Expected results: `statefulset.apps/web patched`, `partitioned roll out complete: 3 new pods have been updated...`, then `PASS: all three run the canary image; web-1 was recreated at <time>, then web-0 at <time>`: the controller went from the highest ordinal down, one pod at a time. The last line shows `updatedReplicas=3` and, once the controller has recorded the finished rollout, the same revision twice. The claims did not change: Task 7 reads `web-1`'s file again.
 
-The StatefulSet should create pods in ordinal order and preserve the names when you scale down and back up. The DNS test should resolve pod-specific names through the headless Service. If DNS fails, compare the Service selector, pod labels, namespace, pod readiness, and `serviceName` before assuming a CoreDNS failure.
+- [ ] Explained why `web-0` and `web-1` kept the old image after the first patch.
+- [ ] Explained the update order the timestamps prove.
 
-</details>
+### Task 7: Watch the API Server Refuse an Immutable Field, Then Scale Down With a Retention Policy
 
-### Additional Practice Drills
-
-Use these drills when you want faster repetitions of the same ideas. They intentionally keep manifests small so you can focus on controller behavior under time pressure. Run one drill at a time, read the expected outcome before cleanup, and avoid leaving temporary taints or PVCs behind in shared clusters.
+Try to switch the StatefulSet to `Parallel`, prove nothing changed, then make an allowed change: set `whenScaled: Delete` and scale to two replicas. Predict which claim disappears, then scale back and predict what the new `web-2` finds on its volume.
 
 ```bash
-# Drill 1: DaemonSet creation
-cat << 'EOF' | kubectl apply -f -
+stslab_must_fail 'spec.podManagementPolicy: Invalid value: "Parallel": field is immutable' \
+    patch sts web --type=merge -p '{"spec":{"podManagementPolicy":"Parallel"}}' &&
+  stslab get sts web -o jsonpath='podManagementPolicy={.spec.podManagementPolicy}{"\n"}' &&
+  stslab patch sts web --type=merge -p '{"spec":{"persistentVolumeClaimRetentionPolicy":{"whenScaled":"Delete"}}}' &&
+  stslab scale sts web --replicas=2 &&
+  stslab wait --for=delete pod/web-2 --timeout=120s &&
+  stslab wait --for=delete pvc/data-web-2 --timeout=120s &&
+  stslab get pvc &&
+  stslab scale sts web --replicas=3 &&
+  stslab rollout status sts/web --timeout=300s &&
+  stslab exec web-2 -c nginx -- timeout 20 sh -c 'echo "web-2 volume entries: $(ls -A /usr/share/nginx/html | wc -l)"' &&
+  stslab exec web-1 -c nginx -- timeout 20 cat /usr/share/nginx/html/index.html
+```
+
+Expected results: `Failed as expected: The StatefulSet "web" is invalid: spec.podManagementPolicy: Invalid value: "Parallel": field is immutable`, then `podManagementPolicy=OrderedReady`. The retention patch prints `statefulset.apps/web patched` and the scale prints `statefulset.apps/web scaled`. Both waits print `condition met` (or nothing, if the object was already gone): the controller made the condemned pod `web-2` an owner of `data-web-2`, so the garbage collector removed the claim after the pod terminated. `get pvc` lists only `data-web-0` and `data-web-1`. Scaling back creates `web-2` with a new, empty `data-web-2`: the exec prints `web-2 volume entries: 0`. The last command prints `written by web-1 before deletion`: two image changes and a pod replacement left `web-1`'s claim untouched.
+
+- [ ] Named the four StatefulSet fields that cannot change and the way to change them anyway.
+- [ ] Explained why only `data-web-2` was deleted.
+
+### Task 8: Troubleshooting Drills on the Same Cluster
+
+Two short drills reuse the evidence habits from Tasks 1 to 7. Each block undoes the change it makes to a node and proves the undo.
+
+Drill A: scope a DaemonSet with a node label. Predict DESIRED before and after the label is removed.
+
+```bash
+stslab label node "$STSLAB_CLUSTER-worker" disk=ssd &&
+  stslab apply -f - <<EOF &&
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: log-collector
+  name: ssd-monitor
 spec:
   selector:
     matchLabels:
-      app: log-collector
+      app: ssd-monitor
   template:
     metadata:
       labels:
-        app: log-collector
+        app: ssd-monitor
     spec:
-      containers:
-      - name: collector
-        image: busybox
-        command: ["sleep", "infinity"]
-EOF
-```
-
-```bash
-kubectl get ds log-collector
-kubectl get pods -l app=log-collector -o wide
-kubectl delete ds log-collector
-```
-
-```bash
-# Drill 2: DaemonSet with nodeSelector
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-kubectl label node $NODE disk=ssd
-```
-
-```bash
-cat << 'EOF' | kubectl apply -f -
-apiVersion: apps/v1
-kind: DaemonSet
-metadata:
-  name: ssd-only
-spec:
-  selector:
-    matchLabels:
-      app: ssd-only
-  template:
-    metadata:
-      labels:
-        app: ssd-only
-    spec:
+      terminationGracePeriodSeconds: 5
       nodeSelector:
         disk: ssd
       containers:
-      - name: app
-        image: busybox
-        command: ["sleep", "infinity"]
+      - name: monitor
+        image: $STSLAB_BUSYBOX
+        command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
 EOF
+  stslab rollout status ds/ssd-monitor --timeout=120s &&
+  stslab get ds ssd-monitor -o jsonpath='desired={.status.desiredNumberScheduled} ready={.status.numberReady}{"\n"}' &&
+  stslab get pods -l app=ssd-monitor -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' &&
+  stslab label node "$STSLAB_CLUSTER-worker" disk- &&
+  stslab wait ds/ssd-monitor --for=jsonpath='{.status.desiredNumberScheduled}'=0 --timeout=60s &&
+  stslab get node "$STSLAB_CLUSTER-worker" -o jsonpath='disk label: [{.metadata.labels.disk}]{"\n"}' &&
+  stslab delete ds ssd-monitor --timeout=60s
 ```
+
+Expected results: `node/cka-stslab-<suffix>-worker labeled`, `daemonset.apps/ssd-monitor created`, `daemon set "ssd-monitor" successfully rolled out`, `desired=1 ready=1`, and one node name, `cka-stslab-<suffix>-worker`. Removing the label prints `node/cka-stslab-<suffix>-worker unlabeled`; the node no longer matches the selector, so the desired count drops to `0` (`condition met`) and the controller deletes that pod. The label check prints `disk label: []`, proving the node is back as it was, and the delete prints `daemonset.apps "ssd-monitor" deleted from sts-lab namespace`.
+
+Drill B: cordon and drain a worker that runs DaemonSet pods. Predict whether `node-agent` keeps its pod on the cordoned node and whether drain evicts anything.
 
 ```bash
-kubectl get pods -l app=ssd-only -o wide
-kubectl delete ds ssd-only
-kubectl label node $NODE disk-
+stslab_must_fail 'cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore)' \
+    drain "$STSLAB_CLUSTER-worker2" --timeout=60s &&
+  stslab get node "$STSLAB_CLUSTER-worker2" -o jsonpath='unschedulable={.spec.unschedulable}{"\n"}' &&
+  stslab get pods -l app=node-agent --field-selector "spec.nodeName=$STSLAB_CLUSTER-worker2" -o name &&
+  stslab get ds node-agent -o jsonpath='desired={.status.desiredNumberScheduled} ready={.status.numberReady}{"\n"}' &&
+  stslab uncordon "$STSLAB_CLUSTER-worker2" &&
+  stslab get node "$STSLAB_CLUSTER-worker2" -o jsonpath='unschedulable=[{.spec.unschedulable}]{"\n"}'
 ```
+
+Expected results: `Failed as expected:` followed by `node/cka-stslab-<suffix>-worker2 cordoned` and an error that contains `cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore)` and lists the DaemonSet pods on that node: kind's `kindnet` and `kube-proxy` pods in `kube-system` and your `node-agent` pod. Drain stopped before evicting anything, so the `web` members on that node keep running. The node reads `unschedulable=true`, the `node-agent` pod is still listed there, and the DaemonSet still reads `desired=3 ready=3`: the controller's `unschedulable` toleration keeps the cordoned node eligible. `uncordon` prints `node/cka-stslab-<suffix>-worker2 uncordoned`, and the last line reads `unschedulable=[]`, proving the restore. With `--ignore-daemonsets`, drain would have evicted the StatefulSet member and left the agents in place.
+
+- [ ] Explained why removing a label removed a DaemonSet pod while cordoning did not.
+- [ ] Named the drain flag that keeps node agents in place.
+
+### Success Criteria
+
+- [ ] Proved DaemonSet coverage from `desiredNumberScheduled`, `numberReady` and each pod's `spec.nodeName`
+- [ ] Explained the tolerations the DaemonSet controller adds and why a control plane node needs one more
+- [ ] Proved StatefulSet ordered start, stable name, claim, and data from object state and from inside the container
+- [ ] Resolved per-pod DNS names through the governing headless Service
+- [ ] Canaried an image with a partition and finished the rollout in reverse ordinal order
+- [ ] Recognized the immutable-field refusal and used the claim retention policy deliberately
+- [ ] Removed the lab cluster and its run directory with the ownership-checked cleanup
+
+### Cleanup
+
+Remove only what Setup created: this run's kind cluster (which also removes every exercise object and the local-path volumes inside its nodes) and the run's private directory. The function refuses to run unless this session created the cluster and the run directory still holds the `docker-id` record Setup wrote, with the same ID as `STSLAB_DOCKER_ID`. It then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, kubeconfig and kind configuration. It removes the daemon record and the directory last, only when nothing else is left in the directory, and writes the record back if the directory cannot be removed, so a rerun still finds it. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
 
 ```bash
-# Drill 3: StatefulSet basic
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: db
-spec:
-  clusterIP: None
-  selector:
-    app: db
-  ports:
-  - port: 5432
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: db
-spec:
-  serviceName: db
-  replicas: 3
-  selector:
-    matchLabels:
-      app: db
-  template:
-    metadata:
-      labels:
-        app: db
-    spec:
-      containers:
-      - name: postgres
-        image: busybox
-        command: ["sleep", "infinity"]
-EOF
+stslab_cleanup() {
+  local clusters daemon recorded extra
+  [[ ${STSLAB_CREATED:-} == true && -n ${STSLAB_CLUSTER:-} && -d ${STSLAB_DIR:-} && -n ${STSLAB_DOCKER_ID:-} ]] || {
+    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
+  }
+  if ! recorded=$(<"$STSLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$STSLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $STSLAB_DIR/docker-id is missing or differs from STSLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run the Cleanup block again." >&2; return 1
+  fi
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$STSLAB_CLUSTER" --kubeconfig "$STSLAB_DIR/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $STSLAB_DIR until deletion of $STSLAB_CLUSTER is confirmed." >&2; return 1
+  fi
+  if grep -qx -- "$STSLAB_CLUSTER" <<<"$clusters"; then
+    echo "kind still lists $STSLAB_CLUSTER; run the Cleanup block again." >&2; return 1
+  fi
+  rm -rf -- "$STSLAB_DIR/cache" &&
+    rm -f -- "$STSLAB_DIR/kubeconfig" "$STSLAB_DIR/kubeconfig.lock" "$STSLAB_DIR/kind-config.yaml" || return
+  if ! extra=$(find "$STSLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Cluster $STSLAB_CLUSTER is gone, but $STSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1
+  fi
+  rm -f -- "$STSLAB_DIR/docker-id" && rmdir -- "$STSLAB_DIR" || { printf '%s\n' "$recorded" > "$STSLAB_DIR/docker-id"; false; } || return
+  echo "Removed kind cluster $STSLAB_CLUSTER and $STSLAB_DIR."
+  unset STSLAB_CREATED STSLAB_CLUSTER STSLAB_DIR STSLAB_DOCKER_ID STSLAB_BUSYBOX STSLAB_NGINX STSLAB_NGINX_CANARY STSLAB_AGNHOST \
+    stslab_minor stslab_cgroup stslab_nodes stslab_eligible stslab_placed stslab_status stslab_pod stslab_cp \
+    stslab_ready0 stslab_created0 stslab_created1 stslab_ready1 stslab_created2 stslab_before0 stslab_uid stslab_node \
+    stslab_pv stslab_pv_node stslab_new_uid stslab_new_node stslab_claim stslab_data stslab_dns_ok stslab_i stslab_ip \
+    stslab_dns stslab_all stslab_ips stslab_images stslab_want
+  unset -f stslab stslab_must_fail
+}
+if ! stslab_cleanup; then
+  echo "stslab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+fi
 ```
 
-```bash
-kubectl get pods -l app=db -w &
-sleep 30
-kill %1
-kubectl get pods -l app=db
-kubectl delete sts db
-kubectl delete svc db
-```
+Expected result: kind prints `Deleting cluster "cka-stslab-..."`, then the final line reads `Removed kind cluster cka-stslab-<suffix> and /tmp/cka-stslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory and clears the variables. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$STSLAB_DIR/kubeconfig" "$STSLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If any other step fails, fix the cause it reports and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `STSLAB_DIR=...` and `STSLAB_CLUSTER=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-stslab.*` shows run directories, and each cluster name is `cka-stslab-` plus its directory's suffix in lower case), and take the daemon ID from the run's own record with `STSLAB_DOCKER_ID=$(<"$STSLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone. Confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `STSLAB_CREATED=true` and the Cleanup block: it deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$STSLAB_CLUSTER" --kubeconfig "$STSLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
-```bash
-# Drill 4: StatefulSet DNS test
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: nginx
-spec:
-  clusterIP: None
-  selector:
-    app: nginx
-  ports:
-  - port: 80
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: web
-spec:
-  serviceName: nginx
-  replicas: 2
-  selector:
-    matchLabels:
-      app: nginx
-  template:
-    metadata:
-      labels:
-        app: nginx
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-EOF
-```
+### Prediction Cards
 
-```bash
-kubectl rollout status sts/web --timeout=60s
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup nginx
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-0.nginx
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.nginx
-kubectl delete sts web
-kubectl delete svc nginx
-```
-
-```bash
-# Drill 5: StatefulSet scaling order
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: order-test
-spec:
-  clusterIP: None
-  selector:
-    app: order-test
-  ports:
-  - port: 80
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: order
-spec:
-  serviceName: order-test
-  replicas: 1
-  selector:
-    matchLabels:
-      app: order-test
-  template:
-    metadata:
-      labels:
-        app: order-test
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-EOF
-```
-
-```bash
-kubectl scale sts order --replicas=3
-kubectl get pods -l app=order-test -w &
-sleep 30
-kill %1
-kubectl scale sts order --replicas=1
-kubectl get pods -l app=order-test -w &
-sleep 30
-kill %1
-kubectl delete sts order
-kubectl delete svc order-test
-```
-
-```bash
-# Drill 6: Troubleshooting a DaemonSet missing a tainted node
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-kubectl taint node $NODE special=true:NoSchedule
-```
-
-```bash
-cat << 'EOF' | kubectl apply -f -
-apiVersion: apps/v1
-kind: DaemonSet
-metadata:
-  name: no-toleration
-spec:
-  selector:
-    matchLabels:
-      app: no-toleration
-  template:
-    metadata:
-      labels:
-        app: no-toleration
-    spec:
-      containers:
-      - name: app
-        image: busybox
-        command: ["sleep", "infinity"]
-EOF
-```
-
-```bash
-kubectl get pods -l app=no-toleration -o wide
-kubectl get ds no-toleration
-kubectl delete ds no-toleration
-```
-
-<details>
-<summary>Solution for the taint drill</summary>
-
-```bash
-cat << 'EOF' | kubectl apply -f -
-apiVersion: apps/v1
-kind: DaemonSet
-metadata:
-  name: with-toleration
-spec:
-  selector:
-    matchLabels:
-      app: with-toleration
-  template:
-    metadata:
-      labels:
-        app: with-toleration
-    spec:
-      tolerations:
-      - key: special
-        operator: Equal
-        value: "true"
-        effect: NoSchedule
-      containers:
-      - name: app
-        image: busybox
-        command: ["sleep", "infinity"]
-EOF
-```
-
-```bash
-kubectl get pods -l app=with-toleration -o wide
-kubectl delete ds with-toleration
-kubectl taint node $NODE special-
-```
-
-</details>
-
-<details>
-<summary>Controller choice drill answers</summary>
-
-For a web application with five interchangeable replicas, choose a Deployment. For a log collector on every node, choose a DaemonSet. For a PostgreSQL database cluster, choose a StatefulSet when the cluster needs stable identity and per-member storage. For a stateless REST API service, choose a Deployment. For Prometheus node exporter, choose a DaemonSet. For Kafka, choose a StatefulSet when running it inside Kubernetes. For an nginx reverse proxy, choose a Deployment unless the proxy is intentionally tied to node-local behavior.
-
-</details>
+Each card states a common misconception. Decide why it is wrong before you open the answer.
 
 **Card A: A DaemonSet created on a five-node cluster stays at five pods when a compatible sixth node joins, until someone edits a replica field.** An operator watches a newly joined node become eligible for the logging agent and expects the existing pod count to remain fixed.
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: confusing eligible-node coverage with a fixed replica count. Next action: inspect the new node's labels, taints, and DaemonSet pod placement; a compatible sixth node receives a pod, raising the count from five to six without any replica field.
+Failure layer: confusing eligible-node coverage with a fixed replica count. Next action: inspect the new node's labels, taints, and DaemonSet pod placement; a compatible sixth node raises `desiredNumberScheduled` and receives a pod, taking the count from five to six without any replica field.
 
 </details>
 
@@ -1172,7 +1336,7 @@ Failure layer: confusing eligible-node coverage with a fixed replica count. Next
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: treating DaemonSet coverage as unconditional placement. Next action: compare the pod template's node selectors and tolerations with the node's labels and taints; add a matching toleration only when that node actually needs the agent.
+Failure layer: treating DaemonSet coverage as unconditional placement. Next action: compare the pod's tolerations with the node's taints; the controller adds tolerations for node conditions and `unschedulable`, not for `node-role.kubernetes.io/control-plane`, so add that toleration only when the node actually needs the agent.
 
 </details>
 
@@ -1190,32 +1354,34 @@ Failure layer: applying Deployment-style interchangeable identity to a StatefulS
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: confusing controller deletion with persistent claim deletion. Next action: list the PVCs and check the StatefulSet's retention policy; by default the generated claims remain, so plan and verify any intentional storage cleanup separately.
+Failure layer: confusing controller deletion with persistent claim deletion. Next action: list the PVCs and check `persistentVolumeClaimRetentionPolicy`; with the default `whenDeleted: Retain` the generated claims remain, so plan and verify any intentional storage cleanup separately.
 
 </details>
 
-**Success Criteria**:
-
-- [ ] Deploy DaemonSets across diverse node topologies and verify pod placement with `kubectl get pods -o wide`.
-- [ ] Compare one-pod-per-node DaemonSet behavior with replica-count Deployment behavior during node changes.
-- [ ] Configure StatefulSets with properly linked headless Services and verify stable per-pod DNS names.
-- [ ] Diagnose ordered StatefulSet scaling, rollout partitions, PVC retention, and headless Service selector mistakes.
-- [ ] Design the correct controller choice for logging agents, monitoring agents, databases, distributed systems, and stateless services.
-
 ## Sources
 
-- [DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/)
-- [Perform a Rolling Update on a DaemonSet](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set/)
-- [StatefulSets](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/)
-- [Service](https://kubernetes.io/docs/concepts/services-networking/service/)
-- [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
-- [Assign Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/)
-- [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)
-- [Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
-- [Storage Classes](https://kubernetes.io/docs/concepts/storage/storage-classes/)
-- [Kubernetes Workload Management](https://kubernetes.io/docs/concepts/workloads/)
-- [Labels and Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
-- [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
+Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-03 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; where the documentation and the v1.37.0 source disagree, the lesson follows the source and says so. kind behaviour was checked against the kind v0.33.0 release notes and source, and the image tags and digests against Docker Hub and registry.k8s.io, on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
+
+- [DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/) — pods on all or selected nodes, the `matchFields` node affinity on `metadata.name` the controller sets and the default scheduler binding the pod, the table of tolerations the controller adds (including `network-unavailable` only for host-network pods), and the example toleration for control plane nodes.
+- [Perform a Rolling Update on a DaemonSet](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set/) — `RollingUpdate` as the default with `maxUnavailable` 1, `maxSurge` 0 and `minReadySeconds` 0, `OnDelete`, and `kubectl rollout status ds/...`.
+- [DaemonSet controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/daemon/daemon_controller.go) and [DaemonSet utilities, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/daemon/util/daemonset_util.go) — `nodeShouldRunDaemonPod` (template `nodeName`, node selector and required affinity, untolerated `NoSchedule` and `NoExecute` taints; only an untolerated `NoExecute` taint stops an existing pod; resources are not checked), the status counts, `AddOrUpdateDaemonPodTolerations`, and `ReplaceDaemonSetPodNodeNameNodeAffinity`. <!-- exam-version-literal: example 1.37 -->
+- [apps/v1 defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/v1/defaults.go) — `SetDefaults_DaemonSet` (`RollingUpdate`, `maxUnavailable` 1, `maxSurge` 0, `revisionHistoryLimit` 10) and `SetDefaults_StatefulSet` (`OrderedReady`, `RollingUpdate` with `partition` 0 and, with `MaxUnavailableStatefulSet` on, `maxUnavailable` 1, both retention policies `Retain`, `replicas` 1). <!-- exam-version-literal: example 1.37 -->
+- [StatefulSets](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/) — the limitations (you create the headless Service; claims are not deleted by default; the forced-rollback case), stable network IDs and the per-pod DNS name table, the `statefulset.kubernetes.io/pod-name` and `apps.kubernetes.io/pod-index` labels, start ordinals, `minReadySeconds`, the ordering guarantees, `OrderedReady` and `Parallel`, the update strategies including alpha `Recreate`, partitions, `maxUnavailable` and its counting of every unavailable pod, and the claim retention policy. The page still says the `StatefulSetAutoDeletePVC` gate must be enabled; that gate no longer exists in the v1.37.0 source, and the field always works. <!-- exam-version-literal: example 1.37 -->
+- [StatefulSet controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/statefulset/stateful_set_control.go) and [StatefulSet utilities, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/statefulset/stateful_set_utils.go) — pod `hostname` and `subdomain` from the pod name and `serviceName`, the two identity labels, the `<claim>-<set>-<ordinal>` claim name, the partitioned update from the highest ordinal down, and the `maxUnavailable` update path. <!-- exam-version-literal: example 1.37 -->
+- [apps validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/validation/validation.go), [field immutability, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/api/validation/objectmeta.go) and [field error format, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go) — `ValidateStatefulSetUpdate` refusing changes to `selector`, `volumeClaimTemplates`, `serviceName` and `podManagementPolicy` with `field is immutable`, rendered as `spec.<field>: Invalid value: "<value>": field is immutable`. The same function in [v1.36.0](https://github.com/kubernetes/kubernetes/blob/v1.36.0/pkg/apis/apps/validation/validation.go) still returned the single `spec: Forbidden: updates to statefulset spec for fields other than ...` message; [PR #138080](https://github.com/kubernetes/kubernetes/pull/138080) made the change for 1.37. <!-- exam-version-literal: example 1.36 1.37 --> <!-- exam-version-literal: historical 1.37 -->
+- [Kubernetes v1.37.0 feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) and the [feature gate reference](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) — `MaxUnavailableStatefulSet` beta and on by default in 1.37, `StatefulSetRecreateStrategy` alpha and off in 1.37, and no remaining gate for the claim retention policy, start ordinals, the pod index label, StatefulSet `minReadySeconds` or DaemonSet `maxSurge`. <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) and [v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — `MaxUnavailableStatefulSet` promoted to beta and on by default (#133153, 1.35.0), turned off after a `Parallel` regression (#137926 in 1.35.4, #137904 in 1.36.0) and turned on again (#139466, 1.37); the alpha `Recreate` strategy (#137187, 1.37); `ServiceName`, `PodManagementPolicy` and the retention policy added to `kubectl describe statefulset` (#137547, 1.37); an `OnDelete` StatefulSet now updating `currentRevision` (#136833, 1.37); the DaemonSet controller deferring syncs on a stale cache (1.36). <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
+- [kubectl rollout status helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go), [kubectl wait, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/wait/wait.go) and [kubectl drain filters, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/drain/filters.go) — the DaemonSet and StatefulSet rollout messages (including `partitioned roll out complete` whenever a partition is set), `--for=create` combined with a condition, and `cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore)`. <!-- exam-version-literal: example 1.37 -->
+- [StatefulSet API reference](https://kubernetes.io/docs/reference/kubernetes-api/apps/stateful-set-v1/) and [DaemonSet API reference](https://kubernetes.io/docs/reference/kubernetes-api/apps/daemon-set-v1/) — the spec and status fields the lesson and the lab read.
+- [StatefulSet Basics](https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/) and [Force Delete StatefulSet Pods](https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/) — ordered creation, stable network identity and storage in practice, and why a StatefulSet should not use a grace period of `0`.
+- [Service: headless Services](https://kubernetes.io/docs/concepts/services-networking/service/#headless-services) and [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — `clusterIP: None`, records for ready endpoints, `hostname` and `subdomain`, and `publishNotReadyAddresses`; consistent with the renewed [Module 3.3](../../part3-services-networking/module-3.3-dns/).
+- [Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — the `registry.k8s.io/e2e-test-images/agnhost:2.39` image the probe pod uses.
+- [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/) and [Safely Drain a Node](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/) — taint effects, node selectors and affinity, and draining with `--ignore-daemonsets`.
+- [Admission Control: PodTolerationRestriction](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#podtolerationrestriction) and [admission plugin defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go) — the namespace-default toleration plugin, and `DefaultOffAdmissionPlugins` leaving it out of the default-on set. <!-- exam-version-literal: example 1.37 -->
+- [Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) and [Storage Classes](https://kubernetes.io/docs/concepts/storage/storage-classes/) — claim binding, reclaim policies, and `WaitForFirstConsumer`.
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest". The [kind v0.33.0 storage manifest](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/const_storage.go) — the default `standard` StorageClass with `rancher.io/local-path`, `WaitForFirstConsumer` and `Delete`; the [kind v0.33.0 kubeadm init action](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go) — the control-plane taint removed only on single-node clusters.
+- [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+- Image snapshot, checked 2026-12-03: [nginx on Docker Hub](https://hub.docker.com/_/nginx) — `nginx:1.30.8` (stable branch) and `nginx:1.30.8-alpine`, with the [stable Alpine Dockerfile](https://github.com/nginx/docker-nginx/blob/master/stable/alpine/Dockerfile) built on the same `NGINX_VERSION`; [busybox on Docker Hub](https://hub.docker.com/_/busybox) — `busybox:1.38.0`; [Fluentd on Docker Hub](https://hub.docker.com/r/fluent/fluentd) — `v1.20.1-debian-1.3`; [node exporter on Docker Hub](https://hub.docker.com/r/prom/node-exporter) — `v1.13.1`; and the registry.k8s.io index digest of `e2e-test-images/agnhost:2.39`. The lab pins each image it runs by the index digest read from its registry on that date.
 
 ## Next Module
 
