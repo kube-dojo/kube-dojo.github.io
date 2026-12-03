@@ -19,6 +19,8 @@ lab:
 >
 > **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson updated for Kubernetes 1.37 on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: historical 1.37 -->
 
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-5.7) (7 units, browser-only progress, no analytics).
+
 ---
 
 ## What You'll Be Able to Do

@@ -19,6 +19,8 @@ lab:
 >
 > **Prerequisites**: Module 5.3 (Static Analysis), API server request flow, Pod Security Admission
 
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cks-module-5.4) (7 units, browser-only progress, no analytics).
+
 ## What You'll Be Able to Do
 
 After completing this module, you will be able to:
