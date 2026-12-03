@@ -7,12 +7,14 @@ import concurrent.futures
 import glob as globlib
 import html
 import json
+import math
 import re
 import shlex
 import statistics
 import sys
 from collections import Counter
 from collections.abc import Iterable
+from fractions import Fraction
 from itertools import pairwise
 from pathlib import Path
 
@@ -1258,6 +1260,81 @@ def _fenced_code_blocks_with_lines(text: str) -> list[tuple[str, str, int]]:
     return blocks
 
 
+def command_output_arithmetic(text: str) -> list[str]:
+    """Check arithmetic in recognizable procps and GNU df output."""
+    violations = []
+    units = {"": 1, **{prefix: 1024 ** power for power, prefix in enumerate("KMGTPE", 1)}}
+
+    def amount(token: str, *, base: int = 1024) -> tuple[Fraction, Fraction]:
+        match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:([KMGTPE])(i)?B?|B)?", token)
+        if match is None:
+            raise ValueError(token)
+        whole, fraction, prefix, binary = match.groups()
+        scale = units[prefix or ""] if base == 1024 or binary or not prefix else base ** ("KMGTPE".index(prefix) + 1)
+        value = Fraction(f"{whole}.{fraction or '0'}") * scale
+        rounding = Fraction(scale, 10 ** len(fraction or ""))
+        return value, rounding if prefix or fraction else 0
+
+    for info, code, start in _fenced_code_blocks_with_lines(text):
+        language = _fence_language(info)
+        if language not in {"", "text", "plaintext", "console", "shell", "sh", "bash", "output"}:
+            continue
+        table = ""
+        for line_no, line in enumerate(code.splitlines(), start):
+            if language in {"shell", "sh", "bash"}:
+                line = line.lstrip().removeprefix("#")
+            fields = line.split()
+            if fields == ["total", "used", "free", "shared", "buff/cache", "available"]:
+                table = "free"
+                continue
+            if (len(fields) >= 6 and fields[0] == "Filesystem"
+                    and fields[2:5] in (["Used", "Avail", "Use%"], ["IUsed", "IFree", "IUse%"])):
+                table = fields[4]
+                continue
+            try:
+                reason = ""
+                if table == "free" and len(fields) == 7 and fields[0] == "Mem:":
+                    total, used, available = (amount(fields[index], base=1000) for index in (1, 2, 6))
+                    if abs(total[0] - used[0] - available[0]) > sum(value[1] for value in (total, used, available)) / 2:
+                        reason = "free Mem: used must equal total minus available (current procps)"
+                elif table == "free" and len(fields) == 4 and fields[0] == "Swap:":
+                    total, used, free = (amount(value, base=1000) for value in fields[1:])
+                    if abs(total[0] - used[0] - free[0]) > sum(value[1] for value in (total, used, free)) / 2:
+                        reason = "free Swap: used plus free must equal total"
+                elif table in {"Use%", "IUse%"} and len(fields) >= 6 and re.fullmatch(r"\d+%", fields[4]):
+                    percent = int(fields[4][:-1])
+                    consistent = False
+                    for base in (1024, 1000):
+                        used, available = (amount(value, base=base) for value in fields[2:4])
+                        low_used, high_used = max(0, used[0] - used[1]), used[0] + used[1]
+                        low_avail, high_avail = max(0, available[0] - available[1]), available[0] + available[1]
+                        if not (low_used + high_avail and high_used + low_avail):
+                            consistent = True
+                            break
+                        low = math.ceil(100 * low_used / (low_used + high_avail))
+                        high = math.ceil(100 * high_used / (high_used + low_avail))
+                        if low <= percent <= high:
+                            consistent = True
+                            break
+                    if not consistent:
+                        reason = f"df {table} must agree with used divided by used plus available"
+                else:
+                    table = ""
+                cpu = re.fullmatch(r"\s*%(?:Cpu\(s\)|Cpu\d+)\s*:\s*(.+)", line)
+                if cpu:
+                    pairs = re.findall(r"(\d+(?:\.\d+)?)\s*(us|sy|ni|id|wa|hi|si|st)\b", cpu[1])
+                    if sorted(label for _, label in pairs) == sorted(("us", "sy", "ni", "id", "wa", "hi", "si", "st")):
+                        values = [Fraction(number) for number, _ in pairs]
+                        rounding = sum(Fraction(1, 10 ** len(number.partition(".")[2])) for number, _ in pairs)
+                        if abs(sum(values) - 100) > rounding / 2 or any(value > 100 for value in values):
+                            reason = "top CPU percentages must sum to 100"
+                if reason:
+                    violations.append(f"line {line_no}: {reason}")
+            except ValueError:
+                table = ""
+    return violations
+
+
 def _shell_logical_lines(code: str, start_line: int) -> list[tuple[str, int]]:
     logical_lines: list[tuple[str, int]] = []
     current = ""
@@ -1770,9 +1847,12 @@ def verify(path: str | Path, skip_source_check: bool = False, max_workers: int =
         skip_source_check,
         source_h1,
     )
+    arithmetic = command_output_arithmetic(text)
+    gates["command_output_arithmetic"] = not arithmetic
     tier, reasons = classify_tier(gates)
     passed = all(value is not False for value in gates.values())
     diagnostics = [str(source_h1["message"])] if source_h1["message"] else []
+    diagnostics.extend(arithmetic)
     if budget["status"] == "malformed":
         diagnostics.append(f"budget sidecar ignored as malformed: {budget['reason']}")
     try:
