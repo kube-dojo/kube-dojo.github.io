@@ -113,6 +113,12 @@ const {
        layered Search, Theme and dialog styles in the shared header. */
     :where(.dd-skip-link, .dd-hero, .dd-main, .dd-footer),
     :where(.dd-hero, .dd-main, .dd-footer) * { margin: 0; padding: 0; box-sizing: border-box; }
+    /* Author display (grid, flex) overrides the user-agent [hidden] rule, so a
+       hidden Daily Dojo element stays on screen. Restore the HTML contract
+       inside Daily Dojo regions only: a page-wide unlayered rule would override
+       Starlight's layered Search, Theme and dialog styles in the shared header,
+       the same boundary as the reset above. */
+    :where(.dd-hero, .dd-main, .dd-footer) [hidden] { display: none !important; }
 
     :where(.dd-hero, .dd-main, .dd-footer) a { color: var(--dd-link); text-decoration: underline; text-underline-offset: 0.15em; }
     :where(.dd-main, .dd-footer) :focus-visible,

@@ -414,8 +414,44 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'hub mounted');
     assert.deepEqual(await evalValue(cdp, sessionId, 'Array.from(document.querySelectorAll("[data-hub-today] a"), (a) => a.getAttribute("href"))'),
       ['/daily/cka-module-1.1/', '/daily/ckad-module-4.1/']);
-    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-yours]").hidden'), true);
+    assert.equal(
+      await evalValue(cdp, sessionId, 'getComputedStyle(document.querySelector("[data-hub-yours]")).display'),
+      'none',
+      'Your packs is marked hidden and must not be visible',
+    );
     if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'hub first visit');
+    // Filtering must hide non-matching rows and their groups, not only set the hidden attribute.
+    const filtered = await evalValue(cdp, sessionId, `(() => {
+      const shown = (el) => getComputedStyle(el).display !== 'none';
+      const clear = document.querySelector('[data-hub-filter-clear]');
+      const clearShownBefore = shown(clear);
+      const filterShown = shown(document.querySelector('[data-hub-filter]'));
+      const input = document.querySelector('[data-hub-filter-input]');
+      input.value = 'helm';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const rows = [...document.querySelectorAll('[data-pack-row]')];
+      const groups = [...document.querySelectorAll('[data-browse-group]')];
+      const matches = (row) => (row.dataset.search ?? '').includes('helm');
+      return {
+        clearShownBefore,
+        filterShown,
+        clearShownAfter: shown(clear),
+        count: document.querySelector('[data-hub-filter-count]').textContent,
+        rows: rows.length,
+        shownRows: rows.filter(shown).length,
+        rowMismatch: rows.filter((row) => shown(row) !== matches(row)).length,
+        groups: groups.length,
+        groupLeak: groups.filter((group) => shown(group) === (group.querySelector('[data-pack-row]:not([hidden])') === null)).length,
+      };
+    })()`);
+    assert.equal(filtered.filterShown, true, 'The filter box stays hidden after JavaScript removes the hidden attribute');
+    assert.equal(filtered.clearShownBefore, false, 'Clear filter is visible with an empty filter');
+    assert.equal(filtered.clearShownAfter, true, 'Clear filter stays hidden after a query');
+    assert.equal(filtered.rowMismatch, 0, 'A row is visible even though it does not match, or hidden even though it does');
+    assert.equal(filtered.groupLeak, 0, 'A browse group is visible with no matching row, or hidden while it still has one');
+    assert.ok(filtered.shownRows >= 1 && filtered.shownRows < filtered.rows, `helm matched ${filtered.shownRows} of ${filtered.rows} rows`);
+    assert.ok(filtered.groups > 1, 'expected more than one browse group');
+    assert.equal(filtered.count, `${filtered.shownRows} of ${filtered.rows} packs match.`);
     recordingDaily = false;
 
     // Step 1: Open parent module and click the Daily Dojo banner link -> /daily/#cka-module-5.1
