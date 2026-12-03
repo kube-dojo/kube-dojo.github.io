@@ -22,12 +22,11 @@ Checks:
   17. A lab that creates its kind cluster with --kubeconfig also deletes it with --kubeconfig
   18. Such a lab (English pages) deletes its kind cluster only after checking that Docker
       answers from the daemon Setup recorded (`docker info --format '{{.ID}}'`)
-  19. On the converted kind-lab pages (CKA 1.1–1.7 and 3.1–3.3, 3.5–3.8; CKA 5.1,
-      5.2, 5.4 and 5.6; CKAD 4.1–4.5 and 4.7; CKS 4.5 and 5.4; the release practice-kind
-      matrix), an expected refusal matches the message the task names, and lost-session
-      recovery reads the docker-id file Setup wrote. On those pages, and on CKA 2.1 and
-      CKAD 4.6, Setup-failure guidance that removes that file writes it back when
-      directory removal fails. CKA 5.5 stays out until that sentence is guarded there.
+  19. On every English page that mentions a docker-id record (selected by content),
+      an expected refusal matches the message the task names (a branch chosen only by a
+      value test is not a refusal), Setup writes the record, lost-session recovery reads
+      it, and every removal of it, fenced or in prose, writes it back when a later
+      step fails.
 
 Checks 3 and 14 model the routes the Astro/Starlight build publishes (see
 "Site route model" below) instead of reading the built site, so the job needs
@@ -1738,68 +1737,50 @@ def check_kind_cleanup_docker_daemon(docs: Mapping[str, str]) -> None:
         print("    Every kind delete in a --kubeconfig lab first checks the Docker daemon Setup recorded")
 
 
-# ── Check 19: Refusal message and recorded-daemon recovery on the pages this PR converts ──
+# ── Check 19: Refusal message and recorded-daemon record on every docker-id lab ──
 #
 # An `if <command>; then echo UNEXPECTED; fi` guard treats every non-zero status as the
 # expected refusal, including a timeout or a different error (issue #4035, class found
 # on the CKAD 4.6 review). The matched form, `cdlab_must_fail` in CKAD 4.6, prints
 # UNEXPECTED both when the command succeeds and when its output lacks the required
-# text (`failed without`). Lost-session recovery on the same pages told the learner to
-# set the daemon id from `docker info`, which is whichever daemon the CLI selects now.
-# Setup writes that id to `docker-id` before it creates the cluster, and recovery reads
-# the file. The same pages' Setup-failure guidance used to `rm` that file and then
-# `rmdir`. If `rmdir` fails, the id is already gone, so the next attempt cannot put it
-# back. The guarded form reads the id first and writes it back when `rmdir` or `unset`
-# fails (the wording CKAD 4.2 uses). CKA 5.5 still has the unguarded sentence and is
-# not in this check.
+# text (`failed without`). A branch chosen only by a value test (`[[ ... ]]`,
+# `(( ... ))`, or `! v=$(cmd)`, a read that was expected to work) is an assertion, not
+# a refusal guard, so it is not read as one (#4055); a test of `$?`, or of a variable
+# the same fence assigns from `$?`, is still a command's status. Lost-session recovery
+# told the learner to set the daemon id from `docker info`, which is whichever daemon
+# the CLI selects now. Setup writes that id to `docker-id` before it creates the
+# cluster, and recovery reads the file. A removal of that file followed by `rmdir` or
+# `unset` drops the record first: if the later step fails, the directory stays without
+# the record, and every later Cleanup refuses. Each removal, in a fenced block or in
+# prose, writes the id back on that failure path (CKAD 4.2's `kept_id` sentence, the
+# CKAD 4.7 `elif` form): the failure path covers the `rmdir`, and the value written
+# back is the one read from, or written to, the record. The check reads every English
+# page that mentions the `docker-id` record (#4048), so a renewed lab is covered
+# without a hand-kept list, and a page that mentions the record but does not write it
+# in Setup, before `kind create cluster`, fails.
 
-LAB_REFUSAL_SCOPE = (
-    "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-    "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-    "k8s/cka/part1-cluster-architecture/module-1.3-helm.md",
-    "k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
-    "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-    "k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
-    "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
-    "k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md",
-    "k8s/cka/part3-services-networking/module-3.1-services.md",
-    "k8s/cka/part3-services-networking/module-3.2-endpoints.md",
-    "k8s/cka/part3-services-networking/module-3.3-dns.md",
-    "k8s/cka/part3-services-networking/module-3.5-gateway-api.md",
-    "k8s/cka/part3-services-networking/module-3.6-network-policies.md",
-    "k8s/cka/part3-services-networking/module-3.7-cni.md",
-    "k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md",
-    "k8s/cka/part5-troubleshooting/module-5.1-methodology.md",
-    "k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
-    "k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
-    "k8s/cka/part5-troubleshooting/module-5.6-services.md",
-    "k8s/ckad/part4-environment/module-4.1-configmaps.md",
-    "k8s/ckad/part4-environment/module-4.2-secrets.md",
-    "k8s/ckad/part4-environment/module-4.3-resources.md",
-    "k8s/ckad/part4-environment/module-4.4-securitycontext.md",
-    "k8s/ckad/part4-environment/module-4.5-serviceaccounts.md",
-    "k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
-    "k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption.md",
-    "k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md",
-    "k8s/releases/practice-kind-matrix.md",
-)
-# CKA 2.1 and CKAD 4.6 already match a refusal message. Check 19 reads their
-# Setup-failure sentence without re-checking the refusal matcher.
-LAB_SETUP_FAILURE_SCOPE = LAB_REFUSAL_SCOPE + (
-    "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
-    "k8s/ckad/part4-environment/module-4.6-crds.md",
-)
 _MSG_COND_RE = re.compile(r"\[\[\s+\$\w+\s+!=\s+\*")
 _STATUS_143_RE = re.compile(r"-(?:eq|ne)\s+143\b")
 _STATUS_ZERO_RE = re.compile(r"-eq\s+0\b")
 _CAPTURE_COND_RE = re.compile(r"\bout=\$\(")
+_VALUE_TEST_RE = re.compile(r"\[\[\s.*?\s\]\]|\(\(.*?\)\)")
+_NAMED_CAPTURE_RE = re.compile(r"\w+=\$\(")
+_STATUS_VAR_RE = re.compile(r"\b(\w+)=\$\{?\?")
 _DOCKER_ID_WRITE_RE = re.compile(r"> \"\$[A-Z0-9_]+/docker-id\"")
 _RECORDED_READ_RE = re.compile(r"""[A-Z0-9_]+_DOCKER_ID=\$\(<"\$[A-Z0-9_]+/docker-id"\)""")
 _LIVE_DAEMON_READ = "docker info --format '{{.ID}}'"
-_KEPT_ID_READ_RE = re.compile(r"""kept_id=\$\(<"\$[A-Z0-9_]+/docker-id"\)""")
-_KEPT_ID_RESTORE_RE = re.compile(
-    r"""printf '%s\\n' "\$kept_id" > "\$[A-Z0-9_]+/docker-id\""""
-)
+# `rm` or `unlink` and its arguments, up to the next list operator, closing paren or brace.
+_RM_COMMAND_RE = re.compile(r"\b(?:rm|unlink)\b([^;&|\n`)}]*)")
+# `$DIR/docker-id`, `${DIR}/docker-id` or `"$DIR"/docker-id`.
+_RECORD_PATH_RE = re.compile(r"\$\{?(\w+)\}?\"?/docker-id\b")
+_RECORD_READ_RE = re.compile(r"""\b(\w+)=\$\(<"?\$\{?(\w+)\}?"?/docker-id"?\)""")
+_RECORD_WRITE_RE = re.compile(r"""printf '%s\\n' "\$\{?(\w+)\}?" > "?\$\{?(\w+)\}?"?/docker-id""")
+_RECURSIVE_RE = re.compile(r"(?:^|\s)(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)(?=\s|$)")
+_FAILURE_PATH_RE = re.compile(r"\|\||\belse\b")
+_THEN_RE = re.compile(r"(?:^|[;\s])then(?=\s|$)")
+_OUTPUT_RE = re.compile(r"(?:echo|printf)\b")
+_ONE_LINE_IF_RE = re.compile(r"(?:^|[;\s])then\s.*[;\s]fi$")
+_KIND_CREATE_RE = re.compile(r"\bkind\s+create\s+cluster\b")
 
 
 def _fenced_blocks(text: str) -> list[tuple[int, str]]:
@@ -1838,6 +1819,86 @@ def _fenced_blocks(text: str) -> list[tuple[int, str]]:
     return blocks
 
 
+def _condition_from(lines: list[str], index: int, keyword: str) -> str:
+    """The whole condition list of the ``if``/``elif`` on ``lines[index]``, up to ``then``.
+
+    Bash reads the list up to ``then`` across any number of lines, and its status is
+    the last command's. Lines are joined with a space, so two commands on separate
+    lines never read as one value test. Without a ``then`` the condition is
+    incomplete and never a value test.
+    """
+    text = lines[index].strip()[len(keyword) :]
+    following = index + 1
+    while (match := _THEN_RE.search(text)) is None and following < len(lines):
+        text = text.rstrip().rstrip("\\") + " " + lines[following].strip()
+        following += 1
+    if match is None:
+        return text.strip() + " <no then>"
+    return text[: match.start()].strip()
+
+
+def _capture_end(text: str, opening: int) -> int | None:
+    """Index just past the ``)`` that closes the ``$(`` whose ``(`` is at ``opening``."""
+    depth = 0
+    quote: str | None = None
+    for index in range(opening, len(text)):
+        char = text[index]
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+    return None
+
+
+def _is_value_test(condition: str, status_vars: set[str], allow_failed_read: bool) -> bool:
+    """Whether a branch condition tests only values, never a command's exit status.
+
+    Operands, joined by ``&&`` or ``||`` and each optionally negated, are ``[[ ... ]]``
+    or ``(( ... ))`` with no command substitution inside. ``! v=$(cmd)`` also counts when ``allow_failed_read`` is set: it
+    is a read the lab expected to work, not a refusal. ``$?`` or a variable assigned
+    from it in the same fence is a command's status, so it never counts.
+    """
+    if "$?" in condition or "${?}" in condition:
+        return False
+    if any(re.search(rf"\b{re.escape(name)}\b", condition) for name in status_vars):
+        return False
+    rest = condition.strip().rstrip(";").strip()
+    while rest:
+        negated = rest.startswith("!")
+        if negated:
+            rest = rest[1:].lstrip()
+        test = _VALUE_TEST_RE.match(rest)
+        capture = _NAMED_CAPTURE_RE.match(rest)
+        if test and ("$(" in test.group(0) or "`" in test.group(0)):
+            # `[[ -n $(cmd) ]]` drops cmd's status: a failed read passes as empty.
+            return False
+        if test:
+            rest = rest[test.end() :]
+        elif capture and negated and allow_failed_read:
+            end = _capture_end(rest, capture.end() - 1)
+            if end is None:
+                return False
+            rest = rest[end:]
+        else:
+            return False
+        rest = rest.lstrip()
+        if not rest:
+            return True
+        if rest[:2] not in ("&&", "||"):
+            return False
+        rest = rest[2:].lstrip()
+        if not rest:
+            return False
+    return False
+
+
 def _unmatched_unexpected_offsets(body: str) -> list[int]:
     """Line offsets of UNEXPECTED guards whose branch does not test the expected outcome.
 
@@ -1845,51 +1906,103 @@ def _unmatched_unexpected_offsets(body: str) -> list[int]:
     or the wait status test has to be the condition of that branch, or of the sibling
     branch that decides the helper's failure. The helper's success branch is the
     ``out=$(...)`` capture next to that comparison. The operator wait's success branch
-    is ``-eq 0`` next to an explicit 143 test.
+    is ``-eq 0`` next to an explicit 143 test. A branch reached only through value
+    tests (its own condition and every earlier one in its ``if``, see
+    ``_is_value_test``) is an assertion, not a refusal guard. An ``else`` branch counts
+    as one only when every condition before it is a ``[[ ]]`` or ``(( ))`` test: after
+    ``! v=$(cmd)`` the ``else`` is the branch where ``cmd`` succeeded. Every ``if``
+    that encloses the line must be reached that way, not only the innermost one.
     """
     lines = body.split("\n")
+    status_vars = set(_STATUS_VAR_RE.findall(body))
     stack: list[list[list[object]]] = []
     compounds: list[list[list[object]]] = []
     for index, line in enumerate(lines):
         stripped = line.strip()
-        if stripped.startswith("if ") or stripped == "if":
-            condition = stripped[2:].strip()
-            if condition.endswith("then"):
-                condition = condition[:-4].strip()
+        if (stripped.startswith("if ") or stripped == "if") and _ONE_LINE_IF_RE.search(stripped):
+            # `if cmd; then …; fi` on one line closes here; left open, it would enclose
+            # every later `if` in the fence. Its branches share one line, so a
+            # one-line `else` or `elif` is never read as a value-only branch.
+            condition = _condition_from(lines, index, "if")
+            if re.search(r"[;\s](?:else|elif)\b", stripped):
+                condition += " <one-line else>"
+            compounds.append([[condition, index, index + 1]])
+        elif stripped.startswith("if ") or stripped == "if":
+            condition = _condition_from(lines, index, "if")
             stack.append([[condition, index, None]])
         elif stripped.startswith("elif ") and stack:
             stack[-1][-1][2] = index
-            condition = stripped[4:].strip()
-            if condition.endswith("then"):
-                condition = condition[:-4].strip()
+            condition = _condition_from(lines, index, "elif")
             stack[-1].append([condition, index, None])
         elif stripped == "else" and stack:
             stack[-1][-1][2] = index
             stack[-1].append([None, index, None])
-        elif stripped == "fi" and stack:
+        elif re.match(r"fi\b", stripped) and stack:
+            # `fi`, or `fi &&` / `fi ||` / `fi;` continuing the list, closes the `if`.
             stack[-1][-1][2] = index
             compounds.append(stack.pop())
     while stack:
         stack[-1][-1][2] = len(lines)
         compounds.append(stack.pop())
 
+    def reached_by_values(compound: list[list[object]], index: int) -> tuple[str | None, bool]:
+        """The condition of the branch holding ``index``, and whether only value tests
+        reach that branch."""
+        earlier: list[str] = []
+        for condition, start, end in compound:
+            if int(start) <= index < int(end):
+                if condition is None:
+                    return None, all(_is_value_test(c, status_vars, False) for c in earlier)
+                branch = str(condition)
+                return branch, all(_is_value_test(c, status_vars, True) for c in [*earlier, branch])
+            if isinstance(condition, str):
+                earlier.append(condition)
+        return None, False
+
+    def only_output_before(compound: list[list[object]], index: int) -> bool:
+        """Whether the line and everything above it in its branch are plain ``echo`` or
+        ``printf`` statements, so no command's status (``cmd && echo …``) gates it."""
+        for condition, start, end in compound:
+            if not int(start) <= index < int(end):
+                continue
+            body_start = int(start)
+            if condition is not None:
+                while body_start < index and _THEN_RE.search(lines[body_start]) is None:
+                    body_start += 1
+            header = _THEN_RE.search(lines[body_start]) if condition is not None else None
+            statements = [lines[body_start][header.end() :] if header else ""]
+            statements += lines[body_start + 1 : index + 1]
+            for statement in statements:
+                text = statement.strip()
+                if not text or text.startswith("#"):
+                    continue
+                if not _OUTPUT_RE.match(text) or text.endswith(("&&", "||", "|", "\\")):
+                    return False
+            return True
+        return False
+
     unmatched: list[int] = []
     for index, line in enumerate(lines):
         if "UNEXPECTED" not in line:
             continue
-        owner: list[list[object]] | None = None
-        for compound in compounds:
-            start = int(compound[0][1])
-            end = int(compound[-1][2])
-            if start <= index <= end and (owner is None or start >= int(owner[0][1])):
-                owner = compound
-        if owner is None:
+        enclosing = sorted(
+            # Half-open, like the branch ranges: a compound ends before its `fi` line,
+            # and a one-line `if … fi` ends before the next line.
+            (c for c in compounds if int(c[0][1]) <= index < int(c[-1][2])),
+            key=lambda c: int(c[0][1]),
+        )
+        if not enclosing:
             unmatched.append(index)
             continue
-        branch: str | None = None
-        for condition, start, end in owner:
-            if int(start) <= index < int(end):
-                branch = condition if isinstance(condition, str) else None
+        owner = enclosing[-1]
+        branch, _ = reached_by_values(owner, index)
+        # A value test nested in a command's success branch still runs only when the
+        # command succeeded, so every enclosing branch must be reached by values alone,
+        # and inside its branch the line must not sit behind a command (`cmd && echo`).
+        if all(reached_by_values(compound, index)[1] for compound in enclosing) and only_output_before(
+            owner, index
+        ):
+            continue
         conditions = "\n".join(condition for condition, _, _ in owner if isinstance(condition, str))
         bound = bool(branch) and (
             _MSG_COND_RE.search(branch) is not None or _STATUS_143_RE.search(branch) is not None
@@ -1928,88 +2041,193 @@ def _mask_fenced_blocks(text: str) -> str:
     return "".join(masked)
 
 
-def _unguarded_setup_failure_lines(text: str) -> list[int]:
-    """Lines whose prose tells the learner to remove docker-id without restoring it.
+def _removal_is_guarded(before: str, after: str, directory: str) -> bool:
+    """Whether a removal of ``$directory/docker-id`` writes the id back on failure.
 
-    A fenced Cleanup block also removes the file. That removal is not this sentence:
-    the fence is masked out. The guarded sentence reads the id into ``kept_id`` and
-    writes it back when ``rmdir`` or ``unset`` fails.
+    ``after`` is the rest of the command from the ``rm``. The ``rmdir`` of the same
+    directory has to come before the first ``||`` or ``else``, so that failure path
+    covers it, and that path must write a variable back to the same record.
+    ``before`` (earlier text of the same fence or inline span) must hold that
+    variable's value of the record: it read the file into it, or wrote the file from
+    it, and nothing assigned the variable again after that.
     """
+    failure = _FAILURE_PATH_RE.search(after)
+    if failure is None:
+        return False
+    rmdir = re.compile(rf"\brmdir\b[^;&|\n]*\$\{{?{re.escape(directory)}\b")
+    if rmdir.search(after[: failure.start()]) is None:
+        return False
+    sources: set[str] = set()
+    for match in [*_RECORD_READ_RE.finditer(before), *_RECORD_WRITE_RE.finditer(before)]:
+        name = match.group(1)
+        reassigned = re.search(rf"(?:^|[\s;&|(!]){re.escape(name)}=", before[match.end() :])
+        if match.group(2) == directory and reassigned is None:
+            sources.add(name)
+    return any(
+        name in sources and owner == directory
+        for name, owner in _RECORD_WRITE_RE.findall(after[failure.start() :])
+    )
+
+
+def _removes_record_directory(arguments: str, record_dirs: set[str]) -> bool:
+    """Whether recursive ``rm`` arguments name a directory that holds a docker-id record.
+
+    Removing the whole run directory removes the record with it, and nothing is left
+    to write the id back into, so such a removal is never guarded.
+    """
+    if _RECURSIVE_RE.search(arguments) is None:
+        return False
+    return any(
+        re.search(rf'(?:^|\s)"?\$\{{?{re.escape(name)}\}}?/?"?/?(?=\s|$)', arguments)
+        for name in record_dirs
+    )
+
+
+def _logical_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """(first index, text) per command line, a trailing ``\\`` joining the next line."""
+    joined: list[tuple[int, str]] = []
+    index = 0
+    while index < len(lines):
+        first, text = index, lines[index]
+        while text.rstrip().endswith("\\") and index + 1 < len(lines):
+            index += 1
+            text = text.rstrip()[:-1] + " " + lines[index].strip()
+        joined.append((first, text))
+        index += 1
+    return joined
+
+
+def _unguarded_docker_id_removals(text: str) -> list[tuple[int, bool]]:
+    """(line, fenced) for each removal of the docker-id record that is not written back.
+
+    In a fence a ``\\`` continues a command line, and the command runs on while a line
+    ends with ``&&``, ``||`` or ``|``. In prose the command is the inline code span. A
+    removal is any ``rm`` whose arguments name ``$DIR/docker-id``.
+    """
+    found: list[tuple[int, bool]] = []
+    record_dirs = set(_RECORD_PATH_RE.findall(text))
+    for start, body in _fenced_blocks(text):
+        lines = _logical_lines(body.split("\n"))
+        for position, (index, line) in enumerate(lines):
+            for match in _RM_COMMAND_RE.finditer(line):
+                if _removes_record_directory(match.group(1), record_dirs):
+                    found.append((start + index, True))
+                    continue
+                record = _RECORD_PATH_RE.search(match.group(1))
+                if record is None:
+                    continue
+                last = position
+                while last + 1 < len(lines) and lines[last][1].rstrip().endswith(("&&", "||", "|")):
+                    last += 1
+                before = "\n".join([text for _, text in lines[:position]] + [line[: match.start()]])
+                after = "\n".join([line[match.start() :]] + [text for _, text in lines[position + 1 : last + 1]])
+                if not _removal_is_guarded(before, after, record.group(1)):
+                    found.append((start + index, True))
     masked = _mask_fenced_blocks(text)
-    lines: list[int] = []
-    for match in re.finditer(r"`([^`]*)`", masked):
-        span = match.group(1)
-        if "docker-id" not in span or re.search(r"\brm\b", span) is None:
-            continue
-        if _KEPT_ID_READ_RE.search(span) and _KEPT_ID_RESTORE_RE.search(span):
-            continue
-        lines.append(masked.count("\n", 0, match.start()) + 1)
-    return lines
+    for span in re.finditer(r"`([^`]*)`", masked):
+        code = span.group(1)
+        for match in _RM_COMMAND_RE.finditer(code):
+            if _removes_record_directory(match.group(1), record_dirs):
+                found.append((masked.count("\n", 0, span.start()) + 1, False))
+                continue
+            record = _RECORD_PATH_RE.search(match.group(1))
+            if record is None:
+                continue
+            if not _removal_is_guarded(code[: match.start()], code[match.start() :], record.group(1)):
+                found.append((masked.count("\n", 0, span.start()) + 1, False))
+    return sorted(found)
+
+
+def _setup_records_daemon_before_create(text: str) -> bool:
+    """Whether a fence writes the docker-id record before its ``kind create cluster``.
+
+    A write-back in Cleanup or recovery is not Setup's record: without the record
+    written first, Cleanup stops at its record read and never reaches a write-back.
+    """
+    for _, body in _fenced_blocks(text):
+        lines = body.split("\n")
+        for index, line in enumerate(lines):
+            if _KIND_CREATE_RE.search(line) and _DOCKER_ID_WRITE_RE.search("\n".join(lines[:index])):
+                return True
+    return False
+
+
+def lab_pages_with_daemon_record(docs: Mapping[str, str]) -> list[str]:
+    """English pages check 19 reads: every page that mentions the ``docker-id`` record.
+
+    Selection is by content, not a list, so a renewed lab is covered as soon as it
+    records the daemon. ``uk/`` mirrors are not read until they carry the English
+    fixes (English first). A page that mentions the record but never writes it is
+    selected and fails, rather than dropping out of the check.
+    """
+    return sorted(rel for rel, text in docs.items() if not rel.startswith("uk/") and "docker-id" in text)
 
 
 def find_unmatched_lab_refusal_or_live_daemon_recovery(docs: Mapping[str, str]) -> list[str]:
     """One ``file:line: reason`` per unmatched UNEXPECTED guard, live-daemon recovery,
-    or unguarded Setup-failure removal of the recorded daemon id. Refusal and recovery
-    are read on ``LAB_REFUSAL_SCOPE``. The Setup-failure sentence is read on
-    ``LAB_SETUP_FAILURE_SCOPE``. Other pages are not read."""
+    missing docker-id write, or removal of the docker-id record that is not written
+    back on failure, on each page ``lab_pages_with_daemon_record`` selects."""
     problems: list[str] = []
-    for rel in sorted(set(LAB_REFUSAL_SCOPE) | set(LAB_SETUP_FAILURE_SCOPE)):
-        if rel not in docs:
-            continue
+    for rel in lab_pages_with_daemon_record(docs):
         text = docs[rel]
-        if rel in LAB_REFUSAL_SCOPE:
-            for start, body in _fenced_blocks(text):
-                for offset in _unmatched_unexpected_offsets(body):
-                    problems.append(
-                        f"{DOCS_PREFIX}{rel}:{start + offset}: unmatched UNEXPECTED guard "
-                        "(the refusal accepts any failure)"
-                    )
-            lose_at = text.find("If you lose the Bash session")
-            if lose_at < 0:
+        for start, body in _fenced_blocks(text):
+            for offset in _unmatched_unexpected_offsets(body):
                 problems.append(
-                    f"{DOCS_PREFIX}{rel}:1: lost-session recovery does not read the daemon id Setup recorded"
+                    f"{DOCS_PREFIX}{rel}:{start + offset}: unmatched UNEXPECTED guard "
+                    "(the refusal accepts any failure)"
                 )
-            else:
-                line_no = text.count("\n", 0, lose_at) + 1
-                end = text.find("Do this only", lose_at)
-                span = text[lose_at : end if end != -1 else lose_at + 1600]
-                if _LIVE_DAEMON_READ in span:
-                    problems.append(
-                        f"{DOCS_PREFIX}{rel}:{line_no}: recovery reads the current daemon"
-                    )
-                if _RECORDED_READ_RE.search(span) is None:
-                    problems.append(
-                        f"{DOCS_PREFIX}{rel}:{line_no}: recovery does not read the daemon id Setup recorded"
-                    )
-            if _DOCKER_ID_WRITE_RE.search(text) is None:
+        lose_at = text.find("If you lose the Bash session")
+        if lose_at < 0:
+            problems.append(
+                f"{DOCS_PREFIX}{rel}:1: lost-session recovery does not read the daemon id Setup recorded"
+            )
+        else:
+            line_no = text.count("\n", 0, lose_at) + 1
+            end = text.find("Do this only", lose_at)
+            span = text[lose_at : end if end != -1 else lose_at + 1600]
+            if _LIVE_DAEMON_READ in span:
                 problems.append(
-                    f"{DOCS_PREFIX}{rel}:1: Setup does not write the docker-id file recovery reads"
+                    f"{DOCS_PREFIX}{rel}:{line_no}: recovery reads the current daemon"
                 )
-        if rel in LAB_SETUP_FAILURE_SCOPE:
-            for line_no in _unguarded_setup_failure_lines(text):
+            if _RECORDED_READ_RE.search(span) is None:
                 problems.append(
-                    f"{DOCS_PREFIX}{rel}:{line_no}: Setup-failure guidance removes the daemon id unguarded"
+                    f"{DOCS_PREFIX}{rel}:{line_no}: recovery does not read the daemon id Setup recorded"
                 )
+        if not _setup_records_daemon_before_create(text):
+            problems.append(
+                f"{DOCS_PREFIX}{rel}:1: Setup does not write the docker-id file recovery reads "
+                "before it creates the cluster"
+            )
+        for line_no, fenced in _unguarded_docker_id_removals(text):
+            where = "a fenced block" if fenced else "the guidance"
+            problems.append(
+                f"{DOCS_PREFIX}{rel}:{line_no}: {where} removes the daemon id without "
+                "writing it back when a later step fails"
+            )
     return problems
 
 
 def check_lab_refusal_and_recorded_daemon(docs: Mapping[str, str]) -> None:
-    """Scoped labs match the expected refusal text and recover the daemon id Setup recorded."""
-    print("\n19. Scoped labs match a refusal message and recover Setup's daemon id...")
+    """Labs that record the daemon match the refusal text and keep Setup's daemon id."""
+    print("\n19. Labs that record the Docker daemon match a refusal message and keep its id...")
+    pages = lab_pages_with_daemon_record(docs)
     problems = find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
     for problem in problems:
-        error(f"lab refusal or live-daemon recovery: {problem}")
+        error(f"lab refusal or recorded-daemon handling: {problem}")
         print(f"    ✗ {problem}")
     if problems:
         print(
-            f"    {len(problems)} lab refusal or recovery defects on the pages "
-            "this check covers: an UNEXPECTED guard must require the task's message, "
-            "lost-session recovery must read the docker-id file Setup wrote, as CKAD 4.6 does, "
-            "and Setup-failure guidance must write that id back when directory removal fails, "
-            "as CKAD 4.2 does"
+            f"    {len(problems)} lab refusal or daemon-record defects on the {len(pages)} pages "
+            "that mention a docker-id record: an UNEXPECTED guard must require the task's "
+            "message, lost-session recovery must read the docker-id file Setup wrote, as "
+            "CKAD 4.6 does, and every removal of that file must write the id back when a "
+            "later step fails, as CKAD 4.2 and CKAD 4.7 do"
         )
     else:
-        print("    Scoped labs match the expected refusal and read the recorded daemon id")
+        print(
+            f"    {len(pages)} pages that mention a docker-id record match the expected "
+            "refusal, read the recorded daemon id and keep it until Cleanup finishes"
+        )
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -2021,9 +2239,9 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "route (EN and fallback/UK), redirects for removed routes, no userinfo in links, and "
             "no Markdown inside raw-HTML <details>/<summary> quiz blocks, kind labs that "
             "delete their cluster through the run's kubeconfig and only on the Docker daemon "
-            "Setup recorded, and, on the converted kind-lab pages, a refusal that "
-            "matches the expected message, a recovery that reads Setup's docker-id file, "
-            "and Setup-failure guidance that writes that id back when directory removal fails.\n"
+            "Setup recorded, and, on every page that mentions a docker-id record, a refusal "
+            "that matches the expected message, a recovery that reads Setup's docker-id file, "
+            "and removals of that file that write the id back when a later step fails.\n"
             "Run before pushing any content, slug or astro.config.mjs change; it reads the "
             "working tree and git, never the network or a built dist/."
         ),
@@ -2039,11 +2257,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "userinfo (user@), Markdown inside a raw-HTML quiz block (each error names "
             "file:line and the fix), a 'kind delete cluster' without --kubeconfig in a lab "
             "that creates its cluster with --kubeconfig, such a delete with no earlier check of "
-            "the Docker daemon ID Setup recorded, an unmatched UNEXPECTED guard or a "
-            "lost-session recovery that reads the current daemon on a converted kind-lab "
-            "page, or a check that could not run.\n"
+            "the Docker daemon ID Setup recorded, an unmatched UNEXPECTED guard, a "
+            "lost-session recovery that reads the current daemon or a docker-id removal "
+            "without write-back on a page that records the daemon, or a check that could "
+            "not run.\n"
             "Related: .github/workflows/link-check.yml (required 'Site health link check'), "
-            "astro.config.mjs redirects, issues #3952, #2280 and #4020."
+            "astro.config.mjs redirects, issues #3952, #2280, #4020, #4048 and #4055."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
