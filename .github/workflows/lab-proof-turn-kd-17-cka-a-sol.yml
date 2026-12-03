@@ -1,4 +1,4 @@
-name: CKA 2.4 hosted lab proof
+name: CKA 2.5 hosted lab proof
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
       - codex/turn-kd-17-cka-a-sol
     paths:
       - .github/workflows/lab-proof-turn-kd-17-cka-a-sol.yml
-      - src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md
+      - src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md
 
 permissions: {}
 
@@ -21,7 +21,7 @@ jobs:
       KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
       KUBECTL_VERSION: v1.37.3
       KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
-      MODULE: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md
+      MODULE: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -66,7 +66,7 @@ jobs:
           set -Eeo pipefail
           cleanup_on_exit() {
             local result=$?
-            if (( result != 0 )) && [[ -n ${JOBLAB_DIR:-} ]]; then
+            if (( result != 0 )) && [[ -n ${QOSLAB_DIR:-} ]]; then
               set +e
               source "$LAB_CLEANUP"
             fi
@@ -80,10 +80,10 @@ jobs:
               cat "$blocks/$file" >> "$script"
               printf '\n' >> "$script"
             done < "$blocks/index.tsv"
-            printf '[[ -z ${JOBLAB_DIR:-} && -z ${JOBLAB_CREATED:-} ]]\n' >> "$script"
+            printf '[[ -z ${QOSLAB_DIR:-} && -z ${QOSLAB_CREATED:-} ]]\n' >> "$script"
             printf 'printf "%%s\\n" %q\n' "PASS: round $round finished and Cleanup cleared its state." >> "$script"
           done
           bash --noprofile --norc -n "$script"
           bash --noprofile --norc "$script" 2>&1 | tee "$RUNNER_TEMP/lab.log"
           if grep -Eq '^(FAIL:|UNEXPECTED:)' "$RUNNER_TEMP/lab.log"; then exit 1; fi
-          [[ $(grep -c '^Removed the lab files' "$RUNNER_TEMP/lab.log") == 2 ]]
+          [[ $(grep -c '^Removed kind cluster cka-qoslab-' "$RUNNER_TEMP/lab.log") == 2 ]]
