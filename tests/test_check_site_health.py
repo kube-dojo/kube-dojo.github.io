@@ -572,9 +572,13 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     # Defect class (#4054): Cleanup deletes the kind cluster named by a supplied
     # `PODLAB_CLUSTER` that it never checks against the run directory, so a name restored
     # by hand from another run deletes that run's cluster (CKA 2.1 and CKAD 4.6 at
-    # 4a150f283). A refusal that does not stop the delete, a compare with something other
-    # than the directory's derivation, or a missing `mktemp` shape guard is the same
-    # defect. Pages are selected by content: no docker-id mention or hand-kept list needed.
+    # 4a150f283). A refusal that does not stop the delete (an echo-only branch, `fi;`
+    # after `false`, `return` only inside the message), a compare with something other
+    # than the directory's derivation, checks joined so one failing check does not refuse
+    # (`&&` in an `if` guard), a derived name overwritten or a checked name unset before
+    # the delete, a `--name` wrapped onto the next line, or a missing `mktemp` shape guard
+    # is the same defect. Pages are selected by content: no docker-id mention or hand-kept
+    # list needed.
     setup = (
         "```bash\n"
         "PODLAB_DIR=$(mktemp -d /tmp/cka-podlab.XXXXXXXX) &&\n"
@@ -625,6 +629,40 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         + f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"$other\" ]]; then\n"
         "    echo 'Not a pair Setup made.' >&2; return 1\n"
         "  fi\n" + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ ! $PODLAB_DIR =~ {shape} && $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2; return 1\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made; return to Setup.' >&2\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n"
+        f"  [[ ${{PODLAB_DIR:-}} =~ {shape} ]] || {{ echo 'No run directory.' >&2; return 1; }}\n"
+        f"  cluster={derive}\n"
+        "  cluster=$PODLAB_CLUSTER\n"
+        "  if [[ $PODLAB_CLUSTER != \"$cluster\" ]]; then echo 'Mismatch.' >&2; return 1; fi\n"
+        "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + "  kind delete cluster --name \\\n"
+        "      \"$PODLAB_CLUSTER\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2; return 1\n"
+        "  fi\n"
+        "  unset PODLAB_CLUSTER\n" + delete + "}\n"
         "```\n"
     ))
     checked = _page(body=setup + (
@@ -693,7 +731,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     assert problems == [
         f"src/content/docs/{rel}:{line}: kind delete {names}"
         for rel in (pods, renewed)
-        for line in (17, 28, 39, 48, 55, 65)
+        for line in (17, 28, 39, 48, 55, 65, 76, 87, 96, 104, 117)
     ]
 
 

@@ -2160,29 +2160,94 @@ def _setup_records_daemon_before_create(text: str) -> bool:
 # supplied (recovery asks them to set it by hand) can delete another run's cluster, so
 # Cleanup either derives the name from the directory itself (CKAD 4.2, CKA 2.3) or compares
 # the supplied name with that derivation and refuses on a mismatch (CKAD 4.3), and in both
-# forms a refusing guard first checks the directory's `mktemp` shape (#4054).
+# forms a refusing guard first checks the directory's `mktemp` shape (#4054). A guard counts
+# only when each check is a term that decides the refusal on its own: an `if` whose
+# condition is an `||` list of failure tests (`! $DIR =~ …`, `$X != …`), or a
+# `[[ … ]] || { …; return; }` whose condition is an `&&` list of success tests. The value
+# that reaches the check or the delete is the one the last assignment before it gave.
 _DERIVED_NAME_RE = re.compile(r"\b(\w+)=\"?[\w.-]*(?:\$\([^\n)]*?)?\$\{(\w+)##\*\.\}")
-_DELETE_NAME_RE = re.compile(r"--name[= ]\"?\$\{?(\w+)\}?")
+_DELETE_NAME_RE = re.compile(r"(?:^|\s)(?:--name|-n)(?:=|\s+)\"?\$\{?(\w+)\}?")
 _BRANCH_END_RE = re.compile(r"(?:fi|elif|else)\b")
 _REFUSE_RE = re.compile(r"\b(?:return|exit)\b")
 # The `}` that closes a `{ …; }` group, at the end of its line.
 _GROUP_END_RE = re.compile(r"(?:^|[;\s])\}\s*(?:&&|\|\||;)?\s*$")
 
 
-def _derivation(directory: str) -> str:
-    """Regex text for the cluster name derived from ``directory``'s ``mktemp`` suffix."""
-    return rf"[\w.-]*(?:\$\([^\n)]*?)?\$\{{{re.escape(directory)}##\*\.\}}"
+def _shell_levels(text: str) -> list[bool]:
+    """Per character of ``text``: whether it is outside every quote and ``$( … )``.
 
-
-def _refusing_guards(lines: list[str], stop: int) -> list[str]:
-    """Conditions in ``lines[:stop]`` whose failing branch stops before ``lines[stop]`` runs.
-
-    ``if``/``elif`` guards refuse when their branch returns or exits, ends in ``false``
-    with the ``fi &&`` that joins it to the rest, or is a sibling of a later branch of
-    the same chain that holds ``lines[stop]``. ``[[ … ]] || { …; return 1; }`` and
-    ``[[ … ]] || return`` guards refuse through their ``return`` or ``exit``.
+    Quotes nest inside a command substitution, as Bash reads them, so the ``"`` inside
+    ``"prefix-$(printf %s "${DIR##*.}")"`` does not end the outer string.
     """
-    guards: list[str] = []
+    stack: list[str] = []
+    outside: list[bool] = []
+    index = 0
+    while index < len(text):
+        char = text[index]
+        top = stack[-1] if stack else ""
+        outside.append(not stack)
+        if top == "'":
+            if char == "'":
+                stack.pop()
+        elif char == "\\" and top != "'":
+            outside.append(not stack)
+            index += 1
+        elif char == "$" and text[index + 1 : index + 2] == "(":
+            stack.append("(")
+            outside.append(False)
+            index += 1
+        elif char == "(" and top == "(":
+            stack.append("(")
+        elif char == ")" and top == "(":
+            stack.pop()
+        elif char == '"':
+            if top == '"':
+                stack.pop()
+            else:
+                stack.append('"')
+        elif char == "'" and top != '"':
+            stack.append("'")
+        index += 1
+    return outside[: len(text)]
+
+
+def _unquoted(text: str) -> str:
+    """``text`` without its quoted strings and command substitutions, so the words of a
+    message (`echo 'return to Setup'`) never read as commands."""
+    return "".join(char for char, outside in zip(text, _shell_levels(text)) if outside)
+
+
+def _condition_terms(condition: str) -> tuple[list[str], set[str]]:
+    """The terms of a condition list split at top-level ``&&`` and ``||``, without the
+    ``[[``/``]]`` brackets, and the set of operators that joined them."""
+    outside = _shell_levels(condition)
+    terms: list[str] = []
+    operators: set[str] = set()
+    begin = index = 0
+    while index < len(condition) - 1:
+        pair = condition[index : index + 2]
+        if outside[index] and pair in ("&&", "||"):
+            terms.append(condition[begin:index])
+            operators.add(pair)
+            begin = index = index + 2
+            continue
+        index += 1
+    terms.append(condition[begin:])
+    cleaned = [re.sub(r"^\[\[?\s*|\s*\]\]?$", "", term.strip().rstrip(";").strip()) for term in terms]
+    return cleaned, operators
+
+
+def _refusing_guards(lines: list[str], stop: int) -> list[tuple[int, str, bool]]:
+    """(index, condition, refuses when true) for each guard in ``lines[:stop]`` whose
+    refusal stops ``lines[stop]`` from running.
+
+    An ``if``/``elif`` guard refuses when its condition is true: its branch returns or
+    exits, ends in ``false`` with the ``fi &&`` that joins it to the rest, or is a sibling
+    of a later branch of the same chain that holds ``lines[stop]``. A
+    ``[[ … ]] || { …; return 1; }`` or ``[[ … ]] || return`` guard refuses when its
+    condition is false. Words inside quoted strings are never read as the refusal.
+    """
+    guards: list[tuple[int, str, bool]] = []
     for index in range(stop):
         stripped = lines[index].strip()
         keyword = next((k for k in ("if", "elif") if stripped.startswith(k + " ")), None)
@@ -2206,7 +2271,7 @@ def _refusing_guards(lines: list[str], stop: int) -> list[str]:
                 if end > stop:
                     continue
                 closing = lines[end].strip()
-            text = "\n".join(body)
+            text = "\n".join(_unquoted(line) for line in body)
             indent = len(lines[index]) - len(lines[index].lstrip())
             chain_end = next(
                 (
@@ -2222,7 +2287,7 @@ def _refusing_guards(lines: list[str], stop: int) -> list[str]:
                 or (re.search(r"\bfalse\s*;?\s*$", text.rstrip()) and re.match(r"fi\s*&&", closing))
                 or (re.match(r"(?:elif|else)\b", closing) and stop < chain_end)
             ):
-                guards.append(condition)
+                guards.append((index, condition, True))
         elif stripped.startswith("[["):
             joined, last = stripped, index
             while "]] ||" not in joined and last + 1 < stop:
@@ -2238,9 +2303,35 @@ def _refusing_guards(lines: list[str], stop: int) -> list[str]:
                     last += 1
                     body.append(lines[last])
                 action = "\n".join(body)
-            if last < stop and _REFUSE_RE.search(action):
-                guards.append(joined[:split])
+            if last < stop and _REFUSE_RE.search(_unquoted(action)):
+                guards.append((index, joined[:split], False))
     return guards
+
+
+def _last_assignment(lines: list[str], name: str) -> int | None:
+    """Index of the last line in ``lines`` that sets or clears ``name``: ``name=`` (not
+    ``==``), ``printf -v name``, ``read … name`` or ``unset … name``."""
+    word = re.escape(name)
+    assigns = re.compile(
+        rf"(?:^|[\s;&|(]){word}=(?!=)|\bprintf\s+-v\s+{word}\b"
+        rf"|\b(?:read|unset)\b[^;&|\n]*?(?<![\w$]){word}\b"
+    )
+    found = None
+    for index, line in enumerate(lines):
+        if assigns.search(_unquoted(line)):
+            found = index
+    return found
+
+
+def _derivation(directory: str) -> str:
+    """Regex text for the cluster name derived from ``directory``'s ``mktemp`` suffix."""
+    return rf"[\w.-]*(?:\$\([^\n)]*?)?\$\{{{re.escape(directory)}##\*\.\}}"
+
+
+def _derives(lines: list[str], variable: str, directory: str) -> bool:
+    """Whether the last assignment of ``variable`` in ``lines`` derives it from ``directory``."""
+    last = _last_assignment(lines, variable)
+    return last is not None and (variable, directory) in _DERIVED_NAME_RE.findall(lines[last])
 
 
 def _unchecked_supplied_name_deletes(text: str) -> list[tuple[int, str]]:
@@ -2249,9 +2340,10 @@ def _unchecked_supplied_name_deletes(text: str) -> list[tuple[int, str]]:
 
     Only deletes whose ``X`` the page derives from a run directory's suffix are read.
     Such a delete passes when, earlier in its fenced block, a refusing guard checks the
-    directory's ``mktemp`` shape and either the block derives ``X`` from that directory
-    or a refusing guard compares ``X`` with the derivation (or a variable the block
-    derived from it).
+    directory's ``mktemp`` shape with nothing reassigning the directory afterwards, and
+    either the last assignment of ``X`` before the delete derives it from that directory,
+    or a refusing guard compares ``X`` with the derivation (or with a variable whose last
+    assignment before the guard derives it) and nothing reassigns ``X`` afterwards.
     """
     lines = text.split("\n")
     fenced = fenced_lines(lines)
@@ -2265,7 +2357,8 @@ def _unchecked_supplied_name_deletes(text: str) -> list[tuple[int, str]]:
         name = _DELETE_NAME_RE.search(args)
         if verb != "delete" or not fenced[line_number - 1] or name is None:
             continue
-        directories = sorted(derived.get(name.group(1), ()))
+        target = name.group(1)
+        directories = sorted(derived.get(target, ()))
         if not directories:
             continue
         start = line_number - 2
@@ -2274,23 +2367,31 @@ def _unchecked_supplied_name_deletes(text: str) -> list[tuple[int, str]]:
         block = lines[start + 1 : line_number]
         stop = len(block) - 1
         guards = _refusing_guards(block, stop)
-        local = [_DERIVED_NAME_RE.findall(line) for line in block[:stop]]
         checked = False
         for directory in directories:
             shape = re.compile(
-                rf"\$\{{?{re.escape(directory)}(?:##\*/|:-)?\}}?\s*=~\s*\^\S*\\\.(?:\[\[:alnum:\]\]|\[A-Za-z0-9\])\{{8\}}\$"
+                rf"(!\s*)?\$\{{?{re.escape(directory)}(?:##\*/|:-)?\}}?\s*=~\s*\^\S*\\\."
+                r"(?:\[\[:alnum:\]\]|\[A-Za-z0-9\])\{8\}\$"
             )
-            here = {var for found_line in local for var, owner in found_line if owner == directory}
-            target = re.escape(name.group(1))
             compare = re.compile(
-                rf"\$\{{?{target}(?::-)?\}}?\s*!=\s*\"(?:{_derivation(directory)}|\$\{{?(\w+)\}}?\")"
+                rf"\$\{{?{re.escape(target)}(?::-)?\}}?\s*(!=|==)\s*"
+                rf"\"(?:{_derivation(directory)}[^\n]*|\$\{{?(\w+)\}}?)\""
             )
-            compared = any(
-                match.group(1) is None or match.group(1) in here
-                for guard in guards
-                for match in compare.finditer(guard)
-            )
-            if any(shape.search(guard) for guard in guards) and (name.group(1) in here or compared):
+            shaped = compared = False
+            for index, condition, refuses_when_true in guards:
+                terms, operators = _condition_terms(condition)
+                if operators - {"||" if refuses_when_true else "&&"}:
+                    continue
+                for term in terms:
+                    after = block[index + 1 : stop]
+                    if (match := shape.fullmatch(term)) and bool(match.group(1)) == refuses_when_true:
+                        shaped = shaped or _last_assignment(after, directory) is None
+                    match = compare.fullmatch(term)
+                    if match and (match.group(1) == "!=") == refuses_when_true:
+                        expected = match.group(2)
+                        if expected is None or _derives(block[:index], expected, directory):
+                            compared = compared or _last_assignment(after, target) is None
+            if shaped and (compared or _derives(block[:stop], target, directory)):
                 checked = True
                 break
         if not checked:
