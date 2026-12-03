@@ -96,9 +96,9 @@ writing. New captures record both; non-200 or truncated captures are refused.
 
 Outputs must be new files. Keep earlier attempts and negative verdicts. After a
 page or seed change, prepare a new packet and obtain a new recorded verdict.
-The packet includes full page text, claim spans and captured source text. Give
-it to the independent verifier, **Anthropic Claude for the OpenAI-authored pilot**.
-The author and builder cannot supply the verifier's judgments.
+The packet includes full page text, claim spans and captured source text. Use
+the independent verifier selected for the page. The author and builder cannot
+supply the verifier's judgments.
 
 Legacy seeds containing `body_base64` are refused with a regeneration message.
 Regenerate the seed and packet from retained proposals and captures, then get
@@ -106,9 +106,77 @@ new verdicts bound to their new digests. The `kubedojo.source_verdicts.v1`
 schema and receipt schema are unchanged. A previous packet or verdict cannot
 be reused after seed bytes change.
 
-## 2. Independent verifier writes JSON; lead builds and checks the receipt
+## 2. Dispatch the batches and build the receipt
 
-Verifier-output schema, shown with example values:
+Run the following from the active parent task. Use its own dispatcher task ID
+and its pinned branch and commit. Keep packet, prompt, and reply files in the
+task's evidence directory. Every batch includes full page context and the
+candidate sources for at most 12 claims. Batch 1 also carries the remaining
+census for the whole-page omission check.
+
+```sh
+: "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:?run from the active parent dispatch}"
+parent_task="$LEARN_UKRAINIAN_DISPATCH_TASK_ID"
+.venv/bin/python -m scripts.quality.build_source_receipt batch \
+  --packet "$packet" --parent-task "$parent_task" --batch "$batch" \
+  --output "$batch_packet"
+
+"$LU_PYTHON" -m lu_machinery.dispatch dispatch --repo kube-dojo \
+  --agent "$verifier_agent" --model "$verifier_model" --effort high \
+  --mode read-only --worktree --branch "$parent_branch" --pinned-head "$parent_head" \
+  --task-id "$child_task" --prompt-file "$batch_prompt" "${input_args[@]}"
+
+wait_status=0
+"$LU_PYTHON" -m lu_machinery.dispatch wait "$child_task" \
+  --run-nonce "$child_nonce" --reply > "$wait_record" || wait_status=$?
+jq -en --argjson batch "$batch" --arg family "$verifier_family" \
+  --slurpfile dispatch "$wait_record" \
+  'select($dispatch | length == 1) |
+   {batch: $batch, family: $family, dispatch: $dispatch[0]}' > "$attempt_record"
+```
+
+The child inherits `LEARN_UKRAINIAN_DISPATCH_TASK_ID` as its parent
+binding. Take the child nonce from the dispatch response. The prompt must
+identify the batch packet through the selected route's admitted read-only file
+access. In Bash, set `input_args=()` for a native verifier with authorized local
+read access. For AGY, set `input_args=(--input "$batch_packet")` and point the prompt at
+`/agy-inputs/0`. Use the selected verifier's catalog family in the attempt
+record. Do not copy model-provided identity or status into dispatch metadata.
+Keep the wait record when the child settles unsuccessfully as well. If the
+wait client itself times out, resume waiting on the same child and nonce.
+
+The verifier replies with one JSON object. The schema name is
+`kubedojo.source_verdict_batch.v1`. Copy `page_digest`, `seed_digest`,
+`packet_digest`, `parent_task`, and integer `batch` from the batch packet.
+Include a `claims` array with exactly one judgment per selected claim, using
+the judgment shape below. Include an `omissions` array in every reply. In
+batch 1, use it for omitted material statements with page locators, or return
+an empty array after checking the whole page. All other batches return an empty
+array. Supply a rationale even for a negative verdict. Use contextual quotes
+and concise rationales so each reply fits within 24 KiB of UTF-8.
+
+Repeat for every batch through `batch_count`. Pass one saved attempt per batch
+to `merge-batches` to retain the complete page-wide verdict, including negative
+judgments and omissions. For receipt creation, pass the same repeated
+`--attempt "$attempt_record"` options and `--parent-task "$parent_task"` in place
+of `--verdicts`. Keep earlier attempt files. If the builder reports
+`reply_unreadable`, `provider_exit`, `reply_too_long`, `claim_coverage` or
+another retryable evidence error, correct the reported cause and replace only
+the affected batch's input to the merge. A genuine omission, contradiction or
+unsupported claim requires editorial or source work and a new packet if the
+page or seed changes.
+
+Run the local module verifier before dispatch. It reports line-level arithmetic
+problems in recognized command output, including current procps `free` memory
+and swap totals, `top` CPU percentages, and GNU `df` utilization. Fix the
+example before the source review. Display rounding is allowed.
+[procps free](https://github.com/procps-ng/procps/blob/master/man/free.1),
+[procps top](https://gitlab.com/procps-ng/procps/-/blob/master/man/top.1),
+[GNU df](https://www.gnu.org/software/coreutils/faq/coreutils-faq.html).
+
+The merged verdict uses the page-wide format below. Its run is identified by
+the parent task and includes the child task ID and nonce for each batch.
+Previously recorded page-wide verdicts can still use `--verdicts`.
 
 ```json
 {
