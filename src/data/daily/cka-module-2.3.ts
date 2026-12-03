@@ -108,7 +108,7 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'The DaemonSet controller decides eligibility itself. A node is eligible when the template\'s nodeName (if any) names it, its labels satisfy the template\'s nodeSelector and required node affinity, and it has no NoSchedule or NoExecute taint the pod does not tolerate. For each eligible node without a pod, the controller creates a pod whose required node affinity is one matchFields term on metadata.name naming that node, and the default scheduler binds it there. Resources do not affect eligibility: a pod that does not fit stays Pending with a FailedScheduling event, and the desired count stays the same. A running pod on a node that gains an untolerated NoSchedule taint keeps running and is counted as misscheduled; only an untolerated NoExecute taint, or a label change that breaks the selector or affinity, makes the controller delete it.',
+      'The DaemonSet controller decides eligibility itself. A node is eligible when the template\'s nodeName (if any) names it, its labels satisfy the template\'s nodeSelector and required node affinity, and it has no NoSchedule or NoExecute taint the pod does not tolerate. For each eligible node without a pod, the controller creates a pod whose required node affinity is one matchFields term on metadata.name naming that node, and the default scheduler binds it there; a template that sets nodeName skips the scheduler and goes straight to that node\'s kubelet. Resources do not affect eligibility: without nodeName, a pod that does not fit stays Pending with a FailedScheduling event, and the desired count stays the same. A running pod on a node that gains an untolerated NoSchedule taint keeps running and is counted as misscheduled; only an untolerated NoExecute taint, or a label change that breaks the selector or affinity, makes the controller delete it.',
     workedExample: {
       title: 'Read the pin the controller wrote',
       language: 'bash',
@@ -154,7 +154,7 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'Every pod the DaemonSet controller creates gets tolerations for node.kubernetes.io/not-ready and unreachable with effect NoExecute, so node agents are not evicted when their node has problems, and for disk-pressure, memory-pressure, pid-pressure and unschedulable with effect NoSchedule. Host-network pods also get network-unavailable. The control-plane taint is not in that list: kubeadm taints control plane nodes with node-role.kubernetes.io/control-plane:NoSchedule, so a DaemonSet needs its own toleration to cover them. Add exactly that toleration for agents that must run there; a blanket operator: Exists toleration crosses every isolation boundary. Because of the unschedulable toleration, cordoning a node leaves its DaemonSet pods in place, and kubectl drain refuses with "cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore)" until you pass that flag.',
+      'Every pod the DaemonSet controller creates gets tolerations for node.kubernetes.io/not-ready and unreachable with effect NoExecute, so node agents are not evicted when their node has problems, and for disk-pressure, memory-pressure, pid-pressure and unschedulable with effect NoSchedule. Host-network pods also get network-unavailable. The control-plane taint is not in that list: kubeadm taints control plane nodes with node-role.kubernetes.io/control-plane:NoSchedule, so a DaemonSet needs its own toleration to cover them. Add exactly that toleration for agents that must run there; a blanket operator: Exists toleration crosses every isolation boundary. Because of the unschedulable toleration, cordoning a node leaves its DaemonSet pods in place, and kubectl drain refuses with "cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore)". That flag only skips the DaemonSet pods; drain\'s other checks still apply to the rest.',
     workedExample: {
       title: 'Cover the control plane on purpose',
       language: 'yaml',
@@ -203,7 +203,7 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'A DaemonSet without an updateStrategy gets type RollingUpdate with maxUnavailable 1 and maxSurge 0. Any template change, even only a new toleration, makes the controller replace pods node by node: delete the old pod, wait for the new one to become available, move on. maxSurge, allowed only when maxUnavailable is 0, starts the new pod before the old one stops, for agents that must never leave a node uncovered. minReadySeconds (default 0) makes a new pod count as available only after it has been ready that long. OnDelete records the new template but replaces a pod only when you delete it. kubectl rollout status ds/<name> waits until updatedNumberScheduled and numberAvailable both reach desiredNumberScheduled and then prints that the daemon set successfully rolled out.',
+      'A DaemonSet without an updateStrategy gets type RollingUpdate with maxUnavailable 1 and maxSurge 0. Any template change, even only a new toleration, makes the controller replace pods node by node: delete the old pod, wait for the new one to become available, move on. maxSurge, allowed only when maxUnavailable is 0, starts the new pod first and deletes the healthy old pod only after the new one is available, on up to maxSurge nodes at a time; an old pod that is already unavailable is replaced at once. minReadySeconds (default 0) makes a new pod count as available only after it has been ready that long. OnDelete records the new template but replaces a pod only when you delete it. kubectl rollout status ds/<name> waits until updatedNumberScheduled and numberAvailable both reach desiredNumberScheduled and then prints that the daemon set successfully rolled out.',
     workedExample: {
       title: 'Read the defaults and watch a rollout',
       language: 'bash',
@@ -217,20 +217,20 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
       {
         id: 'cka-2-3-daemonset-updates-q1',
         prompt:
-          'An agent must never leave a node without a running copy during an update. Which strategy fits?',
+          'An update must not stop a healthy agent before its replacement is available. Which strategy fits?',
         options: [
           {
             id: 'a',
             label: 'RollingUpdate with maxSurge 1 and maxUnavailable 0.',
             correct: true,
             explanation:
-              'Correct. Surge starts the new pod on the node before the old one is stopped, at the cost of two copies for a while.',
+              'Correct. Surge waits for the new pod to become available before it deletes a healthy old one, at the cost of two copies for a while.',
           },
           {
             id: 'b',
             label: 'The default RollingUpdate with maxUnavailable 1.',
             correct: false,
-            explanation: 'The default deletes the old pod first, so the node is briefly uncovered.',
+            explanation: 'The default deletes the old pod first, so the agent on that node is stopped before its replacement runs.',
           },
         ],
       },
@@ -341,7 +341,7 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'With the default podManagementPolicy OrderedReady, web-1 is created only after web-0 is Running and Ready (and ready for minReadySeconds, if set), and scale-down removes the highest ordinal first. Parallel drops the waiting but keeps identities and claims. The default RollingUpdate replaces pods from the highest ordinal down, one at a time. A partition limits the update to ordinals at or above it: with three replicas and partition 2, only web-2 gets the new template, and lowering the partition continues the rollout. maxUnavailable (default 1, never 0) caps how many pods may be unavailable during an update, counting every unavailable pod; as of 2026-12 it is beta and on by default in Kubernetes 1.37. If a new template never becomes ready under OrderedReady, reverting the template is not enough: also delete the pods that run the bad version.',
+      'With the default podManagementPolicy OrderedReady, web-1 is created only after web-0 is Running and Ready (and ready for minReadySeconds, if set), and scale-down removes the highest ordinal first. Parallel drops the waiting but keeps identities and claims. The default RollingUpdate replaces pods from the highest ordinal down, one at a time while maxUnavailable is 1; a larger maxUnavailable (never 0, and counting every unavailable pod) lets it delete that many at once under either policy. As of 2026-12 that field is beta and on by default in Kubernetes 1.37. A partition counts from the first ordinal: pods at or above ordinals.start + partition update. With three replicas starting at 0 and partition 2, only web-2 gets the new template, and lowering the partition continues the rollout. If a new template never becomes ready under OrderedReady, reverting the template is not enough: also delete the pods that run the bad version.',
     workedExample: {
       title: 'Canary one member',
       language: 'bash',
@@ -351,19 +351,19 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
         'kubectl rollout status sts/web --timeout=300s',
         "kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}={.spec.containers[0].image}{\"\\n\"}{end}'",
       ].join('\n'),
-      takeaway: 'Read the images back: only ordinals at or above the partition changed.',
+      takeaway: 'Read the images back: only ordinals at or above start + partition changed.',
     },
     checks: [
       {
         id: 'cka-2-3-ordered-updates-q1',
         prompt:
-          'A five-replica StatefulSet has partition 4 and you change its image. Which pods change?',
+          'A five-replica StatefulSet with ordinals starting at 0 has partition 4 and you change its image. Which pods change?',
         options: [
           {
             id: 'a',
             label: 'Only web-4.',
             correct: true,
-            explanation: 'Correct. Only ordinals greater than or equal to the partition receive the new template.',
+            explanation: 'Correct. With the default start of 0, only ordinals greater than or equal to the partition receive the new template.',
           },
           {
             id: 'b',
@@ -387,7 +387,7 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 2,
     idea:
-      'An update to a StatefulSet may change replicas, template, updateStrategy, ordinals, minReadySeconds, revisionHistoryLimit and persistentVolumeClaimRetentionPolicy. selector, serviceName, podManagementPolicy and volumeClaimTemplates are fixed at creation. In Kubernetes 1.37 the API server refuses a change to one of them field by field, for example: spec.podManagementPolicy: Invalid value: "Parallel": field is immutable. Older releases refused the same change with one spec: Forbidden message listing the fields that may change, so older guides quote that text. To change a fixed field, delete the StatefulSet with --cascade=orphan so its pods and claims stay, create it again, and let it adopt the pods. Adoption does not rewrite a running pod, so a new serviceName reaches the pods only as each is recreated, for example with kubectl rollout restart.',
+      'An update to a StatefulSet may change replicas, template, updateStrategy, ordinals, minReadySeconds, revisionHistoryLimit and persistentVolumeClaimRetentionPolicy. selector, serviceName, podManagementPolicy and volumeClaimTemplates are fixed at creation. In Kubernetes 1.37 the API server refuses a change to one of them field by field, for example: spec.podManagementPolicy: Invalid value: "Parallel": field is immutable. Older releases refused the same change with one spec: Forbidden message listing the fields that may change, so older guides quote that text. To change a fixed field, delete the StatefulSet with --cascade=orphan so its pods and claims stay, create it again with the same name and a selector that matches the pods, and let it adopt them. Adoption does not rewrite a running pod, so a new serviceName reaches the pods only as each is recreated, for example with kubectl rollout restart. A changed claim template applies only to claims created later; resize an existing claim on the PVC itself, where its StorageClass allows expansion.',
     workedExample: {
       title: 'The refusal, then the way around it',
       language: 'bash',
@@ -397,7 +397,7 @@ export const CKA_MODULE_2_3_UNITS: readonly DailyUnit[] = [
         'kubectl delete sts web --cascade=orphan',
         'kubectl apply -f web-statefulset.yaml   # the manifest with the new value',
       ].join('\n'),
-      takeaway: 'Orphan, recreate, adopt: the pods and their claims never stop.',
+      takeaway: 'Orphan, recreate, adopt: the pods and their claims keep running, and existing claims keep their size.',
     },
     checks: [
       {
