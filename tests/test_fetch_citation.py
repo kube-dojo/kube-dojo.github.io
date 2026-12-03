@@ -1,10 +1,12 @@
 """Deterministic cache-provenance tests for the citation fetcher."""
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import sys
 import urllib.error
+import zlib
 from datetime import datetime
 from pathlib import Path
 from typing import Self
@@ -18,10 +20,15 @@ from scripts import fetch_citation
 
 
 class _Response:
-    def __init__(self, body: bytes, *, final_url: str, content_type: str = "text/plain") -> None:
+    def __init__(
+        self, body: bytes, *, final_url: str, content_type: str = "text/plain",
+        content_encoding: str | None = None,
+    ) -> None:
         self._body = body
         self._final_url = final_url
         self.headers = {"Content-Type": content_type}
+        if content_encoding is not None:
+            self.headers["Content-Encoding"] = content_encoding
 
     def __enter__(self) -> Self:
         return self
@@ -70,6 +77,40 @@ def test_new_fetch_hashes_exact_utf8_bytes_and_records_completion(cache_dir):
     assert result["from_cache"] is False
     assert result["allowlist_tier"] == "standards"
     assert cache_dir.joinpath(text_path.name).read_bytes() == expected
+
+
+@pytest.mark.parametrize("encoding,compress", [("gzip", gzip.compress), ("deflate", zlib.compress)])
+def test_compressed_response_is_cached_and_hashed_as_decoded_bytes(cache_dir, encoding, compress):
+    url = "https://source.example/compressed"
+    expected = "Café\nLine two".encode()
+    with patch.object(
+        fetch_citation.urllib.request,
+        "urlopen",
+        return_value=_Response(compress(expected), final_url=url, content_encoding=encoding),
+    ) as urlopen:
+        result = fetch_citation.fetch(url)
+
+    assert fetch_citation.cached_text_path(url).read_bytes() == expected
+    assert result["text_sha256"] == hashlib.sha256(expected).hexdigest()
+    assert result["bytes"] == result["text_bytes"] == len(expected)
+    assert result["issues"] == []
+    assert urlopen.call_args.args[0].get_header("Accept-encoding") == "gzip, deflate"
+
+
+def test_http_403_records_one_stable_refusal_without_reading_error_body(cache_dir):
+    url = "https://source.example/refused"
+    response_body = MagicMock()
+    error = urllib.error.HTTPError(url, 403, "Forbidden", {}, response_body)
+    with patch.object(fetch_citation.urllib.request, "urlopen", side_effect=error) as urlopen:
+        result = fetch_citation.fetch(url)
+
+    assert result["status"] == 403
+    assert result["issues"] == ["http_403"]
+    assert result["bytes"] == result["text_bytes"] == 0
+    assert fetch_citation.cached_text_path(url).read_bytes() == b""
+    urlopen.assert_called_once()
+    response_body.read.assert_not_called()
+    response_body.close.assert_called_once()
 
 
 def test_redirect_and_truncation_are_recorded(cache_dir, monkeypatch):

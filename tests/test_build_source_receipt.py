@@ -374,12 +374,15 @@ def test_compact_text_falls_back_to_full_extraction(monkeypatch, content_type, r
     assert compact["text_extraction"] == "full-v1"
 
 
-@pytest.mark.parametrize("status,truncated", [(503, False), (200, True)])
-def test_capture_refuses_non_200_or_truncated_response(monkeypatch, status, truncated):
+@pytest.mark.parametrize(
+    "status,truncated,error,expected",
+    [(503, False, "http_503", "http_503"), (200, True, None, "failed or truncated")],
+)
+def test_capture_refuses_non_200_or_truncated_response(monkeypatch, status, truncated, error, expected):
     monkeypatch.setattr(builder.fetch_citation, "_fetch_once", MagicMock(return_value=(
-        {"status": status, "truncated": truncated}, b"unusable capture",
+        {"status": status, "truncated": truncated, "error": error}, b"unusable capture",
     )))
-    with pytest.raises(ValueError, match="failed or truncated"):
+    with pytest.raises(ValueError, match=expected):
         builder.capture("https://kubernetes.io/docs/")
 
 
