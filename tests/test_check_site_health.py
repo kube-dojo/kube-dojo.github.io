@@ -319,7 +319,8 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     `(( rc == 0 ))`, `if v=$(cmd)`, `[[ -n $(cmd) ]]`, the `else` after
     `! v=$(cmd)`, a command on the line before `then`, a value test nested in a
     command's success branch, or `cmd && echo UNEXPECTED` in a value branch) must stay
-    flagged. A page whose only record write is a Cleanup write-back, or a prose
+    flagged; a one-line `if cmd; then …; fi` closes on its own line and does not
+    enclose a later value test. A page whose only record write is a Cleanup write-back, or a prose
     mention, has no Setup record before `kind create cluster` and fails.
     """
     bad = _page(body=(
@@ -390,6 +391,12 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "if [[ -n $cplab_x ]]; then\n"
         "  cplab get secrets && echo 'UNEXPECTED: secrets were listed.' >&2\n"
         "fi\n"
+        "if cplab get pods >/dev/null; then cplab_ok=1; fi\n"
+        "if [[ -z $cplab_x ]]; then\n"
+        "  echo 'UNEXPECTED: the value is empty.' >&2\n"
+        "fi\n"
+        "if cplab get secrets; then echo 'UNEXPECTED: secrets were listed.' >&2; fi\n"
+        "if [[ -n $cplab_x ]]; then echo ok; else echo 'UNEXPECTED: the value is empty.' >&2; fi\n"
         "```\n"
         + recovery
     ))
@@ -522,6 +529,8 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         f"src/content/docs/{value_page}:47: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         f"src/content/docs/{value_page}:51: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         f"src/content/docs/{value_page}:55: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:61: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:62: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md:6: recovery does not read the daemon id Setup recorded",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
         f"src/content/docs/{later_page}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
@@ -539,7 +548,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "src/content/docs/k8s/writeback-only.md:1: Setup does not write the docker-id file recovery reads before it creates the cluster",
     ]
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
-    for value_line in (10, 12, 15, 17):
+    for value_line in (10, 12, 15, 17, 59):
         assert f"{value_page}:{value_line}:" not in "\n".join(problems)
 
 
@@ -554,7 +563,7 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
     on the failure path, whose failure path does not cover the ``rmdir``, or that
     restores a variable reassigned after the record was read. A removal hidden by a
     ``\\`` continuation, spelled ``"$DIR"/docker-id`` or ``unlink``, or a recursive
-    removal of the whole run directory is refused as well. Every page that mentions
+    removal of the whole run directory (``"$DIR"``, ``"$DIR/"``) is refused as well. Every page that mentions
     the record is read, CKA 5.5 included; ``uk/`` mirrors are not.
     """
     page = "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
@@ -624,6 +633,7 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
         '  "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR"\n'
         'rm -rf -- "$PODLAB_DIR"\n'
         'unlink "$PODLAB_DIR"/docker-id && rmdir -- "$PODLAB_DIR"\n'
+        'rm -rf -- "$PODLAB_DIR/"\n'
         "```\n"
     ))
     prose = "the guidance removes the daemon id without writing it back when a later step fails"
@@ -648,6 +658,7 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
         f"src/content/docs/{page}:27: {in_fence}",
         f"src/content/docs/{page}:29: {in_fence}",
         f"src/content/docs/{page}:30: {in_fence}",
+        f"src/content/docs/{page}:31: {in_fence}",
     ]
 
 

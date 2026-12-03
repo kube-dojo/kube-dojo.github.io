@@ -1779,6 +1779,7 @@ _RECURSIVE_RE = re.compile(r"(?:^|\s)(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)(?=\
 _FAILURE_PATH_RE = re.compile(r"\|\||\belse\b")
 _THEN_RE = re.compile(r"(?:^|[;\s])then(?=\s|$)")
 _OUTPUT_RE = re.compile(r"(?:echo|printf)\b")
+_ONE_LINE_IF_RE = re.compile(r"(?:^|[;\s])then\s.*[;\s]fi$")
 _KIND_CREATE_RE = re.compile(r"\bkind\s+create\s+cluster\b")
 
 
@@ -1918,7 +1919,15 @@ def _unmatched_unexpected_offsets(body: str) -> list[int]:
     compounds: list[list[list[object]]] = []
     for index, line in enumerate(lines):
         stripped = line.strip()
-        if stripped.startswith("if ") or stripped == "if":
+        if (stripped.startswith("if ") or stripped == "if") and _ONE_LINE_IF_RE.search(stripped):
+            # `if cmd; then …; fi` on one line closes here; left open, it would enclose
+            # every later `if` in the fence. Its branches share one line, so a
+            # one-line `else` or `elif` is never read as a value-only branch.
+            condition = _condition_from(lines, index, "if")
+            if re.search(r"[;\s](?:else|elif)\b", stripped):
+                condition += " <one-line else>"
+            compounds.append([[condition, index, index + 1]])
+        elif stripped.startswith("if ") or stripped == "if":
             condition = _condition_from(lines, index, "if")
             stack.append([[condition, index, None]])
         elif stripped.startswith("elif ") and stack:
@@ -2066,7 +2075,7 @@ def _removes_record_directory(arguments: str, record_dirs: set[str]) -> bool:
     if _RECURSIVE_RE.search(arguments) is None:
         return False
     return any(
-        re.search(rf'(?:^|\s)"?\$\{{?{re.escape(name)}\}}?"?/?(?=\s|$)', arguments)
+        re.search(rf'(?:^|\s)"?\$\{{?{re.escape(name)}\}}?/?"?/?(?=\s|$)', arguments)
         for name in record_dirs
     )
 
