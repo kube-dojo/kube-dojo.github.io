@@ -271,6 +271,7 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "kind delete cluster --name lab 2> --kubeconfig\n"
         "kind delete cluster --name lab<x> --kubeconfig /tmp/k\n"
         "kind delete cluster --name lab</dev/null>--kubeconfig /tmp/k\n"
+        "kind delete cluster --name lab<\"input file\">--kubeconfig /tmp/k\n"
         "```\n"
     ))
     accepted = _page(body=(
@@ -289,6 +290,7 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "src/content/docs/refused.md:9",
         "src/content/docs/refused.md:10",
         "src/content/docs/refused.md:11",
+        "src/content/docs/refused.md:12",
     ]
 
 
@@ -338,16 +340,27 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "kind delete cluster --name lab\n"
         "```\n"
     ))
+    tabbed = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "- ```bash\n"
+        "\tkind delete cluster --name lab\n"
+        "  ```\n"
+    ))
     docs = {
         "accepted.md": accepted,
         "interrupted.md": interrupted,
         "list.md": list_delete,
         "quote.md": quote_delete,
+        "tab.md": tabbed,
     }
     assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
         "src/content/docs/interrupted.md:12",
         "src/content/docs/list.md:10",
         "src/content/docs/quote.md:10",
+        "src/content/docs/tab.md:10",
     ]
 
 
@@ -408,19 +421,39 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "\n"
         "Type `` then `kind delete cluster --name lab`\n"
     ))
+    lazy = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "> Run `kind delete\n"
+        "cluster --name lab`\n"
+    ))
+    unclosed_lines = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "Type `` then\n"
+        "`kind delete cluster --name lab` (see `--kubeconfig` above).\n"
+    ))
     docs = {
         "accepted.md": accepted,
         "frontmatter.md": frontmatter,
+        "lazy.md": lazy,
         "multiline.md": multiline,
         "stray-heading.md": stray_heading,
         "stray-list.md": stray_list,
+        "unclosed-lines.md": unclosed_lines,
         "unclosed.md": unclosed,
     }
     assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
         "src/content/docs/frontmatter.md:7",
+        "src/content/docs/lazy.md:9",
         "src/content/docs/multiline.md:6",
         "src/content/docs/stray-heading.md:10",
         "src/content/docs/stray-list.md:10",
+        "src/content/docs/unclosed-lines.md:10",
         "src/content/docs/unclosed.md:9",
     ]
 

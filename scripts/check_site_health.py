@@ -1602,9 +1602,10 @@ def _shell_argument_end(text: str, start: int) -> int:
     an unquoted ``#`` that begins a token, or an unquoted redirection (``<``, ``>``,
     ``<<``, ``>&``, an fd redirect). A ``--kubeconfig`` after that point is a comment
     or a redirect target, not a flag. Angle brackets embedded in a word are a
-    documentation placeholder only when their interior contains whitespace and no
-    ``--`` (``<run id>``). ``lab<x>`` and ``lab</dev/null>`` are redirections, so a
-    flag after them does not count.
+    documentation placeholder only when their interior is unquoted, contains
+    whitespace, and contains no ``--`` or backslash (``<run id>``). ``lab<x>``,
+    ``lab</dev/null>`` and ``lab<"input file">`` are redirections, so a flag
+    after them does not count.
     """
     index = start
     quote: str | None = None
@@ -1643,6 +1644,9 @@ def _shell_argument_end(text: str, start: int) -> int:
                 close != -1
                 and "--" not in interior
                 and "\n" not in interior
+                and "\\" not in interior
+                and '"' not in interior
+                and "'" not in interior
                 and any(char.isspace() for char in interior)
             ):
                 index = close + 1
@@ -1702,7 +1706,7 @@ def _opening_fence(line: str) -> tuple[str, int, int | None] | None:
     list_column: int | None = None
     if listed is not None and (marker := _LIST_MARKER_RE.match(rest)) is not None:
         after = rest[marker.end():]
-        spaces = len(after) - len(after.lstrip(" "))
+        spaces = _markdown_column(after)
         if not after.strip() or spaces > 4:
             spaces = 1
         list_column = len(marker.group(0)) + spaces
@@ -1719,12 +1723,26 @@ def _fence_closes(line: str, marker: str, depth: int) -> bool:
     return not rest.strip()[len(match.group(1)):].strip()
 
 
+def _markdown_column(text: str) -> int:
+    """Column of the first non-whitespace character. A tab stops at the next multiple of 4."""
+    column = 0
+    for char in text:
+        if char == " ":
+            column += 1
+        elif char == "\t":
+            column += 4 - (column % 4)
+        else:
+            break
+    return column
+
+
 def _fence_interrupted(line: str, depth: int, list_column: int | None) -> bool:
     """True when ``line`` can no longer belong to the open fence's container.
 
     A blockquote fence ends when a line drops that depth. A fence opened by a
     list marker ends when a non-blank line is indented less than the item's
-    content column, which is how CommonMark ends the item. The line is then
+    content column, which is how CommonMark ends the item. Indentation counts
+    a tab as a stop at the next multiple of 4. The line is then
     read again, so a later real fence is not left on the wrong side of the marker.
     """
     if depth and _blockquote_markers(line)[0] < depth:
@@ -1734,7 +1752,7 @@ def _fence_interrupted(line: str, depth: int, list_column: int | None) -> bool:
     rest = _strip_blockquotes(line, depth)
     if not rest.strip():
         return False
-    return len(rest) - len(rest.lstrip(" ")) < list_column
+    return _markdown_column(rest) < list_column
 
 
 def _fence_shell_lines(lines: list[str]) -> tuple[list[str | None], list[bool]]:
@@ -1816,6 +1834,22 @@ def _matching_closer(text: str, start: int, length: int) -> int | None:
         return cursor
 
 
+def _later_matched_span(text: str, start: int) -> bool:
+    """True when a backtick run at or after ``start`` has a closer of the same length."""
+    index = start
+    while index < len(text):
+        if text[index] != "`":
+            index += 1
+            continue
+        end = index + 1
+        while end < len(text) and text[end] == "`":
+            end += 1
+        if _matching_closer(text, end, end - index) is not None:
+            return True
+        index = end
+    return False
+
+
 def _code_span_ranges(text: str) -> list[tuple[int, int]]:
     """Content ranges of inline code spans, which may cross lines of one paragraph.
 
@@ -1833,12 +1867,14 @@ def _code_span_ranges(text: str) -> list[tuple[int, int]]:
             end += 1
         closer = _matching_closer(text, end, end - index)
         if closer is None:
-            tail = text[end:].replace("\n", " ")
-            if "\n" in text[end:] and _KIND_VERB_RE.search(tail):
-                ranges.append((end, len(text)))
+            # An unmatched run is literal when a later run has a closer, so that
+            # later span is its own code. The whole tail is code only when nothing
+            # later matches and the tail itself is an unclosed multiline command.
+            if not _later_matched_span(text, end):
+                tail = text[end:].replace("\n", " ")
+                if "\n" in text[end:] and _KIND_VERB_RE.search(tail):
+                    ranges.append((end, len(text)))
                 break
-            # An unmatched run is literal text. Keep scanning so a later span
-            # in the same paragraph is still code.
             index = end
             continue
         ranges.append((end, closer))
@@ -1860,26 +1896,23 @@ def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple
     """Prose paragraphs with blockquote markers removed.
 
     A code span cannot cross a CommonMark block. Blank lines, fences, ATX
-    headings, thematic breaks, setext underlines, list items and a change of
-    blockquote depth each end the paragraph, so a backtick in one block cannot
-    pair with a span in the next.
+    headings, thematic breaks, setext underlines and list items each end the
+    paragraph. A blockquote line without its marker stays in the paragraph:
+    that is a lazy continuation, not a new block.
     """
     paragraphs: list[list[tuple[int, str]]] = []
     current: list[tuple[int, str]] = []
-    paragraph_depth: int | None = None
 
     def flush() -> None:
-        nonlocal paragraph_depth
         if current:
             paragraphs.append(list(current))
             current.clear()
-        paragraph_depth = None
 
     for index, line in enumerate(lines):
         if is_fence[index]:
             flush()
             continue
-        depth, text = _blockquote_markers(line)
+        _depth, text = _blockquote_markers(line)
         if not text.strip() or _THEMATIC_BREAK_RE.match(text):
             flush()
             continue
@@ -1889,10 +1922,9 @@ def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple
         starts_block = _ATX_RE.match(text) or (
             _LIST_MARKER_RE.match(text) is not None and _THEMATIC_BREAK_RE.match(text) is None
         )
-        if current and (starts_block or depth != paragraph_depth):
+        if current and starts_block:
             flush()
         current.append((index, text))
-        paragraph_depth = depth
         if _ATX_RE.match(text):
             flush()
     flush()
