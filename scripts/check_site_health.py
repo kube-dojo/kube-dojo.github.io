@@ -1601,9 +1601,10 @@ def _shell_argument_end(text: str, start: int) -> int:
     The scan stops before an unquoted separator (``;``, ``|``, ``&&``, ``&``, newline),
     an unquoted ``#`` that begins a token, or an unquoted redirection (``<``, ``>``,
     ``<<``, ``>&``, an fd redirect). A ``--kubeconfig`` after that point is a comment
-    or a redirect target, not a flag. Angle brackets embedded in a word, such as
-    ``<run id>``, are a documentation placeholder: they are not a redirection when
-    their interior contains no ``--``, so a real flag after them is still read.
+    or a redirect target, not a flag. Angle brackets embedded in a word are a
+    documentation placeholder only when their interior contains whitespace and no
+    ``--`` (``<run id>``). ``lab<x>`` and ``lab</dev/null>`` are redirections, so a
+    flag after them does not count.
     """
     index = start
     quote: str | None = None
@@ -1638,7 +1639,12 @@ def _shell_argument_end(text: str, start: int) -> int:
                 return index
             close = text.find(">", index + 1)
             interior = text[index + 1:close] if close != -1 else ""
-            if close != -1 and "--" not in interior and "\n" not in interior:
+            if (
+                close != -1
+                and "--" not in interior
+                and "\n" not in interior
+                and any(char.isspace() for char in interior)
+            ):
                 index = close + 1
                 continue
             return index
@@ -1679,12 +1685,13 @@ def _strip_blockquotes(line: str, depth: int) -> str:
     return rest
 
 
-def _opening_fence(line: str) -> tuple[str, int] | None:
-    """``(marker, blockquote depth)`` when ``line`` opens a fence, else None.
+def _opening_fence(line: str) -> tuple[str, int, int | None] | None:
+    """``(marker, blockquote depth, list content column)`` when ``line`` opens a fence.
 
-    A fence may be indented, as before, and may also follow blockquote markers
-    and one list marker (``> ```bash``, ``- ```bash``). The marker line itself
-    is not shell.
+    A fence may be indented, and may follow blockquote markers and one list
+    marker (``> ```bash``, ``- ```bash``). The list content column is where that
+    item's content starts, or None when the fence is not opened by a list marker.
+    The marker line itself is not shell.
     """
     depth, rest = _blockquote_markers(line)
     listed = _LIST_FENCE_RE.match(rest)
@@ -1692,7 +1699,14 @@ def _opening_fence(line: str) -> tuple[str, int] | None:
     match = FENCE_RE.match(candidate)
     if match is None:
         return None
-    return match.group(1), depth
+    list_column: int | None = None
+    if listed is not None and (marker := _LIST_MARKER_RE.match(rest)) is not None:
+        after = rest[marker.end():]
+        spaces = len(after) - len(after.lstrip(" "))
+        if not after.strip() or spaces > 4:
+            spaces = 1
+        list_column = len(marker.group(0)) + spaces
+    return match.group(1), depth, list_column
 
 
 def _fence_closes(line: str, marker: str, depth: int) -> bool:
@@ -1705,28 +1719,49 @@ def _fence_closes(line: str, marker: str, depth: int) -> bool:
     return not rest.strip()[len(match.group(1)):].strip()
 
 
+def _fence_interrupted(line: str, depth: int, list_column: int | None) -> bool:
+    """True when ``line`` can no longer belong to the open fence's container.
+
+    A blockquote fence ends when a line drops that depth. A fence opened by a
+    list marker ends when a non-blank line is indented less than the item's
+    content column, which is how CommonMark ends the item. The line is then
+    read again, so a later real fence is not left on the wrong side of the marker.
+    """
+    if depth and _blockquote_markers(line)[0] < depth:
+        return True
+    if list_column is None:
+        return False
+    rest = _strip_blockquotes(line, depth)
+    if not rest.strip():
+        return False
+    return len(rest) - len(rest.lstrip(" ")) < list_column
+
+
 def _fence_shell_lines(lines: list[str]) -> tuple[list[str | None], list[bool]]:
     """Shell text of each fenced content line, and whether each line is part of a fence.
 
     Content lines have their blockquote markers removed. Fence markers are not shell.
-    A blockquote fence ends when a line drops that blockquote, so a later ordinary
-    fence is read on its own.
+    A fence ends at its closing marker, or earlier when its blockquote or list item
+    ends, so a later ordinary fence is read on its own.
     """
     shell: list[str | None] = [None] * len(lines)
     is_fence = [False] * len(lines)
     marker: str | None = None
     depth = 0
+    list_column: int | None = None
     index = 0
     while index < len(lines):
         line = lines[index]
         if marker is not None:
+            if _fence_interrupted(line, depth, list_column):
+                marker = None
+                list_column = None
+                continue
             if _fence_closes(line, marker, depth):
                 is_fence[index] = True
                 marker = None
+                list_column = None
                 index += 1
-                continue
-            if depth and _blockquote_markers(line)[0] < depth:
-                marker = None
                 continue
             is_fence[index] = True
             shell[index] = _strip_blockquotes(line, depth)
@@ -1734,7 +1769,7 @@ def _fence_shell_lines(lines: list[str]) -> tuple[list[str | None], list[bool]]:
             continue
         opened = _opening_fence(line)
         if opened is not None:
-            marker, depth = opened
+            marker, depth, list_column = opened
             is_fence[index] = True
             index += 1
             continue
@@ -1801,7 +1836,11 @@ def _code_span_ranges(text: str) -> list[tuple[int, int]]:
             tail = text[end:].replace("\n", " ")
             if "\n" in text[end:] and _KIND_VERB_RE.search(tail):
                 ranges.append((end, len(text)))
-            break
+                break
+            # An unmatched run is literal text. Keep scanning so a later span
+            # in the same paragraph is still code.
+            index = end
+            continue
         ranges.append((end, closer))
         index = closer + (end - index)
     return ranges
@@ -1818,24 +1857,45 @@ def _offset_line(starts: list[tuple[int, int]], offset: int) -> int:
 
 
 def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple[int, str]]]:
-    """Prose paragraphs with blockquote markers removed. Fences and blank lines split them."""
+    """Prose paragraphs with blockquote markers removed.
+
+    A code span cannot cross a CommonMark block. Blank lines, fences, ATX
+    headings, thematic breaks, setext underlines, list items and a change of
+    blockquote depth each end the paragraph, so a backtick in one block cannot
+    pair with a span in the next.
+    """
     paragraphs: list[list[tuple[int, str]]] = []
     current: list[tuple[int, str]] = []
+    paragraph_depth: int | None = None
+
+    def flush() -> None:
+        nonlocal paragraph_depth
+        if current:
+            paragraphs.append(list(current))
+            current.clear()
+        paragraph_depth = None
+
     for index, line in enumerate(lines):
         if is_fence[index]:
-            if current:
-                paragraphs.append(current)
-                current = []
+            flush()
             continue
-        text = _blockquote_markers(line)[1]
-        if not text.strip():
-            if current:
-                paragraphs.append(current)
-                current = []
+        depth, text = _blockquote_markers(line)
+        if not text.strip() or _THEMATIC_BREAK_RE.match(text):
+            flush()
             continue
+        if current and _SETEXT_RE.match(text):
+            flush()
+            continue
+        starts_block = _ATX_RE.match(text) or (
+            _LIST_MARKER_RE.match(text) is not None and _THEMATIC_BREAK_RE.match(text) is None
+        )
+        if current and (starts_block or depth != paragraph_depth):
+            flush()
         current.append((index, text))
-    if current:
-        paragraphs.append(current)
+        paragraph_depth = depth
+        if _ATX_RE.match(text):
+            flush()
+    flush()
     return paragraphs
 
 

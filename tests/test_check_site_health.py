@@ -259,8 +259,9 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
 
     The argument scan stops at an unquoted comment or redirection, so a `--kubeconfig`
     in a comment or used as a redirect target does not satisfy the rule. A flag before
-    the comment or redirection still does, including when `#` or `<...>` sits inside a
-    word or a quote (a documentation placeholder such as `<run id>`).
+    the comment or redirection still does, including when `#` sits inside a word or a
+    quote. A documentation placeholder such as `<run id>` is not a redirection;
+    `lab<x>` and `lab</dev/null>` are, so a flag after them does not count.
     """
     refused = _page(body=(
         "```bash\n"
@@ -268,6 +269,8 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "kind delete cluster --name lab # --kubeconfig /tmp/k\n"
         "kind delete cluster --name lab > --kubeconfig\n"
         "kind delete cluster --name lab 2> --kubeconfig\n"
+        "kind delete cluster --name lab<x> --kubeconfig /tmp/k\n"
+        "kind delete cluster --name lab</dev/null>--kubeconfig /tmp/k\n"
         "```\n"
     ))
     accepted = _page(body=(
@@ -284,6 +287,8 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "src/content/docs/refused.md:7",
         "src/content/docs/refused.md:8",
         "src/content/docs/refused.md:9",
+        "src/content/docs/refused.md:10",
+        "src/content/docs/refused.md:11",
     ]
 
 
@@ -293,7 +298,8 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
     A fence opened after a blockquote marker or a list marker is code. A create in one
     of those fences that passes `--kubeconfig` governs the page, and a delete in the
     other without the flag does not keep the learner's default kubeconfig. The same
-    delete with the flag is accepted.
+    delete with the flag is accepted. A list fence ends when a later line is not
+    indented to the item, so that line does not hide a real fenced delete below it.
     """
     list_delete = _page(body=(
         "> ```bash\n"
@@ -321,8 +327,25 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "  kind delete cluster --name lab --kubeconfig /tmp/k\n"
         "  ```\n"
     ))
-    docs = {"accepted.md": accepted, "list.md": list_delete, "quote.md": quote_delete}
+    interrupted = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "- ```bash\n"
+        "echo hi\n"
+        "```\n"
+        "kind delete cluster --name lab\n"
+        "```\n"
+    ))
+    docs = {
+        "accepted.md": accepted,
+        "interrupted.md": interrupted,
+        "list.md": list_delete,
+        "quote.md": quote_delete,
+    }
     assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
+        "src/content/docs/interrupted.md:12",
         "src/content/docs/list.md:10",
         "src/content/docs/quote.md:10",
     ]
@@ -335,6 +358,8 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
     in frontmatter is an instruction. A `--kubeconfig` that is only on the continuation
     line, or only in frontmatter, still governs the page, so a fenced delete without
     the flag is refused. A multiline inline delete that carries the flag is accepted.
+    A backtick in a previous list item, heading, or unmatched run does not hide a
+    later inline delete: code spans do not cross those blocks.
     """
     frontmatter = (
         "---\n"
@@ -360,10 +385,43 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "Delete with `kind delete cluster --name lab\n"
         "--kubeconfig /tmp/k`.\n"
     ))
-    docs = {"accepted.md": accepted, "frontmatter.md": frontmatter, "multiline.md": multiline}
+    stray_list = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "- Press the ` key\n"
+        "- Run `kind delete cluster --name lab`\n"
+    ))
+    stray_heading = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "## The ` key\n"
+        "Run `kind delete cluster --name lab`\n"
+    ))
+    unclosed = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "Type `` then `kind delete cluster --name lab`\n"
+    ))
+    docs = {
+        "accepted.md": accepted,
+        "frontmatter.md": frontmatter,
+        "multiline.md": multiline,
+        "stray-heading.md": stray_heading,
+        "stray-list.md": stray_list,
+        "unclosed.md": unclosed,
+    }
     assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
         "src/content/docs/frontmatter.md:7",
         "src/content/docs/multiline.md:6",
+        "src/content/docs/stray-heading.md:10",
+        "src/content/docs/stray-list.md:10",
+        "src/content/docs/unclosed.md:9",
     ]
 
 
