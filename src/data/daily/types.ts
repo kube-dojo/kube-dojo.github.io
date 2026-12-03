@@ -51,7 +51,7 @@ export interface DailyUnit {
 }
 
 export interface DailyPack {
-  /** Unique pack id; /daily/#<id> opens this pack. */
+  /** Unique pack id; its page is /daily/<id>/ (an old /daily/#<id> link reaches it through the hub). */
   id: string;
   title: string;
   subtitle: string;

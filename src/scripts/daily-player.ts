@@ -1,11 +1,15 @@
 /**
  * Daily Dojo interactive client player.
  *
- * Renders every registered pack on the single /daily/ route using safe DOM APIs
- * (no innerHTML with dynamic content) and persists state strictly to
- * localStorage['kubedojo-daily-v1'] with zero network requests. One pack is active at a
- * time: /daily/#<pack-id> or the pack picker selects it. Progress is keyed by unit id, so
- * each pack's units are tracked independently while the streak is shared.
+ * Runs on one pack page, /daily/<pack-id>/, using safe DOM APIs (no innerHTML with dynamic
+ * content) and persists state strictly to localStorage['kubedojo-daily-v1'] with zero network
+ * requests. The page inlines only its own pack as JSON ([data-daily-pack]); this module never
+ * imports the pack registry, so no other pack's lessons reach the browser. Progress is keyed by
+ * unit id, so each pack's units are tracked independently while the streak is shared.
+ *
+ * A visit has a stopping point: after each recorded unit the next unit is offered first only
+ * while it fits the 5-minute session budget; otherwise "Done for today" leads, and any further
+ * practice is a clearly optional, secondary action. The exit is always visible.
  *
  * Answers use native radios plus an explicit "Check answer" button: choosing an answer never
  * records anything, and only the first checked answer per check counts. Every re-render keeps
@@ -13,9 +17,10 @@
  * Feedback is announced through the page's persistent live region ([data-daily-live]).
  */
 
-import { DAILY_PACKS } from '../data/daily/packs';
+import { confirmReset, displayStreak } from './daily-hub';
 import {
   DAILY_FEATURE_NAME,
+  DAILY_ROUTE,
   type DailyCheck,
   type DailyCheckOption,
   type DailyPack,
@@ -34,13 +39,13 @@ import {
   type DailyProgressState,
   type DailyRecommendation,
   type DailyStorage,
+  type DailyUnitSummary,
   type SessionOutcome,
 } from './daily-state';
 
 export interface MountDailyPlayerOptions {
-  packs?: readonly DailyPack[];
-  /** Requested pack id; defaults to the URL hash. Omitted or empty opens the first pack. */
-  initialPackId?: string | null;
+  /** The page's pack; the page script reads it from [data-daily-pack]. */
+  pack: DailyPack;
   storage?: DailyStorage;
   now?: () => Date;
 }
@@ -66,8 +71,6 @@ const FOCUS_KEYS = [
   'data-check-submit',
   'data-unit-select',
   'data-plan-action',
-  'data-pack-select',
-  'data-pack-chooser',
   'data-next-unit',
   'data-reset-storage',
 ] as const;
@@ -90,17 +93,6 @@ function clearNode(node: Element): void {
 
 function defaultStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   return window.localStorage;
-}
-
-function packIdFromHash(): string | null {
-  if (typeof window === 'undefined') return null;
-  const raw = window.location.hash.replace(/^#/, '');
-  if (!raw) return null;
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
 }
 
 function pickInitialUnitId(pack: DailyPack, recommendation: DailyRecommendation): string {
@@ -138,20 +130,13 @@ function createUnitSession(unitId: string): ActiveUnitSession {
 
 export function mountDailyPlayer(
   root: HTMLElement,
-  options: MountDailyPlayerOptions = {},
+  options: MountDailyPlayerOptions,
 ): { destroy: () => void } {
-  const packs = options.packs ?? DAILY_PACKS;
+  const pack = options.pack;
   const storage = options.storage ?? defaultStorage;
   const now = options.now ?? (() => new Date());
-  const requestedPackId = options.initialPackId !== undefined ? options.initialPackId : packIdFromHash();
-  const requestedPack = requestedPackId ? packs.find((p) => p.id === requestedPackId) : undefined;
-  // An unknown requested id is reported in the notice area, never silently swapped;
-  // selecting a registered pack resolves it.
-  let unknownPackId = requestedPackId && !requestedPack ? requestedPackId : null;
-  let pack: DailyPack = requestedPack ?? packs[0];
-  let validUnitIds = new Set(pack.units.map((unit) => unit.id));
+  const validUnitIds = new Set(pack.units.map((unit) => unit.id));
 
-  const packsEl = root.querySelector<HTMLElement>('[data-daily-packs]');
   const statsEl = root.querySelector<HTMLElement>('[data-daily-stats]');
   const noticeEl = root.querySelector<HTMLElement>('[data-daily-notice]');
   const planEl = root.querySelector<HTMLElement>('[data-daily-plan]');
@@ -159,6 +144,17 @@ export function mountDailyPlayer(
   const unitEl = root.querySelector<HTMLElement>('[data-daily-unit]');
   // Persistent polite live region (static in the page, never rebuilt), so answer feedback is announced.
   const liveEl = root.querySelector<HTMLElement>('[data-daily-live]');
+  // Unit list disclosure: open beside the lesson on wide screens, closed above it on phones.
+  const unitsEl = root.querySelector<HTMLDetailsElement>('details[data-daily-units]');
+  const unitsSummaryEl = unitsEl?.querySelector<HTMLElement>('summary') ?? null;
+  const view = root.ownerDocument.defaultView;
+  if (unitsEl && typeof view?.matchMedia === 'function') {
+    const wide = view.matchMedia('(min-width: 56rem)');
+    unitsEl.open = wide.matches;
+    wide.addEventListener?.('change', (event) => {
+      if (event.matches) unitsEl.open = true;
+    });
+  }
 
   if (!statsEl || !noticeEl || !planEl || !navEl || !unitEl) {
     return { destroy: () => {} };
@@ -188,9 +184,8 @@ export function mountDailyPlayer(
   let activeUnitId = pickInitialUnitId(pack, initialRec);
   let chosenPlanTrack: 'review' | 'new' | null = null;
   let session = createUnitSession(activeUnitId);
-  let packChooserOpen = false;
-  // The server-rendered title ("Daily Dojo: 5-minute CKA and CKAD practice | KubeDojo").
-  const baseTitle = root.ownerDocument.title;
+  /** Minutes of units recorded during this visit; the session budget compares against it. */
+  let minutesThisVisit = 0;
 
   function getToday(): string {
     return formatLocalDate(now());
@@ -242,24 +237,6 @@ export function mountDailyPlayer(
     unitEl!.querySelector<HTMLElement>('.dd-lesson-title')?.focus({ preventScroll: true });
   }
 
-  function selectPack(packId: string): void {
-    const next = packs.find((p) => p.id === packId);
-    if (!next) return;
-    unknownPackId = null;
-    packChooserOpen = false;
-    if (next.id === pack.id) {
-      render('lesson');
-      return;
-    }
-    pack = next;
-    validUnitIds = new Set(pack.units.map((unit) => unit.id));
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      window.history.replaceState(null, '', `#${encodeURIComponent(pack.id)}`);
-    }
-    const rec = getDailyRecommendation(pack.units, state, getToday(), SESSION_BUDGET_MINUTES);
-    restartUnit(pickInitialUnitId(pack, rec));
-  }
-
   /**
    * Open a unit and jump to its lesson. Opening the unit that is already active keeps the
    * answers chosen so far; it only moves focus and scroll to the lesson heading.
@@ -273,7 +250,7 @@ export function mountDailyPlayer(
     render('lesson');
   }
 
-  /** Start a unit from a clean attempt (Retry, or a pack switch). */
+  /** Start a unit from a clean attempt (Retry, or after a reset). */
   function restartUnit(unitId: string): void {
     activeUnitId = unitId;
     chosenPlanTrack = null;
@@ -329,6 +306,8 @@ export function mountDailyPlayer(
 
       const applied = applyUnitSession(baseState, unit.id, outcome, today, validUnitIds);
       if (applied.ok) {
+        // A review of a saved unit is shorter than a first attempt; either way the time was spent.
+        minutesThisVisit += Object.hasOwn(baseState.units, unit.id) ? unit.reviewMinutes : unit.estimatedMinutes;
         state = applied.state;
         session.recorded = true;
         session.recordedOutcome = outcome;
@@ -360,26 +339,11 @@ export function mountDailyPlayer(
 
   function renderNotice(): void {
     clearNode(noticeEl!);
-    if (!storageBlockedReason && !unknownPackId) {
+    if (!storageBlockedReason) {
       noticeEl!.hidden = true;
       return;
     }
     noticeEl!.hidden = false;
-    if (unknownPackId) {
-      const packBanner = el('div', 'dd-alert');
-      packBanner.setAttribute('role', 'status');
-      packBanner.dataset.unknownPack = unknownPackId;
-      packBanner.appendChild(
-        el(
-          'p',
-          'dd-alert-text',
-          packs.length > 1
-            ? `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}; use "Change pack" above to pick another.`
-            : `No ${DAILY_FEATURE_NAME} pack is named "${unknownPackId}". Showing ${pack.title}.`,
-        ),
-      );
-      noticeEl!.appendChild(packBanner);
-    }
     if (!storageBlockedReason) return;
     const banner = el('div', 'dd-alert');
     banner.setAttribute('role', 'alert');
@@ -393,10 +357,14 @@ export function mountDailyPlayer(
     banner.appendChild(msg);
 
     if (storageBlockedReason === 'invalid') {
-      const resetBtn = el('button', 'dd-btn dd-btn-secondary', 'Reset saved progress');
+      const resetBtn = el('button', 'dd-btn dd-btn-secondary', 'Reset saved progress…');
       resetBtn.type = 'button';
       resetBtn.dataset.resetStorage = '';
-      resetBtn.addEventListener('click', () => {
+      resetBtn.addEventListener('click', async () => {
+        if (!(await confirmReset(root.ownerDocument))) {
+          resetBtn.focus();
+          return;
+        }
         const cleared = resetDailyState(storage);
         if (cleared.ok) {
           state = cleared.state;
@@ -417,62 +385,17 @@ export function mountDailyPlayer(
     noticeEl!.appendChild(banner);
   }
 
-  function renderPacks(today: string): void {
-    const doc = root.ownerDocument;
-    const titleEl = doc.querySelector<HTMLElement>('[data-daily-pack-title]');
-    const subtitleEl = doc.querySelector<HTMLElement>('[data-daily-pack-subtitle]');
-    if (titleEl) titleEl.textContent = pack.title;
-    if (subtitleEl) subtitleEl.textContent = pack.subtitle;
-    // The browser title leads with the active pack, like the heading, and keeps the page's own
-    // title (which names the courses) after it.
-    doc.title = `${pack.title} · ${baseTitle}`;
-    if (!packsEl) return;
-    clearNode(packsEl);
-    packsEl.hidden = packs.length < 2;
-    if (packs.length < 2) return;
-    // Compact chooser: one closed disclosure instead of a wall of buttons before the lesson.
-    const chooser = el('details', 'dd-pack-chooser');
-    chooser.open = packChooserOpen;
-    chooser.addEventListener('toggle', () => {
-      packChooserOpen = chooser.open;
-    });
-    const summary = el('summary', 'dd-pack-summary');
-    summary.dataset.packChooser = '';
-    summary.append(
-      el('span', 'dd-pack-summary-label', 'Change pack'),
-      el('span', 'dd-pack-summary-meta', `${packs.length} packs`),
-    );
-    chooser.appendChild(summary);
-    const list = el('ul', 'dd-pack-list');
-    for (const candidate of packs) {
-      const dueCount = getDailyRecommendation(candidate.units, state, today, SESSION_BUDGET_MINUTES).dueUnits.length;
-      const isActive = candidate.id === pack.id;
-      const li = el('li');
-      const btn = el('button', `dd-pack-pill${isActive ? ' is-active' : ''}`);
-      btn.type = 'button';
-      btn.dataset.packSelect = candidate.id;
-      if (isActive) btn.setAttribute('aria-current', 'true');
-      btn.append(
-        el('span', 'dd-pack-title', candidate.title),
-        el('span', 'dd-pill-badge', dueCount > 0 ? `${dueCount} due` : `${candidate.units.length} units`),
-      );
-      btn.addEventListener('click', () => selectPack(candidate.id));
-      li.appendChild(btn);
-      list.appendChild(li);
-    }
-    chooser.appendChild(list);
-    packsEl.appendChild(chooser);
-  }
-
   function renderStats(rec: DailyRecommendation): void {
     clearNode(statsEl!);
+    const shownStreak = displayStreak(state, rec.today).current;
     const completedCount = pack.units.filter((u) => Object.hasOwn(state.units, u.id)).length;
 
     const items: Array<{ label: string; value: string; testKey: string }> = [
       { label: 'Completed', value: `${completedCount} / ${pack.units.length}`, testKey: 'completed' },
       {
         label: 'Streak',
-        value: `${state.streak.current} ${state.streak.current === 1 ? 'day' : 'days'}`,
+        // Display only: a streak whose last day is before yesterday has ended (saved state is unchanged).
+        value: `${shownStreak} ${shownStreak === 1 ? 'day' : 'days'}`,
         testKey: 'streak',
       },
       { label: 'Due today', value: `${rec.dueUnits.length}`, testKey: 'due' },
@@ -597,6 +520,11 @@ export function mountDailyPlayer(
 
   function renderNav(today: string): void {
     clearNode(navEl!);
+    if (unitsSummaryEl) {
+      const doneCount = pack.units.filter((u) => Object.hasOwn(state.units, u.id)).length;
+      const dueCount = pack.units.filter((u) => Object.hasOwn(state.units, u.id) && state.units[u.id].nextReviewAt <= today).length;
+      unitsSummaryEl.textContent = `All units (${doneCount} of ${pack.units.length} done${dueCount ? ` · ${dueCount} due` : ''})`;
+    }
     const list = el('ol', 'dd-unit-list');
     for (const unit of pack.units) {
       const li = el('li');
@@ -624,6 +552,24 @@ export function mountDailyPlayer(
       list.appendChild(li);
     }
     navEl!.appendChild(list);
+  }
+
+  function nextButton(
+    target: DailyUnitSummary,
+    minutes: number,
+    retry: boolean,
+    className: string,
+    prefix = '',
+  ): HTMLButtonElement {
+    const btn = el(
+      'button',
+      className,
+      `${prefix}${retry ? 'Retry this unit' : `Next: Unit ${target.number} — ${target.title}`} (~${minutes} min)`,
+    );
+    btn.type = 'button';
+    btn.dataset.nextUnit = target.id;
+    btn.addEventListener('click', () => (retry ? restartUnit(target.id) : openUnit(target.id)));
+    return btn;
   }
 
   function renderUnit(today: string, rec: DailyRecommendation): void {
@@ -782,24 +728,39 @@ export function mountDailyPlayer(
       resultBox.dataset.unitResult = session.recordedOutcome ?? '';
       resultBox.appendChild(el('p', 'dd-result-text', resultSummary()));
 
+      // Stopping point: the next step leads only while it fits the session budget.
       const retry = session.nextReviewAt === null;
-      const nextTarget = retry
-        ? unit
-        : rec.dueUnits.find((u) => u.id !== unit.id) ??
-          rec.nextNewUnit ??
-          pack.units.find((u) => u.number === unit.number + 1);
-
-      if (nextTarget) {
-        const nextBtn = el(
-          'button',
-          'dd-btn dd-btn-primary',
-          retry ? 'Retry unit' : `Next: Unit ${nextTarget.number} — ${nextTarget.title}`,
+      const nextDue = rec.dueUnits.find((u) => u.id !== unit.id);
+      const candidate: { target: DailyUnitSummary; minutes: number } | null = retry
+        ? { target: unit, minutes: unit.estimatedMinutes }
+        : nextDue
+          ? { target: nextDue, minutes: nextDue.reviewMinutes }
+          : rec.nextNewUnit && rec.nextNewUnit.id !== unit.id
+            ? { target: rec.nextNewUnit, minutes: rec.nextNewUnit.estimatedMinutes }
+            : null;
+      const fits = candidate !== null && minutesThisVisit + candidate.minutes <= SESSION_BUDGET_MINUTES;
+      const actions = el('div', 'dd-result-actions');
+      if (candidate && fits) {
+        actions.appendChild(nextButton(candidate.target, candidate.minutes, retry, 'dd-btn dd-btn-primary'));
+      } else if (candidate) {
+        resultBox.appendChild(
+          el(
+            'p',
+            'dd-result-stop',
+            `That is about ${minutesThisVisit} minutes, today's ${SESSION_BUDGET_MINUTES}-minute practice. You can stop here.`,
+          ),
         );
-        nextBtn.type = 'button';
-        nextBtn.dataset.nextUnit = nextTarget.id;
-        nextBtn.addEventListener('click', () => (retry ? restartUnit(unit.id) : openUnit(nextTarget.id)));
-        resultBox.appendChild(nextBtn);
+      } else {
+        resultBox.appendChild(el('p', 'dd-result-stop', 'Nothing else is due in this pack today.'));
       }
+      const done = el('a', candidate && fits ? 'dd-btn dd-btn-secondary' : 'dd-btn dd-btn-primary', 'Done for today');
+      done.href = DAILY_ROUTE;
+      done.dataset.doneForToday = '';
+      actions.appendChild(done);
+      if (candidate && !fits) {
+        actions.appendChild(nextButton(candidate.target, candidate.minutes, retry, 'dd-btn dd-btn-quiet', 'Optional: '));
+      }
+      resultBox.appendChild(actions);
       article.appendChild(resultBox);
     }
 
@@ -856,7 +817,6 @@ export function mountDailyPlayer(
     const today = getToday();
     const rec = getDailyRecommendation(pack.units, state, today, SESSION_BUDGET_MINUTES);
     renderNotice();
-    renderPacks(today);
     renderStats(rec);
     renderPlan(rec);
     renderNav(today);
@@ -878,9 +838,24 @@ export function mountDailyPlayer(
 if (typeof document !== 'undefined') {
   const init = () => {
     const root = document.querySelector<HTMLElement>('[data-daily-root]');
-    if (root && root.dataset.dailyMounted !== 'true') {
-      mountDailyPlayer(root);
+    if (!root || root.dataset.dailyMounted === 'true') return;
+    let pack: DailyPack | null = null;
+    try {
+      pack = JSON.parse(root.querySelector('script[data-daily-pack]')?.textContent ?? '') as DailyPack;
+    } catch {
+      pack = null;
     }
+    if (!pack || !Array.isArray(pack.units) || pack.units.length === 0) {
+      // Fail closed and say why: the static first unit stays readable.
+      const notice = root.querySelector<HTMLElement>('[data-daily-notice]');
+      if (notice) {
+        notice.textContent = "This page's lesson data could not be read, so answers can't be checked. Reload the page to try again.";
+        notice.setAttribute('role', 'alert');
+        notice.hidden = false;
+      }
+      return;
+    }
+    mountDailyPlayer(root, { pack });
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });

@@ -9,6 +9,7 @@ import RevisionBanner from './RevisionBanner.astro';
 import QaBanner from './QaBanner.astro';
 import SectionHealthSummary from './SectionHealthSummary.astro';
 import { labTrackMap } from './labTrackMap';
+import { segmentLabel } from '../data/curriculum-labels';
 const PAGE_TITLE_ID = '_top';
 const route = Astro.locals.starlightRoute;
 const title = route.entry.data.title;
@@ -32,32 +33,7 @@ const isUk = Astro.url.pathname.startsWith('/uk/') || Astro.url.pathname === '/u
 const rawParts = slug.split('/').filter(Boolean);
 const parts = (rawParts[0] === 'uk') ? rawParts.slice(1) : rawParts;
 
-const enLabels: Record<string, string> = {
-  'k8s': 'Certifications', 'platform': 'Platform', 'prerequisites': 'Fundamentals',
-  'cloud': 'Cloud', 'linux': 'Linux', 'on-premises': 'On-Premises',
-  'cka': 'CKA', 'ckad': 'CKAD', 'cks': 'CKS', 'kcna': 'KCNA', 'kcsa': 'KCSA',
-  'extending': 'Extending K8s', 'disciplines': 'Disciplines', 'foundations': 'Foundations',
-  'toolkits': 'Toolkits', 'sre': 'SRE', 'gitops': 'GitOps', 'devsecops': 'DevSecOps',
-  'mlops': 'MLOps', 'aiops': 'AIOps', 'finops': 'FinOps', 'iac': 'IaC',
-};
-
-const ukLabels: Record<string, string> = {
-  'k8s': 'Сертифікації', 'platform': 'Платформа', 'prerequisites': 'Основи',
-  'cloud': 'Хмара', 'linux': 'Linux', 'on-premises': 'On-Premises',
-  'cka': 'CKA', 'ckad': 'CKAD', 'cks': 'CKS', 'kcna': 'KCNA', 'kcsa': 'KCSA',
-  'extending': 'Розширення K8s', 'disciplines': 'Дисципліни', 'foundations': 'Основи',
-  'toolkits': 'Інструменти', 'sre': 'SRE', 'gitops': 'GitOps', 'devsecops': 'DevSecOps',
-  'mlops': 'MLOps', 'aiops': 'AIOps', 'finops': 'FinOps', 'iac': 'IaC',
-};
-
-const labelMap = isUk ? ukLabels : enLabels;
-
-// Map part directories to clean labels: "part3-services-networking" → "Part 3: Services & Networking"
-function cleanPart(s: string): string {
-  const m = s.match(/^part(\d+)-(.+)/);
-  if (m) return `Part ${m[1]}: ${m[2].replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}`;
-  return labelMap[s] || s.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
-}
+const locale = isUk ? 'uk' : 'en';
 
 const crumbs: { label: string; href: string }[] = [];
 const prefix = isUk ? '/uk' : '';
@@ -65,7 +41,7 @@ if (parts.length > 1) {
   let path = prefix;
   for (let i = 0; i < parts.length - 1; i++) {
     path += '/' + parts[i];
-    const label = labelMap[parts[i]] || cleanPart(parts[i]);
+    const label = segmentLabel(parts[i], locale);
     crumbs.push({ label, href: path + '/' });
   }
 }

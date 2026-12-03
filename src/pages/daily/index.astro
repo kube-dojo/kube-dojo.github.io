@@ -1,11 +1,21 @@
 ---
+/**
+ * Daily Dojo hub: /daily/. Browse is static HTML (works without JavaScript); Today and Your packs
+ * are computed in the browser from the small inlined index and saved progress. Old
+ * /daily/#<pack-id> links are sent to the pack page by the hub script.
+ */
 import DailyDojoLayout from '../../layouts/DailyDojo.astro';
-import { DAILY_COURSES, DAILY_PACKS } from '../../data/daily/packs';
+import {
+  DAILY_COURSES,
+  DAILY_INDEX,
+  DAILY_PACKS,
+  dailyBrowseTracks,
+  dailyPackPlace,
+  dailyPackRoute,
+  serializeForScript,
+} from '../../data/daily/packs';
 import { DAILY_FEATURE_NAME } from '../../data/daily/types';
 
-// The first pack is the no-JavaScript fallback; the player switches packs from /daily/#<pack-id>.
-const pack = DAILY_PACKS[0];
-const firstUnit = pack.units[0];
 // Name the courses that actually have packs ("CKA and CKAD"), so the copy follows the registry.
 const courseList =
   DAILY_COURSES.length > 1
@@ -13,135 +23,83 @@ const courseList =
     : DAILY_COURSES[0];
 const pageTitle = `${DAILY_FEATURE_NAME}: 5-minute ${courseList} practice | KubeDojo`;
 const pageDescription = `Practice ${courseList} topics in 3–5 minute daily lessons with active checks and spaced review. Progress stays only in your browser: no account, no cookies, no analytics.`;
+const tracks = dailyBrowseTracks();
 ---
 
 <DailyDojoLayout title={pageTitle} description={pageDescription}>
-  <section class="dd-hero">
+  <section class="dd-hero dd-hero-compact">
     <div class="dd-hero-inner">
-      <p class="dd-kicker">{DAILY_FEATURE_NAME} · {courseList}</p>
-      <h1 data-daily-pack-title>{pack.title}</h1>
-      <p class="dd-hero-sub" data-daily-pack-subtitle>{pack.subtitle}</p>
-      <p class="dd-hero-intro">
+      <h1>{DAILY_FEATURE_NAME}</h1>
+      <p class="dd-hero-sub">
         Five-minute {courseList} practice: read one short unit, check yourself, and come back when a review is due.
       </p>
-      <p class="dd-privacy-note">
-        Progress stays only in this browser (<code>localStorage</code>): no account, no cookies, no analytics. Clearing site data resets it.
-      </p>
+      <p class="dd-privacy-note">Progress stays only in this browser: no account, no cookies, no analytics.</p>
     </div>
   </section>
 
-  <div class="dd-main" data-daily-root>
+  <div class="dd-main dd-hub" data-daily-hub>
     <div class="dd-sr-only" aria-live="polite" aria-atomic="true" data-daily-live></div>
-    <nav class="dd-packs" data-daily-packs aria-label={`${DAILY_FEATURE_NAME} packs`} hidden></nav>
+    <script type="application/json" data-daily-index set:html={serializeForScript(DAILY_INDEX)} />
 
-    <div class="dd-stats" data-daily-stats aria-label="Daily progress summary">
-      <div class="dd-stat" data-stat="completed">
-        <span class="dd-stat-value">0 / {pack.units.length}</span>
-        <span class="dd-stat-label">Completed</span>
-      </div>
-      <div class="dd-stat" data-stat="streak">
-        <span class="dd-stat-value">0 days</span>
-        <span class="dd-stat-label">Streak</span>
-      </div>
-      <div class="dd-stat" data-stat="due">
-        <span class="dd-stat-value">0</span>
-        <span class="dd-stat-label">Due today</span>
-      </div>
-      <div class="dd-stat" data-stat="best">
-        <span class="dd-stat-value">0 days</span>
-        <span class="dd-stat-label">Best streak</span>
-      </div>
-    </div>
+    <div class="dd-hub-notice" data-hub-notice hidden></div>
 
-    <div data-daily-notice hidden></div>
-
-    <section data-daily-plan aria-label="Today's study plan">
-      <div class="dd-plan-card" data-plan-mode="new">
-        <h2 class="dd-plan-title">Today's 3–5 minute lesson</h2>
-        <p class="dd-plan-desc">
-          Up next: Unit {firstUnit.number} — {firstUnit.title} (~{firstUnit.estimatedMinutes} min).
-        </p>
-      </div>
-    </section>
-
-    <div class="dd-workspace">
-      <nav data-daily-nav aria-label="Units in this pack">
-        <ol class="dd-unit-list">
-          {pack.units.map((unit, idx) => (
-            <li>
-              <button
-                type="button"
-                class:list={['dd-unit-pill', { 'is-active': idx === 0 }]}
-                data-unit-select={unit.id}
-                aria-current={idx === 0 ? 'step' : undefined}
-              >
-                <span class="dd-pill-num">{unit.number}</span>
-                <span class="dd-pill-title">{unit.title}</span>
-                <span class="dd-pill-badge">New</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <section data-daily-unit aria-label="Active daily unit">
-        <article class="dd-lesson" data-unit-id={firstUnit.id} aria-labelledby="dd-lesson-title">
-          <header class="dd-lesson-header">
-            <div class="dd-lesson-meta">
-              <span class="dd-tag dd-tag-num">Unit {firstUnit.number} of {pack.units.length}</span>
-              <span class="dd-tag dd-tag-time">~{firstUnit.estimatedMinutes} min</span>
-            </div>
-            <h2 class="dd-lesson-title" id="dd-lesson-title" tabindex="-1">{firstUnit.title}</h2>
-          </header>
-          <section class="dd-section">
-            <h3 class="dd-section-label">Core idea</h3>
-            <p class="dd-idea">{firstUnit.idea}</p>
-          </section>
-          <section class="dd-section dd-example">
-            <h3 class="dd-section-label" id="dd-example-title">Worked example: {firstUnit.workedExample.title}</h3>
-            <pre class="dd-code" tabindex="0" role="region" aria-labelledby="dd-example-title"><code>{firstUnit.workedExample.code}</code></pre>
-            <p class="dd-takeaway">{firstUnit.workedExample.takeaway}</p>
-          </section>
-          <footer class="dd-lesson-footer" data-unit-links>
-            <div class="dd-deep-links">
-              <a
-                class="dd-link-card"
-                data-parent-link
-                href={`${pack.parentModulePath}#${firstUnit.parentAnchor}`}
-              >
-                <span class="dd-link-kicker">Full module section</span>
-                <span class="dd-link-main">{firstUnit.parentSectionTitle} &rarr;</span>
-              </a>
-              <a
-                class="dd-link-card"
-                data-lab-link
-                href={firstUnit.labUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span class="dd-link-kicker">Hands-on Killercoda lab</span>
-                <span class="dd-link-main">Launch {firstUnit.labId} &#8599;</span>
-                <span class="dd-sr-only"> (opens in a new tab)</span>
-              </a>
-            </div>
-            <p class="dd-sources">
-              <span class="dd-sources-label">Official documentation: </span>
-              {firstUnit.sources.map((src, index) => (
-                <>
-                  {index > 0 && ' · '}
-                  <a class="dd-source-link" href={src.url} target="_blank" rel="noopener noreferrer">
-                    {src.title}<span class="dd-sr-only"> (opens in a new tab)</span>
-                  </a>
-                </>
-              ))}
-            </p>
-          </footer>
-        </article>
+    <div class="dd-hub-top">
+      <section id="today" class="dd-hub-card" data-hub-today aria-labelledby="today-title" hidden>
+        <h2 id="today-title">Today</h2>
+      </section>
+      <section id="your-packs" class="dd-hub-card" data-hub-yours aria-labelledby="your-packs-title" hidden>
+        <h2 id="your-packs-title">Your packs</h2>
       </section>
     </div>
+
+    <section id="browse" class="dd-browse" aria-labelledby="browse-title">
+      <h2 id="browse-title">Browse all packs</h2>
+      <noscript><p class="dd-plan-desc">Today and Your packs need JavaScript. Every pack below works without it.</p></noscript>
+      <div class="dd-filter" data-hub-filter hidden>
+        <label for="dd-filter-input">Filter packs by title or module number</label>
+        <div class="dd-filter-row">
+          <input id="dd-filter-input" type="search" autocomplete="off" data-hub-filter-input />
+          <button type="button" class="dd-btn dd-btn-secondary" data-hub-filter-clear hidden>Clear filter</button>
+        </div>
+        <p class="dd-filter-count" data-hub-filter-count></p>
+      </div>
+      {tracks.map((track) => (
+        <section class="dd-browse-track" id={track.anchor} data-browse-group aria-labelledby={`${track.anchor}-title`}>
+          <h3 id={`${track.anchor}-title`}>{track.label}</h3>
+          {track.sections.map((section) => (
+            <div class="dd-browse-section" id={section.anchor} data-browse-group>
+              <h4>{section.label}</h4>
+              <ul class="dd-browse-list">
+                {section.packs.map((pack) => {
+                  const place = dailyPackPlace(pack);
+                  const minutes = Math.max(...pack.units.map((unit) => unit.estimatedMinutes));
+                  return (
+                    <li class="dd-browse-row" data-pack-row data-search={`${pack.title} ${place.moduleLabel} ${pack.id}`.toLowerCase()}>
+                      <a href={dailyPackRoute(pack.id)}>{pack.title}</a>
+                      <span class="dd-browse-meta">{place.moduleLabel} · {pack.units.length} units · up to {minutes} min each</span>
+                      <span class="dd-browse-status" data-pack-status={pack.id}></span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ))}
+    </section>
+
+    <section id="saved-progress" class="dd-saved" aria-labelledby="saved-progress-title">
+      <h2 id="saved-progress-title">Saved progress</h2>
+      <p>
+        Your progress for all {DAILY_PACKS.length} packs is kept only in this browser (<code>localStorage</code>). It is never
+        sent anywhere; clearing this site's data removes it.
+      </p>
+      <p data-hub-orphans hidden></p>
+      <button type="button" class="dd-btn dd-btn-secondary" data-hub-reset hidden>Reset saved progress…</button>
+    </section>
   </div>
 
   <script>
-    import '../../scripts/daily-player';
+    import '../../scripts/daily-hub';
   </script>
 </DailyDojoLayout>

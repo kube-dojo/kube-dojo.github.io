@@ -7,7 +7,7 @@ import {
   CKA_MODULE_5_1_UNITS,
   PARENT_LAB_URL,
 } from '../src/data/daily/cka-module-5.1';
-import { DAILY_PACKS } from '../src/data/daily/packs';
+import { DAILY_INDEX, DAILY_PACKS, serializeForScript } from '../src/data/daily/packs';
 import {
   DAILY_FEATURE_NAME,
   DAILY_MAX_UNIT_WORDS,
@@ -32,6 +32,14 @@ import {
   type DailyStorage,
 } from '../src/scripts/daily-state';
 import { mountDailyPlayer } from '../src/scripts/daily-player';
+import {
+  computeHubProgress,
+  displayStreak,
+  mountDailyHub,
+  resolveLegacyHash,
+  startedPacks,
+  type HubIndexEntry,
+} from '../src/scripts/daily-hub';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const validUnitIds = new Set(CKA_MODULE_5_1_UNITS.map((u) => u.id));
@@ -496,7 +504,7 @@ describe('Daily Dojo player DOM workflow', () => {
     }
 
     const root1 = createShell();
-    mountDailyPlayer(root1, { packs: [CKA_MODULE_5_1_PACK], storage: store.storage, now: () => currentDay });
+    mountDailyPlayer(root1, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => currentDay });
 
     // Unit 1 is active and exposes parent anchor and lab links
     expect(root1.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
@@ -522,11 +530,18 @@ describe('Daily Dojo player DOM workflow', () => {
     expect(root1.querySelector('[data-unit-result]')?.getAttribute('data-unit-result')).toBe('correct');
     expect(root1.querySelector('[data-stat="completed"] .dd-stat-value')?.textContent).toBe('1 / 10');
     expect(store.writes.length).toBe(1);
+    // Stopping point: unit 2 (4 min) after unit 1 (4 min) exceeds the 5-minute session, so the
+    // neutral "Done for today" leads and the next unit is an optional, secondary action.
+    const firstAction = root1.querySelector('.dd-result-actions > :first-child');
+    expect(firstAction?.textContent).toBe('Done for today');
+    expect(firstAction?.getAttribute('href')).toBe('/daily/');
+    expect(root1.querySelector('.dd-result-stop')?.textContent).toContain('You can stop here.');
+    expect(root1.querySelector('[data-next-unit]')?.textContent).toMatch(/^Optional: Next: Unit 2/);
 
     // Advance clock to tomorrow and remount (simulating reload the next day)
     currentDay = new Date(2026, 10, 29, 10, 0, 0);
     const root2 = createShell();
-    mountDailyPlayer(root2, { packs: [CKA_MODULE_5_1_PACK], storage: store.storage, now: () => currentDay });
+    mountDailyPlayer(root2, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => currentDay });
 
     expect(root2.querySelector('[data-stat="completed"] .dd-stat-value')?.textContent).toBe('1 / 10');
     expect(root2.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('1');
@@ -571,7 +586,7 @@ describe('Daily Dojo player DOM workflow', () => {
     const readOnlyStore = memoryStorage(null, { failWrite: true });
     let roDay = new Date(2026, 10, 29, 10, 0, 0);
     const root3 = createShell();
-    mountDailyPlayer(root3, { packs: [CKA_MODULE_5_1_PACK], storage: readOnlyStore.storage, now: () => roDay });
+    mountDailyPlayer(root3, { pack: CKA_MODULE_5_1_PACK, storage: readOnlyStore.storage, now: () => roDay });
     answer(root3, true);
     expect(root3.querySelector('.dd-result-text')?.textContent).toContain('this visit only');
     expect(root3.querySelector('.dd-result-text')?.textContent).not.toContain('Saved locally');
@@ -588,7 +603,7 @@ describe('Daily Dojo player DOM workflow', () => {
     expect(gentleBanner).not.toContain('remain saved');
   });
 
-  it("Daily Dojo player switches packs from #pack-id and the pack picker, and keeps each pack's progress separate (defect class: cross-pack progress bleed or wrong-pack selection)", () => {
+  it("Daily Dojo pack pages share one saved store and keep each pack's progress separate (defect class: cross-pack progress bleed)", () => {
     const template = CKA_MODULE_5_1_UNITS[0];
     const secondPack: DailyPack = {
       id: 'second-pack',
@@ -603,47 +618,115 @@ describe('Daily Dojo player DOM workflow', () => {
         { ...template, id: 'second-b', number: 2, title: 'Second B' },
       ],
     };
-    const packs = [CKA_MODULE_5_1_PACK, secondPack];
     const store = memoryStorage(null);
     let day = new Date(2026, 10, 28, 10, 0, 0);
     function shell(): HTMLElement {
       const root = document.createElement('main');
       root.innerHTML =
-        '<nav data-daily-packs hidden></nav><div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';
+        '<div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';
       return root;
     }
     const completed = (root: HTMLElement) => root.querySelector('[data-stat="completed"] .dd-stat-value')?.textContent;
 
-    // (1) A requested pack id opens that pack; an unknown id is reported and the first pack is shown.
+    // Completing a unit on pack B's page leaves pack A's count unchanged while the shared streak advances.
     const rootB = shell();
-    mountDailyPlayer(rootB, { packs, initialPackId: 'second-pack', storage: store.storage, now: () => day });
+    mountDailyPlayer(rootB, { pack: secondPack, storage: store.storage, now: () => day });
     expect(rootB.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe('second-a');
-    expect(rootB.querySelector('[data-pack-select="second-pack"]')?.getAttribute('aria-current')).toBe('true');
-    expect(rootB.querySelector<HTMLElement>('[data-daily-packs]')?.hidden).toBe(false);
-    expect(completed(rootB)).toBe('0 / 2');
-
-    const rootUnknown = shell();
-    mountDailyPlayer(rootUnknown, { packs, initialPackId: 'no-such-pack', storage: store.storage, now: () => day });
-    expect(rootUnknown.querySelector('[data-unknown-pack]')?.getAttribute('data-unknown-pack')).toBe('no-such-pack');
-    expect(rootUnknown.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
-
-    // (2) Completing a unit in pack B leaves pack A's count unchanged while the shared streak advances.
     answer(rootB, true);
     expect(completed(rootB)).toBe('1 / 2');
     expect(Object.keys(JSON.parse(store.raw()!).units)).toEqual(['second-a']);
-    rootB.querySelector<HTMLButtonElement>(`[data-pack-select="${CKA_MODULE_5_1_PACK.id}"]`)!.click();
-    expect(rootB.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
-    expect(completed(rootB)).toBe('0 / 10');
-    expect(rootB.querySelector('[data-stat="streak"] .dd-stat-value')?.textContent).toBe('1 day');
+    const rootA = shell();
+    mountDailyPlayer(rootA, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => day });
+    expect(completed(rootA)).toBe('0 / 10');
+    expect(rootA.querySelector('[data-stat="streak"] .dd-stat-value')?.textContent).toBe('1 day');
 
-    // (3) Next day, each picker badge counts only its own pack's due units.
+    // Next day each page counts only its own pack's due units; opening a page writes nothing.
     day = new Date(2026, 10, 29, 10, 0, 0);
-    const rootNext = shell();
-    mountDailyPlayer(rootNext, { packs, initialPackId: null, storage: store.storage, now: () => day });
-    expect(rootNext.querySelector('[data-pack-select="second-pack"] .dd-pill-badge')?.textContent).toBe('1 due');
-    expect(rootNext.querySelector(`[data-pack-select="${CKA_MODULE_5_1_PACK.id}"] .dd-pill-badge`)?.textContent).toBe(
-      '10 units',
-    );
-    expect(rootNext.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('0');
+    const writesBefore = store.writes.length;
+    const nextB = shell();
+    mountDailyPlayer(nextB, { pack: secondPack, storage: store.storage, now: () => day });
+    const nextA = shell();
+    mountDailyPlayer(nextA, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => day });
+    expect(nextB.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('1');
+    expect(nextA.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('0');
+    expect(store.writes.length).toBe(writesBefore);
+  });
+
+});
+
+// A real record written by the base /daily/ player before the hub and per-pack pages (captured from
+// the base build on 2026-12-03: CKA 1.1 units 1 and 3 right, unit 2 missed first, CKAD 4.1 unit 1
+// right), plus one entry whose unit is no longer registered.
+const PRE_REDESIGN_RECORD = {
+  version: 1,
+  streak: { current: 1, best: 1, lastActiveDate: '2026-12-03', resumedAfterGap: false },
+  units: {
+    'cka-1-1-component-map': { completedAt: '2026-12-03', lastReviewedAt: '2026-12-03', nextReviewAt: '2026-12-04', intervalIndex: 0, reviewCount: 1, lastOutcome: 'correct' },
+    'cka-1-1-health-endpoints': { completedAt: '2026-12-03', lastReviewedAt: '2026-12-03', nextReviewAt: '2026-12-04', intervalIndex: 0, reviewCount: 1, lastOutcome: 'correct' },
+    'ckad-4-1-create-sources': { completedAt: '2026-12-03', lastReviewedAt: '2026-12-03', nextReviewAt: '2026-12-04', intervalIndex: 0, reviewCount: 1, lastOutcome: 'correct' },
+    'retired-unit': { completedAt: '2026-11-20', lastReviewedAt: '2026-11-27', nextReviewAt: '2026-12-04', intervalIndex: 1, reviewCount: 2, lastOutcome: 'missed' },
+  },
+};
+
+describe('Daily Dojo hub (/daily/)', () => {
+  const index: HubIndexEntry[] = JSON.parse(serializeForScript(DAILY_INDEX));
+
+  it('sends an old /daily/#<pack-id> link to that pack page and reports unknown or malformed ids (defect class: an old /daily/#<pack> link not reaching its pack)', () => {
+    const anchors = new Set(['browse', 'today', 'section-k8s-cka-part1-cluster-architecture']);
+    expect(resolveLegacyHash('#cka-module-5.1', index, anchors)).toEqual({ kind: 'pack', id: 'cka-module-5.1', route: '/daily/cka-module-5.1/' });
+    expect(resolveLegacyHash('#%63kad-module-4.1', index, anchors)).toEqual({ kind: 'pack', id: 'ckad-module-4.1', route: '/daily/ckad-module-4.1/' });
+    expect(resolveLegacyHash('', index, anchors)).toEqual({ kind: 'none' });
+    expect(resolveLegacyHash('#browse', index, anchors)).toEqual({ kind: 'anchor' });
+    expect(resolveLegacyHash('#section-k8s-cka-part1-cluster-architecture', index, anchors)).toEqual({ kind: 'anchor' });
+    expect(resolveLegacyHash('#no-such-pack', index, anchors)).toEqual({ kind: 'unknown', text: 'no-such-pack' });
+    expect(resolveLegacyHash('#%E0%A4%A', index, anchors)).toEqual({ kind: 'unknown', text: '%E0%A4%A' });
+
+    // Every registered pack id resolves to its own page, and the hub navigates there with a replace.
+    for (const entry of index) {
+      expect(resolveLegacyHash(`#${encodeURIComponent(entry.id)}`, index, anchors)).toMatchObject({ route: `/daily/${entry.id}/` });
+    }
+    const root = document.createElement('main');
+    root.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(DAILY_INDEX)}</script>`;
+    const visited: string[] = [];
+    mountDailyHub(root, { hash: '#cka-module-5.1', navigate: (route) => visited.push(route), storage: memoryStorage(null).storage });
+    expect(visited).toEqual(['/daily/cka-module-5.1/']);
+  });
+
+  it('loads saved progress written before the hub and per-pack pages, without changing it (defect class: saved progress from before the change not loading)', () => {
+    const raw = JSON.stringify(PRE_REDESIGN_RECORD);
+    const store = memoryStorage(raw);
+    const read = readDailyState(store.storage);
+    expect(read.ok).toBe(true);
+    if (!read.ok) throw new Error('expected ok');
+
+    const progress = computeHubProgress(index, read.state, '2026-12-04');
+    const byId = new Map(progress.packs.map((p) => [p.entry.id, p]));
+    expect(byId.get('cka-module-1.1')).toMatchObject({ done: 2, hasNew: true, lastReviewedAt: '2026-12-03' });
+    expect(byId.get('cka-module-1.1')!.due.map((d) => d[0])).toEqual(['cka-1-1-component-map', 'cka-1-1-health-endpoints']);
+    expect(byId.get('ckad-module-4.1')).toMatchObject({ done: 1 });
+    expect(byId.get('ckad-module-4.1')!.due).toHaveLength(1);
+    expect(progress.orphanUnitIds).toEqual(['retired-unit']);
+    expect(startedPacks(progress).map((p) => p.entry.id).sort()).toEqual(['cka-module-1.1', 'ckad-module-4.1']);
+    expect(displayStreak(read.state, '2026-12-04').current).toBe(1);
+    expect(displayStreak(read.state, '2026-12-06')).toEqual({ current: 0, best: 1, daysSince: 3 });
+
+    // The hub and the pack page both show it, and opening either writes nothing.
+    const hub = document.createElement('main');
+    hub.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(DAILY_INDEX)}</script><section data-hub-today hidden><h2>Today</h2></section><section data-hub-yours hidden><h2>Your packs</h2></section><p data-hub-orphans hidden></p><span data-pack-status="cka-module-1.1"></span>`;
+    mountDailyHub(hub, { hash: '', storage: store.storage, now: () => new Date(2026, 11, 4, 9, 0, 0) });
+    expect(hub.querySelector('[data-hub-continue]')?.getAttribute('href')).toBe('/daily/cka-module-1.1/');
+    expect(hub.querySelector('[data-pack-status="cka-module-1.1"]')?.textContent).toBe('2 of 8 done · 2 due');
+    expect(hub.querySelector('[data-your-pack="ckad-module-4.1"]')).not.toBeNull();
+    expect(hub.querySelector('[data-hub-orphans]')?.textContent).toBe('1 saved entry is not in the current catalogue; it is kept.');
+
+    const pack = DAILY_PACKS.find((p) => p.id === 'cka-module-1.1')!;
+    const page = document.createElement('main');
+    page.innerHTML =
+      '<div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';
+    mountDailyPlayer(page, { pack, storage: store.storage, now: () => new Date(2026, 11, 4, 9, 0, 0) });
+    expect(page.querySelector('[data-stat="completed"] .dd-stat-value')?.textContent).toBe('2 / 8');
+    expect(page.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('2');
+    expect(store.writes).toHaveLength(0);
+    expect(store.raw()).toBe(raw);
   });
 });
