@@ -58,7 +58,32 @@ jobs:
         run: node scripts/quality/check-exam-version-literals.mjs
 
       - name: Build site (fails on schema or render errors)
-        run: npm run build
+        run: |
+          profile_dir=$(mktemp -d)
+          NODE_OPTIONS="--cpu-prof --cpu-prof-dir=$profile_dir --cpu-prof-interval=2000" /usr/bin/time -v npm run build -- --timings
+          node --input-type=module - "$profile_dir" <<'NODE'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { basename, join } from 'node:path';
+
+          const dir = process.argv[2];
+          const profiles = readdirSync(dir).filter(name => name.endsWith('.cpuprofile'));
+          const [profile] = profiles.map(name => JSON.parse(readFileSync(join(dir, name))))
+            .sort((a, b) => (b.endTime - b.startTime) - (a.endTime - a.startTime));
+          const frames = new Map(profile.nodes.map(node => [node.id, node.callFrame]));
+          const times = new Map();
+          profile.samples.forEach((id, i) => {
+            const { functionName, url } = frames.get(id);
+            const source = url.split('/node_modules/').at(-1);
+            const name = `${functionName || '(anonymous)'} ${url.includes('/node_modules/') ? source : basename(source)}`;
+            times.set(name, (times.get(name) ?? 0) + profile.timeDeltas[i]);
+          });
+          for (const [name, us] of [...times].sort((a, b) => b[1] - a[1]).slice(0, 40)) {
+            console.log(`${(us / 1e6).toFixed(2)} s ${name}`);
+          }
+          NODE
+          printf 'HTML paths: '
+          find dist -type f -name '*.html' -printf '%P\0' | LC_ALL=C sort -z | sha256sum
+          sha256sum dist/k8s/cka/part1-cluster-architecture/module-1.1-control-plane/index.html
 
       # Daily Dojo browser walkthrough on the built dist/ (#4076): zero analytics or external
       # requests, the answer flow and saved progress in two time zones, and no serious or
