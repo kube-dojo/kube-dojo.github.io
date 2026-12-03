@@ -891,7 +891,7 @@ The API refuses changes to environment variables on an existing pod. Mutable fie
 
 Exercise scenario: in a kind cluster that this exercise creates and deletes, you build a pod with a regular init container, a native log-reading sidecar and an nginx web container, then prove from the pod's own status that the init container finished before the sidecar and the web container started, watch a readiness probe hold the pod out of service without restarting anything, prove that the sidecar reads the web container's access log through a shared volume, watch the API server refuse a change to an immutable field, and delete the pod while a `preStop` hook spends part of its grace period. Short troubleshooting drills on the same cluster follow.
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+Each task gives an expected result for the pinned Kubernetes and kind versions. Record what your cluster shows. If it differs, use the task's checks to explain the difference.
 
 Read each task as a miniature troubleshooting lab, not just a typing exercise. Predict the output before you run each block, and after each command ask which component (API server, scheduler, kubelet, or application) produced the answer.
 
