@@ -4,6 +4,10 @@ This archive preserves the historical English What’s New entries; earlier inte
 
 Add detailed patch notes here, newest first, with absolute `https://kube-dojo.github.io/` links. Keep the web What’s New page to 3–5 curated recent highlights, grouping related updates for readers.
 
+## December 2026
+
+- **2026-12-03 — Practice Kubernetes in 3–5 minute daily lessons.** [Daily Dojo](https://kube-dojo.github.io/daily/) offers short lessons with active checks and spaced review, in packs for CKA and CKAD modules. Your progress stays only in your browser, in `localStorage`, with no account, no cookies and no analytics, and clearing site data resets it.
+
 ## November 2026
 
 - **2026-11-29 — Practice Ingress routing with a maintained controller.** The CKAD [Ingress](https://kube-dojo.github.io/k8s/ckad/part5-networking/module-5.2-ingress/) module is renewed for the current CKAD exam environment. It explains the Ingress NGINX retirement and what the frozen Ingress API means for Gateway API, covers IngressClass defaults and EndpointSlice backend checks, and replaces the retired controller in its lab with Traefik as a worked example. The lab runs on its own kind cluster, created from a digest-pinned node image under a per-run name, and its `kubectl` and Helm commands that change cluster state name that cluster's context, so they cannot change another cluster by accident.
