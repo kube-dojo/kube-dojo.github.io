@@ -1,10 +1,13 @@
 """Deterministic cache-provenance tests for the citation fetcher."""
 from __future__ import annotations
 
+import gzip
 import hashlib
+import io
 import json
 import sys
 import urllib.error
+import zlib
 from datetime import datetime
 from pathlib import Path
 from typing import Self
@@ -15,13 +18,23 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts import fetch_citation
+from scripts.quality.build_source_receipt import capture as capture_source
 
 
 class _Response:
-    def __init__(self, body: bytes, *, final_url: str, content_type: str = "text/plain") -> None:
+    def __init__(
+        self,
+        body: bytes,
+        *,
+        final_url: str,
+        content_type: str = "text/plain",
+        content_encoding: str | None = None,
+    ) -> None:
         self._body = body
         self._final_url = final_url
         self.headers = {"Content-Type": content_type}
+        if content_encoding:
+            self.headers["Content-Encoding"] = content_encoding
 
     def __enter__(self) -> Self:
         return self
@@ -122,6 +135,62 @@ def test_failed_and_pdf_fetches_keep_issues_without_acceptance(cache_dir):
     assert pdf["text_sha256"] == hashlib.sha256(b"").hexdigest()
     assert "source_acceptance" not in pdf
     assert fetch_citation.cached_text_path(pdf_url).read_bytes() == b""
+
+
+def test_gzip_and_deflate_bodies_are_stored_decoded_not_still_compressed(cache_dir):
+    """Defect: a gzip or deflate body was hashed and stored still compressed."""
+    plain = b"Sandisk SSD versus HDD\n"
+    cases = (
+        ("gzip", "https://source.example/gzip", gzip.compress(plain)),
+        ("deflate", "https://source.example/deflate", zlib.compress(plain)),
+    )
+    mismatched: list[str] = []
+    expected = hashlib.sha256(plain).hexdigest()
+    for encoding, url, wire in cases:
+        with patch.object(
+            fetch_citation.urllib.request,
+            "urlopen",
+            return_value=_Response(
+                wire,
+                final_url=url,
+                content_type="text/plain",
+                content_encoding=encoding,
+            ),
+        ):
+            result = fetch_citation.fetch(url, refresh=True)
+        stored = fetch_citation.cached_text_path(url).read_bytes()
+        if (
+            stored != plain
+            or result["text_sha256"] != expected
+            or result["bytes"] != len(plain)
+            or result["issues"]
+        ):
+            mismatched.append(encoding)
+    assert mismatched == []
+
+
+def test_http_403_is_recorded_as_named_refusal_not_an_empty_capture(cache_dir):
+    """Defect: an HTTP 403 was not recorded as the stable refusal http_403."""
+    url = "https://source.example/denied"
+
+    def forbidden(*_args: object, **_kwargs: object) -> None:
+        raise urllib.error.HTTPError(
+            url,
+            403,
+            "Forbidden",
+            {"Content-Type": "text/plain"},
+            io.BytesIO(b"nope"),
+        )
+
+    with patch.object(fetch_citation.urllib.request, "urlopen", side_effect=forbidden):
+        with pytest.raises(ValueError, match="^http_403$"):
+            capture_source(url)
+        result = fetch_citation.fetch(url)
+
+    assert result["status"] == 403
+    assert result["issues"] == ["http_403"]
+    assert result["text_bytes"] == 0
+    assert result["text_sha256"] == hashlib.sha256(b"").hexdigest()
 
 
 def test_legacy_cache_hit_does_not_gain_provenance(cache_dir):

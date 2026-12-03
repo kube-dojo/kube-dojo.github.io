@@ -39,17 +39,20 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import gzip
 import hashlib
 import html.parser
 import http.client
+import io
 import json
 import posixpath
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NoReturn
 
 try:
     import yaml
@@ -329,6 +332,120 @@ def cached_text_path(url: str) -> Path:
 # ---- network -------------------------------------------------------------
 
 
+class CaptureRefusal(ValueError):
+    """One capture attempt refused with a stable reason token."""
+
+    def __init__(self, reason: str, meta: dict[str, Any], body: bytes = b"") -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.meta = meta
+        self.body = body
+
+
+class _DecodeFailed(Exception):
+    pass
+
+
+class _TooLarge(Exception):
+    pass
+
+
+def _is_timeout(exc: BaseException) -> bool:
+    reason = getattr(exc, "reason", None)
+    return isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError)
+
+
+def _header_get(headers: Any, name: str) -> str:
+    getter = getattr(headers, "get", None)
+    if getter is None:
+        return ""
+    value = getter(name)
+    return "" if value is None else str(value).strip()
+
+
+def _refuse(
+    reason: str,
+    url: str,
+    *,
+    status: int = 0,
+    content_type: str = "",
+    final_url: str | None = None,
+    body: bytes = b"",
+) -> NoReturn:
+    raise CaptureRefusal(
+        reason,
+        {
+            "final_url": final_url or url,
+            "status": status,
+            "content_type": content_type,
+            "bytes": len(body),
+            "truncated": False,
+            "error": reason,
+        },
+        body,
+    )
+
+
+def _content_encoding(headers: Any) -> str:
+    """Return '', 'gzip', 'deflate', or 'unsupported_encoding'."""
+    parts = [
+        part.strip().lower()
+        for part in _header_get(headers, "Content-Encoding").split(",")
+        if part.strip()
+    ]
+    if not parts or parts == ["identity"]:
+        return ""
+    if len(parts) == 1 and parts[0] in {"gzip", "x-gzip"}:
+        return "gzip"
+    if len(parts) == 1 and parts[0] == "deflate":
+        return "deflate"
+    return "unsupported_encoding"
+
+
+def _gzip_decode(compressed: bytes) -> bytes:
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as gz:
+            decoded = gz.read(MAX_BYTES + 1)
+    except (gzip.BadGzipFile, EOFError, zlib.error) as exc:
+        raise _DecodeFailed from exc
+    if len(decoded) > MAX_BYTES:
+        raise _TooLarge
+    return decoded
+
+
+def _inflate_once(compressed: bytes, wbits: int) -> bytes:
+    decomp = zlib.decompressobj(wbits)
+    decoded = decomp.decompress(compressed, MAX_BYTES + 1)
+    if len(decoded) > MAX_BYTES or decomp.unconsumed_tail:
+        raise _TooLarge
+    tail = decomp.flush()
+    if len(decoded) + len(tail) > MAX_BYTES:
+        raise _TooLarge
+    if decomp.unused_data:
+        raise _DecodeFailed
+    return decoded + tail
+
+
+def _deflate_decode(compressed: bytes) -> bytes:
+    last_error: Exception | None = None
+    for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+        try:
+            return _inflate_once(compressed, wbits)
+        except _TooLarge:
+            raise
+        except zlib.error as exc:
+            last_error = exc
+    raise _DecodeFailed from last_error
+
+
+def _decode_body(compressed: bytes, encoding: str) -> bytes:
+    if len(compressed) > MAX_BYTES:
+        raise _TooLarge
+    if encoding == "gzip":
+        return _gzip_decode(compressed)
+    return _deflate_decode(compressed)
+
+
 def _fetch_once(url: str, timeout: int) -> tuple[dict[str, Any], bytes]:
     req = urllib.request.Request(
         url,
@@ -336,44 +453,84 @@ def _fetch_once(url: str, timeout: int) -> tuple[dict[str, Any], bytes]:
             "User-Agent": DEFAULT_UA,
             "Accept": DEFAULT_ACCEPT,
             "Accept-Language": "en-US,en;q=0.9",
+            "Accept-Encoding": "gzip, deflate",
         },
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = resp.read(MAX_BYTES + 1)
-            truncated = len(body) > MAX_BYTES
-            meta = {
-                "final_url": resp.geturl(),
+            final_url = resp.geturl()
+            content_type = _header_get(resp.headers, "Content-Type").lower()
+            encoding = _content_encoding(resp.headers)
+            if encoding == "unsupported_encoding":
+                _refuse(
+                    "unsupported_encoding",
+                    url,
+                    final_url=final_url,
+                    content_type=content_type,
+                )
+            if encoding:
+                try:
+                    body = _decode_body(resp.read(MAX_BYTES + 1), encoding)
+                except _TooLarge:
+                    _refuse(
+                        "too_large",
+                        url,
+                        final_url=final_url,
+                        content_type=content_type,
+                    )
+                except _DecodeFailed:
+                    _refuse(
+                        "decode_error",
+                        url,
+                        final_url=final_url,
+                        content_type=content_type,
+                    )
+                truncated = False
+                reported_bytes = len(body)
+            else:
+                raw = resp.read(MAX_BYTES + 1)
+                truncated = len(raw) > MAX_BYTES
+                body = raw[:MAX_BYTES]
+                reported_bytes = len(raw)
+            return {
+                "final_url": final_url,
                 "status": int(resp.getcode()),
-                "content_type": resp.headers.get("Content-Type", "").lower(),
-                "bytes": len(body),
+                "content_type": content_type,
+                "bytes": reported_bytes,
                 "truncated": truncated,
-            }
-            return meta, body[:MAX_BYTES]
+            }, body
+    except CaptureRefusal:
+        raise
     except urllib.error.HTTPError as e:
+        # The status is the refusal. Decode a compressed error page so this
+        # read is not a second undecoded capture path; a bad body does not
+        # replace the http_* reason.
+        content_type = _header_get(getattr(e, "headers", None), "Content-Type").lower()
+        final_url = getattr(e, "url", url) or url
         body = b""
-        try:
-            body = e.read(MAX_BYTES + 1)[:MAX_BYTES]
-        except Exception:  # noqa: BLE001
-            body = b""
-        return {
-            "final_url": getattr(e, "url", url) or url,
-            "status": int(e.code),
-            "content_type": (e.headers or {}).get("Content-Type", "").lower(),
-            "bytes": len(body),
-            "truncated": False,
-            "error": f"http_error_{e.code}",
-        }, body
-    except (urllib.error.URLError, TimeoutError, http.client.InvalidURL,
-            ValueError, OSError) as e:
-        return {
-            "final_url": url,
-            "status": 0,
-            "content_type": "",
-            "bytes": 0,
-            "truncated": False,
-            "error": f"{type(e).__name__}: {e}",
-        }, b""
+        encoding = _content_encoding(getattr(e, "headers", None))
+        if encoding != "unsupported_encoding":
+            try:
+                raw = e.read(MAX_BYTES + 1)
+                body = _decode_body(raw, encoding) if encoding else raw[:MAX_BYTES]
+            except (_TooLarge, _DecodeFailed, OSError, ValueError):
+                body = b""
+        _refuse(
+            f"http_{int(e.code)}",
+            url,
+            status=int(e.code),
+            content_type=content_type,
+            final_url=final_url,
+            body=body,
+        )
+    except (
+        urllib.error.URLError,
+        TimeoutError,
+        http.client.InvalidURL,
+        ValueError,
+        OSError,
+    ) as e:
+        _refuse("timeout" if _is_timeout(e) else "network_failure", url)
 
 
 def fetch(url: str, *, refresh: bool = False, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
@@ -387,13 +544,17 @@ def fetch(url: str, *, refresh: bool = False, timeout: int = DEFAULT_TIMEOUT) ->
             )
             return cached
 
-    meta, body = _fetch_once(url, timeout=timeout)
+    try:
+        meta, body = _fetch_once(url, timeout=timeout)
+    except CaptureRefusal as refusal:
+        meta, body = refusal.meta, refusal.body
     fetch_attempt_completed_at = _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds")
     issues: list[str] = []
-    if meta.get("error"):
-        issues.append(str(meta["error"]))
     status = int(meta.get("status", 0))
-    if status == 0:
+    reason = meta.get("error")
+    if reason:
+        issues.append(str(reason))
+    elif status == 0:
         issues.append("network_failure")
     elif status >= 400:
         issues.append(f"http_{status}")
