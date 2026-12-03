@@ -80,6 +80,15 @@ describe('calendar date helpers', () => {
 });
 
 describe('Daily Dojo state transitions (AC-02)', () => {
+  it('does not record an incorrect first session as a completion or start a streak', () => {
+    const state = createEmptyState();
+    const unitId = CKA_MODULE_5_1_UNITS[0].id;
+    expect(applyUnitSession(state, unitId, 'missed', '2026-12-03', validUnitIds)).toEqual({
+      ok: true,
+      state,
+    });
+  });
+
   it('schedules tomorrow on first completion, advances on correct reviews, and resets to tomorrow on miss', () => {
     const unitId = CKA_MODULE_5_1_UNITS[0].id;
     let state = createEmptyState();
@@ -97,6 +106,13 @@ describe('Daily Dojo state transitions (AC-02)', () => {
       reviewCount: 1,
       lastOutcome: 'correct',
     });
+    const legacy = {
+      ...state,
+      units: { [unitId]: { ...state.units[unitId], lastOutcome: 'missed' } },
+    };
+    const legacyStorage = memoryStorage(JSON.stringify(legacy));
+    expect(readDailyState(legacyStorage.storage)).toEqual({ ok: true, state: legacy });
+    expect(legacyStorage.writes).toHaveLength(0);
 
     // Review on day 2 (correct) -> advances to index 1 (+3 days)
     const r2 = applyUnitSession(state, unitId, 'correct', '2026-11-29', validUnitIds);
@@ -124,6 +140,7 @@ describe('Daily Dojo state transitions (AC-02)', () => {
     expect(state.units[unitId].nextReviewAt).toBe('2026-12-10');
     expect(state.units[unitId].lastOutcome).toBe('missed');
     expect(state.units[unitId].completedAt).toBe('2026-11-28');
+    expect(state.streak).toEqual(r3.state.streak);
 
     // Caps interval index at the highest step (30 days)
     let capped = state;
@@ -522,11 +539,14 @@ describe('Daily Dojo player DOM workflow', () => {
     expect(postReviewHint).not.toContain('tomorrow');
 
     // On a two-check unit (Unit 8), answering only check 1 wrong must not claim the unit is already scheduled for tomorrow (F2).
+    const beforeAbandon = store.raw();
     root2.querySelector<HTMLButtonElement>('[data-unit-select="service-endpoints-before-dns"]')!.click();
     root2.querySelector<HTMLButtonElement>('[data-check-option="svc-q1:a"]')!.click();
     const partialHint = root2.querySelector('.dd-feedback-hint')?.textContent ?? '';
     expect(partialHint).not.toContain('tomorrow');
     expect(root2.querySelector('[data-unit-result]')).toBeNull();
+    root2.querySelector<HTMLButtonElement>('[data-unit-select="observe-before-mutating"]')!.click();
+    expect(store.raw()).toBe(beforeAbandon);
 
     // When storage write fails, neither the result box, wrong-option hint, nor multi-day streak banner claims persistence (F5).
     const readOnlyStore = memoryStorage(null, { failWrite: true });
