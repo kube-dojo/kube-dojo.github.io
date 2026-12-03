@@ -349,16 +349,38 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "\tkind delete cluster --name lab\n"
         "  ```\n"
     ))
+    marker_tab = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "-\t```bash\n"
+        "    kind delete cluster --name lab\n"
+        "    ```\n"
+    ))
+    ordered_tab = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "1.\t```bash\n"
+        "    kind delete cluster --name lab\n"
+        "    ```\n"
+    ))
     docs = {
         "accepted.md": accepted,
         "interrupted.md": interrupted,
         "list.md": list_delete,
+        "marker-tab.md": marker_tab,
+        "ol-tab.md": ordered_tab,
         "quote.md": quote_delete,
         "tab.md": tabbed,
     }
     assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
         "src/content/docs/interrupted.md:12",
         "src/content/docs/list.md:10",
+        "src/content/docs/marker-tab.md:10",
+        "src/content/docs/ol-tab.md:10",
         "src/content/docs/quote.md:10",
         "src/content/docs/tab.md:10",
     ]
@@ -397,6 +419,9 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "```\n"
         "Delete with `kind delete cluster --name lab\n"
         "--kubeconfig /tmp/k`.\n"
+        "> Remove `kind delete cluster --name quote\n"
+        "still\n"
+        "> --kubeconfig /tmp/k`.\n"
     ))
     stray_list = _page(body=(
         "```bash\n"
@@ -437,20 +462,40 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "Type `` then\n"
         "`kind delete cluster --name lab` (see `--kubeconfig` above).\n"
     ))
+    deeper = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "Note ` here\n"
+        "> `kind delete cluster --name lab`\n"
+    ))
+    nested = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "> Note ` here\n"
+        "> > `kind delete cluster --name lab`\n"
+    ))
     docs = {
         "accepted.md": accepted,
+        "deeper.md": deeper,
         "frontmatter.md": frontmatter,
         "lazy.md": lazy,
         "multiline.md": multiline,
+        "nested.md": nested,
         "stray-heading.md": stray_heading,
         "stray-list.md": stray_list,
         "unclosed-lines.md": unclosed_lines,
         "unclosed.md": unclosed,
     }
     assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
+        "src/content/docs/deeper.md:10",
         "src/content/docs/frontmatter.md:7",
         "src/content/docs/lazy.md:9",
         "src/content/docs/multiline.md:6",
+        "src/content/docs/nested.md:10",
         "src/content/docs/stray-heading.md:10",
         "src/content/docs/stray-list.md:10",
         "src/content/docs/unclosed-lines.md:10",

@@ -1706,10 +1706,15 @@ def _opening_fence(line: str) -> tuple[str, int, int | None] | None:
     list_column: int | None = None
     if listed is not None and (marker := _LIST_MARKER_RE.match(rest)) is not None:
         after = rest[marker.end():]
-        spaces = _markdown_column(after)
-        if not after.strip() or spaces > 4:
-            spaces = 1
-        list_column = len(marker.group(0)) + spaces
+        # The marker text contains no tabs, so its width is its length. A tab
+        # in the padding is measured from the marker's absolute column.
+        base = _column_after(line[: len(line) - len(rest)])
+        marker_col = base + len(marker.group(0))
+        content_col = _markdown_column(after, start=marker_col)
+        padding = content_col - marker_col
+        if not after.strip() or padding > 4:
+            padding = 1
+        list_column = marker_col + padding
     return match.group(1), depth, list_column
 
 
@@ -1723,9 +1728,24 @@ def _fence_closes(line: str, marker: str, depth: int) -> bool:
     return not rest.strip()[len(match.group(1)):].strip()
 
 
-def _markdown_column(text: str) -> int:
-    """Column of the first non-whitespace character. A tab stops at the next multiple of 4."""
-    column = 0
+def _column_after(text: str, start: int = 0) -> int:
+    """Column after consuming ``text``, with tabs at stops of 4."""
+    column = start
+    for char in text:
+        if char == "\t":
+            column += 4 - (column % 4)
+        else:
+            column += 1
+    return column
+
+
+def _markdown_column(text: str, start: int = 0) -> int:
+    """Column of the first non-whitespace character, counting from ``start``.
+
+    A tab advances to the next multiple of 4 from the absolute column, not
+    from the start of this slice.
+    """
+    column = start
     for char in text:
         if char == " ":
             column += 1
@@ -1752,7 +1772,8 @@ def _fence_interrupted(line: str, depth: int, list_column: int | None) -> bool:
     rest = _strip_blockquotes(line, depth)
     if not rest.strip():
         return False
-    return _markdown_column(rest) < list_column
+    base = _column_after(line[: len(line) - len(rest)])
+    return _markdown_column(rest, start=base) < list_column
 
 
 def _fence_shell_lines(lines: list[str]) -> tuple[list[str | None], list[bool]]:
@@ -1897,22 +1918,26 @@ def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple
 
     A code span cannot cross a CommonMark block. Blank lines, fences, ATX
     headings, thematic breaks, setext underlines and list items each end the
-    paragraph. A blockquote line without its marker stays in the paragraph:
-    that is a lazy continuation, not a new block.
+    paragraph. A deeper blockquote starts a new block. A shallower line is a
+    lazy continuation and stays, without lowering the paragraph's depth, so a
+    later marked line of the same quote is still that paragraph.
     """
     paragraphs: list[list[tuple[int, str]]] = []
     current: list[tuple[int, str]] = []
+    paragraph_depth: int | None = None
 
     def flush() -> None:
+        nonlocal paragraph_depth
         if current:
             paragraphs.append(list(current))
             current.clear()
+        paragraph_depth = None
 
     for index, line in enumerate(lines):
         if is_fence[index]:
             flush()
             continue
-        _depth, text = _blockquote_markers(line)
+        depth, text = _blockquote_markers(line)
         if not text.strip() or _THEMATIC_BREAK_RE.match(text):
             flush()
             continue
@@ -1922,9 +1947,11 @@ def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple
         starts_block = _ATX_RE.match(text) or (
             _LIST_MARKER_RE.match(text) is not None and _THEMATIC_BREAK_RE.match(text) is None
         )
-        if current and starts_block:
+        if current and (starts_block or (paragraph_depth is not None and depth > paragraph_depth)):
             flush()
         current.append((index, text))
+        if paragraph_depth is None:
+            paragraph_depth = depth
         if _ATX_RE.match(text):
             flush()
     flush()
