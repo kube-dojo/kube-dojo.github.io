@@ -120,7 +120,7 @@ function moduleSectionHref(modulePath: string, anchor: string): string {
   return `/${segments.join('/')}/#${encodeURIComponent(anchor)}`;
 }
 
-/** An external lab or documentation link: https only, rebuilt from its parsed parts; otherwise null. */
+/** An external lab or documentation link: https only, returned URI-encoded; otherwise null. */
 function httpsHref(raw: string): string | null {
   let url: URL;
   try {
@@ -128,7 +128,13 @@ function httpsHref(raw: string): string | null {
   } catch {
     return null;
   }
-  return url.protocol === 'https:' ? `https://${url.host}${url.pathname}${url.search}${url.hash}` : null;
+  if (url.protocol !== 'https:') return null;
+  try {
+    // decodeURI then encodeURI leaves a well-formed URL unchanged and guarantees encoded output.
+    return encodeURI(decodeURI(url.href));
+  } catch {
+    return null;
+  }
 }
 
 function createUnitSession(unitId: string): ActiveUnitSession {

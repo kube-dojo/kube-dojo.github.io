@@ -186,6 +186,9 @@ const nav = isUk
   .kd-header-standalone .kd-search :global(button) { max-width: none; width: auto; white-space: nowrap; }
   .kd-header-standalone .kd-search :global(kbd) { display: none; }
   .kd-theme :global(select), .kd-lang :global(select) { font-size: 0.75rem; }
+  /* Without JavaScript no theme is set, the theme select cannot work, and Starlight's default
+     (dark) palette made its text unreadable on this light bar (1.76:1), so it is hidden. */
+  :global(html:not([data-theme])) .kd-theme { display: none; }
   .kd-social :global(a) { color: #9CA3AF; } .kd-social :global(a:hover) { color: #0F172A; }
   :global([data-theme='dark']) .kd-social :global(a:hover) { color: white; }
   .kd-lang-link { color: #6B7280; text-decoration: none; font-size: 1rem; line-height: 1; padding: 0.25rem; }
