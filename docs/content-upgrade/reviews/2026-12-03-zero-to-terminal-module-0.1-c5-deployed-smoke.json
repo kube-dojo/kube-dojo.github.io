@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer.md",
+  "page_digest": "sha256:a40f65d80709ebb4a14d122bc81381341ba309dff074a49d3130528f0dbcc24a",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/",
+      "status": 200,
+      "retrieved_at": "2026-12-03T15:03:33.675039+00:00",
+      "html_sha256": "8b73b86cab4106353cf40df32feb97dbd15c18d0f3c0bf43ef1c4b886c15fe56",
+      "checks": {
+        "Module 0.1: What is a Computer?": true,
+        "The Kitchen Model: A Whole Computer Before the Parts": true,
+        "Reading Symptoms Like an Operator": true,
+        "module-0.2-what-is-a-terminal/": true,
+        "6.8Gi": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "80eb8a39b1eeacd20d6798c4b496399e045e0717",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47132088163"
+      }
+    }
+  }
+}
