@@ -767,7 +767,7 @@ Explain that ECMP commonly balances flows using a hash, not individual HTTP requ
 <details>
 <summary>Show Answer</summary>
 
-Analyze whether the node receiving external traffic has a local endpoint for that Service: a ready one, or a serving-and-terminating one when none is ready. With `externalTrafficPolicy: Local`, a node sends external traffic only to its own endpoints, and kube-proxy drops the traffic when the node has neither. If the advertised or selected ingress node has no such endpoint, for example right after a drain, clients see timeouts even though the Service still has an external IP ([Virtual IPs and Service Proxies: external traffic policy](https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)). Fix by ensuring endpoint placement matches exposure requirements or by using `Cluster` policy when source IP preservation is not required.
+Analyze whether the node receiving external traffic has a local endpoint for that Service: a ready one, or a serving-and-terminating one when none is ready. With `externalTrafficPolicy: Local`, a node sends external traffic only to its own endpoints. If the advertised or selected ingress node has neither, for example right after a drain, and the Service still has a usable endpoint on another node, kube-proxy drops the traffic and clients time out even though the Service still has an external IP ([Virtual IPs and Service Proxies: external traffic policy](https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)). Fix by ensuring endpoint placement matches exposure requirements or by using `Cluster` policy when source IP preservation is not required.
 </details>
 
 ---
