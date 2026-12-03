@@ -638,8 +638,58 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     assert.deepEqual(await evalValue(cdp, sessionId, 'Array.from(document.querySelectorAll("[data-hub-today] a"), (a) => a.getAttribute("href"))'),
       expectedFirstVisit);
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-yours]").hidden'), true);
-    assert.equal(await evalValue(cdp, sessionId, 'getComputedStyle(document.querySelector("[data-hub-yours]")).display'), 'none');
+    assert.equal(
+      await evalValue(cdp, sessionId, 'getComputedStyle(document.querySelector("[data-hub-yours]")).display'),
+      'none',
+      'Your packs is marked hidden and must not be visible',
+    );
     if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'hub first visit');
+    // Filtering must actually hide the browse directory and show only matching results, not only set [hidden].
+    const filtered = await evalValue(cdp, sessionId, `(() => {
+      const shown = (el) => getComputedStyle(el).display !== 'none';
+      const clear = document.querySelector('[data-hub-filter-clear]');
+      const results = document.querySelector('[data-hub-results]');
+      const tracks = document.querySelector('[data-hub-tracks]');
+      const clearShownBefore = shown(clear);
+      const resultsShownBefore = shown(results);
+      const filterShown = shown(document.querySelector('[data-hub-filter]'));
+      const input = document.querySelector('[data-hub-filter-input]');
+      const totalRows = document.querySelectorAll('[data-pack-row]').length;
+      input.value = 'helm';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const matchedLinks = [...results.querySelectorAll('a[href^="/daily/"]')];
+      const after = {
+        clearShownBefore,
+        resultsShownBefore,
+        filterShown,
+        clearShownAfter: shown(clear),
+        resultsShownAfter: shown(results),
+        tracksShownAfter: shown(tracks),
+        count: document.querySelector('[data-hub-filter-count]').textContent,
+        totalRows,
+        matchedCount: matchedLinks.length,
+        allVisibleMatchHelm: matchedLinks.every((a) => a.textContent.toLowerCase().includes('helm') || a.getAttribute('href').toLowerCase().includes('helm')),
+      };
+      clear.click();
+      return {
+        ...after,
+        clearShownCleared: shown(clear),
+        resultsShownCleared: shown(results),
+        tracksShownCleared: shown(tracks),
+      };
+    })()`);
+    assert.equal(filtered.filterShown, true, 'The filter box stays hidden after JavaScript removes the hidden attribute');
+    assert.equal(filtered.clearShownBefore, false, 'Clear filter is visible with an empty filter');
+    assert.equal(filtered.resultsShownBefore, false, 'Search results panel is visible before any query');
+    assert.equal(filtered.clearShownAfter, true, 'Clear filter stays hidden after a query');
+    assert.equal(filtered.resultsShownAfter, true, 'Search results panel stays hidden after a query');
+    assert.equal(filtered.tracksShownAfter, false, 'Catalogue tracks stay visible while search results are active');
+    assert.equal(filtered.allVisibleMatchHelm, true, 'A non-matching pack appeared in search results');
+    assert.ok(filtered.matchedCount >= 1 && filtered.matchedCount < filtered.totalRows, `helm matched ${filtered.matchedCount} of ${filtered.totalRows} packs`);
+    assert.equal(filtered.count, `${filtered.matchedCount} of ${filtered.totalRows} packs match.`);
+    assert.equal(filtered.clearShownCleared, false, 'Clear button stays visible after clearing search');
+    assert.equal(filtered.resultsShownCleared, false, 'Search results panel stays visible after clearing search');
+    assert.equal(filtered.tracksShownCleared, true, 'Catalogue tracks stay hidden after clearing search');
     recordingDaily = false;
 
     // Approved check 1 (#4089): at the synthetic 831-pack registry the first screen shows no more
