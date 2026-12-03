@@ -413,7 +413,7 @@ async function main({ timezoneId, today, tomorrow, reviewDate, retryDate }) {
     await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'hub mounted');
     assert.deepEqual(await evalValue(cdp, sessionId, 'Array.from(document.querySelectorAll("[data-hub-today] a"), (a) => a.getAttribute("href"))'),
-      ['/daily/cka-module-1.1/', '/daily/ckad-module-4.1/']);
+      ['/daily/cka-module-1.1/', '/daily/ckad-module-4.1/', '/daily/cks-module-1.3/']);
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-yours]").hidden'), true);
     if (timezoneId === 'UTC') await assertNoSeriousAxe(cdp, sessionId, 'hub first visit');
     recordingDaily = false;
