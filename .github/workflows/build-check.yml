@@ -58,7 +58,63 @@ jobs:
         run: node scripts/quality/check-exam-version-literals.mjs
 
       - name: Build site (fails on schema or render errors)
-        run: npm run build
+        run: |
+          profile_dir=$(mktemp -d)
+          NODE_OPTIONS="--cpu-prof --cpu-prof-dir=$profile_dir --cpu-prof-interval=2000" /usr/bin/time -v npm run build -- --timings
+          node --input-type=module - "$profile_dir" <<'NODE'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const dir = process.argv[2];
+          const profiles = readdirSync(dir).filter(name => name.endsWith('.cpuprofile'));
+          const [profile] = profiles.map(name => JSON.parse(readFileSync(join(dir, name))))
+            .filter(profile => profile.nodes.some(({ callFrame }) =>
+              callFrame.url.includes('/node_modules/astro/dist/core/build/')))
+            .sort((a, b) => b.samples.length - a.samples.length);
+          if (!profile) throw new Error('Astro CLI CPU profile is missing');
+          const nodes = new Map(profile.nodes.map(node => [node.id, node]));
+          const parents = new Map(profile.nodes.flatMap(node => (node.children ?? []).map(id => [id, node.id])));
+          const group = ({ functionName, url }) => {
+            if (url.startsWith('wasm:')) return 'WebAssembly';
+            const [root, scoped] = url.split('/node_modules/').at(-1).split('/');
+            if (url.includes('/node_modules/')) return root.startsWith('@') ? root + '/' + scoped : root;
+            if (url.startsWith('node:')) return root;
+            return url ? 'project or other modules' : functionName || 'native (anonymous)';
+          };
+          const self = new Map();
+          const stack = new Map();
+          const earlySelf = new Map();
+          const earlyStack = new Map();
+          let elapsed = 0;
+          function add(map, key, time) {
+            map.set(key, (map.get(key) ?? 0) + time);
+          }
+          profile.samples.forEach((id, i) => {
+            const time = profile.timeDeltas[i];
+            elapsed += time;
+            const source = group(nodes.get(id).callFrame);
+            add(self, source, time);
+            if (elapsed < 150e6) add(earlySelf, source, time);
+            const groups = new Set();
+            for (let frame = id; frame !== undefined; frame = parents.get(frame)) {
+              groups.add(group(nodes.get(frame).callFrame));
+            }
+            for (const owner of groups) {
+              add(stack, owner, time);
+              if (elapsed < 150e6) add(earlyStack, owner, time);
+            }
+          });
+          function report(label, totals) {
+            console.log(label);
+            for (const [name, us] of [...totals].sort((a, b) => b[1] - a[1]).slice(0, 25)) {
+              console.log(name, (us / 1e6).toFixed(2), 'seconds');
+            }
+          }
+          report('Astro CLI self time, whole build', self);
+          report('Astro CLI self time, first 150 seconds', earlySelf);
+          report('Astro CLI inclusive time, first 150 seconds', earlyStack);
+          report('Astro CLI inclusive time, whole build', stack);
+          NODE
 
       # Daily Dojo browser walkthrough on the built dist/ (#4076): zero analytics or external
       # requests, the answer flow and saved progress in two time zones, and no serious or
@@ -74,100 +130,3 @@ jobs:
       # proof); the exact list is TRIGGER_PATHS in the proof script.
       - name: Exam-version warm-rebuild proof (pin-only edit)
         run: node scripts/quality/exam-version-warm-proof.mjs --if-changed HEAD^1
-
-      - name: Compare SmartyPants against the installed package
-        run: |
-          set -euo pipefail
-          scratch=$(mktemp -d)
-          plugin=$(node --input-type=module -e "import { createRequire } from 'node:module'; console.log(createRequire(import.meta.resolve('@astrojs/markdown-remark')).resolve('remark-smartypants'))")
-          cp "$plugin" "$scratch/base.js"
-          trap 'cp "$scratch/base.js" "$plugin"' EXIT
-          node --input-type=module - "$scratch" <<'NODE'
-          import { readFileSync, writeFileSync } from 'node:fs';
-          import { join } from 'node:path';
-
-          const dir = process.argv[2];
-          let source = readFileSync(join(dir, 'base.js'), 'utf8');
-          function replaceOnce(before, after) {
-            if (source.split(before).length !== 2) throw new Error(`unexpected SmartyPants source: ${before}`);
-            source = source.replace(before, after);
-          }
-          replaceOnce('allText = processor.processSync(allText).toString();',
-            `if (/["']/.test(allText)) allText = processor.processSync(allText).toString();`);
-          replaceOnce('node.value = processor2.processSync(processedText).toString();', [
-            'const firstDot = processedText.indexOf(".");',
-            'const secondDot = firstDot === -1 ? -1 : processedText.indexOf(".", firstDot + 1);',
-            'const hasEllipsis = secondDot !== -1 && processedText.includes(".", secondDot + 1);',
-            'const hasOtherPunctuation = /--|``|\'\'/.test(processedText);',
-            'node.value = options || hasEllipsis || hasOtherPunctuation',
-            '    ? processor2.processSync(processedText).toString() : processedText;',
-          ].join('\n                '));
-          writeFileSync(join(dir, 'candidate.js'), source);
-          NODE
-          printf 'Input fingerprints\n'
-          git rev-parse HEAD HEAD^1
-          sha256sum package-lock.json "$scratch/base.js" "$scratch/candidate.js"
-          git ls-tree -r HEAD -- src public docs/pins package.json package-lock.json | sha256sum
-          node --version
-          nproc
-
-          run_trial() {
-            local sample=$1 mode=$2 status=0
-            cp "$scratch/$mode.js" "$plugin"
-            rm -rf -- node_modules/.astro node_modules/.vite .astro dist
-            /usr/bin/time -f 'elapsed=%e user=%U system=%S peak_rss_kb=%M exit=%x' -o "$scratch/$sample.time" \
-              npm run build > "$scratch/$sample.log" 2>&1 || status=$?
-            printf 'Trial %s %s status=%s ' "$sample" "$mode" "$status"
-            cat "$scratch/$sample.time"
-            if [ "$status" -ne 0 ]; then
-              tail -80 "$scratch/$sample.log"
-              return "$status"
-            fi
-            grep -aE 'Syncing content|Synced content|generating static routes|page\(s\) built|Finished building search index' "$scratch/$sample.log"
-            (cd dist && find . -name '*.html' -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$scratch/$sample.html"
-            printf 'HTML files '; wc -l < "$scratch/$sample.html"
-            sha256sum "$scratch/$sample.html" dist/k8s/cka/part1-cluster-architecture/module-1.1-control-plane/index.html
-            (cd dist && find pagefind -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$scratch/$sample.search"
-            sha256sum "$scratch/$sample.search"
-          }
-
-          run_trial one-base base
-          run_trial one-candidate candidate
-          diff -u "$scratch/one-base.html" "$scratch/one-candidate.html"
-          diff -u "$scratch/one-base.search" "$scratch/one-candidate.search"
-
-          run_trial two-candidate candidate
-          run_trial two-base base
-          diff -u "$scratch/two-base.html" "$scratch/two-candidate.html"
-          diff -u "$scratch/two-base.search" "$scratch/two-candidate.search"
-
-          run_trial three-base base
-          run_trial three-candidate candidate
-          diff -u "$scratch/three-base.html" "$scratch/three-candidate.html"
-          diff -u "$scratch/three-base.search" "$scratch/three-candidate.search"
-
-          fixture=src/content/docs/k8s/releases/perf-schema-proof.md
-          test ! -e "$fixture"
-          trap 'cp "$scratch/base.js" "$plugin"; rm -f -- "$fixture"' EXIT
-          cat > "$fixture" <<'MARKDOWN'
-          ---
-          title: Schema rejection proof
-          lab:
-            id: perf-schema-proof
-            url: https://example.com/
-            duration: 10 minutes
-            difficulty: invalid-proof-value
-            environment: ubuntu
-          ---
-          MARKDOWN
-          for mode in base candidate; do
-            cp "$scratch/$mode.js" "$plugin"
-            rm -rf -- node_modules/.astro node_modules/.vite .astro dist
-            if npm run build > "$scratch/$mode.schema" 2>&1; then
-              echo "$mode accepted invalid lab frontmatter"
-              exit 1
-            fi
-            grep -aE 'InvalidContentEntryDataError|lab\.difficulty|invalid-proof-value' "$scratch/$mode.schema"
-            grep -aq 'InvalidContentEntryDataError' "$scratch/$mode.schema"
-            grep -aq 'lab.difficulty' "$scratch/$mode.schema"
-          done
