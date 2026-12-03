@@ -1,0 +1,23 @@
+{
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md",
+  "page_digest": "sha256:254acb805431070464e6662a5d05414ddd889d67829d3dba7c063dc4bead530d",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling/",
+      "status": 200,
+      "retrieved_at": "2026-12-03T14:02:44.574103+00:00",
+      "html_sha256": "34050a0f9d98b7ff302599284dde3d3999b63729d35306a2f4c5359657064a2e",
+      "checks": {
+        "Module 2.6: Scheduling": true,
+        "Prove required pod anti-affinity": true,
+        "Release a scheduling gate": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "cedc291872f5381ed2470fd97b2c54f1126578fd",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47120252033"
+      }
+    }
+  }
+}
