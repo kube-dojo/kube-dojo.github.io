@@ -573,13 +573,15 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     # `PODLAB_CLUSTER` that it never checks against the run directory, so a name restored
     # by hand from another run deletes that run's cluster (CKA 2.1 and CKAD 4.6 at
     # 4a150f283). A refusal that does not stop the delete (an echo-only branch, `fi;`
-    # after `false`, `return` only inside the message), a compare with something other
-    # than the directory's derivation, checks joined so one failing check does not refuse
-    # (`&&` in an `if` guard), a derived name overwritten or a checked name unset before
-    # the delete, a `--name` wrapped onto the next line, a shape test whose line does not
-    # refuse (a later guard's refusal is not its own), or a missing `mktemp` shape guard
-    # is the same defect. Pages are selected by content: no docker-id mention or hand-kept
-    # list needed.
+    # after `false`, a `fi &&` list broken before the delete, `return` only inside the
+    # message, `echo … || return`), a compare with something other than the directory's
+    # derivation, checks joined so one failing check does not refuse (`&&` in an `if`
+    # guard), a derived name overwritten (on its own line or the same one) or a checked
+    # name unset before the delete, a `--name` wrapped onto the next line, a shape test
+    # whose line does not refuse (`]] &&` or `]]&&`: a later guard's refusal is not its
+    # own), a guard inside a branch that never runs, or a missing `mktemp` shape guard is
+    # the same defect; compact `]]||{` and `]];then` stay readable. Pages are selected by
+    # content: no docker-id mention or hand-kept list needed.
     setup = (
         "```bash\n"
         "PODLAB_DIR=$(mktemp -d /tmp/cka-podlab.XXXXXXXX) &&\n"
@@ -673,6 +675,41 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
         "}\n"
         "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n"
+        f"  [[ ${{PODLAB_DIR:-}} =~ {shape} ]]&& echo 'The run directory looks right.'\n"
+        "  [[ ${PODLAB_CREATED:-} == true ]] || { echo 'No lab cluster.' >&2; return 1; }\n"
+        f"  cluster={derive}\n"
+        "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2 || return 1\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n"
+        f"  [[ ${{PODLAB_DIR:-}} =~ {shape} ]] || {{ echo 'No run directory.' >&2; return 1; }}\n"
+        f"  cluster={derive}; cluster=$PODLAB_CLUSTER\n"
+        "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
+        "```bash\n"
+        + f"if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "  echo 'Not a pair Setup made.' >&2; false\n"
+        "fi &&\n"
+        "  echo 'Checked.'\n" + delete.replace(" || return", "") +
+        "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n" + guard
+        + "  if false; then\n"
+        f"  if [[ ! $PODLAB_DIR =~ {shape} || $PODLAB_CLUSTER != \"{derive}\" ]]; then\n"
+        "    echo 'Not a pair Setup made.' >&2; return 1\n"
+        "  fi\n"
+        "  fi\n" + delete + "}\n"
+        "```\n"
     ))
     checked = _page(body=setup + (
         "```bash\n"
@@ -723,6 +760,14 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "    return 1\n"
         "  fi\n" + delete + "}\n"
         "```\n"
+        "```bash\n"
+        "podlab_cleanup() {\n"
+        f"  [[ ${{PODLAB_DIR:-}} =~ {shape} && -d $PODLAB_DIR ]]||{{ echo 'No run directory.' >&2; return 1; }}\n"
+        f"  cluster={derive}\n"
+        "  if [[ -n ${PODLAB_CLUSTER:-} && $PODLAB_CLUSTER != \"$cluster\" ]];then echo 'Mismatch.' >&2; return 1; fi\n"
+        "  kind delete cluster --name \"$cluster\" --kubeconfig \"$PODLAB_DIR/kubeconfig\" || return\n"
+        "}\n"
+        "```\n"
     ))
     no_record = supplied.replace("docker-id", "daemon-id")
     fixed_name = _page(body="```bash\nkind delete cluster --name lab --kubeconfig \"$1\"\nkind delete cluster --name \"$1\"\n```\n")
@@ -740,7 +785,7 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     assert problems == [
         f"src/content/docs/{rel}:{line}: kind delete {names}"
         for rel in (pods, renewed)
-        for line in (17, 28, 39, 48, 55, 65, 76, 87, 96, 104, 117, 125)
+        for line in (17, 28, 39, 48, 55, 65, 76, 87, 96, 104, 117, 125, 133, 144, 151, 159, 171)
     ]
 
 
