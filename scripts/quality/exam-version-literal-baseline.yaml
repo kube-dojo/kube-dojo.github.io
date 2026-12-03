@@ -62,11 +62,6 @@ files:
   "src/content/docs/k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md":
-    - {literal: "1.35", context: "ons across diverse Kubernetes 1.35+ architectures.", kind: claim}
-    - {literal: "1.35", context: "e underlying node. Kubernetes 1.35 keeps that model consistent:", kind: claim}
-    - {literal: "1.35", context: "it on a disposable Kubernetes 1.35+ practice cluster because the", kind: claim}
-
   "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md":
     - {literal: "1.35", context: "In Kubernetes 1.35, you should also be aware of", kind: claim}
     - {literal: "1.21", context: "the stable API in Kubernetes 1.21, replacing the older beta API", kind: historical}
