@@ -1,0 +1,79 @@
+name: CKA 2.1 lab proof
+
+on:
+  push:
+    branches:
+      - codex/turn-kd-17-cka-b-sol
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    name: CKA 2.1 lab on kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.37.3
+      KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+      MODULE: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned kind and kubectl
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          kind_url="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          kubectl_url="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          curl -fsSLo "$bin/kind" "$kind_url"
+          curl -fsSLo "$bin/kubectl" "$kubectl_url"
+          upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256" | awk '{ print $1 }')
+          [[ $upstream_kind == "$KIND_SHA256" ]]
+          [[ $upstream_kubectl == "$KUBECTL_SHA256" ]]
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Extract the committed lab blocks
+        run: |
+          set -euo pipefail
+          echo "Page blob: $(git hash-object "$MODULE")"
+          python3 -m venv "$RUNNER_TEMP/.venv"
+          "$RUNNER_TEMP/.venv/bin/python" scripts/labs/extract_lab_blocks.py "$MODULE" "$RUNNER_TEMP/blocks"
+
+      - name: Run Setup, tasks and Cleanup twice in one Bash session
+        run: |
+          set -euo pipefail
+          [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" ]]
+          [[ $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]]
+          kind version
+          kubectl version --client
+          docker info --format 'docker {{.ServerVersion}} cgroup v{{.CgroupVersion}}'
+          blocks="$RUNNER_TEMP/blocks"
+          script="$RUNNER_TEMP/lab.sh"
+          log="$RUNNER_TEMP/lab.log"
+          block_count=$(wc -l < "$blocks/index.tsv")
+          [[ $block_count == 11 ]]
+          {
+            printf '%s\n' 'set -E' "trap 'printf \"LAB-CMD-FAIL line %s\\n\" \"\$LINENO\"' ERR"
+            for attempt in 1 2; do
+              while IFS=$'\t' read -r seq heading index file line; do
+                printf 'echo %q; date -u +%%H:%%M:%%SZ\n' "Run $attempt block $seq: $heading #$index (module line $line)"
+                cat "$blocks/$file"
+                printf '\n'
+              done < "$blocks/index.tsv"
+            done
+          } > "$script"
+          bash --noprofile --norc "$script" 2>&1 | tee "$log"
+          if grep -nE '^(LAB-CMD-FAIL|UNEXPECTED|FAIL:)' "$log"; then
+            exit 1
+          fi
+          [[ $(grep -c '^Removed kind cluster cka-podlab-' "$log") == 2 ]]
