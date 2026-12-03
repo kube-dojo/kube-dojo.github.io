@@ -127,13 +127,24 @@ const nav = isUk
         closeMenu();
         toggle.focus();
       });
-      // Focus or a press outside the header closes the open menu, so the tall sticky panel never
-      // covers what the learner moved to (WCAG 2.4.11).
+      // Moving outside the header closes the open menu, so the tall sticky panel never covers what
+      // the learner moved to (WCAG 2.4.11). A pointer closes it on the click itself (capture phase,
+      // after the click target is fixed), never on press, because the closing panel shifts the page
+      // and a press-time close would move the control out from under the pointer. Keyboard focus
+      // closes it on focusin; focus that a pointer press causes waits for that click.
       const closeIfOutside = (event: Event) => {
         if (!panel.hidden && event.target instanceof Node && !root.contains(event.target)) closeMenu();
       };
-      document.addEventListener('focusin', closeIfOutside);
-      document.addEventListener('pointerdown', closeIfOutside);
+      let pointerSequence = false;
+      document.addEventListener('pointerdown', () => { pointerSequence = true; }, true);
+      document.addEventListener('keydown', () => { pointerSequence = false; }, true);
+      document.addEventListener('click', (event) => {
+        pointerSequence = false;
+        closeIfOutside(event);
+      }, true);
+      document.addEventListener('focusin', (event) => {
+        if (!pointerSequence) closeIfOutside(event);
+      });
       // Same query as the CSS collapse below.
       const navCollapseQuery = '(max-width: 82rem)';
       window.addEventListener('resize', () => {
