@@ -731,7 +731,7 @@ spec:
 <details>
 <summary>Check your prediction</summary>
 
-The DNS name may resolve correctly and the NodePort may be open, but `externalTrafficPolicy: Local` does not forward external traffic to remote endpoints. While the Service still has a usable endpoint on another node, kube-proxy drops the traffic on a node with no local endpoint that is ready, or still serving while it terminates, so the client times out instead of being refused ([Virtual IPs and Service Proxies: external traffic policy](https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)). Check node placement, EndpointSlice endpoint conditions and node names, Service policy fields, and whether the receiving node has a local endpoint that is ready, or still serving while it terminates.
+The DNS name may resolve correctly and the NodePort may be open, but `externalTrafficPolicy: Local` does not forward external traffic to remote endpoints. In iptables and nftables modes, while the Service still has a usable endpoint on another node, kube-proxy drops the traffic on a node with no local endpoint that is ready, or still serving while it terminates, so the client times out instead of being refused ([Virtual IPs and Service Proxies: external traffic policy](https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)). The deprecated IPVS mode instead [routes the request to a remote endpoint and discards only its reply](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/ipvs/proxier.go), which the client also sees as a timeout, so a timeout alone does not prove that no remote Pod received the request. Check node placement, EndpointSlice endpoint conditions and node names, Service policy fields, and whether the receiving node has a local endpoint that is ready, or still serving while it terminates.
 
 </details>
 
@@ -1444,7 +1444,7 @@ Failure layer: selector match versus endpoint readiness. Next action: inspect th
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: strict external traffic policy versus topology preference. Next action: inspect `externalTrafficPolicy`, EndpointSlice node names and conditions, and Pod placement; with `Local`, a node forwards external traffic only to its own endpoints (ready ones, or serving-and-terminating ones when none is ready). While the Service still has a usable endpoint on another node, kube-proxy drops the traffic on a node with neither, so the client times out instead of reaching a remote Pod ([Virtual IPs and Service Proxies: external traffic policy](https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)).
+Failure layer: strict external traffic policy versus topology preference. Next action: inspect `externalTrafficPolicy`, EndpointSlice node names and conditions, and Pod placement; with `Local`, a node forwards external traffic only to its own endpoints (ready ones, or serving-and-terminating ones when none is ready). In iptables and nftables modes, while the Service still has a usable endpoint on another node, kube-proxy drops the traffic on a node with neither, so the client times out instead of reaching a remote Pod ([Virtual IPs and Service Proxies: external traffic policy](https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy)).
 
 </details>
 
