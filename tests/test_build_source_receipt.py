@@ -1,7 +1,7 @@
 """Offline defect cases for receipt production and deployed-smoke refusal."""
 
-import copy
 import base64
+import copy
 import json
 import subprocess
 import sys
@@ -75,10 +75,40 @@ def run_receipt(bundle, verdicts=None):
 
 
 def test_supported_independent_output_writes_validator_accepted_receipt(bundle):
-    args, output = run_receipt(bundle)
+    root, seed_path, packet_path, verdicts, _ = bundle
+    batch = builder.batch_packet(packet_path, "fixture-parent", 1)
+    reply = {
+        "schema": builder.BATCH_SCHEMA,
+        **{key: batch[key] for key in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
+        "claims": verdicts["claims"],
+        "omissions": [],
+    }
+    attempt = root / "attempt.json"
+    attempt.write_text(json.dumps({
+        "batch": 1,
+        "family": "anthropic",
+        "dispatch": {
+            "task_id": "fixture-child",
+            "run_nonce": "fixture-child-nonce",
+            "parent_task_id": "fixture-parent",
+            "model": verdicts["verifier"]["identity"],
+            "status": "done",
+            "result": json.dumps(reply),
+        },
+    }))
+    output = root / "docs/content-upgrade/reviews/receipt.json"
+    args = [
+        "--repo-root", str(root), "receipt", "--seed", str(seed_path),
+        "--packet", str(packet_path), "--parent-task", "fixture-parent",
+        "--attempt", str(attempt), "--output", str(output),
+    ]
     assert builder.main(args) == 0
     receipt = json.loads(output.read_bytes())
-    root, seed_path, _, verdicts, _ = bundle
+    assert receipt["run"] == {
+        "identity": "fixture-parent",
+        "status": "complete",
+        "batches": [{"task": "fixture-child", "run_nonce": "fixture-child-nonce"}],
+    }
     assert evaluate_source_acceptance(receipt, page_digest=verdicts["page_digest"], seed_digest=verdicts["seed_digest"], seed_claim_ids=["C001"]) == {
         "schema": "kubedojo.source_acceptance.v1", "accepted": True, "reasons": [],
     }
@@ -304,7 +334,7 @@ def test_legacy_claim_kind_still_validates_and_refuses_mismatched_sources(reques
 @pytest.mark.parametrize("defect", ["raw_bytes", "text", "status", "truncated", "missing_capture", "missing_directory"])
 def test_receipt_reverifies_retained_capture_before_accepting(external_bundle, defect, capsys):
     bundle, captures_dir, captured = external_bundle
-    root, seed_path, packet_path, verdicts, _ = bundle
+    _, seed_path, _, verdicts, _ = bundle
     source = next(iter(builder.read_json(seed_path)["sources"].values()))
     retained = builder.capture_path(captures_dir, source)
     if defect == "raw_bytes":

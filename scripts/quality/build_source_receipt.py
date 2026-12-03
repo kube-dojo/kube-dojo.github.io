@@ -19,11 +19,18 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from scripts import fetch_citation
-from scripts.quality.source_acceptance import SCHEMA, bind_page, evaluate_source_acceptance
+from scripts.quality.source_acceptance import (
+    SCHEMA,
+    bind_page,
+    evaluate_source_acceptance,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 REVIEW_DIR = Path("docs/content-upgrade/reviews")
 VERIFIER_SCHEMA = "kubedojo.source_verdicts.v1"
+BATCH_SCHEMA = "kubedojo.source_verdict_batch.v1"
+MAX_BATCH_CLAIMS = 12
+MAX_BATCH_REPLY_BYTES = 24 * 1024
 EXTERNAL_FIELDS = ("retrieval_uri", "final_url", "retrieved_at", "content_type", "snapshot_digest", "capture_method")
 
 
@@ -71,7 +78,7 @@ def validate_compact_source(source: dict) -> None:
     require(set(source) == {*EXTERNAL_FIELDS, "text", "text_extraction"}, "invalid compact source fields; regenerate seed and packet")
     for key in ("retrieval_uri", "final_url"):
         require(urlsplit(source[key]).scheme == "https" and fetch_citation.allowlist_tier(source[key]) is not None, "domain grant request required")
-    require(datetime.fromisoformat(source["retrieved_at"].replace("Z", "+00:00")).tzinfo is not None, "source capture date lacks timezone")
+    require(datetime.fromisoformat(source["retrieved_at"]).tzinfo is not None, "source capture date lacks timezone")
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", source["snapshot_digest"]) is not None, "invalid snapshot digest")
     require(source["capture_method"] == "scripts.fetch_citation._fetch_once", "source must use the existing fetcher")
     require(source["text_extraction"] in {"html-main-v1", "full-v1"}, "unknown source text extraction")
@@ -197,7 +204,7 @@ def validate_capture(source: dict) -> str:
     for key in ("retrieval_uri", "final_url"):
         url = source[key]
         require(urlsplit(url).scheme == "https" and fetch_citation.allowlist_tier(url) is not None, "domain grant request required")
-    timestamp = datetime.fromisoformat(source["retrieved_at"].replace("Z", "+00:00"))
+    timestamp = datetime.fromisoformat(source["retrieved_at"])
     require(timestamp.tzinfo is not None, "source capture date lacks timezone")
     require(source.get("capture_method") == "scripts.fetch_citation._fetch_once", "source must use the existing fetcher")
     raw = base64.b64decode(source["body_base64"], validate=True)
@@ -302,30 +309,163 @@ def packet(root: Path, seed_path: Path) -> dict:
     }
 
 
+class BatchRefusal(ValueError):
+    def __init__(self, code: str, detail: str, *, retryable: bool = True):
+        super().__init__(detail)
+        self.code = code
+        self.retryable = retryable
+
+
+def batch_packet(packet_path: Path, parent_task: str, batch: int) -> dict:
+    raw = packet_path.read_bytes()
+    return _batch_packet(json.loads(raw), digest(raw), parent_task, batch)
+
+
+def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: int) -> dict:
+    require(current.get("schema") == "kubedojo.source_packet.v1", "invalid packet schema")
+    require(bool(parent_task.strip()), "parent dispatch task is required")
+    claims = current["claims"]
+    count = (len(claims) + MAX_BATCH_CLAIMS - 1) // MAX_BATCH_CLAIMS
+    require(1 <= batch <= count, f"batch index must be between 1 and {count}")
+    start = (batch - 1) * MAX_BATCH_CLAIMS
+    selected = claims[start:start + MAX_BATCH_CLAIMS]
+    refs = {ref for claim in selected for ref in claim["candidate_source_refs"]}
+    return {
+        **current,
+        "schema": "kubedojo.source_batch_packet.v1",
+        "packet_digest": packet_digest,
+        "parent_task": parent_task,
+        "batch": batch,
+        "batch_count": count,
+        "claims": selected,
+        "census": [
+            {key: claim[key] for key in ("claim_id", "line_start", "line_end", "claim_text")}
+            for claim in claims[start + len(selected):]
+        ] if batch == 1 else [],
+        "sources": {key: source for key, source in current["sources"].items() if key in refs},
+        "instructions": (
+            "Return one JSON object with the documented batch verdict schema. Judge only "
+            "the selected claims; assess each in full page context. In batch 1, use the "
+            "whole-page census to also report material omissions. Keep quotes, locators "
+            f"and rationales concise but sufficient. Reply in at most {MAX_BATCH_REPLY_BYTES} "
+            "UTF-8 bytes. Never infer support from matching text."
+        ),
+    }
+
+
+def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict]) -> dict:
+    """Validate successful replies and assemble one page-wide verdict."""
+    raw = packet_path.read_bytes()
+    current = json.loads(raw)
+    packet_digest = digest(raw)
+    first = _batch_packet(current, packet_digest, parent_task, 1)
+    replies = {}
+    task_ids = set()
+    for attempt in attempts:
+        batch = attempt.get("batch")
+        if type(batch) is not int or not 1 <= batch <= first["batch_count"] or batch in replies:
+            raise BatchRefusal("invalid_batch", f"unexpected or duplicate batch {batch}")
+        record = attempt.get("dispatch")
+        if not isinstance(record, dict):
+            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch} requires the dispatcher wait record")
+        status = record.get("status")
+        if status == "failed":
+            raise BatchRefusal("provider_exit", f"batch {batch}: {record.get('error') or status}")
+        if status in ("timeout", "rate_limited", "cancelled", "crashed", "no_deliverable"):
+            raise BatchRefusal("dispatch_" + status, f"batch {batch}: {status}")
+        if status != "done":
+            raise BatchRefusal("invalid_dispatch_status", f"batch {batch}: {status}")
+        result = record.get("result")
+        if record.get("result_unavailable") or not isinstance(result, str):
+            raise BatchRefusal("reply_unreadable", f"batch {batch}: {record.get('result_unavailable') or 'no result'}")
+        if len(result.encode()) > MAX_BATCH_REPLY_BYTES:
+            raise BatchRefusal("reply_too_long", f"batch {batch} exceeds {MAX_BATCH_REPLY_BYTES} UTF-8 bytes")
+        try:
+            reply = json.loads(result)
+        except (ValueError, RecursionError) as exc:
+            raise BatchRefusal("reply_unreadable", f"batch {batch} requires valid JSON: {exc}") from exc
+        if not isinstance(reply, dict):
+            raise BatchRefusal("reply_unreadable", f"batch {batch} requires a JSON object")
+        task = record.get("task_id")
+        nonce = record.get("run_nonce")
+        if (record.get("parent_task_id") != parent_task or not isinstance(task, str)
+                or not task.strip() or task in task_ids or not isinstance(nonce, str) or not nonce.strip()):
+            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch} requires its parent, unique task and nonce")
+        expected = _batch_packet(current, packet_digest, parent_task, batch)
+        fields = ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")
+        if (reply.get("schema") != BATCH_SCHEMA or type(reply.get("batch")) is not int
+                or any(reply.get(key) != expected[key] for key in fields)):
+            raise BatchRefusal("invalid_reply_binding", f"batch {batch} schema or binding mismatch")
+        claims = reply.get("claims")
+        if not isinstance(claims, list) or not all(isinstance(row, dict) for row in claims):
+            raise BatchRefusal("invalid_reply_schema", f"batch {batch} claims must be an array of objects")
+        ids = [row.get("claim_id") for row in claims]
+        if not all(isinstance(value, str) for value in ids):
+            raise BatchRefusal("invalid_reply_schema", f"batch {batch} claim IDs must be strings")
+        if sorted(ids) != sorted(row["claim_id"] for row in expected["claims"]):
+            raise BatchRefusal("claim_coverage", f"batch {batch} is missing, duplicating or adding claim IDs")
+        for row in claims:
+            if (row.get("verdict") not in ("SUPPORTED", "UNSUPPORTED", "CONTRADICTED", "UNREADABLE")
+                    or not isinstance(row.get("rationale"), str) or not row["rationale"].strip()):
+                raise BatchRefusal("invalid_reply_schema", f"batch {batch} has a malformed judgment")
+        omissions = reply.get("omissions")
+        if (not isinstance(omissions, list) or any(not isinstance(item, str) or not item.strip() for item in omissions)
+                or (batch != 1 and omissions)):
+            raise BatchRefusal("invalid_reply_schema", f"batch {batch} has an invalid omissions list")
+        try:
+            verifier = identity({"identity": record["model"], "family": attempt["family"]})
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch}: {exc}") from exc
+        if verifier["family"] == first["author"]["family"]:
+            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch} verifier matches the author's family")
+        task_ids.add(task)
+        replies[batch] = (verifier, claims, omissions, {"task": task, "run_nonce": nonce})
+    missing = sorted(set(range(1, first["batch_count"] + 1)) - replies.keys())
+    if missing:
+        raise BatchRefusal("missing_batches", f"missing batches: {missing}")
+    ordered = [replies[index] for index in range(1, first["batch_count"] + 1)]
+    verifier = ordered[0][0]
+    if any(entry[0] != verifier for entry in ordered):
+        raise BatchRefusal("invalid_dispatch_binding", "batch verifier identities differ")
+    return {
+        "schema": VERIFIER_SCHEMA,
+        **{key: first[key] for key in ("page_digest", "seed_digest", "packet_digest")},
+        "verifier": verifier,
+        "coverage_complete": not ordered[0][2],
+        "omissions": ordered[0][2],
+        "run": {"identity": parent_task, "status": "complete", "batches": [entry[3] for entry in ordered]},
+        "claims": [row for entry in ordered for row in entry[1]],
+    }
+
+
 def validate_judgments(current: dict, judgments: list) -> None:
     wanted = {c["claim_id"]: c for c in current["claims"]}
     ids = [c["claim_id"] for c in judgments]
-    require(len(ids) == len(set(ids)) and set(ids) == set(wanted), "missing, extra or duplicate claim id")
+    if len(ids) != len(set(ids)) or set(ids) != set(wanted):
+        raise BatchRefusal("claim_coverage", "missing, extra or duplicate claim id")
     for judgment in judgments:
-        require(judgment.get("verdict") == "SUPPORTED", f"claim {judgment['claim_id']} is not SUPPORTED")
-        require(isinstance(judgment.get("rationale"), str) and bool(judgment["rationale"].strip()), "verifier rationale missing")
-        additional = judgment.get("additional_sources", [])
-        require(isinstance(additional, list), "additional_sources must be an array")
-        for supplied in [judgment["source"], *additional]:
-            uri = supplied["retrieval_uri"]
-            require(uri in wanted[judgment["claim_id"]]["candidate_source_refs"], "verifier selected an uncaptured source")
-            captured = current["sources"][uri]
-            require(supplied["snapshot_digest"] == captured["snapshot_digest"], "verifier source digest mismatch")
-            require(isinstance(supplied.get("quote"), str) and bool(supplied["quote"].strip()) and supplied["quote"] in captured["text"], "verifier quote absent from source snapshot")
-            require(isinstance(supplied.get("locator"), str) and bool(supplied["locator"].strip()), "verifier locator missing")
+        if judgment.get("verdict") != "SUPPORTED":
+            raise BatchRefusal(
+                "claim_verdict", f"claim {judgment['claim_id']} is not SUPPORTED ({judgment.get('verdict')})",
+                retryable=judgment.get("verdict") == "UNREADABLE",
+            )
+        try:
+            require(isinstance(judgment.get("rationale"), str) and bool(judgment["rationale"].strip()), "verifier rationale missing")
+            additional = judgment.get("additional_sources", [])
+            require(isinstance(additional, list), "additional_sources must be an array")
+            for supplied in [judgment["source"], *additional]:
+                uri = supplied["retrieval_uri"]
+                require(uri in wanted[judgment["claim_id"]]["candidate_source_refs"], "verifier selected an uncaptured source")
+                captured = current["sources"][uri]
+                require(supplied["snapshot_digest"] == captured["snapshot_digest"], "verifier source digest mismatch")
+                require(isinstance(supplied.get("quote"), str) and bool(supplied["quote"].strip()) and supplied["quote"] in captured["text"], "verifier quote absent from source snapshot")
+                require(isinstance(supplied.get("locator"), str) and bool(supplied["locator"].strip()), "verifier locator missing")
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise BatchRefusal("invalid_claim_evidence", f"claim {judgment['claim_id']}: {exc}") from exc
 
 
 def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, captures_dir: Path | None = None) -> dict:
     current = packet(root, seed_path)
-    for uri, source in current["sources"].items():
-        if not uri.startswith("git-object://"):
-            require(captures_dir is not None, "raw-byte verification requires retained capture --captures-dir")
-            require(compact_source(read_json(capture_path(captures_dir, source))) == source, "retained capture differs from seed")
     packet_raw = packet_path.read_bytes()
     require(json.loads(packet_raw) == current, "verifier packet is stale")
     require(verdicts.get("schema") == VERIFIER_SCHEMA, "invalid verifier-output schema")
@@ -334,13 +474,18 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     require(verdicts.get("packet_digest") == digest(packet_raw), "packet digest is stale")
     verifier = identity(verdicts["verifier"])
     require(verifier["family"] != current["author"]["family"], "verifier family equals author family")
-    require(verdicts.get("coverage_complete") is True, "verifier found omitted or unreviewed material claims")
+    if verdicts.get("coverage_complete") is not True:
+        raise BatchRefusal("material_omissions", "verifier found omitted or unreviewed material claims", retryable=False)
     run = verdicts["run"]
     require(isinstance(run, dict) and run.get("status") == "complete" and isinstance(run.get("identity"), str) and bool(run["identity"].strip()), "verifier run incomplete")
     wanted = {c["claim_id"]: c for c in current["claims"]}
     judgments = verdicts["claims"]
     ids = [c["claim_id"] for c in judgments]
     validate_judgments(current, judgments)
+    for uri, source in current["sources"].items():
+        if not uri.startswith("git-object://"):
+            require(captures_dir is not None, "raw-byte verification requires retained capture --captures-dir")
+            require(compact_source(read_json(capture_path(captures_dir, source))) == source, "retained capture differs from seed")
     result = {
         "schema": SCHEMA, "schema_version": 1, "disposition": "applicable",
         "page_digest": current["page_digest"], "seed_digest": current["seed_digest"],
@@ -393,13 +538,25 @@ def main(argv: list[str] | None = None) -> int:
     make_seed.add_argument("--claims", type=Path, required=True)
     make_seed.add_argument("--output", type=Path, required=True)
     make_seed.add_argument("--captures-dir", type=Path, help="Uncommitted verifier evidence directory for retained raw captures")
+    for name in ("batch", "merge-batches"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--packet", required=True, type=Path)
+        sub.add_argument("--parent-task", required=True)
+        sub.add_argument("--output", required=True, type=Path)
+        if name == "batch":
+            sub.add_argument("--batch", required=True, type=int)
+        else:
+            sub.add_argument("--attempt", required=True, action="append", type=Path)
     for name, help_text in (("packet", "Emit full page, claim spans and captured source text for independent review"), ("receipt", "Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument("--seed", type=Path, required=True)
         if name == "receipt":
             sub.add_argument("--captures-dir", type=Path, help="Retained raw capture evidence, required for external sources")
             sub.add_argument("--packet", type=Path, required=True)
-            sub.add_argument("--verdicts", type=Path, required=True)
+            input_group = sub.add_mutually_exclusive_group(required=True)
+            input_group.add_argument("--verdicts", type=Path, help="Previously recorded page-wide verdict")
+            input_group.add_argument("--attempt", action="append", type=Path, help="One retained dispatch result per batch")
+            sub.add_argument("--parent-task", help="Required when ingesting batch attempts")
         if name == "check":
             sub.add_argument("--receipt", type=Path, required=True)
         else:
@@ -417,12 +574,24 @@ def main(argv: list[str] | None = None) -> int:
             result = seed(root, args.page, read_json(args.claims), args.captures_dir)
         elif args.command == "packet":
             result = packet(root, args.seed)
+        elif args.command == "batch":
+            result = batch_packet(args.packet, args.parent_task, args.batch)
+        elif args.command == "merge-batches":
+            result = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt])
         else:
             review_output(root, args.output)
-            result = receipt(root, args.seed, args.packet, read_json(args.verdicts), args.captures_dir)
+            if args.attempt:
+                require(bool(args.parent_task), "--parent-task is required with --attempt")
+                verdicts = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt])
+            else:
+                require(args.parent_task is None, "--parent-task requires --attempt")
+                verdicts = read_json(args.verdicts)
+            result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir)
         write_json(args.output, result)
         print(json.dumps({"command": args.command, "claims": len(result.get("claims", [])), "sources": len(result.get("sources", {})), "output": args.output.as_posix()}))
         return 0
+    except BatchRefusal as exc:
+        parser.exit(1, json.dumps({"status": exc.code, "retryable": exc.retryable, "detail": str(exc)}) + "\n")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, binascii.Error, subprocess.SubprocessError) as exc:
         parser.exit(1, f"refused: {exc}\n")
 
