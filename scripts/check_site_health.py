@@ -1585,41 +1585,347 @@ def check_quiz_html_markdown() -> None:
 # Labs that create the cluster in the default kubeconfig delete through it too and
 # are not checked.
 
-KIND_CLUSTER_COMMAND_RE = re.compile(r"\bkind\s+(create|delete)\s+clusters?\b((?:(?!&&)[^;|\n])*)")
+_KIND_VERB_RE = re.compile(r"\bkind\s+(create|delete)\s+clusters?\b")
+_LIST_FENCE_RE = re.compile(r" {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+(.*)$")
+_BLOCKQUOTE_MARKER_RE = re.compile(r" {0,3}> ?")
+
+
+def _token_boundary(text: str, index: int) -> bool:
+    """Whether ``index`` begins a shell token (start, whitespace, or an operator)."""
+    return index == 0 or text[index - 1].isspace() or text[index - 1] in ";&|()<>"
+
+
+def _shell_argument_end(text: str, start: int) -> int:
+    """Index where the arguments that begin at ``start`` stop being this command's.
+
+    The scan stops before an unquoted separator (``;``, ``|``, ``&&``, ``&``, newline),
+    an unquoted ``#`` that begins a token, or an unquoted redirection (``<``, ``>``,
+    ``<<``, ``>&``, an fd redirect). A ``--kubeconfig`` after that point is a comment
+    or a redirect target, not a flag. Angle brackets embedded in a word, such as
+    ``<run id>``, are a documentation placeholder: they are not a redirection when
+    their interior contains no ``--``, so a real flag after them is still read.
+    """
+    index = start
+    quote: str | None = None
+    while index < len(text):
+        char = text[index]
+        if quote == "'":
+            if char == "'":
+                quote = None
+            index += 1
+            continue
+        if quote == '"':
+            if char == "\\" and index + 1 < len(text):
+                index += 2
+                continue
+            if char == '"':
+                quote = None
+            index += 1
+            continue
+        if char == "\\" and index + 1 < len(text):
+            index += 2
+            continue
+        if char in "'\"":
+            quote = char
+            index += 1
+            continue
+        if char in ";|\n" or char == "&":
+            return index
+        if char == "#" and _token_boundary(text, index):
+            return index
+        if char == "<":
+            if text.startswith("<<", index) or _token_boundary(text, index):
+                return index
+            close = text.find(">", index + 1)
+            interior = text[index + 1:close] if close != -1 else ""
+            if close != -1 and "--" not in interior and "\n" not in interior:
+                index = close + 1
+                continue
+            return index
+        if char == ">":
+            return index
+        index += 1
+    return index
+
+
+def _verb_arguments(text: str, *, inline: bool) -> list[tuple[str, str]]:
+    """``(verb, arguments)`` for each kind cluster command in one shell string."""
+    found: list[tuple[str, str]] = []
+    for match in _KIND_VERB_RE.finditer(text):
+        end = _shell_argument_end(text, match.end())
+        arguments = text[match.end():end]
+        if inline and not arguments.strip():
+            continue
+        found.append((match.group(1), arguments))
+    return found
+
+
+def _blockquote_markers(line: str) -> tuple[int, str]:
+    """``(depth, rest)`` after leading CommonMark blockquote markers."""
+    depth = 0
+    rest = line
+    while (match := _BLOCKQUOTE_MARKER_RE.match(rest)):
+        depth += 1
+        rest = rest[match.end():]
+    return depth, rest
+
+
+def _strip_blockquotes(line: str, depth: int) -> str:
+    rest = line
+    for _ in range(depth):
+        if (match := _BLOCKQUOTE_MARKER_RE.match(rest)) is None:
+            break
+        rest = rest[match.end():]
+    return rest
+
+
+def _opening_fence(line: str) -> tuple[str, int] | None:
+    """``(marker, blockquote depth)`` when ``line`` opens a fence, else None.
+
+    A fence may be indented, as before, and may also follow blockquote markers
+    and one list marker (``> ```bash``, ``- ```bash``). The marker line itself
+    is not shell.
+    """
+    depth, rest = _blockquote_markers(line)
+    listed = _LIST_FENCE_RE.match(rest)
+    candidate = listed.group(1) if listed else rest
+    match = FENCE_RE.match(candidate)
+    if match is None:
+        return None
+    return match.group(1), depth
+
+
+def _fence_closes(line: str, marker: str, depth: int) -> bool:
+    rest = _strip_blockquotes(line, depth)
+    if depth and _blockquote_markers(line)[0] < depth:
+        return False
+    match = FENCE_RE.match(rest)
+    if match is None or match.group(1)[0] != marker[0] or len(match.group(1)) < len(marker):
+        return False
+    return not rest.strip()[len(match.group(1)):].strip()
+
+
+def _fence_shell_lines(lines: list[str]) -> tuple[list[str | None], list[bool]]:
+    """Shell text of each fenced content line, and whether each line is part of a fence.
+
+    Content lines have their blockquote markers removed. Fence markers are not shell.
+    A blockquote fence ends when a line drops that blockquote, so a later ordinary
+    fence is read on its own.
+    """
+    shell: list[str | None] = [None] * len(lines)
+    is_fence = [False] * len(lines)
+    marker: str | None = None
+    depth = 0
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if marker is not None:
+            if _fence_closes(line, marker, depth):
+                is_fence[index] = True
+                marker = None
+                index += 1
+                continue
+            if depth and _blockquote_markers(line)[0] < depth:
+                marker = None
+                continue
+            is_fence[index] = True
+            shell[index] = _strip_blockquotes(line, depth)
+            index += 1
+            continue
+        opened = _opening_fence(line)
+        if opened is not None:
+            marker, depth = opened
+            is_fence[index] = True
+            index += 1
+            continue
+        index += 1
+    return shell, is_fence
+
+
+def _fenced_kind_commands(shell_lines: list[str | None]) -> list[tuple[int, str, str]]:
+    """Kind commands in fenced shell text. A trailing backslash joins the next content line."""
+    commands: list[tuple[int, str, str]] = []
+    index = 0
+    while index < len(shell_lines):
+        if shell_lines[index] is None:
+            index += 1
+            continue
+        first = index
+        command = shell_lines[index]
+        while (
+            command.endswith("\\")
+            and index + 1 < len(shell_lines)
+            and shell_lines[index + 1] is not None
+        ):
+            index += 1
+            command = command[:-1] + " " + shell_lines[index]
+        commands.extend((first + 1, verb, args) for verb, args in _verb_arguments(command, inline=False))
+        index += 1
+    return commands
+
+
+def _matching_closer(text: str, start: int, length: int) -> int | None:
+    """Index of the next backtick run of exactly ``length``, or None."""
+    needle = "`" * length
+    cursor = start
+    while True:
+        cursor = text.find(needle, cursor)
+        if cursor < 0:
+            return None
+        end = cursor + length
+        if end < len(text) and text[end] == "`":
+            while end < len(text) and text[end] == "`":
+                end += 1
+            cursor = end
+            continue
+        return cursor
+
+
+def _code_span_ranges(text: str) -> list[tuple[int, int]]:
+    """Content ranges of inline code spans, which may cross lines of one paragraph.
+
+    An unclosed span is read only when it crosses a line and contains a kind cluster
+    command; a single-line unclosed backtick is not code.
+    """
+    ranges: list[tuple[int, int]] = []
+    index = 0
+    while index < len(text):
+        if text[index] != "`":
+            index += 1
+            continue
+        end = index + 1
+        while end < len(text) and text[end] == "`":
+            end += 1
+        closer = _matching_closer(text, end, end - index)
+        if closer is None:
+            tail = text[end:].replace("\n", " ")
+            if "\n" in text[end:] and _KIND_VERB_RE.search(tail):
+                ranges.append((end, len(text)))
+            break
+        ranges.append((end, closer))
+        index = closer + (end - index)
+    return ranges
+
+
+def _offset_line(starts: list[tuple[int, int]], offset: int) -> int:
+    line_index = starts[0][1]
+    for start, index in starts:
+        if start <= offset:
+            line_index = index
+        else:
+            break
+    return line_index
+
+
+def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple[int, str]]]:
+    """Prose paragraphs with blockquote markers removed. Fences and blank lines split them."""
+    paragraphs: list[list[tuple[int, str]]] = []
+    current: list[tuple[int, str]] = []
+    for index, line in enumerate(lines):
+        if is_fence[index]:
+            if current:
+                paragraphs.append(current)
+                current = []
+            continue
+        text = _blockquote_markers(line)[1]
+        if not text.strip():
+            if current:
+                paragraphs.append(current)
+                current = []
+            continue
+        current.append((index, text))
+    if current:
+        paragraphs.append(current)
+    return paragraphs
+
+
+def _inline_kind_commands(lines: list[str], is_fence: list[bool]) -> list[tuple[int, str, str]]:
+    """Kind commands in inline code, including a span that crosses physical lines."""
+    commands: list[tuple[int, str, str]] = []
+    for paragraph in _prose_paragraphs(lines, is_fence):
+        starts: list[tuple[int, int]] = []
+        pieces: list[str] = []
+        cursor = 0
+        for line_index, text in paragraph:
+            starts.append((cursor, line_index))
+            pieces.append(text)
+            cursor += len(text) + 1
+        blob = "\n".join(pieces)
+        for content_start, content_end in _code_span_ranges(blob):
+            content = blob[content_start:content_end].replace("\n", " ")
+            for match in _KIND_VERB_RE.finditer(content):
+                end = _shell_argument_end(content, match.end())
+                arguments = content[match.end():end]
+                if not arguments.strip():
+                    continue
+                line_index = _offset_line(starts, content_start + match.start())
+                commands.append((line_index + 1, match.group(1), arguments))
+    return commands
+
+
+def _frontmatter_limit(lines: list[str]) -> int:
+    """Index of the closing frontmatter delimiter, or 0 when the page has none."""
+    if not lines or lines[0].strip() != "---":
+        return 0
+    for index in range(1, len(lines)):
+        if lines[index].strip() == "---":
+            return index
+    return 0
+
+
+def _frontmatter_kind_commands(
+    lines: list[str], is_fence: list[bool]
+) -> list[tuple[int, str, str]]:
+    """Kind commands written in frontmatter outside code spans and fences.
+
+    A trailing backslash or a more-indented YAML continuation stays part of the
+    command, so a flag on the next physical line is still that command's flag.
+    Lines with backticks are inline code and are read by the span scanner.
+    """
+    closing = _frontmatter_limit(lines)
+    commands: list[tuple[int, str, str]] = []
+    index = 1
+    while index < closing:
+        if is_fence[index] or "`" in lines[index]:
+            index += 1
+            continue
+        first = index
+        command = _blockquote_markers(lines[index])[1]
+        base_indent = len(lines[first]) - len(lines[first].lstrip(" "))
+        while command.endswith("\\") and index + 1 < closing and not is_fence[index + 1] and "`" not in lines[index + 1]:
+            index += 1
+            command = command[:-1] + " " + _blockquote_markers(lines[index])[1]
+        while index + 1 < closing and not is_fence[index + 1] and "`" not in lines[index + 1]:
+            nxt = lines[index + 1]
+            if not nxt.strip():
+                break
+            if len(nxt) - len(nxt.lstrip(" ")) <= base_indent:
+                break
+            index += 1
+            command += " " + nxt.strip()
+        commands.extend(
+            (first + 1, verb, args) for verb, args in _verb_arguments(command, inline=False)
+        )
+        index += 1
+    return commands
 
 
 def kind_cluster_commands(content: str) -> list[tuple[int, str, str]]:
     """(line, verb, arguments) for each `kind create|delete cluster` a reader is told to run.
 
-    Commands are read from fenced code, where a trailing backslash continues the command on
-    the next line, and from inline code in prose. An inline span with no arguments, such as
-    `kind delete cluster` in a sentence, names the command rather than running it. Arguments
-    end at a shell list operator (;, &&, ||, |), the end of the command or the end of the span.
+    Commands are read from fenced code, including a fence opened after a blockquote or
+    list marker, and from inline code, including a span that crosses physical lines.
+    A trailing backslash continues a fenced command onto the next content line.
+    Frontmatter is scanned too: a kind command there is an instruction, not metadata
+    the check skips. An inline span with no arguments, such as `kind delete cluster`
+    in a sentence, names the command rather than running it. Arguments end at an
+    unquoted separator, comment or redirection (see ``_shell_argument_end``).
     """
     lines = content.split("\n")
-    fenced = fenced_lines(lines)
-    commands: list[tuple[int, str, str]] = []
-    index = 0
-    while index < len(lines):
-        first = index
-        if fenced[index]:
-            command = lines[index]
-            while command.endswith("\\") and index + 1 < len(lines) and fenced[index + 1]:
-                index += 1
-                command = command[:-1] + " " + lines[index]
-            commands.extend(
-                (first + 1, match.group(1), match.group(2))
-                for match in KIND_CLUSTER_COMMAND_RE.finditer(command)
-            )
-        else:
-            for span in INLINE_CODE_RE.finditer(lines[index]):
-                ticks = len(span.group(1))
-                commands.extend(
-                    (first + 1, match.group(1), match.group(2))
-                    for match in KIND_CLUSTER_COMMAND_RE.finditer(span.group(0)[ticks:-ticks])
-                    if match.group(2).strip()
-                )
-        index += 1
+    shell_lines, is_fence = _fence_shell_lines(lines)
+    commands = _fenced_kind_commands(shell_lines)
+    commands.extend(_inline_kind_commands(lines, is_fence))
+    commands.extend(_frontmatter_kind_commands(lines, is_fence))
     return commands
 
 

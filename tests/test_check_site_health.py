@@ -4,7 +4,8 @@ Defect classes: an internal link, or a renamed or removed slug, that resolves to
 404 on the built site even though the markdown target exists on disk; a link
 that carries userinfo (user@ before the domain); Markdown inside a raw-HTML
 <details>/<summary> quiz block, which the site shows as typed; and lab cleanup
-that deletes a kind cluster through the learner's default kubeconfig; and, on every
+that deletes a kind cluster through the learner's default kubeconfig; a kind command
+hidden by Markdown or shell layout escapes the kubeconfig rule; and, on every
 page that records the Docker daemon in a docker-id file, a refusal that accepts any
 failure (while a value assertion is not one), a lost-session recovery that reads the
 live Docker daemon, and a removal of the recorded daemon id, fenced or in prose,
@@ -250,6 +251,119 @@ def test_lab_cleanup_that_deletes_a_kind_cluster_through_the_learners_default_ku
     assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
         "src/content/docs/refused.md:10",
         "src/content/docs/refused.md:12",
+    ]
+
+
+def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_rule_via_shell_comment_or_redirection():
+    """Defect class: a kind command hidden by Markdown or shell layout escapes the kubeconfig rule.
+
+    The argument scan stops at an unquoted comment or redirection, so a `--kubeconfig`
+    in a comment or used as a redirect target does not satisfy the rule. A flag before
+    the comment or redirection still does, including when `#` or `<...>` sits inside a
+    word or a quote (a documentation placeholder such as `<run id>`).
+    """
+    refused = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "kind delete cluster --name lab # --kubeconfig /tmp/k\n"
+        "kind delete cluster --name lab > --kubeconfig\n"
+        "kind delete cluster --name lab 2> --kubeconfig\n"
+        "```\n"
+    ))
+    accepted = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k >/tmp/out\n"
+        "kind delete cluster --name lab --kubeconfig /tmp/k # done\n"
+        "kind delete cluster --name 'lab # name' --kubeconfig /tmp/k\n"
+        "kind delete cluster --name lab#not-a-comment --kubeconfig /tmp/k\n"
+        "kind delete cluster --name cka-<run id> --kubeconfig /tmp/k\n"
+        "```\n"
+    ))
+    docs = {"refused.md": refused, "accepted.md": accepted}
+    assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
+        "src/content/docs/refused.md:7",
+        "src/content/docs/refused.md:8",
+        "src/content/docs/refused.md:9",
+    ]
+
+
+def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_rule_via_blockquote_or_list_fence():
+    """Defect class: a kind command hidden by Markdown or shell layout escapes the kubeconfig rule.
+
+    A fence opened after a blockquote marker or a list marker is code. A create in one
+    of those fences that passes `--kubeconfig` governs the page, and a delete in the
+    other without the flag does not keep the learner's default kubeconfig. The same
+    delete with the flag is accepted.
+    """
+    list_delete = _page(body=(
+        "> ```bash\n"
+        "> kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "> ```\n"
+        "\n"
+        "- ```bash\n"
+        "  kind delete cluster --name lab\n"
+        "  ```\n"
+    ))
+    quote_delete = _page(body=(
+        "- ```bash\n"
+        "  kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "  ```\n"
+        "\n"
+        "> ```bash\n"
+        "> kind delete cluster --name lab\n"
+        "> ```\n"
+    ))
+    accepted = _page(body=(
+        "> ```bash\n"
+        "> kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "> ```\n"
+        "- ```bash\n"
+        "  kind delete cluster --name lab --kubeconfig /tmp/k\n"
+        "  ```\n"
+    ))
+    docs = {"accepted.md": accepted, "list.md": list_delete, "quote.md": quote_delete}
+    assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
+        "src/content/docs/list.md:10",
+        "src/content/docs/quote.md:10",
+    ]
+
+
+def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_rule_via_multiline_inline_code_or_frontmatter():
+    """Defect class: a kind command hidden by Markdown or shell layout escapes the kubeconfig rule.
+
+    An inline kind command that spans physical lines is one command, and a kind command
+    in frontmatter is an instruction. A `--kubeconfig` that is only on the continuation
+    line, or only in frontmatter, still governs the page, so a fenced delete without
+    the flag is refused. A multiline inline delete that carries the flag is accepted.
+    """
+    frontmatter = (
+        "---\n"
+        "title: T\n"
+        "note: kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "---\n"
+        "\n"
+        "```bash\n"
+        "kind delete cluster --name lab\n"
+        "```\n"
+    )
+    multiline = _page(body=(
+        "```bash\n"
+        "kind delete cluster --name kept\n"
+        "```\n"
+        "Create with `kind create cluster --name lab\n"
+        "--kubeconfig /tmp/k`.\n"
+    ))
+    accepted = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "Delete with `kind delete cluster --name lab\n"
+        "--kubeconfig /tmp/k`.\n"
+    ))
+    docs = {"accepted.md": accepted, "frontmatter.md": frontmatter, "multiline.md": multiline}
+    assert csh.find_kind_deletes_without_run_kubeconfig(docs) == [
+        "src/content/docs/frontmatter.md:7",
+        "src/content/docs/multiline.md:6",
     ]
 
 
