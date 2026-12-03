@@ -42,7 +42,7 @@ Pods are the atomic unit of deployment in Kubernetes. Every container you run li
 
 This module treats pods as an operational object rather than a YAML shape to copy. You will create pods quickly, convert imperative commands into manifests, add security and resource boundaries, reason about the lifecycle from init containers through graceful termination, and debug the common failure modes you will see in the CKA exam and in ordinary cluster work. By the end, `kubectl get pod`, `kubectl describe pod`, `kubectl logs`, and `kubectl exec` should feel like a connected workflow instead of four unrelated commands.
 
-Think of a pod like an apartment. Containers are roommates sharing the apartment: they share the same address, the same network namespace, and optionally the same storage, but each still has its own process and filesystem view. When the apartment is removed, the roommates leave together; when one roommate listens on a port, another roommate cannot claim the same port inside that same apartment because the network address is shared.
+Think of a pod like an apartment. The containers share its network addresses and can use the same mounted storage. Each container has its own filesystem view. By default, containers in the pod have separate process namespaces, and the pod can opt in to sharing one. When one process listens on a TCP address and port in that shared network namespace, a second process trying to listen on the same address and port can hit a bind error.
 
 ---
 
@@ -84,7 +84,7 @@ The shared network namespace is the feature that most often surprises new operat
 <details>
 <summary>Check your prediction</summary>
 
-All containers in a single pod share one network namespace and one pod IP. If a main application listens on port `8080`, the second container in that same pod fails to bind port `8080` (logging `address already in use`), so a helper in that same pod must use another port. Conversely, two separate pods receive different pod IP addresses, which means another pod can safely bind port `8080` without any port conflict.
+All containers in a pod share its network namespace and IP addresses. If the main application listens on the pod's address on TCP port `8080`, a second container in that pod cannot open the same TCP listener in the usual configuration. A helper can use a different port or connect to the existing listener. Separate pods on the ordinary pod network have distinct addresses, so each can listen on port `8080`.
 
 </details>
 
@@ -92,11 +92,11 @@ The table below compares container and pod boundaries, because the shared runtim
 
 | Aspect | Container | Pod |
 |--------|-----------|-----|
-| Unit | Single process | Group of containers |
+| Unit | Isolated environment for one or more processes | Group of one or more containers |
 | Network | Shares the pod's network namespace | One network namespace for all its containers |
-| IP Address | None of its own (uses the pod's) | One per pod |
-| Storage | Own filesystem | Can share volumes |
-| Lifecycle | Managed by pod | Managed by Kubernetes |
+| IP address | Uses the pod's addresses | One address per IP family on the ordinary pod network |
+| Storage | Container filesystem plus its volume mounts | Volumes can be mounted in several containers |
+| Lifecycle | The kubelet runs and restarts containers under the pod spec | Kubernetes schedules and tracks the pod as one object |
 
 Pods exist because some containers are too tightly coupled to run as separate workloads. A log shipper that tails files from the main application, a service-mesh proxy that must sit beside the application, and an init container that prepares configuration before startup are all examples where scheduling and lifecycle coupling are useful. The tradeoff is that coupling also removes independent scaling, so a helper that needs its own rollout cadence or replica count should usually become a separate workload.
 
@@ -131,7 +131,7 @@ kubectl run nginx --image=nginx:1.30 --env="ENV=production"
 kubectl run nginx --image=nginx:1.30 --dry-run=client -o yaml > pod.yaml
 ```
 
-Imperative commands are excellent for speed, but they are not a substitute for understanding the manifest. A generated pod with no resource requests may schedule in a lightly used test cluster and fail to fit in a constrained cluster, while a pod using `nginx` without a tag can pull a different image later than the one you practiced with. Treat imperative creation as a template generator and verification tool, not as permission to stop thinking about the spec. The image tags in this module (`nginx:1.30`, the nginx stable branch, and `busybox:1.38.0`) are application versions checked on Docker Hub on 2026-12-02, not Kubernetes versions; the durable habit is to pin a tag, or a digest when you need the exact bytes, whatever the current release is.
+Imperative commands give you a starting manifest. If you omit realistic resource requests, the scheduler may place the pod on a node where it competes for the CPU or memory it actually needs. An untagged `nginx` image can also resolve to a different build later. Before you apply, inspect the requests and pin an image tag or an immutable digest. The tags `nginx:1.30` and `busybox:1.38.0` identify application builds.
 
 ```yaml
 # pod.yaml
@@ -188,7 +188,7 @@ kubectl delete pod nginx --grace-period=0 --force
 kubectl get pods -w
 ```
 
-Most of a running pod's spec is immutable. A normal update may change only container and init-container images, `activeDeadlineSeconds`, additions to `tolerations`, and `terminationGracePeriodSeconds` in one narrow case; anything else, such as a new environment variable, is refused with `spec: Forbidden: pod updates may not change fields other than ...`. Labels and annotations live in `metadata` and can change freely. CPU and memory are the exception with their own path: since Kubernetes 1.35 you can resize a running pod's container requests and limits in place through the pod's `resize` subresource (`kubectl patch pod <pod> --subresource resize ...`), and CKAD Module 4.3 covers the rules. For any other spec change, edit the manifest and replace the pod. On the exam, `kubectl edit pod` on an immutable field saves your edit to a temporary file (`A copy of your changes has been stored to "/tmp/..."`), and `kubectl replace --force -f <that file>` deletes the pod and creates it again with your change. <!-- exam-version-literal: historical 1.35 -->
+Most of a running pod's spec is immutable. The API permits changing container and init-container images, certain `activeDeadlineSeconds` changes, additions to `tolerations`, and a narrow `terminationGracePeriodSeconds` case. A scheduling-gated pod can also remove gates and tighten node placement before scheduling. You can edit labels and ordinary annotations in `metadata`, subject to validation. For example, the API protects the AppArmor and mirror-pod annotations. Since Kubernetes 1.35, container CPU and memory requests and limits can change through the pod's `resize` subresource. CKAD Module 4.3 covers the resize rules. If `kubectl edit` refuses an immutable spec change, such as adding an environment variable, it saves the edit to a temporary file. For a standalone pod, `kubectl replace --force -f <file>` deletes the old object and creates a new one from the corrected manifest. <!-- exam-version-literal: historical 1.35 -->
 
 Security context is another field that belongs in the first pod lesson because it changes what the container is allowed to do once it starts. A pod can define defaults such as `runAsUser` and `fsGroup`, while an individual container can tighten settings such as privilege escalation and writable root filesystems. These settings do not make a vulnerable image safe by themselves, but they reduce the damage a process can do when the image or application misbehaves.
 
@@ -355,7 +355,7 @@ Lifecycle diagnosis becomes easier when you distinguish "the pod object exists" 
 
 The `RESTARTS` column is a counter, not a root cause. A restart count of `0` can still hide a pod that never scheduled, and a high restart count does not tell you whether the cause is a bad command, a missing file, a failed liveness probe, or memory pressure. Pair the counter with `Last State`, exit code, Events, and previous logs. When those sources agree, you can fix the cause instead of treating the restart itself as the problem.
 
-Graceful termination is also part of availability design. During deletion or rollout, an application that stops accepting new work quickly and finishes in-flight work cleanly can disappear from endpoints with little user impact. An application that ignores its stop signal or keeps advertising readiness while shutting down can create errors even though the pod eventually exits successfully. For that reason, readiness behavior and termination handling should be tested together, not only during emergency cleanup.
+Graceful termination affects availability during deletion and rollout. Kubernetes marks terminating endpoints unready for regular Service traffic and gives the application a grace period to finish work already in progress. At the end of that period, the kubelet forcibly stops any processes that remain. Test endpoint removal and in-flight work together to see whether the application's shutdown fits its grace period.
 
 ---
 
@@ -465,7 +465,7 @@ For multi-container pods, always name the container you are inspecting when the 
 
 ## Multi-Container Pods, Init Containers, and Shared Volumes
 
-Multi-container pods are powerful because they make tight coupling explicit. Containers in the same pod are scheduled together, share the pod IP, can communicate over `localhost`, and can mount the same volumes. That is ideal for helpers that are meaningless without the main application, but it is a poor fit for independently scalable services because the pod is the scaling unit.
+Containers in the same pod are scheduled together. They share the pod's network namespace and addresses, can communicate over `localhost`, and can mount the same volumes. That suits a helper tied to one application replica. Put an independently scaled service in its own workload.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -488,7 +488,7 @@ Multi-container pods are powerful because they make tight coupling explicit. Con
 └────────────────────────────────────────────────────────────────┘
 ```
 
-The sidecar pattern keeps a helper beside the main application for the lifetime of the pod. A log shipper that tails application logs from a shared volume is the classic example, but the same pattern appears in proxies, certificate refreshers, and config reloaders. The design works when the helper and main app should be created, moved, restarted, and deleted as one unit.
+A sidecar runs beside the main application. A log shipper can tail a file on a volume mounted in both containers, and a configuration helper can refresh a file the app reads. Creating or deleting the pod affects both containers. A native sidecar can restart independently of the app.
 
 Kubernetes has a built-in form of this pattern, the native sidecar: an init container with `restartPolicy: Always`. It differs from simply listing the helper as a second entry under `containers` in three ways that matter in practice:
 
@@ -653,7 +653,7 @@ spec:
 <details>
 <summary>Check your prediction</summary>
 
-STATUS stays `Running`, READY is not full (for example `0/1`), and a readiness failure does not restart the container. The kubelet leaves the container running and sets the pod's `Ready` condition to `False`; the pod's EndpointSlice entries report it as not ready, so Services stop sending it traffic until the probe succeeds again.
+STATUS can still show `Running` while READY is `0/1`. The kubelet leaves the container running and sets the pod's `Ready` condition to `False`. For a normal Service, the EndpointSlice controller reports the endpoint as unready, so it stops receiving new Service traffic until readiness recovers.
 
 </details>
 
@@ -673,15 +673,15 @@ When a probe fails, inspect both the Kubernetes event and the endpoint manually 
 
 ## Pod Networking and Direct Inspection
 
-Kubernetes gives every pod its own IP address, and containers inside the pod share that IP. This model is simpler than host-port thinking because pods can communicate with other pods directly, while containers in the same pod use `localhost` for intra-pod traffic. The tradeoff is that pod IPs are ephemeral, so direct pod-to-pod access is useful for debugging but Services are the stable abstraction for normal traffic.
+Every pod on the ordinary pod network gets an address per enabled IP family. Containers in the pod share those addresses and communicate with each other over `localhost`. Another pod can reach the app on its pod IP when the network allows it. Pod IPs can change when pods are replaced, so use them to diagnose a specific instance and give normal clients a Service address.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
 │                     Pod Networking                              │
 │                                                                 │
-│   Every pod gets a unique IP address                           │
+│   Each pod has an address per enabled IP family                │
 │   Containers in pod share that IP                              │
-│   Pods can communicate with all other pods (no NAT)            │
+│   Pod IPs are directly routable when network policy allows     │
 │                                                                 │
 │   ┌───────────────────────┐    ┌───────────────────────┐       │
 │   │ Pod A (10.244.1.5)    │    │ Pod B (10.244.2.8)    │       │
@@ -708,7 +708,7 @@ When you test networking, be clear about which path you are testing. A sidecar c
 # Container 1 (nginx on port 80)
 # Container 2 can reach it at localhost:80
 
-# Example: request the main app from a busybox sidecar (busybox has wget, not curl)
+# Example: request the main app with wget from a BusyBox sidecar
 kubectl exec pod-name -c sidecar -- wget -qO- http://localhost:80/
 ```
 
@@ -731,7 +731,7 @@ The pod network model also explains why host networking assumptions can be misle
 
 DNS troubleshooting follows the same path-by-path method. A pod can fail to resolve a Service name because CoreDNS is unavailable, because the query uses the wrong namespace, or because the Service does not exist. A direct pod IP test skips DNS entirely, so it is useful for isolating name resolution from raw connectivity. In early pod debugging, you are not expected to master every network plugin detail, but you are expected to avoid mixing DNS, Service selection, readiness, and pod-local process checks into one vague "network issue."
 
-Security context and networking can intersect in small ways. A non-root container may be unable to bind a privileged port, and a read-only root filesystem may block an application from writing a generated config file needed before it listens. Those failures can look like network failures from outside because the port never opens. When a pod does not accept traffic, inspect the process logs and container state before assuming the cluster network dropped packets.
+A read-only root filesystem can stop an application from writing configuration it needs before it starts listening. If the port never opens, inspect the container state and logs before changing the network configuration.
 
 ---
 
@@ -742,7 +742,7 @@ Good pod design starts with honest coupling. If containers must share a lifecycl
 | Pattern | When to Use It | Why It Works | Scaling Consideration |
 |---------|----------------|--------------|-----------------------|
 | Generate YAML with `--dry-run=client -o yaml` | You need a fast, valid starting manifest | Kubernetes tooling creates the object skeleton and reduces syntax mistakes | Review and commit the final YAML when the object matters beyond a quick task |
-| Native sidecar for tightly coupled helpers | A helper must live beside one app instance and start before it | Shared network and volumes make coordination simple; start and stop order are guaranteed | The sidecar scales only when the main app scales |
+| Native sidecar for tightly coupled helpers | A helper must live beside one app instance and start before it | The pod shares its network and can share volumes. The native sidecar starts before app containers and stops after them | Each replica of the pod includes the sidecar |
 | Init container for ordered setup | Setup must complete before the app starts | Init containers run sequentially and gate app startup | Slow or fragile init work delays pod readiness |
 | Readiness for traffic control | The app is alive but not ready for requests | Service endpoints exclude unready pods without restarting them | Bad readiness checks can remove too much capacity |
 | Resource requests and limits | You need predictable scheduling and containment | Requests guide scheduling; limits cap consumption | Limits that are too tight can cause `OOMKilled` or throttling |
@@ -782,7 +782,7 @@ Need a pod?
     │       └── Check READY, readiness probe events, labels, selectors, and endpoints.
     │
     ├── Need to change a running pod's spec?
-    │       └── Image or CPU/memory? Update or resize. Anything else? Replace the pod.
+    │       └── Update a mutable field or use resize for resources. For an immutable field, replace the pod.
     │
     └── Helper container needed?
             ├── Runs before app and exits? Use an init container.
@@ -794,7 +794,7 @@ Need a pod?
 | Imperative command | `kubectl run` | You need speed or a generated starting point | Missing fields must still be reviewed |
 | Declarative pod YAML | `kubectl apply -f` | You need repeatability and exact spec control | Standalone pods are rarely the final production controller |
 | Init container | `initContainers` | Setup must complete before app startup | Dependency waits can block the whole pod |
-| Native sidecar | `initContainers` with `restartPolicy: Always` | Helper must share lifecycle, network, or files, and start before the app | No independent scaling for the helper |
+| Native sidecar | `initContainers` with `restartPolicy: Always` | Helper must share the pod and start before the app | Plan resources for the helper in every pod replica |
 | Readiness probe | `readinessProbe` | Traffic should pause without a restart | Probe must reflect request-serving ability |
 | Liveness probe | `livenessProbe` | Restart is likely to repair the process | External dependency checks can cause restart storms |
 
@@ -804,7 +804,7 @@ For exam tasks, this framework turns into a time-saving order of operations. Gen
 
 ## Did You Know?
 
-- Kubernetes gives a pod a single IP address shared by all containers in that pod, which is why two containers in the same pod cannot both bind the same port on that IP.
+- Containers in one pod share its address or addresses. Two containers trying to listen on the same TCP address and port in that namespace can conflict.
 - The default pod termination grace period is 30 seconds, and a `preStop` hook spends part of it, so an application that ignores its stop signal may look fine during normal operation and still cause errors during rollout or deletion.
 - Regular init containers run to completion before app containers start, and they cannot have liveness, readiness, or startup probes because their job is to finish. A native sidecar is the exception: it is an init container that keeps running, and it may have all three probes.
 - A probe's defaults are a 10-second period, a 1-second timeout and a failure threshold of 3, so a probe you write without timing fields acts only after three consecutive failed checks, about 20 seconds after the first failure.
@@ -881,7 +881,7 @@ Inspect the image name, tag, registry path, and image pull events in `kubectl de
 <details>
 <summary>8. You run <code>kubectl edit pod web</code> to add an environment variable, and kubectl refuses with <code>pod updates may not change fields other than</code>. What happened, and what is the fastest correct fix on the exam?</summary>
 
-Most of a pod's spec is immutable after creation; only images, `activeDeadlineSeconds`, added tolerations and a narrow `terminationGracePeriodSeconds` case may change through a normal update, and CPU and memory change only through the `resize` subresource. An environment variable is none of these, so the API server refused the update with `spec: Forbidden`. `kubectl edit` kept your change in a temporary file and printed its path; run `kubectl replace --force -f <that file>`, which deletes the pod and creates it again with the new spec. For a pod that a Deployment owns, change the Deployment's template instead, because the controller would recreate the pod from the old template.
+The API refuses changes to environment variables on an existing pod. Mutable fields include container images and limited changes to deadlines and tolerations. Scheduling-gated pods have additional rules for clearing gates and tightening placement before scheduling. Those rules and the `resize` subresource do not make environment variables mutable. `kubectl edit` saves the rejected edit to a temporary file and prints the path. For a standalone pod, `kubectl replace --force -f <file>` deletes and recreates it with the edited spec. For a Deployment-managed pod, change the Deployment's pod template.
 
 </details>
 
@@ -899,11 +899,11 @@ Read each task as a miniature troubleshooting lab, not just a typing exercise. P
 
 You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image, and network access to Docker Hub for the two application images. The Kubernetes 1.37 kubelet refuses to start on cgroup v1 by default, so the block checks the cgroup version Docker reports. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each failed check prints why and ends the block with a non-zero status. It makes a private, empty directory with `mktemp -d`, derives a per-run cluster name from that directory's random suffix, so two runs never share a name, and writes the daemon ID into a `docker-id` file in that directory before it creates anything, so the record survives a lost shell. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `pod-lab` namespace and waits for its `default` ServiceAccount, which the controller manager creates a moment after the namespace: until it exists, the API server refuses any Pod in the namespace with `error looking up service account pod-lab/default`. <!-- exam-version-literal: example 1.36 1.38 -->
+Setup checks for an existing run, a supported `kubectl` client, and a Docker daemon using cgroup v2. It creates a private directory with `mktemp -d`, derives the cluster name from the directory suffix, and records the Docker daemon ID for Cleanup. It uses the kind v0.33.0 release's pinned Kubernetes v1.37.0 node image and writes its kubeconfig into the run directory. After creating the `pod-lab` namespace, it waits for the `default` ServiceAccount that the controller creates. Pods that use that account can be rejected until it exists. <!-- exam-version-literal: example 1.37 -->
 
-The block defines two functions. `podlab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `pod-lab` namespace, a `kubectl` cache directory inside the run directory, and a 30-second limit on each API request, so discovery and HTTP caches for this cluster never land in your home directory and no request can hang a block; `wait` and `delete` keep their own `--timeout` deadlines. `podlab_must_fail` runs a `podlab` command that the task expects to fail, inside an `if`: it passes only when the command fails and its error contains the text the task names, and otherwise prints an `UNEXPECTED:` line and returns a non-zero status.
+The `podlab` function selects the run's kubeconfig, context, namespace, and cache directory. It sets a 30-second limit on each API request. Commands such as `wait` also set an overall operation timeout. The `podlab_must_fail` function passes only when the command fails and the error contains the string the task names. Otherwise it reports `UNEXPECTED:` and returns a non-zero status.
 
-The lab uses two application images, each pinned by tag and by its Docker Hub index digest as checked on 2026-12-02: `nginx:1.30.8`, the current release of the nginx stable branch, because it serves files over HTTP and writes an access log, and `busybox:1.38.0`, because it is small and has the `sh`, `tail`, `wget`, `grep` and `timeout` commands the tasks need. Both tags are application versions, not Kubernetes versions. Every command run inside a container goes through `timeout 20`, so a stuck command ends with a non-zero status instead of hanging the session.
+The lab pins two application images by tag and Docker Hub index digest. The nginx image serves files and writes the access log. The BusyBox image supplies the shell and tools the lab invokes. The exec blocks use `timeout 20`, and the separate client pod's `wget` uses its own timeout.
 
 ```bash
 podlab() {
@@ -959,7 +959,7 @@ fi
 
 Continue only when the block printed the `PODLAB_DIR=...`, `PODLAB_CLUSTER=...` and `PODLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/pod-lab created` and `serviceaccount/default condition met` appeared, and `podlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `kept_id=$(<"$PODLAB_DIR/docker-id"); rm -f "$PODLAB_DIR/docker-id" && rmdir "$PODLAB_DIR" && unset PODLAB_DIR PODLAB_CLUSTER PODLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$PODLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$PODLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `PODLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$PODLAB_DIR/cache"; rm -f "$PODLAB_DIR/kubeconfig"; kept_id=$(<"$PODLAB_DIR/docker-id"); rm -f "$PODLAB_DIR/docker-id" && rmdir "$PODLAB_DIR" && unset PODLAB_DIR PODLAB_CLUSTER PODLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$PODLAB_DIR/docker-id"; false; }`.
 
-`podlab` refuses to run when `PODLAB_DIR` or `PODLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `PODLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
+`podlab` requires both `PODLAB_DIR` and `PODLAB_CLUSTER`. If either variable is missing, Bash reports it before invoking `kubectl`. With both set, the function explicitly selects the kubeconfig and context created during this run.
 
 Every command this exercise expects the API server to refuse runs through `podlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. Each task block chains its steps with `&&`, so a failed step stops the block with a non-zero status before any later check can run. An `UNEXPECTED:` line, or a block that stops early, means something was accepted, refused for another reason, or did not answer: stop and explain the difference before going on. Log lines are hints; every claim the tasks make is proved from the pod's status or from a command run in a container.
 
@@ -1085,14 +1085,14 @@ podlab exec webapp -c log-reader -- timeout 20 wget -qO- http://127.0.0.1/ &&
   podlab delete pod client --timeout=60s
 ```
 
-Expected results: the sidecar's request prints `Init complete`, the page `init-setup` wrote. `pod/client created`, then `condition met` when the client pod reaches `Succeeded`, which means its `wget` exited `0`; `logs client` prints `Init complete` again. The `web` container reports `access.log is a regular file`: the `emptyDir` mounted over `/var/log/nginx` hid the image's links to standard output. The `grep -c` in the sidecar prints `2`, one line per request, and exits non-zero if it finds none, which would stop the block. The probe requests are in the same file with the path `/ready.html`, so they do not match. Finally `pod "client" deleted from pod-lab namespace`. `podlab logs webapp -c log-reader --tail=5` shows the same lines as `tail` printed them, a hint only; `podlab logs webapp -c web` shows nginx's startup messages but no request lines, because nginx now writes them to the file.
+Expected results: the sidecar request and the client pod's logs both show `Init complete`, the page the init container wrote. The client pod reaches phase `Succeeded`. The `web` container reports `access.log is a regular file` because the `emptyDir` hides the image's links to standard output. The sidecar counts two `GET /` requests in the shared log. The probe requests use `/ready.html`, so they do not match the filter. The final command deletes the client pod.
 
 - [ ] Named the network path each of the two requests tested.
 - [ ] Explained why the web container's own logs no longer show the requests.
 
 ### Task 4: Watch the API Server Refuse an Immutable Change
 
-Try to add an environment variable to the running `web` container with a JSON patch, prove nothing changed, then make two changes that are allowed: a label and the image. Predict which component refuses the patch and whether the label succeeds.
+Try to add an environment variable to the running `web` container with a JSON patch. Then prove nothing changed and add the `tier=frontend` label. Predict which component refuses the patch and whether the label succeeds. You change an image in place during Task 6.
 
 ```bash
 podlab_must_fail 'spec: Forbidden: pod updates may not change fields other than' \
@@ -1130,11 +1130,11 @@ podlab_start=$SECONDS &&
     echo "UNEXPECTED: the pod was gone after ${podlab_elapsed}s, before the 5-second preStop sleep could finish." >&2
     false
   else
-    echo "webapp was deleted after ${podlab_elapsed}s, inside its 20-second grace period."
+    echo "webapp was deleted after ${podlab_elapsed}s (configured grace period 20s)."
   fi
 ```
 
-Expected results: `pod "webapp" deleted from pod-lab namespace` right away, because `--wait=false` returns once the API server has recorded the deletion; then `condition met`, because the pod still exists with `deletionGracePeriodSeconds` `20`. `get pod` shows STATUS `Terminating`. The `wait --for=delete` prints `pod/webapp condition met` once the kubelet has stopped every container and the object is gone, and the last line reports at least 5 seconds, usually well under 20: the `preStop` sleep held `web` for 5 seconds, nginx then received its image's stop signal, `SIGQUIT`, and shut down gracefully with no open connections, and the trapped sidecar exited as soon as it got its signal. Without the `trap`, the sidecar's shell would ignore the signal as process 1 of its container and be killed only at the end of the 20 seconds.
+Expected results: the delete command returns before the pod disappears. The first wait confirms that the API recorded a 20-second grace period, and `get pod` shows `Terminating`. The second wait succeeds once the pod object is gone. The `preStop` sleep runs before nginx receives its stop signal, and the kubelet stops the native sidecar after the app container stops. The shell's trap gives the sidecar a path to exit on that signal. The final line reports the elapsed time, and the block checks that at least five seconds elapsed.
 
 - [ ] Explained what `--wait=false` changes and what it does not.
 - [ ] Explained why the sidecar stopped after `web` and not before.
@@ -1247,7 +1247,7 @@ Each card states a common misconception. Decide why it is wrong before you open 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: Pod network namespace boundary versus independent container networking conflation. Next action: understand that containers in the same pod share a single network namespace and one pod IP, so they communicate over localhost and cannot bind the same port; the second container fails with a bind error such as `address already in use`; two different pods can both listen on port 8080 because each pod receives its own distinct IP address; configure co-located containers in the same pod to use distinct port numbers, or separate the workloads into distinct pods if they must each bind port 8080.
+The containers share the same network namespace and pod addresses. A second listener trying to use the same TCP address and port can fail to bind. Choose different ports inside the pod or put independent services in separate pods with their own addresses.
 
 </details>
 
@@ -1256,7 +1256,7 @@ Failure layer: Pod network namespace boundary versus independent container netwo
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: Pod restart policy semantics versus process exit code evaluation conflation. Next action: understand that exit code 0 indicates clean, successful completion, so `restartPolicy: OnFailure` leaves the container stopped and transitions the pod to `Completed` without incrementing `RESTARTS`; kubelet restarts containers on exit code 0 only when the effective policy is `Always`; `OnFailure` restarts containers only on non-zero exit codes; a container's own `restartPolicy` or `restartPolicyRules`, when set, overrides the pod's policy for that container; choose `restartPolicy: Always` for long-running daemons that must continuously run, and use `OnFailure` or `Never` for run-to-completion batch tasks.
+Without a container-level override or restart rule, `OnFailure` leaves a container stopped after exit code 0. A pod whose containers all exit successfully and will not restart reaches phase `Succeeded`. `Always` restarts a container regardless of its exit code. `Never` leaves a terminated container stopped.
 
 </details>
 
@@ -1265,7 +1265,7 @@ Failure layer: Pod restart policy semantics versus process exit code evaluation 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: confusing a readiness failure with a container restart. Next action: a failing readiness probe does not restart the container. STATUS stays `Running` and READY is not full, such as `0/1`, while the pod's EndpointSlice entries report it as not ready, so Services stop sending it traffic. A liveness or startup failure can kill the container. Whether it starts again still follows the restart policy, and `Never` does not restart.
+A failing readiness probe leaves the container running. The pod can show `Running` and `0/1` at the same time. A normal Service stops sending new traffic to the unready endpoint. A startup or liveness failure can stop the container. The restart policy decides whether the kubelet starts it again.
 
 </details>
 
@@ -1301,13 +1301,13 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 a
 - [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — `describe`, logs, `exec`, ephemeral debug containers with `kubectl debug`, `--target`, and `--copy-to`.
 - [Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/) — the `preStop` hook and its `exec`, `httpGet` and `sleep` handlers.
 - [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) — `runAsUser`, `fsGroup`, `allowPrivilegeEscalation` and `readOnlyRootFilesystem` as used in the example.
-- [Images](https://kubernetes.io/docs/concepts/containers/images/) — image references with tags and digests, `ErrImagePull` and `ImagePullBackOff`.
+- [Images](https://kubernetes.io/docs/concepts/containers/images/) explains tags, digests, and `ImagePullBackOff`. The [kubelet image manager](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/image_manager.go) records pull failures and produces `ErrImagePull`. <!-- exam-version-literal: example 1.37 -->
 - [Volumes: emptyDir](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir) — an `emptyDir` is created when the pod is assigned to a node and deleted with the pod.
 - [kubectl run](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/), [kubectl events](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [kubectl logs](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), [kubectl wait](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) and [kubectl replace](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_replace/) — the flags the lesson and the lab use, including `--dry-run=client`, `--for`, `--types`, `--previous`, `-c`, `--for=jsonpath` and `--force`.
 - [kube-apiserver](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) — `--event-ttl` defaults to one hour.
 - [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest".
-- [nginx on Docker Hub](https://hub.docker.com/_/nginx) and [busybox on Docker Hub](https://hub.docker.com/_/busybox) — the `nginx:1.30.8` (stable branch) and `busybox:1.38.0` tags and their index digests, checked on 2026-12-02. The [nginx stable Debian Dockerfile](https://github.com/nginx/docker-nginx/blob/master/stable/debian/Dockerfile) (`NGINX_VERSION 1.30.8`) links `/var/log/nginx/access.log` and `error.log` to standard output and standard error and sets `STOPSIGNAL SIGQUIT`; [BusyBox wget](https://github.com/mirror/busybox/blob/master/networking/wget.c) sends its requests as `HTTP/1.1`.
+- The [nginx 1.30.8 registry entry](https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8) and the [BusyBox 1.38.0 registry entry](https://hub.docker.com/v2/repositories/library/busybox/tags/1.38.0) publish the image index digests used by the lab. The [nginx stable Debian Dockerfile](https://github.com/nginx/docker-nginx/blob/master/stable/debian/Dockerfile) links the access and error logs to standard output and standard error, and sets `STOPSIGNAL SIGQUIT`. [BusyBox wget](https://github.com/mirror/busybox/blob/master/networking/wget.c) sends HTTP/1.1 requests.
 
 ## Next Module
 
