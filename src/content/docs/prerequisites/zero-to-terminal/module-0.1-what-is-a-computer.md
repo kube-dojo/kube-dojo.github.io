@@ -437,7 +437,7 @@ Example output below is **synthetic**, not a measurement of your computer:
 ```text
 $ free -h
                total        used        free      shared  buff/cache   available
-Mem:            8.0Gi       6.0Gi       0.5Gi       0.1Gi       1.5Gi       1.2Gi
+Mem:            8.0Gi       6.8Gi       0.5Gi       0.1Gi       1.5Gi       1.2Gi
 Swap:           2.0Gi       0.5Gi       1.5Gi
 
 $ top
