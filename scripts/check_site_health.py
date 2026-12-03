@@ -1913,31 +1913,74 @@ def _offset_line(starts: list[tuple[int, int]], offset: int) -> int:
     return line_index
 
 
+def _dedent_columns(text: str, columns: int) -> str:
+    """Drop up to ``columns`` of leading indentation. A tab that would pass the column stays."""
+    if columns <= 0:
+        return text
+    column = 0
+    index = 0
+    while index < len(text) and column < columns:
+        char = text[index]
+        if char == " ":
+            column += 1
+        elif char == "\t":
+            advance = 4 - (column % 4)
+            if column + advance > columns:
+                break
+            column += advance
+        else:
+            break
+        index += 1
+    return text[index:]
+
+
+def _list_item_content_column(line: str) -> int | None:
+    """Absolute column where this list item's content starts, or None when ``line`` is not an item."""
+    _depth, rest = _blockquote_markers(line)
+    if _LIST_MARKER_RE.match(rest) is None or _THEMATIC_BREAK_RE.match(rest):
+        return None
+    marker = _LIST_MARKER_RE.match(rest)
+    if marker is None:
+        return None
+    base = _column_after(line[: len(line) - len(rest)])
+    after = rest[marker.end():]
+    marker_col = base + len(marker.group(0))
+    content_col = _markdown_column(after, start=marker_col)
+    padding = content_col - marker_col
+    if not after.strip() or padding > 4:
+        padding = 1
+    return marker_col + padding
+
+
 def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple[int, str]]]:
     """Prose paragraphs with blockquote markers removed.
 
     A code span cannot cross a CommonMark block. Blank lines, fences, ATX
     headings, thematic breaks, setext underlines and list items each end the
-    paragraph. A deeper blockquote starts a new block. A shallower line is a
-    lazy continuation and stays, without lowering the paragraph's depth, so a
-    later marked line of the same quote is still that paragraph.
+    paragraph. Inside a list item, those markers are recognised after the
+    item's content indent, so a nested quote, item or heading is its own block.
+    A deeper blockquote starts a new block. A shallower line is a lazy
+    continuation and stays, without lowering the paragraph's depth.
     """
     paragraphs: list[list[tuple[int, str]]] = []
     current: list[tuple[int, str]] = []
     paragraph_depth: int | None = None
+    item_column: int | None = None
 
     def flush() -> None:
-        nonlocal paragraph_depth
+        nonlocal paragraph_depth, item_column
         if current:
             paragraphs.append(list(current))
             current.clear()
         paragraph_depth = None
+        item_column = None
 
     for index, line in enumerate(lines):
         if is_fence[index]:
             flush()
             continue
-        depth, text = _blockquote_markers(line)
+        examined = _dedent_columns(line, item_column or 0)
+        depth, text = _blockquote_markers(examined)
         if not text.strip() or _THEMATIC_BREAK_RE.match(text):
             flush()
             continue
@@ -1947,12 +1990,17 @@ def _prose_paragraphs(lines: list[str], is_fence: list[bool]) -> list[list[tuple
         starts_block = _ATX_RE.match(text) or (
             _LIST_MARKER_RE.match(text) is not None and _THEMATIC_BREAK_RE.match(text) is None
         )
-        if current and (starts_block or (paragraph_depth is not None and depth > paragraph_depth)):
+        is_atx = _ATX_RE.match(text) is not None
+        deeper = paragraph_depth is not None and depth > paragraph_depth
+        if current and (starts_block or deeper):
             flush()
+            depth, text = _blockquote_markers(line)
+            is_atx = is_atx or _ATX_RE.match(text) is not None
         current.append((index, text))
         if paragraph_depth is None:
             paragraph_depth = depth
-        if _ATX_RE.match(text):
+            item_column = _list_item_content_column(line)
+        if is_atx:
             flush()
     flush()
     return paragraphs

@@ -478,13 +478,54 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "> Note ` here\n"
         "> > `kind delete cluster --name lab`\n"
     ))
+    nested_quote = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "- a\n"
+        "  - Note ` here\n"
+        "    > `kind delete cluster --name lab`\n"
+    ))
+    ordered_quote = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "1. Item\n"
+        "\n"
+        "   10. Note ` here\n"
+        "       > `kind delete cluster --name lab`\n"
+    ))
+    nested_item = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "- a\n"
+        "  - Note ` here\n"
+        "    - `kind delete cluster --name lab`\n"
+    ))
+    nested_heading = _page(body=(
+        "```bash\n"
+        "kind create cluster --name lab --kubeconfig /tmp/k\n"
+        "```\n"
+        "\n"
+        "- a\n"
+        "  - Note ` here\n"
+        "    # `kind delete cluster --name lab`\n"
+    ))
     docs = {
         "accepted.md": accepted,
         "deeper.md": deeper,
         "frontmatter.md": frontmatter,
         "lazy.md": lazy,
         "multiline.md": multiline,
+        "nested-heading.md": nested_heading,
+        "nested-item.md": nested_item,
+        "nested-quote.md": nested_quote,
         "nested.md": nested,
+        "ordered-quote.md": ordered_quote,
         "stray-heading.md": stray_heading,
         "stray-list.md": stray_list,
         "unclosed-lines.md": unclosed_lines,
@@ -495,7 +536,11 @@ def test_kind_command_hidden_by_markdown_or_shell_layout_escapes_the_kubeconfig_
         "src/content/docs/frontmatter.md:7",
         "src/content/docs/lazy.md:9",
         "src/content/docs/multiline.md:6",
+        "src/content/docs/nested-heading.md:11",
+        "src/content/docs/nested-item.md:11",
+        "src/content/docs/nested-quote.md:11",
         "src/content/docs/nested.md:10",
+        "src/content/docs/ordered-quote.md:12",
         "src/content/docs/stray-heading.md:10",
         "src/content/docs/stray-list.md:10",
         "src/content/docs/unclosed-lines.md:10",
