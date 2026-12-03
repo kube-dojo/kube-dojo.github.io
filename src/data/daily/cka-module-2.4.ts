@@ -1,4 +1,4 @@
-import type { DailyPack, DailyUnit } from './types';
+import type { DailyPack, DailySource, DailyUnit } from './types';
 
 const LAB_ID = 'cka-2.4-jobs-cronjobs';
 const LAB_URL = 'https://killercoda.com/kubedojo/scenario/cka-2.4-jobs-cronjobs';
@@ -6,16 +6,16 @@ const JOB_SECTION = 'Jobs: Completion Is the Desired State';
 const COMPLETIONS_SECTION = 'Completions, Parallelism, and Work Shape';
 const FAILURE_SECTION = 'Failure Handling, Deadlines, and Debugging Evidence';
 const CRONJOB_SECTION = 'CronJobs: Scheduling Jobs Without Hiding the Job';
-const JOBS = {
-  label: 'Kubernetes Jobs',
+const JOBS: DailySource = {
+  title: 'Kubernetes Jobs',
   url: 'https://kubernetes.io/docs/concepts/workloads/controllers/job/',
 };
-const CRONJOBS = {
-  label: 'Kubernetes CronJobs',
+const CRONJOBS: DailySource = {
+  title: 'Kubernetes CronJobs',
   url: 'https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/',
 };
-const CREATE_JOB = {
-  label: 'kubectl create job',
+const CREATE_JOB: DailySource = {
+  title: 'kubectl create job',
   url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/',
 };
 
