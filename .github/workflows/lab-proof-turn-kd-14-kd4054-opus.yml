@@ -1,0 +1,130 @@
+name: Lab proof (temporary, #4054)
+
+# TEMPORARY proof workflow for #4054 (granted for task turn-kd-14-kd4054-opus only).
+# Runs the CKA 2.1 and CKAD 4.6 Hands-On Exercise blocks, extracted verbatim from
+# the pages, on kind, plus a Cleanup run with a mismatched supplied cluster name.
+# Deleted before the review head.
+
+on:
+  push:
+    branches:
+      - claude/turn-kd-14-kd4054-opus
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-proof-kd4054-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    name: ${{ matrix.label }} lab on kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: CKA 2.1
+            module: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md
+            dir_var: PODLAB_DIR
+            cluster_var: PODLAB_CLUSTER
+            name_prefix: cka-podlab
+          - label: CKAD 4.6
+            module: src/content/docs/k8s/ckad/part4-environment/module-4.6-crds.md
+            dir_var: CDLAB_DIR
+            cluster_var: CDLAB_CLUSTER
+            name_prefix: ckad-crdlab
+    env:
+      # Copied from lab-pilot.yml.
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.37.3
+      KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+      LAB_MODULE: ${{ matrix.module }}
+      LAB_DIR_VAR: ${{ matrix.dir_var }}
+      LAB_CLUSTER_VAR: ${{ matrix.cluster_var }}
+      LAB_PREFIX: ${{ matrix.name_prefix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned kind and kubectl
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          kind_url="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          kubectl_url="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          curl -fsSLo "$bin/kind" "$kind_url"
+          curl -fsSLo "$bin/kubectl" "$kubectl_url"
+          upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256" | awk '{ print $1 }')
+          [[ $upstream_kind == "$KIND_SHA256" ]] || { echo "::error::kind upstream checksum $upstream_kind differs from the pin"; exit 1; }
+          [[ $upstream_kubectl == "$KUBECTL_SHA256" ]] || { echo "::error::kubectl upstream checksum $upstream_kubectl differs from the pin"; exit 1; }
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Run the page's blocks in one shell
+        run: |
+          set -euo pipefail
+          [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
+            echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
+          echo "Tested commit: $GITHUB_SHA"
+          echo "Module blob: $(git rev-parse "HEAD:$LAB_MODULE")"
+          blocks="$RUNNER_TEMP/blocks"
+          python3 scripts/labs/extract_lab_blocks.py "$LAB_MODULE" "$blocks"
+          # Cleanup with a mismatched supplied cluster name must refuse and keep the cluster.
+          cat > "$RUNNER_TEMP/mismatch.sh" <<'PROBE'
+          lab_saved_cluster=${!LAB_CLUSTER_VAR}
+          lab_saved_dir=${!LAB_DIR_VAR}
+          printf -v "$LAB_CLUSTER_VAR" '%s' "$LAB_PREFIX-zzzzzzzz"
+          if lab_probe_out=$(. "$LAB_CLEANUP_BLOCK" 2>&1); then
+            echo "LAB-PROOF-FAIL: Cleanup accepted the mismatched name: $lab_probe_out"
+          elif [[ $lab_probe_out != *"$LAB_CLUSTER_VAR '$LAB_PREFIX-zzzzzzzz' does not belong to $lab_saved_dir (expected '$lab_saved_cluster'); nothing removed."* ]]; then
+            echo "LAB-PROOF-FAIL: Cleanup failed without the mismatch refusal: $lab_probe_out"
+          else
+            echo "MISMATCH-REFUSED: $lab_probe_out"
+          fi
+          printf -v "$LAB_CLUSTER_VAR" '%s' "$lab_saved_cluster"
+          if lab_probe_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
+            grep -qx -- "$lab_saved_cluster" <<<"$lab_probe_clusters" && [[ -d $lab_saved_dir ]]; then
+            echo "MISMATCH-KEPT: kind still lists $lab_saved_cluster and $lab_saved_dir is still there"
+          else
+            echo "LAB-PROOF-FAIL: after the refused Cleanup the cluster or run directory is gone"
+          fi
+          PROBE
+          lab="$RUNNER_TEMP/lab.sh"
+          {
+            printf '%s\n' "trap 'echo \"LAB-CMD-FAIL: line \$LINENO: \$BASH_COMMAND\" >&2' ERR"
+            while IFS=$'\t' read -r seq heading number file line; do
+              [[ $heading == "Practice Drills"* ]] && continue
+              if [[ $heading == Cleanup ]]; then
+                printf 'echo "=== mismatch probe"\nLAB_CLEANUP_BLOCK=%q\n' "$blocks/$file"
+                cat "$RUNNER_TEMP/mismatch.sh"
+              fi
+              printf 'echo "=== block %s (%s, page line %s)"\n' "$seq" "$heading" "$line"
+              cat "$blocks/$file"
+              printf '\nlab_rc=$?; if (( lab_rc != 0 )); then echo "LAB-CMD-FAIL: block %s exited $lab_rc"; fi\n' "$seq"
+            done < "$blocks/index.tsv"
+          } > "$lab"
+          # The verdict comes from the log below, not from the shell's last status.
+          bash --noprofile --norc "$lab" 2>&1 | tee "$RUNNER_TEMP/lab.log" || true
+          echo "=== after the run"
+          clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)
+          printf 'kind get clusters: %s\n' "${clusters:-<none>}"
+          leftover=$(compgen -G "/tmp/$LAB_PREFIX.*" || true)
+          printf 'run directories left: %s\n' "${leftover:-<none>}"
+          grep -E 'MISMATCH-(REFUSED|KEPT)|Removed kind cluster' "$RUNNER_TEMP/lab.log" || true
+          fail=0
+          if grep -nE 'LAB-CMD-FAIL|UNEXPECTED|LAB-PROOF-FAIL' "$RUNNER_TEMP/lab.log"; then fail=1; fi
+          [[ $(grep -c 'MISMATCH-REFUSED' "$RUNNER_TEMP/lab.log") == 1 && $(grep -c 'MISMATCH-KEPT' "$RUNNER_TEMP/lab.log") == 1 ]] || fail=1
+          grep -q "^Removed kind cluster $LAB_PREFIX-" "$RUNNER_TEMP/lab.log" || fail=1
+          grep -q "$LAB_PREFIX-" <<<"$clusters" && fail=1
+          [[ -z $leftover ]] || fail=1
+          if (( fail )); then echo "::error::lab proof failed"; exit 1; fi
+          echo "LAB-PROOF-PASS"
