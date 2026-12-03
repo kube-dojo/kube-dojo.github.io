@@ -174,6 +174,8 @@ def capture(url: str) -> dict:
     require(urlsplit(url).scheme == "https", "external sources require https")
     require(fetch_citation.allowlist_tier(url) is not None, "domain grant request required; allowlist unchanged")
     meta, raw = fetch_citation._fetch_once(url, timeout=fetch_citation.DEFAULT_TIMEOUT)
+    if error := meta.get("error"):
+        raise ValueError(error)
     require(meta.get("status") == 200 and not meta.get("truncated"), "source fetch failed or truncated")
     final = meta["final_url"]
     require(urlsplit(final).scheme == "https" and fetch_citation.allowlist_tier(final) is not None, "redirect domain grant request required")
