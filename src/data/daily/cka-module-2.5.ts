@@ -45,7 +45,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'A request is the CPU or memory the scheduler reserves for a container when it chooses a node. A limit is the most the container may use once it runs. They answer different questions, so read them separately. If a container sets a limit but no request, and no LimitRange supplies a default, the API server copies the limit into the request when it stores the pod. Watch the units: 100m of CPU is one tenth of a core, CPU finer than 1m is not accepted, Mi is a power of two while M is a power of ten, and a lowercase m on memory means milli, so 400m of memory is 0.4 bytes. A pod is scheduled as a unit, so check every container, sidecars included, before you judge its footprint.',
+      'A request is the CPU or memory the scheduler reserves for a container when it chooses a node. A limit is the most the container may use once it runs. They answer different questions, so read them separately. If a container sets a limit but no request, the API server copies the limit into the request before any admission plugin runs, so a LimitRange default never replaces it. Watch the units: 100m of CPU is one tenth of a core, CPU finer than 1m is not accepted, Mi is a power of two while M is a power of ten, and a lowercase m on memory means milli, so 400m of memory is 0.4 bytes. A pod is scheduled as a unit, so check every container, sidecars included, before you judge its footprint.',
     workedExample: {
       title: 'Read the stored contract',
       language: 'bash',
@@ -60,7 +60,7 @@ const units: readonly DailyUnit[] = [
         id: 'cka-2-5-contract-q1',
         prompt: 'A container sets limits of 500m CPU and 256Mi memory and no requests. The namespace has no LimitRange. What requests are stored?',
         options: [
-          { id: 'a', label: '500m CPU and 256Mi memory', correct: true, explanation: 'The API server copies each limit into the missing request when it stores the pod.' },
+          { id: 'a', label: '500m CPU and 256Mi memory', correct: true, explanation: 'The API server copies each limit into the missing request before admission, so the stored pod reserves its limits.' },
           { id: 'b', label: 'No requests at all', correct: false, explanation: 'A missing request is filled from the limit, so the pod still reserves capacity.' },
         ],
       },

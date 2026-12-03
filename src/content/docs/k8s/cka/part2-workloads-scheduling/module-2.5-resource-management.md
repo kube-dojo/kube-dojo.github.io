@@ -70,7 +70,7 @@ spec:
         cpu: "500m"
 ```
 
-A request can also appear without you writing it. If a container sets a limit for a resource but no request, and no admission-time mechanism such as a LimitRange supplies a default request, the API server copies the limit into the request when it stores the pod. A container with `limits: {cpu: 500m, memory: 256Mi}` and no `requests` block is therefore stored with requests of `500m` and `256Mi`. The reverse is not true: a request without a limit leaves the limit unset.
+A request can also appear without you writing it. If a container sets a limit for a resource but no request, the API server's defaulting copies that limit into the request when it decodes the pod, before any admission plugin runs, so a LimitRange `defaultRequest` never replaces it. A container with `limits: {cpu: 500m, memory: 256Mi}` and no `requests` block is therefore stored with requests of `500m` and `256Mi`. The reverse is not true: a request without a limit leaves the limit unset.
 
 **Pause and predict:** Suppose a pod requests `100m` CPU and `128Mi` memory alongside a `256Mi` memory limit without setting any CPU limit. Which value governs node scheduling, which threshold triggers process termination, and which compute resource can burst above its initial reservation?
 
@@ -337,7 +337,7 @@ Node memory pressure: kubelet eviction order (first to last)
    (Guaranteed pods, and Burstable pods below their requests), lower priority first
 ```
 
-A Guaranteed pod, or a Burstable pod within its requests, is evicted for memory only when system daemons use more than the node reserved for them and nothing else is left to evict. Disk pressure is different: QoS classes do not cover `ephemeral-storage`, so the kubelet ranks pods by their disk usage instead.
+A Guaranteed pod, or a Burstable pod within its requests, is evicted for memory only when system daemons use more than the node reserved for them and nothing else is left to evict. Disk pressure is different because QoS classes do not cover `ephemeral-storage`: for disk space the kubelet ranks pods by whether their disk usage exceeds their `ephemeral-storage` requests, then by priority, then by disk usage, and for inodes by priority, then by inode usage.
 
 **Pause and predict:** Consider a pod configured with requests of `100m` CPU and `128Mi` memory, alongside a memory limit of `256Mi` and no CPU limit. Which QoS class does Kubernetes assign to this pod, and what happens if the container attempts to allocate `300Mi` of memory during operation?
 
@@ -605,7 +605,7 @@ For exam execution, convert that framework into a quick command sequence. If cre
 - **In-place resize is stable and always on**: Since Kubernetes 1.35 the `InPlacePodVerticalScaling` gate is locked on, so every current cluster accepts CPU and memory changes through a pod's `resize` subresource, subject to validation, admission, and the kubelet's own checks. <!-- exam-version-literal: historical 1.35 -->
 - **CPU and memory limits fail differently**: CPU overuse is throttled through the cgroup's CFS quota, while memory overuse makes the kernel kill the container, reported as `OOMKilled` and commonly exit code 137.
 - **Guaranteed QoS is all-or-nothing**: Every container in the pod, init containers included, needs CPU and memory limits with requests equal to them; one incomplete sidecar makes the whole pod Burstable.
-- **The kubelet does not rank evictions by QoS class**: It ranks by usage above requests, then priority, then the size of the excess; the class is a predictor, and it directly sets each container's OOM score for node-wide OOM kills.
+- **The kubelet does not rank evictions by QoS class**: Under memory pressure it ranks by usage above requests, then priority, then the size of the excess; the class is a predictor, and it directly sets each container's OOM score for node-wide OOM kills.
 
 ## Common Mistakes
 
@@ -1258,7 +1258,7 @@ Failure layer: misreading the QoS rules. Next action: read `status.qosClass`; Gu
 
 Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-03 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; where the documentation and the v1.37.0 source disagree, the lesson follows the source. kind behaviour was checked against the kind v0.33.0 release notes and source, and the image tags and digests against Docker Hub, on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
 
-- [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) — requests and limits, CPU and memory units including the `1m` precision limit and the `400m` memory trap, the limit copied into a missing request, and how the kubelet enforces limits.
+- [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) — requests and limits, CPU and memory units including the `1m` precision limit and the `400m` memory trap, the limit copied into a missing request, and how the kubelet enforces limits; [pod defaulting, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go) — `SetDefaults_Pod` copying each missing request from its limit when the pod is decoded, before admission. <!-- exam-version-literal: example 1.37 -->
 - [Pod Quality of Service Classes](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/) — the Guaranteed, Burstable and BestEffort rules and how the class is used.
 - [QoS computation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go) — init and app containers both count, only CPU and memory count, and pod-level resources decide the class when set. <!-- exam-version-literal: example 1.37 -->
 - [Node-pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/) and [kubelet eviction ranking, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go) — the default hard thresholds (also in [defaults_linux.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/defaults_linux.go)), the ranking by usage above requests, priority, and excess, the note that the kubelet does not rank by QoS class, and the `oom_score_adj` values per class. <!-- exam-version-literal: example 1.37 -->
