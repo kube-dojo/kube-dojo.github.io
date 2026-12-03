@@ -229,7 +229,7 @@ Some "recipes" you use every day:
   Terminal                       -> Text interface that hosts a command shell
 ```
 
-The next module introduces the terminal. A graphical interface lets you ask for work through windows, menus, icons, and buttons. A terminal hosts a shell that interprets text commands; programs launched through it can request operating-system services. Text commands are useful for automation, precise documentation, and work without a graphical desktop.
+The next module introduces the terminal. A graphical interface lets you ask for work through windows, menus, icons, and buttons. A terminal hosts a shell that interprets text commands; programs launched through it can request operating-system services. Text commands are useful for automation because they can be saved in a script and run again, and they allow work without a graphical desktop.
 
 Linux matters in this curriculum because Kubernetes control-plane components run on Linux and many of the later exercises use Linux tools. Kubernetes also supports Windows worker nodes for Windows workloads. The operating system on your learning laptop and the operating system running a cluster workload are separate choices.
 
@@ -243,7 +243,7 @@ Permissions are one example of those rules. When a program asks to read a file, 
 
 Scheduling is another example. Many programs may want CPU time at once, and the operating system shares the available processing capacity among runnable tasks. Some processors also let a physical core handle more than one hardware thread through simultaneous multithreading; those threads share the core's resources. More runnable work does not create unlimited capacity, so CPU contention can still delay a task.
 
-Hypothetical scenario: your browser freezes while a music player keeps playing and your mouse still moves. That symptom tells you the entire computer may not be dead. One program may be stuck, while the operating system and other programs are still making progress. If the whole screen stops updating, input stops responding, and audio loops or cuts out, the problem may be broader than one application.
+Hypothetical scenario: your browser freezes while a music player keeps playing and your mouse still moves. That symptom tells you the entire computer may not be dead. One program may be stuck, while the operating system and other programs are still making progress. If the whole screen stops updating and input stops responding, the problem may be broader than one application.
 
 The distinction between a program problem and an operating-system problem becomes important on servers. A single application can crash while the machine remains healthy. A machine can also become unhealthy because memory, disk, CPU, or kernel-level services are under pressure. Operators learn to ask whether the recipe failed, the manager failed, or the kitchen ran out of a shared resource.
 
@@ -393,11 +393,11 @@ Use the instructions for your operating system. If you are on a managed school o
 <details>
 <summary>Solution guidance for Task 1</summary>
 
-On current macOS, open **System Settings > General > About** for computer and OS details. For storage, use **System Settings > General > Storage** on macOS Ventura 13 or later; on earlier versions, use **About This Mac > Storage**. On Windows, use **Settings > System > About** for device and Windows details and **Settings > System > Storage** for storage. Screens can differ by version or access permissions.
+On current macOS, open **System Settings > General > About** for computer and OS details. For storage, use **System Settings > General > Storage** on macOS Ventura 13 or later; on earlier versions, use **About This Mac > Storage**. On Windows, use **Settings > System > About** for device and Windows details and **Settings > System > Storage** for storage. Screens can differ by version, and an administrator can hide some of them.
 
 On Linux, use your system settings panel or run `lscpu`, `free -h`, `df -h /`, and `cat /etc/os-release` in a terminal. In the last output, look for `PRETTY_NAME` and `VERSION` or `VERSION_ID`; version fields may be absent, and `PRETTY_NAME` may omit the version. Record an unavailable field as unknown. If a command or screen is unavailable, record that rather than guessing.
 
-For example: "CPU: model shown; RAM: 16 GB; Linux root filesystem `/`: 460 GB total, 210 GB available; OS: name and version shown." This is illustrative, not output from a measured computer. A filesystem or logical volume is a way to organize and access files; its displayed capacity does not by itself identify the physical drive's type or full capacity. Record those separately only if your system reports them.
+For example: "CPU: model shown; RAM: 16 GB; Linux root filesystem `/`: 460 GB total, 210 GB available; OS: name and version shown." This is illustrative, not output from a measured computer. A filesystem can sit on one partition of a drive or on a logical volume built from several devices, so its displayed capacity does not by itself identify the physical drive's type or full capacity. Record those separately only if your system reports them.
 </details>
 
 ### Task 2: Compare RAM and storage on your machine
