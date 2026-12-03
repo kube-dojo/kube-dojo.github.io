@@ -72,7 +72,7 @@ Required affinity combines `nodeSelectorTerms` with OR and the expressions withi
 | `NotIn` | The key is absent or its value is outside the list. |
 | `Exists` | The key is present. |
 | `DoesNotExist` | The key is absent. |
-| `Gt`, `Lt` | The label and the single comparison value must parse as integers. |
+| `Gt`, `Lt` | The node's label is greater than or less than the single comparison value, respectively. Both values must parse as integers. |
 
 This Pod accepts SSD or NVMe and prefers one zone. If a node lacks the zone label, that node cannot earn the points for the preference.
 
@@ -325,11 +325,11 @@ With only two eligible domains the minimum becomes zero. The smaller zone's proj
 
 Hypothetical scenario: you need to reserve one worker for storage workloads, keep web replicas on different hosts where possible, and explain why a replica stays Pending. Predict each placement before running the block.
 
-This exercise was NOT EXECUTED for this revision. The expected results below come from the Kubernetes and kind behavior cited in Sources.
+The complete exercise ran on 2026-12-03 on a GitHub-hosted runner with kind v0.33.0 and the pinned Kubernetes 1.37.0 node image (`sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`). <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
-Use one Bash session with Docker on a cgroup v2 host and the kind and kubectl versions in the [version snapshot](#version-snapshot-checked-2026-12-03). The pinned node image runs a control plane and two workers. Allow for three node containers and access to Docker Hub. The lab uses the pinned official nginx image so you can also check rollout readiness.
+Use one Bash session with Docker on a cgroup v2 host and the kind and kubectl versions in the [version snapshot](#version-snapshot-checked-2026-12-03). Setup creates one control plane and two workers from the pinned node image. Allow for three node containers and access to Docker Hub. The lab uses the pinned official nginx image so you can also check rollout readiness.
 
 Setup refuses to run over an earlier run recorded in this shell. It records the Docker daemon ID in a private directory before creating the cluster. The `schedlab` wrapper uses only this run's kubeconfig, context, namespace and cache directory, and sets a per-request timeout. Each task chains its steps with `&&`. A failed read stops that chain before its output can be used in a comparison. The matched-refusal helper passes only when the command fails and the error contains the specified API message.
 
