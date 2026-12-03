@@ -1189,7 +1189,7 @@ cdlab_cleanup() {
   if ! extra=$(find "$CDLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
     echo "Cluster $CDLAB_CLUSTER is gone, but $CDLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run cdlab_cleanup again." >&2; return 1
   fi
-  rm -f -- "$CDLAB_DIR/docker-id" && rmdir -- "$CDLAB_DIR" || return
+  rm -f -- "$CDLAB_DIR/docker-id" && rmdir -- "$CDLAB_DIR" || { printf '%s\n' "$recorded" > "$CDLAB_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $CDLAB_CLUSTER and $CDLAB_DIR."
   unset CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches
   unset -f cdlab cdlab_wait_discovery cdlab_must_fail

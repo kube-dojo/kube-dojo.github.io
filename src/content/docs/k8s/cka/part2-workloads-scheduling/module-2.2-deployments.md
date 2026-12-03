@@ -625,7 +625,8 @@ else
       if [[ $dlab_create_output == *'node(s) already exist for a cluster with the name'* ]]; then
         echo 'A cluster with this name already existed. Leaving it alone.' >&2
         rm -f -- "$DLAB_DIR/docker-id" && rmdir -- "$DLAB_DIR" &&
-          unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID
+          unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID ||
+          { printf '%s\n' "$DLAB_DOCKER_ID" > "$DLAB_DIR/docker-id"; false; }
       elif ! dlab_daemon=$(docker info --format '{{.ID}}') || [[ $dlab_daemon != "$DLAB_DOCKER_ID" ]] ||
            ! dlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
         echo "Cannot confirm the cluster list on the Setup daemon. Kept $DLAB_DIR." >&2
@@ -635,7 +636,8 @@ else
       else
         rm -rf -- "$DLAB_DIR/cache" &&
           rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock" "$DLAB_DIR/docker-id" &&
-          rmdir -- "$DLAB_DIR" && unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID
+          rmdir -- "$DLAB_DIR" && unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID ||
+          { printf '%s\n' "$DLAB_DOCKER_ID" > "$DLAB_DIR/docker-id"; false; }
       fi
       false
     fi
@@ -870,7 +872,7 @@ dlab_cleanup() {
     echo "The cluster is gone. Move any unrelated files out of $DLAB_DIR and run Cleanup again." >&2
     return 1
   fi
-  rm -f -- "$DLAB_DIR/docker-id" && rmdir -- "$DLAB_DIR" || return
+  rm -f -- "$DLAB_DIR/docker-id" && rmdir -- "$DLAB_DIR" || { printf '%s\n' "$recorded" > "$DLAB_DIR/docker-id"; return 1; }
   printf 'Removed kind cluster %s and %s.\n' "$DLAB_CLUSTER" "$DLAB_DIR"
   unset DLAB_DIR DLAB_CLUSTER DLAB_CREATED DLAB_DOCKER_ID DLAB_INITIAL_IMAGE DLAB_UPDATE_IMAGE DLAB_BAD_IMAGE
   unset -f dlab dlab_must_fail
@@ -880,7 +882,7 @@ dlab_cleanup
 
 Expect kind to report deletion of `cka-deploylab-<suffix>`, then the final `Removed kind cluster ...` line. If Cleanup stops, fix the reported cause and run the Cleanup block again. If kind reports `failed to update kubeconfig`, remove only the run kubeconfig and its lock with `rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock"` and rerun Cleanup. kind can read a missing kubeconfig as empty. If Docker switched daemons, switch your Docker context or `DOCKER_HOST` back to the recorded daemon before rerunning Cleanup.
 
-If you lose the shell, recover `DLAB_DIR` and `DLAB_CLUSTER` from the lines Setup printed. You can list candidate run directories with `ls -d /tmp/cka-deploylab.*`. The cluster name is `cka-deploylab-` plus the directory suffix in lower case. Use only a directory and cluster you recognize from this run. Leave any name clash or directory without a `docker-id` record alone. Take the daemon ID from the run's record with `DLAB_DOCKER_ID=$(<"$DLAB_DIR/docker-id")`. First confirm `docker info --format '{{.ID}}'` succeeds and matches that nonempty ID. Then store the cluster listing with `dlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)`. If the listing fails, keep the directory and retry when Docker answers. Check the stored output with `grep -qx -- "$DLAB_CLUSTER" <<<"$dlab_clusters"`. If it lists this run's cluster, set `DLAB_CREATED=true` and rerun the Cleanup block. If the successful listing does not show the name, and you know Setup created the cluster or failed without a name clash, set `DLAB_CREATED=true` and run the same Cleanup block to clear the remaining run files. It confirms absence and uses the run's own kubeconfig even when kind has no nodes to remove.
+If you lose the Bash session, recover `DLAB_DIR` and `DLAB_CLUSTER` from the lines Setup printed. You can list candidate run directories with `ls -d /tmp/cka-deploylab.*`. The cluster name is `cka-deploylab-` plus the directory suffix in lower case. Take the daemon ID from the run's record with `DLAB_DOCKER_ID=$(<"$DLAB_DIR/docker-id")`, never from whatever daemon Docker selects now. Do this only for a directory and cluster you recognize from this run, and leave any name clash or directory without a `docker-id` record alone. First confirm `docker info --format '{{.ID}}'` succeeds and matches that nonempty ID. Then store the cluster listing with `dlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)`. If the listing fails, keep the directory and retry when Docker answers. Check the stored output with `grep -qx -- "$DLAB_CLUSTER" <<<"$dlab_clusters"`. If it lists this run's cluster, set `DLAB_CREATED=true` and rerun the Cleanup block. If the successful listing does not show the name, and you know Setup created the cluster or failed without a name clash, set `DLAB_CREATED=true` and run the same Cleanup block to clear the remaining run files. It confirms absence and uses the run's own kubeconfig even when kind has no nodes to remove.
 
 **Success criteria**
 

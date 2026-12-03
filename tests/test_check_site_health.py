@@ -4,10 +4,11 @@ Defect classes: an internal link, or a renamed or removed slug, that resolves to
 404 on the built site even though the markdown target exists on disk; a link
 that carries userinfo (user@ before the domain); Markdown inside a raw-HTML
 <details>/<summary> quiz block, which the site shows as typed; and lab cleanup
-that deletes a kind cluster through the learner's default kubeconfig; and, on the
-converted kind-lab pages, a refusal that accepts any failure or a
-lost-session recovery that reads the live Docker daemon; and Setup-failure
-guidance that removes a recorded daemon id without writing it back.
+that deletes a kind cluster through the learner's default kubeconfig; and, on every
+page that records the Docker daemon in a docker-id file, a refusal that accepts any
+failure (while a value assertion is not one), a lost-session recovery that reads the
+live Docker daemon, and a removal of the recorded daemon id, fenced or in prose,
+that is not written back when a later step fails.
 """
 
 import importlib.util
@@ -309,12 +310,17 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     error as the expected refusal. Lost-session recovery that sets the daemon id from
     `docker info` records whichever daemon the CLI selects now, so Cleanup can delete
     on the wrong daemon. The matched form requires the task's message (`failed without`)
-    and reads the docker-id file Setup wrote. The check covers LAB_REFUSAL_SCOPE
-    (CKA 1.x and 3.x, plus CKA 5.1, 5.2, 5.4, 5.6, CKAD 4.2–4.5 and 4.7, CKS 4.5
-    and 5.4, and the release practice-kind matrix). The same defect on CKA 5.5
-    is not an error yet.
+    and reads the docker-id file Setup wrote. Two more defect classes: a page that
+    records the daemon but sits outside a hand-kept page list is never read (the
+    check selects every English page that mentions the `docker-id` record, #4048);
+    and a value assertion (`[[ -z $x ]]`, `(( n < 5 ))`, `! v=$(cmd)` then a test of
+    `v`) read as a refusal guard makes correct labs fail (#4055), while a branch on a
+    command's status (`if cmd`, `[[ $? ... ]]`, `rc=$?` or `|| rc=$?` then
+    `(( rc == 0 ))`, `if v=$(cmd)`, `[[ -n $(cmd) ]]`, or the `else` after
+    `! v=$(cmd)`) must stay flagged.
     """
     bad = _page(body=(
+        "Setup writes the daemon id to a `docker-id` file.\n"
         "```bash\n"
         "if cplab get secrets; then\n"
         "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
@@ -323,6 +329,60 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "If you lose the Bash session, set `CPLAB_DOCKER_ID` to the output of "
         "`docker info --format '{{.ID}}'` only when Docker points at the daemon you ran Setup on. "
         "Do this only for a run you created.\n"
+    ))
+    recovery = (
+        "If you lose the Bash session, take the daemon ID from the run's own record with "
+        "`CPLAB_DOCKER_ID=$(<\"$CPLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
+    )
+    values = _page(body=(
+        "```bash\n"
+        "printf '%s\\n' \"$CPLAB_DOCKER_ID\" > \"$CPLAB_DIR/docker-id\"\n"
+        "if [[ -z $cplab_a ]] ||\n"
+        "   [[ -z $cplab_b ]]; then\n"
+        "  echo 'UNEXPECTED: a value is missing.' >&2\n"
+        "elif ((cplab_n < 5)); then\n"
+        "  echo 'UNEXPECTED: too fast.' >&2\n"
+        "fi\n"
+        "if ! cplab_v=$(cplab get pod p -o jsonpath='{.spec}'); then\n"
+        "  echo 'UNEXPECTED: reading the pod failed.' >&2\n"
+        "elif [[ -n $cplab_v ]]; then\n"
+        "  echo \"UNEXPECTED: stored: $cplab_v\" >&2\n"
+        "fi\n"
+        "```\n"
+        "```bash\n"
+        "cplab get pods\n"
+        "if [[ $? -eq 0 ]]; then\n"
+        "  echo 'UNEXPECTED: pods were listed.' >&2\n"
+        "fi\n"
+        "cplab get nodes; rc=$?\n"
+        "if ((rc == 0)); then\n"
+        "  echo 'UNEXPECTED: nodes were listed.' >&2\n"
+        "fi\n"
+        "status=0\n"
+        "cplab get secrets || status=$?\n"
+        "if (( status == 0 )); then\n"
+        "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "if cplab_v=$(cplab get secrets); then\n"
+        "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "if [[ -n $(cplab get secrets -o name) ]]; then\n"
+        "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "if ! cplab_v=$(cplab get secrets); then\n"
+        "  echo 'Refused.'\n"
+        "else\n"
+        "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "```\n"
+        + recovery
+    ))
+    unrecorded = _page(body=(
+        "```bash\n"
+        "if cplab get secrets; then\n"
+        "  echo 'UNEXPECTED: secrets were listed.' >&2\n"
+        "fi\n"
+        "```\n"
     ))
     matched = _page(body=(
         "```bash\n"
@@ -392,6 +452,8 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
     ))
     later_page = "k8s/cka/part5-troubleshooting/module-5.5-networking.md"
     newly_scoped = "k8s/releases/practice-kind-matrix.md"
+    value_page = "k8s/cka/part1-cluster-architecture/module-1.6-rbac.md"
+    any_path = "k8s/new-track/module-9.9-new-lab.md"
     docs = {
         _SCOPED: bad,
         "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md": matched,
@@ -399,14 +461,21 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md": unread_record,
         "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md": same_fence,
         "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md": named_file,
+        value_page: values,
         newly_scoped: bad,
         later_page: bad,
+        any_path: bad,
+        "k8s/no-record.md": unrecorded,
+        f"uk/{_SCOPED}": bad,
     }
+    assert csh.lab_pages_with_daemon_record(docs) == sorted(
+        rel for rel in docs if rel not in {"k8s/no-record.md", f"uk/{_SCOPED}"}
+    )
     problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery(docs)
     assert problems == [
-        f"src/content/docs/{_SCOPED}:7: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{_SCOPED}:10: recovery reads the current daemon",
-        f"src/content/docs/{_SCOPED}:10: recovery does not read the daemon id Setup recorded",
+        f"src/content/docs/{_SCOPED}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{_SCOPED}:11: recovery reads the current daemon",
+        f"src/content/docs/{_SCOPED}:11: recovery does not read the daemon id Setup recorded",
         f"src/content/docs/{_SCOPED}:1: Setup does not write the docker-id file recovery reads",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md:15: unmatched UNEXPECTED guard (the refusal accepts any failure)",
@@ -414,14 +483,29 @@ def test_lab_refusal_that_accepts_any_failure_or_reads_the_live_daemon_is_refuse
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:7: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:11: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md:14: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:22: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:26: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:31: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:34: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:37: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{value_page}:42: unmatched UNEXPECTED guard (the refusal accepts any failure)",
         "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md:6: recovery does not read the daemon id Setup recorded",
-        f"src/content/docs/{newly_scoped}:7: unmatched UNEXPECTED guard (the refusal accepts any failure)",
-        f"src/content/docs/{newly_scoped}:10: recovery reads the current daemon",
-        f"src/content/docs/{newly_scoped}:10: recovery does not read the daemon id Setup recorded",
+        f"src/content/docs/{later_page}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{later_page}:11: recovery reads the current daemon",
+        f"src/content/docs/{later_page}:11: recovery does not read the daemon id Setup recorded",
+        f"src/content/docs/{later_page}:1: Setup does not write the docker-id file recovery reads",
+        f"src/content/docs/{any_path}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{any_path}:11: recovery reads the current daemon",
+        f"src/content/docs/{any_path}:11: recovery does not read the daemon id Setup recorded",
+        f"src/content/docs/{any_path}:1: Setup does not write the docker-id file recovery reads",
+        f"src/content/docs/{newly_scoped}:8: unmatched UNEXPECTED guard (the refusal accepts any failure)",
+        f"src/content/docs/{newly_scoped}:11: recovery reads the current daemon",
+        f"src/content/docs/{newly_scoped}:11: recovery does not read the daemon id Setup recorded",
         f"src/content/docs/{newly_scoped}:1: Setup does not write the docker-id file recovery reads",
     ]
-    assert later_page not in "\n".join(problems)
     assert "module-1.2-extension-interfaces.md" not in "\n".join(problems)
+    for value_line in (9, 11, 14, 16):
+        assert f"{value_page}:{value_line}:" not in "\n".join(problems)
 
 
 def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
@@ -430,12 +514,21 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
     Setup-failure guidance that runs ``rm`` on the docker-id file and then ``rmdir``
     drops the record first. When ``rmdir`` fails, the next attempt cannot put the id
     back. The guarded form reads the id first and writes it back when ``rmdir`` or
-    ``unset`` fails. A removal inside a fenced Cleanup block is not this sentence.
-    CKA 5.5 still carries the sentence and is outside this check.
+    ``unset`` fails. The same defect in a fenced Cleanup or Setup block (CKA 2.1,
+    CKA 2.2 and CKAD 4.6 before #4048) is refused too, as is a write-back that is not
+    on the failure path or does not restore the recorded value. Every page that
+    mentions the record is read, CKA 5.5 included; ``uk/`` mirrors are not.
     """
     page = "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
     outside = "k8s/cka/part5-troubleshooting/module-5.5-networking.md"
-    unguarded = _page(body=(
+    lab = (
+        "```bash\n"
+        "printf '%s\\n' \"$PODLAB_DOCKER_ID\" > \"$PODLAB_DIR/docker-id\"\n"
+        "```\n"
+        "If you lose the Bash session, take the id from "
+        "`PODLAB_DOCKER_ID=$(<\"$PODLAB_DIR/docker-id\")`. Do this only for a run you created.\n"
+    )
+    unguarded = _page(body=lab + (
         "Stop if `kind create cluster` fails. "
         "remove the empty directory with "
         '`rm -f "$PODLAB_DIR/docker-id"; rmdir "$PODLAB_DIR"`, '
@@ -444,23 +537,59 @@ def test_setup_failure_that_removes_a_daemon_id_unguarded_is_refused():
         '`rm -rf "$PODLAB_DIR/cache"; rm -f "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/docker-id"; '
         'rmdir "$PODLAB_DIR"` and run `unset PODLAB_DIR PODLAB_CLUSTER PODLAB_DOCKER_ID`.\n'
     ))
-    guarded = _page(body=(
+    guarded = _page(body=lab + (
         "Stop if `kind create cluster` fails. "
         "remove the empty directory with "
         '`kept_id=$(<"$PODLAB_DIR/docker-id"); rm -f "$PODLAB_DIR/docker-id" && '
         "rmdir \"$PODLAB_DIR\" && unset PODLAB_DIR PODLAB_CLUSTER PODLAB_DOCKER_ID || "
         "{ printf '%s\\n' \"$kept_id\" > \"$PODLAB_DIR/docker-id\"; false; }`.\n"
         "```bash\n"
-        'rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR"\n'
+        'recorded=$(<"$PODLAB_DIR/docker-id")\n'
+        'rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" || '
+        "{ printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR/docker-id\"; return 1; }\n"
+        'if false; then true; elif rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR"; then true; '
+        "else printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR/docker-id\"; false; fi\n"
+        "```\n"
+        "```bash\n"
+        "printf '%s\\n' \"$PODLAB_DOCKER_ID\" > \"$PODLAB_DIR/docker-id\" &&\n"
+        '  rm -f -- "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/docker-id" &&\n'
+        '  rmdir -- "$PODLAB_DIR" && unset PODLAB_DIR ||\n'
+        "  { printf '%s\\n' \"$PODLAB_DOCKER_ID\" > \"$PODLAB_DIR/docker-id\"; false; }\n"
         "```\n"
     ))
-    reason = "Setup-failure guidance removes the daemon id unguarded"
-    problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery({page: unguarded, outside: unguarded})
+    fenced = _page(body=lab + (
+        "```bash\n"
+        'recorded=$(<"$PODLAB_DIR/docker-id")\n'
+        'rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" || return\n'
+        'rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" && '
+        "printf '%s\\n' \"$recorded\" > \"$PODLAB_DIR/docker-id\"\n"
+        'rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" || '
+        "{ printf '%s\\n' \"$other\" > \"$PODLAB_DIR/docker-id\"; return 1; }\n"
+        "```\n"
+        "```bash\n"
+        "printf '%s\\n' \"$PODLAB_DOCKER_ID\" > \"$PODLAB_DIR/docker-id\" &&\n"
+        '  rm -f -- "$PODLAB_DIR/kubeconfig" "$PODLAB_DIR/docker-id" &&\n'
+        '  rmdir -- "$PODLAB_DIR" && unset PODLAB_DIR\n'
+        "```\n"
+    ))
+    prose = "the guidance removes the daemon id without writing it back when a later step fails"
+    in_fence = "a fenced block removes the daemon id without writing it back when a later step fails"
+    problems = csh.find_unmatched_lab_refusal_or_live_daemon_recovery(
+        {page: unguarded, outside: unguarded, f"uk/{page}": unguarded}
+    )
     assert problems == [
-        f"src/content/docs/{page}:5: {reason}",
-        f"src/content/docs/{page}:5: {reason}",
+        f"src/content/docs/{page}:9: {prose}",
+        f"src/content/docs/{page}:9: {prose}",
+        f"src/content/docs/{outside}:9: {prose}",
+        f"src/content/docs/{outside}:9: {prose}",
     ]
     assert csh.find_unmatched_lab_refusal_or_live_daemon_recovery({page: guarded}) == []
+    assert csh.find_unmatched_lab_refusal_or_live_daemon_recovery({page: fenced}) == [
+        f"src/content/docs/{page}:11: {in_fence}",
+        f"src/content/docs/{page}:12: {in_fence}",
+        f"src/content/docs/{page}:13: {in_fence}",
+        f"src/content/docs/{page}:17: {in_fence}",
+    ]
 
 
 def test_base_route_model_reads_the_base_commit_from_git(tmp_path, monkeypatch):

@@ -1222,7 +1222,7 @@ podlab_cleanup() {
   if ! extra=$(find "$PODLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
     echo "Cluster $PODLAB_CLUSTER is gone, but $PODLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run podlab_cleanup again." >&2; return 1
   fi
-  rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" || return
+  rm -f -- "$PODLAB_DIR/docker-id" && rmdir -- "$PODLAB_DIR" || { printf '%s\n' "$recorded" > "$PODLAB_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $PODLAB_CLUSTER and $PODLAB_DIR."
   unset PODLAB_CREATED PODLAB_CLUSTER PODLAB_DIR PODLAB_DOCKER_ID PODLAB_NGINX PODLAB_BUSYBOX podlab_minor podlab_cgroup \
     podlab_init_done podlab_sidecar_start podlab_web_start podlab_msg podlab_ip podlab_env podlab_start podlab_elapsed
