@@ -813,7 +813,7 @@ This optional challenge uses your own manifests. The hosted run covered the supp
 
 ### Cleanup
 
-Remove only this run's cluster and private files. Cleanup derives the cluster name from the run directory and compares Docker's current daemon ID with Setup's record before it lists or deletes anything. It checks the stored cluster list before removing local state. A recorded name clash leaves the existing cluster alone.
+Remove only this run's cluster and private files. Cleanup derives the cluster name from the run directory and compares Docker's current daemon ID with Setup's record before it lists or deletes anything. Before removing local files, it lists the current kind clusters. If it deletes this run's cluster, it lists them again to confirm deletion. A recorded name clash leaves the existing cluster alone.
 
 ```bash
 schedlab_cleanup() {
@@ -889,7 +889,7 @@ If you lose the Bash session, take the `SCHEDLAB_DIR=...` value from Setup. If n
 
 ## Sources
 
-Checked 2026-12-03.
+The version snapshot above gives the cluster version and example image tags.
 
 - [Linux Foundation exam environment](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) confirms the exam pin. [CKA domains and competencies](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/#domains-and-competencies) lists Pod admission and scheduling. Read the [CNCF CKA curriculum PDF](https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf) for the full blueprint.
 - [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/) covers selectors and affinity. [Well-known labels](https://kubernetes.io/docs/reference/labels-annotations-taints/) identifies the OS, hostname and zone keys.

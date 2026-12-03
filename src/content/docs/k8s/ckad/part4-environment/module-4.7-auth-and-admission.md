@@ -16,6 +16,8 @@ sidebar:
 
 ---
 
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#ckad-module-4.7) (7 units, browser-only progress, no analytics).
+
 ## Learning Outcomes
 
 After completing this module, you will be able to:

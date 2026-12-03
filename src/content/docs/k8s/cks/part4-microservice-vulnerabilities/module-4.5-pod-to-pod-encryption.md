@@ -13,6 +13,8 @@ sidebar:
 
 > The CKS exam environment runs Kubernetes {{exam-version cks}}. Lesson content verified against Kubernetes 1.37 upstream sources on 2026-11-28 (sources listed in the PR). <!-- exam-version-literal: historical 1.37 -->
 
+**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cks-module-4.5) (7 units, browser-only progress, no analytics).
+
 ## What You'll Be Able to Do
 
 After completing this module, you will be able to design, implement, and verify in-cluster Pod-to-Pod encryption across both service-mesh and CNI layers:

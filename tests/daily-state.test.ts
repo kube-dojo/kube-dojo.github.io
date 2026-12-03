@@ -312,6 +312,8 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'kind.sigs.k8s.io': ['/docs/'],
   'gateway-api.sigs.k8s.io': ['/docs/', '/guides/', '/reference/'],
   'coredns.io': ['/manual/', '/plugins/', '/explugins/'],
+  'istio.io': ['/docs/', '/latest/docs/', '/v1.32/docs/'],
+  'docs.cilium.io': ['/en/'],
 };
 
 function isOfficialDailyDocUrl(raw: string): boolean {
