@@ -75,19 +75,19 @@ jobs:
       - name: Exam-version warm-rebuild proof (pin-only edit)
         run: node scripts/quality/exam-version-warm-proof.mjs --if-changed HEAD^1
 
-      - name: Compare eager and deferred Markdown on the same runner
+      - name: Compare single-file and chunked content storage on the same runner
         run: |
           set -euo pipefail
           scratch=$(mktemp -d)
-          config=src/content.config.ts
+          config=astro.config.mjs
           fixture=src/content/docs/k8s/releases/perf-schema-proof.md
           test ! -e "$fixture"
-          git diff --exit-code HEAD^1 HEAD -- . ':(exclude)src/content.config.ts' ':(exclude).github/workflows/build-check.yml'
-          git show "HEAD^1:$config" > "$scratch/base.ts"
-          cp "$config" "$scratch/deferred.ts"
-          trap 'cp "$scratch/deferred.ts" "$config"; rm -f -- "$fixture"' EXIT
+          git diff --exit-code HEAD^1 HEAD -- . ':(exclude)astro.config.mjs' ':(exclude).github/workflows/build-check.yml'
+          git show "HEAD^1:$config" > "$scratch/base.mjs"
+          cp "$config" "$scratch/chunked.mjs"
+          trap 'cp "$scratch/chunked.mjs" "$config"; rm -f -- "$fixture"' EXIT
           git rev-parse HEAD^1 HEAD
-          sha256sum package-lock.json "$scratch/base.ts" "$scratch/deferred.ts"
+          sha256sum package-lock.json "$scratch/base.mjs" "$scratch/chunked.mjs"
           git ls-tree -r HEAD -- src public docs/pins package.json package-lock.json | sha256sum
           node --version
           nproc
@@ -98,8 +98,13 @@ jobs:
 
           run_trial() {
             local name=$1 mode=$2 status=0
-            cp "$scratch/$mode.ts" "$config"
+            cp "$scratch/$mode.mjs" "$config"
             reset_build
+            /usr/bin/time -f 'elapsed=%e exit=%x' -o "$scratch/$name.literals.time" \
+              node scripts/quality/check-exam-version-literals.mjs > "$scratch/$name.literals.log" 2>&1 || {
+                tail -80 "$scratch/$name.literals.log"
+                return 1
+              }
             /usr/bin/time -f 'elapsed=%e user=%U system=%S peak_rss_kb=%M exit=%x' -o "$scratch/$name.time" \
               npm run build > "$scratch/$name.log" 2>&1 || status=$?
             printf 'Trial %s status=%s ' "$name" "$status"
@@ -108,6 +113,13 @@ jobs:
               tail -80 "$scratch/$name.log"
               return "$status"
             fi
+            /usr/bin/time -f 'elapsed=%e exit=%x' -o "$scratch/$name.browser.time" \
+              node tests/daily-e2e.mjs > "$scratch/$name.browser.log" 2>&1 || {
+                tail -80 "$scratch/$name.browser.log"
+                return 1
+              }
+            printf 'Exam literals %s ' "$name"; cat "$scratch/$name.literals.time"
+            printf 'Browser walk-through %s ' "$name"; cat "$scratch/$name.browser.time"
             grep -aE 'Syncing content|Synced content|generating static routes|page\(s\) built|Finished building search index' "$scratch/$name.log"
             (
               cd dist
@@ -128,36 +140,47 @@ jobs:
           check_pair() {
             local pair=$1
             for kind in routes search; do
-              if ! cmp -s "$scratch/$pair-base.$kind" "$scratch/$pair-deferred.$kind"; then
+              if ! cmp -s "$scratch/$pair-base.$kind" "$scratch/$pair-chunked.$kind"; then
                 echo "Pair $pair differs in $kind"
-                diff -U0 "$scratch/$pair-base.$kind" "$scratch/$pair-deferred.$kind" > "$scratch/$pair-$kind.diff" || test "$?" -eq 1
+                diff -U0 "$scratch/$pair-base.$kind" "$scratch/$pair-chunked.$kind" > "$scratch/$pair-$kind.diff" || test "$?" -eq 1
                 sed -n '1,30p' "$scratch/$pair-$kind.diff"
                 return 1
               fi
             done
-            if cmp -s "$scratch/$pair-base.paths" "$scratch/$pair-deferred.paths"; then
+            if cmp -s "$scratch/$pair-base.paths" "$scratch/$pair-chunked.paths"; then
               echo "Pair $pair: all artifact paths match"
             else
               echo "Pair $pair: artifact paths differ"
               tr '\0' '\n' < "$scratch/$pair-base.paths" > "$scratch/$pair-base.paths.txt"
-              tr '\0' '\n' < "$scratch/$pair-deferred.paths" > "$scratch/$pair-deferred.paths.txt"
-              diff -U0 "$scratch/$pair-base.paths.txt" "$scratch/$pair-deferred.paths.txt" > "$scratch/$pair-paths.diff" || test "$?" -eq 1
+              tr '\0' '\n' < "$scratch/$pair-chunked.paths" > "$scratch/$pair-chunked.paths.txt"
+              diff -U0 "$scratch/$pair-base.paths.txt" "$scratch/$pair-chunked.paths.txt" > "$scratch/$pair-paths.diff" || test "$?" -eq 1
               sed -n '1,30p' "$scratch/$pair-paths.diff"
               return 1
             fi
           }
 
           run_trial one-base base
-          run_trial one-deferred deferred
+          run_trial one-chunked chunked
           check_pair one
 
-          run_trial two-deferred deferred
+          run_trial two-chunked chunked
           run_trial two-base base
           check_pair two
 
           run_trial three-base base
-          run_trial three-deferred deferred
+          run_trial three-chunked chunked
           check_pair three
+
+          for mode in base chunked; do
+            cp "$scratch/$mode.mjs" "$config"
+            reset_build
+            npm run build -- --timings > "$scratch/$mode.profile" 2>&1 || {
+              tail -80 "$scratch/$mode.profile"
+              exit 1
+            }
+            echo "Profile for $mode"
+            grep -aE 'content sync|prerender bundle|static paths|generate pages|Page rendering|remark-smartypants|Finished building search index' "$scratch/$mode.profile"
+          done
 
           cat > "$fixture" <<'MARKDOWN'
           ---
@@ -170,8 +193,8 @@ jobs:
             environment: ubuntu
           ---
           MARKDOWN
-          for mode in base deferred; do
-            cp "$scratch/$mode.ts" "$config"
+          for mode in base chunked; do
+            cp "$scratch/$mode.mjs" "$config"
             reset_build
             if npm run build > "$scratch/$mode.schema" 2>&1; then
               echo "$mode accepted invalid lab frontmatter"
