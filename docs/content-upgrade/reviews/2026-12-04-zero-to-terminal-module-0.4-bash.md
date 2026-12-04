@@ -42,3 +42,7 @@
 | 634–636 | 0 | 0 | The relative `tail` command printed the coffee line. `pwd` then printed the disposable home. |
 
 The integrated walkthrough also returned home before the relative-path comparison and read the dessert file it created. Direct exercise entry needed no walkthrough artifacts. The shared-account permission case is hypothetical. Hosted playground execution and deployed rendering remain unverified in this record.
+
+## Shared harness replay on the host
+
+The shared `scripts/labs/lab_proof.py` runner from `f362ff0dde8dc9f15404b62b38f6a3aa546e5568` returned 1 for both repository controls, including the failed AND list followed by a successful command on the same line. On the repaired page it passed 39 of 39 statements across all 11 exercise blocks in a fresh disposable home. The local proof SHA-256 is `0b992fd351aa08b0e24eab4896020e2dd9894c05b1d71d8bc5199359d37468f8` and the summary SHA-256 is `a290fd2c41db2da8319339fb4fc851d373aba2bf99415f0622dc67c4987be6e7`. The proof and summary are retained with the task evidence. The hosted lab proof workflow has no committed proof file for this page.
