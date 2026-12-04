@@ -205,4 +205,16 @@ def evaluate_source_acceptance(
         return _reject("schema_invalid")
     if author_f in UNKNOWN_FAMILIES or verifier_f in UNKNOWN_FAMILIES or author_f == verifier_f:
         return _reject("reviewer_not_independent")
+    lineage = receipt.get("lineage")
+    if lineage is not None:
+        # A fix-round receipt mixes carried, re-verified and adjudicated judgments; each must be independent.
+        carried = lineage.get("carried") if isinstance(lineage, dict) else None
+        adjudications = lineage.get("adjudications") if isinstance(lineage, dict) else None
+        if not isinstance(carried, list) or not isinstance(adjudications, list):
+            return _reject("schema_invalid")
+        judges = [entry.get("judged_by") if isinstance(entry, dict) else None for entry in carried]
+        judges += [entry["decision"].get("judged_by") if isinstance(entry, dict) and isinstance(entry.get("decision"), dict) else None
+                   for entry in adjudications]
+        if any(_family(judge) in UNKNOWN_FAMILIES or _family(judge) == author_f for judge in judges):
+            return _reject("reviewer_not_independent")
     return {"schema": SCHEMA, "accepted": True, "reasons": []}
