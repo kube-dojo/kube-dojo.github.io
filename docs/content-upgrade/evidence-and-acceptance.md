@@ -45,6 +45,41 @@ unknown. Do not replace required exercise execution with source links alone.
 
 For each wave, freeze the inventory and dispositions, run structural checks, verify technical/source claims, obtain independent editorial review, execute applicable labs, review translations, and then perform deployed smoke. Attach the evidence packet: inventory, command/checker logs, claim matrix, review verdicts, lab receipts, translation report, and deployment record. Add learner evidence when claiming an improvement in completion, understanding, transfer, or retention. Close only when every applicable layer is `pass` and no material finding is unresolved; otherwise retain the explicit status and blocker. A page’s content acceptance must not be represented as deployment or learner success.
 
+## Acceptance guard
+
+The required check "Unit tests (pytest)" runs `scripts/quality/acceptance_guard.py`
+on every pull request (#4099). The step takes the guard from the base commit,
+so a pull request cannot weaken it. Both trees are extracted from exact committed
+bytes. The base tree's builder (`scripts/quality/content_coverage.py` and its
+imports) evaluates the base and GitHub's merge candidate. The guard compares the
+whole English accepted set, not only the touched pages, and fails when:
+
+- a base-accepted path is no longer accepted (a **loss**). A ledger-only reset
+  such as #3797 fails on every removed path. No reset exception exists, and
+  a decision link in the candidate authorizes nothing.
+- a base-accepted path still reports accepted, but its page bytes, citation-seed
+  bytes or ledger row changed (a **re-stamp**). A refreshed digest with copied
+  review references is a re-stamp. Today nothing CI can read proves an
+  independent, revision-bound rebind, so every re-stamp fails. A changed
+  accepted page needs fresh acceptance through the normal review flow, and
+  that cannot land as a silent re-stamp.
+- a change under `scripts/quality` makes the candidate builder drop an
+  acceptance on the unchanged base data (a **builder reclassification**).
+
+The guard reports, but does not fail on, acceptance gains and receipts that
+newly turn `stale` on pages that are not accepted. Bulk presentation pull
+requests therefore stay mergeable and still show their evidence cost. When the
+ledger, content, seed and `scripts/quality` trees are identical, a no-op fast
+path passes. A missing commit, a failed extraction or an unusable base inventory
+is a refusal (exit 2), never a pass. The first run without a guard at the base
+uses the candidate copy and says so.
+
+The step summary is the report. It shows the base and candidate SHAs, the
+accepted counts and one line per gain, loss, re-stamp, builder reclassification
+and newly stale receipt, with the changed inputs (`page`, `seed`,
+`ledger_row`) and the builder's reasons. Run it locally with
+`.venv/bin/python -I -B scripts/quality/acceptance_guard.py --base <sha> --head <sha>`.
+
 ## Word-floor harmonization
 
 The verifier no longer rejects on length (#3744). Length diagnostics and the AI-history `4k-7k`/natural-range labels are planning information, not acceptance gates; acceptance follows [`docs/review-contract.md`](../review-contract.md): concise material passes when nothing the learner needs is missing, and long material with padding does not. Expand only when verified evidence and learner need support it; document a naturally shorter page rather than padding it. Explicit caps approved separately still apply.
