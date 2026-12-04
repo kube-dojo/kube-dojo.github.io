@@ -1,35 +1,271 @@
 {
-  "schema_version": 1,
-  "status": "Unjudged complete hub author proposals; independent reviewer must discover omissions.",
-  "page_path": "src/content/docs/prerequisites/modern-devops/index.md",
+  "schema_version": 2,
+  "module_path": "src/content/docs/prerequisites/modern-devops/index.md",
+  "module_key": "prerequisites/modern-devops/index",
   "page_sha256": "dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
-  "author": {"family": "openai"},
+  "page_commit": "434f284fd512f8a4da7e08d89b11609750214c33",
+  "page_blob": "7d5d7e19482916319194aba11a4b37805e48ea8a",
+  "author": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "evidence_ref": "dispatch:turn-kd-19-wave-a-sol:f0ba452e9afb4421bdd0190d73f75eb5"
+  },
   "claims": [
-    {"claim_id":"MDE001","claim_text":"This section connects infrastructure, delivery, observation, platform, and security practices.","exact_spans":[{"line_start":7,"line_end":7,"quote":"This section connects infrastructure, delivery, observation, platform, and security practices."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE002","claim_text":"It is for learners who have begun working with Git and Kubernetes and want to explore how those practices fit together.","exact_spans":[{"line_start":7,"line_end":7,"quote":"It is for learners who have begun working with Git and Kubernetes and want to explore how those practices fit together."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE003","claim_text":"Start with command-line and Git basics and enough YAML to read indentation.","exact_spans":[{"line_start":11,"line_end":11,"quote":"Start with command-line and Git basics and enough YAML to read indentation."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE004","claim_text":"If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).","exact_spans":[{"line_start":11,"line_end":11,"quote":"If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/)."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE005","claim_text":"The [prerequisites route](/prerequisites/) recommends [Git Deep Dive](/prerequisites/git-deep-dive/) before this section.","exact_spans":[{"line_start":11,"line_end":11,"quote":"The [prerequisites route](/prerequisites/) recommends [Git Deep Dive](/prerequisites/git-deep-dive/) before this section."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE006","claim_text":"Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests; GitOps also lists Kubernetes fundamentals as preparation.","exact_spans":[{"line_start":11,"line_end":11,"quote":"Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests; GitOps also lists Kubernetes fundamentals as preparation."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE007","claim_text":"Observability additionally expects basic distributed-systems and API knowledge; [From Monolith to Microservices](/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/) is a related foundation.","exact_spans":[{"line_start":11,"line_end":11,"quote":"Observability additionally expects basic distributed-systems and API knowledge; [From Monolith to Microservices](/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/) is a related foundation."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE008","claim_text":"For the section's foundation, start with **1.1–1.4** in order: IaC, GitOps, CI/CD, then observability.","exact_spans":[{"line_start":15,"line_end":15,"quote":"For the section's foundation, start with **1.1–1.4** in order: IaC, GitOps, CI/CD, then observability."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE009","claim_text":"GitOps and CI/CD list earlier modules as prerequisites; check each module's own prerequisites and exercise setup before starting.","exact_spans":[{"line_start":15,"line_end":15,"quote":"GitOps and CI/CD list earlier modules as prerequisites; check each module's own prerequisites and exercise setup before starting."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE010","claim_text":"For further depth, continue to **1.5 Platform Engineering** after 1.1–1.4, then **1.6 DevSecOps** after 1.1–1.5, as their headers recommend.","exact_spans":[{"line_start":15,"line_end":15,"quote":"For further depth, continue to **1.5 Platform Engineering** after 1.1–1.4, then **1.6 DevSecOps** after 1.1–1.5, as their headers recommend."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE011","claim_text":"You can return to a later topic for reference, but review its listed prerequisites first.","exact_spans":[{"line_start":15,"line_end":15,"quote":"You can return to a later topic for reference, but review its listed prerequisites first."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE012","claim_text":"| 1.1 | [Infrastructure as Code](module-1.1-infrastructure-as-code/) | 100–130 min | Explore declarative and imperative workflows and configuration drift. |","exact_spans":[{"line_start":21,"line_end":21,"quote":"| 1.1 | [Infrastructure as Code](module-1.1-infrastructure-as-code/) | 100–130 min | Explore declarative and imperative workflows and configuration drift. |"}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE013","claim_text":"| 1.2 | [GitOps](module-1.2-gitops/) | 80–110 min | Explore Git-based desired state and reconciliation. |","exact_spans":[{"line_start":22,"line_end":22,"quote":"| 1.2 | [GitOps](module-1.2-gitops/) | 80–110 min | Explore Git-based desired state and reconciliation. |"}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE014","claim_text":"| 1.3 | [CI/CD Pipelines](module-1.3-cicd-pipelines/) | 100–130 min | Compare integration, delivery, and deployment workflows. |","exact_spans":[{"line_start":23,"line_end":23,"quote":"| 1.3 | [CI/CD Pipelines](module-1.3-cicd-pipelines/) | 100–130 min | Compare integration, delivery, and deployment workflows. |"}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE015","claim_text":"| 1.4 | [Observability Fundamentals](module-1.4-observability/) | 70–100 min | Explore metrics, logs, traces, and service objectives. |","exact_spans":[{"line_start":24,"line_end":24,"quote":"| 1.4 | [Observability Fundamentals](module-1.4-observability/) | 70–100 min | Explore metrics, logs, traces, and service objectives. |"}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE016","claim_text":"| 1.5 | [Platform Engineering Concepts](module-1.5-platform-engineering/) | 80–110 min | Explore internal developer platforms and their operating models. |","exact_spans":[{"line_start":25,"line_end":25,"quote":"| 1.5 | [Platform Engineering Concepts](module-1.5-platform-engineering/) | 80–110 min | Explore internal developer platforms and their operating models. |"}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE017","claim_text":"| 1.6 | [Security Practices (DevSecOps)](module-1.6-devsecops/) | 80–110 min | Explore security checks across delivery and runtime. |","exact_spans":[{"line_start":26,"line_end":26,"quote":"| 1.6 | [Security Practices (DevSecOps)](module-1.6-devsecops/) | 80–110 min | Explore security checks across delivery and runtime. |"}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE018","claim_text":"These are planning estimates copied from the six module headers, not measured learner completion times.","exact_spans":[{"line_start":28,"line_end":28,"quote":"These are planning estimates copied from the six module headers, not measured learner completion times."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE019","claim_text":"Their arithmetic gives an aggregate range of **510–690 minutes (about 8 hours 30 minutes–11 hours 30 minutes)**; individual setup, reading, and practice time will vary.","exact_spans":[{"line_start":28,"line_end":28,"quote":"Their arithmetic gives an aggregate range of **510–690 minutes (about 8 hours 30 minutes–11 hours 30 minutes)**; individual setup, reading, and practice time will vary."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE020","claim_text":"Ready to begin?","exact_spans":[{"line_start":32,"line_end":32,"quote":"Ready to begin?"}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE021","claim_text":"Open [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/).","exact_spans":[{"line_start":32,"line_end":32,"quote":"Open [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/)."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null},
-    {"claim_id":"MDE022","claim_text":"If you need more preparation, return to the [prerequisites hub](/prerequisites/) and choose the foundation you need first.","exact_spans":[{"line_start":32,"line_end":32,"quote":"If you need more preparation, return to the [prerequisites hub](/prerequisites/) and choose the foundation you need first."}],"conditions":"Navigation, authored route recommendation, or declared lesson offering/header estimate only; no assertion of linked lesson factual correctness, learner outcomes or measured duration. Read complete hub and full linked contexts.","judgment":null,"source_acceptance":null,"classification":null,"disposition":null,"eligibility":null}
+    {
+      "claim_id": "MDV001",
+      "claim_text": "This section connects infrastructure, delivery, observation, platform, and security practices.",
+      "line_start": 7,
+      "line_end": 7,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
+        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
+        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
+        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+      ]
+    },
+    {
+      "claim_id": "MDV002",
+      "claim_text": "It is for learners who have begun working with Git and Kubernetes and want to explore how those practices fit together.",
+      "line_start": 7,
+      "line_end": 7,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173"
+      ]
+    },
+    {
+      "claim_id": "MDV003",
+      "claim_text": "Start with command-line and Git basics and enough YAML to read indentation. If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e",
+        "git-object://694793fabf3db5a6eddd867f57ce12d98f3a0fdc"
+      ]
+    },
+    {
+      "claim_id": "MDV004",
+      "claim_text": "The [prerequisites route](/prerequisites/) recommends [Git Deep Dive](/prerequisites/git-deep-dive/) before this section.",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
+      ]
+    },
+    {
+      "claim_id": "MDV005",
+      "claim_text": "Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests; GitOps also lists Kubernetes fundamentals as preparation.",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://30d2114f2d7fa369db5c5d8120333a8a245519c4",
+        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820"
+      ]
+    },
+    {
+      "claim_id": "MDV006",
+      "claim_text": "Observability additionally expects basic distributed-systems and API knowledge; [From Monolith to Microservices](/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/) is a related foundation.",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
+        "git-object://04ed3a63c1bf7c630135bf15698760c14d607a9b"
+      ]
+    },
+    {
+      "claim_id": "MDV007",
+      "claim_text": "For the section's foundation, start with **1.1–1.4** in order: IaC, GitOps, CI/CD, then observability. GitOps and CI/CD list earlier modules as prerequisites; check each module's own prerequisites and exercise setup before starting.",
+      "line_start": 15,
+      "line_end": 15,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
+        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173"
+      ]
+    },
+    {
+      "claim_id": "MDV008",
+      "claim_text": "For further depth, continue to **1.5 Platform Engineering** after 1.1–1.4, then **1.6 DevSecOps** after 1.1–1.5, as their headers recommend.",
+      "line_start": 15,
+      "line_end": 15,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
+        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+      ]
+    },
+    {
+      "claim_id": "MDV009",
+      "claim_text": "| 1.1 | [Infrastructure as Code](module-1.1-infrastructure-as-code/) | 100–130 min | Explore declarative and imperative workflows and configuration drift. |",
+      "line_start": 21,
+      "line_end": 21,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b"
+      ]
+    },
+    {
+      "claim_id": "MDV010",
+      "claim_text": "| 1.2 | [GitOps](module-1.2-gitops/) | 80–110 min | Explore Git-based desired state and reconciliation. |",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820"
+      ]
+    },
+    {
+      "claim_id": "MDV011",
+      "claim_text": "| 1.3 | [CI/CD Pipelines](module-1.3-cicd-pipelines/) | 100–130 min | Compare integration, delivery, and deployment workflows. |",
+      "line_start": 23,
+      "line_end": 23,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada"
+      ]
+    },
+    {
+      "claim_id": "MDV012",
+      "claim_text": "| 1.4 | [Observability Fundamentals](module-1.4-observability/) | 70–100 min | Explore metrics, logs, traces, and service objectives. |",
+      "line_start": 24,
+      "line_end": 24,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173"
+      ]
+    },
+    {
+      "claim_id": "MDV013",
+      "claim_text": "| 1.5 | [Platform Engineering Concepts](module-1.5-platform-engineering/) | 80–110 min | Explore internal developer platforms and their operating models. |",
+      "line_start": 25,
+      "line_end": 25,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9"
+      ]
+    },
+    {
+      "claim_id": "MDV014",
+      "claim_text": "| 1.6 | [Security Practices (DevSecOps)](module-1.6-devsecops/) | 80–110 min | Explore security checks across delivery and runtime. |",
+      "line_start": 26,
+      "line_end": 26,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+      ]
+    },
+    {
+      "claim_id": "MDV015",
+      "claim_text": "These are planning estimates copied from the six module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **510–690 minutes (about 8 hours 30 minutes–11 hours 30 minutes)**; individual setup, reading, and practice time will vary.",
+      "line_start": 28,
+      "line_end": 28,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
+        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
+        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
+        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+      ]
+    },
+    {
+      "claim_id": "MDV016",
+      "claim_text": "Ready to begin? Open [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/). If you need more preparation, return to the [prerequisites hub](/prerequisites/) and choose the foundation you need first.",
+      "line_start": 32,
+      "line_end": 32,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b"
+      ]
+    }
   ],
-  "judgment": null,
-  "source_acceptance": null,
-  "acceptance": null,
-  "coverage_scope": "All current narrative sentences and six complete table rows. Headings/frontmatter/table delimiters are navigation syntax, not excluded technical assertions; independent reviewer may discover additional claims."
+  "sources": {
+    "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b": {
+      "retrieval_uri": "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+      "snapshot_digest": "sha256:86a43811b7bb6c80fd1d2e15f9016e38446e7b7bbdc66259fe5142816f92888c",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md"
+    },
+    "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820": {
+      "retrieval_uri": "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+      "snapshot_digest": "sha256:24f4fd2fae7403dd2182fcc7619d5b507e4ecf43afa49b319277e25bb75fb51a",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md"
+    },
+    "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada": {
+      "retrieval_uri": "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
+      "snapshot_digest": "sha256:189518539c532b8202b35f7a0684def42edf447f34860e1fbfea1b0be0ca26ce",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md"
+    },
+    "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173": {
+      "retrieval_uri": "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
+      "snapshot_digest": "sha256:1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md"
+    },
+    "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9": {
+      "retrieval_uri": "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
+      "snapshot_digest": "sha256:ba0182d8e1ebb5a5801914016cbd3822032a59ad74e213555d8f7637a91d50dc",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.5-platform-engineering.md"
+    },
+    "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7": {
+      "retrieval_uri": "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7",
+      "snapshot_digest": "sha256:3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md"
+    },
+    "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
+      "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+      "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+      "path": "src/content/docs/prerequisites/zero-to-terminal/index.md"
+    },
+    "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e": {
+      "retrieval_uri": "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e",
+      "snapshot_digest": "sha256:b3e5039d7a4155a9a1b828d3db66b436473b230fe942b9bf27c3413b37209719",
+      "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md"
+    },
+    "git-object://694793fabf3db5a6eddd867f57ce12d98f3a0fdc": {
+      "retrieval_uri": "git-object://694793fabf3db5a6eddd867f57ce12d98f3a0fdc",
+      "snapshot_digest": "sha256:af0d30ebfcf48d22355c96f4a0594e8676491e95a1815c1fa7d4750f285f7b68",
+      "path": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md"
+    },
+    "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8": {
+      "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+      "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
+      "path": "src/content/docs/prerequisites/index.md"
+    },
+    "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293": {
+      "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+      "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+      "path": "src/content/docs/prerequisites/git-deep-dive/index.md"
+    },
+    "git-object://30d2114f2d7fa369db5c5d8120333a8a245519c4": {
+      "retrieval_uri": "git-object://30d2114f2d7fa369db5c5d8120333a8a245519c4",
+      "snapshot_digest": "sha256:b4f82b5062461d3f0c6d093eba285ee3d93cdbfa77d985199e42ba6c2abb55e9",
+      "path": "src/content/docs/prerequisites/kubernetes-basics/index.md"
+    },
+    "git-object://04ed3a63c1bf7c630135bf15698760c14d607a9b": {
+      "retrieval_uri": "git-object://04ed3a63c1bf7c630135bf15698760c14d607a9b",
+      "snapshot_digest": "sha256:2b30041aa5564a8aded090655c6dfd495e4ab2d490a985c64bf705256023d95b",
+      "path": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md"
+    },
+    "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a": {
+      "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+      "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+      "path": "src/content/docs/prerequisites/modern-devops/index.md"
+    }
+  },
+  "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims."
 }
