@@ -85,6 +85,14 @@ follow-up, not silently re-tiered. Locked via #2141 / #2146 / #2181 / #2187 / #2
 | **4** | Multiple active learning touchpoints: prediction prompts in the body, "what would happen if" scenarios, decision-making exercises. Quiz tests understanding not recall. |
 | **5** | Active learning woven throughout: embedded questions, try-it-yourself moments before solutions are shown, comparison exercises, design challenges. Learner constructs knowledge, not just reads it. |
 
+#### Prediction and transfer cards
+
+1. Prediction and transfer cards are optional. If a page uses them, put them under a dedicated, descriptive heading. The opening sentence names the stated learning outcome or exercise task they practise. A shared instruction before the first case may tell learners what to predict or decide for each case.
+2. Each card gives enough information to make a prediction or decision and requires a distinct inference, diagnosis, or action under the scenario's conditions. An earlier explanation may teach the principle. If the body, another card, an in-body prompt, or the quiz already poses the same decision with equivalent relevant conditions and reasoning, retire the duplicate. Preserve any distinct teaching or assessment content in the strongest existing exercise or assessment before removing a duplicate.
+3. Put the complete card prompt, including any request to write a response, before the answer. Follow each card immediately, allowing blank lines, with its own closed-by-default `<details>` containing a descriptive `<summary>` and feedback explaining why the answer follows from the case. Keep the answer out of the card title, prompt, and summary. For in-body prediction prompts, give the reader a genuine opportunity to answer before any reveal or instruction to continue. Move a necessary response instruction before the reveal and delete it if the preceding prompt already does the job. A clearly separated inline reveal may remain for an in-body prompt when the learner can stop before seeing it.
+4. Use zero to four cards per page. Place the card section after the exercise tasks and before the first of the success criteria and solution guide that exists. If the page has no exercise, use an in-body prediction prompt or an existing assessment where it fits the learning outcome. When more than four useful cases exist, keep the strongest four as cards and carry any distinct assessed outcome into an existing exercise or assessment that fits it.
+5. Remove transition copy that merely disclaims what the next section covers. Keep scope statements that inform a learner's decision, explain applicability, or set a meaningful task or safety boundary.
+
 ### Dimension 4: Real-World Connection
 
 | Score | Description |
@@ -250,6 +258,25 @@ Copy this template when auditing a module:
 | L4 Hint & Feedback Quality | /5 | |
 | L5 Transfer Potential | /5 | |
 | **Sum** | **/25** | |
+
+### Prediction and transfer review
+
+| Field | Evidence |
+|-------|----------|
+| Reviewed page revision and digest | |
+| Card heading and opening outcome or task line | |
+| Card count and placement (record zero if there are no cards) | |
+
+| Card | Prompt and reveal lines | Distinct inference, diagnosis, or action | Feedback and rendered disclosure | Disposition and destination of any preserved content |
+|------|-------------------------|------------------------------------------|----------------------------------|----------------------------------------------------|
+
+| Clause | Result | Page lines and evidence |
+|--------|--------|-------------------------|
+| 1. Heading and outcome or task | | |
+| 2. Distinct reasoning and preserved content | | |
+| 3. Card and in-body prompt order, feedback and rendered disclosure | | |
+| 4. Count and placement | | |
+| 5. Transition and scope copy | | |
 
 ### Key Strengths
 - 
