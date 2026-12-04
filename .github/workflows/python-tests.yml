@@ -122,8 +122,7 @@ jobs:
             IFS=: read -r label base head <<< "$spec"
             for cache in cold warm; do
               t1=$(date +%s%N)
-              .venv/bin/python -I -B scripts/quality/acceptance_guard.py --repo "$GITHUB_WORKSPACE" --base "$base" --head "$head" --report-json "$RUNNER_TEMP/m.json" > "$RUNNER_TEMP/m.md"
-              rc=$?
+              .venv/bin/python -I -B scripts/quality/acceptance_guard.py --repo "$GITHUB_WORKSPACE" --base "$base" --head "$head" --report-json "$RUNNER_TEMP/m.json" > "$RUNNER_TEMP/m.md" && rc=0 || rc=$?
               echo "MEASURE $label $cache exit=$rc wall_ms=$(( ($(date +%s%N) - t1) / 1000000 )) fast_path=$(jq -c .fast_path "$RUNNER_TEMP/m.json") builder_changed=$(jq -c .builder_changed "$RUNNER_TEMP/m.json") en=$(jq -c .english_total "$RUNNER_TEMP/m.json") result=$(jq -c '.result | {base_accepted, head_accepted, losses: (.losses|length), restamps: (.restamps|length), newly_stale: (.newly_stale|length)}' "$RUNNER_TEMP/m.json") timings=$(jq -c .timings "$RUNNER_TEMP/m.json")"
             done
           done

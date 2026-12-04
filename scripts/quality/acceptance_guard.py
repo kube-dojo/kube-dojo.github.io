@@ -29,7 +29,6 @@ import hashlib
 import json
 import os
 import re
-import resource
 import subprocess
 import sys
 import tempfile
@@ -55,7 +54,7 @@ NO_REBIND_PROOF = (
 # Runs one builder in a fresh isolated interpreter. The parent checks that every
 # imported ``quality`` module was loaded from the extracted builder directory.
 RUNNER = r"""
-import json, os, resource, sys, time
+import json, os, sys, time
 from pathlib import Path
 builder_dir, root, out = sys.argv[1:4]
 os.environ.pop("KUBEDOJO_UPGRADE_LEDGER", None)
@@ -75,8 +74,20 @@ with open(out, "w", encoding="utf-8") as handle:
                "errors": report["errors"][:20], "receipt_errors": len(report["receipt_errors"]),
                "english_total": english, "modules": modules, "pages": pages,
                "elapsed_s": round(elapsed, 3),
-               "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}, handle)
+               "peak_rss_kib": next((int(line.split()[1]) for line in open("/proc/self/status")
+                                     if line.startswith("VmHWM:")), None)}, handle)
 """
+
+
+def peak_rss_kib() -> int | None:
+    """This process's own peak RSS (VmHWM; ru_maxrss would include the forking parent's)."""
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1])
+    except OSError, ValueError, IndexError:
+        pass
+    return None
 
 
 class Refusal(Exception):
@@ -189,23 +200,34 @@ def extract(repo: Path, sha: str, paths: tuple[str, ...], dest: Path) -> dict[st
                 "extract_unsupported", f"{rel} at {sha[:12]} is {kind} mode {mode}"
             )
         entries.append((oid, rel))
-    blobs = git(
-        repo,
-        "cat-file",
-        "--batch",
-        stdin="".join(f"{o}\n" for o, _ in entries).encode(),
-    )
-    offset, total = 0, 0
-    for oid, rel in entries:
-        newline = blobs.index(b"\n", offset)
-        got, kind, size = blobs[offset:newline].decode().split()
-        if got != oid or kind != "blob":
-            raise Refusal("extract_failed", f"unexpected object for {rel}")
-        start, end = newline + 1, newline + 1 + int(size)
-        target = dest / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(blobs[start:end])
-        offset, total = end + 1, total + int(size)
+    # Stream one blob at a time; the object list comes from a file so neither
+    # pipe can fill while the other waits.
+    with tempfile.TemporaryFile() as wanted:
+        wanted.write("".join(f"{oid}\n" for oid, _ in entries).encode())
+        wanted.seek(0)
+        with subprocess.Popen(
+            ["git", "-C", str(repo), "cat-file", "--batch"],
+            stdin=wanted,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        ) as proc:
+            total = 0
+            for oid, rel in entries:
+                header = proc.stdout.readline().decode().split()
+                if header[:2] != [oid, "blob"] or len(header) != 3:
+                    proc.kill()
+                    raise Refusal("extract_failed", f"unexpected object for {rel}")
+                size = int(header[2])
+                data = proc.stdout.read(size)
+                if len(data) != size or proc.stdout.read(1) != b"\n":
+                    proc.kill()
+                    raise Refusal("extract_failed", f"short read for {rel}")
+                target = dest / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                total += size
+    if proc.returncode:
+        raise Refusal("extract_failed", f"git cat-file exited {proc.returncode}")
     return {"files": len(entries), "bytes": total}
 
 
@@ -439,7 +461,7 @@ def check(
         timings[name] = {
             key: run[key] for key in ("elapsed_s", "wall_s", "peak_rss_kib")
         }
-    timings["guard_peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    timings["guard_peak_rss_kib"] = peak_rss_kib()
     report.update(
         builder_changed=builder_changed,
         english_total={
