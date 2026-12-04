@@ -94,6 +94,9 @@ def test_supported_independent_output_writes_validator_accepted_receipt(bundle):
             "model": verdicts["verifier"]["identity"],
             "status": "done",
             "result": json.dumps(reply),
+            "started_at": "2026-12-04T05:00:00+00:00",
+            "finished_at": "2026-12-04T05:07:30+00:00",
+            "duration_s": 450.0,
         },
     }))
     output = root / "docs/content-upgrade/reviews/receipt.json"
@@ -107,7 +110,12 @@ def test_supported_independent_output_writes_validator_accepted_receipt(bundle):
     assert receipt["run"] == {
         "identity": "fixture-parent",
         "status": "complete",
-        "batches": [{"task": "fixture-child", "run_nonce": "fixture-child-nonce"}],
+        "batches": [{
+            "batch": 1, "task": "fixture-child", "run_nonce": "fixture-child-nonce",
+            "timing": {"started_at": "2026-12-04T05:00:00+00:00", "finished_at": "2026-12-04T05:07:30+00:00", "duration_s": 450.0},
+            "verifier": {"identity": verdicts["verifier"]["identity"], "family": "anthropic"},
+            "claim_ids": ["C001"],
+        }],
     }
     assert evaluate_source_acceptance(receipt, page_digest=verdicts["page_digest"], seed_digest=verdicts["seed_digest"], seed_claim_ids=["C001"]) == {
         "schema": "kubedojo.source_acceptance.v1", "accepted": True, "reasons": [],
@@ -473,3 +481,265 @@ def test_smoke_records_exact_html_and_successful_live_deployment(deployed):
     assert http["html_sha256"] == builder.digest(b"<html>Pilot</html>").removeprefix("sha256:")
     assert http["deployment"]["headSha"] == state["head"]
     assert value["page_digest"] == builder.digest((root / PAGE).read_bytes())
+
+
+# Fix-round lineage (#4098): carry untouched verdicts with rebind proofs, re-verify the rest.
+PARENT = "fixture-fix-round"
+FACTS = {"A": "docs/facts-alpha.md", "B": "docs/facts-beta.md"}
+CLAIMS = {
+    "A1": "Alpha has one module.", "A2": "Alpha listens on port 80.",
+    "B1": "Beta has two modules.", "B2": "Beta needs 2 + 2 = 4 CPUs.",
+}
+PAGE_V1 = "---\ntitle: Pilot\n---\n## Alpha\n" + "\n".join(CLAIMS[c] for c in ("A1", "A2")) + "\n## Beta\n" + "\n".join(CLAIMS[c] for c in ("B1", "B2")) + "\n"
+
+
+def _commit(root, files):
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text)
+    builder.git(root, "add", *files)
+    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "fixture")
+
+
+def _proposals(page_text, texts):
+    lines = page_text.splitlines()
+    claims = []
+    for cid, text in texts.items():
+        line = next(index for index, value in enumerate(lines, 1) if text in value)
+        claims.append({"claim_id": cid, "claim_text": text, "line_start": line, "line_end": line, "kind": "internal",
+                       "candidate_sources": [{"path": FACTS[cid[0]]}]})
+    return {"author": {"identity": "gpt-6.1-terra", "family": "openai", "evidence_ref": "work-record/pilot"}, "claims": claims}
+
+
+def _row(packet, claim, verdict):
+    source = packet["sources"][claim["candidate_source_refs"][0]]
+    return {"claim_id": claim["claim_id"], "verdict": verdict, "source": {
+        "retrieval_uri": source["retrieval_uri"], "snapshot_digest": source["snapshot_digest"],
+        "quote": source["text"].splitlines()[0], "locator": "line 1",
+    }, "rationale": "Fixture judgment only; not actual source evidence."}
+
+
+@pytest.fixture
+def lineage_repo(tmp_path):
+    """A committed v1 page, its seed and a committed merged prior verdict set in the legacy batch shape."""
+    builder.git(tmp_path, "init", "-q")
+    facts = {path: "\n".join(CLAIMS[c] for c in CLAIMS if c[0] == key) + "\n" for key, path in FACTS.items()}
+    _commit(tmp_path, {PAGE: PAGE_V1, **facts})
+    (tmp_path / "docs/content-upgrade/reviews").mkdir(parents=True)
+    prior_seed = tmp_path / "seed-v1.json"
+    builder.write_json(prior_seed, builder.seed(tmp_path, PAGE, _proposals(PAGE_V1, CLAIMS)))
+
+    def record_prior(verdicts=None, **changes):
+        packet = builder.packet(tmp_path, prior_seed)
+        prior = {
+            "schema": builder.VERIFIER_SCHEMA, "page_digest": packet["page_digest"], "seed_digest": packet["seed_digest"],
+            "packet_digest": "sha256:" + "1" * 64, "coverage_complete": True, "omissions": [],
+            "verifier": {"identity": "gemini-verifier", "family": "google"},
+            "run": {"identity": "prior-run", "status": "complete", "batches": [{"task": "prior-b01", "run_nonce": "prior-n01"}]},
+            "claims": [_row(packet, claim, (verdicts or {}).get(claim["claim_id"], "SUPPORTED")) for claim in packet["claims"]],
+            **changes,
+        }
+        _commit(tmp_path, {"docs/content-upgrade/reviews/prior-verdicts.json": json.dumps(prior)})
+        return tmp_path / "docs/content-upgrade/reviews/prior-verdicts.json"
+
+    def fix(page_text, *, prior_verdicts, texts=None, facts_changes=None, reverify=(), proposals=None):
+        _commit(tmp_path, {PAGE: page_text, **(facts_changes or {})})
+        seed_path = tmp_path / "seed-v2.json"
+        builder.write_json(seed_path, builder.seed(
+            tmp_path, PAGE, proposals or _proposals(page_text, texts or CLAIMS), parent_seed=prior_seed))
+        packet_path = tmp_path / "packet-v2.json"
+        builder.write_json(packet_path, builder.packet(tmp_path, seed_path, prior_seed, prior_verdicts, list(reverify)))
+        return seed_path, packet_path
+
+    return tmp_path, prior_seed, record_prior, fix
+
+
+def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier", batch=1, adjudicate=None):
+    selected = builder.batch_packet(packet_path, PARENT, batch, adjudicate)
+    reply = {
+        "schema": builder.BATCH_SCHEMA,
+        **{key: selected[key] for key in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
+        "claims": [_row(selected, claim, verdicts.get(claim["claim_id"], "SUPPORTED")) for claim in selected["claims"]],
+        "omissions": [],
+    }
+    key = {"adjudicate": adjudicate} if adjudicate else {"batch": batch}
+    if adjudicate:
+        reply["adjudicate"] = adjudicate
+    task = f"{PARENT}-{adjudicate or batch}-{family}"
+    return {**key, "family": family, "dispatch": {
+        "task_id": task, "run_nonce": task + "-nonce", "parent_task_id": PARENT, "model": model,
+        "status": "done", "result": json.dumps(reply), "started_at": "2026-12-04T05:00:00+00:00",
+        "finished_at": "2026-12-04T05:06:00+00:00", "duration_s": 360.0,
+    }}
+
+
+def _reasons(packet_path):
+    lineage = builder.read_json(packet_path)["lineage"]
+    return {entry["claim_id"]: entry["reason"] for entry in lineage["reverified"]}, [p["claim_id"] for p in lineage["carried"]]
+
+
+def test_fix_round_carries_untouched_verdicts_with_checked_rebind_proof(lineage_repo):
+    """Defect class: a fix round re-verifying untouched claims, or carrying a verdict without a checkable proof."""
+    root, prior_seed, record_prior, fix = lineage_repo
+    prior_verdicts = record_prior()
+    page = PAGE_V1.replace(CLAIMS["B2"], "Beta needs four CPUs.")
+    seed_path, packet_path = fix(page, prior_verdicts=prior_verdicts, texts={**CLAIMS, "B2": "Beta needs four CPUs."})
+    assert _reasons(packet_path) == ({"B1": "affected", "B2": "touched"}, ["A1", "A2"])
+    selected = builder.batch_packet(packet_path, PARENT, 1)
+    assert [c["claim_id"] for c in selected["claims"]] == ["B1", "B2"] and selected["batch_count"] == 1
+    assert (selected["census_scope"], selected["changed_ranges"]) == ("changed", [{"line_start": 9, "line_end": 9}])
+    assert "lineage" not in selected and "prior-b01" not in json.dumps(selected)
+    attempt = root / "attempt.json"
+    attempt.write_text(json.dumps(_attempt(packet_path, {}, family="anthropic", model="claude-verifier")))
+    output = root / "docs/content-upgrade/reviews/fix-receipt.json"
+    assert builder.main([
+        "--repo-root", str(root), "receipt", "--seed", str(seed_path), "--packet", str(packet_path),
+        "--prior-seed", str(prior_seed), "--prior-verdicts", str(prior_verdicts),
+        "--parent-task", PARENT, "--attempt", str(attempt), "--output", str(output),
+    ]) == 0
+    receipt = builder.read_json(output)
+    proof = receipt["lineage"]["carried"][0]
+    prior_digest = builder.digest(prior_verdicts.read_bytes())
+    assert proof["prior_verdicts_digest"] == prior_digest and proof["prior_claim_digest"] == proof["claim_digest"]
+    assert (proof["prior_page_digest"], proof["page_digest"]) == ("sha256:" + builder.read_json(prior_seed)["page_sha256"], receipt["page_digest"])
+    assert proof["judged_by"] == {"identity": "gemini-verifier", "family": "google", "run": "prior-run", "task": "prior-b01", "run_nonce": "prior-n01"}
+    assert receipt["run"]["batches"][0]["verifier"]["family"] == "anthropic"
+    assert receipt["claims"][:2] == builder.read_json(prior_verdicts)["claims"][:2]
+    seed_ids = [c["claim_id"] for c in builder.read_json(seed_path)["claims"]]
+    assert evaluate_source_acceptance(receipt, page_digest=receipt["page_digest"], seed_digest=receipt["seed_digest"], seed_claim_ids=seed_ids)["accepted"]
+    receipt["lineage"]["carried"][0]["judged_by"]["family"] = "openai"
+    assert evaluate_source_acceptance(receipt, page_digest=receipt["page_digest"], seed_digest=receipt["seed_digest"], seed_claim_ids=seed_ids)["reasons"] == ["reviewer_not_independent"]
+
+
+@pytest.mark.parametrize("defect", ["parent_seed", "prior_binding", "carried_row", "carry_proof", "packet_lineage"])
+def test_carry_refuses_any_rebind_digest_mismatch(lineage_repo, defect):
+    """Defect class: a carried verdict rebound to an inventory, verdict set, row or proof it does not match."""
+    root, prior_seed, record_prior, fix = lineage_repo
+    if defect == "prior_binding":
+        with pytest.raises(ValueError, match="not bound to the parent inventory"):
+            fix(PAGE_V1 + "Closing note.\n", prior_verdicts=record_prior(seed_digest="sha256:" + "2" * 64))
+        return
+    prior_verdicts = record_prior()
+    seed_path, packet_path = fix(PAGE_V1 + "Closing note.\n", prior_verdicts=prior_verdicts)
+    if defect == "parent_seed":
+        other = root / "other-seed.json"
+        other.write_bytes(prior_seed.read_bytes() + b"\n")
+        with pytest.raises(ValueError, match="prior seed digest does not match"):
+            builder.packet(root, seed_path, other, prior_verdicts)
+        return
+    verdicts = builder.merge_batches(packet_path, PARENT, [_attempt(packet_path, {}, family="anthropic")])
+    if defect == "carried_row":
+        verdicts["claims"][0]["rationale"] = "Rewritten after the prior run."
+        match = "differs from its prior verdict"
+    elif defect == "carry_proof":
+        verdicts["lineage"]["carried"][0]["prior_claim_digest"] = "sha256:" + "3" * 64
+        match = "differ from the rebuilt lineage"
+    else:
+        data = builder.read_json(packet_path)
+        data["lineage"]["carried"] = data["lineage"]["carried"][1:]
+        packet_path.write_text(json.dumps(data))
+        match = "packet is stale"
+    with pytest.raises(ValueError, match=match):
+        builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
+
+
+@pytest.mark.parametrize("change", ["touched", "affected", "requested"])
+def test_touched_affected_or_requested_claim_is_forced_into_new_batch(lineage_repo, change):
+    """Defect class: carrying a claim whose wording or surrounding section changed, or that the worker flagged."""
+    _, _, record_prior, fix = lineage_repo
+    prior_verdicts = record_prior()
+    if change == "touched":
+        page, texts = PAGE_V1.replace(CLAIMS["A1"], "Alpha has exactly one module."), {**CLAIMS, "A1": "Alpha has exactly one module."}
+        expected = ({"A1": "touched", "A2": "affected"}, ["B1", "B2"])
+    elif change == "affected":
+        page, texts = PAGE_V1.replace(CLAIMS["A2"], CLAIMS["A2"] + "\nAlpha is deprecated."), CLAIMS
+        expected = ({"A1": "affected", "A2": "affected"}, ["B1", "B2"])
+    else:
+        page, texts = PAGE_V1 + "Closing note.\n", CLAIMS
+        expected = ({"A1": "requested", "B1": "affected", "B2": "affected"}, ["A2"])
+    _, packet_path = fix(page, prior_verdicts=prior_verdicts, texts=texts, reverify=["A1"] if change == "requested" else ())
+    assert _reasons(packet_path) == expected
+    assert [c["claim_id"] for c in builder.batch_packet(packet_path, PARENT, 1)["claims"]] == sorted(expected[0])
+
+
+def test_source_snapshot_change_forces_claims_into_new_batch(lineage_repo):
+    """Defect class: carrying a verdict after its candidate source bytes changed."""
+    _, _, record_prior, fix = lineage_repo
+    prior_verdicts = record_prior()
+    _, packet_path = fix(PAGE_V1 + "Closing note.\n", prior_verdicts=prior_verdicts,
+                         facts_changes={FACTS["B"]: "Beta has two modules.\nBeta needs 4 CPUs.\n"})
+    assert _reasons(packet_path) == ({"B1": "source_changed", "B2": "source_changed"}, ["A1", "A2"])
+
+
+def test_verdict_flip_refused_until_second_family_adjudication_decides(lineage_repo):
+    """Defect class: a random negative at unchanged claim inputs accepted, or overruled by a non-independent judge."""
+    root, prior_seed, record_prior, fix = lineage_repo
+    prior_verdicts = record_prior()
+    page = PAGE_V1.replace(CLAIMS["B2"], "Beta needs four CPUs.")
+    seed_path, packet_path = fix(page, prior_verdicts=prior_verdicts, texts={**CLAIMS, "B2": "Beta needs four CPUs."})
+    flipped = _attempt(packet_path, {"B1": "UNSUPPORTED"})
+    with pytest.raises(builder.BatchRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, builder.merge_batches(packet_path, PARENT, [flipped]), None, prior_seed, prior_verdicts)
+    assert (error.value.code, error.value.retryable) == ("verdict_flip", False)
+    for family in ("google", "openai"):
+        with pytest.raises(builder.BatchRefusal, match="family"):
+            builder.merge_batches(packet_path, PARENT, [flipped, _attempt(packet_path, {}, family=family, model="judge", adjudicate="B1")])
+    with pytest.raises(builder.BatchRefusal, match="no verdict flip"):
+        builder.merge_batches(packet_path, PARENT, [_attempt(packet_path, {}), _attempt(packet_path, {}, family="anthropic", adjudicate="B1")])
+    with pytest.raises(ValueError, match="independent prior verdict"):
+        builder.batch_packet(packet_path, PARENT, None, "B2")
+    for decision, accepted in (("SUPPORTED", True), ("UNSUPPORTED", False)):
+        adjudication = _attempt(packet_path, {"B1": decision}, family="anthropic", model="claude-judge", adjudicate="B1")
+        verdicts = builder.merge_batches(packet_path, PARENT, [flipped, adjudication])
+        assert verdicts["lineage"]["adjudications"][0]["decision"]["judged_by"]["family"] == "anthropic"
+        if accepted:
+            receipt = builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
+            assert receipt["lineage"]["adjudications"][0]["flipped"]["verdict"] == "UNSUPPORTED"
+        else:
+            with pytest.raises(builder.BatchRefusal) as error:
+                builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
+            assert error.value.code == "claim_verdict"
+
+
+@pytest.mark.parametrize("seeded", ["omitted_claim", "false_claim", "wrong_locator", "wrong_arithmetic", "mismatched_digest_and_parent", "unsupported_promotion"])
+def test_card_seeded_defects_are_refused_in_a_fix_round(lineage_repo, seeded):
+    """Defect classes from #4098 Verify: each seeded defect must be refused by the fix-round engine."""
+    root, prior_seed, record_prior, fix = lineage_repo
+    if seeded == "mismatched_digest_and_parent":
+        with pytest.raises(ValueError, match="not bound to the parent inventory"):
+            fix(PAGE_V1 + "Closing note.\n", prior_verdicts=record_prior(page_digest="sha256:" + "4" * 64))
+        return
+    prior_verdicts = record_prior({"A1": "UNSUPPORTED"} if seeded == "unsupported_promotion" else None)
+    if seeded == "omitted_claim":
+        with pytest.raises(ValueError, match="removed claim A2 is still on the page"):
+            fix(PAGE_V1 + "Closing note.\n", prior_verdicts=prior_verdicts, texts={c: t for c, t in CLAIMS.items() if c != "A2"})
+        return
+    if seeded == "wrong_locator":
+        proposals = _proposals(PAGE_V1, CLAIMS)
+        proposals["claims"][3]["line_start"] = proposals["claims"][3]["line_end"] = 8
+        with pytest.raises(ValueError, match="span"):
+            fix(PAGE_V1 + "Closing note.\n", prior_verdicts=prior_verdicts, proposals=proposals)
+        return
+    if seeded == "unsupported_promotion":
+        seed_path, packet_path = fix(PAGE_V1 + "Closing note.\n", prior_verdicts=prior_verdicts)
+        verdicts = builder.merge_batches(packet_path, PARENT, [_attempt(packet_path, {}, family="anthropic")])
+        with pytest.raises(builder.BatchRefusal) as carried:
+            builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
+        assert (carried.value.code, carried.value.retryable) == ("claim_verdict", False)
+        verdicts["claims"][0]["verdict"] = "SUPPORTED"
+        with pytest.raises(ValueError, match="differs from its prior verdict"):
+            builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
+        (root / "packet-v2.json").unlink()
+        builder.write_json(packet_path, builder.packet(root, seed_path, prior_seed, prior_verdicts, ["A1"]))
+        verdicts = builder.merge_batches(packet_path, PARENT, [_attempt(packet_path, {}, family="anthropic")])
+        with pytest.raises(builder.BatchRefusal) as promoted:
+            builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
+        assert (promoted.value.code, promoted.value.retryable) == ("verdict_flip", False)
+        return
+    text = "Beta needs 2 + 2 = 5 CPUs." if seeded == "wrong_arithmetic" else "Beta needs nine CPUs."
+    seed_path, packet_path = fix(PAGE_V1.replace(CLAIMS["B2"], text), prior_verdicts=prior_verdicts, texts={**CLAIMS, "B2": text})
+    verdict = "CONTRADICTED" if seeded == "wrong_arithmetic" else "UNSUPPORTED"
+    verdicts = builder.merge_batches(packet_path, PARENT, [_attempt(packet_path, {"B2": verdict}, family="anthropic")])
+    with pytest.raises(builder.BatchRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
+    assert (error.value.code, error.value.retryable) == ("claim_verdict", False)

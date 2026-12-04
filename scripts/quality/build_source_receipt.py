@@ -15,6 +15,8 @@ import re
 import subprocess
 import tempfile
 from datetime import UTC, datetime
+from difflib import SequenceMatcher
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -31,7 +33,10 @@ VERIFIER_SCHEMA = "kubedojo.source_verdicts.v1"
 BATCH_SCHEMA = "kubedojo.source_verdict_batch.v1"
 MAX_BATCH_CLAIMS = 12
 MAX_BATCH_REPLY_BYTES = 24 * 1024
+ADJUDICATION_PACKET_SCHEMA = "kubedojo.source_adjudication_packet.v1"
 EXTERNAL_FIELDS = ("retrieval_uri", "final_url", "retrieved_at", "content_type", "snapshot_digest", "capture_method")
+# Verdict polarity for flip detection; UNREADABLE is not a judgment and never flips.
+POLARITY = {"SUPPORTED": True, "UNSUPPORTED": False, "CONTRADICTED": False}
 
 
 class MainTextExtractor(fetch_citation._TextExtractor):
@@ -214,7 +219,7 @@ def validate_capture(source: dict) -> str:
     return text
 
 
-def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = None) -> dict:
+def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = None, parent_seed: Path | None = None) -> dict:
     raw, blob = committed_page(root, page)
     author = identity(proposals["author"])
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
@@ -258,7 +263,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         claims.append({"claim_id": cid, "claim_text": quote, "line_start": start, "line_end": end, "kind": proposal["kind"], "candidate_source_refs": refs})
     ids = [c["claim_id"] for c in claims]
     require(bool(ids) and len(ids) == len(set(ids)), "empty or duplicate claim ids")
-    return {
+    result = {
         "schema_version": 2, "module_path": page,
         "module_key": page.removeprefix("src/content/docs/").rsplit(".", 1)[0],
         "page_sha256": digest(raw).removeprefix("sha256:"),
@@ -266,9 +271,16 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         "author": author, "claims": claims, "sources": sources,
         "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
     }
+    if parent_seed is not None:
+        parent_raw = parent_seed.read_bytes()
+        parent = json.loads(parent_raw)
+        require(isinstance(parent, dict) and parent.get("module_path") == page, "parent inventory belongs to another page")
+        result["parent"] = {"seed_digest": digest(parent_raw), "page_digest": "sha256:" + parent["page_sha256"]}
+    return result
 
 
-def packet(root: Path, seed_path: Path) -> dict:
+def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
+    """Return the verifier packet without lineage, the seed and the committed page bytes."""
     seed_raw = seed_path.read_bytes()
     data = json.loads(seed_raw)
     raw, blob = committed_page(root, data["module_path"])
@@ -306,7 +318,187 @@ def packet(root: Path, seed_path: Path) -> dict:
         "author": identity(data["author"]), "page_text": raw.decode(),
         "claims": claims, "sources": sources,
         "instructions": "Inspect full page for omitted material claims. Record every claim verdict with exact source, quote, locator and rationale. Set coverage_complete false for omissions. Never infer support from digest or matching text. Write kubedojo.source_verdicts.v1 JSON as documented in source-receipt-procedure.md.",
+    }, data, raw
+
+
+def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
+           prior_verdicts: Path | None = None, requested: list[str] | tuple = ()) -> dict:
+    """Build the verifier packet; a seed with a parent inventory also gets its fix-round lineage."""
+    current, data, raw = _inventory(root, seed_path)
+    if "parent" not in data:
+        require(prior_seed is None and prior_verdicts is None and not requested, "prior inputs require a seed created with --parent-seed")
+        return current
+    require(prior_seed is not None, "seed declares a parent inventory; pass --prior-seed")
+    current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested)
+    return current
+
+
+def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[int]]:
+    """Per line: its Markdown heading path (scope) and the first line of its section."""
+    paths, starts, stack, fence, section = [], [], [], "", 0
+    front = bool(lines) and lines[0].strip() == "---"
+    for index, line in enumerate(lines):
+        if front:
+            front = not (index and line.strip() == "---")
+        elif fence:
+            if re.fullmatch(rf"\s*{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
+                fence = ""
+        elif match := re.match(r"\s*(`{3,}|~{3,})", line):
+            fence = match.group(1)
+        elif match := re.match(r"(#{1,6})\s", line):
+            level = len(match.group(1))
+            stack = [entry for entry in stack if entry[0] < level] + [(level, line.strip())]
+            section = index
+        paths.append([text for _, text in stack])
+        starts.append(section)
+    return paths, starts
+
+
+def claim_bindings(data: dict, page: bytes) -> dict[str, dict]:
+    """Bind each claim to its wording, span, kind, heading scope and source snapshots, plus its section context."""
+    lines = page.decode().splitlines()
+    paths, starts = _page_structure(lines)
+    bounds = sorted(set(starts)) + [len(lines)]
+    section_end = dict(pairwise(bounds))
+    result = {}
+    for claim in data["claims"]:
+        start, end = claim["line_start"], claim["line_end"]
+        sources = sorted(
+            [data["sources"][ref].get("path", ref), data["sources"][ref]["snapshot_digest"]]
+            for ref in claim["candidate_source_refs"]
+        )
+        bound = {
+            "claim_text": claim["claim_text"], "span_text": "\n".join(lines[start - 1:end]),
+            "kind": claim["kind"], "scope": paths[start - 1], "sources": sources,
+        }
+        context = "\n".join(lines[starts[start - 1]:section_end[starts[end - 1]]])
+        result[claim["claim_id"]] = {
+            "bound": bound, "context_digest": digest(context.encode()),
+            "claim_digest": digest(json.dumps(bound, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()),
+        }
+    return result
+
+
+def committed_review(root: Path, path: Path) -> bytes:
+    path = path.resolve()
+    require(path.parent == (root / REVIEW_DIR).resolve() and path.suffix == ".json", "prior verdicts must be a JSON file directly under docs/content-upgrade/reviews/")
+    raw = path.read_bytes()
+    try:
+        committed = git(root, "cat-file", "blob", f"HEAD:{(REVIEW_DIR / path.name).as_posix()}")
+    except subprocess.CalledProcessError:
+        committed = None
+    require(committed == raw, "prior verdicts must be committed unchanged at HEAD")
+    return raw
+
+
+def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
+    """Map each prior claim to the verifier run, task and nonce that judged it."""
+    run, verifier = verdicts["run"], identity(verdicts["verifier"])
+    batches, rows = run.get("batches"), verdicts["claims"]
+    require(isinstance(batches, list) and bool(batches), "prior verdict set lacks per-batch task and nonce provenance; run a full verification")
+    judged = {}
+    if all(isinstance(entry, dict) and "claim_ids" in entry for entry in batches):
+        for entry in batches:
+            by = identity(entry["verifier"])
+            for cid in entry["claim_ids"]:
+                judged[cid] = {"identity": by["identity"], "family": by["family"], "run": run["identity"], "task": entry["task"], "run_nonce": entry["run_nonce"]}
+    else:
+        # Merged sets before per-batch claim IDs concatenate batches in seed order.
+        chunks = [prior_claims[index:index + MAX_BATCH_CLAIMS] for index in range(0, len(prior_claims), MAX_BATCH_CLAIMS)]
+        require(len(chunks) == len(batches), "prior batches do not match the parent inventory")
+        for number, (entry, chunk) in enumerate(zip(batches, chunks)):
+            ids = [row["claim_id"] for row in rows[number * MAX_BATCH_CLAIMS:(number + 1) * MAX_BATCH_CLAIMS]]
+            require(sorted(ids) == sorted(claim["claim_id"] for claim in chunk), "prior batch membership does not match the parent inventory")
+            for cid in ids:
+                judged[cid] = {"identity": verifier["identity"], "family": verifier["family"], "run": run["identity"], "task": entry["task"], "run_nonce": entry["run_nonce"]}
+    recorded = verdicts.get("lineage") or {}
+    for proof in recorded.get("carried", []):
+        judged[proof["claim_id"]] = proof["judged_by"]
+    for record in recorded.get("adjudications", []):
+        judged[record["claim_id"]] = record["decision"]["judged_by"]
+    for by in judged.values():
+        require(all(isinstance(by.get(key), str) and bool(by[key].strip()) for key in ("identity", "task", "run_nonce")), "prior judgment lacks its task and nonce")
+        by["family"] = family(by["family"])
+    return judged
+
+
+def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_verdicts: Path | None, requested) -> dict:
+    """Select claims to re-verify and prove every carried verdict against the parent inventory."""
+    parent = data["parent"]
+    require(isinstance(parent, dict) and set(parent) == {"seed_digest", "page_digest"}, "invalid parent inventory record")
+    prior_raw = prior_seed.read_bytes()
+    require(digest(prior_raw) == parent["seed_digest"], "prior seed digest does not match the parent inventory digest")
+    prior = json.loads(prior_raw)
+    require(prior.get("module_path") == data["module_path"], "parent inventory belongs to another page")
+    try:
+        prior_page = git(root, "cat-file", "blob", prior["page_blob"])
+    except subprocess.CalledProcessError as exc:
+        raise ValueError("parent page object is missing from this repository; fetch the commit that holds it") from exc
+    require(digest(prior_page) == "sha256:" + prior["page_sha256"] == parent["page_digest"], "parent page digest mismatch")
+    now, before = claim_bindings(data, page_raw), claim_bindings(prior, prior_page)
+    requested = sorted(requested) if isinstance(requested, (list, tuple)) else None
+    require(requested is not None and len(set(requested)) == len(requested) and all(cid in now for cid in requested), "re-verification request names an unknown or duplicate claim")
+    page_text = page_raw.decode()
+    texts = [claim["claim_text"] for claim in data["claims"]]
+    removed = sorted(set(before) - set(now))
+    for cid in removed:
+        text = before[cid]["bound"]["claim_text"]
+        require(text not in page_text or any(text in other for other in texts), f"removed claim {cid} is still on the page and no current claim covers it")
+    matcher = SequenceMatcher(None, prior_page.decode().splitlines(), page_text.splitlines(), autojunk=False)
+    page_digest = digest(page_raw)
+    result = {
+        "parent_seed_digest": parent["seed_digest"], "parent_page_digest": parent["page_digest"],
+        "prior_verdicts_digest": None, "census_scope": "page",
+        "changed_ranges": [{"line_start": j1 + 1, "line_end": j2} for tag, _, _, j1, j2 in matcher.get_opcodes() if tag in ("replace", "insert")],
+        "removed_claim_ids": removed, "requested": requested, "reverified": [], "carried": [], "prior_rows": {},
     }
+    if prior_verdicts is None:
+        result["reverified"] = [{"claim_id": cid, "reason": "no_prior_verdicts"} for cid in now]
+        return result
+    verdicts_raw = committed_review(root, prior_verdicts)
+    verdicts = json.loads(verdicts_raw)
+    require(verdicts.get("schema") == VERIFIER_SCHEMA and verdicts.get("seed_digest") == parent["seed_digest"]
+            and verdicts.get("page_digest") == parent["page_digest"], "prior verdict set is not bound to the parent inventory")
+    run = verdicts.get("run")
+    require(isinstance(run, dict) and run.get("status") == "complete" and isinstance(run.get("identity"), str) and bool(run["identity"].strip()), "prior verifier run incomplete")
+    require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
+    rows = {row["claim_id"]: row for row in verdicts["claims"]}
+    require(len(rows) == len(verdicts["claims"]) and set(rows) == set(before), "prior verdict set does not cover the parent inventory")
+    judged = _provenance(verdicts, prior["claims"])
+    require(set(judged) == set(rows), "prior verdict set lacks judging provenance for some claims")
+    author = family(data["author"]["family"])
+    verdicts_digest = digest(verdicts_raw)
+    result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True else "page")
+    for cid, binding in now.items():
+        old, row, by = before.get(cid), rows.get(cid), judged.get(cid)
+        if old is None:
+            reason = "added"
+        elif old["bound"]["sources"] != binding["bound"]["sources"]:
+            reason = "source_changed"
+        elif old["claim_digest"] != binding["claim_digest"]:
+            reason = "touched"
+        elif by["family"] == author:
+            reason = "prior_not_independent"
+        else:
+            result["prior_rows"][cid] = {"claim_digest": binding["claim_digest"], "row": row, "judged_by": by}
+            if row.get("verdict") not in POLARITY:
+                reason = "prior_unreadable"
+            elif old["context_digest"] != binding["context_digest"]:
+                reason = "affected"
+            elif cid in requested:
+                reason = "requested"
+            else:
+                reason = None
+                result["carried"].append({
+                    "claim_id": cid, "verdict": row["verdict"],
+                    "prior_verdicts_digest": verdicts_digest, "prior_run": run["identity"],
+                    "prior_claim_digest": old["claim_digest"], "claim_digest": binding["claim_digest"],
+                    "prior_page_digest": parent["page_digest"], "page_digest": page_digest, "judged_by": by,
+                })
+        if reason:
+            result["reverified"].append({"claim_id": cid, "reason": reason})
+    require(bool(result["reverified"]) or page_digest != parent["page_digest"], "nothing changed since the parent inventory; keep the parent seed and its receipt")
+    return result
 
 
 class BatchRefusal(ValueError):
@@ -316,41 +508,160 @@ class BatchRefusal(ValueError):
         self.retryable = retryable
 
 
-def batch_packet(packet_path: Path, parent_task: str, batch: int) -> dict:
+def batch_packet(packet_path: Path, parent_task: str, batch: int | None, adjudicate: str | None = None) -> dict:
     raw = packet_path.read_bytes()
+    if adjudicate is not None:
+        return _adjudication_packet(json.loads(raw), digest(raw), parent_task, adjudicate)
     return _batch_packet(json.loads(raw), digest(raw), parent_task, batch)
 
 
-def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: int) -> dict:
+def _batch_plan(current: dict) -> list[list[dict]]:
+    """Fresh packets batch every claim; fix-round packets batch only re-verified claims."""
+    lineage = current.get("lineage")
+    claims = current["claims"]
+    if lineage is not None:
+        wanted = {entry["claim_id"] for entry in lineage["reverified"]}
+        claims = [claim for claim in claims if claim["claim_id"] in wanted]
+    plan = [claims[index:index + MAX_BATCH_CLAIMS] for index in range(0, len(claims), MAX_BATCH_CLAIMS)]
+    # A fix round with nothing to re-verify still needs batch 1 for the changed-text census.
+    return plan or [[]]
+
+
+def _subpacket(current: dict, packet_digest: str, parent_task: str, selected: list[dict]) -> dict:
     require(current.get("schema") == "kubedojo.source_packet.v1", "invalid packet schema")
     require(bool(parent_task.strip()), "parent dispatch task is required")
-    claims = current["claims"]
-    count = (len(claims) + MAX_BATCH_CLAIMS - 1) // MAX_BATCH_CLAIMS
-    require(1 <= batch <= count, f"batch index must be between 1 and {count}")
-    start = (batch - 1) * MAX_BATCH_CLAIMS
-    selected = claims[start:start + MAX_BATCH_CLAIMS]
     refs = {ref for claim in selected for ref in claim["candidate_source_refs"]}
+    # Prior judgments never reach a verifier: the new judgment stays blind to them.
     return {
-        **current,
-        "schema": "kubedojo.source_batch_packet.v1",
-        "packet_digest": packet_digest,
-        "parent_task": parent_task,
-        "batch": batch,
-        "batch_count": count,
-        "claims": selected,
-        "census": [
-            {key: claim[key] for key in ("claim_id", "line_start", "line_end", "claim_text")}
-            for claim in claims[start + len(selected):]
-        ] if batch == 1 else [],
+        **{key: value for key, value in current.items() if key != "lineage"},
+        "packet_digest": packet_digest, "parent_task": parent_task, "claims": selected,
         "sources": {key: source for key, source in current["sources"].items() if key in refs},
+    }
+
+
+def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: int) -> dict:
+    plan = _batch_plan(current)
+    require(type(batch) is int and 1 <= batch <= len(plan), f"batch index must be between 1 and {len(plan)}")
+    selected = plan[batch - 1]
+    lineage = current.get("lineage")
+    chosen = {claim["claim_id"] for claim in selected}
+    census = [
+        {key: claim[key] for key in ("claim_id", "line_start", "line_end", "claim_text")}
+        for claim in current["claims"] if claim["claim_id"] not in chosen
+    ] if batch == 1 else []
+    if lineage is None:
+        scope = {}
+        census_text = "In batch 1, use the whole-page census to also report material omissions."
+    else:
+        scope = {key: lineage[key] for key in ("census_scope", "changed_ranges")}
+        census_text = (
+            "In batch 1, use the census to report material omissions: with census_scope "
+            "\"changed\", check every line in changed_ranges, because an earlier complete "
+            "run censused the unchanged text; with census_scope \"page\", check the whole page."
+        )
+    return {
+        **_subpacket(current, packet_digest, parent_task, selected),
+        "schema": "kubedojo.source_batch_packet.v1",
+        "batch": batch,
+        "batch_count": len(plan),
+        "census": census,
+        **scope,
         "instructions": (
             "Return one JSON object with the documented batch verdict schema. Judge only "
-            "the selected claims; assess each in full page context. In batch 1, use the "
-            "whole-page census to also report material omissions. Keep quotes, locators "
-            f"and rationales concise but sufficient. Reply in at most {MAX_BATCH_REPLY_BYTES} "
-            "UTF-8 bytes. Never infer support from matching text."
+            f"the selected claims; assess each in full page context. {census_text} "
+            "Keep quotes, locators and rationales concise but sufficient. Reply in at most "
+            f"{MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
         ),
     }
+
+
+def _adjudication_packet(current: dict, packet_digest: str, parent_task: str, claim_id: str) -> dict:
+    lineage = current.get("lineage")
+    require(lineage is not None, "adjudication requires a fix-round packet built with --prior-verdicts")
+    require(claim_id in lineage["prior_rows"] and any(entry["claim_id"] == claim_id for entry in lineage["reverified"]),
+            "only a re-verified claim with an independent prior verdict can be adjudicated")
+    selected = [claim for claim in current["claims"] if claim["claim_id"] == claim_id]
+    return {
+        **_subpacket(current, packet_digest, parent_task, selected),
+        "schema": ADJUDICATION_PACKET_SCHEMA,
+        "batch": 0,
+        "adjudicate": claim_id,
+        "census": [],
+        "instructions": (
+            "Two independent verifiers disagreed about the selected claim. Decide it "
+            "yourself from its captured candidate sources in full page context. Return one "
+            "JSON object with the documented batch verdict schema, batch 0, the adjudicate "
+            "claim ID copied, exactly one judgment and an empty omissions array. Reply in at "
+            f"most {MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
+        ),
+    }
+
+
+def _is_flip(before: object, after: object) -> bool:
+    return before in POLARITY and after in POLARITY and POLARITY[before] != POLARITY[after]
+
+
+def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, author_family: str):
+    """Validate one settled dispatch and its reply; refusal codes separate route failures from evidence."""
+    record = attempt.get("dispatch")
+    if not isinstance(record, dict):
+        raise BatchRefusal("invalid_dispatch_binding", f"{label} requires the dispatcher wait record")
+    status = record.get("status")
+    if status == "failed":
+        raise BatchRefusal("provider_exit", f"{label}: {record.get('error') or status}")
+    if status in ("timeout", "rate_limited", "cancelled", "crashed", "no_deliverable"):
+        raise BatchRefusal("dispatch_" + status, f"{label}: {status}")
+    if status != "done":
+        raise BatchRefusal("invalid_dispatch_status", f"{label}: {status}")
+    result = record.get("result")
+    if record.get("result_unavailable") or not isinstance(result, str):
+        raise BatchRefusal("reply_unreadable", f"{label}: {record.get('result_unavailable') or 'no result'}")
+    if len(result.encode()) > MAX_BATCH_REPLY_BYTES:
+        raise BatchRefusal("reply_too_long", f"{label} exceeds {MAX_BATCH_REPLY_BYTES} UTF-8 bytes")
+    try:
+        reply = json.loads(result)
+    except (ValueError, RecursionError) as exc:
+        raise BatchRefusal("reply_unreadable", f"{label} requires valid JSON: {exc}") from exc
+    if not isinstance(reply, dict):
+        raise BatchRefusal("reply_unreadable", f"{label} requires a JSON object")
+    task = record.get("task_id")
+    nonce = record.get("run_nonce")
+    if (record.get("parent_task_id") != expected["parent_task"] or not isinstance(task, str)
+            or not task.strip() or task in task_ids or not isinstance(nonce, str) or not nonce.strip()):
+        raise BatchRefusal("invalid_dispatch_binding", f"{label} requires its parent, unique task and nonce")
+    timing = {key: record.get(key) for key in ("started_at", "finished_at", "duration_s")}
+    duration = timing["duration_s"]
+    if (any(value is not None and not (isinstance(value, str) and value.strip()) for value in (timing["started_at"], timing["finished_at"]))
+            or not (duration is None or (type(duration) in (int, float) and duration >= 0))):
+        raise BatchRefusal("invalid_dispatch_binding", f"{label} has malformed timing")
+    fields = ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch", *(("adjudicate",) if "adjudicate" in expected else ()))
+    if (reply.get("schema") != BATCH_SCHEMA or type(reply.get("batch")) is not int
+            or any(reply.get(key) != expected[key] for key in fields)):
+        raise BatchRefusal("invalid_reply_binding", f"{label} schema or binding mismatch")
+    claims = reply.get("claims")
+    if not isinstance(claims, list) or not all(isinstance(row, dict) for row in claims):
+        raise BatchRefusal("invalid_reply_schema", f"{label} claims must be an array of objects")
+    ids = [row.get("claim_id") for row in claims]
+    if not all(isinstance(value, str) for value in ids):
+        raise BatchRefusal("invalid_reply_schema", f"{label} claim IDs must be strings")
+    if sorted(ids) != sorted(row["claim_id"] for row in expected["claims"]):
+        raise BatchRefusal("claim_coverage", f"{label} is missing, duplicating or adding claim IDs")
+    for row in claims:
+        if (row.get("verdict") not in ("SUPPORTED", "UNSUPPORTED", "CONTRADICTED", "UNREADABLE")
+                or not isinstance(row.get("rationale"), str) or not row["rationale"].strip()):
+            raise BatchRefusal("invalid_reply_schema", f"{label} has a malformed judgment")
+    omissions = reply.get("omissions")
+    if (not isinstance(omissions, list) or any(not isinstance(item, str) or not item.strip() for item in omissions)
+            or (expected["batch"] != 1 and omissions)):
+        raise BatchRefusal("invalid_reply_schema", f"{label} has an invalid omissions list")
+    try:
+        verifier = identity({"identity": record["model"], "family": attempt["family"]})
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise BatchRefusal("invalid_dispatch_binding", f"{label}: {exc}") from exc
+    if verifier["family"] == author_family:
+        raise BatchRefusal("invalid_dispatch_binding", f"{label} verifier matches the author's family")
+    task_ids.add(task)
+    return verifier, claims, omissions, {"task": task, "run_nonce": nonce, "timing": timing}
 
 
 def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict]) -> dict:
@@ -359,67 +670,25 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict]) -> 
     current = json.loads(raw)
     packet_digest = digest(raw)
     first = _batch_packet(current, packet_digest, parent_task, 1)
-    replies = {}
-    task_ids = set()
+    author = first["author"]["family"]
+    lineage = current.get("lineage")
+    replies, decisions, task_ids = {}, {}, set()
     for attempt in attempts:
-        batch = attempt.get("batch")
+        if isinstance(attempt, dict) and "adjudicate" in attempt:
+            cid = attempt["adjudicate"]
+            if not isinstance(cid, str) or cid in decisions:
+                raise BatchRefusal("invalid_adjudication", f"unexpected or duplicate adjudication {cid}", retryable=False)
+            try:
+                expected = _adjudication_packet(current, packet_digest, parent_task, cid)
+            except ValueError as exc:
+                raise BatchRefusal("invalid_adjudication", f"adjudication {cid}: {exc}", retryable=False) from exc
+            decisions[cid] = _settled_reply(attempt, f"adjudication {cid}", expected, task_ids, author)
+            continue
+        batch = attempt.get("batch") if isinstance(attempt, dict) else None
         if type(batch) is not int or not 1 <= batch <= first["batch_count"] or batch in replies:
             raise BatchRefusal("invalid_batch", f"unexpected or duplicate batch {batch}")
-        record = attempt.get("dispatch")
-        if not isinstance(record, dict):
-            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch} requires the dispatcher wait record")
-        status = record.get("status")
-        if status == "failed":
-            raise BatchRefusal("provider_exit", f"batch {batch}: {record.get('error') or status}")
-        if status in ("timeout", "rate_limited", "cancelled", "crashed", "no_deliverable"):
-            raise BatchRefusal("dispatch_" + status, f"batch {batch}: {status}")
-        if status != "done":
-            raise BatchRefusal("invalid_dispatch_status", f"batch {batch}: {status}")
-        result = record.get("result")
-        if record.get("result_unavailable") or not isinstance(result, str):
-            raise BatchRefusal("reply_unreadable", f"batch {batch}: {record.get('result_unavailable') or 'no result'}")
-        if len(result.encode()) > MAX_BATCH_REPLY_BYTES:
-            raise BatchRefusal("reply_too_long", f"batch {batch} exceeds {MAX_BATCH_REPLY_BYTES} UTF-8 bytes")
-        try:
-            reply = json.loads(result)
-        except (ValueError, RecursionError) as exc:
-            raise BatchRefusal("reply_unreadable", f"batch {batch} requires valid JSON: {exc}") from exc
-        if not isinstance(reply, dict):
-            raise BatchRefusal("reply_unreadable", f"batch {batch} requires a JSON object")
-        task = record.get("task_id")
-        nonce = record.get("run_nonce")
-        if (record.get("parent_task_id") != parent_task or not isinstance(task, str)
-                or not task.strip() or task in task_ids or not isinstance(nonce, str) or not nonce.strip()):
-            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch} requires its parent, unique task and nonce")
         expected = _batch_packet(current, packet_digest, parent_task, batch)
-        fields = ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")
-        if (reply.get("schema") != BATCH_SCHEMA or type(reply.get("batch")) is not int
-                or any(reply.get(key) != expected[key] for key in fields)):
-            raise BatchRefusal("invalid_reply_binding", f"batch {batch} schema or binding mismatch")
-        claims = reply.get("claims")
-        if not isinstance(claims, list) or not all(isinstance(row, dict) for row in claims):
-            raise BatchRefusal("invalid_reply_schema", f"batch {batch} claims must be an array of objects")
-        ids = [row.get("claim_id") for row in claims]
-        if not all(isinstance(value, str) for value in ids):
-            raise BatchRefusal("invalid_reply_schema", f"batch {batch} claim IDs must be strings")
-        if sorted(ids) != sorted(row["claim_id"] for row in expected["claims"]):
-            raise BatchRefusal("claim_coverage", f"batch {batch} is missing, duplicating or adding claim IDs")
-        for row in claims:
-            if (row.get("verdict") not in ("SUPPORTED", "UNSUPPORTED", "CONTRADICTED", "UNREADABLE")
-                    or not isinstance(row.get("rationale"), str) or not row["rationale"].strip()):
-                raise BatchRefusal("invalid_reply_schema", f"batch {batch} has a malformed judgment")
-        omissions = reply.get("omissions")
-        if (not isinstance(omissions, list) or any(not isinstance(item, str) or not item.strip() for item in omissions)
-                or (batch != 1 and omissions)):
-            raise BatchRefusal("invalid_reply_schema", f"batch {batch} has an invalid omissions list")
-        try:
-            verifier = identity({"identity": record["model"], "family": attempt["family"]})
-        except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch}: {exc}") from exc
-        if verifier["family"] == first["author"]["family"]:
-            raise BatchRefusal("invalid_dispatch_binding", f"batch {batch} verifier matches the author's family")
-        task_ids.add(task)
-        replies[batch] = (verifier, claims, omissions, {"task": task, "run_nonce": nonce})
+        replies[batch] = _settled_reply(attempt, f"batch {batch}", expected, task_ids, author)
     missing = sorted(set(range(1, first["batch_count"] + 1)) - replies.keys())
     if missing:
         raise BatchRefusal("missing_batches", f"missing batches: {missing}")
@@ -427,15 +696,83 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict]) -> 
     verifier = ordered[0][0]
     if any(entry[0] != verifier for entry in ordered):
         raise BatchRefusal("invalid_dispatch_binding", "batch verifier identities differ")
-    return {
+    batches = [
+        {"batch": index, **provenance, "verifier": entry_verifier, "claim_ids": [row["claim_id"] for row in claims]}
+        for index, (entry_verifier, claims, _, provenance) in enumerate(ordered, 1)
+    ]
+    merged = {
         "schema": VERIFIER_SCHEMA,
         **{key: first[key] for key in ("page_digest", "seed_digest", "packet_digest")},
         "verifier": verifier,
         "coverage_complete": not ordered[0][2],
         "omissions": ordered[0][2],
-        "run": {"identity": parent_task, "status": "complete", "batches": [entry[3] for entry in ordered]},
+        "run": {"identity": parent_task, "status": "complete", "batches": batches},
         "claims": [row for entry in ordered for row in entry[1]],
     }
+    if lineage is None:
+        return merged
+    judged = {}
+    for entry, (_, claims, _, provenance) in zip(batches, ordered):
+        by = {**entry["verifier"], "run": parent_task, "task": provenance["task"], "run_nonce": provenance["run_nonce"]}
+        judged.update({row["claim_id"]: (row, by) for row in claims})
+    adjudications = []
+    for cid, (decider, claims, _, provenance) in sorted(decisions.items()):
+        prior = lineage["prior_rows"][cid]
+        row, flipped_by = judged[cid]
+        if not _is_flip(prior["row"]["verdict"], row["verdict"]):
+            raise BatchRefusal("invalid_adjudication", f"claim {cid} has no verdict flip to adjudicate", retryable=False)
+        if decider["family"] in (author, flipped_by["family"]):
+            raise BatchRefusal("invalid_adjudication", f"adjudication {cid} must come from a family other than the author and the flipping verifier", retryable=False)
+        by = {**decider, "run": parent_task, "task": provenance["task"], "run_nonce": provenance["run_nonce"], "timing": provenance["timing"]}
+        adjudications.append({
+            "claim_id": cid, "claim_digest": prior["claim_digest"],
+            "prior": {"verdict": prior["row"]["verdict"], "judged_by": prior["judged_by"]},
+            "flipped": {"verdict": row["verdict"], "judged_by": flipped_by},
+            "decision": {"verdict": claims[0]["verdict"], "judged_by": by},
+        })
+        judged[cid] = (claims[0], by)
+    carried = {proof["claim_id"] for proof in lineage["carried"]}
+    merged["claims"] = [
+        lineage["prior_rows"][claim["claim_id"]]["row"] if claim["claim_id"] in carried else judged[claim["claim_id"]][0]
+        for claim in current["claims"]
+    ]
+    merged["lineage"] = {**{key: value for key, value in lineage.items() if key != "prior_rows"}, "adjudications": adjudications}
+    return merged
+
+
+def check_lineage(current: dict, verdicts: dict) -> dict:
+    """Recheck every rebind proof and refuse unadjudicated flips at an unchanged claim digest."""
+    lineage, recorded = current["lineage"], verdicts.get("lineage")
+    require(isinstance(recorded, dict) and isinstance(recorded.get("adjudications"), list), "fix-round verdicts lack their lineage record")
+    expected = {key: value for key, value in lineage.items() if key != "prior_rows"}
+    require({key: value for key, value in recorded.items() if key != "adjudications"} == expected,
+            "carry proofs or re-verification set differ from the rebuilt lineage")
+    rows = {row.get("claim_id"): row for row in verdicts["claims"] if isinstance(row, dict)}
+    for proof in lineage["carried"]:
+        require(rows.get(proof["claim_id"]) == lineage["prior_rows"][proof["claim_id"]]["row"], f"carried claim {proof['claim_id']} differs from its prior verdict")
+    reverified = {entry["claim_id"] for entry in lineage["reverified"]}
+    author = current["author"]["family"]
+    adjudicated = set()
+    for record in recorded["adjudications"]:
+        try:
+            cid = record["claim_id"]
+            prior = lineage["prior_rows"][cid]
+            require(cid in reverified and cid not in adjudicated, "adjudication names a claim that was not re-verified, or twice")
+            require(record["claim_digest"] == prior["claim_digest"] and record["prior"] == {"verdict": prior["row"]["verdict"], "judged_by": prior["judged_by"]}, "adjudication does not match the prior verdict")
+            require(_is_flip(prior["row"]["verdict"], record["flipped"]["verdict"]), "adjudication has no verdict flip")
+            decider = family(record["decision"]["judged_by"]["family"])
+            require(decider not in (author, family(record["flipped"]["judged_by"]["family"])), "adjudicator family equals the author or the flipping verifier")
+            require(rows[cid]["verdict"] == record["decision"]["verdict"], "claim verdict differs from its adjudication")
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"malformed adjudication record: {exc}") from exc
+        adjudicated.add(cid)
+    flips = sorted(
+        cid for cid in reverified - adjudicated
+        if cid in lineage["prior_rows"] and _is_flip(lineage["prior_rows"][cid]["row"]["verdict"], rows.get(cid, {}).get("verdict"))
+    )
+    if flips:
+        raise BatchRefusal("verdict_flip", f"claims {flips} changed verdict at an unchanged claim digest; record a second-family adjudication", retryable=False)
+    return recorded
 
 
 def validate_judgments(current: dict, judgments: list) -> None:
@@ -464,10 +801,13 @@ def validate_judgments(current: dict, judgments: list) -> None:
             raise BatchRefusal("invalid_claim_evidence", f"claim {judgment['claim_id']}: {exc}") from exc
 
 
-def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, captures_dir: Path | None = None) -> dict:
-    current = packet(root, seed_path)
+def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, captures_dir: Path | None = None,
+            prior_seed: Path | None = None, prior_verdicts: Path | None = None) -> dict:
     packet_raw = packet_path.read_bytes()
-    require(json.loads(packet_raw) == current, "verifier packet is stale")
+    recorded_packet = json.loads(packet_raw)
+    requested = recorded_packet.get("lineage", {}).get("requested", []) if isinstance(recorded_packet, dict) else []
+    current = packet(root, seed_path, prior_seed, prior_verdicts, requested)
+    require(recorded_packet == current, "verifier packet is stale")
     require(verdicts.get("schema") == VERIFIER_SCHEMA, "invalid verifier-output schema")
     for field in ("page_digest", "seed_digest"):
         require(verdicts.get(field) == current[field], f"{field} is stale")
@@ -481,6 +821,10 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     wanted = {c["claim_id"]: c for c in current["claims"]}
     judgments = verdicts["claims"]
     ids = [c["claim_id"] for c in judgments]
+    if "lineage" in current:
+        recorded_lineage = check_lineage(current, verdicts)
+    else:
+        require("lineage" not in verdicts, "verdicts carry a lineage record but the packet has none")
     validate_judgments(current, judgments)
     for uri, source in current["sources"].items():
         if not uri.startswith("git-object://"):
@@ -492,6 +836,8 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
         "coverage": {"material_claim_ids": list(wanted), "reviewed_claim_ids": ids, "uncovered_claim_ids": []},
         "claims": judgments, "author": current["author"], "verifier": verifier, "run": run,
     }
+    if "lineage" in current:
+        result["lineage"] = recorded_lineage
     evaluation = evaluate_source_acceptance(result, page_digest=current["page_digest"], seed_digest=current["seed_digest"], seed_claim_ids=list(wanted))
     require(evaluation["accepted"], ", ".join(evaluation["reasons"]))
     return result
@@ -500,7 +846,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
 def check(root: Path, seed_path: Path, candidate: dict) -> dict:
     """Overlay candidate in a temporary copy of live ledger bytes; never edit it."""
     data = read_json(seed_path)
-    current = packet(root, seed_path)
+    current = _inventory(root, seed_path)[0]
     validate_judgments(current, candidate["claims"])
     require(identity(candidate["author"]) == current["author"], "receipt author differs from seed")
     require(identity(candidate["verifier"])["family"] != current["author"]["family"], "verifier family equals author family")
@@ -538,18 +884,26 @@ def main(argv: list[str] | None = None) -> int:
     make_seed.add_argument("--claims", type=Path, required=True)
     make_seed.add_argument("--output", type=Path, required=True)
     make_seed.add_argument("--captures-dir", type=Path, help="Uncommitted verifier evidence directory for retained raw captures")
+    make_seed.add_argument("--parent-seed", type=Path, help="Previous seed of this page; records the parent inventory for a fix round")
     for name in ("batch", "merge-batches"):
         sub = commands.add_parser(name)
         sub.add_argument("--packet", required=True, type=Path)
         sub.add_argument("--parent-task", required=True)
         sub.add_argument("--output", required=True, type=Path)
         if name == "batch":
-            sub.add_argument("--batch", required=True, type=int)
+            selector = sub.add_mutually_exclusive_group(required=True)
+            selector.add_argument("--batch", type=int, help="One-based verifier batch index")
+            selector.add_argument("--adjudicate", metavar="CLAIM_ID", help="Single-claim packet for a second-family adjudication of a verdict flip")
         else:
             sub.add_argument("--attempt", required=True, action="append", type=Path)
     for name, help_text in (("packet", "Emit full page, claim spans and captured source text for independent review"), ("receipt", "Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument("--seed", type=Path, required=True)
+        if name in ("packet", "receipt"):
+            sub.add_argument("--prior-seed", type=Path, help="Parent seed named by --seed's parent inventory (fix round)")
+            sub.add_argument("--prior-verdicts", type=Path, help="Committed complete verdict set of the parent inventory (fix round)")
+        if name == "packet":
+            sub.add_argument("--reverify", action="append", default=[], metavar="CLAIM_ID", help="Also re-verify this unchanged claim (repeatable); use when a change could affect it")
         if name == "receipt":
             sub.add_argument("--captures-dir", type=Path, help="Retained raw capture evidence, required for external sources")
             sub.add_argument("--packet", type=Path, required=True)
@@ -571,11 +925,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "capture":
             result = capture(args.url)
         elif args.command == "seed":
-            result = seed(root, args.page, read_json(args.claims), args.captures_dir)
+            result = seed(root, args.page, read_json(args.claims), args.captures_dir, args.parent_seed)
         elif args.command == "packet":
-            result = packet(root, args.seed)
+            result = packet(root, args.seed, args.prior_seed, args.prior_verdicts, args.reverify)
         elif args.command == "batch":
-            result = batch_packet(args.packet, args.parent_task, args.batch)
+            result = batch_packet(args.packet, args.parent_task, args.batch, args.adjudicate)
         elif args.command == "merge-batches":
             result = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt])
         else:
@@ -586,7 +940,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 require(args.parent_task is None, "--parent-task requires --attempt")
                 verdicts = read_json(args.verdicts)
-            result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir)
+            result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts)
         write_json(args.output, result)
         print(json.dumps({"command": args.command, "claims": len(result.get("claims", [])), "sources": len(result.get("sources", {})), "output": args.output.as_posix()}))
         return 0

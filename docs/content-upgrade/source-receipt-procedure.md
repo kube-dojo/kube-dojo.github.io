@@ -95,7 +95,8 @@ writing. New captures record both; non-200 or truncated captures are refused.
 ```
 
 Outputs must be new files. Keep earlier attempts and negative verdicts. After a
-page or seed change, prepare a new packet and obtain a new recorded verdict.
+page or seed change, prepare a new packet and obtain a new recorded verdict;
+a fix round may carry unchanged verdicts forward only through section 3.
 The packet includes full page text, claim spans and captured source text. Use
 the independent verifier selected for the page. The author and builder cannot
 supply the verifier's judgments.
@@ -104,7 +105,8 @@ Legacy seeds containing `body_base64` are refused with a regeneration message.
 Regenerate the seed and packet from retained proposals and captures, then get
 new verdicts bound to their new digests. The `kubedojo.source_verdicts.v1`
 schema and receipt schema are unchanged. A previous packet or verdict cannot
-be reused after seed bytes change.
+be reused after seed bytes change, except as a carried verdict with the rebind
+proof of section 3.
 
 ## 2. Dispatch the batches and build the receipt
 
@@ -175,8 +177,21 @@ example before the source review. Display rounding is allowed.
 [GNU df](https://www.gnu.org/software/coreutils/faq/coreutils-faq.html).
 
 The merged verdict uses the page-wide format below. Its run is identified by
-the parent task and includes the child task ID and nonce for each batch.
+the parent task. Each `run.batches` entry records the batch number, child task
+ID and nonce, verifier identity and family, the batch's claim IDs and `timing`
+(`started_at`, `finished_at`, `duration_s` copied from the wait record; `null`
+means the record lacked it and the time is unknown, not zero).
 Previously recorded page-wide verdicts can still use `--verdicts`.
+
+Refusal codes keep route and admission failures apart from verdicts. A merged
+record holds only settled, valid replies; a failed attempt never enters it and
+stays in its own attempt file.
+
+| Class | Codes | Next step |
+| --- | --- | --- |
+| Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
+| Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
+| Verdict | `claim_verdict` (`UNREADABLE` is retryable), `material_omissions`, `verdict_flip`, `invalid_adjudication` | editorial or source work, or adjudication (section 3) |
 
 ```json
 {
@@ -237,7 +252,139 @@ does **not** reverify external raw bytes; that requires the retained captures
 and a receipt rebuild. Neither a digest nor a matching quote establishes
 semantic support without the independent verifier's recorded judgment.
 
-## 3. Lead records live deployed smoke, then adopts the evidence
+## 3. Fix round: re-verify only what changed
+
+Use this when a complete, independent verdict set already exists for the page
+and a fix changed the page, its claims or its sources. The prior set must be a
+`merge-batches` output committed under `docs/content-upgrade/reviews/`, such as
+the record of a failed round. Untouched verdicts carry forward; only the claims
+listed below go to new batches.
+
+The seed is the frozen claim inventory and its SHA-256 is the inventory digest.
+A fix-round seed records `parent`: the previous seed's digest and page digest.
+Each claim's digest covers its exact wording, page span text, kind, scope (its
+Markdown heading path) and every candidate source's identity (repository path
+or retrieval URI) with its snapshot digest. Line numbers are not part of it, so
+moving a claim does not change it. Claim IDs are stable: keep an ID for the same
+claim and use a new ID for a new claim.
+
+`packet` compares the new inventory with its parent and the prior verdicts:
+
+| Reason | Claim | Result |
+| --- | --- | --- |
+| `added` | ID absent from the parent inventory | new batch |
+| `source_changed` | a candidate source identity or snapshot changed | new batch |
+| `touched` | wording, span text, kind or scope changed | new batch |
+| `prior_not_independent` | prior judge shares the current author's family | new batch |
+| `prior_unreadable` | prior verdict was `UNREADABLE` | new batch |
+| `affected` | claim unchanged, but text in its section changed | new batch |
+| `requested` | named with `--reverify` | new batch |
+| carried | none of the above | prior judgment and rebind proof |
+
+A section runs from one Markdown heading to the next, outside code fences.
+Pass `--reverify CLAIM_ID` for any unchanged claim a fix could affect from
+outside its section, such as a changed definition or exercise elsewhere on the
+page. When uncertain, request it. A claim that cites the page itself is
+`source_changed` after any page edit, because its source snapshot changed. A
+claim removed from the inventory is refused while its exact text is still on
+the page, unless a current claim's text contains it. A carried negative verdict
+stays negative: fix the claim's text or sources, or the receipt is refused.
+
+Batch 1 always runs. With `census_scope: "changed"`, its omission census
+covers every line in `changed_ranges`, because the prior complete run already
+censused the unchanged text. If the prior set reported omissions, the scope
+is `"page"` and the whole page is censused again. Verifier batches never see
+prior judgments.
+
+The builder checks each carried verdict's proof on every receipt: prior verdict
+file digest, prior run, the judging task and nonce (`judged_by`), prior and
+current claim digests and prior and current page digests. Any mismatch is
+refused. Each carried judge and each new batch verifier must come from outside
+the author's family; carried judges are recorded per claim in
+`lineage.carried[].judged_by`, new ones in `run.batches`. Prior sets recorded
+before per-batch claim IDs existed are mapped to their batches in seed order,
+and the builder refuses the carry unless that membership matches the parent
+seed.
+
+A **verdict flip** is a re-verified claim whose claim digest is unchanged and
+whose verdict changed between `SUPPORTED` and `UNSUPPORTED` or `CONTRADICTED`
+in either direction. The receipt refuses it with `verdict_flip`
+(non-retryable) until an adjudication decides that claim. The adjudicator must
+come from a family other than the author's and the flipping verifier's. It
+judges the claim without seeing either earlier verdict, and its verdict replaces
+the batch verdict. A negative decision still fails the page.
+
+Run from the active parent dispatch, with the variables of section 2:
+
+```sh
+: "${LEARN_UKRAINIAN_DISPATCH_TASK_ID:?run from the active parent dispatch}"
+parent_task="$LEARN_UKRAINIAN_DISPATCH_TASK_ID"
+seed=docs/citation-seeds/<page key>.json
+prior_verdicts=docs/content-upgrade/reviews/<prior merged verdicts>.json
+prior_seed="$LU_TASK_SCRATCH/prior-seed.json"
+
+# 1. Inventory. Save the parent seed whose SHA-256 equals the prior set's
+#    seed_digest, commit the page fix, then reseed with --parent-seed.
+git show "<commit holding that seed>:$seed" > "$prior_seed"
+test "sha256:$(sha256sum < "$prior_seed" | cut -d' ' -f1)" = \
+  "$(jq -r .seed_digest "$prior_verdicts")"
+git rm -q "$seed"   # outputs must be new files
+.venv/bin/python -m scripts.quality.build_source_receipt seed \
+  --page "$page" --claims claims.json --captures-dir "$captures" \
+  --parent-seed "$prior_seed" --output "$seed"
+
+# 2. Diff: the packet records what is carried and what is re-verified.
+.venv/bin/python -m scripts.quality.build_source_receipt packet \
+  --seed "$seed" --prior-seed "$prior_seed" --prior-verdicts "$prior_verdicts" \
+  --output "$packet"            # add --reverify CLAIM_ID per uncertain claim
+jq '.lineage | {census_scope, changed_ranges, removed_claim_ids, reverified,
+  carried: [.carried[].claim_id]}' "$packet"
+
+# 3. Reduced batches: dispatch batches 1..batch_count exactly as in section 2.
+.venv/bin/python -m scripts.quality.build_source_receipt batch \
+  --packet "$packet" --parent-task "$parent_task" --batch 1 --output "$batch_packet"
+jq .batch_count "$batch_packet"
+
+# 4. Combine new and carried verdicts (keeps negatives and the lineage record).
+.venv/bin/python -m scripts.quality.build_source_receipt merge-batches \
+  --packet "$packet" --parent-task "$parent_task" \
+  --attempt "$attempt_1" --output "$merged"
+
+# 5. For each claim a verdict_flip names: an adjudication packet and attempt.
+.venv/bin/python -m scripts.quality.build_source_receipt batch \
+  --packet "$packet" --parent-task "$parent_task" --adjudicate "$claim_id" \
+  --output "$adjudication_packet"
+jq -en --arg claim "$claim_id" --arg family "$adjudicator_family" \
+  --slurpfile dispatch "$adjudication_wait_record" \
+  'select($dispatch | length == 1) |
+   {adjudicate: $claim, family: $family, dispatch: $dispatch[0]}' > "$adjudication_attempt"
+
+# 6. Receipt: the builder rebuilds the lineage and checks every proof.
+.venv/bin/python -m scripts.quality.build_source_receipt receipt \
+  --seed "$seed" --packet "$packet" --captures-dir "$captures" \
+  --prior-seed "$prior_seed" --prior-verdicts "$prior_verdicts" \
+  --parent-task "$parent_task" --attempt "$attempt_1" \
+  --attempt "$adjudication_attempt" --output "$receipt"
+```
+
+Pass one `--attempt` per batch and one per adjudication in steps 4 and 6; after
+adjudicating, rerun step 4 into a new output file. Dispatch the adjudication
+exactly like a batch, with the adjudication packet as its input. Its reply uses
+the batch schema with `batch: 0`, the copied `adjudicate` claim ID, exactly one
+judgment and an empty `omissions` array. Commit the combined verdicts next to
+the receipt: the next fix round uses them as its prior set. The receipt keeps
+the schema of section 2 and adds a `lineage` record (parent digests, census
+scope and changed ranges, removed IDs, re-verified claims with reasons, carried
+proofs and adjudications). A seed without `parent` keeps the full verification
+of section 2.
+
+Reuse the prior round's retained capture files in `claims.json` and keep the
+same captures directory; the receipt rechecks every external source. Recapture
+only a source the fix needs to change. A new capture whose raw bytes differ,
+which dynamic pages often produce, is a new snapshot and sends every claim that
+cites it back to verification.
+
+## 4. Lead records live deployed smoke, then adopts the evidence
 
 Fetch the deployed commit if it is not already local. After Pages succeeds:
 
