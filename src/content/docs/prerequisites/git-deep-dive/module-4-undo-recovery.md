@@ -282,15 +282,21 @@ git restore --staged statefulset.yaml
 
 File-level recovery also works in the other direction: retrieve an old version of a file and bring it into the current branch. Imagine someone deleted a Grafana dashboard JSON while cleaning a directory, and you need that file back without reverting the entire cleanup commit. Reverting the whole commit could restore unrelated files or undo useful cleanup. Pulling just the dashboard file from the last good commit is more precise.
 
-```bash
-# First, find the commit where the file still existed and was working
-git log --oneline -- dashboard.json
-# Output:
-# a1b2c3d Update dashboard layout
-# 8f7e6d5 Initial dashboard creation
+Git can list changes to the path even though the file is absent from the current snapshot. Use `--name-status` to spot the deletion. In this example the deletion commit has one parent, which still contains the file. Inspect that copy before recovering it.
 
-# Retrieve the file from that specific commit hash
-git checkout a1b2c3d -- dashboard.json
+```bash
+git log --oneline --name-status -- dashboard.json
+# Illustrative output:
+# d4e5f6a Delete dashboard
+# D       dashboard.json
+# a1b2c3d Update dashboard layout
+# M       dashboard.json
+# 8f7e6d5 Initial dashboard creation
+# A       dashboard.json
+
+# Substitute the deletion hash from your log. The ^ selects its parent.
+git show d4e5f6a^:dashboard.json
+git checkout d4e5f6a^ -- dashboard.json
 ```
 
 After this command, `dashboard.json` appears in the working directory and is staged for commit. That staging behavior surprises some people, but it is useful because Git has copied a specific historical snapshot into the proposed next commit. Review it before committing, especially if the file contains environment-specific URLs, dashboard data source names, or alert thresholds. A recovered file can be syntactically correct and still operationally stale.
@@ -680,6 +686,7 @@ For a stretch test, recreate your fixture in two fresh disposable copies. Predic
 
 ## Sources
 
+- [Git documentation: git-log](https://git-scm.com/docs/git-log)
 - [Git documentation: git-reset](https://git-scm.com/docs/git-reset)
 - [Git documentation: git-reflog](https://git-scm.com/docs/git-reflog)
 - [Git documentation: git-revert](https://git-scm.com/docs/git-revert)

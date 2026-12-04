@@ -116,7 +116,7 @@ Sometimes the branch's upstream is not the range you want to edit. If you only n
 git rebase -i HEAD~5
 ```
 
-When the editor opens, the oldest commit appears at the top and the newest appears at the bottom, which is the reverse of the default `git log` view many engineers know. Git reads the sheet from top to bottom, so moving a line changes the order in which that commit is replayed. This small interface detail carries a lot of power. A fixup commit must sit immediately under the commit it should be absorbed into, and a squash command always combines with the commit directly above it.
+When the editor opens, the oldest commit appears at the top and the newest appears at the bottom, which is the reverse of the default `git log` view many engineers know. Git reads the sheet from top to bottom, so moving a line changes the order in which that commit is replayed. Place the `fixup` and `squash` lines together after the commit you want to keep. Each one folds into the result accumulated so far.
 
 Illustrative instruction sheet with synthetic hashes and shortened comments:
 
@@ -148,7 +148,7 @@ The command vocabulary is small, but the differences matter. `squash` and `fixup
 | `reword` | Applies the commit, but pauses to open an editor so you can change the message. | Fixing a typo in a commit message or adding more descriptive context. |
 | `edit` | Applies the commit, then completely stops the rebase process, returning control to the terminal. | Splitting a large commit into smaller ones, or modifying the actual file contents of a historical commit. |
 | `squash` | Melds the contents of this commit into the commit immediately above it. Pauses to let you combine their commit messages. | Combining related changes (e.g., a feature and its corresponding unit tests) into one logical unit. |
-| `fixup` | Melds the contents into the commit above it, but entirely discards this commit's message. | Absorbing "fix typo" or "WIP" commits into the main feature commit without cluttering the final message. |
+| `fixup` | Plain `fixup` folds in the changes and keeps the preceding commit's message. | Absorbing "fix typo" or "WIP" commits into the main feature commit without cluttering its message. |
 | `drop` | Completely ignores the commit. It will not be replayed. | Deleting experimental code or accidental commits entirely. (You can also just delete the line in the editor). |
 | `exec` | Runs an arbitrary shell command after the previous line is applied. | Running a test suite or linter automatically after every commit to ensure the build isn't broken mid-history. |
 
@@ -199,7 +199,7 @@ fixup 7e6d5c4 Remove password, use secret reference
 
 Look carefully at the first block. Because the first line is `reword`, Git applies that commit and asks for a new message. Because the next two lines are `fixup`, their file changes are folded into that replacement commit and their messages are discarded. The resulting commit can be named something like `feat: implement application Deployment with health checks`, which is much more useful than preserving a three-step record of adding, fixing, and then completing the same manifest.
 
-The secret cleanup requires a sharper mental model. If the password was added in one commit and removed in the next, fixing up the removal into the addition makes the combined patch represent the net effect. In the rewritten history, the ConfigMap commit contains the secure final state and no intermediate plaintext password. This is valuable for an unpublished branch, but it is not a complete incident response procedure for a secret that has already been pushed or exposed; in that case, rotate the credential immediately and treat history rewriting as only one containment step.
+The ConfigMap's `pick` followed by plain `fixup` combines the patches and keeps the message `Add configmap.yaml with hardcoded db password`. The resulting patch uses the Secret reference, so the picked message now describes an intermediate state. Change the ConfigMap's `pick` to `reword` if you want its message to describe the surviving patch. If the password was pushed or otherwise exposed, rotate it immediately. History rewriting is one containment step.
 
 To formulate a safe strategy for removing accidentally committed sensitive data, separate the repository cleanup problem from the credential exposure problem. Repository cleanup asks whether the sensitive data can be removed from every surviving commit before anyone else depends on the branch. Credential exposure asks whether the value might already have been copied to a remote, a log, a pull request diff, a CI cache, a notification, or another developer's machine. Interactive rebase can solve the first problem on a private branch, but it cannot prove the second problem is harmless. A careful engineer rewrites the unpublished branch, verifies the sensitive string is absent from `git log -p`, rotates the credential if exposure is possible, and documents the incident path so the same class of mistake is less likely next time.
 
@@ -272,6 +272,8 @@ error: could not apply 3a2b1c4... Add memory limits
 ```
 
 When this happens, you are in a detached `HEAD` state at the specific historical step that could not be replayed. That state is expected, not a sign that your branch disappeared. Resolve the conflict markers, stage the result, and continue. If the same conflict appears several times because several commits touched the same block, consider enabling recorded resolutions with `git rerere` before future long rebases so Git can reuse a conflict solution it has already seen.
+
+During a rebase conflict, `--ours` selects stage 2, the new base plus any commits Git has already replayed. `--theirs` selects stage 3, the feature commit Git is trying to replay. Compare this with running `git merge main` from the feature branch, where `--ours` selects the feature version and `--theirs` selects the incoming `main` version. Inspect the stages with `git ls-files -u` before choosing a whole-file version.
 
 ```bash
 git rebase --abort
@@ -506,7 +508,7 @@ Before opening the solution or following the numbered guidance, write your own s
 1. **Start the Rebase**: Initiate an interactive rebase against the `main` branch and confirm the editor shows the six feature commits in oldest-to-newest order.
 2. **Consolidate the Deployment**: Reorder the instructions so the deployment typo fix immediately follows the initial deployment commit, then use `fixup` to meld it into the Deployment commit.
 3. **Consolidate the Service**: Reorder the instructions so the service port addition immediately follows the initial service commit, then use `fixup` to meld it into the Service commit.
-4. **Purge the Secret**: Reorder the ConfigMap commits so the removal immediately follows the addition, then use `fixup` so the plaintext password never appears in the final rewritten history.
+4. **Fold in the ConfigMap**: Put the ConfigMap addition and removal after the Service fixup, in that order. Mark both `fixup` so the surviving Service commit contains the final ConfigMap without the practice password.
 5. **Rename the Commits**: Use `reword` on the remaining primary commits so the two surviving feature messages are `feat: Add Web Application Deployment` and `feat: Configure Application Services and Environment`.
 
 **Card A: Only the reworded commit gets a new SHA.** Five unpublished commits sit on the branch. You change the oldest message and expect the four later identifiers to stay put because their diffs did not change.
