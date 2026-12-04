@@ -168,6 +168,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
   });
 
   it('renders no banner on unregistered modules, index pages, and Ukrainian mirrors (defect class: spurious Daily Dojo banner on unregistered module or non-English mirror)', () => {
+    const packs = [CKA_MODULE_5_1_PACK];
     const unregisteredPaths = [
       '/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/',
       '/k8s/cka/part1-cluster-architecture/',
@@ -175,11 +176,12 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
       '/',
     ];
     for (const pathname of unregisteredPaths) {
-      expect(findDailyPackByModulePath(pathname)).toBeUndefined();
+      expect(findDailyPackByModulePath(pathname, packs)).toBeUndefined();
       expect(
         resolveDailyBanner({
           pathname,
           entryFilePath: undefined,
+          packs,
         }),
       ).toBeNull();
     }
@@ -244,13 +246,14 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
       );
 
       const digestBefore = sha256File(fullPath);
+      const packsBeforeRegistration = [CKA_MODULE_5_1_PACK];
 
       // Before pack registration: no banner renders.
       expect(
         resolveDailyBanner({
           pathname: targetRoute,
           entryFilePath: relPath,
-          packs: DAILY_PACKS,
+          packs: packsBeforeRegistration,
           rootDir: tmp,
         }),
       ).toBeNull();
@@ -268,7 +271,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
           number: idx + 1,
         })),
       };
-      const extendedPacks: readonly DailyPack[] = [...DAILY_PACKS, fixturePack];
+      const extendedPacks: readonly DailyPack[] = [...packsBeforeRegistration, fixturePack];
 
       const rendered = resolveDailyBanner({
         pathname: targetRoute,

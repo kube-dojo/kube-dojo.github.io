@@ -61,7 +61,7 @@ The counter space is RAM, which stands for Random Access Memory. In the modern l
 
 The pantry is storage, such as an SSD or hard disk drive. It keeps photos, documents, programs, operating-system files and logs after the machine is turned off. It provides durable capacity rather than the temporary workspace of RAM. A kitchen pantry is a useful comparison for those roles, but durability still requires backups because devices and files can be lost.
 
-Programs are recipes. A web browser is a recipe for requesting pages, decoding data, drawing tabs, storing cookies, playing media, and responding to your clicks. A text editor is a recipe for displaying characters, saving changes, and tracking cursor movement. A terminal provides a text interface for a shell, which interprets typed commands and starts programs that can ask the operating system for work.
+Programs are recipes. A web browser is a recipe for requesting pages, decoding data, drawing tabs, storing cookies, playing media, and responding to your clicks. A text editor is a recipe for displaying characters, saving changes, and tracking cursor movement. A terminal provides a text interface for a shell. The shell interprets commands and can run programs.
 
 Pause and predict: if a chef has plenty of recipes and ingredients in the pantry but almost no counter space, what happens during a busy dinner service? Commit to an answer in your own words before opening the reveal.
 
@@ -84,17 +84,17 @@ Think of it this way:
 
 The sandwich example separates a task from the instructions used to perform it. A processor executes machine instructions rather than interpreting a recipe as a person would. The operating system and programs coordinate those operations into tasks such as displaying a photo or saving a document; the analogy describes their roles, not their internal implementation.
 
-The kitchen model also helps explain failure. If orders pile up while the chef is constantly busy, CPU capacity may be the bottleneck. If the chef keeps clearing and reloading the counter, RAM may be the bottleneck. If ingredients are missing or the pantry is overflowing, disk storage may be the bottleneck. If nobody knows which order should be handled next, the operating system or program behavior may be the bottleneck.
+The kitchen model also helps explain failure. If orders pile up while the chef is constantly busy, CPU capacity may be the bottleneck. If the chef keeps clearing and reloading the counter, RAM may be the bottleneck. If the pantry has no shelf space left, check whether there is room for the files that need to be written. If nobody knows which order should be handled next, the operating system or program behavior may be the bottleneck.
 
 For a slow computer, ask which resource may be under pressure, what is waiting on it, and what changed recently. The analogy suggests possibilities; observations help distinguish them.
 
 ## CPU and RAM: Active Work and Temporary Space
 
-The CPU executes instructions: arithmetic, comparisons, data movement, and decisions about which instructions run next. Opening a browser tab, compressing a file, and running a script all involve CPU work. Whether another processor completes that work faster depends on the workload and processor design, not a single specification.
+The CPU executes instructions: arithmetic, comparisons, data movement, and decisions about which instructions run next. Opening a browser tab, compressing a file, and running a script all involve CPU work. When comparing processors, time the task you want to speed up.
 
 Modern CPUs are usually described by brand names, model families, clock speeds, and core counts. You might see "Intel Core Ultra," "Apple Silicon M-series," or "AMD Ryzen 5" on a laptop description. Those names are not skills you need to memorize today. Several cores can handle parallel work if the software can use them. Thinking of a core as one chef is only a starting point: as the scheduling section explains, some cores share their resources among multiple hardware threads.
 
-Clock speed is often measured in gigahertz, which means billions of cycles per second, but clock speed is not the whole story. Different CPU designs can do different amounts of useful work per cycle, and a CPU with more cores can keep many tasks moving even if one task is busy. That is why "four gigahertz" is not automatically better than "three gigahertz" in every situation. Architecture, core count, and the kind of work shape the real result.
+Clock speed is often measured in gigahertz, which means billions of cycles per second, but clock speed is not the whole story. Different CPU designs can do different amounts of useful work per cycle, and a CPU with more cores can keep many tasks moving even if one task is busy. That is why "four gigahertz" is not automatically better than "three gigahertz" in every situation.
 
 RAM holds active program code and data. The operating system can bring needed portions into RAM as they are used; opening a program does not require loading every instruction or every file at once. This working memory needs power to retain its contents, so unsaved changes held only in RAM are at risk if power disappears.
 
@@ -159,19 +159,19 @@ These commands describe the machine; they do not fix it or establish a bottlenec
 
 The disk is the durable pantry. It stores the operating system, applications, photos, documents, downloads, source code, cached files, logs, configuration, and many things you never see directly. If RAM is cleared when the power goes out, disk storage is the opposite: it is built to remember. That difference is the reason saving matters. Saving copies work from temporary counter space into durable pantry space.
 
-People often use several words for storage. "Disk" is the generic word you will hear in operations conversations, even when the storage device is not a spinning disk. "Hard drive" usually means an HDD, a device with spinning platters and moving mechanical parts. "SSD" means Solid State Drive, which stores data in electronic memory chips with no moving arm. "Storage" is the everyday word for the amount of durable space available.
+In this module, "disk" refers to file storage. "Hard drive" usually means an HDD, a device with spinning platters and moving mechanical parts. "SSD" means Solid State Drive, which stores data in electronic memory chips with no moving arm. "Storage" is the everyday word for the amount of durable space available.
 
 Keep units with the values in your inventory, because tools can use different scales. In decimal units, one gigabyte (GB) is one billion bytes and one terabyte is 1,000 GB. A gibibyte (GiB) is 1,073,741,824 bytes, so it is larger than a GB. On Linux, `free -h` and GNU `df -h` use powers of 1024 by default; `df -H` uses powers of 1000. [NIST's unit comparison](https://physics.nist.gov/cuu/Units/binary.html) explains the distinction; a different displayed number does not necessarily mean storage disappeared.
 
 The difference between RAM and storage becomes obvious during a power failure. Suppose you are writing a document and the power goes out before autosave runs. The previously saved file will normally remain on storage, while unsaved changes held in RAM are at risk. A failed or interrupted write, storage damage, or another fault can still affect saved data; backups matter.
 
-When disk space fills up, failures look different from RAM pressure. You may be unable to save files, install updates, download packages, write logs, create temporary files, or let the operating system swap memory to disk. The system may still have a fast CPU and enough RAM for current work, but the pantry has no free shelf. That is why a full disk can break programs that seem unrelated to file storage.
+When disk space fills up, failures look different from RAM pressure. You may be unable to save files, install updates, download packages, write logs, or create temporary files. The system may still have a fast CPU and enough RAM for current work, but the pantry has no free shelf. That is why a full disk can break programs that seem unrelated to file storage.
 
 The same idea appears in Kubernetes as "disk pressure" on a node. A node is just a computer running Kubernetes components and workloads. If container images, logs, temporary files, and application data fill the node's storage, the node cannot safely keep accepting work. Kubernetes has mechanisms to notice and respond, but the underlying problem is still the pantry: durable storage has become too full for reliable operation.
 
 Storage also teaches an important lesson about speed versus capacity. A pantry can be enormous and still badly organized, far away from the cook, or slow to access during a rush. In computer terms, a large HDD may hold many files but still feel slow when opening applications, searching directories, or loading many small files. A smaller SSD can feel faster because access time is much lower, even if its total capacity is not as impressive on a product label.
 
-Before choosing an upgrade, check which resource is limiting the work. Failed saves may justify checking space on the relevant filesystem; slow file access may justify investigating storage performance. Pauses when switching applications may justify checking memory pressure and paging. These are starting hypotheses: none of those symptoms alone establishes that buying hardware or deleting files will help.
+Before choosing an upgrade, check which resource is limiting the work. Failed saves may justify checking space on the relevant filesystem; slow file access may justify investigating storage performance. Pauses when switching applications may justify checking memory pressure and paging. Pick a check for the symptom you see before spending money or deleting files.
 
 Backups add one more layer to the pantry idea. Durable storage survives a normal shutdown, but it is not indestructible. A laptop can be stolen, an SSD can fail, a file can be deleted by mistake, and ransomware can encrypt data. A backup is a second pantry in another location, not just a larger shelf in the same kitchen. This module does not teach backup design, but it should make clear why "saved to disk" and "safe forever" are not the same statement.
 
@@ -217,9 +217,9 @@ Examples of desktop and server operating systems:
 
 The operating system helps programs share the machine through process memory boundaries, scheduling, file permissions, and common services. These mechanisms have different jobs: a memory boundary separates processes unless they share memory, while file permissions govern access to files. A program's access also depends on the identity and privileges it runs with.
 
-That coordination is why a restart can fix some temporary problems. A restart stops running processes and starts the operating system and its background services again. It does not make a weak CPU stronger or a small disk larger, but it can remove accumulated temporary state. The important point is to treat restart as a diagnostic and recovery tool, not as a substitute for understanding the underlying resource pressure.
+A restart stops running processes and starts the operating system and its background services again. If a problem goes away after a restart, repeat the task and see whether the symptom returns.
 
-A program, also called an application or app, is a set of instructions. When you open a web browser, you ask the operating system to start the browser program, reserve memory for it, load its code from disk, give it CPU time, and connect it to input, display, storage, and network services. The browser then follows its own recipe for handling tabs, pages, images, extensions, and media playback.
+A program is a set of instructions. When you open a web browser, you ask the operating system to start the browser program, reserve memory for it, load its code from disk, give it CPU time, and connect it to input, display, storage, and network services. The browser then follows its own recipe for handling tabs, pages, images, extensions, and media playback.
 
 ```
 Some "recipes" you use every day:
@@ -229,7 +229,7 @@ Some "recipes" you use every day:
   Terminal                       -> Text interface that hosts a command shell
 ```
 
-The next module introduces the terminal. A graphical interface lets you ask for work through windows, menus, icons, and buttons. A terminal hosts a shell that interprets text commands; programs launched through it can request operating-system services. Text commands are useful for automation because they can be saved in a script and run again, and they allow work without a graphical desktop.
+The next module introduces the terminal. A graphical interface lets you ask for work through windows, menus, and icons. A terminal hosts a shell that interprets text commands. Text commands are useful for automation because they can be saved in a script and run again, and they allow work without a graphical desktop.
 
 Linux matters in this curriculum because Kubernetes control-plane components run on Linux and many of the later exercises use Linux tools. Kubernetes also supports Windows worker nodes for Windows workloads. The operating system on your learning laptop and the operating system running a cluster workload are separate choices.
 
@@ -239,7 +239,7 @@ The [Kubernetes 1.35 Windows documentation](https://v1-35.docs.kubernetes.io/doc
 
 The operating system also decides how hardware is presented to programs. A program usually does not talk directly to the storage chips or network card. It asks the OS to open a file, allocate memory, create a network connection, or start another process. That indirection is valuable because it keeps programs simpler and lets the operating system enforce rules.
 
-Permissions are one example of those rules. When a program asks to read a file, the operating system can allow or deny the request based on ownership, user identity, and security settings. When a program asks for more memory, the operating system decides whether that request can be satisfied without harming the rest of the machine. This is why the OS is more than a friendly launcher; it is also the referee that keeps shared resources from becoming a free-for-all.
+Permissions are one example of those rules. On Linux, permission to read a file depends on the file's access permissions and the identity the process runs under. When a program asks for more memory, the operating system decides whether that request can be satisfied without harming the rest of the machine. This is why the OS is more than a friendly launcher; it is also the referee that keeps shared resources from becoming a free-for-all.
 
 Scheduling is another example. Many programs may want CPU time at once, and the operating system shares the available processing capacity among runnable tasks. Some processors also let a physical core handle more than one hardware thread through simultaneous multithreading; those threads share the core's resources. More runnable work does not create unlimited capacity, so CPU contention can still delay a task.
 
@@ -281,11 +281,11 @@ CPU capacity cannot substitute for memory capacity. The scheduler compares the w
 
 ## Reading Symptoms Like an Operator
 
-If a computer is slow, ask when the delay occurs: starting programs, switching apps, saving files, editing video, or loading websites. Each symptom suggests different checks.
+If a computer is slow, ask when the delay occurs: starting programs, switching apps, saving files, editing video, or loading websites.
 
 Slow application startup can involve disk and operating-system work because the program must be loaded from storage into RAM. Slow switching between many open applications can involve RAM pressure because the OS may be moving inactive data out of memory and back in again. Slow video editing and game calculations justify inspecting CPU activity too. Slow web pages may involve network latency, browser CPU use, DNS, remote servers, or local memory pressure.
 
-The goal is not to guess perfectly on the first try. The goal is to form a testable hypothesis. If you suspect RAM pressure, open the system's resource monitor and look for memory usage and swap activity. If you suspect disk fullness, check free storage. If you suspect CPU pressure, look for a process consuming processor time. If you suspect one program is broken, compare it with other programs that are still healthy.
+Form a hypothesis you can test. If you suspect RAM pressure, open the system's resource monitor and look for memory usage and swap activity. If you suspect disk fullness, check free storage. If you suspect CPU pressure, look for a process consuming processor time.
 
 A good hypothesis includes both a resource and a reason. "It is slow because computers are annoying" cannot be tested. "It is slow because memory is full and the OS is swapping" can be checked with a monitor. "The update failed because the disk is full" can be checked with free-space tools. Precise hypotheses keep troubleshooting calm because every next step either supports the idea or rules it out.
 
@@ -297,7 +297,7 @@ A good hypothesis includes both a resource and a reason. "It is slow because com
 | One app freezes but others work | Application process state | One recipe may be stuck while the OS continues |
 | Website loads slowly on all devices | Network path or remote service | The local computer may not be the bottleneck |
 
-This table is a decision aid, not a law of nature. Real incidents can involve several resources at once. A browser can consume CPU, RAM, disk cache, and network bandwidth in the same session. A full disk can make memory pressure worse by limiting swap. Keep asking which resource is constrained and what evidence supports that claim.
+This table is a decision aid, not a law of nature. Real incidents can involve several resources at once. A browser can consume CPU, RAM, disk cache, and network bandwidth in the same session. Keep asking which resource is constrained and what evidence supports that claim.
 
 ## Patterns
 
@@ -334,8 +334,8 @@ Use more detailed models when an initial resource check cannot answer your quest
 |---|---|---|
 | Confusing RAM and storage | Using "memory" without distinguishing working space from file storage | Say RAM for temporary counter space and storage or disk for durable pantry space |
 | Buying more storage to fix every slow computer | A bigger pantry does not make the chef cook faster | Check CPU use, RAM pressure, disk fullness, and disk type before upgrading |
-| Ignoring RAM when many apps are open | Free disk space does not establish that working memory is sufficient | Check available memory or pressure and ongoing paging, then compare responsiveness after reducing work |
-| Blaming CPU speed for internet lag | Slow pages feel local even when the delay is network or remote-service related | Compare other devices, check network quality, and inspect CPU only if local work is heavy |
+| Ignoring RAM when many apps are open | Free disk space does not establish that working memory is sufficient | Check available memory or pressure and ongoing paging |
+| Blaming CPU speed for internet lag | Loading a page involves transferring data and rendering it | Compare the time spent waiting for data with the time spent processing the page |
 | Judging a CPU only by clock speed | Clock speed is only one factor in performance | Consider architecture, cores, and the kind of work being done |
 | Treating Linux as optional trivia | Kubernetes control-plane components run on Linux | Distinguish your laptop OS from the cluster-node OS and learn the commands each exercise uses |
 
@@ -379,9 +379,9 @@ The Kubernetes control plane runs on Linux, and Windows worker nodes support Win
 
 ## Hands-On Exercise: Check Your Computer's Specs
 
-Hypothetical scenario: someone recommends upgrading a computer because an app feels slow. Your task is to decide what evidence you would need before agreeing. Inventory your own machine, inspect its current activity, then practice with the supplied profiles. Your machine need not be slow: an honest result may be that the available observations do not justify a change. Do not change settings, install software, or induce a slowdown.
+Hypothetical scenario: someone recommends upgrading a computer because an app feels slow. Your task is to decide what evidence you would need before agreeing. Inventory your own machine, inspect its current activity, then practice with the supplied profiles. If you see no sign of pressure, record what you observed. Do not change settings, install software, or induce a slowdown.
 
-Use the instructions for your operating system. If you are on a managed school or work computer, some screens may be restricted, but the commands here only read and display information. If one command is unavailable, use the graphical path instead and keep moving. The important result is a short spec inventory that you can explain in plain language.
+Use the instructions for your operating system. If a command or screen is restricted, use the available alternative. In a system monitor such as `top`, read the measurements and quit without changing any processes or settings. The important result is a short spec inventory that you can explain in plain language.
 
 ### Task 1: Implement a personal spec inventory
 
@@ -409,7 +409,7 @@ For example: "CPU: model shown; RAM: 16 GB; Linux root filesystem `/`: 460 GB to
 <details>
 <summary>Solution guidance for Task 2</summary>
 
-Use the labels and roles, not which number is larger: installed memory or RAM is the temporary workspace; filesystem or volume capacity and free space describe file storage. Unsaved document changes are at risk because they live in active memory until saved, while previously saved files normally remain on storage, subject to failures and interrupted writes.
+Use the labels and roles to tell the numbers apart. RAM is the temporary workspace. Filesystem capacity and available space describe file storage. In this example, a power loss can erase any edits that existed only in RAM. A copy already written to durable storage can survive.
 </details>
 
 ### Task 3: Diagnose current pressure
@@ -475,7 +475,7 @@ Example: "My laptop has compute capacity provided by its CPU, memory capacity pr
 
 ### Task 6: Diagnose three telemetry profiles
 
-These profiles are synthetic exercises, not measurements from real machines. For each profile, identify the leading bottleneck hypothesis, name the supporting evidence, and choose one matching action. Write down what you would check before applying that action; a snapshot can suggest a cause without proving that every other resource is healthy.
+These profiles are synthetic exercises, not measurements from real machines. For each profile, identify the leading bottleneck hypothesis, name the supporting evidence, and choose one matching action. Write down one additional observation you would collect before acting.
 
 - **Profile A: The midnight shuffle.** A laptop has 8 GB of RAM and 400 GB of free disk space. After the owner opens a browser with 40 tabs, a video call, and a code editor, switching windows takes several seconds. The system monitor shows memory at 97% and swap usage climbing steadily, while CPU usage stays near 20%.
 - **Profile B: The runaway export.** A desktop has 32 GB of RAM and 1 TB of free storage. During a video export, the desktop becomes sluggish. Across repeated samples, the system-wide CPU summary shows 98% busy and 2% idle across all logical CPUs; the export process accounts for most CPU time. Memory pressure is low and no new swapping is observed.
@@ -496,7 +496,7 @@ CPU contention is the leading hypothesis because the system-wide summary stays a
 <details>
 <summary>Check your diagnosis for Profile C</summary>
 
-Filesystem space pressure is a leading hypothesis: root is 99% used and writes are failing, but the failing paths may be on a different filesystem and fullness alone does not prove the cause. For a hypothetical GNU/Linux check, use `df -h PATH` for space and `df -i PATH` for availability of inodes, the filesystem's file records. Replace `PATH` with an existing file or directory on the relevant filesystem; for a failed file creation, use its existing containing directory. Describe these checks rather than running them: this fictional profile supplies no real path. If pressure is confirmed, a possible action is to move data or expand that filesystem after checking what is safe to change. Do not delete files as part of this exercise.
+Filesystem space pressure is a leading hypothesis: root is 99% used and writes are failing, but the failing paths may be on a different filesystem and fullness alone does not prove the cause. For a hypothetical GNU/Linux check, use `df -h PATH` for space and `df -i PATH` for availability of inodes, the filesystem's file records. Replace `PATH` with an existing file or directory on the relevant filesystem; for a failed file creation, use its existing containing directory. Describe these checks rather than running them: this fictional profile supplies no real path. If you confirm that the relevant filesystem is full, consider whether data can be moved to another drive. Do not move or delete files as part of this exercise.
 </details>
 
 ### Success Criteria
