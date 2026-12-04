@@ -560,12 +560,13 @@ def _note_duplicate_members(
     own: list[str],
     member_ids: dict[str, int],
     roles: dict[str, dict[str, str]],
-    row: int,
 ) -> None:
     """Deny every member this declaration names, and record a role when it states one.
 
     A duplicated parent has no canonical member list. Skipping a later entry would
-    let entry order decide which of those pages stay accepted.
+    let entry order decide which of those pages stay accepted. This pass does not
+    reserve the member id: the module that declares it in the ordinary pass still
+    has to validate it, including a sidebar sequence shared with a sibling.
     """
     role_of: dict[str, str] = {}
     children = entry.get("required_children")
@@ -585,7 +586,6 @@ def _note_duplicate_members(
         own.append(f"split_relation_duplicate:{member}")
         if member == parent or member in member_ids:
             continue
-        member_ids[member] = row
         if not member.startswith(f"{parent}/"):
             own.append(f"split_relation_orphaned:{member}")
         path = _page_for_id(member, rel_paths)
@@ -644,7 +644,7 @@ def validate_split_relations(
             extra = _duplicate_declaration_errors(entry, parent)
             _note_duplicate_members(
                 parent, declared[index][1], entry, rel_paths, frontmatters,
-                extra, member_ids, roles, row,
+                extra, member_ids, roles,
             )
             modules[row]["errors"].extend(extra)
             errors.extend(extra)
@@ -679,7 +679,7 @@ def validate_split_relations(
             # No entry's member list is the module. Deny every ID this one names.
             _note_duplicate_members(
                 parent, declared[index][1], entry, rel_paths, frontmatters,
-                own, member_ids, roles, row,
+                own, member_ids, roles,
             )
             resolved = []
             child_paths = []
