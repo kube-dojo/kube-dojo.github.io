@@ -163,6 +163,111 @@ def recorded_work(path: Path, inventory: dict) -> tuple[dict, list]:
     return records, errors
 
 
+REQUIRED_LAYERS = (
+    "page_presence",
+    "structural_checks",
+    "technical_source",
+    "editorial_review",
+    "deployed_smoke",
+)
+
+
+def _required_layers(locale: str) -> list[str]:
+    return [*REQUIRED_LAYERS, *(["translation_fidelity"] if locale == "uk" else [])]
+
+
+def _page_accepted(page: dict, receipt: dict) -> bool:
+    """One page's own acceptance; a split overview also needs its rollup (below)."""
+    evidence = page["evidence"]
+    refs = receipt.get("acceptance_refs")
+    explicit = isinstance(refs, list) and bool(refs) and all(isinstance(r, str) and r.strip() for r in refs)
+    statuses = evidence["independent_statuses"]
+    return bool(
+        evidence["receipt_status"] == "current"
+        and evidence["disposition"] == "retain"
+        and explicit
+        and all(statuses[k] == "pass" for k in _required_layers(page["locale"]))
+        and statuses["lab_execution"] in {"pass", "not_applicable"}
+    )
+
+
+def split_rollup(inventory: dict, accepted: dict[str, bool]) -> tuple[dict, dict[str, list[str]]]:
+    """Gate each split module on its own relations, children, supporting pages and packet.
+
+    Returns the report block and, per page, the reasons that deny acceptance. A
+    relation error denies every page it names; acceptance never moves between pages.
+    """
+    relations = inventory.get("split_relations") or {"modules": [], "roles": {}, "errors": []}
+    pages = {page["path"]: page for page in inventory["pages"]}
+    denied: dict[str, list[str]] = {}
+    for error in relations["errors"]:
+        target = error.split(":", 1)[1] if ":" in error else ""
+        for path in (target, f"{target}.md", f"{target}.mdx"):
+            if path in pages:
+                denied.setdefault(path, []).append(f"split_relation: {error.split(':', 1)[0]}")
+    rows = []
+    lessons = {"eligible": 0, "accepted": 0}
+    split_parents = set()
+
+    def ok(path: str | None) -> bool:
+        # Score pages after relation denials, never on their own gates alone.
+        return bool(path and accepted.get(path) and not denied.get(path))
+
+    for module in relations["modules"]:
+        parent = module["parent"]
+        children = module["required_children"]
+        supporting = [item["path"] for item in module["supporting"]]
+        accepted_children = sum(ok(path) for path in children)
+        accepted_supporting = sum(ok(path) for path in supporting)
+        packet = (pages.get(parent) or {}).get("evidence", {}).get("split_module") or {}
+        reasons = []
+        if module["errors"]:
+            reasons.append("relations invalid")
+        if accepted_children != len(children):
+            reasons.append(f"{accepted_children} of {len(children)} required lessons accepted")
+        if accepted_supporting != len(supporting):
+            reasons.append(f"{accepted_supporting} of {len(supporting)} supporting pages accepted")
+        if packet.get("accepted") is not True:
+            reasons.append("split module packet not accepted")
+        if parent and not ok(parent):
+            reasons.append("overview not accepted")
+        if parent:
+            split_parents.add(parent)
+            denied.setdefault(parent, []).extend(f"split rollup: {reason}" for reason in reasons)
+        if not module["errors"]:
+            lessons["eligible"] += len(children)
+            lessons["accepted"] += accepted_children
+        rows.append({
+            "id": module["id"],
+            "parent": parent,
+            "required_children": len(children),
+            "accepted_children": accepted_children,
+            "supporting": len(supporting),
+            "accepted_supporting": accepted_supporting,
+            "rollup_accepted": not reasons,
+            "uk_fidelity": module["uk_fidelity"],
+            "errors": module["errors"][:20],
+        })
+    unsplit = [
+        page["path"] for page in inventory["pages"]
+        if page["locale"] == "en" and page["type"] == "module" and page["path"] not in split_parents
+        and page["path"] not in relations["roles"]
+    ]
+    block = {
+        "modules": rows,
+        "lessons": lessons,
+        "original_modules": {
+            "split": len(rows),
+            "split_accepted": sum(row["rollup_accepted"] for row in rows),
+            "legacy_unsplit": len(unsplit),
+            "legacy_unsplit_accepted": sum(ok(path) for path in unsplit),
+        },
+        "error_count": len(relations["errors"]),
+        "errors": [error[:200] for error in relations["errors"][:20]],
+    }
+    return block, denied
+
+
 def build_coverage(repo_root: Path) -> dict:
     """Aggregate the canonical inventory, preserving independent source validation."""
     evidence_path = coverage_ledger(repo_root)
@@ -196,6 +301,11 @@ def build_coverage(repo_root: Path) -> dict:
     sections = {locale: {} for locale in locales}
     milestone = dict.fromkeys(FIELDS, 0)
     pages = []
+    own_accepted = {
+        page["path"]: _page_accepted(page, receipts.get(page["path"]) or {})
+        for page in inventory["pages"]
+    }
+    split, denied = split_rollup(inventory, own_accepted)
     for page in inventory["pages"]:
         locale, section, evidence = page["locale"], page["section"], page["evidence"]
         track = section.split("/")[0] if section else "shared"
@@ -208,21 +318,10 @@ def build_coverage(repo_root: Path) -> dict:
             and all(isinstance(r, str) and r.strip() for r in refs)
         )
         statuses = evidence["independent_statuses"]
-        required = [
-            "page_presence",
-            "structural_checks",
-            "technical_source",
-            "editorial_review",
-            "deployed_smoke",
-        ]
-        if locale == "uk":
-            required.append("translation_fidelity")
+        required = _required_layers(locale)
         accepted = (
-            current
-            and evidence["disposition"] == "retain"
-            and explicit
-            and all(statuses[k] == "pass" for k in required)
-            and statuses["lab_execution"] in {"pass", "not_applicable"}
+            own_accepted[page["path"]]
+            and not denied.get(page["path"])
         )
         item = work.get(
             page["path"],
@@ -274,6 +373,7 @@ def build_coverage(repo_root: Path) -> dict:
             reasons.append("no valid lead acceptance references")
         if statuses["lab_execution"] not in {"pass", "not_applicable"}:
             reasons.append(f"lab_execution: {statuses['lab_execution']}")
+        reasons += denied.get(page["path"], [])
         pages.append(
             {
                 "path": page["path"],
@@ -281,6 +381,7 @@ def build_coverage(repo_root: Path) -> dict:
                 "type": page["type"],
                 "receipt_status": evidence["receipt_status"],
                 "disposition": evidence["disposition"],
+                "split": page.get("split"),
                 **{key: bool(values[key]) for key in FIELDS[1:]},
                 "layers": statuses,
                 "reasons": reasons,
@@ -310,7 +411,7 @@ def build_coverage(repo_root: Path) -> dict:
     missing = inventory.get("missing_pages", [])
     if not locales["en"]["total"]:
         errors.append("English corpus unavailable or empty")
-    unknown = bool(errors or receipt_errors or missing)
+    unknown = bool(errors or receipt_errors or missing or split["error_count"])
     attention = (
         unknown
         or locales["en"]["unreviewed"]
@@ -331,6 +432,7 @@ def build_coverage(repo_root: Path) -> dict:
         "sections": sections,
         "pages": pages,
         "milestones": {"prerequisites_linux": milestone},
+        "split": split,
         "parked_locales": ["uk"],
         "errors": errors,
         "receipt_errors": receipt_errors,

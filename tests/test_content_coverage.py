@@ -193,3 +193,74 @@ def test_nested_source_run_reason_is_bounded_public_vocabulary(tmp_path):
         assert row["layers"]["technical_source"] == ("pass" if reason is None else "unknown")
         assert ([r for r in row["reasons"] if r.startswith("source: ")] == ([] if reason is None else [reason]))
         assert "SYNTHETIC_SECRET" not in json.dumps(row)
+
+
+def test_split_relation_stale_packet_lessons_fail_closed(tmp_path):
+    """A packet bound to an older required-children set must not carry acceptance (stale relation)."""
+    parent = "k8s/cka/part3-services-networking/module-3.1-services"
+    docs = tmp_path / "src/content/docs"
+    for page_id, order in ((parent, 2), (f"{parent}/lesson-1", 2.1), (f"{parent}/lesson-2", 2.2)):
+        (docs / f"{page_id}.md").parent.mkdir(parents=True, exist_ok=True)
+        (docs / f"{page_id}.md").write_text(f'---\ntitle: T\nslug: "{page_id}"\nsidebar:\n  order: {order}\n---\nBody\n')
+    registry = tmp_path / "src/data/split-modules.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"schema": "kubedojo.split_modules.v1", "modules": [{
+        "parent": parent, "pre_split_digest": "sha256:" + "7" * 64,
+        "required_children": [f"{parent}/lesson-1", f"{parent}/lesson-2"]}]}))
+    rows = [{"path": rel, "acceptance_refs": ["lead:accepted"], "page_digest": _digest((docs / rel).read_bytes()),
+             "disposition": "retain", "reviewer_refs": ["review:1"], "evidence_refs": ["evidence:1"],
+             "independent_statuses": dict.fromkeys(EVIDENCE_LAYERS, "pass")}
+            for rel in (f"{parent}.md", f"{parent}/lesson-1.md", f"{parent}/lesson-2.md")]
+    rows[0]["split_module"] = {"lessons": [{"path": f"{parent}/lesson-1.md"}]}
+    ledger = tmp_path / "docs/content-upgrade/page-reviews.json"
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(json.dumps({"pages": rows}))
+    report = build_coverage(tmp_path)
+    assert f"split_relation_stale:{parent}" in report["split"]["errors"]
+    assert report["coverage_health"] == "unknown" and report["split"]["modules"][0]["rollup_accepted"] is False
+    overview = next(p for p in report["pages"] if p["path"] == f"{parent}.md")
+    assert not overview["acceptance_recorded"] and "split_relation: split_relation_stale" in overview["reasons"]
+    assert report["split"]["lessons"] == {"eligible": 0, "accepted": 0}
+
+
+def test_malformed_split_packet_path_does_not_empty_coverage(tmp_path):
+    """Malformed lesson or capstone paths must leave unrelated acceptance visible."""
+    docs, ledger, legacy = setup_pages(tmp_path)
+    legacy_path = "prerequisites/module-one.md"
+    seed = b'{"claims":[{"claim_id":"C001"}]}'
+    seeds = tmp_path / "docs/citation-seeds"
+    seeds.mkdir()
+    (seeds / "prerequisites-module-one.json").write_bytes(seed)
+    legacy.update(path=legacy_path, disposition="retain", page_digest=_digest((docs / legacy_path).read_bytes()))
+    legacy["source_acceptance"] = _valid(page_digest=legacy["page_digest"], seed_digest=_digest(seed))
+
+    parent = "prerequisites/module-split"
+    lesson = f"{parent}/lesson"
+    capstone = f"{parent}/capstone"
+    for page_id, order in ((parent, 2), (lesson, 2.1), (capstone, 2.2)):
+        path = docs / f"{page_id}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"---\ntitle: Fixture\nslug: {page_id}\nsidebar:\n  order: {order}\n---\nBody\n")
+    registry = tmp_path / "src/data/split-modules.json"
+    registry.parent.mkdir()
+    registry.write_text(json.dumps({"schema": "kubedojo.split_modules.v1", "modules": [{
+        "parent": parent,
+        "pre_split_digest": "sha256:" + "7" * 64,
+        "required_children": [lesson],
+        "supporting": [{"id": capstone, "role": "capstone"}],
+    }]}))
+
+    parent_path = f"{parent}.md"
+    overview = {**legacy, "path": parent_path, "page_digest": _digest((docs / parent_path).read_bytes())}
+    for split_packet in (
+        {"lessons": [{"path": []}]},
+        {"lessons": [{"path": f"{lesson}.md"}], "capstone": {"applicable": True, "receipt": {"path": {}}}},
+    ):
+        ledger.write_text(json.dumps({"pages": [legacy, {**overview, "split_module": split_packet}]}))
+        report = build_coverage(tmp_path)
+        assert report["locales"]["en"]["acceptance_recorded"] == 1
+        assert report["split"]["original_modules"]["legacy_unsplit_accepted"] == 1
+        assert report["split"]["errors"] == [f"split_relation_invalid:{parent}"]
+        rows = {page["path"]: page for page in report["pages"]}
+        assert rows[legacy_path]["acceptance_recorded"] is True
+        assert rows[parent_path]["acceptance_recorded"] is False

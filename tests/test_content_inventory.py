@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 
 def _load_module():
     path = Path(__file__).resolve().parent.parent / "scripts" / "quality" / "content_inventory.py"
@@ -531,3 +533,124 @@ def test_prerequisite_map_flags_forward_prerequisite_after_first_use(tmp_path: P
     assert ev["split_module"]["accepted"] is False
     assert "forward_prerequisite:spec.selector" in ev["split_module"]["reasons"]
     assert ev["independent_statuses"]["editorial_review"] == "fail"
+
+
+SPLIT_PARENT = "k8s/cka/part3-services-networking/module-3.1-services"
+PRE_SPLIT = "sha256:" + "7" * 64
+
+
+def _split_page(docs: Path, page_id: str, order: float) -> None:
+    path = docs / f"{page_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'---\ntitle: "T"\nslug: "{page_id}"\nsidebar:\n  order: {order}\n---\n\nbody\n', encoding="utf-8")
+
+
+def _split_report(tmp_path: Path, modules: list[dict[str, object]], pages: dict[str, float]) -> dict[str, object]:
+    docs = tmp_path / "docs"
+    _split_page(docs, SPLIT_PARENT, 2)
+    for page_id, order in pages.items():
+        _split_page(docs, page_id, order)
+    registry = tmp_path / "split-modules.json"
+    registry.write_text(json.dumps({"schema": inventory.SPLIT_REGISTRY_SCHEMA, "modules": modules}), encoding="utf-8")
+    return inventory.build_inventory(docs, split_registry=registry)["split_relations"]  # type: ignore[return-value]
+
+
+def _split_relations(tmp_path: Path, modules: list[dict[str, object]], pages: dict[str, float]) -> list[str]:
+    return _split_report(tmp_path, modules, pages)["errors"]  # type: ignore[return-value]
+
+
+def _module(*children: str) -> dict[str, object]:
+    return {"parent": SPLIT_PARENT, "pre_split_digest": PRE_SPLIT, "required_children": list(children)}
+
+
+def test_split_relation_missing_child_page_fails_closed(tmp_path: Path) -> None:
+    errors = _split_relations(tmp_path, [_module(f"{SPLIT_PARENT}/lesson-1", f"{SPLIT_PARENT}/lesson-2")],
+                              {f"{SPLIT_PARENT}/lesson-1": 2.1})
+    assert errors == [f"split_relation_missing:{SPLIT_PARENT}/lesson-2"]
+
+
+def test_split_relation_duplicate_child_or_parent_fails_closed(tmp_path: Path) -> None:
+    child = f"{SPLIT_PARENT}/lesson-1"
+    errors = _split_relations(tmp_path, [_module(child, child)], {child: 2.1})
+    assert f"split_relation_duplicate:{child}" in errors
+    # The same parent on two entries with disjoint children is one ambiguous module, not two.
+    other = f"{SPLIT_PARENT}/lesson-2"
+    relations = _split_report(tmp_path / "parent", [_module(child), _module(other)], {child: 2.1, other: 2.2})
+    assert len(relations["modules"]) == 1  # type: ignore[arg-type]
+    assert f"split_relation_duplicate:{SPLIT_PARENT}" in relations["modules"][0]["errors"]  # type: ignore[index]
+
+
+def test_split_relation_orphaned_undeclared_lesson_fails_closed(tmp_path: Path) -> None:
+    child = f"{SPLIT_PARENT}/lesson-1"
+    relations = _split_report(tmp_path, [_module(child)], {child: 2.1, f"{SPLIT_PARENT}/lesson-9": 2.5})
+    orphan = f"split_relation_orphaned:{SPLIT_PARENT}/lesson-9.md"
+    # The orphan fails the module whose folder holds it, not only the page itself.
+    assert relations["errors"] == [orphan] and relations["modules"][0]["errors"] == [orphan]  # type: ignore[index]
+    # Child pages beside an undeclared module leave that module's relations missing.
+    errors = _split_relations(tmp_path / "undeclared", [], {child: 2.1})
+    assert errors == [f"split_relation_orphaned:{child}.md", f"split_relation_missing:{SPLIT_PARENT}.md"]
+
+
+def test_split_relation_cyclic_child_declared_as_parent_fails_closed(tmp_path: Path) -> None:
+    child = f"{SPLIT_PARENT}/lesson-1"
+    nested = {"parent": child, "pre_split_digest": PRE_SPLIT, "required_children": [f"{child}/part-a"]}
+    relations = _split_report(tmp_path, [_module(child), nested], {child: 2.1, f"{child}/part-a": 1})
+    assert f"split_relation_cyclic:{child}" in relations["errors"]  # type: ignore[operator]
+    # Both the outer module and the inner one fail, so neither can roll up.
+    assert all(f"split_relation_cyclic:{child}" in module["errors"] for module in relations["modules"])  # type: ignore[union-attr]
+
+
+def test_split_relation_empty_required_children_fails_closed(tmp_path: Path) -> None:
+    errors = _split_relations(tmp_path, [_module()], {})
+    assert errors == [f"split_relation_empty:{SPLIT_PARENT}"]
+
+
+@pytest.mark.parametrize("malformed_first", [False, True], ids=["well-formed-first", "malformed-first"])
+def test_duplicate_parent_with_unknown_key_keeps_coverage_honest(tmp_path: Path, malformed_first: bool) -> None:
+    """Defect class: an unknown-key entry hides a duplicate parent and inflates split acceptance."""
+    from scripts.quality.content_coverage import split_rollup
+
+    docs = tmp_path / "docs"
+    orig, packet = _split_fixture(docs)
+    lessons = [f"{SPLIT_PARENT}/lesson-1", f"{SPLIT_PARENT}/lesson-2"]
+    capstone = f"{SPLIT_PARENT}/capstone"
+    for page_id, order in ((SPLIT_PARENT, 2), (lessons[0], 2.1), (lessons[1], 2.2), (capstone, 2.3)):
+        _split_page(docs, page_id, order)
+
+    def digest(page_id: str) -> str:
+        return inventory._digest((docs / f"{page_id}.md").read_bytes())
+
+    # Rebind the accepted packet to the pages as rewritten with their slugs and sidebar orders.
+    packet["original_digest"] = digest(SPLIT_PARENT)
+    for lesson, page_id in zip(packet["lessons"], lessons):  # type: ignore[call-overload]
+        lesson["page_digest"] = digest(page_id)
+    packet["capstone"]["receipt"]["page_digest"] = digest(capstone)  # type: ignore[index]
+    unrelated = "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
+    _write(docs / unrelated, body="unsplit module")
+    evidence = tmp_path / "evidence.json"
+    evidence.write_text(json.dumps({"pages": [_receipt(docs, orig, split_module=packet)]}), encoding="utf-8")
+    well = {"parent": SPLIT_PARENT, "pre_split_digest": PRE_SPLIT, "required_children": lessons,
+            "supporting": [{"id": capstone, "role": "capstone"}]}
+
+    def coverage(modules: list[dict[str, object]]) -> tuple[dict, dict, dict]:
+        registry = tmp_path / "split-modules.json"
+        registry.write_text(json.dumps({"schema": inventory.SPLIT_REGISTRY_SCHEMA, "modules": modules}), encoding="utf-8")
+        report = inventory.build_inventory(docs, evidence, split_registry=registry)
+        # Every page passes its own gates, so only the relations decide the rollup.
+        block, denied = split_rollup(report, {page["path"]: True for page in report["pages"]})
+        return report["split_relations"], block, denied
+
+    _, control, _ = coverage([well])
+    assert control["error_count"] == 0 and control["original_modules"]["split_accepted"] == 1
+
+    malformed = {**well, "suporting": []}  # a misspelled field on a second declaration of the same parent
+    relations, block, denied = coverage([malformed, well] if malformed_first else [well, malformed])
+    assert len(relations["modules"]) == 1
+    # Both declarations count, and the schema error lands on the owning module, not a registry index.
+    assert {f"split_relation_duplicate:{SPLIT_PARENT}", f"split_relation_invalid:{SPLIT_PARENT}"} <= set(
+        relations["modules"][0]["errors"])
+    assert not [error for error in relations["errors"] if error.startswith("split_relation_invalid:#")]
+    assert block["error_count"] and orig in denied
+    assert block["modules"][0]["rollup_accepted"] is False and block["original_modules"]["split_accepted"] == 0
+    # The unrelated legacy module keeps its acceptance.
+    assert block["original_modules"]["legacy_unsplit_accepted"] == 1 and unrelated not in denied
