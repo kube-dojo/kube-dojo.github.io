@@ -1085,7 +1085,7 @@ podlab exec webapp -c log-reader -- timeout 20 wget -qO- http://127.0.0.1/ &&
   podlab delete pod client --timeout=60s
 ```
 
-Expected results: the sidecar request and the client pod's logs both show `Init complete`, the page the init container wrote. The client pod reaches phase `Succeeded`. The `web` container reports `access.log is a regular file` because the `emptyDir` hides the image's links to standard output. The sidecar counts two `GET /` requests in the shared log. The probe requests use `/ready.html`, so they do not match the filter. The final command deletes the client pod.
+Expected results: the sidecar request and the client pod's logs both show `Init complete`, the page the init container wrote. The client pod reaches phase `Succeeded`. The `web` container reports `access.log is a regular file` because the `emptyDir` hides the image's `access.log` link to standard output. The sidecar counts two `GET /` requests in the shared log. The probe requests use `/ready.html`, so they do not match the filter. The final command deletes the client pod.
 
 - [ ] Named the network path each of the two requests tested.
 - [ ] Explained why the web container's own logs no longer show the requests.
