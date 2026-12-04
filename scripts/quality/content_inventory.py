@@ -14,6 +14,24 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DOCS_ROOT = REPO_ROOT / "src" / "content" / "docs"
 DISPOSITIONS = {"retain", "revise", "expand"}
 STATUS_VALUES = {"pending", "pass", "fail", "unknown", "not_applicable"}
+SPLIT_MODULE_SCHEMA = "kubedojo.split_module.v1"
+LESSON_DIMENSIONS = ("D1", "D2", "D3", "D5", "D6")
+MODULE_DIMENSIONS = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8")
+LAB_DIMENSIONS = ("L1", "L2", "L3", "L4", "L5")
+RUBRIC_SCORE_MIN = 1
+RUBRIC_SCORE_MAX = 5
+RUBRIC_FLOOR = 4
+MODULE_PASS_SUM = 33
+LAB_PASS_SUM = 21
+SPLIT_PILOT_MAX_ROUNDS = 3
+PASSING_VERDICTS = frozenset({"APPROVE", "APPROVE_WITH_NITS"})
+REVIEW_VERDICTS = frozenset({"APPROVE", "APPROVE_WITH_NITS", "NEEDS_CHANGES", "BLOCKED"})
+ROUND_STATUSES = frozenset({"done", "failed", "incomplete"})
+SUPPORTING_PAGE_KINDS = frozenset({"overview", "reference"})
+TAUGHT_ITEM_KINDS = frozenset({"command", "field", "term"})
+CONSUMED_ITEM_KINDS = frozenset({"resource", "file", "helper", "env_var"})
+TAUGHT_BINDINGS = frozenset({"taught_before_use", "named_prerequisite"})
+CONSUMED_BINDINGS = frozenset({"created_before_use", "shared_setup", "named_prerequisite"})
 EVIDENCE_LAYERS = (
     "page_presence",
     "structural_checks",
@@ -95,6 +113,357 @@ def _normalise_digest(value: Any) -> str | None:
     if len(value) != 71 or not value.startswith("sha256:"):
         return None
     return value if all(char in "0123456789abcdef" for char in value[7:]) else None
+
+
+def _is_int(value: Any) -> bool:
+    return type(value) is int
+
+
+def _is_nonempty_str(value: Any, *, max_len: int = 300) -> bool:
+    return isinstance(value, str) and bool(value.strip()) and len(value) <= max_len
+
+
+def _is_safe_rel_path(value: Any) -> bool:
+    return _is_nonempty_str(value) and not Path(value).is_absolute() and ".." not in Path(value).parts
+
+
+def _is_nonempty_str_list(value: Any) -> bool:
+    return isinstance(value, list) and bool(value) and all(_is_nonempty_str(item, max_len=1000) for item in value)
+
+
+def _in_str_set(value: Any, allowed: set[str] | frozenset[str]) -> bool:
+    return isinstance(value, str) and value in allowed
+
+
+def _validate_scores(
+    scores: Any,
+    dimensions: tuple[str, ...],
+    *,
+    min_sum: int | None = None,
+    prefix: str,
+) -> list[str]:
+    if not isinstance(scores, dict) or set(scores) != set(dimensions):
+        return [f"{prefix}_scores_invalid"]
+    for dim in dimensions:
+        val = scores[dim]
+        if not _is_int(val) or not (RUBRIC_SCORE_MIN <= val <= RUBRIC_SCORE_MAX):
+            return [f"{prefix}_scores_invalid"]
+    reasons: list[str] = []
+    if any(scores[dim] < RUBRIC_FLOOR for dim in dimensions):
+        reasons.append(f"{prefix}_score_below_floor")
+    if min_sum is not None and sum(scores.values()) < min_sum:
+        reasons.append(f"{prefix}_score_below_sum")
+    return reasons
+
+
+def _parse_position(loc: Any, page_index: dict[str, int]) -> tuple[int, int] | None:
+    if not isinstance(loc, dict):
+        return None
+    page = loc.get("page")
+    step = loc.get("step")
+    if not isinstance(page, str) or page not in page_index:
+        return None
+    if not _is_int(step) or step < 0:
+        return None
+    return (page_index[page], step)
+
+
+def _check_introduced_before_use(
+    loc: Any,
+    first_pos: tuple[int, int],
+    page_index: dict[str, int],
+    name: str,
+    *,
+    required: bool,
+) -> str | None:
+    intro_pos = _parse_position(loc, page_index)
+    if intro_pos is None:
+        return f"missing_or_invalid_introduced_at:{name}" if required else f"invalid_introduced_at:{name}"
+    if intro_pos > first_pos:
+        return f"forward_prerequisite:{name}"
+    if intro_pos == first_pos:
+        return f"not_before_first_use:{name}"
+    return None
+
+
+def validate_prerequisite_map(prereq_map: Any) -> dict[str, Any]:
+    """Validate a frozen split-module exit-to-teaching/prerequisite map (R1).
+
+    Flags missing bindings and any required command, field, term, resource,
+    file, helper, or environment variable first used before its teaching or
+    creation. Fails closed on malformed input.
+    """
+    if prereq_map is None:
+        return {"valid": False, "violations": ["prereq_map_missing"]}
+    if not isinstance(prereq_map, dict):
+        return {"valid": False, "violations": ["prereq_map_not_object"]}
+    page_order = prereq_map.get("page_order")
+    if (
+        not isinstance(page_order, list)
+        or not page_order
+        or not all(_is_safe_rel_path(page) for page in page_order)
+        or len(set(page_order)) != len(page_order)
+    ):
+        return {"valid": False, "violations": ["invalid_page_order"]}
+    page_index = {page: idx for idx, page in enumerate(page_order)}
+    items = prereq_map.get("items")
+    if not isinstance(items, list) or not items:
+        return {"valid": False, "violations": ["invalid_items"]}
+
+    violations: list[str] = []
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
+            violations.append(f"item_not_object:{idx}")
+            continue
+        raw_name = item.get("name")
+        if not _is_nonempty_str(raw_name, max_len=200):
+            violations.append(f"invalid_item_name:{idx}")
+            continue
+        name = raw_name.strip()
+        kind = item.get("kind")
+        if _in_str_set(kind, TAUGHT_ITEM_KINDS):
+            allowed_bindings = TAUGHT_BINDINGS
+        elif _in_str_set(kind, CONSUMED_ITEM_KINDS):
+            allowed_bindings = CONSUMED_BINDINGS
+        else:
+            violations.append(f"invalid_item_kind:{name}")
+            continue
+
+        first_pos = _parse_position(item.get("first_used_at"), page_index)
+        if first_pos is None:
+            violations.append(f"invalid_first_used_at:{name}")
+            continue
+
+        binding = item.get("binding")
+        if not _in_str_set(binding, allowed_bindings):
+            violations.append(f"invalid_binding:{name}")
+            continue
+
+        if binding in {"taught_before_use", "created_before_use"}:
+            err = _check_introduced_before_use(
+                item.get("introduced_at"), first_pos, page_index, name, required=True
+            )
+            if err:
+                violations.append(err)
+            continue
+
+        ref_key, err_code = (
+            ("setup_ref", "missing_setup_ref")
+            if binding == "shared_setup"
+            else ("prerequisite", "missing_prerequisite_ref")
+        )
+        if not _is_nonempty_str(item.get(ref_key)):
+            violations.append(f"{err_code}:{name}")
+        if item.get("introduced_at") is not None:
+            err = _check_introduced_before_use(
+                item["introduced_at"], first_pos, page_index, name, required=False
+            )
+            if err:
+                violations.append(err)
+    return {"valid": not violations, "violations": list(dict.fromkeys(violations))}
+
+
+def validate_split_module_packet(
+    packet: Any,
+    *,
+    original_digest: str,
+    page_digests: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Validate one shared digest-bound split-module review packet (R1-R3).
+
+    Fails closed when any required lesson fails its D1/D2/D3/D5/D6 >= 4 floor,
+    when the 8-dimension rollup fails (>= 4 each, >= 33/40), when an applicable
+    capstone/lab receipt is missing or fails (L1-L5 >= 4 each, >= 21/25), when
+    the carried 3-call budget is exceeded or unconverged, when any digest is
+    stale, or when the prerequisite map flags a forward or unbound item.
+    """
+    if packet is None:
+        return {"schema": SPLIT_MODULE_SCHEMA, "accepted": False, "reasons": ["split_packet_missing"]}
+    if not isinstance(packet, dict):
+        return {"schema": SPLIT_MODULE_SCHEMA, "accepted": False, "reasons": ["split_packet_not_object"]}
+
+    reasons: list[str] = []
+    if packet.get("schema") != SPLIT_MODULE_SCHEMA:
+        reasons.append("schema_invalid")
+    if not _is_nonempty_str(packet.get("stream_id")):
+        reasons.append("stream_id_missing")
+
+    want_orig = _normalise_digest(original_digest)
+    got_orig = _normalise_digest(packet.get("original_digest"))
+    if want_orig is None or got_orig is None:
+        reasons.append("original_digest_invalid")
+    elif got_orig != want_orig:
+        reasons.append("original_digest_stale")
+
+    budget = packet.get("budget")
+    if not isinstance(budget, dict):
+        reasons.append("review_budget_missing")
+    else:
+        ceiling = budget.get("ceiling")
+        consumed = budget.get("consumed")
+        rounds = budget.get("rounds")
+        ceiling_ok = _is_int(ceiling) and 1 <= ceiling <= SPLIT_PILOT_MAX_ROUNDS
+        consumed_ok = _is_int(consumed) and consumed >= 0
+        if not ceiling_ok:
+            reasons.append("review_ceiling_invalid")
+        if not consumed_ok:
+            reasons.append("review_consumed_invalid")
+        elif ceiling_ok:
+            if consumed == 0:
+                reasons.append("review_round_missing")
+            elif consumed > ceiling:
+                reasons.append("review_budget_exceeded")
+        if not isinstance(rounds, list) or (consumed_ok and len(rounds) != consumed):
+            reasons.append("review_rounds_invalid")
+        elif rounds:
+            rounds_valid = True
+            for idx, rec in enumerate(rounds, 1):
+                if (
+                    not isinstance(rec, dict)
+                    or not _is_int(rec.get("round"))
+                    or rec["round"] != idx
+                    or not _is_int(rec.get("new_findings"))
+                    or rec["new_findings"] < 0
+                    or not _in_str_set(rec.get("status"), ROUND_STATUSES)
+                ):
+                    reasons.append("review_rounds_invalid")
+                    rounds_valid = False
+                    break
+                if idx < len(rounds) and rec["status"] == "done" and rec["new_findings"] == 0:
+                    reasons.append("review_continued_after_convergence")
+            if rounds_valid:
+                last = rounds[-1]
+                if last["status"] != "done" or last["new_findings"] != 0:
+                    reasons.append("review_not_converged")
+
+    lessons = packet.get("lessons")
+    lesson_paths: list[str] = []
+    if not isinstance(lessons, list) or not lessons:
+        reasons.append("lessons_missing")
+    else:
+        seen_lessons: set[str] = set()
+        for lesson in lessons:
+            if not isinstance(lesson, dict):
+                reasons.append("lesson_invalid")
+                continue
+            lpath = lesson.get("path")
+            if not _is_safe_rel_path(lpath):
+                reasons.append("lesson_path_invalid")
+                continue
+            if lpath in seen_lessons:
+                reasons.append(f"duplicate_lesson_path:{lpath}")
+                continue
+            seen_lessons.add(lpath)
+            lesson_paths.append(lpath)
+            ldigest = _normalise_digest(lesson.get("page_digest"))
+            if ldigest is None:
+                reasons.append(f"lesson_digest_invalid:{lpath}")
+            elif page_digests is not None:
+                if lpath not in page_digests:
+                    reasons.append(f"lesson_page_missing:{lpath}")
+                elif ldigest != page_digests[lpath]:
+                    reasons.append(f"lesson_digest_stale:{lpath}")
+            lverdict = lesson.get("verdict")
+            if not _in_str_set(lverdict, REVIEW_VERDICTS):
+                reasons.append(f"lesson_verdict_invalid:{lpath}")
+            elif lverdict not in PASSING_VERDICTS:
+                reasons.append(f"lesson_verdict_not_passing:{lpath}")
+            ldisp = lesson.get("disposition")
+            if not _in_str_set(ldisp, DISPOSITIONS):
+                reasons.append(f"lesson_disposition_invalid:{lpath}")
+            elif ldisp != "retain":
+                reasons.append(f"lesson_disposition_not_retain:{lpath}")
+            if not _is_nonempty_str_list(lesson.get("evidence_refs")):
+                reasons.append(f"lesson_evidence_missing:{lpath}")
+            for score_reason in _validate_scores(lesson.get("scores"), LESSON_DIMENSIONS, prefix="lesson"):
+                reasons.append(f"{score_reason}:{lpath}")
+
+    if "supporting_pages" in packet and packet["supporting_pages"] is not None:
+        supporting = packet["supporting_pages"]
+        if not isinstance(supporting, list):
+            reasons.append("supporting_pages_invalid")
+        else:
+            seen_supporting: set[str] = set()
+            for spage in supporting:
+                if not isinstance(spage, dict):
+                    reasons.append("supporting_page_invalid")
+                    continue
+                spath = spage.get("path")
+                if not _is_safe_rel_path(spath) or spath in seen_supporting:
+                    reasons.append("supporting_page_path_invalid")
+                    continue
+                seen_supporting.add(spath)
+                if not _in_str_set(spage.get("kind"), SUPPORTING_PAGE_KINDS):
+                    reasons.append(f"supporting_page_kind_invalid:{spath}")
+                sdigest = _normalise_digest(spage.get("page_digest"))
+                if sdigest is None:
+                    reasons.append(f"supporting_page_digest_invalid:{spath}")
+                elif page_digests is not None:
+                    if spath not in page_digests:
+                        reasons.append(f"supporting_page_missing:{spath}")
+                    elif sdigest != page_digests[spath]:
+                        reasons.append(f"supporting_page_digest_stale:{spath}")
+                sverdict = spage.get("verdict")
+                if not _in_str_set(sverdict, REVIEW_VERDICTS):
+                    reasons.append(f"supporting_page_verdict_invalid:{spath}")
+                elif sverdict not in PASSING_VERDICTS:
+                    reasons.append(f"supporting_page_verdict_not_passing:{spath}")
+
+    rollup = packet.get("rollup")
+    if not isinstance(rollup, dict):
+        reasons.append("rollup_missing")
+    else:
+        rverdict = rollup.get("verdict")
+        if not _in_str_set(rverdict, REVIEW_VERDICTS):
+            reasons.append("rollup_verdict_invalid")
+        elif rverdict not in PASSING_VERDICTS:
+            reasons.append("rollup_verdict_not_passing")
+        reasons.extend(_validate_scores(rollup.get("scores"), MODULE_DIMENSIONS, min_sum=MODULE_PASS_SUM, prefix="rollup"))
+
+    capstone = packet.get("capstone")
+    if not isinstance(capstone, dict) or type(capstone.get("applicable")) is not bool:
+        reasons.append("capstone_invalid")
+    elif capstone["applicable"] is False:
+        if not _is_nonempty_str(capstone.get("not_applicable_reason")):
+            reasons.append("capstone_not_applicable_reason_missing")
+    else:
+        cap_receipt = capstone.get("receipt")
+        if cap_receipt is None:
+            reasons.append("capstone_receipt_missing")
+        elif not isinstance(cap_receipt, dict):
+            reasons.append("capstone_receipt_invalid")
+        else:
+            cpath = cap_receipt.get("path")
+            cdigest = _normalise_digest(cap_receipt.get("page_digest"))
+            if not _is_safe_rel_path(cpath):
+                reasons.append("capstone_path_invalid")
+            if cdigest is None:
+                reasons.append("capstone_digest_invalid")
+            elif _is_safe_rel_path(cpath) and page_digests is not None:
+                if cpath not in page_digests:
+                    reasons.append("capstone_page_missing")
+                elif cdigest != page_digests[cpath]:
+                    reasons.append("capstone_digest_stale")
+            cverdict = cap_receipt.get("verdict")
+            if not _in_str_set(cverdict, REVIEW_VERDICTS):
+                reasons.append("capstone_verdict_invalid")
+            elif cverdict not in PASSING_VERDICTS:
+                reasons.append("capstone_verdict_not_passing")
+            if not _is_nonempty_str_list(cap_receipt.get("evidence_refs")):
+                reasons.append("capstone_evidence_missing")
+            reasons.extend(_validate_scores(cap_receipt.get("scores"), LAB_DIMENSIONS, min_sum=LAB_PASS_SUM, prefix="capstone"))
+
+    prereq_result = validate_prerequisite_map(packet.get("prerequisite_map"))
+    if not prereq_result["valid"]:
+        reasons.extend(prereq_result["violations"])
+    else:
+        order_set = set(packet["prerequisite_map"]["page_order"])
+        for lpath in lesson_paths:
+            if lpath not in order_set:
+                reasons.append(f"lesson_missing_from_prereq_map:{lpath}")
+
+    deduped = list(dict.fromkeys(reasons))
+    return {"schema": SPLIT_MODULE_SCHEMA, "accepted": not deduped, "reasons": deduped}
 
 
 def _receipt_evidence(receipt: Any, page_digest: str) -> tuple[dict[str, Any], str]:
@@ -213,12 +582,17 @@ def build_inventory(
     if seed_root is None and root.parts[-3:] == ("src", "content", "docs"):
         seed_root = root.parents[2] / "docs" / "citation-seeds"
     pages: list[dict[str, Any]] = []
+    digests_by_path: dict[str, str] = {}
+    split_pages: list[tuple[dict[str, Any], dict[str, Any]]] = []
 
     for path in source_paths:
         rel = path.relative_to(docs_root)
+        rel_str = rel.as_posix()
         locale = _locale(rel)
         expected = _expected_counterpart(rel, locale)
         raw = path.read_bytes()
+        digest = _digest(raw)
+        digests_by_path[rel_str] = digest
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -227,11 +601,11 @@ def build_inventory(
         route = frontmatter.get("slug")
         route = route.strip() if isinstance(route, str) and route.strip() else None
         page = {
-            "path": rel.as_posix(),
+            "path": rel_str,
             "locale": locale,
             "type": _page_type(rel),
             "section": _source_section(rel, locale),
-            "source_digest": _digest(raw),
+            "source_digest": digest,
             "counterpart": expected if expected in rel_paths else None,
             "counterpart_expected": expected,
             "counterpart_present": expected in rel_paths,
@@ -242,26 +616,42 @@ def build_inventory(
         }
         if invalid_input:
             page["evidence"] = _unknown_evidence("invalid")
-        elif evidence_path is None or rel.as_posix() not in receipts:
+        elif evidence_path is None or rel_str not in receipts:
             page["evidence"] = _unknown_evidence("missing")
-        elif receipts[rel.as_posix()] is None:
+        elif receipts[rel_str] is None:
             page["evidence"] = _unknown_evidence("invalid")
         else:
-            evidence, error = _receipt_evidence(receipts[rel.as_posix()], page["source_digest"])
+            evidence, error = _receipt_evidence(receipts[rel_str], page["source_digest"])
             page["evidence"] = evidence
             if error:
-                receipt_errors.append(f"{rel.as_posix()}: {error}")
-        entry = None if invalid_input else receipts.get(rel.as_posix())
+                receipt_errors.append(f"{rel_str}: {error}")
+        entry = None if invalid_input else receipts.get(rel_str)
         result = bind_sa(
             nested_receipt(entry),
             page_bytes=raw,
-            seed_bytes=load_seed(seed_root, rel.as_posix()),
+            seed_bytes=load_seed(seed_root, rel_str),
         )
         page["evidence"]["source_acceptance"] = result
         statuses = page["evidence"]["independent_statuses"]
         if result.get("accepted") is not True and statuses.get("technical_source") == "pass":
             statuses["technical_source"] = "unknown"
+        if isinstance(entry, dict) and "split_module" in entry:
+            split_pages.append((page, entry))
         pages.append(page)
+
+    for page, entry in split_pages:
+        split_result = validate_split_module_packet(
+            entry.get("split_module"),
+            original_digest=page["source_digest"],
+            page_digests=digests_by_path,
+        )
+        page["evidence"]["split_module"] = split_result
+        if split_result["accepted"] is not True:
+            statuses = page["evidence"]["independent_statuses"]
+            if statuses.get("editorial_review") == "pass":
+                statuses["editorial_review"] = "fail"
+            if statuses.get("lab_execution") in {"pass", "not_applicable"}:
+                statuses["lab_execution"] = "fail"
 
     receipt_paths = set(receipts)
     return {
