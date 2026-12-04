@@ -11,16 +11,35 @@ import { DAILY_ROUTE, type DailyPack } from './types';
 const registered: Record<string, DailyPack> = registry;
 
 /**
- * Fail closed on ambiguous progress keys: a duplicate pack id or unit id would make two
- * lessons share one saved state, so the build stops and names the duplicate.
+ * Normalize a module route pathname so registry lookups agree on leading and trailing slashes.
+ * Preserves locale prefixes (such as `/uk/...`) so non-English mirrors never match English packs.
+ */
+export function normalizeDailyParentPath(pathname: string): string {
+  const trimmed = pathname.trim().replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}/` : '/';
+}
+
+/**
+ * Fail closed on ambiguous progress keys or banner owners: a duplicate pack id, unit id, or
+ * normalized parentModulePath would make two lessons share saved state or fight over one banner,
+ * so the build stops and names the duplicate.
  */
 function validatePacks(packs: readonly DailyPack[]): readonly DailyPack[] {
   if (packs.length === 0) throw new Error('Daily Dojo: registry.ts registers no packs.');
   const packIds = new Set<string>();
   const unitOwners = new Map<string, string>();
+  const parentOwners = new Map<string, string>();
   for (const pack of packs) {
     if (packIds.has(pack.id)) throw new Error(`Daily Dojo: duplicate pack id "${pack.id}".`);
     packIds.add(pack.id);
+    const normalizedParent = normalizeDailyParentPath(pack.parentModulePath);
+    const parentOwner = parentOwners.get(normalizedParent);
+    if (parentOwner !== undefined) {
+      throw new Error(
+        `Daily Dojo: parentModulePath "${normalizedParent}" is used by packs "${parentOwner}" and "${pack.id}".`,
+      );
+    }
+    parentOwners.set(normalizedParent, pack.id);
     if (pack.units.length === 0) throw new Error(`Daily Dojo: pack "${pack.id}" has no units.`);
     for (const unit of pack.units) {
       const owner = unitOwners.get(unit.id);
@@ -36,6 +55,25 @@ function validatePacks(packs: readonly DailyPack[]): readonly DailyPack[] {
 export const DAILY_PACKS: readonly DailyPack[] = validatePacks(
   Object.values(registered).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })),
 );
+
+const DAILY_PACKS_BY_PARENT_PATH: ReadonlyMap<string, DailyPack> = new Map(
+  DAILY_PACKS.map((pack) => [normalizeDailyParentPath(pack.parentModulePath), pack]),
+);
+
+/**
+ * Look up the registered Daily Dojo pack for a module route pathname.
+ * Returns undefined for unregistered modules, reading-only exclusions, index pages, and non-English routes.
+ */
+export function findDailyPackByModulePath(
+  modulePath: string,
+  packs: readonly DailyPack[] = DAILY_PACKS,
+): DailyPack | undefined {
+  const normalized = normalizeDailyParentPath(modulePath);
+  if (packs === DAILY_PACKS) {
+    return DAILY_PACKS_BY_PARENT_PATH.get(normalized);
+  }
+  return packs.find((pack) => normalizeDailyParentPath(pack.parentModulePath) === normalized);
+}
 
 /**
  * Course a pack belongs to, read from its parent module path (/k8s/cka/... is "CKA").

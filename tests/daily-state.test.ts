@@ -7,7 +7,13 @@ import {
   CKA_MODULE_5_1_UNITS,
   PARENT_LAB_URL,
 } from '../src/data/daily/cka-module-5.1';
-import { DAILY_INDEX, DAILY_PACKS, serializeForScript } from '../src/data/daily/packs';
+import {
+  DAILY_INDEX,
+  DAILY_PACKS,
+  findDailyPackByModulePath,
+  serializeForScript,
+} from '../src/data/daily/packs';
+import { hasLegacyInlineDailyBanner } from '../src/components/daily-banner';
 import {
   DAILY_FEATURE_NAME,
   DAILY_MAX_UNIT_WORDS,
@@ -314,6 +320,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'coredns.io': ['/manual/', '/plugins/', '/explugins/'],
   'istio.io': ['/docs/', '/latest/docs/', '/v1.32/docs/'],
   'docs.cilium.io': ['/en/'],
+  'git-scm.com': ['/docs/', '/book/'],
 };
 
 function isOfficialDailyDocUrl(raw: string): boolean {
@@ -365,8 +372,13 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
         .split('\n')
         .filter((line) => /^#{2,4} /.test(line))
         .map((line) => line.replace(/^#{2,4} /, ''));
-      // The parent module carries the one-line Daily Dojo banner.
-      expect(parentMd).toMatch(/\[Daily Dojo\]\(\/daily\/(#[a-z0-9.-]+)?\)/);
+      // Registry lookup must resolve the parent route to this pack; if a legacy inline banner is
+      // still present during migration, its href must point to this pack.
+      expect(findDailyPackByModulePath(pack.parentModulePath)?.id).toBe(pack.id);
+      if (hasLegacyInlineDailyBanner(parentMd)) {
+        const escapedId = pack.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        expect(parentMd).toMatch(new RegExp(`\\[Daily Dojo\\]\\(/daily/(?:#${escapedId}|${escapedId}/?)\\)`));
+      }
 
       for (const [index, unit] of pack.units.entries()) {
         expect(unit.number).toBe(index + 1);
@@ -468,10 +480,14 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
         resolve(repoRoot, `src/content/docs${pack.parentModulePath.replace(/\/$/, '')}.md`),
         'utf8',
       );
-      expect(
-        bannerCountDrift(bannerUnitCounts(parentMd, SHORT_ON_TIME_UNIT_COUNT), pack.units.length),
-        `${pack.id} Short on time banner`,
-      ).toBeNull();
+      // Pages without a legacy inline line render their live unit count from DAILY_PACKS via
+      // PageTitle.astro; pages that still carry a legacy inline line must keep exact unit-count parity.
+      if (hasLegacyInlineDailyBanner(parentMd) || parentMd.includes('**Short on time?**')) {
+        expect(
+          bannerCountDrift(bannerUnitCounts(parentMd, SHORT_ON_TIME_UNIT_COUNT), pack.units.length),
+          `${pack.id} Short on time banner`,
+        ).toBeNull();
+      }
 
       const ukPath = resolve(repoRoot, `src/content/docs/uk${pack.parentModulePath.replace(/\/$/, '')}.md`);
       if (!existsSync(ukPath)) continue;

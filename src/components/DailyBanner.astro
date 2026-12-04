@@ -1,0 +1,53 @@
+---
+/**
+ * DailyBanner — registry-rendered Daily Dojo practice banner for registered English modules
+ * that do not carry a legacy inline Markdown banner line (#4107).
+ *
+ * Zero JavaScript and zero analytics; uses Starlight theme tokens for light and dark contrast.
+ */
+import { DAILY_FEATURE_NAME } from '../data/daily/types';
+
+interface Props {
+  packId: string;
+  href: string;
+  unitCount: number;
+}
+
+const { packId, href, unitCount } = Astro.props;
+const unitLabel = unitCount === 1 ? 'unit' : 'units';
+---
+
+<aside
+  class="kd-daily-banner"
+  data-daily-banner
+  data-daily-pack={packId}
+  aria-label={`${DAILY_FEATURE_NAME} practice`}
+>
+  <p class="kd-daily-banner-text">
+    <strong>Short on time?</strong> Practice this module in 3–5 minute bite-size lessons with
+    <a href={href} data-daily-banner-link>{DAILY_FEATURE_NAME}</a> ({unitCount} {unitLabel}, browser-only progress, no analytics).
+  </p>
+</aside>
+
+<style>
+  .kd-daily-banner {
+    background: var(--sl-color-bg-nav);
+    border: 1px solid var(--sl-color-hairline-light);
+    border-left: 4px solid var(--sl-color-text-accent);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin: 0.75rem 0 1.25rem;
+    color: var(--sl-color-text);
+  }
+  .kd-daily-banner-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .kd-daily-banner-text a {
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+</style>
