@@ -1,0 +1,122 @@
+name: CKA 2.2 per-block lab proof
+
+# Temporary staging-branch proof for task cto-d059-cka22fix-opus. Never merged.
+# Each extracted lab block runs as its own unit in one persistent Bash session,
+# and the job fails on the first block whose exit status is not zero.
+
+on:
+  push:
+    branches:
+      - claude/cto-d059-cka22fix-opus-labproof
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    name: CKA 2.2 lab on kind, one exit status per block
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.37.3
+      KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+      MODULE: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md
+      EXPECTED_BLOCKS: "25"
+      ATTEMPTS: "2"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned kind and kubectl
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          kind_url="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          kubectl_url="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          curl -fsSLo "$bin/kind" "$kind_url"
+          curl -fsSLo "$bin/kubectl" "$kubectl_url"
+          upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256" | awk '{ print $1 }')
+          [[ $upstream_kind == "$KIND_SHA256" ]]
+          [[ $upstream_kubectl == "$KUBECTL_SHA256" ]]
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Extract the committed lab blocks
+        run: |
+          set -euo pipefail
+          blob=$(git hash-object "$MODULE")
+          digest=$(sha256sum "$MODULE" | awk '{ print $1 }')
+          printf 'Commit: %s\nPage blob: %s\nPage SHA-256: %s\n' "$GITHUB_SHA" "$blob" "$digest"
+          printf 'PAGE_BLOB=%s\nPAGE_SHA256=%s\n' "$blob" "$digest" >> "$GITHUB_ENV"
+          python3 scripts/labs/extract_lab_blocks.py "$MODULE" "$RUNNER_TEMP/blocks"
+          block_count=$(wc -l < "$RUNNER_TEMP/blocks/index.tsv")
+          [[ $block_count == "$EXPECTED_BLOCKS" ]] || { echo "::error::extracted $block_count blocks, expected $EXPECTED_BLOCKS"; exit 1; }
+          for f in "$RUNNER_TEMP"/blocks/*.sh; do bash -n "$f"; done
+
+      - name: Run every block as its own unit, twice, in one Bash session
+        run: |
+          set -euo pipefail
+          [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" ]]
+          [[ $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]]
+          kind version
+          kubectl version --client
+          docker info --format 'docker {{.ServerVersion}} cgroup v{{.CgroupVersion}}'
+          # The lab shell sources each block with stdin closed and records the
+          # block's own exit status. It has no errexit, no ERR trap and no
+          # output scan: a failed AND list returns non-zero and fails its block.
+          cat > "$RUNNER_TEMP/runner.sh" <<'RUNNER'
+          __lp_blocks=$1
+          __lp_results=$2
+          __lp_attempts=$3
+          mapfile -t __lp_index < "$__lp_blocks/index.tsv"
+          : > "$__lp_results"
+          for (( __lp_attempt = 1; __lp_attempt <= __lp_attempts; __lp_attempt++ )); do
+            for __lp_row in "${__lp_index[@]}"; do
+              IFS=$'\t' read -r __lp_seq __lp_heading __lp_n __lp_file __lp_line <<<"$__lp_row"
+              printf '::group::Run %s block %s: %s #%s (page line %s)\n' \
+                "$__lp_attempt" "$__lp_seq" "$__lp_heading" "$__lp_n" "$__lp_line"
+              __lp_start=$SECONDS
+              source "$__lp_blocks/$__lp_file" </dev/null
+              __lp_rc=$?
+              printf '::endgroup::\n'
+              printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$__lp_attempt" "$__lp_seq" "$__lp_line" \
+                "$__lp_heading #$__lp_n" "$__lp_rc" "$((SECONDS - __lp_start))" >> "$__lp_results"
+              if (( __lp_rc != 0 )); then
+                printf 'BLOCK-FAILED: run %s block %s (page line %s) exited %s\n' \
+                  "$__lp_attempt" "$__lp_seq" "$__lp_line" "$__lp_rc"
+                exit 1
+              fi
+            done
+          done
+          printf 'All %s blocks exited 0 in %s runs.\n' "${#__lp_index[@]}" "$__lp_attempts"
+          RUNNER
+          bash -n "$RUNNER_TEMP/runner.sh"
+          bash --noprofile --norc "$RUNNER_TEMP/runner.sh" \
+            "$RUNNER_TEMP/blocks" "$RUNNER_TEMP/results.tsv" "$ATTEMPTS"
+
+      - name: Per-block exit table
+        if: always()
+        run: |
+          set -euo pipefail
+          results="$RUNNER_TEMP/results.tsv"
+          {
+            printf '### CKA 2.2 per-block lab proof\n\n'
+            printf 'Commit `%s`, page blob `%s`, page SHA-256 `%s`.\n\n' "$GITHUB_SHA" "${PAGE_BLOB:-unknown}" "${PAGE_SHA256:-unknown}"
+            printf '| Run | Block | Page line | Section | Exit | Seconds |\n|---|---|---|---|---|---|\n'
+            if [[ -f $results ]]; then
+              awk -F'\t' '{ printf "| %s | %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5, $6 }' "$results"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          [[ -f $results ]] || { echo "::error::no results file"; exit 1; }
+          rows=$(wc -l < "$results")
+          expected=$(( EXPECTED_BLOCKS * ATTEMPTS ))
+          [[ $rows == "$expected" ]] || { echo "::error::$rows block results, expected $expected"; exit 1; }
+          awk -F'\t' '$5 != "0" { bad++ } END { exit bad > 0 }' "$results" || { echo "::error::a block exited non-zero"; exit 1; }
+          echo "All $expected block results exited 0."
