@@ -48,11 +48,11 @@ flowchart LR
     Context -->|No| Later[Separate work or specialization plan]
 ```
 
-The diagram classifies study activities; it does not predict question frequency or score. An objective can name a tool or extension mechanism as well as a native object. For example, the [CKA curriculum](https://github.com/cncf/curriculum/blob/bad74bf40372cdb6fb93f0eb1a6758b59b5a2909/CKA_Curriculum_v1.37.pdf) explicitly includes Helm and Kustomize for installing cluster components, plus understanding CRDs and installing and configuring operators. Classifying all third-party tools as out of scope would therefore produce an incomplete plan. Check the intended task and depth before deciding what to defer.
+The diagram classifies study activities; it does not predict question frequency or score. An objective can name a tool or extension mechanism as well as a native object. For example, the [CKA curriculum](https://github.com/cncf/curriculum/blob/f5ab45e0ed85cb38a23252a71eb05891e513da66/CKA_Curriculum_v1.37.pdf) explicitly includes Helm and Kustomize for installing cluster components, plus understanding CRDs and installing and configuring operators. Classifying all third-party tools as out of scope would therefore produce an incomplete plan. Check the intended task and depth before deciding what to defer.
 
 Think of a driving test as an analogy for selecting practice: an operating task and designing a vehicle call for different depth. The analogy stops there: a Kubernetes curriculum can explicitly name tools, interfaces and implementation tasks, and it does not establish what any particular exam question will ask. Use the selected exam's actual objectives to decide the depth.
 
-KubeDojo's exam-track pin remains Kubernetes 1.35; its separate Release Radar includes other minors. Check the [Linux Foundation exam-environment FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) before timed preparation. As checked on October 27, 2026, it lists CKA/CKAD 1.37 and CKS 1.35. The existing pin is not proof of current exam parity. We write the full `kubectl` command so examples do not require a local alias; server queries still require an appropriate configured cluster and permissions.
+KubeDojo pins its exam track to Kubernetes 1.37. The separate Release Radar also covers other minors. On December 4, 2026, the [Linux Foundation exam-environment FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) listed Kubernetes 1.37 for CKA, CKAD, and CKS. Recheck the FAQ before timed practice. These examples use the full `kubectl` command. Queries to the API server require a configured cluster and the permission to make the request.
 
 ```bash
 kubectl version --client
@@ -60,7 +60,7 @@ kubectl get pods --all-namespaces
 kubectl auth can-i list pods --all-namespaces
 ```
 
-**Pause and predict:** compare an evening practicing `kubectl describe`, `kubectl logs`, `kubectl auth can-i` and events with an evening reading a provider's managed node group guide. Which named exam objective or workplace responsibility would each activity practice, and what result would you inspect?
+**Pause and predict:** compare an evening practicing `kubectl describe`, `kubectl logs`, `kubectl auth can-i` and events with an evening reading a provider's managed node group guide. For each evening, write the named exam objective or workplace responsibility it would practice and a checkable result.
 
 <details>
 <summary>Check your prediction</summary>
@@ -68,8 +68,6 @@ kubectl auth can-i list pods --all-namespaces
 For a chosen exam, map each activity to its actual objective and expected result. A provider guide may also serve a workplace goal; its title alone does not establish either match.
 
 </details>
-
-Write the goal and a checkable result for each evening before you continue. The next paragraph is about the discomfort of a narrow curriculum. It does not pick the evening.
 
 A focused certification route and production onboarding have different goals, although they may share tasks. Check the chosen route for gaps against the current objectives, and use role-specific sources whenever work requires that depth.
 
@@ -129,15 +127,15 @@ The distinction matters during practice. If a NetworkPolicy blocks traffic, insp
 | Terraform | Separate infrastructure provisioning from the named Kubernetes task | [Terraform](/platform/toolkits/infrastructure-networking/iac-tools/module-7.1-terraform/); HashiCorp Learn |
 | Prometheus/Grafana | Map the proposed monitoring activity to the exact objective | [Prometheus](/platform/toolkits/observability-intelligence/observability/module-1.1-prometheus/) and [Grafana](/platform/toolkits/observability-intelligence/observability/module-1.3-grafana/); project documentation |
 
-Separate a product's full curriculum from the specific task a certification names. The checked [CKS curriculum](https://github.com/cncf/curriculum/blob/bad74bf40372cdb6fb93f0eb1a6758b59b5a2909/CKS_Curriculum%20v1.34.pdf), Minimize Microservice Vulnerabilities, names Cilium and Istio for implementing Pod-to-Pod encryption. Blanket advice to postpone both products would therefore omit relevant CKS practice. Record the required behavior, the environment and how you will verify it, then classify unrelated features deliberately; the outline does not describe the products' entire feature sets. This retrieved curriculum file is named v1.34; the separately checked FAQ lists the CKS exam environment as 1.35. A curriculum-file label and an exam runtime are distinct evidence, so recheck both before preparation.
+Separate a product's full curriculum from the specific task a certification names. The checked [CKS curriculum](https://github.com/cncf/curriculum/blob/f5ab45e0ed85cb38a23252a71eb05891e513da66/CKS_Curriculum%20v1.37.pdf), Minimize Microservice Vulnerabilities, names Cilium and Istio for implementing Pod-to-Pod encryption. Blanket advice to postpone both products would therefore omit relevant CKS practice. Record the required behavior, the environment and how you will verify it, then classify unrelated features deliberately; the outline does not describe the products' entire feature sets.
 
-Helm is explicit in both the [CKA](https://github.com/cncf/curriculum/blob/bad74bf40372cdb6fb93f0eb1a6758b59b5a2909/CKA_Curriculum_v1.37.pdf) and [CKAD](https://github.com/cncf/curriculum/blob/bad74bf40372cdb6fb93f0eb1a6758b59b5a2909/CKAD_Curriculum_v1.37.pdf) curricula checked on October 27, 2026. CKA names Helm and Kustomize for installing cluster components; CKAD names deploying existing packages with Helm. Practice the named tasks rather than treating Helm as either universally optional or a reason to master every chart-authoring workflow. Apply the same objective-by-objective check to your chosen exam instead of transferring exclusions from another certification.
+Helm is explicit in both the [CKA](https://github.com/cncf/curriculum/blob/f5ab45e0ed85cb38a23252a71eb05891e513da66/CKA_Curriculum_v1.37.pdf) and [CKAD](https://github.com/cncf/curriculum/blob/f5ab45e0ed85cb38a23252a71eb05891e513da66/CKAD_Curriculum_v1.37.pdf) curricula. CKA names Helm and Kustomize for installing cluster components; CKAD names deploying existing packages with Helm. Practice the named tasks rather than treating Helm as either universally optional or a reason to master every chart-authoring workflow. Apply the same objective-by-objective check to your chosen exam instead of transferring exclusions from another certification.
 
 Worked planning example: suppose your bookmark list contains a Helm chart-authoring course, a lab that deploys an existing package with Helm, and a guide to installing a cluster component. Write the exact objective beside each resource before assigning study time. For the checked CKAD curriculum, verify that the lab actually uses the Helm package manager to deploy an existing package before classifying it under that objective. For CKA, the objective names Helm and Kustomize for installing cluster components; inspect which tasks the guide practices and what remains uncovered. A resource's title alone does not establish that all its material is required by either objective.
 
 Now write the evidence you would want from the selected lab: identify the package and target environment, explain the configuration you selected, inspect the deployed resources, and verify the intended result. Record any setup or permissions the lab assumes. This is a hypothetical plan, not an observed installation or proof of exam readiness. If you cannot explain which objective the exercise demonstrates, investigate that gap before labeling the resource essential. The method preserves relevant tool practice while giving additional chart-development material a deliberate place in the wider learning plan.
 
-**Pause and predict:** if your company uses Istio heavily, should you study it for the CKA?
+**Pause and predict:** if your company uses Istio heavily, should you study it for the CKA? Explain how you would allocate your study time.
 
 <details>
 <summary>Check your prediction</summary>
@@ -145,8 +143,6 @@ Now write the evidence you would want from the selected lab: identify the packag
 Learn enough at work to avoid being dangerous in production. Do not spend certification study blocks on service mesh internals unless your immediate goal has changed. Name the goal of each study session before you start.
 
 </details>
-
-Write yes or no, and which hours you would use, before you continue. The next section explains how to choose study depth for a particular goal. It does not answer the Istio question.
 
 ---
 
@@ -185,7 +181,7 @@ flowchart TD
     Work --> Gap
 ```
 
-**Pause and predict:** why does a successful backup command alone leave unanswered questions about recovery of a production service?
+**Pause and predict:** what evidence about service recovery is still missing after a successful backup command? Compare that evidence with the task named in your chosen curriculum.
 
 <details>
 <summary>Check your prediction</summary>
@@ -193,8 +189,6 @@ flowchart TD
 A command result does not establish whether the service's data dependencies, recovery procedure, access requirements, and acceptable recovery time have been tested together. Identify what the chosen exam objective requires separately from what the actual service needs. The diagram assigns no numerical difficulty, study hours, or relative importance to either goal.
 
 </details>
-
-Write the missing recovery evidence before you continue. Then compare it with the bounded task in your chosen curriculum; keep the scope and verification criteria explicit for each goal.
 
 This principle also helps you avoid false equivalence. NetworkPolicy practice requires inspecting selectors and testing intended traffic, while enforcement depends on a network plugin that supports it. HPA adjusts a workload's replica count using metrics; Cluster Autoscaler adjusts node capacity through supported infrastructure. Compare the actual task and depth with the selected objective instead of inferring an exclusion or question frequency from either mechanism.
 
@@ -256,7 +250,7 @@ A useful classification habit is to write one sentence before opening any long r
 
 ### Worked classifications before you plan
 
-The following are **authored hypothetical resource cards**, not published courses or executed labs. They show planning decisions using page 2 of the linked curricula at revision `bad74bf`; the evidence described is expected or still missing, never an observed installation or result. The categories are provisional: inspecting an actual resource could change any decision.
+The following are **authored hypothetical resource cards**, not published courses or executed labs. They show planning decisions using page 2 of the linked curricula at revision `f5ab45e`; the evidence described is expected or still missing, never an observed installation or result. The categories are provisional: inspecting an actual resource could change any decision.
 
 **Card 1 — CKA availability and interfaces.** The Cluster Architecture, Installation and Configuration objectives distinguish activities: implement and configure a highly available control plane, and understand extension interfaces such as CNI, CSI and CRI. Imagine a resource whose stated activity is to configure a highly available control plane and check whether the control plane remains usable when a component is unavailable. Place that activity in `Exam Scope` provisionally: its intended task maps to the availability objective. The planned evidence is a description of the configuration and an availability check with its assumptions and result recorded. No such check has been performed here, and the outline does not specify that this hypothetical check is the exam's marking scheme.
 
@@ -268,7 +262,7 @@ Contrast an imagined tutorial devoted to authoring a new chart. Record its actua
 
 **Card 3 — CKS encryption.** Minimize Microservice Vulnerabilities names implementing Pod-to-Pod encryption (Cilium, Istio). Imagine an activity that practices encryption using Cilium. Mark the described activity provisionally `Exam Scope` and inspect whether it covers the named objective and what remains to be practiced, including the other named tool; do not infer full coverage from one activity. Plan evidence that identifies the communicating Pods, the tool and the check used to distinguish encrypted from unencrypted traffic. Record the expected result and the limits of that check; this card reports no setup, traffic capture or observed encryption. A general mesh traffic-routing tour or an eBPF internals overview is a different actual activity. Classify its relevant context separately, and defer unrelated depth with a reason and a condition to revisit after inspecting the resource.
 
-**Version and uncertainty record.** The captured CKA and CKAD curriculum files are labeled v1.37, while the captured CKS curriculum file is labeled v1.34. The separately checked FAQ on October 27, 2026 lists CKA/CKAD runtime 1.37 and CKS runtime 1.35. For CKS, record this label/runtime mismatch and recheck both sources and the intended resource's compatibility before scheduling the exercise; the mismatch does not prove either that the objective is absent or that a particular resource works. Do the same for other exams when versions or objectives change. A provisional map is a planning artifact, not evidence of completion, compatibility or a future question.
+**Version and uncertainty record.** The three curriculum files used here are labeled v1.37. The exam-environment FAQ separately identifies the version you can expect in the exam. Before scheduling an exercise, recheck both sources and confirm that the resource supports the target environment. Record any difference and its effect on the planned exercise.
 
 Consider a learner who asks why one Pod cannot reach another. Define the intended traffic and inspect the relevant objects and events. For CKA, retain the named extension-interface and networking work. For CKS, retain the named encryption task rather than filing every Cilium resource under specialization. An unrelated implementation tour can belong in a separate plan, while a live production incident follows its local runbook. The symptom alone does not determine which depth serves the selected objective.
 
@@ -409,6 +403,8 @@ Create a short document with three headings: `Exam Scope`, `Supporting Context`,
 
 <details><summary>Hint 1: Concept</summary>
 An objective names an intended task; a product name does not tell you which part of a resource practices it.
+
+For CKAD NetworkPolicy practice, check whether the mesh tutorial has you explain or verify which traffic a Kubernetes NetworkPolicy allows. If it teaches only mesh routing, keep a separate NetworkPolicy drill in your plan.
 </details>
 <details><summary>Hint 2: Approach</summary>
 Write one row with exam, revision and page, resource task and depth, objective, expected evidence, uncertainty, and revisit condition before classifying it.
@@ -421,42 +417,6 @@ For CKAD, compare an activity deploying an existing package with Helm to the App
 <summary>Solution guidance</summary>
 
 Compare your records with the worked classifications above: each needs an inspected task, objective mapping, expected evidence, uncertainty and a revisit condition. Check whether your chosen resources actually support the planned task, and record missing evidence rather than treating the hypothetical cards as results.
-</details>
-
-**Card A: Two evenings, one exam next week.** One evening is `kubectl describe`, logs, `auth can-i`, and events. The other is a cloud provider's managed node group guide. A friend says both are "Kubernetes" so they count the same.
-
-<details>
-<summary>Check your prediction</summary>
-
-For a chosen exam, map the command activities and the guide's actual task to its objectives and expected results. Schedule the missing practice, and retain or defer the guide according to its demonstrated purpose and any work obligation.
-
-</details>
-
-**Card B: Istio is the production mesh.** The company runs Istio. The learner's next exam is the CKA. The study block this week is booked for VirtualService internals.
-
-<details>
-<summary>Check your prediction</summary>
-
-Compare the VirtualService activity with the selected CKA objective and record its workplace purpose. Keep any named tool or interface practice that the objective requires; defer unrelated internals with a reason and revisit condition.
-
-</details>
-
-**Card C: A backup command succeeded.** Someone treats that result as proof both of exam readiness and of a production recovery plan.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: a command result was substituted for the intended acceptance criteria. Next action: check the published exam objective and identify the service-level recovery evidence still missing. Neither goal follows automatically from that one result.
-
-</details>
-
-**Card D: The mesh tutorial replaced the policy drill.** A CKAD plan has an Istio traffic-policy video and no practice for its selected NetworkPolicy objective. The video has not yet been inspected.
-
-<details>
-<summary>Check your prediction</summary>
-
-Inspect the video's actual task and restore practice for the selected CKAD objective if it is missing. A separate CKS plan must retain its named Pod-to-Pod encryption task (Cilium, Istio); the product name alone cannot classify either resource or establish full coverage.
-
 </details>
 
 ### Success Criteria
@@ -472,9 +432,9 @@ Inspect the video's actual task and restore practice for the selected CKAD objec
 
 ## Sources
 
-- [CNCF CKA curriculum, inspected revision: Cluster Architecture, Installation and Configuration](https://github.com/cncf/curriculum/blob/bad74bf40372cdb6fb93f0eb1a6758b59b5a2909/CKA_Curriculum_v1.37.pdf)
-- [CNCF CKAD curriculum, inspected revision: Application Deployment](https://github.com/cncf/curriculum/blob/bad74bf40372cdb6fb93f0eb1a6758b59b5a2909/CKAD_Curriculum_v1.37.pdf)
-- [CNCF CKS curriculum, inspected v1.34 file: Minimize Microservice Vulnerabilities](https://github.com/cncf/curriculum/blob/bad74bf40372cdb6fb93f0eb1a6758b59b5a2909/CKS_Curriculum%20v1.34.pdf)
+- [CNCF CKA curriculum, inspected revision: Cluster Architecture, Installation and Configuration](https://github.com/cncf/curriculum/blob/f5ab45e0ed85cb38a23252a71eb05891e513da66/CKA_Curriculum_v1.37.pdf)
+- [CNCF CKAD curriculum, inspected revision: Application Deployment](https://github.com/cncf/curriculum/blob/f5ab45e0ed85cb38a23252a71eb05891e513da66/CKAD_Curriculum_v1.37.pdf)
+- [CNCF CKS curriculum, inspected v1.37 file: Minimize Microservice Vulnerabilities](https://github.com/cncf/curriculum/blob/f5ab45e0ed85cb38a23252a71eb05891e513da66/CKS_Curriculum%20v1.37.pdf)
 - [Linux Foundation FAQ: current exam environments](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment)
 - [Kubernetes documentation: Concepts overview](https://kubernetes.io/docs/concepts/)
 - [Kubernetes documentation: Tasks](https://kubernetes.io/docs/tasks/)
