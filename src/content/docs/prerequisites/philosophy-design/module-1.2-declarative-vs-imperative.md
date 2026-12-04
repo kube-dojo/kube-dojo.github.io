@@ -69,8 +69,6 @@ If the answer depends on a person remembering the desired count, or on a shell h
 
 </details>
 
-Write the component and the record before you continue. The next paragraph introduces a different conversation. It does not name who notices the missing containers.
-
 Declarative operations change the conversation from a transcript of steps into a description you can review. The manifest that follows is an example of that description, not the answer to the reboot question. Read the fields, then decide whether anything in that file could still be true after the operator's laptop is closed. The rest of the section builds on whatever you wrote down.
 
 ```yaml
@@ -104,14 +102,14 @@ The following apply command captures the important idea: submit the declaration,
 
 ```bash
 kubectl apply -f nginx-deployment.yaml
-# Done. Kubernetes handles the rest.
+# Inspect rollout status and readiness after submission.
 ```
 
 ```bash
 kubectl apply -f nginx-deployment.yaml
 ```
 
-**Pause and predict:** if you run the same `kubectl apply -f nginx-deployment.yaml` command a second time without changing the file, what should Kubernetes create, update, or leave alone?
+**Pause and predict:** if you run the same `kubectl apply -f nginx-deployment.yaml` command a second time without changing the file, what should Kubernetes create, update, or leave alone? Explain why.
 
 <details>
 <summary>Check your prediction</summary>
@@ -119,8 +117,6 @@ kubectl apply -f nginx-deployment.yaml
 The expectation is not "run the deployment again." Compare the declaration with the stored object and converge only if something differs. That property, called idempotency, is one reason declarative configuration works in automated pipelines.
 
 </details>
-
-Write create, update, or leave alone before you continue. The next paragraph is about where long-term intent lives. It does not say what the second apply does.
 
 The distinction between the two styles is not that imperative commands are evil and declarative files are always good. The distinction is where long-term intent lives. Imperative work can be useful for exploration, diagnosis, and temporary emergency action. A declarative workflow can make intent reviewable and repeatable when the team records it, validates changes, manages permissions and ownership, and verifies that the relevant controllers can reconcile it.
 
@@ -156,7 +152,7 @@ flowchart TD
 
 The important word in that diagram is "forever." `kubectl apply` is not the deployment itself in the way a shell script might be the deployment. Applying a manifest sends desired state to the API server; controllers continue the work after the command exits. If a node fails five minutes later, the Deployment controller still knows the desired replica count because the desired state is stored in the Kubernetes API, not in the terminal that ran the command.
 
-This is why manual changes to managed objects often feel like Kubernetes is being stubborn. Imagine deleting one pod from a Deployment because you want to "restart" it. The Deployment controller does not interpret that deletion as a new desired state of fewer pods. It observes that the ReplicaSet now has fewer available pods than requested, creates a replacement, and keeps moving toward the declared count. From the controller's point of view, it is repairing damage, not arguing with the operator.
+Deleting a managed Pod leaves the Deployment's desired replica count unchanged. The ReplicaSet controller notices that its ReplicaSet has too few active Pods and creates a replacement. The replacement still has to schedule and become ready.
 
 ```yaml
 # You say: "I want 3 replicas"
@@ -228,7 +224,7 @@ Version control can make declarative configuration reviewable like application c
 git log --oneline
 a1b2c3d feat: scale web to 5 replicas
 d4e5f6g fix: increase memory limit
-g7h8i9j feat: add health checks
+b7c8d9e feat: add health checks
 
 # Roll back infrastructure with git
 git revert a1b2c3d
@@ -351,7 +347,7 @@ Think of a Kubernetes object as a contract between a team and a controller. The 
 
 This is also why status matters. A declarative object usually has a `spec`, which describes desired state, and a `status`, which describes observed state. Operators change `spec`; controllers update `status`. When troubleshooting, compare the two instead of looking only at whether the command succeeded. A successful apply means the API accepted the declaration, not necessarily that the workload is healthy. A rollout condition, event, or unavailable replica count tells you how far reality still is from the desired state.
 
-**Pause and predict:** if a Deployment's `spec.replicas` is five but its status reports two available replicas, is the declaration wrong, the cluster wrong, or the system still converging?
+**Pause and predict:** if a Deployment's `spec.replicas` is five but its status reports two available replicas, which explanation would you check first: a bad declaration, a cluster problem, or convergence still in progress? What evidence would change your mind?
 
 <details>
 <summary>Check your prediction</summary>
@@ -359,8 +355,6 @@ This is also why status matters. A declarative object usually has a `spec`, whic
 The answer depends on the surrounding evidence. It may be a normal rollout in progress, a scheduling shortage, failing readiness probes, or a bad image. Start with the gap between spec and status, then follow events and ownership until the reason becomes concrete.
 
 </details>
-
-Write which of the three you choose, and what evidence would change your mind, before you continue. The next paragraph is about the operator's habit. It does not pick one of those three.
 
 A useful diagnostic sequence moves from symptom to owner to declaration to status. Logs can show why a container exits, events can show why a pod cannot schedule, and status can show whether a rollout is progressing. If the declaration is wrong, correct it and verify the outcome; if the blocker is capacity or an external dependency, changing YAML alone may not restore health.
 
@@ -701,42 +695,6 @@ cleanup_decl_lab() {
 cleanup_decl_lab
 ```
 
-**Card A: The server rebooted at 03:00.** Three `nginx` containers were started from a shell before the operator went home. In the morning the host is up and the containers are gone. The shell history was not saved.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the desired count was never stored as an object. Next action: look for an API object that still says three, and do not reconstruct the count from memory.
-
-</details>
-
-**Card B: The same file is applied twice.** `nginx-deployment.yaml` did not change. The second `kubectl apply` returns quickly. A teammate asks how many new Deployments that created.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: treating apply as "run it again." Next action: compare the file with the stored object. Leave the Deployment alone when nothing differs.
-
-</details>
-
-**Card C: Desired five, available two.** `spec.replicas` is 5. Status says 2 available. The apply command exited 0 ten minutes ago.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the gap between spec and status, not the apply exit code. Next action: read events and readiness before you decide the declaration is wrong.
-
-</details>
-
-**Card D: The manual scale is the only record.** `kubectl scale` set replicas to 5 during an incident. The manifest in Git still says 3. The next apply is about to run from Git.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: live state and declared intent disagree, and Git is the durable record. Next action: change the manifest if 5 is the new intent, then apply. Do not leave the scale command as the contract.
-
-</details>
-
 - [ ] You created a namespace and applied a Deployment from declarative YAML.
 - [ ] You deleted a managed pod and observed Kubernetes create a replacement.
 - [ ] You applied the same manifest more than once and confirmed the workload did not duplicate.
@@ -746,7 +704,7 @@ Failure layer: live state and declared intent disagree, and Git is the durable r
 
 <details><summary>Solution notes</summary>
 
-After the first apply, the Deployment should report three desired replicas and the pod list should show three matching pods once scheduling finishes. When you delete one pod, the pod disappears briefly and a replacement is created because the Deployment controller still sees `spec.replicas: 3` as the desired state. Reapplying the same file should not double the workload because the object identity and desired fields are the same. The manual scale to five replicas is acceptable as a temporary observation, but the durable correction is changing `web-deployment.yaml` so Git and the cluster agree.
+After the first apply, the Deployment should report three desired replicas. Once the rollout succeeds, check for three matching, available Pods. When you delete one of them, the ReplicaSet controller creates a replacement because its desired count is still three. Reapplying the same file targets the same Deployment identity. The manual scale changes the live count. Changing `web-deployment.yaml` to five and applying it records that intent in the file and applies it to the cluster.
 
 For the transfer plan, preserve the relationship between a workload's identity, selected Pods, declared count and availability evidence while changing the service-specific declaration. If availability trails intent, inspect events and readiness before assuming the desired count is wrong. A running nginx example does not establish another application's data consistency, external dependency behavior or acceptable recovery time. A plan that records those missing tests is more defensible than treating object creation as a complete production result.
 
@@ -762,6 +720,7 @@ For the transfer plan, preserve the relationship between a workload's identity, 
 - [Kubernetes 1.35: Controller Model](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/controller/)
 - [Kubernetes 1.35: Pod Lifecycle and Container Restarts](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 - [Kubernetes 1.35: Deployments](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [Kubernetes 1.35: ReplicaSets](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/replicaset/)
 - [Kubernetes 1.35: Services and EndpointSlices](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/service/)
 - [Kubernetes 1.35: ConfigMaps](https://v1-35.docs.kubernetes.io/docs/concepts/configuration/configmap/)
 - [Kubernetes 1.35: Secrets](https://v1-35.docs.kubernetes.io/docs/concepts/configuration/secret/)
@@ -789,4 +748,4 @@ For the transfer plan, preserve the relationship between a workload's identity, 
 
 ## Next Module
 
-[Module 1.3: What We Don't Cover (and Why)](../module-1.3-what-we-dont-cover/) - You will learn how KubeDojo draws boundaries so you can focus on Kubernetes fundamentals without confusing adjacent topics for core platform behavior.
+[Module 1.3: Plan Study Scope by Goal](../module-1.3-what-we-dont-cover/) - Match study activities to their goals and decide what to practice now.
