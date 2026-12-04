@@ -1373,7 +1373,8 @@
         "structural_checks": "pass",
         "technical_source": "pass",
         "editorial_review": "pass",
-        "deployed_smoke": "pass"
+        "deployed_smoke": "pass",
+        "lab_execution": "not_applicable"
       },
       "source_acceptance": {
         "schema": "kubedojo.source_acceptance.v1",
@@ -1841,7 +1842,11 @@
             }
           ]
         }
-      }
+      },
+      "acceptance_refs": [
+        "lead:claude-cto:ACCEPT:message_b705aec4480449a5a5622680c70ae4a2 2026-12-04T07:35:03Z (page digest sha256:f73ba35d403fd92d1fdacb3ec6cb8e6cb24761f5dfce1a64e67f65131465ed9c)",
+        "lab_execution:not_applicable: The hub links to four modules and lists preparation and onward routes. No runnable steps or exercise are assigned on the hub."
+      ]
     }
   ],
   "work": [
