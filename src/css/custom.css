@@ -103,11 +103,11 @@ pre { border-radius: var(--kube-radius) !important; }
   overflow-x: auto;
 }
 .kd-mermaid__mount svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-.kd-mermaid-host[data-mermaid-state='ready'] {
+.kd-mermaid-host[data-kd-mermaid-zoomable='true'] {
   cursor: zoom-in;
   outline-offset: 4px;
 }
-.kd-mermaid-host[data-mermaid-state='ready']::before {
+.kd-mermaid-host[data-kd-mermaid-zoomable='true']::before {
   content: 'Click to enlarge';
   display: block;
   font-size: 0.75rem;
@@ -116,7 +116,7 @@ pre { border-radius: var(--kube-radius) !important; }
   padding: 0 0.5rem 0.25rem;
   letter-spacing: 0.02em;
 }
-:root[data-theme='dark'] .kd-mermaid-host[data-mermaid-state='ready']::before {
+:root[data-theme='dark'] .kd-mermaid-host[data-kd-mermaid-zoomable='true']::before {
   color: var(--g400);
 }
 .kd-mermaid-host[data-mermaid-state='loading']::after {
@@ -144,6 +144,32 @@ pre { border-radius: var(--kube-radius) !important; }
   background: linear-gradient(135deg, var(--g800), var(--g900));
   color: var(--g300);
 }
+
+/* Timelines render as HTML lists that reflow at any width (#4142). */
+.kd-timeline {
+  font-family: var(--sl-font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--g800);
+  overflow-wrap: anywhere;
+}
+:root[data-theme='dark'] .kd-timeline { color: var(--g100); }
+.kd-timeline__title { font-size: 1.0625rem; font-weight: 700; margin-bottom: 0.75rem; }
+.kd-timeline__section { font-weight: 700; margin: 0.75rem 0 0.5rem; }
+.kd-timeline .kd-timeline__list { list-style: none; margin: 0; padding: 0; }
+.kd-timeline .kd-timeline__entry {
+  margin: 0;
+  padding: 0 0 0.875rem;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 3px solid var(--kube-blue);
+}
+.kd-timeline .kd-timeline__entry:last-child { padding-bottom: 0.25rem; }
+.kd-timeline__period { font-weight: 700; color: var(--kube-blue-dark); }
+:root[data-theme='dark'] .kd-timeline__period { color: var(--sl-color-accent-high); }
+.kd-timeline .kd-timeline__events { list-style: disc; margin: 0.25rem 0 0; padding-inline-start: 1.25rem; }
+.kd-timeline .kd-timeline__events li { margin: 0.25rem 0 0; }
+/* After the list reset: keep the first row clear of the code block's copy button (2.5rem, top right). */
+.kd-timeline > :first-child { padding-inline-end: 2.5rem; }
 
 /* Click-to-enlarge modal */
 .kd-mermaid-modal {

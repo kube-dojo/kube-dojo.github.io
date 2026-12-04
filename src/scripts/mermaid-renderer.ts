@@ -90,6 +90,13 @@ async function renderHost(host: HTMLElement): Promise<void> {
 
   const renderId = `kd-mermaid-${++state.renderCount}`;
   try {
+    if (mermaid.detectType(source) === 'timeline') {
+      // Page text, not a status update: a live region would read the whole list aloud.
+      mount.removeAttribute('aria-live');
+      mount.replaceChildren(timelineElement(await parseTimeline(source)));
+      host.dataset.mermaidState = 'ready';
+      return;
+    }
     const { svg, bindFunctions } = await mermaid.render(renderId, source);
     mount.innerHTML = svg;
     bindFunctions?.(mount);
@@ -99,6 +106,92 @@ async function renderHost(host: HTMLElement): Promise<void> {
     host.dataset.mermaidState = 'error';
     console.error('Mermaid render failed:', error);
   }
+}
+
+// ===== Timelines =====
+//
+// Mermaid draws a timeline as one fixed-width SVG column per period, so a
+// chapter timeline is 1800-2000 px wide. Scaled into the prose column, its
+// 18 px text shrank to about 6 px on desktop and 4 px on mobile (#4142).
+// Timelines therefore render as an HTML list that reflows at any width, read
+// with Mermaid's own timeline parser.
+
+interface TimelineTask {
+  section: string;
+  task: string;
+  events: string[];
+}
+
+interface Timeline {
+  title: string;
+  tasks: TimelineTask[];
+}
+
+interface TimelineDb {
+  getCommonDb(): { getDiagramTitle(): string };
+  getTasks(): TimelineTask[];
+}
+
+function isTimelineDb(db: unknown): db is TimelineDb {
+  const candidate = db as Partial<TimelineDb> | null;
+  return typeof candidate?.getTasks === 'function' && typeof candidate.getCommonDb === 'function';
+}
+
+// Mermaid keeps one shared timeline store, so parse and read one source at a time.
+let timelineQueue: Promise<unknown> = Promise.resolve();
+
+function parseTimeline(source: string): Promise<Timeline> {
+  const parsed = timelineQueue.then(async () => {
+    const { db } = await mermaid.mermaidAPI.getDiagramFromText(source);
+    if (!isTimelineDb(db)) {
+      throw new TypeError('Mermaid timeline parser no longer exposes getTasks and getCommonDb');
+    }
+    const tasks = db.getTasks().map(({ section, task, events }) => ({
+      section: section.trim(),
+      task: task.trim(),
+      events: events.map((event) => event.trim()),
+    }));
+    if (!tasks.length) throw new Error('Timeline has no periods');
+    return { title: db.getCommonDb().getDiagramTitle().trim(), tasks };
+  });
+  timelineQueue = parsed.catch(() => undefined);
+  return parsed;
+}
+
+function textElement(tag: string, className: string, text: string): HTMLElement {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function timelineElement({ title, tasks }: Timeline): HTMLElement {
+  const root = document.createElement('div');
+  root.className = 'kd-timeline';
+  if (title) root.append(textElement('div', 'kd-timeline__title', title));
+
+  let list: HTMLOListElement | null = null;
+  let section = '';
+  for (const task of tasks) {
+    if (!list || task.section !== section) {
+      section = task.section;
+      if (section) root.append(textElement('div', 'kd-timeline__section', section));
+      list = document.createElement('ol');
+      list.className = 'kd-timeline__list';
+      root.append(list);
+    }
+    const entry = document.createElement('li');
+    entry.className = 'kd-timeline__entry';
+    entry.append(textElement('div', 'kd-timeline__period', task.task));
+    if (task.events.length) {
+      const events = document.createElement('ul');
+      events.className = 'kd-timeline__events';
+      events.append(...task.events.map((event) => textElement('li', '', event)));
+      entry.append(events);
+    }
+    list.append(entry);
+  }
+  return root;
 }
 
 // ===== Click-to-enlarge modal =====

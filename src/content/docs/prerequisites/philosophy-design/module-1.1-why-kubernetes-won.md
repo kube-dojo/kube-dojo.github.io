@@ -222,25 +222,7 @@ Docker's [2018 beta announcement](https://www.docker.com/blog/docker-mac-kuberne
 
 In a 2016 [account prepared with Niantic](https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud), Google Cloud reported that Pokémon GO traffic reached 50 times its initial target and that the game's application logic ran on GKE powered by Kubernetes. For a similar workload, ask which components handled the traffic increase and what capacity tests you would run before launch.
 
-The chart below marks selected years with documented events. Docker [announced built-in orchestration in 2016](https://www.docker.com/blog/docker-1-12-built-in-orchestration/). The Mesos [February 2024 board report](https://whimsy.apache.org/board/minutes/Mesos.html) described merged pull requests and a relatively active community. The [Apache board retired the project](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) in August 2025, citing inactivity. The Kubernetes announcement and release years follow the project history linked above.
-
-```mermaid
-gantt
-    title Selected Orchestration Milestones
-    dateFormat YYYY
-    axisFormat %Y
-    
-    section Docker Swarm
-    Built-in swarm mode :milestone, 2016, 0d
-    
-    section Mesos/Marathon
-    Activity reported  :milestone, 2024, 0d
-    Formal retirement  :milestone, 2025, 0d
-    
-    section Kubernetes
-    Announced          :milestone, 2014, 0d
-    Version 1.0        :milestone, 2015, 0d
-```
+Docker [announced built-in orchestration in 2016](https://www.docker.com/blog/docker-1-12-built-in-orchestration/). The Mesos [February 2024 board report](https://whimsy.apache.org/board/minutes/Mesos.html) described merged pull requests and a relatively active community. The [Apache board retired the project](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) in August 2025, citing inactivity. The Kubernetes announcement and release years follow the project history linked above.
 
 The [CNCF 2025 annual survey announcement](https://www.cncf.io/announcements/2026/01/20/kubernetes-established-as-the-de-facto-operating-system-for-ai-as-production-use-hits-82-in-2025-cncf-annual-cloud-native-survey/) reports that 82% of container users in its respondent population run Kubernetes in production. Interpret the result within that respondent group. Managed offerings also give teams an option to use the API without operating the full control plane themselves.
 
