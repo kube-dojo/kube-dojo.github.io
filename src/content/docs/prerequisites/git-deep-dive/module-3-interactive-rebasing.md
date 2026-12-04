@@ -49,8 +49,6 @@ The answer is all five, because every later commit names the rewritten commit as
 
 </details>
 
-Write a count before you continue. The next section compares merge and rebase as integration choices. It does not say how many identifiers move when only a message changes.
-
 ## Merging, Rebasing, and the Shape of Review
 
 When a feature branch falls behind `main`, Git gives you two ordinary ways to integrate upstream changes. When histories have diverged, a merge normally creates a new commit with two parents and preserves both lines of development. If the current branch is an ancestor of the target, Git can instead fast-forward its pointer without creating a merge commit. A merge commit is valuable when you need an auditable record of when two lines of development were joined, especially on long-lived release branches or shared integration branches. The cost is that repeated merges can create a graph full of diamonds, making it harder to answer simple questions such as "which commit introduced this regression?"
@@ -92,8 +90,6 @@ In Kubernetes work, this distinction is especially practical. A reviewer looking
 It does not wait until the end like a single final reconciliation. Because Git replays commits one by one, it can pause on the first conflicting commit, ask you to resolve that exact historical step, continue, and then pause again if a later commit touches the same region differently. That iterative conflict model is the main pain point of rebasing and the main reason a tidy local history lowers review risk.
 
 </details>
-
-Write when you expect the stop before you continue. The table below compares what each integration style keeps. It does not describe the stop you just predicted.
 
 | Approach | What Git Preserves | Best Fit | Main Tradeoff |
 | :--- | :--- | :--- | :--- |
@@ -215,8 +211,6 @@ When Git executes the plan, it starts at the chosen base and works through the r
 The file content would end up the same, but Git would open a message editor containing the original messages from the squashed commits. That can be useful when multiple commits contain meaningful explanations, but it is noise when the lower commits are "fix typo" or "try probe again."
 
 </details>
-
-Write what would differ before you continue. The next paragraph is about how many commits a pull request should keep. It does not compare these two instructions.
 
 A professional pull request history is not necessarily one commit. It is a sequence where each commit builds, each message explains a reviewable decision, and each commit boundary matches a concept the team might later revert or inspect. For this example, two clean commits may be better than one: one for the Deployment and one for Service plus configuration. In a larger change, you might keep manifests, tests, and documentation separate if those boundaries help review and future recovery.
 
@@ -510,42 +504,6 @@ Before opening the solution or following the numbered guidance, write your own s
 3. **Consolidate the Service**: Reorder the instructions so the service port addition immediately follows the initial service commit, then use `fixup` to meld it into the Service commit.
 4. **Fold in the ConfigMap**: Put the ConfigMap addition and removal after the Service fixup, in that order. Mark both `fixup` so the surviving Service commit contains the final ConfigMap without the practice password.
 5. **Rename the Commits**: Use `reword` on the remaining primary commits so the two surviving feature messages are `feat: Add Web Application Deployment` and `feat: Configure Application Services and Environment`.
-
-**Card A: Only the reworded commit gets a new SHA.** Five unpublished commits sit on the branch. You change the oldest message and expect the four later identifiers to stay put because their diffs did not change.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: parent linkage, not the diff. Next action: expect every later SHA to change, because each rewritten commit names the new parent. The old sequence may still be in the reflog until it expires.
-
-</details>
-
-**Card B: The rebase conflict waits until the end.** A private branch is replayed onto `main`. Two commits touch the same Deployment lines as upstream. The plan is to resolve everything once, after Git finishes the replay.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: one-commit-at-a-time replay. Next action: resolve the first conflicting commit, continue, and be ready to stop again if a later commit conflicts differently. This is not a single final merge.
-
-</details>
-
-**Card C: `squash` and `fixup` are the same instruction.** Two follow-up commits fold into the Deployment commit. Someone picks `squash` to avoid a message editor, expecting Git to discard the "fix typo" text the way `fixup` does.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: content versus message. Next action: use `fixup` when the lower messages are noise. `squash` keeps the file result and opens an editor that still contains those messages.
-
-</details>
-
-**Card D: The rewritten secret is fully contained.** `fixup` folded the password removal into the ConfigMap commit. The plaintext string is gone from `git log -p` on this unpublished branch, so the incident is treated as closed without rotating the credential.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: repository cleanup versus exposure. Next action: rewriting surviving commits does not prove the value never left the machine. Rotate the credential if a remote, log, pull request, or CI cache could have copied it.
-
-</details>
 
 ### Success Criteria
 
