@@ -1,0 +1,135 @@
+name: CKA 2.1 probe example proof
+
+# Temporary evidence workflow for the CKA 2.1 page on this branch.
+# It is not a required check and must not be merged.
+# It applies the lesson's probe-demo YAML block, byte for byte, to a pinned
+# kind cluster and checks what its liveness and readiness comments now say.
+# Every step runs with errexit and no && lists, so any failed command fails it.
+
+on:
+  push:
+    branches:
+      - claude/cto-d059-cka21fix-opus
+
+permissions:
+  contents: read
+
+jobs:
+  probe-example:
+    name: probe-example
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.37.3
+      KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+      NODE_IMAGE: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+      LESSON: src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned kind and kubectl
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/cka21-bin"
+          mkdir -p "$bin"
+          kind_url="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          kubectl_url="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          curl -fsSLo "$bin/kind" "$kind_url"
+          curl -fsSLo "$bin/kubectl" "$kubectl_url"
+          upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256")
+          [[ $upstream_kind == "$KIND_SHA256" ]]
+          [[ $upstream_kubectl == "$KUBECTL_SHA256" ]]
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          printf '%s\n' "$bin" >> "$GITHUB_PATH"
+
+      - name: Extract the probe-demo block
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'lesson blob %s\n' "$(git rev-parse "HEAD:$LESSON")"
+          printf 'lesson sha256 %s\n' "$(sha256sum "$LESSON" | awk '{ print $1 }')"
+          python3 - "$LESSON" "$RUNNER_TEMP/probe-demo.yaml" <<'END_EXTRACT_PY'
+          import hashlib
+          import sys
+          from pathlib import Path
+
+          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines(keepends=True)
+          blocks, current, start = [], None, 0
+          for number, line in enumerate(lines, 1):
+              if current is None and line.rstrip("\n") == "```yaml":
+                  current, start = [], number
+              elif current is not None and line.rstrip("\n") == "```":
+                  blocks.append((start, "".join(current)))
+                  current = None
+              elif current is not None:
+                  current.append(line)
+          matches = [(s, b) for s, b in blocks if "  name: probe-demo\n" in b]
+          if len(matches) != 1:
+              sys.exit(f"expected one probe-demo block, found {len(matches)}")
+          start, body = matches[0]
+          Path(sys.argv[2]).write_text(body, encoding="utf-8")
+          print(f"fence_line={start} sha256={hashlib.sha256(body.encode()).hexdigest()}")
+          END_EXTRACT_PY
+          grep -n 'Probe' "$RUNNER_TEMP/probe-demo.yaml"
+
+      - name: Create the pinned cluster
+        shell: bash
+        run: |
+          set -euo pipefail
+          KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name cka21-probe --image "$NODE_IMAGE" --wait 120s
+          kubectl version
+          kubectl wait --for=create serviceaccount/default --timeout=60s
+
+      - name: Apply the block and check the probes
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          block="$RUNNER_TEMP/probe-demo.yaml"
+          kubectl apply --dry-run=server -f "$block"
+          kubectl apply -f "$block"
+          kubectl wait --for=condition=Ready pod/probe-demo --timeout=180s
+          sleep 20
+          ready=$(kubectl get pod probe-demo -o jsonpath='{.status.containerStatuses[0].ready}')
+          restarts=$(kubectl get pod probe-demo -o jsonpath='{.status.containerStatuses[0].restartCount}')
+          printf 'after 20 s: ready=%s restarts=%s\n' "$ready" "$restarts"
+          [[ $ready == true ]]
+          [[ $restarts == 0 ]]
+          kubectl get pod probe-demo -o jsonpath='liveness={.spec.containers[0].livenessProbe}{"\n"}readiness={.spec.containers[0].readinessProbe}{"\n"}'
+          readiness_port=$(kubectl get pod probe-demo -o jsonpath='{.spec.containers[0].readinessProbe.tcpSocket.port}')
+          [[ $readiness_port == 80 ]]
+          kubectl exec probe-demo -c myapp -- rm /usr/share/nginx/html/index.html
+          echo 'removed the static file the liveness probe reads'
+          deadline=$((SECONDS + 90))
+          restarts=0
+          while (( SECONDS < deadline )); do
+            restarts=$(kubectl get pod probe-demo -o jsonpath='{.status.containerStatuses[0].restartCount}')
+            if (( restarts >= 1 )); then
+              break
+            fi
+            sleep 3
+          done
+          printf 'restarts after removing the file: %s\n' "$restarts"
+          (( restarts >= 1 ))
+          kubectl get events --field-selector involvedObject.name=probe-demo --sort-by=.lastTimestamp
+          kubectl events --for pod/probe-demo --types=Warning | grep -F 'Liveness probe failed'
+          kubectl wait --for=condition=Ready pod/probe-demo --timeout=120s
+          kubectl exec probe-demo -c myapp -- test -r /usr/share/nginx/html/index.html
+          echo 'the restarted container can read the static file again'
+          kubectl delete pod probe-demo --wait=true --timeout=60s
+
+      - name: Delete the cluster
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name cka21-probe
+          KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters
