@@ -178,6 +178,13 @@ Do not automatically append whole manuals, unrelated history or duplicate bodies
 Source matching checks integrity only; the independent reviewer still judges full
 semantic support and searches the whole page for omitted material claims.
 
+For new pages and whole-page renewals, include the [prediction and transfer
+checklist](quality-rubric.md#prediction-and-transfer-cards) in the editorial
+packet. Include the exact page revision and any removed cases with the location
+of preserved teaching or assessment content. Report the five clause results in
+the existing scoring template, including in-body prompts on pages with zero cards.
+A scoped fix applies the checklist to the cards and prompts it adds or changes.
+
 Per-line nonmaterial accounting and per-input last-line quotation are not universal
 acceptance requirements. Do not require model-generated bookkeeping for every
 heading, instruction or line. Existing seed schemas and consumers still apply;

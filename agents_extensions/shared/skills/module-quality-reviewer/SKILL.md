@@ -50,6 +50,18 @@ Do not penalize a module solely for omitting a story or analogy. When used, veri
 
 Concise supported material can pass; long, padded or unsupported material cannot satisfy the evidence requirement by its length. Do not require numerical trivia or template counts.
 
+## Prediction and transfer checklist
+
+Use the numbered clauses in the Prediction and transfer cards section of `docs/quality-rubric.md`. Apply them to new pages and whole-page renewals. For scoped fixes, check the cards and prompts the fix adds or changes. Carry any other findings to the page's next renewal. Accepted pages retain their bytes until the acceptance guard supports the change.
+
+1. **Heading and outcome.** Record the dedicated heading and its opening sentence naming the stated outcome or exercise task. Record any instruction shared by the cases.
+2. **Distinct reasoning.** Compare relevant conditions and reasoning with the body, other cards, in-body prompts, and quiz. Check that the learner has enough information and must make a distinct inference, diagnosis, or decision. For a retired duplicate, record where any distinct content was preserved.
+3. **Prompt and feedback.** Record prompt and reveal lines. Inspect the rendered card for its own closed-by-default disclosure and its descriptive, answer-free summary. Check that the prompt comes first and the feedback explains the reasoning. Check in-body predictions throughout the page for a genuine chance to answer before any reveal.
+4. **Count and placement.** Record zero to four cards and check that any section follows the exercise tasks and precedes the first success criteria or solution guide. On a page without an exercise, check where the prediction or assessment fits. If cases exceed the cap, check where any distinct assessed outcome is retained.
+5. **Scope and transitions.** Flag copy that only disclaims what the next section covers. Keep scope copy that informs a decision or defines a meaningful task or safety boundary.
+
+Use the rubric's prediction and transfer report fields for the reviewed revision, per-card evidence and five clause results. Record zero cards explicitly and still check in-body prompts. Cite the applicable clause and exact page lines for each finding. Use the existing editorial disposition for material violations.
+
 ## Passing Criteria
 
 Per the repository-root `docs/quality-rubric.md` (D1-D8), a module passes only when **both** hold:
@@ -80,6 +92,9 @@ Per the repository-root `docs/quality-rubric.md` (D1-D8), a module passes only w
 
 ### Evidence and scope
 - Map outcomes to exact teaching, practice and assessment evidence; record source basis, scope and any material omissions.
+
+### Prediction and transfer review
+- Use the rubric's report fields for the reviewed revision, each card and all five clauses.
 
 ### Key Strengths
 1. ...
