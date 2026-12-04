@@ -1,22 +1,31 @@
-name: Lab pilot (CKA 5.1 on kind)
+name: Lab proofs on kind
 
-# On-demand pilot: runs the CKA Module 5.1 Hands-On Exercise (Setup, Tasks
-# 1-5, Cleanup) on a fresh kind cluster from the pinned Kubernetes 1.37 node
-# image and reports whether the published steps reach the published outcome.
-# Not a required check and not part of the CI Gate. Besides the manual
-# trigger it runs only when the pilot's own files change. See
+# On-demand lab proofs on hosted runners. One job installs the pinned kind and
+# kubectl, then runs:
+# - the CKA Module 5.1 pilot (scripts/labs/cka-5.1-methodology.sh), which
+#   checks the module's stated results step by step;
+# - every proof under scripts/labs/proofs/ through the shared harness
+#   scripts/labs/lab_proof.py, which runs each required block statement by
+#   statement in one shell and fails on any failed statement, plus the
+#   positive harness fixture as a control.
+# Not a required check. Besides the manual trigger it runs only when the lab
+# files change. Module workers prove a lab by adding or updating its proof
+# file in their pull request, never with a temporary workflow. See
 # docs/labs/README.md.
 
 on:
   workflow_dispatch:
     inputs:
-      negative_control:
-        description: "none, or break one learner step on purpose (the run must then fail at Task 4)"
+      control:
+        description: "none, or one control: task4-selector-typo breaks CKA 5.1 Task 4; harness-failed-and-list and harness-masked-later-command must fail; harness-positive must pass"
         type: choice
         default: none
         options:
           - none
           - task4-selector-typo
+          - harness-failed-and-list
+          - harness-masked-later-command
+          - harness-positive
   pull_request:
     branches:
       - main
@@ -39,17 +48,19 @@ concurrency:
 
 jobs:
   lab:
-    name: CKA 5.1 lab on kind
+    name: Lab proofs on kind
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 13 minutes for CKA 5.1, 30 for the harness proofs, the rest for setup.
+    timeout-minutes: 50
     env:
-      # kind: the version the module names. kubectl: inside the module's
+      # kind: the version the modules name. kubectl: inside the modules'
       # 1.36-1.38 skew. Both SHA-256 values come from the upstream release
       # checksum files and are re-checked against those files at run time.
       KIND_VERSION: v0.33.0
       KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
       KUBECTL_VERSION: v1.37.3
       KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+      CONTROL: ${{ inputs.control || 'none' }}
     steps:
       - name: Record job start
         run: echo "JOB_START_EPOCH=$(date -u +%s)" >> "$GITHUB_ENV"
@@ -59,10 +70,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the lab text against the module
-        run: bash scripts/labs/cka-5.1-methodology.sh --check-only "$RUNNER_TEMP/lab-check"
+      - name: Set up Python
+        # The project's interpreter (.python-version), as in python-tests.yml,
+        # so the lab scripts run on the version their tests and Ruff target.
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Check the lab text and proofs against their pages
+        # No cluster yet: the CKA 5.1 drift check, then every proof and
+        # fixture must bind to its page (digest, block inventory, statements).
+        run: |
+          set -euo pipefail
+          bash scripts/labs/cka-5.1-methodology.sh --check-only "$RUNNER_TEMP/lab-check"
+          for proof in scripts/labs/proofs/*.json scripts/labs/fixtures/*.json; do
+            python3 -I scripts/labs/lab_proof.py check "$proof"
+          done
 
       - name: Install pinned kind and kubectl
+        id: install
         run: |
           set -euo pipefail
           bin="$RUNNER_TEMP/bin"
@@ -79,29 +105,52 @@ jobs:
           chmod +x "$bin/kind" "$bin/kubectl"
           echo "$bin" >> "$GITHUB_PATH"
 
-      - name: Run the lab
+      - name: Run the CKA 5.1 lab
         id: lab
-        # Backstop below the job's 15 minutes so the run record below still
-        # runs; the runner's own lab budget (540s) ends steps well before.
+        if: env.CONTROL == 'none' || env.CONTROL == 'task4-selector-typo'
+        # Backstop below the job timeout so the run record below still runs;
+        # the runner's own lab budget (540s) ends steps well before.
         timeout-minutes: 13
         env:
-          LAB_PILOT_BREAK: ${{ inputs.negative_control || 'none' }}
+          LAB_PILOT_BREAK: ${{ inputs.control == 'task4-selector-typo' && 'task4-selector-typo' || 'none' }}
         run: |
           set -euo pipefail
           [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
             echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
           bash scripts/labs/cka-5.1-methodology.sh "$RUNNER_TEMP/lab-run"
 
+      - name: Run the lab proofs
+        id: proofs
+        # Also after a failed CKA 5.1 run, but never without the pinned tools.
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.CONTROL != 'task4-selector-typo' }}
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          [[ $(command -v kind) == "$RUNNER_TEMP/bin/kind" && $(command -v kubectl) == "$RUNNER_TEMP/bin/kubectl" ]] || {
+            echo "::error::pinned kind/kubectl are not first on PATH"; exit 2; }
+          case $CONTROL in
+            none) proofs=(scripts/labs/fixtures/positive.json scripts/labs/proofs/*.json) ;;
+            harness-failed-and-list|harness-masked-later-command|harness-positive)
+              proofs=("scripts/labs/fixtures/${CONTROL#harness-}.json") ;;
+            *) echo "::error::unknown control '$CONTROL'"; exit 2 ;;
+          esac
+          rc=0
+          for proof in "${proofs[@]}"; do
+            name=$(basename "$proof" .json)
+            python3 -I scripts/labs/lab_proof.py run "$proof" "$RUNNER_TEMP/proof-$name" || rc=1
+          done
+          exit "$rc"
+
       - name: Record the run
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           LAB_OUTCOME: ${{ steps.lab.outcome }}
+          PROOFS_OUTCOME: ${{ steps.proofs.outcome }}
           EVENT_NAME: ${{ github.event_name }}
           TESTED_SHA: ${{ github.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          NEGATIVE_CONTROL: ${{ inputs.negative_control || 'none' }}
-          JOB_NAME: CKA 5.1 lab on kind
+          JOB_NAME: Lab proofs on kind
         run: |
           set -uo pipefail
           now=$(date -u +%s)
@@ -119,11 +168,12 @@ jobs:
             echo
             echo "| Field | Value |"
             echo "| --- | --- |"
-            echo "| Lab result | ${LAB_OUTCOME:-not run} |"
+            echo "| CKA 5.1 lab result | ${LAB_OUTCOME:-not run} |"
+            echo "| Lab proofs result | ${PROOFS_OUTCOME:-not run} |"
             echo "| Event | $EVENT_NAME |"
             echo "| Tested commit (github.sha) | \`$TESTED_SHA\` |"
             [[ -n $PR_HEAD_SHA ]] && echo "| PR head | \`$PR_HEAD_SHA\` |"
-            echo "| Negative control | $NEGATIVE_CONTROL |"
+            echo "| Control | $CONTROL |"
             echo "| kind | $KIND_VERSION (sha256 $KIND_SHA256) |"
             echo "| kubectl | $KUBECTL_VERSION (sha256 $KUBECTL_SHA256) |"
             echo "| Runner image | ${ImageOS:-unknown} ${ImageVersion:-unknown} |"

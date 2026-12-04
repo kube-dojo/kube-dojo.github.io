@@ -1,0 +1,36 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/failed-and-list.md",
+  "page_sha256": "4fc925806a1d5eb878354997f590b4193fcf2e210ac6fabe07282531cbf3dbc6",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 60,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 14,
+      "lang": "bash",
+      "sha256": "f4229e8b86ec44b84d61cbf017cb6d722c7efa204d79d0ddb74dd35f78d06408",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Count the lines",
+      "line": 20,
+      "lang": "bash",
+      "sha256": "4d42a05c3ee177ff959dc56b58e6a23f5bed637fe2deac56dd9293cbb3a02daf",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Runs only after Task 1 passes",
+      "line": 28,
+      "lang": "bash",
+      "sha256": "650b7d9e70c9307d972d40e64629285039dff9ab4499e3b5df38ae45c03386d4",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}

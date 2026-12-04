@@ -1,0 +1,36 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/masked-later-command.md",
+  "page_sha256": "b85c4ad82dc5a8bb408eacfea448b4dbaafa8ff4acee57a2b29fdbaf498cc27b",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 60,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 12,
+      "lang": "bash",
+      "sha256": "aa2b6e1f688f9cd2d5fc69aa38f0dffd8722fb1007b53565786aaf8cdc8e0e0c",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: A step that fails before a later success",
+      "line": 18,
+      "lang": "bash",
+      "sha256": "cda271673ff8c1ec20f0d54dbe28b3f744637507fba13a8b9085299a3d3c8d68",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Runs only after Task 1 passes",
+      "line": 24,
+      "lang": "bash",
+      "sha256": "aa8eaef56ddd2a082265d5966a6b1e5a329ed3d10e9d058b875a05d1f44372c9",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}
