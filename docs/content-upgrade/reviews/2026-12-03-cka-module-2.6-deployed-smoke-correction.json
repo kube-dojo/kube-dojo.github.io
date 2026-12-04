@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md",
+  "page_digest": "sha256:fe89dfc76fbd501815d42846886352c9b3fc0ac24853ded75d54039389a1b462",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling/",
+      "status": 200,
+      "retrieved_at": "2026-12-03T23:14:28.289567+00:00",
+      "html_sha256": "a9e46df59167d25fc8103c36769f1b2762216899f73ce028374c00dbeb50a314",
+      "checks": {
+        "Module 2.6: Scheduling": true,
+        "Prove required pod anti-affinity": true,
+        "Release a scheduling gate": true,
+        "Before removing local files, it lists the current kind clusters.": true,
+        "The version snapshot above gives the cluster version and example image tags.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "1a42f4140d0256fc0f0140ff7f71e6f52877a6f4",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47223946975"
+      }
+    }
+  }
+}
