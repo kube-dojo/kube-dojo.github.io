@@ -31,14 +31,8 @@ describe('home header overflow (#2266)', () => {
     expect(header).toContain("'kd-header-standalone': standalone");
   });
 
-  it('collapses every header at 84rem, wide enough for the 10-link nav and its controls (#2266, #4076)', () => {
-    // Measured in a production build: the standalone header needs ~1,268 px (#2266) and the
-    // Starlight header with the "Daily Dojo" nav link, Search, Theme, GitHub and the language
-    // select ~1,316 px.
-    const rem = 84;
-    expect(rem * 16).toBeGreaterThanOrEqual(1268);
-    expect(rem * 16).toBeGreaterThanOrEqual(1316);
-
+  it('collapses every header at 84rem while Daily Dojo is absent from navigation (#2266, #4143)', () => {
+    expect(header).not.toMatch(/DAILY_ROUTE|\/daily\//);
     const block = mediaBlock(header, 'max-width: 84rem');
     expect(block).toMatch(/\.kd-nav[^{]*\{[^}]*display:\s*none/);
     expect(block).toContain('.kd-menu-toggle');

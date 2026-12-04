@@ -7,7 +7,6 @@ import Search from 'virtual:starlight/components/Search';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
-import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
 
 interface HeaderProps {
   standalone?: boolean;
@@ -42,7 +41,6 @@ const nav = isUk
       ['/k8s/', 'Certifications'],
       ['/platform/', 'Platform'],
       ['/on-premises/', 'On-Premises'],
-      [DAILY_ROUTE, DAILY_FEATURE_NAME],
     ];
 ---
 
@@ -209,10 +207,8 @@ const nav = isUk
   .kd-mobile-nav { display: grid; gap: 0.375rem; }
   .kd-mobile-nav a { display: block; }
 
-  /* One nav collapse point for every page (#2266, #4076). On Starlight pages the 10-link nav
-     (with "Daily Dojo") plus Search (with its key hint), Theme, GitHub and the language select
-     measure about 1,316 px, so the nav moves into Menu at 84rem (1,344 px) and below. At the old 50rem Starlight
-     collapse the right-hand controls were cut off between 801 px and about 1,264 px.
+  /* One nav collapse point for every page (#2266, #4076). Keep Search, Theme, GitHub
+     and the language select visible by moving the nav into Menu at 84rem and below.
      Only the nav collapses here: the language switch and GitHub stay in the bar (they have no
      place in Menu) until the narrow 50rem layout, as before. */
   @media (max-width: 84rem) {
