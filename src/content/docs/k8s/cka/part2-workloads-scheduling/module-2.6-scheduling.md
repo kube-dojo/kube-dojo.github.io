@@ -244,7 +244,7 @@ Set `schedulingGates` at creation to hold a Pod out of scheduling until prerequi
 | Requirement | First option to consider | Verification |
 | --- | --- | --- |
 | Require one exact hardware or OS label | `nodeSelector` | Compare the node's labels and `.spec.nodeName`. |
-| Require alternatives, or prefer one pool | Required or preferred node affinity | Find which terms match each node and which nodes pass all required terms. |
+| Require alternatives, or prefer one pool | Required or preferred node affinity | For required affinity, look for at least one matching term. For preferred affinity, identify the matching weighted terms. |
 | Reserve a pool for certain workloads | Node taint, Pod toleration and required node selection | Compare an otherwise identical Pod with and without the toleration. |
 | Run near or away from another workload | Inter-pod affinity or anti-affinity | Compare Pod labels, namespace scope and topology labels. |
 | Balance multiple replicas across failure domains | Topology spread | Count assignments by domain and compare the counts with the intended skew. |
@@ -439,7 +439,7 @@ else
 fi
 ```
 
-Continue after `namespace/scheduling-lab created` and `PASS: worker count is [2].` Setup selects workers from the Node objects and saves their names in `SCHEDLAB_A` and `SCHEDLAB_B`. If Setup fails, run Cleanup before trying another run. A failed create can leave nodes behind, and the saved kind result lets Cleanup distinguish a name clash from this run's partially created cluster.
+Continue once Setup completes and prints `PASS: worker count is [2].` Setup selects workers from the Node objects and saves their names in `SCHEDLAB_A` and `SCHEDLAB_B`. If Setup fails, run Cleanup before trying another run. A failed create can leave nodes behind, and the saved kind result lets Cleanup distinguish a name clash from this run's partially created cluster.
 
 ### Part A: Place a Pod with nodeSelector
 
@@ -805,7 +805,7 @@ Compare your predictions with `.spec.nodeName` for all three Pods. Recreate the 
 <details>
 <summary>If the import stays Pending or the service loses a replica</summary>
 
-Start with the intersection of nodes allowed by the Pod's rules. If the event reports an untolerated taint, compare its key, value and effect with the toleration as in Part B. If the second service replica is rejected by a required separation rule, revisit the required and preferred comparison in Part C and Drill 3.
+Start with the intersection of nodes allowed by the Pod's rules. If the event reports an untolerated taint, compare its key, value and effect with the toleration as in Part B. If a separation rule blocks the second service replica, review the anti-affinity comparison in the Learner check and `DoNotSchedule` versus `ScheduleAnyway` under Topology Spread Constraints.
 
 </details>
 
