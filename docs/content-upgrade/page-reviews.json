@@ -572,6 +572,9 @@
       "path": "prerequisites/zero-to-terminal/module-0.1-what-is-a-computer.md",
       "page_digest": "sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8",
       "disposition": "retain",
+      "acceptance_refs": [
+        "lead:claude-cto:ACCEPT:message_b787cc742f394dc1b6d8b493c921329f (page digest sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8)"
+      ],
       "reviewer_refs": ["docs/content-upgrade/reviews/2026-12-04-zero-to-terminal-module-0.1-source-catalog.json", "https://github.com/kube-dojo/kube-dojo.github.io/pull/4135#issuecomment-7408712216", "verifier-run:turn-kd-21-ztt-sol model:gemini-4-neon-high family:google status:complete"],
       "evidence_refs": ["docs/content-upgrade/reviews/2026-12-04-zero-to-terminal-module-0.1-source-catalog.json", "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47341130372"],
       "independent_statuses": {
