@@ -21,4 +21,8 @@ Module 1.3 helps you plan study scope by goal and points to related lessons. Mod
 
 These are planning estimates copied from the four module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **320–440 minutes (about 5 hours 20 minutes–7 hours 20 minutes)**; individual setup, reading, and practice time will vary.
 
-The model and its limits follow the Kubernetes 1.35 documentation on [controllers](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/controller/), [self-healing](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/self-healing/), and [horizontal pod autoscaling](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/). Module 1.2 develops these ideas through examples and tradeoffs.
+The Kubernetes 1.35 documentation explains [controllers](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/controller/) and [self-healing](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/self-healing/). Module 1.2 uses Deployments to show how controller reconciliation responds to replica changes and missing Pods. The [Horizontal Pod Autoscaling guide](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) covers metrics-driven scaling.
+
+## Continue Learning
+
+After Module 1.4, continue to [Git Deep Dive](/prerequisites/git-deep-dive/) or return to the [Prerequisites hub](/prerequisites/) to choose another route.

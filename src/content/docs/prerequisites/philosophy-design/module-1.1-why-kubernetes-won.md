@@ -19,7 +19,7 @@ After this module, you will be able to:
 
 - **Compare** Kubernetes with Docker Swarm, Apache Mesos plus Marathon, and HashiCorp Nomad using concrete technical and ecosystem tradeoffs.
 - **Evaluate** infrastructure technology claims by testing whether the project has declarative operation, extensibility, neutral governance, and broad provider adoption.
-- **Diagnose** why manually managed or proprietary orchestration approaches fail as workloads, teams, and failure modes scale.
+- **Diagnose** the operating risks of manually managed or proprietary orchestration as workloads, teams, and failure modes scale.
 - **Design** a short adoption argument that explains when Kubernetes is the right platform choice and when a simpler alternative is more appropriate.
 
 ---
@@ -28,7 +28,7 @@ After this module, you will be able to:
 
 Hypothetical scenario: it is the morning of a high-traffic launch, and an on-call developer is staring at terminal windows across a fleet of Linux servers. Demand has gone far beyond the forecast, containers are crashing as traffic shifts between overloaded hosts, and every attempted manual restart creates another question about capacity, ports, logs, and whether the replacement process landed on a healthy machine. By the incident review, the team has learned the deeper lesson: it tried to operate a distributed system as if it were a collection of pets.
 
-That kind of incident is why the orchestration wars mattered. Docker made containers approachable, but approachability did not answer the harder operational questions: where should each container run, what happens when a machine disappears, how does a rollout happen without downtime, and who remembers the intended shape of the system after several emergency commands have changed production? This module's explanation of Kubernetes adoption considers persistent control loops alongside governance, provider support, and ecosystem choices; it does not claim those factors alone prove a single cause.
+That kind of incident is why the orchestration wars mattered. Docker made containers approachable, but approachability did not answer the harder operational questions: where should each container run, what happens when a machine disappears, how does a rollout happen without downtime, and who remembers the intended shape of the system after several emergency commands have changed production?
 
 This module is not a nostalgia tour through old infrastructure brands. It is a decision-making lesson about why some platforms become durable standards while others become historical footnotes, respectable niches, or maintenance burdens. As you move into Kubernetes 1.35 and later modules, you will see controllers, manifests, labels, Deployments, Services, Custom Resource Definitions, and managed clusters; the history explains why those pieces exist and why they are arranged around an API-driven, declarative control loop instead of a pile of remote commands.
 
@@ -46,7 +46,7 @@ The second trap was failure recovery. Containers made processes cheap to replace
 
 The third trap was coordination between teams. Application developers, security engineers, network teams, storage teams, and operations teams may need a shared contract. Without one, different deployment scripts, environment conventions, service discovery habits, and emergency procedures can make shared tooling or migration harder. Identify those assumptions before moving workloads between environments.
 
-**Pause and predict:** if you had to update one hundred running containers by hand with zero downtime, which part would fail first: choosing hosts, routing traffic, rolling back a bad version, or proving afterward what actually happened?
+**Pause and predict:** if you had to update one hundred running containers by hand with zero downtime, which part would fail first: choosing hosts, routing traffic, rolling back a bad version, or proving afterward what actually happened? Write down your first failure and why it matters.
 
 <details>
 <summary>Check your prediction</summary>
@@ -55,9 +55,7 @@ A challenge in this scenario is preserving intent while many small actions happe
 
 </details>
 
-Write which part fails first before you continue. The next paragraph names the orchestration category. It does not pick the failure.
-
-That pressure produced a category called container orchestration. An orchestrator can schedule work, monitor health, replace failed workloads, scale replicas, connect services, and coordinate rollouts. The contenders made different choices about simplicity, scope, extensibility, and governance. This module treats those choices as an explanatory framework for comparing their outcomes, not as a measured ranking of causes.
+That pressure produced a category called container orchestration. An orchestrator can schedule work, monitor health, replace failed workloads, scale replicas, connect services, and coordinate rollouts. The contenders made different choices about simplicity, scope, extensibility, and governance.
 
 ---
 
@@ -80,7 +78,7 @@ For a real decision, compare the integrations, provider offerings, governance, a
 
 For example, suppose a hypothetical team needs three replicas of one web service and replacement after a worker fails. That requirement alone does not distinguish Kubernetes from Swarm: Docker documents [how Swarm replaces failed replicas on available workers](https://docs.docker.com/engine/swarm/#desired-state-reconciliation). To make the comparison useful, add the team's actual constraints: a required storage integration, an existing deployment workflow, or a provider support requirement. Check each against the intended platform version, then test the critical failure path in a disposable environment. The resulting recommendation should identify which requirement changes the choice; naming a capability shared by both systems is insufficient.
 
-Apache Mesos took a broader approach to datacenter resource management. Its [architecture](https://mesos.apache.org/documentation/architecture/) describes resource offers and framework schedulers, so the platform could support different workload models. [Marathon](https://github.com/d2iq-archive/marathon/blob/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) and [Chronos](https://github.com/mesos/chronos/blob/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) are examples of workload-specific frameworks, rather than components every Mesos deployment required.
+Apache Mesos took a broader approach to datacenter resource management. Its [architecture](https://mesos.apache.org/documentation/architecture/) describes resource offers and framework schedulers, so the platform could support different workload models. [Marathon](https://github.com/d2iq-archive/marathon/blob/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) and [Chronos](https://github.com/mesos/chronos/blob/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) show why the framework choice matters. Marathon provides an API to start, stop, and scale applications. Chronos manages scheduled jobs with dependencies.
 
 ```text
 Documented capabilities:
@@ -92,9 +90,9 @@ Questions to evaluate:
 - Account for the team's experience with resource offers and framework schedulers
 ```
 
-Mesos illustrates a question in platform competition: how much framework choice and operational work can a team support? Its resource offers and framework model give different workloads flexibility, while Kubernetes offers a different API and integration model. Those are tradeoffs to evaluate, not evidence that every team found one approach easier. Apache's board [retired Mesos in August 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html); the [move to the Attic completed in October](https://attic.apache.org/projects/mesos.html).
+Mesos illustrates a question in platform competition: how much framework choice and operational work can a team support? Its resource offers and framework model give different workloads flexibility, while Kubernetes offers a different API and integration model. Apache's board [retired Mesos in August 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html); the [move to the Attic completed in October](https://attic.apache.org/projects/mesos.html).
 
-HashiCorp Nomad is another alternative for mixed workloads. Its [current documentation](https://developer.hashicorp.com/nomad/docs/what-is-nomad) describes a single-binary scheduler; its [task driver documentation](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver) lists Docker, Java, QEMU, Isolated Fork/Exec, and Raw Fork/Exec. These current capabilities are useful evaluation inputs, not evidence of a historical market ranking or a universal overhead advantage.
+HashiCorp Nomad is another alternative for mixed workloads. Its [current documentation](https://developer.hashicorp.com/nomad/docs/what-is-nomad) describes a single-binary scheduler; its [task driver documentation](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver) lists Docker, Java, QEMU, Isolated Fork/Exec, and Raw Fork/Exec.
 
 ```text
 Documented capabilities:
@@ -107,7 +105,7 @@ Questions to evaluate:
 
 The comparison prevents a lazy conclusion: Kubernetes is not automatically the best answer for every workload. For mixed workload scheduling, compare Nomad and Kubernetes against the team's required drivers, integrations, deployment model, and operational capacity. Measure the actual operational burden in the intended environment instead of assuming a universal winner.
 
-Kubernetes entered the contest with a history of related systems at Google. The [Borg, Omega, and Kubernetes research record](https://research.google/pubs/borg-omega-and-kubernetes/) describes lessons from three container-management systems over a decade, and the [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) discusses Borg's influence on the open-source project. This module interprets that lineage as one possible contributor to Kubernetes's appeal, not proof of how every adopter made its decision.
+Kubernetes entered the contest with a history of related systems at Google. The [Borg, Omega, and Kubernetes research record](https://research.google/pubs/borg-omega-and-kubernetes/) describes lessons from three container-management systems over a decade, and the [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) discusses Borg's influence on the open-source project.
 
 ```text
 Pros:
@@ -142,11 +140,11 @@ Declarative (Kubernetes):
 (Kubernetes figures out the rest)
 ```
 
-Docker Swarm mode also offered declarative desired-state reconciliation, so Kubernetes did not win simply because Swarm lacked that behavior. This module considers API extensibility, CNCF governance, managed-provider offerings, and ecosystem breadth as possible factors, not a proven causal ranking.
+Docker Swarm mode also reconciles declarative services. Compare the platforms on the API, integrations, and operating responsibilities your workload needs.
 
 The phrase "Kubernetes figures out the rest" should not be read as magic. It means the API server stores desired state, controllers watch that state, the scheduler selects nodes, kubelets run workloads, and status flows back into the control plane. Each controller owns a narrow reconciliation loop: observe reality, compare it with the desired object, and take the next safe step toward convergence. If a pod disappears but the Deployment still declares three replicas, the system does not need a human to remember that the missing pod was supposed to exist.
 
-**Pause and predict:** if a Deployment declares three replicas and someone manually deletes two matching pods, what should a declarative system do after it observes the mismatch?
+**Pause and predict:** if a Deployment declares three replicas and someone manually deletes two matching pods, what should a declarative system do after it observes the mismatch? Write the controller's next action and one condition that might stop it.
 
 <details>
 <summary>Check your prediction</summary>
@@ -154,8 +152,6 @@ The phrase "Kubernetes figures out the rest" should not be read as magic. It mea
 It creates replacements until the observed state matches the desired state again, subject to scheduling capacity and policy. That behavior was a shift from treating deployment as a one-time command sequence.
 
 </details>
-
-Write the system's next action before you continue. The next paragraph is about accountability. It does not say what happens to the missing pods.
 
 Declarative design also changes accountability. In an imperative system, the record of production may be a shell history, a runbook, and a set of people who remember what was done during an incident. In a declarative system, the intended configuration can live in version-controlled manifests, reviewed changes, and auditable API objects. That does not eliminate mistakes, but it gives teams a stable source of truth to inspect when something drifts.
 
@@ -167,29 +163,27 @@ This is why Kubernetes concepts can feel philosophical at first. A Deployment an
 
 ## Experience Became an Open Platform
 
-Google's role mattered, but "Google built it, so everyone followed" is too simple. The [Google Research record](https://research.google/pubs/borg-omega-and-kubernetes/) describes lessons from Borg, Omega, and Kubernetes over a decade. Kubernetes's controllers and API are useful concepts for examining the resulting project, but shared history does not establish a one-to-one origin for every design feature.
+The [Borg, Omega, and Kubernetes research record](https://research.google/pubs/borg-omega-and-kubernetes/) describes lessons from three container-management systems over a decade.
 
-The first Kubernetes commit landed in June 2014, the public announcement followed at DockerCon, and version 1.0 arrived in July 2015 alongside donation to the newly formed Cloud Native Computing Foundation. The [project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) records those events. Foundation governance and provider support are factors a team can investigate when evaluating portability; the dates alone do not prove what motivated each provider.
+The first Kubernetes commit landed in June 2014, and the public announcement followed at DockerCon. When version 1.0 arrived in July 2015, Google announced that it would donate Kubernetes to the newly formed Cloud Native Computing Foundation (CNCF). The [project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) records those events.
 
-Consider a counterfactual: if Kubernetes had remained a tightly controlled Google Cloud feature, other providers might have made different choices. We cannot establish that alternate outcome from the project chronology. For a real platform decision, examine governance, supported implementations, portability requirements, and the costs of leaving a provider.
-
-Managed Kubernetes offerings gave teams an option to use the API without operating every control-plane component themselves. A possible feedback loop is that provider offerings, users, and integrations reinforce one another; the dated product announcements below establish that offerings existed, not the size or cause of that effect. A managed control plane also leaves operational responsibilities that teams should examine.
+Managed Kubernetes offerings gave teams an option to use the API while the provider operated the control plane. Check which upgrade, workload, and incident-response responsibilities remain with the team.
 
 Which approach would you choose here and why: a proprietary orchestrator tied to one vendor, or an open platform with multiple providers? Compare the features alongside exit options, training, third-party integrations, and the practical cost of a migration. Neither label alone proves which option is best for a particular organization.
 
 The [CNCF projects directory](https://www.cncf.io/projects/) lists projects including Prometheus, Envoy, Fluentd, containerd, Helm, and OpenTelemetry. Their origins differ: [Prometheus began at SoundCloud in 2012](https://prometheus.io/docs/introduction/overview/#what-is-prometheus), before Kubernetes's 2014 announcement. A shared API and conventions can make integrations easier to evaluate; check each project's actual interface rather than assuming foundation membership means it depends on Kubernetes.
 
-The [CNCF Spotify case study](https://www.cncf.io/case-studies/spotify/) reports that Spotify used its homegrown Helios orchestrator and that its engineering team wanted the support of a larger community. The migration ran alongside Helios and was still in progress when the case study was published. This is one organization's account, not proof that every internal platform has the same costs; compare the maintenance and integration work for your own requirements.
+The [CNCF Spotify case study](https://www.cncf.io/case-studies/spotify/) reports that Spotify used its homegrown Helios orchestrator and that its engineering team wanted the support of a larger community. The migration ran alongside Helios and was still in progress when the case study was published. Compare the maintenance and integration work for your own requirements.
 
 ---
 
 ## Extensibility Turned Kubernetes into a Platform for Platforms
 
-One possible contributor to Kubernetes's adoption is its extensible API model. Custom Resource Definitions, controllers, admission webhooks, storage interfaces, networking interfaces, and metadata allow teams to build around core Kubernetes. The [custom resources documentation](https://v1-35.docs.kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) supports the mechanism; it does not prove that extensibility alone caused adoption.
+One possible contributor to Kubernetes's adoption is its extensible API model. Custom Resource Definitions, controllers, admission webhooks, storage interfaces, networking interfaces, and metadata allow teams to build around core Kubernetes. The [custom resources documentation](https://v1-35.docs.kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) supports the mechanism.
 
 Custom Resource Definitions are a clear example. A CRD lets a team define a new API type that the Kubernetes API server can store and serve, such as a certificate request, database cluster, backup policy, rollout strategy, or machine-learning inference service. A controller can watch those custom objects and reconcile resources toward the declared state. The [custom resources documentation](https://v1-35.docs.kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) describes how custom resources and controllers combine in this pattern.
 
-Extensibility provides room for different networking, storage, ingress, and deployment approaches. In this module's interpretation, that choice can help teams adapt a platform to different requirements, but it also asks them to evaluate compatibility and ownership. Kubernetes offers interfaces and extension mechanisms rather than prescribing one tool for every workflow.
+A shared API lets teams choose networking, storage, ingress, and deployment integrations for different requirements. Check which versions work together and who owns upgrades and failures.
 
 That flexibility can create a selection burden. A learner may encounter several ways to expose traffic, install applications, collect metrics, manage certificates, or run policy checks. Instead of memorizing every project, use the core control model to evaluate whether an extension fits the intended workflow and ownership boundaries.
 
@@ -201,7 +195,7 @@ The same extensibility is why Kubernetes can feel "too much" for tiny applicatio
 
 ## Timeline and Market Outcome
 
-The timeline places several orchestration projects and product events in the same period. Docker offered container packaging, Swarm extended Docker workflows into clustering, Mesos provided resource management, Nomad supported mixed workloads, and Kubernetes combined container-oriented abstractions with an extensible API. The dates do not measure why a particular organization selected one of them.
+The timeline shows when projects and managed offerings appeared. The case for Kubernetes centers on using a shared API for reconciliation and extensions, with providers and a foundation supporting the project. Compare those factors against the alternatives and the requirements of a particular team. The chronology establishes the sequence of events. It cannot rank their influence on adoption.
 
 ```mermaid
 timeline
@@ -211,7 +205,7 @@ timeline
          : Classic Docker Swarm project begins
          : Mesos 0.20 adds Docker support
     2015 : Kubernetes 1.0 released (July)
-         : CNCF formed, Kubernetes donated
+         : CNCF formed, Kubernetes donation announced
     2016 : Docker Engine 1.12 adds swarm mode
          : Pokémon GO launches on GKE and Kubernetes
     2017 : Docker Inc. announces Kubernetes support
@@ -222,13 +216,13 @@ timeline
     2025 : Apache Mesos formally retired
 ```
 
-Docker recounts its [2013 public demo](https://www.docker.com/blog/docker-nine-years-young/). Its [archived Classic Swarm README](https://github.com/docker-archive/classicswarm/blob/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md#swarm-disambiguation) distinguishes that project, begun in 2014, from Engine swarm mode; the [1.12 announcement](https://www.docker.com/blog/docker-1-12-built-in-orchestration/) describes the latter. Apache's [Mesos 0.20 announcement](https://mesos.apache.org/blog/mesos-0-20-0-released/) documents Docker support in September 2014. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) records its 2014 announcement and 2015 release. Docker's [2018 beta announcement](https://www.docker.com/blog/docker-mac-kubernetes/) refers to its 2017 Kubernetes announcement; AWS documented the [EKS preview](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/) and later [general availability](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/), while Microsoft announced [AKS general availability](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/). Docker's [retired products page](https://docs.docker.com/retired/) records the 2019 acquisition. The AWS general-availability account also places the preview at re:Invent 2017. Those announcements do not by themselves measure adoption or define a threshold for an industry-wide standard.
+Docker recounts its [2013 public demo](https://www.docker.com/blog/docker-nine-years-young/). Its [archived Classic Swarm README](https://github.com/docker-archive/classicswarm/blob/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md#swarm-disambiguation) distinguishes that project, begun in 2014, from Engine swarm mode; the [1.12 announcement](https://www.docker.com/blog/docker-1-12-built-in-orchestration/) describes the latter. Apache's [Mesos 0.20 announcement](https://mesos.apache.org/blog/mesos-0-20-0-released/) documents Docker support in September 2014. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) records its 2014 announcement and 2015 release.
 
-Timelines can make an outcome look inevitable, but they do not establish one decisive factor. The course's interpretation is that control loops, Google's experience, CNCF governance, provider offerings, and extensibility are useful factors to consider together. Their relative influence on adoption would require evidence beyond the sequence of events shown here.
+Docker's [2018 beta announcement](https://www.docker.com/blog/docker-mac-kubernetes/) refers to its 2017 Kubernetes announcement; AWS documented the [EKS preview](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/) and later [general availability](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/), while Microsoft announced [AKS general availability](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/). Docker's [retired products page](https://docs.docker.com/retired/) records the 2019 acquisition. The AWS general-availability account also places the preview at re:Invent 2017. The CNCF [announced Kubernetes as its first graduated project in March 2018](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/).
 
-In a 2016 [account prepared with Niantic](https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud), Google Cloud reported that Pokémon GO traffic reached 50 times its initial target and that the game's application logic ran on GKE powered by Kubernetes. This is a visible case study, not universal proof that one platform solves every scaling problem. Use it to ask what the team learned about operating under pressure, then assess other systems against their own requirements.
+In a 2016 [account prepared with Niantic](https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud), Google Cloud reported that Pokémon GO traffic reached 50 times its initial target and that the game's application logic ran on GKE powered by Kubernetes. For a similar workload, ask which components handled the traffic increase and what capacity tests you would run before launch.
 
-The chart below marks selected years with documented events; it does not measure adoption or maintenance intervals. Docker [announced built-in orchestration in 2016](https://www.docker.com/blog/docker-1-12-built-in-orchestration/). The Mesos [February 2024 board report](https://whimsy.apache.org/board/minutes/Mesos.html) described merged pull requests and a relatively active community. The [Apache board retired the project](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) in August 2025, citing inactivity; the earlier activity report does not describe its state at retirement. The Kubernetes announcement and release years follow the project history linked above.
+The chart below marks selected years with documented events. Docker [announced built-in orchestration in 2016](https://www.docker.com/blog/docker-1-12-built-in-orchestration/). The Mesos [February 2024 board report](https://whimsy.apache.org/board/minutes/Mesos.html) described merged pull requests and a relatively active community. The [Apache board retired the project](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) in August 2025, citing inactivity. The Kubernetes announcement and release years follow the project history linked above.
 
 ```mermaid
 gantt
@@ -248,13 +242,13 @@ gantt
     Version 1.0        :milestone, 2015, 0d
 ```
 
-The [CNCF 2025 annual survey announcement](https://www.cncf.io/announcements/2026/01/20/kubernetes-established-as-the-de-facto-operating-system-for-ai-as-production-use-hits-82-in-2025-cncf-annual-cloud-native-survey/) reports that 82% of container users in its respondent population run Kubernetes in production. That finding describes the surveyed group, not every server or organization, and does not establish when experimentation ended. Managed offerings also give teams an option to use the API without operating the full control plane themselves.
+The [CNCF 2025 annual survey announcement](https://www.cncf.io/announcements/2026/01/20/kubernetes-established-as-the-de-facto-operating-system-for-ai-as-production-use-hits-82-in-2025-cncf-annual-cloud-native-survey/) reports that 82% of container users in its respondent population run Kubernetes in production. Interpret the result within that respondent group. Managed offerings also give teams an option to use the API without operating the full control plane themselves.
 
-One way to interpret the history is to consider Kubernetes as a control-plane pattern for more than web services: platform teams can use its API for automation around security policy, data infrastructure, and AI workloads. This course perspective is a prompt for evaluation, not a measured claim about an industry-wide shift. The opportunity is shared automation; the risk is treating Kubernetes as a universal answer and ignoring simpler deployment models that meet a team's needs with less operational burden.
+For a new workflow, list which actions would benefit from a shared API and which already run with fewer operating requirements on the current platform.
 
-Another decision factor is hiring and training. Familiarity with shared abstractions may help a team onboard engineers, while a private orchestrator may require more local documentation and integration work. These are costs to assess for the team and labor market in question, not a measured universal advantage.
+Ask each team to estimate training and integration work for the options it is considering. Include the onboarding and documentation the team would maintain for a private orchestrator.
 
-A shared vocabulary can help an incident conversation: "rollout stuck," "pod pending," or "Service has no endpoints" points participants toward a component to inspect. Whether it speeds diagnosis depends on training, tooling, and the incident; an organization should test its runbooks rather than assume a speed improvement.
+Test whether responders can use the platform's status signals. Give them a stuck rollout, a Pending Pod, or a Service with no endpoints. Ask what they would inspect first and compare their answers with the runbook.
 
 ---
 
@@ -290,7 +284,7 @@ Use a simpler alternative when the workload is small, the team is early, or the 
 
 Consider Nomad or another scheduler when mixed workloads matter. Compare the task drivers, integrations, training, and operating responsibilities available to your team rather than assuming a particular hiring market or lower overhead. That tradeoff can be worthwhile when it is explicit and matched to real constraints.
 
-Evaluate a proprietary orchestrator's integration boundary before making it a foundational dependency. A cloud-specific scheduler may fit an organization with a deliberate provider commitment; compare its operating responsibilities, support and exit costs against the alternatives. If portability, independent tooling or long-lived platform knowledge matters, test those requirements explicitly. Multiple providers supporting Kubernetes is a fact in the chronology; how much that influenced adoption is this module's interpretation, not a measured causal result.
+Evaluate a proprietary orchestrator's integration boundary before making it a foundational dependency. A cloud-specific scheduler may fit an organization with a deliberate provider commitment; compare its operating responsibilities, support and exit costs against the alternatives. If portability, independent tooling or long-lived platform knowledge matters, test those requirements explicitly.
 
 When evaluating a new foundational infrastructure technology today, apply this survival checklist. It is not a guarantee, but it forces the right conversation before a team mistakes a polished demo for a durable platform.
 
@@ -332,11 +326,33 @@ When learning about container orchestration history and applying its lessons, be
 
 ---
 
+## Retrieval Check
+
+For each case, write the operating gap and your next action before opening the response.
+
+**Case 1: The CTO wants a private orchestrator.** Kubernetes "feels too complex," so the proposal is a proprietary scheduler for a handful of services. The team already has container images.
+
+<details>
+<summary>Check your prediction</summary>
+
+Failure layer: packaging was solved; placement, recovery, and a shared API were not. Next action: name those operational problems before comparing products, and include one case where Kubernetes would be too much.
+
+</details>
+
+**Case 2: The only record is shell history.** After the incident, the intended replica count lives in one engineer's terminal, not in a reviewed manifest.
+
+<details>
+<summary>Check your prediction</summary>
+
+Failure layer: intended configuration was not maintained in a reviewed manifest. Next action: confirm the intended state with the service owner, record or correct the maintained declaration, and verify the result through the chosen workflow. Shell history is evidence of actions, not proof that a reviewed desired object already exists.
+
+</details>
+
 ## Quiz
 
 <details><summary>1. Your startup is moving from one server to several nodes, and the lead developer proposes a Python script that SSHes into hosts, starts Docker containers, checks them every few minutes, and restarts failed processes. Based on orchestration history, what risk should you diagnose first?</summary>
 
-The first risk is that the team may be building an orchestrator without planning for its maintenance. The script may need placement, health checks, rollout safety, node failure behavior, logging, auditability, and conflict handling. Kubernetes records desired state and delegates reconciliation to controllers, as described in the [controller documentation](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/controller/). This is a useful design comparison, not proof of a single cause of adoption. The argument is not "never automate"; it is "account for the control plane you build."
+The first risk is that the team may be building an orchestrator without planning for its maintenance. The script may need placement, health checks, rollout safety, node failure behavior, logging, auditability, and conflict handling. Kubernetes records desired state and delegates reconciliation to controllers, as described in the [controller documentation](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/controller/). Account for the parts of the control plane the team would have to maintain.
 
 </details>
 
@@ -376,6 +392,12 @@ You should check whether the operator follows Kubernetes patterns rather than me
 
 </details>
 
+<details><summary>8. A team needs to schedule containerized web services and existing Java jobs that are distributed as JAR files. Which workload packaging and operating requirements would you compare between Nomad and Kubernetes?</summary>
+
+Check the supported Nomad task drivers for the target version, including Docker and Java, and confirm the requirements for running the JARs on the intended hosts. On Kubernetes, plan how to package the Java program as an image. Compare how each proposal would handle deployment, service discovery, failure recovery, and upgrades. A shorter packaging path is one input to the choice.
+
+</details>
+
 ---
 
 ## Hands-On Exercise: Orchestration Architecture Reflection
@@ -384,7 +406,7 @@ This module is conceptual, but the learning should still produce an artifact you
 
 Start by writing three sentences that define the operational problem, not the preferred tool. Your argument should mention placement, failure recovery, rollout safety, and shared APIs because those are the problems that appear after basic container packaging succeeds. Then write two sentences evaluating the maintenance, testing and coordination costs a script or proprietary scheduler could create as teams and failure modes grow. Identify assumptions rather than presuming every internal platform is uneconomic.
 
-Next, compare at least two historical contenders. Use Docker Swarm to discuss Engine integration and the integrations a team needs, and use Mesos to discuss resource offers and framework choices. If you include Nomad, evaluate its workload drivers and operational fit rather than treating it as a failed Kubernetes clone. The goal is to show judgment, not brand loyalty.
+Compare at least two contenders on a requirement that could change the choice. For Swarm, check Engine integration and the team's required services or integrations. For Mesos, explain which framework would handle application workloads. If you choose Nomad, check which task drivers fit and how the team would operate them.
 
 Then make the Kubernetes case with both strengths and limits. Mention declarative reconciliation, extensibility through the API, CNCF governance, managed cloud-provider adoption, and the availability of standard integrations. Also include one sentence describing when Kubernetes would be too much for the current workload. A persuasive platform argument is stronger when it admits the boundary where a simpler option would be better.
 
@@ -412,47 +434,12 @@ Before approving either path, collect local evidence. Ask the service owners whi
 
 The final review comment can therefore be concise: cite the Spotify **Challenge** and **Solution** sections for the reported historical example; cite the Kubernetes **Controller pattern** for the reconciliation mechanism; label the expected maintenance risk as an inference; and recommend a comparison tied to the team's actual requirements. Include the simpler-option condition and the unanswered operating-cost questions. This lets a reviewer check which statements came from sources and which conclusions the team still needs to validate.
 
-**Card A: One hundred containers, updated by hand.** The first replacements start. Traffic is split across old and new processes. Nobody can say which version is supposed to be live.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: intent was never stored, so each action depends on memory. Next action: write the desired state before the next host is touched. Do not treat the first successful start as the job.
-
-</details>
-
-**Card B: Two of three pods are gone.** A Deployment still says three replicas. An operator deleted two matching pods during an incident. No one has typed a create command since.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: observed state no longer matches the declared count. Next action: watch for replacements and inspect the owning workload's status and events if they do not become ready; capacity and configuration can both block progress. Do not recreate managed Pods by hand.
-
-</details>
-
-**Card C: The CTO wants a private orchestrator.** Kubernetes "feels too complex," so the proposal is a proprietary scheduler for a handful of services. The team already has container images.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: packaging was solved; placement, recovery, and a shared API were not. Next action: name those operational problems before comparing products, and include one case where Kubernetes would be too much.
-
-</details>
-
-**Card D: The only record is shell history.** After the incident, the intended replica count lives in one engineer's terminal, not in a reviewed manifest.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: intended configuration was not maintained in a reviewed manifest. Next action: confirm the intended state with the service owner, record or correct the maintained declaration, and verify the result through the chosen workflow. Shell history is evidence of actions, not proof that a reviewed desired object already exists.
-
-</details>
-
 ### Success Criteria
 
 - [ ] You identified at least one ecosystem risk related to building a custom orchestrator, referencing CNCF governance or Kubernetes integrations.
 - [ ] You explained the difference between imperative commands and declarative reconciliation in your argument.
 - [ ] You explained a documented lesson from the Borg, Omega, and Kubernetes research record or the Kubernetes controller model.
+- [ ] You compared at least two contenders against a specific operating requirement and explained how that requirement could change the recommendation.
 - [ ] You provided a reported migration example and distinguished its state at publication from a completed migration.
 - [ ] You stated one condition where Kubernetes would be the wrong first choice for a small workload.
 - [ ] You cited at least two primary sources with the claims or dates they support and labeled at least one point as your own inference.
@@ -469,6 +456,7 @@ A strong answer compares the responsibility for scheduling, reconciliation, roll
 
 - [Kubernetes Blog: 10 Years of Kubernetes](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/)
 - [Kubernetes Blog: 4 Years of K8s](https://kubernetes.io/blog/2018/06/06/4-years-of-k8s/)
+- [CNCF: Kubernetes announced as the first graduated project, March 2018](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/)
 - [Google Research: Borg, Omega, and Kubernetes](https://research.google/pubs/borg-omega-and-kubernetes/)
 - [Kubernetes Documentation: Components](https://kubernetes.io/docs/concepts/overview/components/)
 - [Kubernetes Documentation: Controllers](https://kubernetes.io/docs/concepts/architecture/controller/)
