@@ -592,12 +592,20 @@ def validate_split_relations(
         packet = packets.get(parent_path) if parent_path else None
         if isinstance(packet, dict):
             lessons = packet.get("lessons")
-            packet_lessons = {item.get("path") for item in lessons if isinstance(item, dict)} if isinstance(lessons, list) else set()
+            lesson_paths = (
+                [item.get("path") if isinstance(item, dict) else None for item in lessons]
+                if isinstance(lessons, list) else []
+            )
             capstone = packet.get("capstone")
             receipt = capstone.get("receipt") if isinstance(capstone, dict) else None
+            capstone_path = receipt.get("path") if isinstance(receipt, dict) else None
             declared_capstones = {path for _, role, path in resolved if role == "capstone"}
-            if packet_lessons != set(child_paths) or (
-                isinstance(receipt, dict) and receipt.get("path") not in declared_capstones
+            if not all(_is_safe_rel_path(path) for path in lesson_paths) or (
+                isinstance(receipt, dict) and not _is_safe_rel_path(capstone_path)
+            ):
+                own.append(f"split_relation_invalid:{parent}")
+            elif set(lesson_paths) != set(child_paths) or (
+                isinstance(receipt, dict) and capstone_path not in declared_capstones
             ):
                 own.append(f"split_relation_stale:{parent}")
         if parent_path is not None and all(path for _, _, path in resolved):
