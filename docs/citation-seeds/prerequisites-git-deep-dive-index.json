@@ -1,88 +1,327 @@
 {
-  "module_key": "prerequisites/git-deep-dive/index",
+  "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/index.md",
-  "research_run_id": "2026-10-28T11:28:29.480855+00:00-codex-gpt-6.1-sol-proposal",
-  "schema_version": 1,
-  "further_reading": [],
-  "notes": "Complete hub research proposal; supported dispositions express author research only, not an independent semantic verifier verdict or acceptance receipt. Existing standard taxonomy records internal curriculum declarations, not an external industry standard. Introductory goals/starting instructions/optional route choices are teaching framing; all material title/route/time/topic/example/order/derived arithmetic claims are candidates for independent full-page review. Linked lessons are captured only to verify coverage declarations and metadata, not technical or whole-page acceptance. Source capture is not semantic approval. All ten header inputs and arithmetic.json are primary calculation evidence; aggregate parent URL gives route identity, not sufficient arithmetic support alone.",
+  "module_key": "prerequisites/git-deep-dive/index",
+  "page_sha256": "16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+  "page_commit": "434f284fd512f8a4da7e08d89b11609750214c33",
+  "page_blob": "707e7a5160f652fbc96eb1f84101b0451f1fd293",
+  "author": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "evidence_ref": "dispatch:turn-kd-19-wave-a-sol:f0ba452e9afb4421bdd0190d73f75eb5"
+  },
   "claims": [
-    {"claim_id":"C95a015d","claim_text":"Module 1 is titled The Ghost in the Machine — Git Internals.","claim_class":"standard","span_hint":"module table row1","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"C08f0362","claim_text":"The published relative route for Module 1 is module-1-git-internals/.","claim_class":"standard","span_hint":"module table row1","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"C5bb793b","claim_text":"Module 1 has a planning range of 100–140 minutes.","claim_class":"standard","span_hint":"module table row1","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"Ce8fc70a","claim_text":"Module 1 includes the topic .git directory.","claim_class":"standard","span_hint":"module table row1","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C1bb8ce9","claim_text":"Module 1 includes the topic objects.","claim_class":"standard","span_hint":"module table row1","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C28bea9f","claim_text":"Module 1 includes the topic SHA hashing.","claim_class":"standard","span_hint":"module table row1","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C33df895","claim_text":"Module 1 includes the topic the DAG.","claim_class":"standard","span_hint":"module table row1","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C028c9a4","claim_text":"Module 2 is titled The Art of the Branch — Advanced Merging.","claim_class":"standard","span_hint":"module table row2","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"C9efc64e","claim_text":"The published relative route for Module 2 is module-2-advanced-merging/.","claim_class":"standard","span_hint":"module table row2","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"Cb90f9db","claim_text":"Module 2 has a planning range of 100–130 minutes.","claim_class":"standard","span_hint":"module table row2","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"C2bf89ff","claim_text":"Module 2 includes the topic FF vs 3-way merges.","claim_class":"standard","span_hint":"module table row2","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C58519cb","claim_text":"Module 2 includes the topic conflict resolution.","claim_class":"standard","span_hint":"module table row2","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cbc80025","claim_text":"Module 2 includes the topic branching strategies.","claim_class":"standard","span_hint":"module table row2","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cb757703","claim_text":"Module 3 is titled History as a Choice — Interactive Rebasing.","claim_class":"standard","span_hint":"module table row3","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"C4823f35","claim_text":"The published relative route for Module 3 is module-3-interactive-rebasing/.","claim_class":"standard","span_hint":"module table row3","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"Cea2e7a4","claim_text":"Module 3 has a planning range of 90–120 minutes.","claim_class":"standard","span_hint":"module table row3","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"C38be5ab","claim_text":"Module 3 includes the topic Interactive rebase.","claim_class":"standard","span_hint":"module table row3","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C2d36661","claim_text":"Module 3 includes the topic squash.","claim_class":"standard","span_hint":"module table row3","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Ca6f8d66","claim_text":"Module 3 includes the topic fixup.","claim_class":"standard","span_hint":"module table row3","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cd815cb1","claim_text":"Module 3 includes the topic the Golden Rule.","claim_class":"standard","span_hint":"module table row3","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cb83b974","claim_text":"Module 4 is titled The Safety Net — Undo and Recovery.","claim_class":"standard","span_hint":"module table row4","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"C11e674f","claim_text":"The published relative route for Module 4 is module-4-undo-recovery/.","claim_class":"standard","span_hint":"module table row4","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"C971edf7","claim_text":"Module 4 has a planning range of 100–130 minutes.","claim_class":"standard","span_hint":"module table row4","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"Cafa7a14","claim_text":"Module 4 includes the topic reset.","claim_class":"standard","span_hint":"module table row4","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C9e1cb2a","claim_text":"Module 4 includes the topic reflog.","claim_class":"standard","span_hint":"module table row4","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Ce658269","claim_text":"Module 4 includes the topic revert.","claim_class":"standard","span_hint":"module table row4","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C6352e08","claim_text":"Module 4 includes the topic recovery limits.","claim_class":"standard","span_hint":"module table row4","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C5179c1b","claim_text":"Module 5 is titled Multi-Tasking Mastery — Worktrees and Stashing.","claim_class":"standard","span_hint":"module table row5","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"C96a8771","claim_text":"The published relative route for Module 5 is module-5-worktrees-stashing/.","claim_class":"standard","span_hint":"module table row5","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"C739fb65","claim_text":"Module 5 has a planning range of 80–110 minutes.","claim_class":"standard","span_hint":"module table row5","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"C893f759","claim_text":"Module 5 includes the topic Worktrees.","claim_class":"standard","span_hint":"module table row5","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Ce096070","claim_text":"Module 5 includes the topic stash.","claim_class":"standard","span_hint":"module table row5","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cb90c9dc","claim_text":"Module 5 includes the topic parallel branch work.","claim_class":"standard","span_hint":"module table row5","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cb04b06a","claim_text":"Module 6 is titled The Digital Detective — Troubleshooting and Search.","claim_class":"standard","span_hint":"module table row6","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"Cb8750d2","claim_text":"The published relative route for Module 6 is module-6-troubleshooting/.","claim_class":"standard","span_hint":"module table row6","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"C4b51723","claim_text":"Module 6 has a planning range of 90–120 minutes.","claim_class":"standard","span_hint":"module table row6","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"C7d87aac","claim_text":"Module 6 includes the topic bisect.","claim_class":"standard","span_hint":"module table row6","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C8810347","claim_text":"Module 6 includes the topic blame.","claim_class":"standard","span_hint":"module table row6","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C1b234f2","claim_text":"Module 6 includes the topic pickaxe search.","claim_class":"standard","span_hint":"module table row6","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C52e09b6","claim_text":"Module 6 includes the topic history forensics.","claim_class":"standard","span_hint":"module table row6","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cdf80d05","claim_text":"Module 7 is titled Professional Collaboration — Remotes and PRs.","claim_class":"standard","span_hint":"module table row7","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"Cde4c4e5","claim_text":"The published relative route for Module 7 is module-7-remotes-prs/.","claim_class":"standard","span_hint":"module table row7","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"C6b895c0","claim_text":"Module 7 has a planning range of 90–120 minutes.","claim_class":"standard","span_hint":"module table row7","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"Cd79fff0","claim_text":"Module 7 includes the topic Remotes.","claim_class":"standard","span_hint":"module table row7","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C5b974e5","claim_text":"Module 7 includes the topic PRs.","claim_class":"standard","span_hint":"module table row7","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C9347c69","claim_text":"Module 7 includes the topic fetch vs pull.","claim_class":"standard","span_hint":"module table row7","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C84647b0","claim_text":"Module 7 includes the topic atomic commits.","claim_class":"standard","span_hint":"module table row7","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C7b3a5ff","claim_text":"Module 8 is titled Efficiency at Scale — Sparse Checkout and LFS.","claim_class":"standard","span_hint":"module table row8","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"C4091c9e","claim_text":"The published relative route for Module 8 is module-8-scale/.","claim_class":"standard","span_hint":"module table row8","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"Cb90e750","claim_text":"Module 8 has a planning range of 90–120 minutes.","claim_class":"standard","span_hint":"module table row8","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"C2ee136d","claim_text":"Module 8 includes the topic Sparse checkout.","claim_class":"standard","span_hint":"module table row8","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C3ae7146","claim_text":"Module 8 includes the topic LFS.","claim_class":"standard","span_hint":"module table row8","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C7d16b10","claim_text":"Module 8 includes the topic shallow clones.","claim_class":"standard","span_hint":"module table row8","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C314e54b","claim_text":"Module 8 includes the topic monorepos.","claim_class":"standard","span_hint":"module table row8","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C6a5a3d5","claim_text":"Module 9 is titled Automation and Customization — Hooks and Rerere.","claim_class":"standard","span_hint":"module table row9","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"Ccaade21","claim_text":"The published relative route for Module 9 is module-9-hooks-rerere/.","claim_class":"standard","span_hint":"module table row9","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"Cafabb15","claim_text":"Module 9 has a planning range of 100–140 minutes.","claim_class":"standard","span_hint":"module table row9","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"C0aa3dc2","claim_text":"Module 9 includes the topic Hooks.","claim_class":"standard","span_hint":"module table row9","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C6bac7ce","claim_text":"Module 9 includes the topic rerere.","claim_class":"standard","span_hint":"module table row9","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C65346d2","claim_text":"Module 9 includes the topic aliases.","claim_class":"standard","span_hint":"module table row9","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cf91ee5e","claim_text":"Module 9 includes the topic team config.","claim_class":"standard","span_hint":"module table row9","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cf99d7f5","claim_text":"Module 10 is titled Bridge to GitOps — The Infrastructure Source.","claim_class":"standard","span_hint":"module table row10","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Internal title declaration; em dash versus hyphen display punctuation does not alter the title meaning."},
-    {"claim_id":"Cdf6df0a","claim_text":"The published relative route for Module 10 is module-10-gitops-bridge/.","claim_class":"standard","span_hint":"module table row10","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Repository path without extension and unchanged frontmatter route; actual public click still pending."},
-    {"claim_id":"C1b4dd34","claim_text":"Module 10 has a planning range of 80–110 minutes.","claim_class":"standard","span_hint":"module table row10","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Exact first body Time to Complete header; planning input, not measured learner performance."},
-    {"claim_id":"Ce488fa1","claim_text":"Module 10 includes the topic Git as source of truth.","claim_class":"standard","span_hint":"module table row10","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"C68e96be","claim_text":"Module 10 includes the topic directory patterns.","claim_class":"standard","span_hint":"module table row10","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Ce4147d9","claim_text":"Module 10 includes the topic ArgoCD/Flux.","claim_class":"standard","span_hint":"module table row10","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Existential topic coverage in pinned outcomes/headings/prose; does not approve technical correctness or learner mastery of linked module."},
-    {"claim_id":"Cfc4565e","claim_text":"Course examples include Kubernetes manifests.","claim_class":"standard","span_hint":"introductory examples paragraph","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned module contains a ConfigMap example; existential course example, not every module."},
-    {"claim_id":"C3a546d2","claim_text":"Course examples include Helm charts.","claim_class":"standard","span_hint":"introductory examples paragraph","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-8-scale.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned module includes packaged Helm chart archive/LFS example, not proof of running Helm."},
-    {"claim_id":"C930eaeb","claim_text":"Course examples include infrastructure files.","claim_class":"standard","span_hint":"introductory examples paragraph","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned module includes infrastructure Deployment/Kustomize YAML, regardless of later diagnostic correction."},
-    {"claim_id":"C800ba43","claim_text":"Zero to Terminal is an earlier route than Git Deep Dive in the prerequisites sequence.","claim_class":"standard","span_hint":"prerequisites list","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/index.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned parent curriculum ordering, not a statement about learner completion."},
-    {"claim_id":"Cadd925d","claim_text":"Zero to Terminal includes Module0.6 Git Basics.","claim_class":"standard","span_hint":"prerequisites list","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned Module0.6 title/path and git add/commit/push teaching; starting condition is authored guidance."},
-    {"claim_id":"C0c860ea","claim_text":"Modern DevOps is the next section after Git Deep Dive on the prerequisites route.","claim_class":"standard","span_hint":"continue learning list","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/index.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned parent ordering; actual route click pending."},
-    {"claim_id":"C68936cd","claim_text":"Modern DevOps includes CI/CD and GitOps.","claim_class":"standard","span_hint":"continue learning list","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/modern-devops/index.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned index module1.2 GitOps/module1.3 CI-CD; continuity is curriculum design, not learner outcome data."},
-    {"claim_id":"C7095ad1","claim_text":"The CKA route covers Kubernetes administration.","claim_class":"standard","span_hint":"continue learning list","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/k8s/cka/index.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned CKA heading/about and modules only; no current exam version, weights, costs or readiness guarantee claimed."},
-    {"claim_id":"C09fd98c","claim_text":"The Linux route provides optional Linux systems study.","claim_class":"standard","span_hint":"continue learning list","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/linux/index.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned Linux hub contents; optional is authored route choice, not learner-performance evidence."},
-    {"claim_id":"C6693ef5","claim_text":"The ten lower planning bounds sum to920 minutes, or15hours20minutes.","claim_class":"standard","span_hint":"aggregate paragraph","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/index.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned original hub table provides all ten explicit numerical inputs; independently recompute using separately pinned module Time to Complete headers and arithmetic.json. Internal planning declaration/derived arithmetic, not measured learner time or external standard."},
-    {"claim_id":"Cdd18d0b","claim_text":"The ten upper planning bounds sum to1240 minutes, or20hours40minutes.","claim_class":"standard","span_hint":"aggregate paragraph","disposition":"supported","proposed_url":"https://raw.githubusercontent.com/kube-dojo/kube-dojo.github.io/d1190642d43ae2e57e60b70762cc396d6833fb95/src/content/docs/prerequisites/git-deep-dive/index.md","proposed_tier":"upstream","suggested_rewrite":null,"lesson_point_url":null,"rationale":"Pinned original hub table provides all ten explicit numerical inputs; independently recompute using separately pinned module Time to Complete headers and arithmetic.json. Internal planning declaration/derived arithmetic, not measured learner time or external standard."}
-  ]
+    {
+      "claim_id": "GDD001",
+      "claim_text": "**Go deeper with Git, from repository internals to team workflows.**",
+      "line_start": 7,
+      "line_end": 7,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d95d8ef75200f3e441d137d565789275a2bef39b",
+        "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d"
+      ]
+    },
+    {
+      "claim_id": "GDD002",
+      "claim_text": "Start here after practicing `git add`, `git commit`, and `git push`. Explore how Git stores work, how history changes, and how to choose recovery and collaboration tools for a particular situation.",
+      "line_start": 9,
+      "line_end": 9,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e",
+        "git-object://d95d8ef75200f3e441d137d565789275a2bef39b",
+        "git-object://213808cf0b0fe3bec8d716ca75caf5cc7313db0f",
+        "git-object://a5df919a62fb3997c2606230c72ec01c26e3fe98",
+        "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d"
+      ]
+    },
+    {
+      "claim_id": "GDD003",
+      "claim_text": "Examples include Kubernetes manifests, Helm charts, and infrastructure files.",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d95d8ef75200f3e441d137d565789275a2bef39b",
+        "git-object://c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44",
+        "git-object://b3d6784bee20a7dc0b17cc5f1e8f97688205db8a"
+      ]
+    },
+    {
+      "claim_id": "GDD004",
+      "claim_text": "| 1 | [Module 1: The Ghost in the Machine — Git Internals](module-1-git-internals/) | 100–140 min | .git directory, objects, SHA hashing, the DAG |",
+      "line_start": 19,
+      "line_end": 19,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d95d8ef75200f3e441d137d565789275a2bef39b"
+      ]
+    },
+    {
+      "claim_id": "GDD005",
+      "claim_text": "| 2 | [Module 2: The Art of the Branch — Advanced Merging](module-2-advanced-merging/) | 100–130 min | FF vs 3-way merges, conflict resolution, branching strategies |",
+      "line_start": 20,
+      "line_end": 20,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://ebd6b10bd7973aac723b778eb0945edb5f638808"
+      ]
+    },
+    {
+      "claim_id": "GDD006",
+      "claim_text": "| 3 | [Module 3: History as a Choice — Interactive Rebasing](module-3-interactive-rebasing/) | 90–120 min | Interactive rebase, squash, fixup, the Golden Rule |",
+      "line_start": 21,
+      "line_end": 21,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://213808cf0b0fe3bec8d716ca75caf5cc7313db0f"
+      ]
+    },
+    {
+      "claim_id": "GDD007",
+      "claim_text": "| 4 | [Module 4: The Safety Net — Undo and Recovery](module-4-undo-recovery/) | 100–130 min | reset, reflog, revert, and recovery limits |",
+      "line_start": 22,
+      "line_end": 22,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a5df919a62fb3997c2606230c72ec01c26e3fe98"
+      ]
+    },
+    {
+      "claim_id": "GDD008",
+      "claim_text": "| 5 | [Module 5: Multi-Tasking Mastery — Worktrees and Stashing](module-5-worktrees-stashing/) | 80–110 min | Worktrees, stash, parallel branch work |",
+      "line_start": 23,
+      "line_end": 23,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://2a52e5539d60b213ffcae3c94a4691a788e80cd1"
+      ]
+    },
+    {
+      "claim_id": "GDD009",
+      "claim_text": "| 6 | [Module 6: The Digital Detective — Troubleshooting and Search](module-6-troubleshooting/) | 90–120 min | bisect, blame, pickaxe search, history forensics |",
+      "line_start": 24,
+      "line_end": 24,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44"
+      ]
+    },
+    {
+      "claim_id": "GDD010",
+      "claim_text": "| 7 | [Module 7: Professional Collaboration — Remotes and PRs](module-7-remotes-prs/) | 90–120 min | Remotes, PRs, fetch vs pull, atomic commits |",
+      "line_start": 25,
+      "line_end": 25,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d"
+      ]
+    },
+    {
+      "claim_id": "GDD011",
+      "claim_text": "| 8 | [Module 8: Efficiency at Scale — Sparse Checkout and LFS](module-8-scale/) | 90–120 min | Sparse checkout, LFS, shallow clones, monorepos |",
+      "line_start": 26,
+      "line_end": 26,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://1063caff15e6833ad6c8281a47e717d2461c0693"
+      ]
+    },
+    {
+      "claim_id": "GDD012",
+      "claim_text": "| 9 | [Module 9: Automation and Customization — Hooks and Rerere](module-9-hooks-rerere/) | 100–140 min | Hooks, rerere, aliases, team config |",
+      "line_start": 27,
+      "line_end": 27,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://a633c3b2a3f2d1cafcae6861ab4b3d9f2216944c"
+      ]
+    },
+    {
+      "claim_id": "GDD013",
+      "claim_text": "| 10 | [Module 10: Bridge to GitOps — The Infrastructure Source](module-10-gitops-bridge/) | 80–110 min | Git as source of truth, directory patterns, ArgoCD/Flux |",
+      "line_start": 28,
+      "line_end": 28,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://b3d6784bee20a7dc0b17cc5f1e8f97688205db8a"
+      ]
+    },
+    {
+      "claim_id": "GDD014",
+      "claim_text": "These are planning estimates copied from the ten module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **920–1240 minutes (about 15 hours 20 minutes–20 hours 40 minutes)**; individual setup, reading, and practice time will vary.",
+      "line_start": 30,
+      "line_end": 30,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+        "git-object://d95d8ef75200f3e441d137d565789275a2bef39b",
+        "git-object://ebd6b10bd7973aac723b778eb0945edb5f638808",
+        "git-object://213808cf0b0fe3bec8d716ca75caf5cc7313db0f",
+        "git-object://a5df919a62fb3997c2606230c72ec01c26e3fe98",
+        "git-object://2a52e5539d60b213ffcae3c94a4691a788e80cd1",
+        "git-object://c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44",
+        "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d",
+        "git-object://1063caff15e6833ad6c8281a47e717d2461c0693",
+        "git-object://a633c3b2a3f2d1cafcae6861ab4b3d9f2216944c",
+        "git-object://b3d6784bee20a7dc0b17cc5f1e8f97688205db8a"
+      ]
+    },
+    {
+      "claim_id": "GDD015",
+      "claim_text": "- [Zero to Terminal](../zero-to-terminal/) — especially Module 0.6 (Git Basics)",
+      "line_start": 36,
+      "line_end": 36,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e"
+      ]
+    },
+    {
+      "claim_id": "GDD016",
+      "claim_text": "- Basic comfort with the command line (`cd`, `ls`, `cat`, `nano`)",
+      "line_start": 37,
+      "line_end": 37,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://d95d8ef75200f3e441d137d565789275a2bef39b",
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
+      ]
+    },
+    {
+      "claim_id": "GDD017",
+      "claim_text": "- [Modern DevOps](../modern-devops/) — the next step on the prerequisites route; CI/CD and GitOps build directly on this course",
+      "line_start": 42,
+      "line_end": 42,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada"
+      ]
+    },
+    {
+      "claim_id": "GDD018",
+      "claim_text": "- [CKA Certification](../../k8s/cka/) — an optional route into Kubernetes administration",
+      "line_start": 43,
+      "line_end": 43,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "git-object://6a68249fe2a0f9ed58f0475f39cfb9ae44357928"
+      ]
+    },
+    {
+      "claim_id": "GDD019",
+      "claim_text": "- [Linux](/linux/) — optional deeper systems knowledge if you skipped the Linux fork earlier",
+      "line_start": 44,
+      "line_end": 44,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc"
+      ]
+    }
+  ],
+  "sources": {
+    "git-object://d95d8ef75200f3e441d137d565789275a2bef39b": {
+      "retrieval_uri": "git-object://d95d8ef75200f3e441d137d565789275a2bef39b",
+      "snapshot_digest": "sha256:13c452febb9b558340c7feb3667f9a2514602261c481eaa8dd12884341e3dc94",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md"
+    },
+    "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d": {
+      "retrieval_uri": "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d",
+      "snapshot_digest": "sha256:09b11a67c265ce9e0f1565b78e25626eca014842e84229003a368f03e8d9ecca",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md"
+    },
+    "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e": {
+      "retrieval_uri": "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e",
+      "snapshot_digest": "sha256:b3e5039d7a4155a9a1b828d3db66b436473b230fe942b9bf27c3413b37209719",
+      "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md"
+    },
+    "git-object://213808cf0b0fe3bec8d716ca75caf5cc7313db0f": {
+      "retrieval_uri": "git-object://213808cf0b0fe3bec8d716ca75caf5cc7313db0f",
+      "snapshot_digest": "sha256:452b1635946ea7833140468237912588fc405a931a3598439512414c576c4c01",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md"
+    },
+    "git-object://a5df919a62fb3997c2606230c72ec01c26e3fe98": {
+      "retrieval_uri": "git-object://a5df919a62fb3997c2606230c72ec01c26e3fe98",
+      "snapshot_digest": "sha256:0a0e4239bfde25e0f4a4d517750a2f12306c32716c850143383789e9d231810c",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md"
+    },
+    "git-object://c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44": {
+      "retrieval_uri": "git-object://c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44",
+      "snapshot_digest": "sha256:dd7b2bcb6961301069c74e952040500d929c5143a9a804def82b29daf1d3b361",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md"
+    },
+    "git-object://b3d6784bee20a7dc0b17cc5f1e8f97688205db8a": {
+      "retrieval_uri": "git-object://b3d6784bee20a7dc0b17cc5f1e8f97688205db8a",
+      "snapshot_digest": "sha256:0c267693186005b321137d85e4995e39b2d6ae1d16688d44fb4e233e7ecc61e4",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md"
+    },
+    "git-object://ebd6b10bd7973aac723b778eb0945edb5f638808": {
+      "retrieval_uri": "git-object://ebd6b10bd7973aac723b778eb0945edb5f638808",
+      "snapshot_digest": "sha256:5915334161660ef0281f02c363559d2391bbd6128694c4bc97386b3d49a9bace",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md"
+    },
+    "git-object://2a52e5539d60b213ffcae3c94a4691a788e80cd1": {
+      "retrieval_uri": "git-object://2a52e5539d60b213ffcae3c94a4691a788e80cd1",
+      "snapshot_digest": "sha256:09ce2ec23eacd7ff5ebabad0ae7bd4cfbbc64161ea560d95ec28cd21441153be",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md"
+    },
+    "git-object://1063caff15e6833ad6c8281a47e717d2461c0693": {
+      "retrieval_uri": "git-object://1063caff15e6833ad6c8281a47e717d2461c0693",
+      "snapshot_digest": "sha256:8c2b5fb363610a161e57285896e01127e77d5ec0d67aa8eb32ff163a6ca90955",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md"
+    },
+    "git-object://a633c3b2a3f2d1cafcae6861ab4b3d9f2216944c": {
+      "retrieval_uri": "git-object://a633c3b2a3f2d1cafcae6861ab4b3d9f2216944c",
+      "snapshot_digest": "sha256:de39a695cf679c08a921880367c2f6aa0f04e5188e482ea7ee43fc47eb52607d",
+      "path": "src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md"
+    },
+    "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293": {
+      "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+      "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+      "path": "src/content/docs/prerequisites/git-deep-dive/index.md"
+    },
+    "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
+      "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+      "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+      "path": "src/content/docs/prerequisites/zero-to-terminal/index.md"
+    },
+    "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8": {
+      "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+      "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
+      "path": "src/content/docs/prerequisites/index.md"
+    },
+    "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a": {
+      "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+      "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+      "path": "src/content/docs/prerequisites/modern-devops/index.md"
+    },
+    "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820": {
+      "retrieval_uri": "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+      "snapshot_digest": "sha256:24f4fd2fae7403dd2182fcc7619d5b507e4ecf43afa49b319277e25bb75fb51a",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md"
+    },
+    "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada": {
+      "retrieval_uri": "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
+      "snapshot_digest": "sha256:189518539c532b8202b35f7a0684def42edf447f34860e1fbfea1b0be0ca26ce",
+      "path": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md"
+    },
+    "git-object://6a68249fe2a0f9ed58f0475f39cfb9ae44357928": {
+      "retrieval_uri": "git-object://6a68249fe2a0f9ed58f0475f39cfb9ae44357928",
+      "snapshot_digest": "sha256:5aee26cc942cbe714adba6ce62fabe9cb82851fa443c11dd2cff90059eaf2190",
+      "path": "src/content/docs/k8s/cka/index.md"
+    },
+    "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc": {
+      "retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc",
+      "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35",
+      "path": "src/content/docs/linux/index.md"
+    }
+  },
+  "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims."
 }
