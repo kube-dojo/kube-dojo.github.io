@@ -456,6 +456,7 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
     expect(layoutSrc).not.toMatch(/<script[^>]*count\.js/i);
     expect(layoutSrc).not.toMatch(/data-goatcounter/i);
     expect(pageSrc).not.toMatch(/count\.js|goatcounter/i);
+    expect(pageSrc).not.toMatch(/<script\b|DailyHub|daily-hub/);
   });
 
   it('fails when a Short on time banner unit count drifts from the pack', () => {

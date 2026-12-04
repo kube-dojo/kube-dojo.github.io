@@ -165,6 +165,8 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
     expect(bannerSrc).not.toMatch(/['"`]Daily Dojo['"`]/);
     expect(bannerSrc).not.toMatch(/<script\b/i);
     expect(bannerSrc).not.toMatch(/count\.js|goatcounter/i);
+    const pageTitleSrc = readFileSync(resolve(repoRoot, 'src/components/PageTitle.astro'), 'utf8');
+    expect(pageTitleSrc).not.toMatch(/DailyBanner|daily-banner/);
   });
 
   it('renders no banner on unregistered modules, index pages, and Ukrainian mirrors (defect class: spurious Daily Dojo banner on unregistered module or non-English mirror)', () => {
