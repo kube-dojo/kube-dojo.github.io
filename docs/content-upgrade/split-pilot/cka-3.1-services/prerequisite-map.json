@@ -26,7 +26,7 @@
       "prerequisite": "Docker daemon, kind v0.33.0, and kubectl v1.36-v1.38 documented in Shared Setup prerequisites",
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 6
       }
     },
     {
@@ -36,7 +36,7 @@
       "prerequisite": "CKA Module 2.1 (Pods) and Module 2.2 (Deployments)",
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 5
+        "step": 10
       }
     },
     {
@@ -46,7 +46,7 @@
       "prerequisite": "CKA Module 2.1 (Pods) and Module 2.2 (Deployments)",
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 4
+        "step": 8
       }
     },
     {
@@ -684,11 +684,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 4
+        "step": 9
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 5
+        "step": 10
       }
     },
     {
@@ -698,11 +698,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 5
+        "step": 10
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 6
+        "step": 11
       }
     },
     {
@@ -712,11 +712,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 5
+        "step": 10
       },
       "first_used_at": {
-        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
-        "step": 3
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 11
       }
     },
     {
@@ -726,11 +726,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 5
+        "step": 10
       },
       "first_used_at": {
-        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
-        "step": 3
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 11
       }
     },
     {
@@ -740,11 +740,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 6
+        "step": 12
       },
       "first_used_at": {
-        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
-        "step": 3
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 13
       }
     },
     {
@@ -845,11 +845,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 6
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 4
+        "step": 8
       }
     },
     {
@@ -859,11 +859,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 2
+        "step": 5
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 6
       }
     },
     {
@@ -873,11 +873,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 2
+        "step": 5
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 7
+        "step": 14
       }
     },
     {
@@ -887,11 +887,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 2
+        "step": 8
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 4
+        "step": 9
       }
     },
     {
@@ -905,7 +905,7 @@
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 4
+        "step": 8
       }
     },
     {
@@ -919,7 +919,7 @@
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 6
+        "step": 13
       }
     },
     {
@@ -943,11 +943,11 @@
       "setup_ref": "shared-setup.md#shared-cleanup",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 7
+        "step": 14
       },
       "first_used_at": {
-        "page": "k8s/cka/part3-services-networking/module-3.1-services/capstone.md",
-        "step": 3
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 15
       }
     },
     {
@@ -957,11 +957,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 2
+        "step": 3
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 4
       }
     },
     {
@@ -971,11 +971,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 2
+        "step": 4
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 5
       }
     },
     {
@@ -989,7 +989,7 @@
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 7
+        "step": 5
       }
     },
     {
@@ -999,11 +999,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 7
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 7
+        "step": 14
       }
     },
     {
@@ -1013,11 +1013,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 7
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 4
+        "step": 8
       }
     },
     {
@@ -1027,11 +1027,11 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 3
+        "step": 7
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 4
+        "step": 8
       }
     },
     {
@@ -1041,7 +1041,7 @@
       "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
       "introduced_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
-        "step": 6
+        "step": 13
       },
       "first_used_at": {
         "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
