@@ -314,7 +314,10 @@ def build_coverage(repo_root: Path) -> dict:
         )
         statuses = evidence["independent_statuses"]
         required = _required_layers(locale)
-        accepted = own_accepted[page["path"]] and not denied.get(page["path"])
+        accepted = (
+            own_accepted[page["path"]]
+            and not denied.get(page["path"])
+        )
         item = work.get(
             page["path"],
             {
