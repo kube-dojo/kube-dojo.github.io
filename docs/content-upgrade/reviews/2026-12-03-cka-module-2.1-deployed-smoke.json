@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
+  "page_digest": "sha256:9675c8d82cef6b89e6f4be06d7a1fe713453d1c62a270605e1fbc24bf345aec7",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.1-pods/",
+      "status": 200,
+      "retrieved_at": "2026-12-03T23:22:20.492158+00:00",
+      "html_sha256": "2db7e86b2d8890038a59579e9c6f4ef12ff40b67a24f8e4ba3a9a89477cda060",
+      "checks": {
+        "Pods Deep-Dive": true,
+        "/daily/#cka-module-2.1": true,
+        "Hands-On Exercise": true,
+        "kubelet image manager, v1.37.0": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "4efd1ad66e4af161a20b992ab3e0604ea7717125",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47225479585"
+      }
+    }
+  }
+}
