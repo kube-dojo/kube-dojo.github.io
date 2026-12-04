@@ -29,6 +29,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          # Depth 2 holds GitHub's PR merge commit and both of its parents: the
+          # acceptance guard compares the merge result with its first parent.
+          fetch-depth: 2
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -76,6 +79,38 @@ jobs:
             --output-file "$RUNNER_TEMP/project-requirements.txt"
           uv pip install --python .venv/bin/python --require-hashes --no-build \
             -r "$RUNNER_TEMP/project-requirements.txt"
+
+      - name: "Acceptance guard (English page acceptance, #4099)"
+        # Compares the whole English accepted set of the merge candidate with its
+        # base and fails on a lost or unproven re-stamped acceptance (see
+        # docs/content-upgrade/evidence-and-acceptance.md). The guard is read
+        # from the BASE commit so a candidate cannot weaken it; only when the
+        # base predates the guard does it run the candidate copy, and it reports
+        # that activation. It runs before any candidate test code. merge_group
+        # base commits are fetched anonymously (public repository), so the
+        # checkout keeps persist-credentials: false.
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = merge_group ]; then
+            base=$(jq -r .merge_group.base_sha "$GITHUB_EVENT_PATH")
+            if [[ ! "$base" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::merge_group.base_sha is not a commit SHA" >&2
+              exit 2
+            fi
+            git fetch --no-tags --depth=1 origin "$base"
+          else
+            base=$(git rev-parse HEAD^1)
+          fi
+          guard="$RUNNER_TEMP/acceptance_guard.py"
+          if git cat-file -e "$base:scripts/quality/acceptance_guard.py" 2>/dev/null; then
+            git cat-file blob "$base:scripts/quality/acceptance_guard.py" > "$guard"
+          else
+            cp scripts/quality/acceptance_guard.py "$guard"
+          fi
+          env -u KUBEDOJO_UPGRADE_LEDGER .venv/bin/python -I -B "$guard" --repo "$GITHUB_WORKSPACE" \
+            --event-name "$EVENT_NAME" --event-path "$GITHUB_EVENT_PATH" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Deploy agent extensions for hook and prompt tests
         run: .venv/bin/python -I -m lu_machinery.agent_deploy --project-root "$GITHUB_WORKSPACE"
