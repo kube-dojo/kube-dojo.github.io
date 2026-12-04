@@ -25,7 +25,7 @@
 | 668 | Navigated to the restaurant directory and listed the pantry. |
 | 676 | Moved `olive-oil.txt` into the pantry. |
 | 684 | The pantry listing included `olive-oil.txt`. The kitchen no longer contained it. |
-| 697 | Returned to the practice directory and listed the restaurant tree. |
+| 697 | Entered the dining room and found `../storage/pantry/sugar.txt` using a relative path. |
 | 711 | Inspected the practice directory and restaurant contents before cleanup. |
 | 719 | Removed the disposable restaurant directory. |
 | 725 | `ls` returned 0 and `grep` returned 1 with no matches. |
