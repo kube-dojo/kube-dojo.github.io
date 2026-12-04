@@ -1,0 +1,641 @@
+name: CKA 2.6 lab proof
+
+# Temporary evidence workflow for the CKA 2.6 page on this branch.
+# It is not a required check and must not be merged.
+# Each Hands-On bash block is sourced in one shell, because the page keeps
+# one session. Command-list && is rewritten so a non-zero status exits that
+# block. set -e does not: Bash skips ERR for a failed command on the left of &&.
+
+on:
+  push:
+    branches:
+      - cursor/cto-d059-cka26proof-grok
+
+permissions:
+  contents: read
+
+jobs:
+  scheduling-lab:
+    name: scheduling-lab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.37.3
+      KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prove the harness rejects a failed AND-list command
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/instrument_and_lists.py" <<'END_INSTRUMENT_PY'
+          #!/usr/bin/env python3
+          """Rewrite command-list && so a non-zero status cannot continue the block.
+
+          Bash set -e and the ERR trap ignore a failing command that is not the last
+          command of an && or || list. Replacing each command-list && with an explicit
+          status capture makes that failure exit the block. && inside [[ ]], (( )),
+          quotes, comments and heredoc bodies is left unchanged.
+
+          Fails closed (exit 2) on a construct this rewriter does not handle.
+          """
+
+          from __future__ import annotations
+
+          import sys
+          from pathlib import Path
+
+
+          def _check(block_file: str, module_line: int) -> str:
+              return (
+                  f'__lab_and_check "$__lab_rc" {block_file!r} {module_line} || exit $?'
+              )
+
+
+          def _capture() -> str:
+              return " && __lab_rc=0 || __lab_rc=$?"
+
+
+          class Rewriter:
+              def __init__(self, block_file: str, origin_line: int) -> None:
+                  self.block_file = block_file
+                  self.origin_line = origin_line
+                  self.in_single = False
+                  self.in_double = False
+                  self.in_ansi = False
+                  self.bracket = 0
+                  self.arith = 0
+                  self.rewritten = 0
+
+              def instrument(self, text: str) -> str:
+                  lines = text.splitlines(keepends=True)
+                  out: list[str] = []
+                  pending: list[str] = []
+                  index = 0
+                  while index < len(lines):
+                      if pending:
+                          line = lines[index]
+                          out.append(line)
+                          body = line[:-1] if line.endswith("\n") else line
+                          delim = pending[0]
+                          if delim.startswith("\t"):
+                              stripped = body.lstrip("\t")
+                              wanted = delim[1:]
+                          else:
+                              stripped = body
+                              wanted = delim
+                          if stripped == wanted:
+                              pending.pop(0)
+                              if not pending:
+                                  out.extend(self._emit_deferred)
+                                  self._emit_deferred = []
+                          index += 1
+                          continue
+                      rewritten, heredocs, deferred, ended_open = self._line(
+                          lines[index], self.origin_line + index
+                      )
+                      out.append(rewritten)
+                      if ended_open:
+                          raise ValueError(
+                              f"{self.block_file}:{self.origin_line + index}: "
+                              "line ended inside a quote or an unfinished heredoc word"
+                          )
+                      if heredocs:
+                          if deferred and self._rhs_after_heredoc:
+                              raise ValueError(
+                                  f"{self.block_file}:{self.origin_line + index}: "
+                                  "&& after a heredoc has more commands on the same line"
+                              )
+                          pending = heredocs
+                          self._emit_deferred = deferred
+                      elif deferred:
+                          raise ValueError(
+                              f"{self.block_file}:{self.origin_line + index}: "
+                              "internal error: deferred check without a heredoc"
+                          )
+                      index += 1
+                  if pending:
+                      raise ValueError(f"{self.block_file}: unterminated heredoc {pending[0]!r}")
+                  if self.in_single or self.in_double or self.in_ansi:
+                      raise ValueError(f"{self.block_file}: unterminated quote")
+                  if self.bracket or self.arith:
+                      raise ValueError(
+                          f"{self.block_file}: unclosed bracket depth "
+                          f"[[={self.bracket} ((={self.arith}"
+                      )
+                  return "".join(out)
+
+              def _line(self, line: str, module_line: int) -> tuple[str, list[str], list[str], bool]:
+                  self._rhs_after_heredoc = False
+                  heredocs: list[str] = []
+                  deferred: list[str] = []
+                  out: list[str] = []
+                  i = 0
+                  n = len(line)
+                  ended_open = False
+                  while i < n:
+                      if self.in_single:
+                          out.append(line[i])
+                          if line[i] == "'":
+                              self.in_single = False
+                          i += 1
+                          continue
+                      if self.in_ansi:
+                          if line[i] == "\\" and i + 1 < n:
+                              out.append(line[i : i + 2])
+                              i += 2
+                              continue
+                          out.append(line[i])
+                          if line[i] == "'":
+                              self.in_ansi = False
+                          i += 1
+                          continue
+                      if self.in_double:
+                          if line[i] == "\\" and i + 1 < n:
+                              out.append(line[i : i + 2])
+                              i += 2
+                              continue
+                          out.append(line[i])
+                          if line[i] == '"':
+                              self.in_double = False
+                          i += 1
+                          continue
+                      if line[i] == "\\" and i + 1 < n and line[i + 1] == "\n":
+                          out.append(line[i : i + 2])
+                          i += 2
+                          continue
+                      if line[i] == "'" :
+                          self.in_single = True
+                          out.append(line[i])
+                          i += 1
+                          continue
+                      if line[i] == "$" and i + 1 < n and line[i + 1] == "'":
+                          self.in_ansi = True
+                          out.append(line[i : i + 2])
+                          i += 2
+                          continue
+                      if line[i] == '"':
+                          self.in_double = True
+                          out.append(line[i])
+                          i += 1
+                          continue
+                      if line[i] == "#" and self._comment_here(line, i):
+                          out.append(line[i:])
+                          i = n
+                          continue
+                      if line.startswith("[[:", i):
+                          # [[:space:]] is a character class, not a nested [[ command.
+                          end = line.find(":]]", i)
+                          if end < 0:
+                              ended_open = True
+                              out.append(line[i:])
+                              i = n
+                              continue
+                          out.append(line[i : end + 3])
+                          i = end + 3
+                          continue
+                      if line.startswith("[[", i) and self._word_boundary(line, i):
+                          self.bracket += 1
+                          out.append("[[")
+                          i += 2
+                          continue
+                      if line.startswith("]]", i) and self.bracket:
+                          self.bracket -= 1
+                          out.append("]]")
+                          i += 2
+                          continue
+                      if line.startswith("((", i) and self._word_boundary(line, i):
+                          self.arith += 1
+                          out.append("((")
+                          i += 2
+                          continue
+                      if line.startswith("))", i) and self.arith:
+                          self.arith -= 1
+                          out.append("))")
+                          i += 2
+                          continue
+                      if line.startswith("<<<", i):
+                          out.append("<<<")
+                          i += 3
+                          continue
+                      if line.startswith("<<", i):
+                          word, nxt, delim, strip_tabs = self._heredoc_word(line, i + 2)
+                          if delim is None:
+                              ended_open = True
+                              out.append(line[i:])
+                              i = n
+                              continue
+                          heredocs.append(("\t" if strip_tabs else "") + delim)
+                          out.append(line[i:nxt])
+                          i = nxt
+                          continue
+                      if (
+                          line.startswith("&&", i)
+                          and not line.startswith("&&&", i)
+                          and self.bracket == 0
+                          and self.arith == 0
+                      ):
+                          self.rewritten += 1
+                          if heredocs:
+                              rest = line[i + 2 :]
+                              if not self._only_comment(rest):
+                                  self._rhs_after_heredoc = True
+                              out.append(_capture())
+                              deferred.append(_check(self.block_file, module_line))
+                              # Drop a trailing comment with the operator; it would sit
+                              # before the heredoc body. The check line keeps the line number.
+                              if self._only_comment(rest):
+                                  i = n
+                              else:
+                                  i += 2
+                              continue
+                          out.append(_capture())
+                          out.append("; ")
+                          out.append(_check(self.block_file, module_line))
+                          out.append("; ")
+                          i += 2
+                          continue
+                      out.append(line[i])
+                      i += 1
+                  if self.in_single or self.in_double or self.in_ansi:
+                      # A quote may legally span lines (the awk program). Leave it open.
+                      ended_open = False
+                  rewritten = "".join(out)
+                  if line.endswith("\n") and not rewritten.endswith("\n"):
+                      rewritten += "\n"
+                  deferred_lines = [item + "\n" for item in deferred] if heredocs else []
+                  # Non-heredoc checks are already inline. deferred_lines only when heredocs.
+                  if not heredocs:
+                      deferred_lines = []
+                  return rewritten, heredocs, deferred_lines, ended_open
+
+              def _only_comment(self, rest: str) -> bool:
+                  body = rest.rstrip("\n")
+                  stripped = body.lstrip(" \t")
+                  return stripped == "" or stripped.startswith("#")
+
+              def _comment_here(self, line: str, i: int) -> bool:
+                  if i == 0:
+                      return True
+                  return line[i - 1] in " \t;|&("
+
+              def _word_boundary(self, line: str, i: int) -> bool:
+                  if i == 0:
+                      return True
+                  return line[i - 1] in " \t;|&(\n"
+
+              def _heredoc_word(self, line: str, i: int) -> tuple[str, int, str | None, bool]:
+                  strip_tabs = False
+                  if i < len(line) and line[i] == "-":
+                      strip_tabs = True
+                      i += 1
+                  if i >= len(line) or line[i] in " \t\n":
+                      return "", i, None, strip_tabs
+                  if line[i] in "'\"":
+                      quote = line[i]
+                      i += 1
+                      start = i
+                      while i < len(line) and line[i] != quote:
+                          i += 1
+                      if i >= len(line):
+                          return "", i, None, strip_tabs
+                      word = line[start:i]
+                      return word, i + 1, word, strip_tabs
+                  start = i
+                  while i < len(line) and line[i] not in " \t\n|&;<>()":
+                      i += 1
+                  if start == i:
+                      return "", i, None, strip_tabs
+                  word = line[start:i]
+                  return word, i, word, strip_tabs
+
+
+          def instrument(text: str, block_file: str, origin_line: int) -> tuple[str, int]:
+              rewriter = Rewriter(block_file, origin_line)
+              # The deferred-check attribute is created on demand.
+              rewriter._emit_deferred = []
+              rewriter._rhs_after_heredoc = False
+              return rewriter.instrument(text), rewriter.rewritten
+
+
+          def main(argv: list[str]) -> int:
+              if len(argv) != 5:
+                  print(
+                      "usage: instrument_and_lists.py BLOCK_FILE OUT_FILE BLOCK_NAME ORIGIN_LINE",
+                      file=sys.stderr,
+                  )
+                  return 2
+              source, dest, block_file, origin_text = argv[1:]
+              try:
+                  origin = int(origin_text)
+                  rewritten, count = instrument(
+                      Path(source).read_text(encoding="utf-8"), block_file, origin
+                  )
+              except (OSError, ValueError) as exc:
+                  print(f"instrument_and_lists: {exc}", file=sys.stderr)
+                  return 2
+              Path(dest).write_text(rewritten, encoding="utf-8")
+              print(f"{block_file}\t{count}")
+              return 0
+
+
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          END_INSTRUMENT_PY
+          cat > "$RUNNER_TEMP/lab-runner.sh" <<'END_LAB_RUNNER'
+          #!/bin/bash
+          # Source each extracted block in one shell. A command-list && was rewritten
+          # so a non-zero status exits this shell. source stays a simple command:
+          # putting it on the left of && disables set -e for the whole block.
+          set -Eeuo pipefail
+          STATUS=${STATUS:?}
+          INST=${INST:?}
+          BLOCKS=${BLOCKS:?}
+          CURRENT_BLOCK=none
+          CURRENT_HEADING=none
+          trap 'status=$?; printf "LAB-CMD-FAIL %s:%s status %s cmd %s\n" "${BASH_SOURCE[0]}" "$LINENO" "$status" "$BASH_COMMAND" >&2; printf "%s\t%s\ttrap:%s\t%s\n" "$CURRENT_BLOCK" "$status" "$LINENO" "$CURRENT_HEADING" >> "$STATUS"' ERR
+
+          __lab_and_check() {
+            local status=$1 file=$2 line=$3
+            if [[ "$status" -ne 0 ]]; then
+              printf 'LAB-CMD-FAIL %s:%s status %s\n' "$file" "$line" "$status" >&2
+              printf '%s\t%s\t%s\t%s\n' "$CURRENT_BLOCK" "$status" "$line" "$CURRENT_HEADING" >> "$STATUS"
+              return "$status"
+            fi
+          }
+
+          while IFS=$'\t' read -r sequence heading section_block file source_line; do
+            CURRENT_BLOCK=$sequence
+            CURRENT_HEADING=$heading
+            printf 'LAB-BLOCK %s %s source-line %s\n' "$sequence" "$heading" "$source_line"
+            source "$INST/$file"
+            printf '%s\t0\t-\t%s\n' "$sequence" "$heading" >> "$STATUS"
+            printf 'BLOCK_EXIT %s 0\n' "$sequence"
+          done < "$BLOCKS/index.tsv"
+          printf 'LAB-DONE\n'
+          END_LAB_RUNNER
+          cat > "$RUNNER_TEMP/harness_selftest.py" <<'END_HARNESS_SELFTEST'
+          #!/usr/bin/env python3
+          """Fail the job unless this harness rejects a hidden && failure."""
+
+          from __future__ import annotations
+
+          import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          TOOL = os.environ["HARNESS_PYTHON"]
+          INST = os.environ["HARNESS_INSTRUMENT"]
+          RUNNER = os.environ["HARNESS_RUNNER"]
+
+
+          def run(argv: list[str], **kwargs) -> subprocess.CompletedProcess[str]:
+              return subprocess.run(argv, text=True, capture_output=True, check=False, **kwargs)
+
+
+          def check(name: str, cond: bool, detail: str) -> None:
+              if not cond:
+                  raise SystemExit(f"SELF-TEST FAIL {name}: {detail}")
+              print(f"SELF-TEST PASS {name}")
+
+
+          def instrument(src: Path, dest: Path, name: str, origin: int) -> None:
+              result = run([TOOL, INST, str(src), str(dest), name, str(origin)])
+              if result.returncode != 0:
+                  raise SystemExit(f"instrument {name}: {result.stderr}")
+
+
+          def bash(script: str) -> subprocess.CompletedProcess[str]:
+              return run(["bash", "--noprofile", "--norc", "-c", script])
+
+
+          def main() -> None:
+              plain = bash(
+                  "set -Eeuo pipefail; trap 'echo ERR' ERR; false && echo hidden; echo after"
+              )
+              check(
+                  "plain bash hides a failed command on the left of &&",
+                  plain.returncode == 0 and plain.stdout == "after\n" and "ERR" not in plain.stdout + plain.stderr,
+                  f"rc={plain.returncode} out={plain.stdout!r} err={plain.stderr!r}",
+              )
+
+              with tempfile.TemporaryDirectory(prefix="cka26-self-") as tmp:
+                  root = Path(tmp)
+                  blocks = root / "blocks"
+                  inst = root / "inst"
+                  blocks.mkdir()
+                  inst.mkdir()
+                  (blocks / "01.sh").write_text("MARK=kept && echo one\n", encoding="utf-8")
+                  (blocks / "02.sh").write_text('echo "$MARK" && echo two\n', encoding="utf-8")
+                  instrument(blocks / "01.sh", inst / "01.sh", "01.sh", 10)
+                  instrument(blocks / "02.sh", inst / "02.sh", "02.sh", 20)
+                  (blocks / "index.tsv").write_text(
+                      "1\tSetup\t1\t01.sh\t10\n2\tPart A: next\t1\t02.sh\t20\n",
+                      encoding="utf-8",
+                  )
+                  status = root / "status.tsv"
+                  status.write_text("", encoding="utf-8")
+                  env = os.environ.copy()
+                  env.update(STATUS=str(status), INST=str(inst), BLOCKS=str(blocks))
+                  good = run(["bash", "--noprofile", "--norc", RUNNER], env=env)
+                  text = status.read_text(encoding="utf-8")
+                  check(
+                      "one shell runs both blocks",
+                      good.returncode == 0 and "kept\ntwo\n" in good.stdout and text == "1\t0\t-\tSetup\n2\t0\t-\tPart A: next\n",
+                      f"rc={good.returncode} out={good.stdout!r} err={good.stderr!r} status={text!r}",
+                  )
+
+              with tempfile.TemporaryDirectory(prefix="cka26-self-") as tmp:
+                  root = Path(tmp)
+                  blocks = root / "blocks"
+                  inst = root / "inst"
+                  blocks.mkdir()
+                  inst.mkdir()
+                  (blocks / "01.sh").write_text("echo ready && MARK=kept\n", encoding="utf-8")
+                  (blocks / "02.sh").write_text("false && echo hidden\necho after\n", encoding="utf-8")
+                  instrument(blocks / "01.sh", inst / "01.sh", "01.sh", 10)
+                  instrument(blocks / "02.sh", inst / "02.sh", "02.sh", 30)
+                  (blocks / "index.tsv").write_text(
+                      "1\tSetup\t1\t01.sh\t10\n2\tPart A: next\t1\t02.sh\t30\n",
+                      encoding="utf-8",
+                  )
+                  status = root / "status.tsv"
+                  status.write_text("", encoding="utf-8")
+                  env = os.environ.copy()
+                  env.update(STATUS=str(status), INST=str(inst), BLOCKS=str(blocks))
+                  bad = run(["bash", "--noprofile", "--norc", RUNNER], env=env)
+                  lines = status.read_text(encoding="utf-8").splitlines()
+                  check(
+                      "a failed && stops the block before the next command",
+                      bad.returncode != 0
+                      and "after" not in bad.stdout
+                      and "hidden" not in bad.stdout
+                      and "LAB-CMD-FAIL 02.sh:30 status 1" in bad.stderr
+                      and len(lines) == 2
+                      and lines[0] == "1\t0\t-\tSetup"
+                      and lines[1].startswith("2\t1\t30\t"),
+                      f"rc={bad.returncode} out={bad.stdout!r} err={bad.stderr!r} status={lines!r}",
+                  )
+
+              with tempfile.TemporaryDirectory(prefix="cka26-self-") as tmp:
+                  root = Path(tmp)
+                  src = root / "h.sh"
+                  dest = root / "h.out"
+                  src.write_text("false <<EOF &&\nhello\nEOF\necho after\n", encoding="utf-8")
+                  instrument(src, dest, "h.sh", 4)
+                  body = dest.read_text(encoding="utf-8")
+                  check("heredoc check is outside the body", body.splitlines()[2] == "EOF", body)
+                  held = root / "run.sh"
+                  held.write_text(
+                      "set -Eeuo pipefail\n"
+                      "__lab_and_check() {\n"
+                      "  local status=$1 file=$2 line=$3\n"
+                      '  if [[ "$status" -ne 0 ]]; then\n'
+                      '    printf "LAB-CMD-FAIL %s:%s status %s\\n" "$file" "$line" "$status" >&2\n'
+                      '    return "$status"\n'
+                      "  fi\n"
+                      "}\n"
+                      f"source {dest}\n"
+                      "echo BLOCK-AFTER\n",
+                      encoding="utf-8",
+                  )
+                  ran = run(["bash", "--noprofile", "--norc", str(held)])
+                  check(
+                      "failed heredoc && does not run the next command",
+                      ran.returncode != 0 and "after" not in ran.stdout and "BLOCK-AFTER" not in ran.stdout and "LAB-CMD-FAIL h.sh:4 status 1" in ran.stderr,
+                      f"rc={ran.returncode} out={ran.stdout!r} err={ran.stderr!r} src={body!r}",
+                  )
+
+                  bracket = root / "b.sh"
+                  bracket_out = root / "b.out"
+                  bracket.write_text("[[ a == a && b == b ]] && echo ok\n", encoding="utf-8")
+                  instrument(bracket, bracket_out, "b.sh", 1)
+                  rewritten = bracket_out.read_text(encoding="utf-8")
+                  check("[[ && ]] is not rewritten", "[[ a == a && b == b ]]" in rewritten, rewritten)
+                  ran_b = bash(rewritten + "__lab_and_check() { local status=$1; [[ \"$status\" -eq 0 ]]; }\n")
+                  # The rewritten line calls __lab_and_check, which the snippet above defines
+                  # too late. Run it with the function defined first.
+                  ran_b = bash(
+                      "__lab_and_check() { local status=$1 file=$2 line=$3; "
+                      'if [[ "$status" -ne 0 ]]; then printf "LAB-CMD-FAIL %s:%s status %s\\n" "$file" "$line" "$status" >&2; return "$status"; fi; }\n'
+                      + rewritten
+                  )
+                  check(
+                      "[[ && ]] still runs the following command",
+                      ran_b.returncode == 0 and ran_b.stdout == "ok\n",
+                      f"rc={ran_b.returncode} out={ran_b.stdout!r} err={ran_b.stderr!r} src={rewritten!r}",
+                  )
+              print("SELF-TEST passed")
+
+
+          if __name__ == "__main__":
+              main()
+          END_HARNESS_SELFTEST
+          chmod +x "$RUNNER_TEMP/lab-runner.sh"
+          HARNESS_PYTHON=/usr/bin/python3 \
+          HARNESS_INSTRUMENT="$RUNNER_TEMP/instrument_and_lists.py" \
+          HARNESS_RUNNER="$RUNNER_TEMP/lab-runner.sh" \
+          /usr/bin/python3 "$RUNNER_TEMP/harness_selftest.py"
+
+      - name: Install pinned kind and kubectl
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/cka26-bin"
+          mkdir -p "$bin"
+          kind_url="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          kubectl_url="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          curl -fsSLo "$bin/kind" "$kind_url"
+          curl -fsSLo "$bin/kubectl" "$kubectl_url"
+          upstream_kind=$(curl -fsSL "${kind_url}.sha256sum" | awk '{ print $1 }')
+          upstream_kubectl=$(curl -fsSL "${kubectl_url}.sha256")
+          [[ $upstream_kind == "$KIND_SHA256" && $upstream_kubectl == "$KUBECTL_SHA256" ]]
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          printf '%s\n' "$bin" >> "$GITHUB_PATH"
+
+      - name: Extract and run each lab block
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          page=src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md
+          blocks="$RUNNER_TEMP/cka26-blocks"
+          inst="$RUNNER_TEMP/cka26-instrumented"
+          mkdir -p "$blocks" "$inst"
+          [[ $(command -v kind) == "$RUNNER_TEMP/cka26-bin/kind" ]]
+          [[ $(command -v kubectl) == "$RUNNER_TEMP/cka26-bin/kubectl" ]]
+          /usr/bin/python3 scripts/labs/extract_lab_blocks.py "$page" "$blocks"
+          count=$(wc -l < "$blocks/index.tsv")
+          [[ "$count" -eq 8 ]]
+          while IFS=$'\t' read -r sequence heading section_block file source_line; do
+            rewritten=$(/usr/bin/python3 "$RUNNER_TEMP/instrument_and_lists.py" "$blocks/$file" "$inst/$file" "$file" "$source_line")
+            printf '%s\n' "$rewritten"
+            rewrites=${rewritten##*$'\t'}
+            [[ "$rewrites" -ge 1 ]]
+            bash --noprofile --norc -n "$inst/$file"
+          done < "$blocks/index.tsv"
+          blob=$(git rev-parse "HEAD:$page")
+          sum=$(sha256sum "$page" | awk 'NR==1 { print $1 }')
+          extracted=$(cat "$blocks"/[0-9][0-9].sh | sha256sum | awk 'NR==1 { print $1 }')
+          {
+            printf 'commit %s\n' "$GITHUB_SHA"
+            printf 'page %s\n' "$page"
+            printf 'page_blob %s\n' "$blob"
+            printf 'page_sha256 %s\n' "$sum"
+            printf 'extracted_blocks_sha256 %s\n' "$extracted"
+            printf 'runner_image %s %s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+            printf 'kind %s %s\n' "$KIND_VERSION" "$KIND_SHA256"
+            printf 'kubectl %s %s\n' "$KUBECTL_VERSION" "$KUBECTL_SHA256"
+          } | tee "$RUNNER_TEMP/cka26-identity.txt"
+          : > "$RUNNER_TEMP/cka26-block-status.tsv"
+          STATUS="$RUNNER_TEMP/cka26-block-status.tsv" \
+          INST="$inst" \
+          BLOCKS="$blocks" \
+            bash --noprofile --norc "$RUNNER_TEMP/lab-runner.sh"
+
+      - name: Record the block exit table
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          index="$RUNNER_TEMP/cka26-blocks/index.tsv"
+          status="$RUNNER_TEMP/cka26-block-status.tsv"
+          {
+            echo "## CKA 2.6 block results"
+            echo
+            if [[ -f $RUNNER_TEMP/cka26-identity.txt ]]; then
+              cat "$RUNNER_TEMP/cka26-identity.txt"
+            else
+              echo "identity missing"
+            fi
+            echo
+            echo "| Block | Heading | Exit | Detail |"
+            echo "| --- | --- | --- | --- |"
+            if [[ ! -f $index ]]; then
+              echo "| - | extractor did not finish | not-run | - |"
+            else
+              while IFS=$'\t' read -r sequence heading section_block file source_line; do
+                row=""
+                if [[ -f $status ]]; then
+                  row=$(awk -F '\t' -v seq="$sequence" '$1 == seq { print; exit }' "$status")
+                fi
+                if [[ -z $row ]]; then
+                  printf '| %s | %s | not-run | - |\n' "$sequence" "$heading"
+                else
+                  exit_code=$(printf '%s\n' "$row" | awk -F '\t' '{ print $2 }')
+                  detail=$(printf '%s\n' "$row" | awk -F '\t' '{ print $3 }')
+                  printf '| %s | %s | %s | %s |\n' "$sequence" "$heading" "$exit_code" "$detail"
+                fi
+              done < "$index"
+            fi
+            echo
+            echo "A non-zero Detail is the module line of the failed && command, or trap:LINE for a set -e failure. The command text is the LAB-CMD-FAIL line in the run log."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
