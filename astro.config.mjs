@@ -38,6 +38,10 @@ export default defineConfig({
   site: 'https://kube-dojo.github.io',
   trailingSlash: 'always',
   compressHTML: true,
+  experimental: {
+    // Load the content store in smaller modules when resolving static routes.
+    collectionStorage: 'chunked',
+  },
   redirects: {
     // ML curriculum reorganization (#677): classical-ml/ -> machine-learning/
     '/ai-ml-engineering/classical-ml/': '/ai-ml-engineering/machine-learning/',
