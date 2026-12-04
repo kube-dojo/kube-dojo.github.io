@@ -34,7 +34,7 @@ After this module, you will be able to:
 
 Hypothetical scenario: your team has a small web API running as three healthy Pods, and a new image tag needs to reach users without dropping every request in flight. If you replace those Pods by hand, you become the controller, which means you must notice crashes, decide when enough new Pods are ready, and remember exactly how to return to the old image when the release fails. A Deployment exists so that this operational loop becomes declarative: you describe the desired Pod template and replica count, then Kubernetes continuously reconciles the real cluster toward that desired state.
 
-Deployments are the standard controller for stateless application workloads because they sit above Pods and ReplicaSets. You still care about Pods, because Pods are where containers run and where logs, probes, and events reveal failure. You usually avoid creating ReplicaSets directly, because a Deployment adds rollout history, rolling updates, rollback, pause and resume behavior, and strategy controls such as `maxSurge` and `maxUnavailable`. The CKA exam often compresses these ideas into practical tasks: create a Deployment quickly, scale it, update an image, inspect the rollout, diagnose why it is stuck, and recover without guessing.
+Deployments are the standard controller for stateless application workloads because they sit above Pods and ReplicaSets. You still care about Pods, because Pods are where containers run and where logs, probes, and events reveal failure. You usually avoid creating ReplicaSets directly, because a Deployment adds rollout history, rolling updates, rollback, pause and resume behavior, and strategy controls such as `maxSurge` and `maxUnavailable`. Practise these ideas as short hands-on tasks: create a Deployment quickly, scale it, update an image, inspect the rollout, diagnose why it is stuck, and recover without guessing.
 
 The CKA exam environment runs Kubernetes {{exam-version cka}}. Run the standalone examples in your practice context and namespace. Choose one way to create a Deployment with a given name before trying the inspection and update commands. The hands-on exercise sets the context and namespace explicitly.
 
@@ -72,7 +72,7 @@ The practical consequence is that each layer has a different kind of truth. The 
 | Update history | No | Yes |
 | Pause/Resume | No | Yes |
 
-For most application workloads, prefer Deployments over direct ReplicaSet management. ReplicaSets are still real controller objects, and the exam expects you to read them, but directly scaling a ReplicaSet that belongs to a Deployment fights the parent controller. The Deployment will continue reconciling its declared replica count and rollout state, so manual child edits are fragile. Create a ReplicaSet directly only in uncommon cases where you deliberately do not want Deployment rollout behavior.
+For most application workloads, prefer Deployments over direct ReplicaSet management. ReplicaSets are still real controller objects, but directly scaling a ReplicaSet that belongs to a Deployment fights the parent controller. The Deployment will continue reconciling its declared replica count and rollout state, so manual child edits are fragile. Create a ReplicaSet directly only in uncommon cases where you deliberately do not want Deployment rollout behavior.
 
 ```yaml
 apiVersion: apps/v1
@@ -170,7 +170,16 @@ kubectl get deployment nginx -o yaml
 kubectl rollout status deployment/nginx
 ```
 
-Use `kubectl get` to answer "what is the current summary?" and `kubectl describe` to answer "what did the controllers report while reconciling?" The `rollout status` command is especially valuable because it waits for the latest rollout to complete and returns a nonzero exit status if the wait fails. Before running this, what output do you expect when the image pulls successfully but the readiness probe never passes? The Deployment may show updated replicas being created, while available replicas lag because readiness gates traffic.
+Use `kubectl get` to answer "what is the current summary?" and `kubectl describe` to answer "what did the controllers report while reconciling?" The `rollout status` command is especially valuable because it waits for the latest rollout to complete and returns a nonzero exit status if the wait fails.
+
+**Pause and predict:** you update a Deployment's image and run `kubectl rollout status`. The new image pulls successfully, but the new Pods' readiness probe never passes. What do the Deployment's `UP-TO-DATE` and `AVAILABLE` counts show, and when does the wait end?
+
+<details>
+<summary>Check your prediction</summary>
+
+`UP-TO-DATE` counts the new Pods as the controller creates them, but those Pods never add to `AVAILABLE`, because a Pod counts as available only after it is Ready for `minReadySeconds`. Old Pods that the update strategy keeps running still count as available. `rollout status` keeps waiting. It exits nonzero when its own timeout expires or when the controller reports that the rollout exceeded its progress deadline.
+
+</details>
 
 ## ReplicaSets Under the Hood
 
@@ -221,7 +230,7 @@ kubectl scale deployment nginx webapp --replicas=3
 Scaling to zero is a useful maintenance tool, but it is not the same thing as deleting the Deployment. The object, selector, rollout history, annotations, and strategy remain, while the desired replica count becomes zero. That means you can scale back up without recreating the spec. It also means Services and other objects that select the same labels may still exist even though no endpoints are available.
 
 ```bash
-# Edit deployment directly (interactive, commonly used in exam)
+# Edit deployment directly (interactive)
 # kubectl edit deployment nginx
 # Change spec.replicas and save
 
@@ -229,7 +238,7 @@ Scaling to zero is a useful maintenance tool, but it is not the same thing as de
 kubectl patch deployment nginx -p '{"spec":{"replicas":5}}'
 ```
 
-Interactive editing is common in exams because it is quick, but it carries a risk: you may change the wrong field or leave invalid YAML. A patch is better for repeatable lab instructions because it expresses one narrow change. In production workflows, declarative files and code review are usually safer than ad hoc edits. The exam skill is knowing all three paths and choosing the fastest one that remains understandable.
+Interactive editing is quick, but it carries a risk: you may change the wrong field or leave invalid YAML. A patch is better for repeatable lab instructions because it expresses one narrow change. In production workflows, declarative files and code review are usually safer than ad hoc edits. Under time pressure, know all three paths and choose the fastest one that remains understandable.
 
 ```bash
 # View pods scale (use -w in exam to watch continuously)
@@ -646,23 +655,67 @@ fi
 
 Continue when Setup reports `namespace/deploy-lab created` and `dlab version` shows server `v1.37.0`. If kind fails, stop. A name clash leaves the existing cluster alone. Other failures can leave a cluster or a partial kubeconfig. If Setup could not list clusters, keep the directory and use the recovery instructions in Cleanup once the Setup daemon is reachable. If kind succeeded but namespace creation or version inspection failed, run Cleanup before trying Setup again. If Setup's own removal of the empty run directory fails (`rmdir` prints the error), Setup writes the daemon record back and keeps `DLAB_DIR`, `DLAB_CLUSTER` and `DLAB_DOCKER_ID` set, so neither Setup nor Cleanup runs yet. Move out whatever the error names, then finish the removal with `kept_id=$(<"$DLAB_DIR/docker-id"); rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock" "$DLAB_DIR/docker-id" && rmdir -- "$DLAB_DIR" && unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$DLAB_DIR/docker-id"; false; }`, and run Setup again. That command removes only the run directory, never a cluster, so a cluster that clashed by name stays untouched.
 
+### How to work each task
+
+Each task states a goal. Try it with `dlab` before you open anything. A closed hint narrows the approach, and a closed reference block holds one working solution. Then run the task's check block, whichever route you took. The checks assert the result and record shell variables that later checks use. If a check stops early or prints `UNEXPECTED:`, compare your cluster with the goal, fix the difference, and run the check again.
+
 ### Task 1: Create a Deployment
 
-Start three replicas of NGINX. Its default HTTP server gives both versions the same workload to run.
+**Goal:** create a Deployment named `webapp` with three replicas of `$DLAB_INITIAL_IMAGE` in one container named `nginx`, and wait until all three replicas are available. Its default HTTP server gives both image versions the same workload to run.
+
+<details>
+<summary>Hint</summary>
+
+`kubectl create deployment` takes the image and the replica count as flags. It names the container after the image and labels the Pods `app=webapp`. `kubectl rollout status` waits until the new Pods are available.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
-dlab create deployment webapp --image="$DLAB_INITIAL_IMAGE" --replicas=3 &&
-  dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
-  available=$(dlab get deployment webapp -o jsonpath='{.status.availableReplicas}') &&
-  [[ $available == 3 ]] &&
+dlab create deployment webapp --image="$DLAB_INITIAL_IMAGE" --replicas=3
+```
+
+</details>
+
+**Check:**
+
+```bash
+dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
+  webapp_state=$(dlab get deployment webapp -o \
+    'jsonpath={.spec.selector.matchLabels.app}{"|"}{.spec.template.spec.containers[*].name}{"|"}{.spec.template.spec.containers[0].image}{"|"}{.status.availableReplicas}') &&
+  [[ $webapp_state == "webapp|nginx|$DLAB_INITIAL_IMAGE|3" ]] &&
   dlab get deployment webapp
 ```
 
-Expect `deployment "webapp" successfully rolled out` and three available replicas. Ask which controller created the Pods before reading Task 2.
+Expect `deployment "webapp" successfully rolled out` and three available replicas. Decide which controller created the Pods before you start Task 2.
 
 ### Task 2: Verify the ownership chain
 
-Compare the controller owner UIDs with the actual Deployment and ReplicaSet UIDs. The `app` label helps find candidates. The owner references prove the chain.
+**Goal:** prove the chain with UIDs, not names or labels. The Deployment must be the controller owner of exactly one ReplicaSet, and that ReplicaSet must be the controller owner of all three Pods. The `app` label helps you find candidates. The owner references prove the chain.
+
+<details>
+<summary>Hint</summary>
+
+Every object has a `.metadata.uid`. A controlled object names its controller in the `.metadata.ownerReferences` entry that has `controller: true`. `-o custom-columns` can print an object's UID and its controller's UID side by side.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
+
+```bash
+dlab get deployment webapp -o 'custom-columns=DEPLOYMENT:.metadata.name,UID:.metadata.uid' &&
+  dlab get rs -l app=webapp \
+    -o 'custom-columns=REPLICASET:.metadata.name,UID:.metadata.uid,CONTROLLER:.metadata.ownerReferences[?(@.controller==true)].uid' &&
+  dlab get pods -l app=webapp \
+    -o 'custom-columns=POD:.metadata.name,CONTROLLER:.metadata.ownerReferences[?(@.controller==true)].uid'
+```
+
+</details>
+
+**Check:**
 
 ```bash
 deployment_uid=$(dlab get deployment webapp -o jsonpath='{.metadata.uid}') &&
@@ -677,31 +730,65 @@ deployment_uid=$(dlab get deployment webapp -o jsonpath='{.metadata.uid}') &&
   printf 'Deployment %s owns %s, which owns all three Pods.\n' "$deployment_uid" "$first_rs"
 ```
 
-Expect one ReplicaSet with the Deployment's UID as owner and all three Pods with that ReplicaSet's UID as owner. The ReplicaSet suffix varies by template.
+Expect one ReplicaSet with the Deployment's UID as owner and all three Pods with that ReplicaSet's UID as owner. The ReplicaSet suffix varies by template. The check stores the ReplicaSet's name in `first_rs`, and Task 7 uses it.
 
 ### Task 3: Scale the Deployment
 
-Scale to five replicas. Compare the ReplicaSet name from Task 2 with the new list.
+**Goal:** scale `webapp` to five replicas by changing the Deployment, not its ReplicaSet. Before you run anything, predict whether scaling creates a new ReplicaSet, and write down why.
+
+<details>
+<summary>Hint</summary>
+
+Scaling changes `spec.replicas` on the owner. Ask whether the Pod template, and therefore its hash, changed.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
-dlab scale deployment webapp --replicas=5 &&
-  dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
+dlab scale deployment webapp --replicas=5
+```
+
+</details>
+
+**Check:**
+
+```bash
+dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
   current_rs=$(dlab get rs -l app=webapp -o name) &&
   available=$(dlab get deployment webapp -o jsonpath='{.status.availableReplicas}') &&
   [[ $current_rs == "$first_rs" && $available == 5 ]] &&
   printf '%s now has five available Pods.\n' "$current_rs"
 ```
 
-Expect the same ReplicaSet and five available replicas. If new Pods stay pending, check their scheduling conditions and resource requests.
+Expect the same ReplicaSet and five available replicas. The template did not change, so the ReplicaSet for that template created the two extra Pods. If new Pods stay pending, check their scheduling conditions and resource requests.
 
 ### Task 4: Roll out a second image
 
-Update the image and the change-cause annotation in one strategic merge patch. Compare the ReplicaSets by owner UID, image, and desired and available counts.
+**Goal:** change the `nginx` container's image to `$DLAB_UPDATE_IMAGE` and record the change cause `Switch NGINX image` in the same update, so that rollout history shows the cause for the new revision. Predict how many ReplicaSets the Deployment will own afterwards and what the old one's desired count will be.
+
+<details>
+<summary>Hint</summary>
+
+The `kubernetes.io/change-cause` annotation goes under the Deployment's `metadata.annotations`, and the image goes under `spec.template`. One strategic merge patch can set both, and the controller copies the cause to the new ReplicaSet.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
 dlab patch deployment webapp --type=strategic --patch \
-    "{\"metadata\":{\"annotations\":{\"kubernetes.io/change-cause\":\"Switch NGINX image\"}},\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"nginx\",\"image\":\"$DLAB_UPDATE_IMAGE\"}]}}}}" &&
-  dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
+  "{\"metadata\":{\"annotations\":{\"kubernetes.io/change-cause\":\"Switch NGINX image\"}},\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"nginx\",\"image\":\"$DLAB_UPDATE_IMAGE\"}]}}}}"
+```
+
+</details>
+
+**Check:** compare the ReplicaSets by owner UID, image, and desired and available counts, then read the history.
+
+```bash
+dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
   rows=$(dlab get rs -l app=webapp --no-headers -o \
     'custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].uid,IMAGE:.spec.template.spec.containers[0].image,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas') &&
   printf '%s\n' "$rows" &&
@@ -710,19 +797,40 @@ dlab patch deployment webapp --type=strategic --patch \
     $2 == owner && $1 != old && $3 == image && $4 == "5" && $5 == "5" { new_available++ }
     END { exit !(NR == 2 && old_scaled_down == 1 && new_available == 1) }
   ' <<<"$rows" &&
-  dlab rollout history deployment/webapp
+  revisions=$(dlab rollout history deployment/webapp) &&
+  printf '%s\n' "$revisions" &&
+  [[ $revisions == *'Switch NGINX image'* ]]
 ```
 
 Expect two ReplicaSets owned by `webapp`. The old ReplicaSet's desired count is zero. The new one uses the updated image and has five available Pods. History shows `Switch NGINX image` for the second revision.
 
 ### Task 5: Diagnose a deadline and undo
 
-Use an image reference with a nonexistent tag on `registry.invalid`. The reserved `.invalid` domain cannot resolve in public DNS, so this reference cannot pull an image from a public registry. Shorten the Deployment deadline to 25 seconds. The client wait deadline is longer to give the controller time to report its own deadline.
+**Goal:** in one update, set the image to `$DLAB_BAD_IMAGE`, record the change cause `Intentionally unpullable image`, and shorten the Deployment's progress deadline to 25 seconds. Then wait on the rollout with a two-minute client timeout. Predict which ends the wait first, the client timeout or the controller's deadline, and what exit status `rollout status` returns. Find the failing Pod and name the cause from its status and events.
+
+The image reference uses a nonexistent tag on `registry.invalid`. The reserved `.invalid` domain cannot resolve in public DNS, so this reference cannot pull an image from a public registry.
+
+<details>
+<summary>Hint</summary>
+
+`spec.progressDeadlineSeconds` sits beside `spec.template` in the Deployment spec. The Deployment's `Progressing` condition records the controller's verdict, and `kubectl describe pod` shows the container's waiting reason and the pull events.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
 dlab patch deployment webapp --type=strategic --patch \
-    "{\"metadata\":{\"annotations\":{\"kubernetes.io/change-cause\":\"Intentionally unpullable image\"}},\"spec\":{\"progressDeadlineSeconds\":25,\"template\":{\"spec\":{\"containers\":[{\"name\":\"nginx\",\"image\":\"$DLAB_BAD_IMAGE\"}]}}}}" &&
-  dlab_must_fail 'deployment "webapp" exceeded its progress deadline' \
+  "{\"metadata\":{\"annotations\":{\"kubernetes.io/change-cause\":\"Intentionally unpullable image\"}},\"spec\":{\"progressDeadlineSeconds\":25,\"template\":{\"spec\":{\"containers\":[{\"name\":\"nginx\",\"image\":\"$DLAB_BAD_IMAGE\"}]}}}}"
+```
+
+</details>
+
+**Check:** the wait must fail with the controller's message, and the condition must confirm it.
+
+```bash
+dlab_must_fail 'deployment "webapp" exceeded its progress deadline' \
     rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
   condition=$(dlab get deployment webapp -o \
     'jsonpath={range .status.conditions[?(@.type=="Progressing")]}{.status}{"|"}{.reason}{end}') &&
@@ -733,19 +841,36 @@ dlab patch deployment webapp --type=strategic --patch \
   dlab describe pods -l app=webapp
 ```
 
-Expect kubectl to exit nonzero with the named progress-deadline message. The Deployment condition independently confirms the controller reported the deadline. Identify the new ReplicaSet and use the failing Pod's waiting state and events to trace the pull failure. If the client times out before the controller reports the deadline, the helper reports `UNEXPECTED:`.
+Expect kubectl to exit nonzero with the named progress-deadline message. The controller reports its deadline within the client's two-minute wait. The Deployment condition independently confirms the controller reported the deadline. Identify the new ReplicaSet and use the failing Pod's waiting state and events to trace the pull failure. If the client times out before the controller reports the deadline, the helper reports `UNEXPECTED:`.
 
-Restore the ordinary deadline and undo to the previous retained template. Read the resulting image back from the Deployment.
+**Goal:** restore the ordinary 600-second deadline, then undo to the previous retained template without naming a revision. Predict which image comes back and whether it keeps its old revision number.
+
+<details>
+<summary>Hint</summary>
+
+Without `--to-revision`, `kubectl rollout undo` chooses the target for you. Read `kubectl rollout history` before and after the undo.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
 dlab patch deployment webapp --type=merge --patch '{"spec":{"progressDeadlineSeconds":600}}' &&
   dlab rollout history deployment/webapp &&
-  dlab rollout undo deployment/webapp &&
-  dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
-  restored=$(dlab get deployment webapp -o jsonpath='{.spec.template.spec.containers[0].image}') &&
-  available=$(dlab get deployment webapp -o jsonpath='{.status.availableReplicas}') &&
-  [[ $restored == "$DLAB_UPDATE_IMAGE" && $available == 5 ]] &&
-  printf 'Restored %s with five available replicas.\n' "$restored" &&
+  dlab rollout undo deployment/webapp
+```
+
+</details>
+
+**Check:**
+
+```bash
+dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
+  restored=$(dlab get deployment webapp -o \
+    'jsonpath={.spec.progressDeadlineSeconds}{"|"}{.spec.template.spec.containers[0].image}{"|"}{.status.availableReplicas}') &&
+  [[ $restored == "600|$DLAB_UPDATE_IMAGE|5" ]] &&
+  printf 'Restored %s with five available replicas.\n' "$DLAB_UPDATE_IMAGE" &&
   dlab rollout history deployment/webapp
 ```
 
@@ -753,21 +878,46 @@ Expect the second image and five available replicas again. Look for its template
 
 ### Task 6: Batch two template changes
 
-Pause, change the image and an environment variable, and check the ReplicaSet list after the controller observes the paused edits. Resume and verify that one ReplicaSet was added for both changes.
+**Goal:** pause `webapp`, then make two template edits in this order: add the environment variable `WORKLOAD_MODE=practice`, then set the image back to `$DLAB_INITIAL_IMAGE`. While the Deployment is paused, confirm that its ReplicaSet list has not changed. Then resume it. Before you resume, predict how many ReplicaSets the resume adds.
+
+First record the ReplicaSets that exist now, so the check can compare:
 
 ```bash
 before_pause=$(dlab get rs -l app=webapp -o name) &&
   before_count=$(awk 'END {print NR}' <<<"$before_pause") &&
-  dlab rollout pause deployment/webapp &&
-  dlab set image deployment/webapp "nginx=$DLAB_INITIAL_IMAGE" &&
+  printf '%s\n' "$before_pause"
+```
+
+<details>
+<summary>Hint</summary>
+
+`kubectl rollout pause` and `kubectl rollout resume` bracket the edits. `kubectl set env` and `kubectl set image` each change the Pod template. Compare `kubectl get rs` before you resume with the list you recorded.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
+
+The reference adds the variable before it changes the image. The order matters for Task 7's history, as the Task 7 hint explains.
+
+```bash
+dlab rollout pause deployment/webapp &&
   dlab set env deployment/webapp WORKLOAD_MODE=practice &&
+  dlab set image deployment/webapp "nginx=$DLAB_INITIAL_IMAGE" &&
   generation=$(dlab get deployment webapp -o jsonpath='{.metadata.generation}') &&
   [[ -n $generation ]] &&
-  dlab wait "deployment/webapp" --for="jsonpath={.status.observedGeneration}=$generation" --timeout=20s &&
+  dlab wait deployment/webapp --for="jsonpath={.status.observedGeneration}=$generation" --timeout=20s &&
   during_pause=$(dlab get rs -l app=webapp -o name) &&
   [[ $during_pause == "$before_pause" ]] &&
-  dlab rollout resume deployment/webapp &&
-  dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
+  dlab rollout resume deployment/webapp
+```
+
+</details>
+
+**Check:**
+
+```bash
+dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
   after_resume=$(dlab get rs -l app=webapp -o name) &&
   after_count=$(awk 'END {print NR}' <<<"$after_resume") &&
   final_template=$(dlab get deployment webapp -o \
@@ -776,27 +926,135 @@ before_pause=$(dlab get rs -l app=webapp -o name) &&
   printf 'One rollout applied the image and environment changes.\n'
 ```
 
-Expect the same ReplicaSets while paused. After resume, expect one extra ReplicaSet and a completed rollout with both template changes.
+Expect one extra ReplicaSet after the resume and a completed rollout with both template changes. While the Deployment was paused, the controller recorded the edits but created no ReplicaSet for them. If the check counts two extra ReplicaSets, the Deployment was not paused when the edits landed. If the wait times out with no new replicas updated, resume the Deployment and run the check again.
 
 ### Task 7: Target a specific revision
 
-Inspect revision 1 before restoring it. In this run it is the original template without `WORKLOAD_MODE`. If you have repeated earlier tasks, inspect history and choose the matching revision before running undo.
+**Goal:** restore the original template from Task 1, the initial image with no `WORKLOAD_MODE`, by naming its revision with `--to-revision`. Do not assume the number. Find which revision holds that template now, and inspect it before you undo.
+
+<details>
+<summary>Hint</summary>
+
+Revision numbers move. An undo, or a paused edit that briefly matches a retained template, makes the controller give that template's ReplicaSet a new number. That is why Task 6 adds the variable first: setting the image back first would briefly match the original template. The ReplicaSet that Task 2 stored in `first_rs` still holds the original template, and its `deployment.kubernetes.io/revision` annotation holds its current number. `kubectl rollout history --revision=N` prints one revision's template.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
-dlab rollout history deployment/webapp --revision=1 &&
-  dlab rollout undo deployment/webapp --to-revision=1 &&
-  dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
+original_revision=$(dlab get "$first_rs" \
+    -o 'jsonpath={.metadata.annotations.deployment\.kubernetes\.io/revision}') &&
+  [[ $original_revision =~ ^[0-9]+$ ]] &&
+  revision_template=$(dlab rollout history deployment/webapp --revision="$original_revision") &&
+  printf '%s\n' "$revision_template" &&
+  [[ $revision_template == *"$DLAB_INITIAL_IMAGE"* && $revision_template != *WORKLOAD_MODE* ]] &&
+  dlab rollout undo deployment/webapp --to-revision="$original_revision"
+```
+
+</details>
+
+**Check:** the original ReplicaSet must be the one running all five replicas again before the Deployment is deleted.
+
+```bash
+dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
   original=$(dlab get deployment webapp -o \
     'jsonpath={.spec.template.spec.containers[0].image}{"|"}{.spec.template.spec.containers[0].env[?(@.name=="WORKLOAD_MODE")].value}') &&
   [[ $original == "$DLAB_INITIAL_IMAGE|" ]] &&
+  first_rs_replicas=$(dlab get "$first_rs" -o jsonpath='{.spec.replicas}') &&
+  [[ $first_rs_replicas == 5 ]] &&
+  printf 'Restored the original template on %s.\n' "$first_rs" &&
   dlab delete deployment webapp --wait=true --timeout=20s
 ```
 
-Expect the original image with no `WORKLOAD_MODE` and deletion of `webapp`.
+Expect the original image with no `WORKLOAD_MODE`, all five replicas on the ReplicaSet from Task 2, and deletion of `webapp`. The undo reused the retained ReplicaSet instead of creating one.
+
+### Task 8: Set requests and a surge budget
+
+**Goal:** create a Deployment named `budget-demo` with four replicas of `$DLAB_INITIAL_IMAGE` in one container named `nginx`. Each container requests `50m` of CPU and `32Mi` of memory. During a rolling update, the controller may add at most one extra Pod and must keep all four replicas available. Start from a generated manifest and edit it, as you would under time pressure. Wait for the rollout, then update the image to `$DLAB_UPDATE_IMAGE`.
+
+Before you update the image, predict this case: your nodes have room for the four Pods' requests and nothing more. What happens to the update, which Pod shows the failure, and which strategy change lets it finish at the cost of one unavailable replica?
+
+<details>
+<summary>Hint</summary>
+
+`kubectl create deployment budget-demo --image=... --replicas=4 --dry-run=client -o yaml` prints a starting manifest. Requests go under the container's `resources.requests`. The update budget goes under `spec.strategy.rollingUpdate` as `maxSurge` and `maxUnavailable`. Use counts, not percentages, so the budget is exact.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
+
+The reference writes the finished manifest in full.
+
+```bash
+dlab apply -f - <<EOF &&
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: budget-demo
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: budget-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: budget-demo
+    spec:
+      containers:
+      - name: nginx
+        image: $DLAB_INITIAL_IMAGE
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+EOF
+  dlab rollout status deployment/budget-demo --timeout=2m --request-timeout=130s &&
+  dlab set image deployment/budget-demo "nginx=$DLAB_UPDATE_IMAGE"
+```
+
+</details>
+
+**Check:**
+
+```bash
+dlab rollout status deployment/budget-demo --timeout=2m --request-timeout=130s &&
+  budget=$(dlab get deployment budget-demo -o \
+    'jsonpath={.spec.strategy.type}{"|"}{.spec.strategy.rollingUpdate.maxSurge}{"|"}{.spec.strategy.rollingUpdate.maxUnavailable}{"|"}{.spec.template.spec.containers[0].resources.requests.cpu}{"|"}{.spec.template.spec.containers[0].resources.requests.memory}{"|"}{.spec.template.spec.containers[0].image}{"|"}{.status.availableReplicas}') &&
+  [[ $budget == "RollingUpdate|1|0|50m|32Mi|$DLAB_UPDATE_IMAGE|4" ]] &&
+  printf 'budget-demo rolled out with requests and a one-Pod surge budget.\n' &&
+  dlab delete deployment budget-demo --wait=true --timeout=20s
+```
+
+Expect the rolling update to finish with the second image, four available replicas, the two requests, and the budget of one extra Pod and zero unavailable Pods, followed by deletion of `budget-demo`.
+
+<details>
+<summary>Check your prediction about a full node</summary>
+
+With `maxUnavailable: 0`, the controller must create the surge Pod before it removes any old Pod. The scheduler cannot fit that Pod's requests, so it stays `Pending` with `PodScheduled=False` and reason `Unschedulable`, and its events report insufficient CPU or memory. The four old Pods keep serving, and the rollout makes no progress until the controller reports `ProgressDeadlineExceeded`. Kubernetes does not undo the update for you. Setting `maxSurge: 0` and `maxUnavailable: 1` lets the controller scale an old Pod down first. Once that Pod is gone, its requests no longer count against the node, and the update can proceed one Pod at a time while at least three replicas stay available. Adding capacity or lowering the requests also lets the rollout progress.
+
+</details>
 
 ### Extra CKA Drills
 
-Generate a manifest from the imperative command and apply it. Switch the strategy to Recreate, which requires clearing the RollingUpdate settings. Update the image and check the template and rollout before deleting the drill resource.
+**Drill 1, Recreate from a generated manifest. Goal:** generate a manifest for `recreate-demo` with two replicas of `$DLAB_INITIAL_IMAGE` and apply it. Switch its strategy to Recreate, update the image to `$DLAB_UPDATE_IMAGE`, and check the strategy, the template and the rollout.
+
+<details>
+<summary>Hint</summary>
+
+`--dry-run=client -o yaml` generates the manifest without creating anything. Recreate rejects RollingUpdate settings, so clear `spec.strategy.rollingUpdate` in the same change. In a merge patch, setting a field to `null` removes it.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
 manifest=$(dlab create deployment recreate-demo --image="$DLAB_INITIAL_IMAGE" \
@@ -805,17 +1063,34 @@ manifest=$(dlab create deployment recreate-demo --image="$DLAB_INITIAL_IMAGE" \
   dlab rollout status deployment/recreate-demo --timeout=2m --request-timeout=130s &&
   dlab patch deployment recreate-demo --type=merge --patch \
     '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}' &&
-  dlab set image deployment/recreate-demo "nginx=$DLAB_UPDATE_IMAGE" &&
-  dlab rollout status deployment/recreate-demo --timeout=2m --request-timeout=130s &&
+  dlab set image deployment/recreate-demo "nginx=$DLAB_UPDATE_IMAGE"
+```
+
+</details>
+
+**Check:**
+
+```bash
+dlab rollout status deployment/recreate-demo --timeout=2m --request-timeout=130s &&
   drill=$(dlab get deployment recreate-demo -o \
     'jsonpath={.spec.strategy.type}{"|"}{.spec.template.spec.containers[0].image}{"|"}{.status.availableReplicas}') &&
   [[ $drill == "Recreate|$DLAB_UPDATE_IMAGE|2" ]] &&
   dlab delete deployment recreate-demo --wait=true --timeout=20s
 ```
 
-Expect the generated manifest to deploy successfully. After the update, expect `Recreate`, the second image, and two available replicas. Discuss why you would schedule a downtime window for the replacement even if this final state looks healthy.
+Expect `Recreate`, the second image, and two available replicas, followed by deletion of `recreate-demo`. Discuss why you would schedule a downtime window for the replacement even if this final state looks healthy.
 
-Practice scaling to zero and back. The Deployment remains while the ReplicaSet scales down, then uses the same template to restore capacity.
+**Drill 2, scale to zero and back. Goal:** create `scale-test` with two replicas of `$DLAB_INITIAL_IMAGE`. Scale it to zero, confirm that the Deployment and its ReplicaSet remain with zero desired replicas, then scale back to two.
+
+<details>
+<summary>Hint</summary>
+
+Scaling to zero changes only `spec.replicas`. The Deployment, its selector and its ReplicaSet stay in place.
+
+</details>
+
+<details>
+<summary>Reference commands</summary>
 
 ```bash
 dlab create deployment scale-test --image="$DLAB_INITIAL_IMAGE" --replicas=2 &&
@@ -824,14 +1099,24 @@ dlab create deployment scale-test --image="$DLAB_INITIAL_IMAGE" --replicas=2 &&
   dlab rollout status deployment/scale-test --timeout=2m --request-timeout=130s &&
   desired=$(dlab get rs -l app=scale-test -o jsonpath='{.items[*].spec.replicas}') &&
   [[ $desired == 0 ]] &&
-  dlab scale deployment scale-test --replicas=2 &&
-  dlab rollout status deployment/scale-test --timeout=2m --request-timeout=130s &&
+  dlab scale deployment scale-test --replicas=2
+```
+
+</details>
+
+**Check:**
+
+```bash
+dlab rollout status deployment/scale-test --timeout=2m --request-timeout=130s &&
+  scale_rs=$(dlab get rs -l app=scale-test -o name) &&
+  [[ -n $scale_rs && $scale_rs != *$'\n'* ]] &&
   available=$(dlab get deployment scale-test -o jsonpath='{.status.availableReplicas}') &&
   [[ $available == 2 ]] &&
+  printf '%s restored two available replicas.\n' "$scale_rs" &&
   dlab delete deployment scale-test --wait=true --timeout=20s
 ```
 
-Expect one ReplicaSet at zero desired replicas, followed by two available replicas and then deletion of `scale-test`.
+Expect one ReplicaSet throughout, two available replicas after scaling back, and deletion of `scale-test`.
 
 ### Cleanup
 
@@ -890,7 +1175,8 @@ If you lose the Bash session, recover `DLAB_DIR` and `DLAB_CLUSTER` from the lin
 - [ ] Verify which Deployment owns a ReplicaSet and which ReplicaSet owns its Pods.
 - [ ] Scale without creating a new ReplicaSet, then verify the counts after a rolling update.
 - [ ] Distinguish a client wait timeout from the controller's progress deadline and restore a verified image.
-- [ ] Batch two template changes, target a specific revision, and explain when Recreate fits.
+- [ ] Batch two template changes, find and target the revision that holds a known template, and explain when Recreate fits.
+- [ ] Set resource requests and an explicit rolling update budget, and predict how they interact on a full node.
 - [ ] Remove the private cluster and run directory.
 
 ## Sources
