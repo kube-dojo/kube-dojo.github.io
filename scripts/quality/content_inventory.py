@@ -530,8 +530,9 @@ def validate_split_relations(
     modules_in, errors = _load_split_registry(registry_path)
     modules: list[dict[str, Any]] = []
     roles: dict[str, dict[str, str]] = {}
+    # Both map an ID to its row in ``modules`` (not its registry index).
     member_ids: dict[str, int] = {}
-    parent_ids: list[str] = []
+    parent_rows: dict[str, int] = {}
 
     for index, entry in enumerate(modules_in):
         if not isinstance(entry, dict) or set(entry) - {"parent", "pre_split_digest", "required_children", "supporting"}:
@@ -541,6 +542,13 @@ def validate_split_relations(
         if not _is_page_id(parent):
             errors.append(f"split_relation_invalid:#{index}")
             continue
+        if parent in parent_rows:
+            # A parent declared twice is ambiguous: fail the module already declared.
+            modules[parent_rows[parent]]["errors"].append(f"split_relation_duplicate:{parent}")
+            errors.append(f"split_relation_duplicate:{parent}")
+            continue
+        row = len(modules)
+        parent_rows[parent] = row
         own: list[str] = []
         children = entry.get("required_children")
         supporting = entry.get("supporting", [])
@@ -564,14 +572,13 @@ def validate_split_relations(
             own.append(f"split_relation_missing:{parent}")
         elif frontmatters.get(parent_path, {}).get("slug") != parent:
             own.append(f"split_relation_route:{parent}")
-        parent_ids.append(parent)
         members = [(child, "lesson") for child in children] + [(item["id"], item["role"]) for item in supporting]
         resolved: list[tuple[str, str, str | None]] = []
         for member, role in members:
             if member in member_ids or member == parent:
                 own.append(f"split_relation_duplicate:{member}")
                 continue
-            member_ids[member] = index
+            member_ids[member] = row
             if not member.startswith(f"{parent}/"):
                 own.append(f"split_relation_orphaned:{member}")
             path = _page_for_id(member, rel_paths)
@@ -617,10 +624,13 @@ def validate_split_relations(
                 roles[path] = {"role": role, "parent": parent_path or parent}
         errors.extend(own)
 
-    for parent in parent_ids:
+    # Every relation error lands on each module it concerns, so the rollup that
+    # scores that module fails with it (errors alone only deny pages by name).
+    for parent, row in parent_rows.items():
         if parent in member_ids:
             errors.append(f"split_relation_cyclic:{parent}")
-            modules[member_ids[parent]]["errors"].append(f"split_relation_cyclic:{parent}")
+            for owner in {member_ids[parent], row}:
+                modules[owner]["errors"].append(f"split_relation_cyclic:{parent}")
 
     declared_parents = {module["parent"] for module in modules if module["parent"]}
     for path in sorted(packets):
@@ -631,6 +641,18 @@ def validate_split_relations(
         nested = any(_page_for_id("/".join(parts[:i]), rel_paths) for i in range(1, len(parts)))
         if nested and path not in roles:
             errors.append(f"split_relation_orphaned:{path}")
+            plain = path.removeprefix("uk/")
+            owners = [module for module in modules if plain.startswith(f"{module['id']}/")]
+            for module in owners:
+                module["errors"].append(f"split_relation_orphaned:{path}")
+            if not owners:
+                # Child pages beside an undeclared module: that module's relations are missing.
+                ancestor = next(
+                    _page_for_id("/".join(parts[:i]), rel_paths)
+                    for i in range(len(parts) - 1, 0, -1)
+                    if _page_for_id("/".join(parts[:i]), rel_paths)
+                )
+                errors.append(f"split_relation_missing:{ancestor}")
 
     return {
         "schema": SPLIT_REGISTRY_SCHEMA,

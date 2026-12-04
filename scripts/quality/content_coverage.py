@@ -208,12 +208,17 @@ def split_rollup(inventory: dict, accepted: dict[str, bool]) -> tuple[dict, dict
     rows = []
     lessons = {"eligible": 0, "accepted": 0}
     split_parents = set()
+
+    def ok(path: str | None) -> bool:
+        # Score pages after relation denials, never on their own gates alone.
+        return bool(path and accepted.get(path) and not denied.get(path))
+
     for module in relations["modules"]:
         parent = module["parent"]
         children = module["required_children"]
         supporting = [item["path"] for item in module["supporting"]]
-        accepted_children = sum(bool(accepted.get(path)) for path in children)
-        accepted_supporting = sum(bool(accepted.get(path)) for path in supporting)
+        accepted_children = sum(ok(path) for path in children)
+        accepted_supporting = sum(ok(path) for path in supporting)
         packet = (pages.get(parent) or {}).get("evidence", {}).get("split_module") or {}
         reasons = []
         if module["errors"]:
@@ -224,7 +229,7 @@ def split_rollup(inventory: dict, accepted: dict[str, bool]) -> tuple[dict, dict
             reasons.append(f"{accepted_supporting} of {len(supporting)} supporting pages accepted")
         if packet.get("accepted") is not True:
             reasons.append("split module packet not accepted")
-        if parent and not accepted.get(parent):
+        if parent and not ok(parent):
             reasons.append("overview not accepted")
         if parent:
             split_parents.add(parent)

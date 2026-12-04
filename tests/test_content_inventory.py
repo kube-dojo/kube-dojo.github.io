@@ -543,14 +543,18 @@ def _split_page(docs: Path, page_id: str, order: float) -> None:
     path.write_text(f'---\ntitle: "T"\nslug: "{page_id}"\nsidebar:\n  order: {order}\n---\n\nbody\n', encoding="utf-8")
 
 
-def _split_relations(tmp_path: Path, modules: list[dict[str, object]], pages: dict[str, float]) -> list[str]:
+def _split_report(tmp_path: Path, modules: list[dict[str, object]], pages: dict[str, float]) -> dict[str, object]:
     docs = tmp_path / "docs"
     _split_page(docs, SPLIT_PARENT, 2)
     for page_id, order in pages.items():
         _split_page(docs, page_id, order)
     registry = tmp_path / "split-modules.json"
     registry.write_text(json.dumps({"schema": inventory.SPLIT_REGISTRY_SCHEMA, "modules": modules}), encoding="utf-8")
-    return inventory.build_inventory(docs, split_registry=registry)["split_relations"]["errors"]
+    return inventory.build_inventory(docs, split_registry=registry)["split_relations"]  # type: ignore[return-value]
+
+
+def _split_relations(tmp_path: Path, modules: list[dict[str, object]], pages: dict[str, float]) -> list[str]:
+    return _split_report(tmp_path, modules, pages)["errors"]  # type: ignore[return-value]
 
 
 def _module(*children: str) -> dict[str, object]:
@@ -563,23 +567,35 @@ def test_split_relation_missing_child_page_fails_closed(tmp_path: Path) -> None:
     assert errors == [f"split_relation_missing:{SPLIT_PARENT}/lesson-2"]
 
 
-def test_split_relation_duplicate_child_fails_closed(tmp_path: Path) -> None:
+def test_split_relation_duplicate_child_or_parent_fails_closed(tmp_path: Path) -> None:
     child = f"{SPLIT_PARENT}/lesson-1"
     errors = _split_relations(tmp_path, [_module(child, child)], {child: 2.1})
     assert f"split_relation_duplicate:{child}" in errors
+    # The same parent on two entries with disjoint children is one ambiguous module, not two.
+    other = f"{SPLIT_PARENT}/lesson-2"
+    relations = _split_report(tmp_path / "parent", [_module(child), _module(other)], {child: 2.1, other: 2.2})
+    assert len(relations["modules"]) == 1  # type: ignore[arg-type]
+    assert f"split_relation_duplicate:{SPLIT_PARENT}" in relations["modules"][0]["errors"]  # type: ignore[index]
 
 
 def test_split_relation_orphaned_undeclared_lesson_fails_closed(tmp_path: Path) -> None:
     child = f"{SPLIT_PARENT}/lesson-1"
-    errors = _split_relations(tmp_path, [_module(child)], {child: 2.1, f"{SPLIT_PARENT}/lesson-9": 2.5})
-    assert errors == [f"split_relation_orphaned:{SPLIT_PARENT}/lesson-9.md"]
+    relations = _split_report(tmp_path, [_module(child)], {child: 2.1, f"{SPLIT_PARENT}/lesson-9": 2.5})
+    orphan = f"split_relation_orphaned:{SPLIT_PARENT}/lesson-9.md"
+    # The orphan fails the module whose folder holds it, not only the page itself.
+    assert relations["errors"] == [orphan] and relations["modules"][0]["errors"] == [orphan]  # type: ignore[index]
+    # Child pages beside an undeclared module leave that module's relations missing.
+    errors = _split_relations(tmp_path / "undeclared", [], {child: 2.1})
+    assert errors == [f"split_relation_orphaned:{child}.md", f"split_relation_missing:{SPLIT_PARENT}.md"]
 
 
 def test_split_relation_cyclic_child_declared_as_parent_fails_closed(tmp_path: Path) -> None:
     child = f"{SPLIT_PARENT}/lesson-1"
     nested = {"parent": child, "pre_split_digest": PRE_SPLIT, "required_children": [f"{child}/part-a"]}
-    errors = _split_relations(tmp_path, [_module(child), nested], {child: 2.1, f"{child}/part-a": 1})
-    assert f"split_relation_cyclic:{child}" in errors
+    relations = _split_report(tmp_path, [_module(child), nested], {child: 2.1, f"{child}/part-a": 1})
+    assert f"split_relation_cyclic:{child}" in relations["errors"]  # type: ignore[operator]
+    # Both the outer module and the inner one fail, so neither can roll up.
+    assert all(f"split_relation_cyclic:{child}" in module["errors"] for module in relations["modules"])  # type: ignore[union-attr]
 
 
 def test_split_relation_empty_required_children_fails_closed(tmp_path: Path) -> None:
