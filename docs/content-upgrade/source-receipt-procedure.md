@@ -434,3 +434,10 @@ must be adopted at the canonical filename used above. The lead alone decides
 acceptance refs. Neither tool edits `page-reviews.json`, assigns lab status,
 publishes pages or grants whole-page acceptance. Repeat for cloud-native-101
 with its own page path, claims, canonical seed filename and new output names.
+
+A page with a runnable lab proves it through the shared lab-proof harness, never
+through a temporary per-task workflow file. The author adds or updates the
+page's proof file under `scripts/labs/proofs/`, and the **Lab proofs on kind**
+job runs it on the pull request ([lab proofs](../labs/README.md)). The lab
+evidence cites that run ID with the page SHA-256 and the proof SHA-256 from the
+run summary, and it applies only while the page keeps that SHA-256.
