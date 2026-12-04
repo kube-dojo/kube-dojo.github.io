@@ -395,6 +395,33 @@ def test_split_module_missing_applicable_capstone_receipt_blocks_rollup(tmp_path
     assert "capstone_score_below_floor" in low_ev["split_module"]["reasons"]
     assert low_ev["independent_statuses"]["lab_execution"] == "fail"
 
+    # Applicable capstone receipt omitting path, setting path to null, or carrying an unbound digest must be refused.
+    for variant, expected_reason in (
+        ("delete_path", "capstone_path_invalid"),
+        ("null_path", "capstone_path_invalid"),
+        ("unbound_digest", "capstone_digest_stale"),
+    ):
+        unbound_cap = json.loads(json.dumps(packet))
+        if variant == "delete_path":
+            del unbound_cap["capstone"]["receipt"]["path"]
+            unbound_cap["capstone"]["receipt"]["page_digest"] = "sha256:" + "ab" * 32
+        elif variant == "null_path":
+            unbound_cap["capstone"]["receipt"]["path"] = None
+        else:
+            unbound_cap["capstone"]["receipt"]["page_digest"] = "sha256:" + "ab" * 32
+        receipt = _receipt(
+            docs,
+            orig,
+            independent_statuses={"editorial_review": "pass", "lab_execution": "pass"},
+            split_module=unbound_cap,
+        )
+        evidence.write_text(json.dumps({"pages": [receipt]}), encoding="utf-8")
+        unbound_ev = _pages(inventory.build_inventory(docs, evidence))[orig]["evidence"]  # type: ignore[index]
+        assert unbound_ev["split_module"]["accepted"] is False
+        assert expected_reason in unbound_ev["split_module"]["reasons"]
+        assert unbound_ev["independent_statuses"]["editorial_review"] == "fail"
+        assert unbound_ev["independent_statuses"]["lab_execution"] == "fail"
+
     # Explicitly not-applicable capstone with recorded reason passes.
     na_cap = json.loads(json.dumps(packet))
     na_cap["capstone"] = {"applicable": False, "not_applicable_reason": "Conceptual module has no lab capstone"}

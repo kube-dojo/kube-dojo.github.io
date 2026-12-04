@@ -431,11 +431,11 @@ def validate_split_module_packet(
         else:
             cpath = cap_receipt.get("path")
             cdigest = _normalise_digest(cap_receipt.get("page_digest"))
-            if cpath is not None and not _is_safe_rel_path(cpath):
+            if not _is_safe_rel_path(cpath):
                 reasons.append("capstone_path_invalid")
             if cdigest is None:
                 reasons.append("capstone_digest_invalid")
-            elif cpath is not None and _is_safe_rel_path(cpath) and page_digests is not None:
+            elif _is_safe_rel_path(cpath) and page_digests is not None:
                 if cpath not in page_digests:
                     reasons.append("capstone_page_missing")
                 elif cdigest != page_digests[cpath]:
