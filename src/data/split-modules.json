@@ -1,5 +1,5 @@
 {
   "schema": "kubedojo.split_modules.v1",
-  "description": "Split modules. Each original module keeps its ID and route as the overview. required_children are the English lessons, in order, that complete it; supporting pages carry a role (setup, reference or capstone). IDs are docs-relative source paths without the extension, and each declared page's slug equals its ID. pre_split_digest is the English revision that unsplit translations still follow. Read by the progress catalog.",
+  "description": "Split modules. Each original module keeps its ID and route as the overview. required_children are the English lessons, in order, that complete it; supporting pages carry a role (setup, reference or capstone). IDs are docs-relative source paths without the extension, and each declared page's slug equals its ID. pre_split_digest is the English revision that unsplit translations still follow. Read by the progress catalog, the content inventory and coverage report, and the sidebar.",
   "modules": []
 }

@@ -235,7 +235,7 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
     """Isolate optional coverage dependencies and reuse unchanged evidence scans."""
     try:
         from quality.content_coverage import build_coverage, coverage_ledger
-        dependencies = [coverage_ledger(repo_root)]
+        dependencies = [coverage_ledger(repo_root), repo_root / "src/data/split-modules.json"]
         dependencies.extend(sorted((repo_root / "docs/citation-seeds").glob("*.json")))
         versions = []
         for dependency in dependencies:
@@ -253,7 +253,7 @@ def _content_coverage_report(repo_root: Path, *, compact: bool = False) -> dict:
             else:
                 report = cached[1]
         if compact:
-            keys = ("status", "coverage_health", "locales", "milestones", "caveat", "parked_locales")
+            keys = ("status", "coverage_health", "locales", "milestones", "split", "caveat", "parked_locales")
             return {"endpoint": "/api/content/coverage", **{key: report[key] for key in keys}, "errors": report["errors"][:5], "receipt_error_count": len(report["receipt_errors"]), "receipt_errors": [item[:200] for item in report["receipt_errors"][:5]]}
         from quality.process_timing import add_process_times
         return add_process_times(report, repo_root, dependencies[0], version[1][0][1:])

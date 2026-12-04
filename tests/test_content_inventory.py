@@ -531,3 +531,57 @@ def test_prerequisite_map_flags_forward_prerequisite_after_first_use(tmp_path: P
     assert ev["split_module"]["accepted"] is False
     assert "forward_prerequisite:spec.selector" in ev["split_module"]["reasons"]
     assert ev["independent_statuses"]["editorial_review"] == "fail"
+
+
+SPLIT_PARENT = "k8s/cka/part3-services-networking/module-3.1-services"
+PRE_SPLIT = "sha256:" + "7" * 64
+
+
+def _split_page(docs: Path, page_id: str, order: float) -> None:
+    path = docs / f"{page_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'---\ntitle: "T"\nslug: "{page_id}"\nsidebar:\n  order: {order}\n---\n\nbody\n', encoding="utf-8")
+
+
+def _split_relations(tmp_path: Path, modules: list[dict[str, object]], pages: dict[str, float]) -> list[str]:
+    docs = tmp_path / "docs"
+    _split_page(docs, SPLIT_PARENT, 2)
+    for page_id, order in pages.items():
+        _split_page(docs, page_id, order)
+    registry = tmp_path / "split-modules.json"
+    registry.write_text(json.dumps({"schema": inventory.SPLIT_REGISTRY_SCHEMA, "modules": modules}), encoding="utf-8")
+    return inventory.build_inventory(docs, split_registry=registry)["split_relations"]["errors"]
+
+
+def _module(*children: str) -> dict[str, object]:
+    return {"parent": SPLIT_PARENT, "pre_split_digest": PRE_SPLIT, "required_children": list(children)}
+
+
+def test_split_relation_missing_child_page_fails_closed(tmp_path: Path) -> None:
+    errors = _split_relations(tmp_path, [_module(f"{SPLIT_PARENT}/lesson-1", f"{SPLIT_PARENT}/lesson-2")],
+                              {f"{SPLIT_PARENT}/lesson-1": 2.1})
+    assert errors == [f"split_relation_missing:{SPLIT_PARENT}/lesson-2"]
+
+
+def test_split_relation_duplicate_child_fails_closed(tmp_path: Path) -> None:
+    child = f"{SPLIT_PARENT}/lesson-1"
+    errors = _split_relations(tmp_path, [_module(child, child)], {child: 2.1})
+    assert f"split_relation_duplicate:{child}" in errors
+
+
+def test_split_relation_orphaned_undeclared_lesson_fails_closed(tmp_path: Path) -> None:
+    child = f"{SPLIT_PARENT}/lesson-1"
+    errors = _split_relations(tmp_path, [_module(child)], {child: 2.1, f"{SPLIT_PARENT}/lesson-9": 2.5})
+    assert errors == [f"split_relation_orphaned:{SPLIT_PARENT}/lesson-9.md"]
+
+
+def test_split_relation_cyclic_child_declared_as_parent_fails_closed(tmp_path: Path) -> None:
+    child = f"{SPLIT_PARENT}/lesson-1"
+    nested = {"parent": child, "pre_split_digest": PRE_SPLIT, "required_children": [f"{child}/part-a"]}
+    errors = _split_relations(tmp_path, [_module(child), nested], {child: 2.1, f"{child}/part-a": 1})
+    assert f"split_relation_cyclic:{child}" in errors
+
+
+def test_split_relation_empty_required_children_fails_closed(tmp_path: Path) -> None:
+    errors = _split_relations(tmp_path, [_module()], {})
+    assert errors == [f"split_relation_empty:{SPLIT_PARENT}"]

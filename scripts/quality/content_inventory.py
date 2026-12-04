@@ -15,6 +15,8 @@ DEFAULT_DOCS_ROOT = REPO_ROOT / "src" / "content" / "docs"
 DISPOSITIONS = {"retain", "revise", "expand"}
 STATUS_VALUES = {"pending", "pass", "fail", "unknown", "not_applicable"}
 SPLIT_MODULE_SCHEMA = "kubedojo.split_module.v1"
+SPLIT_REGISTRY_SCHEMA = "kubedojo.split_modules.v1"
+SPLIT_SUPPORTING_ROLES = frozenset({"setup", "reference", "capstone"})
 LESSON_DIMENSIONS = ("D1", "D2", "D3", "D5", "D6")
 MODULE_DIMENSIONS = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8")
 LAB_DIMENSIONS = ("L1", "L2", "L3", "L4", "L5")
@@ -466,6 +468,217 @@ def validate_split_module_packet(
     return {"schema": SPLIT_MODULE_SCHEMA, "accepted": not deduped, "reasons": deduped}
 
 
+def default_split_registry(docs_root: Path) -> Path | None:
+    """The shipped registry sits beside the docs tree; other roots declare none."""
+    root = docs_root.resolve()
+    if root.parts[-3:] == ("src", "content", "docs"):
+        return root.parents[2] / "src" / "data" / "split-modules.json"
+    return None
+
+
+def _is_page_id(value: Any) -> bool:
+    return (
+        _is_safe_rel_path(value)
+        and not value.startswith(("/", "uk/"))
+        and Path(value).suffix not in {".md", ".mdx"}
+        and "" not in value.split("/")
+    )
+
+
+def _page_for_id(page_id: str, rel_paths: set[str]) -> str | None:
+    for suffix in (".md", ".mdx"):
+        if f"{page_id}{suffix}" in rel_paths:
+            return f"{page_id}{suffix}"
+    return None
+
+
+def _sidebar_order(frontmatter: dict[str, Any]) -> float | int | None:
+    sidebar = frontmatter.get("sidebar")
+    order = sidebar.get("order") if isinstance(sidebar, dict) else None
+    return order if type(order) in {int, float} else None
+
+
+def _load_split_registry(path: Path | None) -> tuple[list[Any], list[str]]:
+    if path is None or not path.exists():
+        return [], []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        return [], ["split_registry_unreadable"]
+    if not isinstance(data, dict) or data.get("schema") != SPLIT_REGISTRY_SCHEMA:
+        return [], ["split_registry_schema_invalid"]
+    if not isinstance(data.get("modules"), list):
+        return [], ["split_registry_modules_invalid"]
+    return data["modules"], []
+
+
+def validate_split_relations(
+    registry_path: Path | None,
+    rel_paths: set[str],
+    frontmatters: dict[str, dict[str, Any]],
+    digests: dict[str, str],
+    packets: dict[str, Any],
+) -> dict[str, Any]:
+    """Resolve declared parent / required-child / role relations, failing closed.
+
+    Every split module page must be declared: a page under a directory that has
+    a sibling page of the same name is a child of that page, and every declared
+    page sets ``slug`` to its ID. Errors name the relation class (missing,
+    duplicate, orphaned, cyclic, empty, stale, invalid, route, sequence) and the
+    page or ID they belong to.
+    """
+    modules_in, errors = _load_split_registry(registry_path)
+    modules: list[dict[str, Any]] = []
+    roles: dict[str, dict[str, str]] = {}
+    member_ids: dict[str, int] = {}
+    parent_ids: list[str] = []
+
+    for index, entry in enumerate(modules_in):
+        if not isinstance(entry, dict) or set(entry) - {"parent", "pre_split_digest", "required_children", "supporting"}:
+            errors.append(f"split_relation_invalid:#{index}")
+            continue
+        parent = entry.get("parent")
+        if not _is_page_id(parent):
+            errors.append(f"split_relation_invalid:#{index}")
+            continue
+        own: list[str] = []
+        children = entry.get("required_children")
+        supporting = entry.get("supporting", [])
+        pre_split = _normalise_digest(entry.get("pre_split_digest"))
+        if pre_split is None:
+            own.append(f"split_relation_invalid:{parent}")
+        if not isinstance(children, list) or not all(_is_page_id(child) for child in children):
+            own.append(f"split_relation_invalid:{parent}")
+            children = []
+        elif not children:
+            own.append(f"split_relation_empty:{parent}")
+        if not isinstance(supporting, list) or not all(
+            isinstance(item, dict) and set(item) == {"id", "role"} and _is_page_id(item.get("id"))
+            and _in_str_set(item.get("role"), SPLIT_SUPPORTING_ROLES)
+            for item in supporting
+        ):
+            own.append(f"split_relation_invalid:{parent}")
+            supporting = []
+        parent_path = _page_for_id(parent, rel_paths)
+        if parent_path is None:
+            own.append(f"split_relation_missing:{parent}")
+        elif frontmatters.get(parent_path, {}).get("slug") != parent:
+            own.append(f"split_relation_route:{parent}")
+        parent_ids.append(parent)
+        members = [(child, "lesson") for child in children] + [(item["id"], item["role"]) for item in supporting]
+        resolved: list[tuple[str, str, str | None]] = []
+        for member, role in members:
+            if member in member_ids or member == parent:
+                own.append(f"split_relation_duplicate:{member}")
+                continue
+            member_ids[member] = index
+            if not member.startswith(f"{parent}/"):
+                own.append(f"split_relation_orphaned:{member}")
+            path = _page_for_id(member, rel_paths)
+            if path is None:
+                own.append(f"split_relation_missing:{member}")
+            elif frontmatters.get(path, {}).get("slug") != member:
+                # The sidebar and progress keys follow routes; a route must equal its declared ID.
+                own.append(f"split_relation_route:{member}")
+            resolved.append((member, role, path))
+        child_paths = [path for member, role, path in resolved if role == "lesson"]
+        packet = packets.get(parent_path) if parent_path else None
+        if isinstance(packet, dict):
+            lessons = packet.get("lessons")
+            packet_lessons = {item.get("path") for item in lessons if isinstance(item, dict)} if isinstance(lessons, list) else set()
+            capstone = packet.get("capstone")
+            receipt = capstone.get("receipt") if isinstance(capstone, dict) else None
+            declared_capstones = {path for _, role, path in resolved if role == "capstone"}
+            if packet_lessons != set(child_paths) or (
+                isinstance(receipt, dict) and receipt.get("path") not in declared_capstones
+            ):
+                own.append(f"split_relation_stale:{parent}")
+        if parent_path is not None and all(path for _, _, path in resolved):
+            own.extend(_split_sequence_errors(parent, parent_path, resolved, rel_paths, frontmatters))
+        uk_path = f"uk/{parent_path}" if parent_path else None
+        modules.append({
+            "id": parent,
+            "parent": parent_path,
+            "pre_split_digest": pre_split,
+            "required_children": child_paths,
+            "supporting": [{"path": path, "role": role} for _, role, path in resolved if role != "lesson"],
+            "uk_fidelity": {
+                "path": uk_path,
+                "bound_en_digest": pre_split,
+                "current_en_digest": digests.get(parent_path),
+                "drift": digests.get(parent_path) != pre_split,
+            } if uk_path in rel_paths else None,
+            "errors": own,
+        })
+        if parent_path:
+            roles[parent_path] = {"role": "overview", "parent": parent_path}
+        for _, role, path in resolved:
+            if path:
+                roles[path] = {"role": role, "parent": parent_path or parent}
+        errors.extend(own)
+
+    for parent in parent_ids:
+        if parent in member_ids:
+            errors.append(f"split_relation_cyclic:{parent}")
+            modules[member_ids[parent]]["errors"].append(f"split_relation_cyclic:{parent}")
+
+    declared_parents = {module["parent"] for module in modules if module["parent"]}
+    for path in sorted(packets):
+        if path not in declared_parents:
+            errors.append(f"split_relation_missing:{path}")
+    for path in sorted(rel_paths):
+        parts = path.split("/")
+        nested = any(_page_for_id("/".join(parts[:i]), rel_paths) for i in range(1, len(parts)))
+        if nested and path not in roles:
+            errors.append(f"split_relation_orphaned:{path}")
+
+    return {
+        "schema": SPLIT_REGISTRY_SCHEMA,
+        "modules": modules,
+        "roles": roles,
+        "errors": list(dict.fromkeys(errors)),
+    }
+
+
+def _split_sequence_errors(
+    parent: str,
+    parent_path: str,
+    resolved: list[tuple[str, str, str | None]],
+    rel_paths: set[str],
+    frontmatters: dict[str, dict[str, Any]],
+) -> list[str]:
+    """Child pages must sort right after the overview, in declared lesson order.
+
+    Starlight sorts a directory by its lowest child order, so these bounds keep
+    the sidebar group and previous/next sequence between the overview and the
+    next sibling module.
+    """
+    errors: list[str] = []
+    low = _sidebar_order(frontmatters.get(parent_path, {}))
+    folder = parent_path.rsplit("/", 1)[0] if "/" in parent_path else ""
+    sibling_orders = [
+        order
+        for path in rel_paths
+        if path != parent_path and (path.rsplit("/", 1)[0] if "/" in path else "") == folder
+        for order in [_sidebar_order(frontmatters.get(path, {}))]
+        if order is not None and low is not None and order > low
+    ]
+    high = min(sibling_orders) if sibling_orders else None
+    if low is None:
+        return [f"split_relation_sequence:{parent}"]
+    orders: dict[str, float | int] = {}
+    for member, _, path in resolved:
+        order = _sidebar_order(frontmatters.get(path or "", {}))
+        if order is None or order <= low or (high is not None and order >= high) or order in orders.values():
+            errors.append(f"split_relation_sequence:{member}")
+        else:
+            orders[member] = order
+    lessons = [member for member, role, _ in resolved if role == "lesson" and member in orders]
+    if [orders[m] for m in lessons] != sorted(orders[m] for m in lessons):
+        errors.append(f"split_relation_sequence:{parent}")
+    return errors
+
+
 def _receipt_evidence(receipt: Any, page_digest: str) -> tuple[dict[str, Any], str]:
     """Validate one receipt; invalid input can never retain a passing status."""
     if not isinstance(receipt, dict):
@@ -554,6 +767,7 @@ def build_inventory(
     evidence_path: Path | None = None,
     *,
     seeds_dir: Path | None = None,
+    split_registry: Path | None = None,
 ) -> dict[str, Any]:
     """Return inventory JSON data without writing files or changing runtime state."""
     docs_root = docs_root.resolve()
@@ -568,6 +782,7 @@ def build_inventory(
             "stale_receipts": [],
             "invalid_receipts": [],
             "receipt_errors": [],
+            "split_relations": {"schema": SPLIT_REGISTRY_SCHEMA, "modules": [], "roles": {}, "errors": []},
             "errors": ["docs_root does not exist or is not a directory"],
         }
     source_paths = sorted(
@@ -584,6 +799,7 @@ def build_inventory(
     pages: list[dict[str, Any]] = []
     digests_by_path: dict[str, str] = {}
     split_pages: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    frontmatters: dict[str, dict[str, Any]] = {}
 
     for path in source_paths:
         rel = path.relative_to(docs_root)
@@ -598,6 +814,7 @@ def build_inventory(
         except UnicodeDecodeError:
             text = ""
         frontmatter, source_warnings = _frontmatter(text)
+        frontmatters[rel_str] = frontmatter
         route = frontmatter.get("slug")
         route = route.strip() if isinstance(route, str) and route.strip() else None
         page = {
@@ -653,6 +870,16 @@ def build_inventory(
             if statuses.get("lab_execution") in {"pass", "not_applicable"}:
                 statuses["lab_execution"] = "fail"
 
+    relations = validate_split_relations(
+        split_registry if split_registry is not None else default_split_registry(docs_root),
+        rel_paths,
+        frontmatters,
+        digests_by_path,
+        {page["path"]: entry.get("split_module") for page, entry in split_pages},
+    )
+    for page in pages:
+        page["split"] = relations["roles"].get(page["path"])
+
     receipt_paths = set(receipts)
     return {
         "schema": "kubedojo.content_inventory.v1",
@@ -668,6 +895,7 @@ def build_inventory(
             page["path"] for page in pages if page["evidence"]["receipt_status"] == "invalid"
         ),
         "receipt_errors": sorted(receipt_errors),
+        "split_relations": relations,
         "errors": [],
     }
 

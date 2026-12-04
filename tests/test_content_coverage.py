@@ -193,3 +193,31 @@ def test_nested_source_run_reason_is_bounded_public_vocabulary(tmp_path):
         assert row["layers"]["technical_source"] == ("pass" if reason is None else "unknown")
         assert ([r for r in row["reasons"] if r.startswith("source: ")] == ([] if reason is None else [reason]))
         assert "SYNTHETIC_SECRET" not in json.dumps(row)
+
+
+def test_split_relation_stale_packet_lessons_fail_closed(tmp_path):
+    """A packet bound to an older required-children set must not carry acceptance (stale relation)."""
+    parent = "k8s/cka/part3-services-networking/module-3.1-services"
+    docs = tmp_path / "src/content/docs"
+    for page_id, order in ((parent, 2), (f"{parent}/lesson-1", 2.1), (f"{parent}/lesson-2", 2.2)):
+        (docs / f"{page_id}.md").parent.mkdir(parents=True, exist_ok=True)
+        (docs / f"{page_id}.md").write_text(f'---\ntitle: T\nslug: "{page_id}"\nsidebar:\n  order: {order}\n---\nBody\n')
+    registry = tmp_path / "src/data/split-modules.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"schema": "kubedojo.split_modules.v1", "modules": [{
+        "parent": parent, "pre_split_digest": "sha256:" + "7" * 64,
+        "required_children": [f"{parent}/lesson-1", f"{parent}/lesson-2"]}]}))
+    rows = [{"path": rel, "acceptance_refs": ["lead:accepted"], "page_digest": _digest((docs / rel).read_bytes()),
+             "disposition": "retain", "reviewer_refs": ["review:1"], "evidence_refs": ["evidence:1"],
+             "independent_statuses": dict.fromkeys(EVIDENCE_LAYERS, "pass")}
+            for rel in (f"{parent}.md", f"{parent}/lesson-1.md", f"{parent}/lesson-2.md")]
+    rows[0]["split_module"] = {"lessons": [{"path": f"{parent}/lesson-1.md"}]}
+    ledger = tmp_path / "docs/content-upgrade/page-reviews.json"
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(json.dumps({"pages": rows}))
+    report = build_coverage(tmp_path)
+    assert f"split_relation_stale:{parent}" in report["split"]["errors"]
+    assert report["coverage_health"] == "unknown" and report["split"]["modules"][0]["rollup_accepted"] is False
+    overview = next(p for p in report["pages"] if p["path"] == f"{parent}.md")
+    assert not overview["acceptance_recorded"] and "split_relation: split_relation_stale" in overview["reasons"]
+    assert report["split"]["lessons"] == {"eligible": 0, "accepted": 0}

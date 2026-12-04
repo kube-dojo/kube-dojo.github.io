@@ -5,6 +5,8 @@
  */
 import type { Props } from '@astrojs/starlight/props';
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import splitRegistry from '../data/split-modules.json';
+import { parseSplitRegistry } from '../scripts/progress-catalog';
 
 const { sidebar } = Astro.locals.starlightRoute;
 
@@ -20,6 +22,7 @@ function cleanLabel(label: string): string {
 function hasCurrent(entries: any[]): boolean {
   for (const e of entries) {
     if (e.type === 'link' && e.isCurrent) return true;
+    if (e.type === 'split' && (e.link.isCurrent || hasCurrent(e.entries))) return true;
     if (e.type === 'group' && hasCurrent(e.entries)) return true;
   }
   return false;
@@ -49,8 +52,39 @@ function renderLink(e: any): string {
   return `<a href="${e.href}" class="${cls}"${aria}>${num}<span>${label}</span></a>`;
 }
 
+/**
+ * A declared split module (src/data/split-modules.json) keeps its overview route,
+ * and its lessons live in a folder of the same name. Starlight's autogenerate
+ * lists the overview inside that folder group, where the raw-label rule above
+ * would promote the first lesson to the group header. Render the overview as the
+ * header and the other pages, in sidebar order, beneath it.
+ */
+const splitParents = new Set(parseSplitRegistry(splitRegistry).map(split => split.parent));
+const routePath = (href: string) => href.replace(/^\/(uk\/)?/, '').replace(/\/$/, '');
+
+function nestSplitModules(entries: any[]): any[] {
+  return entries.map((g: any) => {
+    if (g.type !== 'group') return g;
+    const link = g.entries.find((e: any) => e.type === 'link' && splitParents.has(routePath(e.href)));
+    const rest = g.entries.filter((e: any) => e !== link);
+    if (!link || !rest.length || !rest.every((e: any) => e.type === 'link')) return g;
+    return { type: 'split', link, entries: rest };
+  });
+}
+
+function renderSplit(entry: any): string {
+  const isOpen = entry.link.isCurrent || hasCurrent(entry.entries);
+  const caret = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+  // The overview link keeps its href, so it works without JavaScript; the summary toggles the lessons.
+  return `<details class="kd-split"${isOpen ? ' open' : ''}>
+    <summary class="kd-sg">${renderLink(entry.link)}${caret}</summary>
+    <div class="kd-sc">${entry.entries.map(renderLink).join('')}</div>
+  </details>`;
+}
+
 function renderEntry(entry: any, depth: number = 0): string {
   if (entry.type === 'link') return renderLink(entry);
+  if (entry.type === 'split') return renderSplit(entry);
 
   const isOpen = hasCurrent(entry.entries) || !entry.collapsed;
   const caret = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
@@ -63,7 +97,7 @@ function renderEntry(entry: any, depth: number = 0): string {
 
   // Filter out index page from children (it duplicates the group toggle)
   const filteredEntries = indexLink ? entry.entries.filter((e: any) => e !== indexLink) : entry.entries;
-  const children = filteredEntries.map((e: any) => renderEntry(e, depth + 1)).join('');
+  const children = nestSplitModules(filteredEntries).map((e: any) => renderEntry(e, depth + 1)).join('');
 
   // If there's an index page, make the label a clickable link too
   const labelHtml = indexLink
@@ -154,7 +188,7 @@ const entriesToRender = currentBranch ? currentBranch.entries : sidebar;
     </nav>
   )}
   {section && <div class="kd-st"><span class="kd-dot"></span><span>{section}</span></div>}
-  <Fragment set:html={entriesToRender.map((e: any) => renderEntry(e)).join('')} />
+  <Fragment set:html={nestSplitModules(entriesToRender).map((e: any) => renderEntry(e)).join('')} />
 </div>
 <div class="md:sl-hidden"><MobileMenuFooter /></div>
 
@@ -195,6 +229,9 @@ const entriesToRender = currentBranch ? currentBranch.entries : sidebar;
   /* Children container */
   .kd-sb :global(.kd-sc) { margin-left: 0.5rem; padding-left: 0.5rem; border-left: 1px solid #E5E7EB; }
   :global([data-theme='dark']) .kd-sb :global(.kd-sc) { border-left-color: #374151; }
+
+  /* A split module's overview link fills its toggle row */
+  .kd-sb :global(summary.kd-sg > a.kd-sl) { flex: 1; padding: 0; background: transparent; }
 
   /* Nested group toggles smaller */
   .kd-sb :global(.kd-sc summary.kd-sg) { font-size: 0.8125rem; padding: 0.3rem 0.625rem; }
