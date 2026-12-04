@@ -650,10 +650,7 @@ def build_inventory(
             statuses = page["evidence"]["independent_statuses"]
             if statuses.get("editorial_review") == "pass":
                 statuses["editorial_review"] = "fail"
-            if statuses.get("lab_execution") in {"pass", "not_applicable"} and any(
-                reason.startswith("capstone_") or reason in {"split_packet_missing", "split_packet_not_object"}
-                for reason in split_result["reasons"]
-            ):
+            if statuses.get("lab_execution") in {"pass", "not_applicable"}:
                 statuses["lab_execution"] = "fail"
 
     receipt_paths = set(receipts)

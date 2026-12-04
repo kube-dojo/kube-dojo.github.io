@@ -381,7 +381,9 @@ def test_split_module_failing_lesson_blocks_passing_rollup(tmp_path: Path) -> No
             assert ev_out["split_module"]["accepted"] is False
             assert any(r.startswith(expected_prefix) for r in ev_out["split_module"]["reasons"])
             assert ev_out["independent_statuses"]["editorial_review"] == "fail"
+            assert ev_out["independent_statuses"]["lab_execution"] == "fail"
             assert pages_out[unsplit]["evidence"]["independent_statuses"]["editorial_review"] == "pass"  # type: ignore[index]
+            assert pages_out[unsplit]["evidence"]["independent_statuses"]["lab_execution"] == "pass"  # type: ignore[index]
 
     # Editing a child lesson invalidates the shared digest-bound packet.
     lesson_path = docs / packet["lessons"][0]["path"]  # type: ignore[index]
