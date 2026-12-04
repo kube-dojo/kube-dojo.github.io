@@ -654,3 +654,104 @@ def test_duplicate_parent_with_unknown_key_keeps_coverage_honest(tmp_path: Path,
     assert block["modules"][0]["rollup_accepted"] is False and block["original_modules"]["split_accepted"] == 0
     # The unrelated legacy module keeps its acceptance.
     assert block["original_modules"]["legacy_unsplit_accepted"] == 1 and unrelated not in denied
+
+
+@pytest.mark.parametrize("unique_role", ["lesson", "supporting"])
+@pytest.mark.parametrize("unique_first", [False, True], ids=["unique-second", "unique-first"])
+def test_duplicate_parent_denies_every_member_in_either_order(
+    tmp_path: Path, unique_role: str, unique_first: bool
+) -> None:
+    """Defect class: entry order decides acceptance of a duplicated parent's pages."""
+    from scripts.quality.content_coverage import split_rollup
+
+    shared = f"{SPLIT_PARENT}/lesson-1"
+    unique = f"{SPLIT_PARENT}/lesson-2" if unique_role == "lesson" else f"{SPLIT_PARENT}/capstone"
+    shared_entry: dict[str, object] = {
+        "parent": SPLIT_PARENT, "pre_split_digest": PRE_SPLIT, "required_children": [shared],
+    }
+    if unique_role == "lesson":
+        unique_entry: dict[str, object] = {
+            "parent": SPLIT_PARENT, "pre_split_digest": PRE_SPLIT, "required_children": [unique],
+        }
+    else:
+        unique_entry = {
+            "parent": SPLIT_PARENT,
+            "pre_split_digest": PRE_SPLIT,
+            "required_children": [shared],
+            "supporting": [{"id": unique, "role": "capstone"}],
+        }
+    modules = [unique_entry, shared_entry] if unique_first else [shared_entry, unique_entry]
+    docs = tmp_path / "docs"
+    _split_page(docs, SPLIT_PARENT, 2)
+    _split_page(docs, shared, 2.1)
+    _split_page(docs, unique, 2.2)
+    registry = tmp_path / "split-modules.json"
+    registry.write_text(
+        json.dumps({"schema": inventory.SPLIT_REGISTRY_SCHEMA, "modules": modules}), encoding="utf-8"
+    )
+    report = inventory.build_inventory(docs, split_registry=registry)
+    _block, denied = split_rollup(report, {page["path"]: True for page in report["pages"]})
+    named = {f"{SPLIT_PARENT}.md", f"{shared}.md", f"{unique}.md"}
+    assert named <= set(denied)
+    # Neither declaration's member list is the module.
+    assert report["split_relations"]["modules"][0]["required_children"] == []  # type: ignore[index]
+    assert report["split_relations"]["modules"][0]["supporting"] == []  # type: ignore[index]
+
+
+@pytest.mark.parametrize(
+    "order",
+    ["peer-first", "peer-between", "peer-last"],
+    ids=["Q,P1,P2", "P1,Q,P2", "P1,P2,Q"],
+)
+def test_duplicate_parent_reservation_does_not_hide_peer_sequence(tmp_path: Path, order: str) -> None:
+    """Defect class: a duplicated parent's member reservation hides another module's duplicate sidebar order.
+
+    One declaration of the duplicated parent also names the peer module's first lesson.
+    The peer's two lessons share a sidebar order. Reserving the shared lesson while
+    denying the duplicate drops it from the peer, so the shared order is reported only
+    when the peer is resolved first.
+    """
+    from scripts.quality.content_coverage import split_rollup
+
+    peer = "k8s/cka/part2-workloads-scheduling/module-2.1-pods"
+    first = f"{peer}/lesson-1"
+    second = f"{peer}/lesson-2"
+    own = f"{SPLIT_PARENT}/lesson-1"
+    names_peer = {
+        "parent": SPLIT_PARENT,
+        "pre_split_digest": PRE_SPLIT,
+        "required_children": [own, first],
+    }
+    other = {
+        "parent": SPLIT_PARENT,
+        "pre_split_digest": PRE_SPLIT,
+        "required_children": [own],
+    }
+    peer_entry = {
+        "parent": peer,
+        "pre_split_digest": PRE_SPLIT,
+        "required_children": [first, second],
+    }
+    modules = {
+        "peer-first": [peer_entry, names_peer, other],
+        "peer-between": [names_peer, peer_entry, other],
+        "peer-last": [names_peer, other, peer_entry],
+    }[order]
+    docs = tmp_path / "docs"
+    _split_page(docs, SPLIT_PARENT, 2)
+    _split_page(docs, own, 2.1)
+    _split_page(docs, peer, 3)
+    _split_page(docs, first, 3.1)
+    _split_page(docs, second, 3.1)
+    registry = tmp_path / "split-modules.json"
+    registry.write_text(
+        json.dumps({"schema": inventory.SPLIT_REGISTRY_SCHEMA, "modules": modules}),
+        encoding="utf-8",
+    )
+    report = inventory.build_inventory(docs, split_registry=registry)
+    relations = report["split_relations"]
+    peer_module = next(module for module in relations["modules"] if module["id"] == peer)  # type: ignore[index]
+    assert peer_module["required_children"] == [f"{first}.md", f"{second}.md"]
+    assert f"split_relation_sequence:{second}" in relations["errors"]  # type: ignore[operator]
+    _block, denied = split_rollup(report, {page["path"]: True for page in report["pages"]})  # type: ignore[index]
+    assert f"{second}.md" in denied

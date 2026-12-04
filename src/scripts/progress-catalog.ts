@@ -24,6 +24,7 @@ export interface LessonRoute { source: string; pathname: string; digest?: string
 export interface SplitModule { parent: string; requiredChildren: string[]; preSplitDigest: string }
 
 export const SPLIT_REGISTRY_SCHEMA = 'kubedojo.split_modules.v1';
+const SPLIT_ENTRY_KEYS = new Set(['parent', 'pre_split_digest', 'required_children', 'supporting']);
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const DOCS_EXTENSION = /\.(md|mdx|markdown|mdown|mkdn|mkd|mdwn)$/;
 
@@ -38,7 +39,9 @@ export function parseSplitRegistry(value: unknown): SplitModule[] {
     const parent = entry?.parent;
     const children = entry?.required_children;
     const digest = entry?.pre_split_digest;
-    if (typeof parent !== 'string' || !parent || !Array.isArray(children) ||
+    const unknown = entry && typeof entry === 'object' && !Array.isArray(entry)
+      ? Object.keys(entry).filter(key => !SPLIT_ENTRY_KEYS.has(key)) : ['invalid'];
+    if (unknown.length || typeof parent !== 'string' || !parent || !Array.isArray(children) ||
       children.some(child => typeof child !== 'string' || !child) ||
       typeof digest !== 'string' || !DIGEST.test(digest)) {
       throw new Error(`Invalid split module entry: ${String(parent)}`);
