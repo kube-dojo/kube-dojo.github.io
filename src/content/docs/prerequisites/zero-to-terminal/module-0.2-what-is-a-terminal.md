@@ -15,11 +15,13 @@ revision_pending: false
 
 ## What You'll Be Able to Do
 
+A terminal displays text and accepts input. A shell is the program that reads and runs commands you enter in a terminal. The prompt is the text the shell shows when it is ready for more input.
+
 After this module, you will be able to perform these beginner terminal tasks and explain the reasoning behind each one:
 
 - **Compare** graphical interfaces and terminal interfaces, then choose the better tool for a beginner engineering task.
 - **Open** a terminal on your chosen operating system and **diagnose** the prompt in the shell you use.
-- **Run** simple commands such as `echo`, a shell-appropriate date/time command (`date` or `Get-Date`), `whoami`, and `hostname`, then **interpret** the output without guessing.
+- **Run** your shell's text and date commands, plus `whoami` and `hostname`, then **interpret** the output.
 - **Debug** common beginner terminal problems, including copied prompt symbols, command typos, incomplete quotes, and long-running commands.
 
 ---
@@ -28,9 +30,7 @@ After this module, you will be able to perform these beginner terminal tasks and
 
 Hypothetical scenario: you are following a Kubernetes setup guide, and the first instruction says to open a terminal and run a command. If the terminal feels mysterious, the guide stops being a guide and becomes a wall. You might not know whether to type the `$` symbol, whether the command has already run, why the cursor moved to a new line, or how to cancel something that is printing too much output.
 
-Tools you will meet later, such as Git and `kubectl`, can be used through commands. This module introduces how to read a prompt, enter a command, and connect its output to the machine you are using.
-
-This module compares a GUI with a terminal. You will open a terminal, read a prompt, try commands that print information, and practice recovering from an unfinished line.
+[Module 0.1](../module-0.1-what-is-a-computer/) introduced the operating system and the programs it runs. The terminal gives you a way to ask those programs for information.
 
 ## GUI and Terminal: Two Interfaces, Different Strengths
 
@@ -38,7 +38,7 @@ A GUI, or Graphical User Interface, gives you icons, windows, buttons, menus, fi
 
 A GUI can show a chart, colors, photos, or a diagram directly. Menus, toolbars, and dialogs can also show available choices without requiring you to remember command names. These features can be useful for visual work and exploring an unfamiliar application.
 
-A terminal is also an interface, but it is text based. Instead of clicking visible controls, you type an instruction and press Enter. The computer prints a response, changes something, or starts a program. It may look plain because the terminal is not trying to show every possible action at once; it is waiting for you to describe exactly what you want in a small command language.
+In a terminal session, type a command and press Enter to submit it to the shell. A command might print a response, change a file, or start a program.
 
 Here is the smallest possible picture of a prompt waiting for input, shown by itself so you can focus on the signal:
 
@@ -46,13 +46,11 @@ Here is the smallest possible picture of a prompt waiting for input, shown by it
 $
 ```
 
-That single symbol is easy to underestimate. It means the shell is ready for a command, much like a blank search box means a browser is ready for a query. The terminal does not remove the computer's graphical abilities; it gives you another way to operate the same machine, one that is especially good for precise, repeated, text-heavy work.
+In this example, the shell uses a single `$` to show it is ready.
 
 Choose according to the task. A GUI can help with visual inspection and discovery; a terminal can help you write down and repeat commands, work remotely, or automate a sequence. You can use both in the same workflow.
 
 A command is text that can be saved in a note or script, reviewed, and run again. A script is a text file containing commands. Before repeating a command, check that its effects and target are still appropriate.
-
-Later, you can use `kubectl` to ask questions about Kubernetes resources. Here you will practice the same input-and-output pattern with commands that print information.
 
 | Interface | Strong At | Weak At | Beginner Signal |
 |---|---|---|---|
@@ -62,35 +60,27 @@ Later, you can use `kubectl` to ask questions about Kubernetes resources. Here y
 Pause and predict: if you had to rename hundreds of files the same way, which interface would you choose, and why?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Choose an interface for a uniform rename</summary>
 
-A typed instruction can be tested, reviewed, saved, and rerun for a uniform change. A GUI may be useful when the pattern is irregular or needs visual inspection. Either approach needs a check of the intended changes before altering files.
+Choose the terminal for a uniform rename. A shell loop can apply one naming rule to each file. Check the proposed names and any existing files before renaming.
 
 </details>
 
-For example, renaming files one at a time in a GUI involves repeating the rename steps for each file. A shell loop can express a uniform pattern once and apply it repeatedly. Either way, check the intended names and any existing files before changing them.
-
 > **Illustration only — do not run this yet**
 >
-> Here is what a file-renaming loop *looks like* in a shell. You have not learned file operations or loops yet; running it would rename real `.txt` files on your machine and can overwrite existing `backup_*.txt` names. Read it for the idea; you will run commands like this in a later module.
+> This loop can rename real `.txt` files and overwrite existing `backup_*.txt` files. Read it to see where the naming rule goes.
 
 ```text
 for f in *.txt; do mv "$f" "backup_$f"; done
 ```
 
-The loop is an illustration of how text can describe a repeated action. You will learn the commands needed to understand and check file operations later.
-
 ## Opening the Terminal and Reading the Prompt
 
-Opening the terminal is slightly different on each operating system, but the first goal is the same everywhere: get to a window that shows a prompt and a blinking cursor. On macOS, press Cmd + Space, type Terminal, and press Enter. On many Linux desktops, Ctrl + Alt + T opens a terminal, and the applications menu usually has a Terminal entry if the shortcut is disabled.
+Open a terminal and find its prompt.
 
-Windows has several valid options. To start, open the Start menu, type Windows PowerShell, select Windows PowerShell, and select Open. Alternatively, you can use [Windows Terminal](https://learn.microsoft.com/en-us/windows/terminal/install), Microsoft's terminal application. For an installed WSL distribution, use the arrow next to the plus button in Windows Terminal to select its profile. WSL, the Windows Subsystem for Linux, gives you a Linux-style shell on Windows; use a WSL tab for the Unix command names in this module (`date`, `date -u`, and bash-style examples such as `$(date)`). PowerShell is a separate shell with its own command names and subexpression syntax. An alias is an alternate name for a command. Profiles can define aliases or functions, so availability depends on the host; for a predictable PowerShell path in this module, use the native `Get-Date` and `Write-Output` examples below. WSL is recommended for the rest of this curriculum when later modules expect Unix command names.
-
-If you choose WSL later, Microsoft's installation guide uses PowerShell opened as administrator, followed by a restart. The command below installs Ubuntu by default when WSL is not already installed; for an existing WSL setup, check the guide's instructions instead. This is an optional preview: do not run the installer for this module.
-
-```powershell
-wsl --install
-```
+- **macOS.** Press Cmd + Space, type Terminal, and press Enter.
+- **Linux.** Search your applications for Terminal. On Ubuntu Desktop, you can also press Ctrl + Alt + T.
+- **Windows.** Search the Start menu for Windows PowerShell and open it. If you already use the Windows Subsystem for Linux (WSL), select its profile from the arrow next to the plus button in [Windows Terminal](https://learn.microsoft.com/en-us/windows/terminal/).
 
 When a terminal opens on macOS, you might see an informational login message before the prompt, similar to this example:
 
@@ -101,9 +91,7 @@ yourname@your-mac ~ %
 
 In this example, "Last login" is informational and the line ending with `%` is the prompt. A Linux or WSL prompt may end with `$` instead. Prompt content is customizable: it may show a user, machine, or directory, but these details are not guaranteed.
 
-It helps to separate three words that people often mix together. The terminal application is the window that displays text and accepts keyboard input. The shell is the program inside that window that reads your command line and starts commands. The prompt is the small piece of text printed by the shell to show that it is ready for another instruction.
-
-Different systems may use different shells. macOS Terminal defaults to zsh unless configured otherwise; Linux systems can use Bash, and Windows PowerShell has its own language and conventions. Follow the branch for your shell while comparing the shared pattern of commands, output, and prompts.
+macOS Terminal normally opens zsh. Linux and WSL can run Bash. Follow the examples for the shell you opened.
 
 ```text
 yourname@yourcomputer ~ $
@@ -119,7 +107,7 @@ Here is the same prompt broken into parts. Treat it like a map label printed at 
 | `~` | Your home directory |
 | `$` or `%` | The shell is ready for your command |
 
-PowerShell can show a normal prompt such as `PS C:\Users\Learner>`. Its final `>` is part of that prompt, not automatically unfinished input. Continuation examples include `>` in Bash and `dquote>` for an open double quote in zsh; PSReadLine's documented default is `>>`. PSReadLine provides command-line editing in PowerShell. Compare the change with your own starting prompt rather than trusting one symbol alone.
+PowerShell can use a prompt such as `PS C:\Users\Learner>`. The `>` belongs to the normal prompt here. Take note of what your own prompt looks like.
 
 This curriculum sometimes shows a prompt symbol at the start of an example line to distinguish the prompt from the command:
 
@@ -131,34 +119,35 @@ In that example, `$` is a prompt cue, not part of the command. Type only `echo "
 
 Watch for your usual command prompt to return before typing the next command. If it has not returned, a program may still be running or waiting, or the shell may need more input to finish your line. A continuation prompt is different from the usual prompt: read the preceding command and compare the display before deciding what to do next.
 
-Some commands print a result, some print errors, and some successful commands print nothing. Watch for the normal prompt to return, then use the command's documentation and output to decide what happened.
+Some commands print a result or an error. Some successful commands print nothing. A returned prompt means you can enter another command.
 
 ## Your First Information Commands
 
-The examples in this section ask standard commands to print information without changing files: `echo` prints text, `date` or `Get-Date` reports date and time, `whoami` reports the account, and `hostname` reports the machine name. Shell functions, aliases, or local configuration can change which command runs, so use the expected shell and check unfamiliar environments. Type an instruction, press Enter, read the output, and wait for the prompt.
+These examples print information. Read each command and its output before trying it in your shell.
 
-Before running this, what output do you expect from `echo` when the argument is `Hello, World!`? Write your prediction in plain language, then compare it with the output.
+**Bash or zsh (including in WSL)**
 
 ```bash
 echo 'Hello, World!'
 ```
 
-<details>
-<summary>Check your prediction</summary>
+**PowerShell**
 
-You should see this output, which confirms that `echo` received the text argument and printed it back:
+```powershell
+Write-Output 'Hello, World!'
+```
+
+Both print the same text.
 
 ```text
 Hello, World!
 ```
 
-</details>
+An argument is information you give to a command. The single quotes keep `Hello, World!` together without appearing in the output. They also keep `!` literal in interactive zsh.
 
-The command name is `echo`, and its text argument is `Hello, World!`; the single quotes group that text without becoming part of the output. An argument is information you give to a command. Here we use single quotes for literal text because interactive zsh can treat `!` specially inside double quotes. Later, double quotes let us insert command output into a sentence.
+To see the date and time, use the command for your shell.
 
-Now ask the computer for the date and time. The exact output depends on your operating system, timezone, locale, and shell, so do not worry if yours is formatted differently from the example. What matters is that the command returns a timestamp and then gives you the prompt again. Use the branch that matches the shell you opened:
-
-**Bash, zsh, or WSL:**
+**Bash or zsh (including in WSL)**
 
 ```bash
 date
@@ -170,56 +159,44 @@ date
 Get-Date
 ```
 
-The PowerShell [`Get-Date` cmdlet](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5) is the native date/time example used in this module. A different shell or profile may expose additional aliases, but follow the branch that matches the command language you are using.
+The [`Get-Date` documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5) shows a date and time without an explicit time zone. The format depends on your settings.
 
-One possible output looks like this, but your local timezone and formatting may produce a different line:
+A Bash session using UTC might display this line.
 
 ```text
 Mon Mar 23 14:30:00 UTC 2026
 ```
 
-You can include a timestamp in notes or a script to record what the machine's clock reported. Record the timezone too, and check clock accuracy when the timing matters.
+When comparing timestamps, record the time zone if your display includes it. Check the clock and time zone before comparing two machines.
 
-Next, ask which user account is running the shell, because identity affects permissions and ownership:
+In either shell, ask which user account is running the shell. Identity affects permissions and ownership.
 
-```bash
+```shell
 whoami
 ```
 
-You should see a username, such as the account name your operating system uses internally:
-
-```text
-yourname
-```
+On a Unix-like system, the output might be `yourname`. On Windows, it can include a domain and user name, such as `DOMAIN1\learner`.
 
 On a shared or remote system, checking the account helps you determine whether you are working as the intended user. The account can affect permissions and file ownership.
 
-Finally, ask the machine for its name so you can connect the current terminal window to a specific computer:
+Then ask for the machine name. Both branches use the same command.
 
-```bash
+```shell
 hostname
 ```
 
-You might see output like this, although managed laptops, virtual machines, and WSL environments often use different naming patterns:
-
-```text
-your-mac.local
-```
+Possible names include `training-vm` and `DESKTOP-EXAMPLE`.
 
 When several terminal windows are open, check which session each uses. Imagine one tab is connected to a practice machine and another to a production server. Prompts can be customized to include environment labels; confirm the session before acting rather than trusting the label alone.
 
 Exercise scenario: you have two terminal windows open during a practice lab. One prompt says `alex@laptop ~ $`, and the other says `alex@training-vm /tmp $`. Which would you use for a command intended only for the training machine, and what part of the prompt supports your decision?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Identify the likely training session</summary>
 
-In this exercise, choose the window labeled `alex@training-vm /tmp $`; the hostname label distinguishes it from the laptop window. In a real session, prompts can be customized or outdated. Use them as orientation clues, confirm which local or remote session you opened, and compare the read-only `whoami` and `hostname` output before changing anything. A prompt label alone does not establish machine identity or permissions.
+Start with the window labeled `alex@training-vm /tmp $`. Its machine label matches the practice environment. Because prompts are configurable, use `whoami` and `hostname` to check the session before changing anything.
 
 </details>
-
-Output can be different without being wrong. Your `date` format may include a timezone name instead of `UTC`, your username may be shorter than the name you use in a graphical login screen, and your hostname may look automatically generated. The terminal is reporting how the system identifies itself internally, so treat differences as clues about the environment rather than as failures to match a screenshot.
-
-Before running a command, state what you expect it to do. For `whoami`, expect the current account; for `hostname`, expect the machine name. Then compare the output with that expectation.
 
 You can keep a command journal with the command, a short sample of its output, and why you ran it. Avoid sharing private output when you share your notes.
 
@@ -241,13 +218,13 @@ Whitespace is part of that structure. The shell normally uses spaces to separate
 | Options | Modifiers, often starting with `-` |
 | Arguments | Data to act on, such as text or a file |
 
-The following example has one command and one argument. Quotes group text into one argument; without quotes, an unquoted space can separate arguments. Special characters can also have shell-specific meanings.
+This Bash example has one command and one argument. Quotes group text into one argument. An unquoted space can separate arguments.
 
 ```bash
 echo "Hello"
 ```
 
-The command is `echo`, and the argument is `"Hello"`. The shell removes the quotes as syntax and gives the command the text inside them. That distinction is subtle at first: quotes are not decorations for humans, they are instructions to the shell about how to group words before the command receives them.
+The command is `echo`, and the argument it receives is `Hello`. The shell uses the quotes to group the text and removes them before passing the argument.
 
 Options change behavior. This Unix example uses `-u` with the macOS and GNU versions of `date` to request UTC rather than the configured local time. Keep the timezone with a timestamp when comparing records from different systems. PowerShell learners can read this example without running it.
 
@@ -255,9 +232,9 @@ Options change behavior. This Unix example uses `-u` with the macOS and GNU vers
 date -u
 ```
 
-This command has a command name, `date`, and an option, `-u`. There is no extra argument because the command already knows the thing it is supposed to print. Other commands will need arguments, such as a filename, a directory path, or a Kubernetes resource name, but the structure stays familiar.
+This command has a name, `date`, and an option, `-u`. Without a date argument, it displays the current time. Other commands take arguments such as a filename or directory.
 
-Options often have short and long forms, although the exact names depend on each command. A short option may look like `-u`, while a long option may look like `--help` or `--version`. Check the command's help or manual for the options it accepts.
+Some commands offer short and long options. In this example, `-u` is a short option.
 
 The diagram shows the roles in three examples. The shell processes spaces, quotes, and special syntax into pieces for the command.
 
@@ -271,9 +248,9 @@ The diagram shows the roles in three examples. The shell processes spaces, quote
 +----------------------+----------------------+----------------------+
 ```
 
-Compare `Hello World` with `"Hello World"`: the first contains two unquoted words; the second groups the text as one argument.
+Compare `Hello World` with `"Hello World"`. The first is two words. The second groups the text into one argument. That difference matters when a command expects one filename containing a space.
 
-An opening quote without its closing partner leaves this command unfinished. Instead of running it, the shell may show a continuation prompt and wait for the rest of the text.
+An opening quote without its closing partner leaves a command unfinished. The shell may show a continuation prompt while it waits for the rest of the text. Here is what unfinished input looks like in Bash.
 
 ```bash
 echo "This command is missing its closing quote
@@ -283,11 +260,11 @@ echo "This command is missing its closing quote
 >
 ```
 
-Here the prompt changed after an unfinished quote, so the shell is asking for more input. You can type the missing quote and press Enter, or cancel the unfinished input with Ctrl+C. Keyboard bindings and text selection can change what the key does; check that your normal prompt returned.
+The `>` in this Bash example signals unfinished input. For an open double quote, zsh can show `dquote>`. In PowerShell, the PSReadLine editor uses `>>` by default for continuation. Compare the new display with your usual prompt. To discard the unfinished line, clear any text selection and press Ctrl+C.
 
 Try one more safe combination. These examples insert command output into a sentence using shell-specific command names. You do not need to master command substitution or subexpressions yet; just notice that terminal commands can be composed.
 
-**Bash, zsh, or WSL:**
+**Bash or zsh (including in WSL)**
 
 ```bash
 echo "Today is $(date) and I am $(whoami)"
@@ -299,13 +276,7 @@ echo "Today is $(date) and I am $(whoami)"
 Write-Output "Today is $(Get-Date) and I am $(whoami)"
 ```
 
-PowerShell uses the [`$()` subexpression operator](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.5#subexpression-operator--) inside the native `Write-Output` command. In either branch, `whoami` reports the account running that shell; read the output as evidence about the current session.
-
-Composition combines smaller commands into a larger instruction. Here, the inner commands supply values for the message.
-
-There is a safety lesson inside composition too. When a command contains smaller commands, the shell has to evaluate some parts before the final command runs. That is powerful, but it also means you should read composed commands more carefully than single-word commands. In this module the composed command only prints text, so it is a good place to see the mechanism without risking files or system settings.
-
-Longer commands can also include resource names and options. Identify each part's role and consult the command's documentation when you are unsure.
+The shell runs the command inside each `$()` and inserts its result into the text. PowerShell calls this a [subexpression](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.5#subexpression-operator--). Read the inner commands before running a composed command.
 
 ## Recovering When the Terminal Feels Stuck
 
@@ -313,23 +284,21 @@ Before correcting a mistake, identify the shell's state and whether a command is
 
 The first recovery habit is to compare the display with the normal prompt you saw when you opened this shell. If that prompt has returned, you can enter another command. If output keeps arriving without it, a command may still be running. If an unfinished quote changes the prompt, the shell is waiting for more input. PowerShell's normal prompt can already end in `>`, so that character alone is not a diagnosis.
 
-Ctrl+C is a useful first cancellation attempt when a command runs too long or waits unexpectedly. In Unix terminals it normally asks the running command to stop. In PowerShell with common PSReadLine bindings, Ctrl+C can copy selected text instead of canceling input; deselect the text before trying to cancel. Host applications and key bindings vary, so watch for the normal prompt rather than assuming the key always stopped the command.
+In Unix terminals, Ctrl+C usually sends an interrupt to the running command. While you are editing a PowerShell command with PSReadLine's usual bindings, Ctrl+C copies selected text if there is a selection. Clear the selection before trying to cancel. Check for your normal prompt afterward.
 
 ```text
 Ctrl+C
 ```
 
-Ctrl+C is not universal, so keep the boundary clear. If the terminal application itself is frozen, closing and reopening the window may be more practical. If you are inside a full-screen program such as `less`, `top`, or `vim`, that program may have its own quit key. A program may ignore the cancellation request; stronger tools are beyond today's beginner scope.
+If you are viewing output in `less`, press `q` to quit. Other programs can use different keys. If the terminal application itself freezes, you may need to reopen it.
 
-Another common recovery move is reading errors literally. If the shell says `command not found`, it usually means the first word did not match an installed command or program. That can happen because of a typo, wrong capitalization, copying the prompt symbol, or trying to run a tool before installing it. The error sounds severe, but it is often just the shell saying it cannot find a program by that name.
+An error such as `command not found` means the shell could not find a command with the name it read. A typo, a copied prompt symbol, or a missing tool can cause this.
 
 ```text
 zsh: command not found: echoo
 ```
 
-Before running a copied command, check for a leading prompt symbol, balanced quotes, and the capitalization shown in the example. Does the command change something or only print information? Check its documented effects when you are unsure.
-
-Later Kubernetes examples use full commands such as `kubectl get pods`. Check the current context, namespace, and output when working with a cluster.
+Before running a copied command, check for a leading prompt symbol and compare the spelling and quotes with the example. Check what it will act on before making a change.
 
 Recovery also includes preserving useful evidence. If a command prints an error, resist the urge to clear the screen immediately. Read the first line, look for the command name, and notice whether the message is about spelling, permissions, missing files, or incomplete input. Even when you cannot fix the problem yet, keeping the message visible gives you something specific to search, ask about, or compare with documentation.
 
@@ -348,34 +317,32 @@ Try the pattern "predict, run, compare": before pressing Enter, state what you e
 | Keep examples copy-paste runnable | When writing notes or teaching someone else | It provides complete commands without tutorial prompt cues |
 | Read the prompt before acting | When multiple terminals or remote systems are open | It offers clues to check against the intended session |
 
-Record the command and relevant output alongside your explanation. For example, note that `whoami` reported the current account. A teammate may need to match your shell and tools before repeating the command; the output records what your machine reported at that moment.
+Record the command and relevant output so a teammate can see what the command reported.
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |---|---|---|
 | Copying the `$` prompt symbol | The shell may treat `$` as unexpected input or produce confusing errors | Copy only the command text after the prompt |
 | Memorizing commands without meaning | Command, option, and argument roles remain unclear | Learn those roles in the worked examples |
-| Using aliases in shared scripts | The script fails where the alias is not defined | Write full command names in examples and scripts |
+| Using an alias (another name for a command) in a shared script | The script can fail or run a different command if the alias is unavailable | Use the standard command name |
 | Closing the terminal for every mistake | You can discard error messages before inspecting them | Use Ctrl+C or complete the unfinished input when appropriate |
 
 ## When You'd Use This vs Alternatives
-
-For this introductory module, the decision framework is deliberately simple. Choose the terminal when the task is textual, repeatable, remote, scriptable, or easier to document as commands. Choose a GUI when the task is visual, one-off, exploratory, or better understood by direct manipulation. Choose both when the GUI helps you inspect the state and the terminal helps you perform or record the action precisely.
 
 | Situation | Better Starting Tool | Reason |
 |---|---|---|
 | Checking which user you are on a server | Terminal | `whoami` gives direct text output that can be copied into notes |
 | Drawing an architecture diagram | GUI | Shape, spacing, and visual layout are the actual work |
-| Installing command-line tooling on WSL | Terminal | Official setup guides usually provide commands |
-| Watching a dashboard for traffic spikes | GUI | A chart shows changes over time |
+| Installing a command-line tool in WSL | Terminal | Use the Linux distribution's package manager from its shell |
+| Watching a dashboard for traffic spikes | GUI | A time-series chart shows when traffic rises and falls |
 | Repeating the same file operation many times | Terminal | A command or script avoids repetitive clicking |
 | Exploring an unfamiliar desktop app | GUI | Menus and buttons reveal available actions |
 
-Which approach would you choose here and why: you need to document a setup process so a teammate can reproduce it tomorrow. Commit to an answer before opening the reveal.
+You need to document a settings screen your teammate must recognize and three commands they must repeat. What would you record for each?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Choose what to put in the setup notes</summary>
 
-A GUI may help with initial exploration. Where commands suit the task, include exact commands and explain their effects; screenshots or described controls can help document visual steps. Check that a teammate can follow the instructions in their environment.
+Use a screenshot or describe the relevant controls so your teammate can recognize the screen. Include the exact terminal commands and explain what each does so they can repeat the setup.
 
 </details>
 
@@ -383,33 +350,29 @@ The same decision applies inside a single workflow. You might use a GUI dashboar
 
 ## Did You Know?
 
-1. **Input could be recorded before the computer read it.** IBM's [punched-card history](https://www.ibm.com/history/punched-card) describes characters encoded as holes in cards and a separate reader that loads their data. A prepared card could hold input until it was read. In the interactive session practiced here, you type a command and read its output in the terminal.
-
-2. **A terminal could be a physical keyboard and screen.** The [DEC VT100 User Guide](https://vt100.net/docs/vt100-ug/chapter1.html) describes a keyboard that sends information to a computer and a video screen that displays data sent back by that computer. This division helps explain a modern terminal emulator: it provides the input/output interface, while the shell is the program that interprets your commands.
-
-3. **Windows Terminal was announced in 2019; version 1.0 was released in May 2020.** Microsoft's [announcement](https://devblogs.microsoft.com/commandline/introducing-windows-terminal/) and [1.0 release post](https://devblogs.microsoft.com/commandline/windows-terminal-1-0/) distinguish preview history from the stable release. It can host PowerShell, Command Prompt and WSL profiles; the terminal application and the shell are separate programs.
+The [DEC VT100 User Guide](https://vt100.net/docs/vt100-ug/chapter1.html) describes how a hardware terminal sent keystrokes to a computer and displayed what came back. A terminal application provides the interface in software. Windows Terminal can open a PowerShell or WSL session.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---|---|---|
 | Typing the `$` symbol from an example | In this lesson's prompt-prefixed example, `$` is a cue rather than command text | Type only the command after the prompt; if you copied it, delete the leading `$` and any following space |
-| Forgetting to press Enter | A terminal does not run a command while you are still editing the line | Press Enter once when the command is complete, then wait for output or the prompt to return |
-| Misspelling the command name as `echoo` | The shell treats the first word as an exact program name, so near misses do not count | Check the spelling of the first word and rerun the corrected command |
-| Changing command capitalization, such as `Echo` instead of `echo` | A shell may resolve that spelling differently; filename case is a separate filesystem behavior | Match the command case shown and check your shell's documentation |
+| Forgetting to press Enter | The shell is still waiting for you to submit the line | Press Enter once when the command is complete, then wait for output or the prompt |
+| Misspelling `echo` as `echoo` | The shell looks up the name you typed | Check the spelling and rerun the corrected command |
+| Changing command capitalization, such as `Echo` instead of `echo` | Bash can resolve that spelling differently | Match the command case shown |
 | Forgetting a closing quote | The shell waits for more input; examples include `>` in Bash, `dquote>` in zsh, and PSReadLine's `>>` | Compare with your normal prompt; finish the quote or cancel with Ctrl+C and no text selected |
-| Panicking when output keeps printing | A running foreground process can temporarily prevent you from typing a new command | Press Ctrl+C once, then wait to see whether the normal prompt returns |
+| Typing a new command while output keeps printing | The previous program may still be using the terminal | If you want it to stop, press Ctrl+C once and wait for the prompt |
 | Assuming every terminal window is the same machine | Multiple tabs can connect to different local or remote systems | Confirm which session you opened; compare prompt clues with read-only user and hostname checks |
-| Using a short alias in notes meant for someone else | Aliases only exist if that shell session defines them, so examples can fail on another machine | Write full command names in shared instructions and scripts |
+| Sharing a command that depends on a local alias | Another shell may use the name differently | Use the standard command name |
 
 ## Quiz
 
 Test your understanding by answering each scenario before opening the explanation, then compare your reasoning with the detailed answer.
 
 <details>
-<summary>Question 1: You accidentally start a command that is printing endless lines of text, and you cannot type a new command. What is your immediate next step, and why?</summary>
+<summary>Question 1: You are reading output in <code>less</code>. Ctrl+C leaves you in the viewer. How do you get back to the shell?</summary>
 
-Press Ctrl+C once, with no text selected, and watch for the normal prompt to return. In Unix terminals this normally asks the running command to stop; other hosts may handle cancellation differently. The command may still be running until it responds. Full-screen programs can have their own quit keys, so consult the program's help if the normal prompt does not return.
+Press `q`. It is the quit key in `less`. Once your usual shell prompt returns, you can enter your next command.
 
 </details>
 
@@ -430,14 +393,14 @@ In this illustration, the labels suggest user `alice`, host `db-primary-main` an
 <details>
 <summary>Question 4: You need to record when you performed a server update. How could a shell-appropriate date/time command help, and what else would you check?</summary>
 
-Use `date` in Bash or zsh, or `Get-Date` in PowerShell, to record what that machine's clock reports. Include the timezone and when the command was run relative to the update. Check clock accuracy and the timezone used by the logs before comparing them; a printed timestamp alone does not guarantee either an exact update time or aligned clocks.
+Use `date` in Bash or zsh, or `Get-Date` in PowerShell, to record what that machine's clock reports. Note when you ran the command relative to the update. Before comparing the result with logs, check the clock and the time zone the logs use.
 
 </details>
 
 <details>
-<summary>Question 5: You need to apply the same configuration change on many training servers. What could a terminal workflow offer, and what would you check before repeating it?</summary>
+<summary>Question 5: Two dashboard charts use different scales. You want to see whether their peaks line up in time. Which interface would you start with, and what would you check?</summary>
 
-A command or script can be saved, reviewed, and repeated. First check its effects and targets, test it in an appropriate training environment, and verify the result on each server. A repeated command can also repeat a mistake; a GUI may help inspect the resulting state.
+Start with the dashboard's graphical view. Use the same time range on both charts and compare the time of each peak. Different vertical scales affect how tall the peaks look.
 
 </details>
 
@@ -449,16 +412,16 @@ A GUI can make visual controls, diagrams, or charts useful to inspect. A termina
 </details>
 
 <details>
-<summary>Question 7: You paste a lesson command and receive a confusing error that mentions <code>$</code>. What should you inspect first?</summary>
+<summary>Question 7: In Bash, <code>echoo 'ready'</code> reports <code>echoo: command not found</code>. Which part of the line should you correct?</summary>
 
-Check whether you copied this lesson's `$` prompt cue along with the command. Remove that cue and its prompt-only spacing, then check the command's quotes and spelling before trying again.
+Change `echoo` to `echo`. The error names the command the shell tried to find. The quoted argument already has matching quotes.
 
 </details>
 
 <details>
-<summary>Question 8: Your lesson notes use <code>date</code>, but your teammate on Windows opened PowerShell. What command should they run instead, and what continuation prompt will PowerShell show if they leave a quote unclosed?</summary>
+<summary>Question 8: A teammate needs the combined date and account message in PowerShell. Which command names should they use, and what does the text inside <code>$()</code> supply?</summary>
 
-Use `Get-Date`, the native PowerShell date/time command. With its default PSReadLine configuration, unfinished input produces `>>`; Bash can show `>`, while zsh can show `dquote>` for an open double quote. These markers are configurable. Finish the quoted text or cancel with Ctrl+C and no text selected, then compare the result with the normal prompt you saw when the shell opened.
+Use `Write-Output` for the message, `Get-Date` for the date and time, and `whoami` for the account. PowerShell evaluates each `$()` expression, then inserts its result into the message.
 
 </details>
 
@@ -466,132 +429,126 @@ Use `Get-Date`, the native PowerShell date/time command. With its default PSRead
 
 ### Objective
 
-Open a terminal, run safe information commands, practice one recovery move, and finish by diagnosing frozen terminal snapshots without typing anything. This exercise is intentionally small because the goal is not speed. The goal is to build a reliable loop: predict the output, run the command, read the result, and confirm that the prompt returned.
+You have a practice terminal and need to leave a teammate a record of where and when you ran your checks. Collect the account, machine name, and time for your notes. Then recover from an unfinished command and use what you saw to diagnose three simulated terminal transcripts.
 
 ### Setup
 
-Choose one operating system and one shell for this exercise; complete only that branch. You do not need access to every platform. macOS and Linux terminals can use zsh or Bash; **Windows Terminal with a WSL Ubuntu profile** uses the Unix-style `date` and Bash composition below. PowerShell has its own branch using `Get-Date`, `Write-Output`, and the `$()` subexpression form. Compare your output with the explanation rather than requiring an identical format.
+Choose Bash or zsh on macOS, Linux, or WSL, or choose PowerShell on Windows. Complete the branch for your shell. Try each task before opening its worked example.
 
 ### Tasks
 
-1. Open your terminal using the instructions from this module, then pause long enough to identify the visible prompt. Write down the username, hostname if present, and prompt symbol in your own notes.
+1. Open your terminal. Record what your ready prompt looks like and label any parts you recognize.
 
 <details>
-<summary>Solution guidance</summary>
+<summary>Read the ready prompt</summary>
 
-On macOS, the prompt may end with `%`; on Linux and WSL, it often ends with `$`. Your prompt may include your username, machine name, current directory, Git branch, or other decorations depending on configuration. The success criterion is not matching the examples exactly. The success criterion is being able to explain what your own prompt is showing.
+A Bash or zsh prompt may show an account, a machine, or a directory before `$` or `%`. A PowerShell prompt might show `PS C:\Users\Learner>`, where the path is the current directory. Record only the parts that appear in your own prompt.
 
 </details>
 
-2. Run your first `echo` command and compare the output with your prediction.
+2. Print the label `Terminal check`. Predict which characters you will see before you press Enter. Use the text-printing command for your shell.
+
+<details>
+<summary>Print and check the label</summary>
+
+**Bash or zsh (including in WSL)**
 
 ```bash
-echo 'Hello, World!'
+echo 'Terminal check'
 ```
 
-The expected output is the text inside the quotes, printed without the quote marks because the shell used them only for grouping:
+**PowerShell**
 
-```text
-Hello, World!
+```powershell
+Write-Output 'Terminal check'
 ```
 
-<details>
-<summary>Solution guidance</summary>
-
-If you typed only `echo 'Hello, World!'`, the terminal should print `Hello, World!` and return to the prompt. If you copied `$ echo 'Hello, World!'` and received an error, remove the leading prompt symbol and run the command again. That correction is part of the learning objective, not a sign that you failed.
+Expect `Terminal check` and a returned prompt. The quotes group the two words into one argument.
 
 </details>
 
-3. Ask the computer for the current date and time. Use the command for the shell you opened.
+3. Record when you ran the check. Predict which part of the output will tell you the time of day. Use the date example for the shell you opened.
 
-**Bash, zsh, or WSL:**
+<details>
+<summary>Read the date and time</summary>
+
+**Bash or zsh (including in WSL)**
 
 ```bash
 date
 ```
 
-**PowerShell:**
+**PowerShell**
 
 ```powershell
 Get-Date
 ```
 
-The expected output is a timestamp from your own machine, so the following line is only one valid example:
-
-```text
-Mon Mar 23 14:30:00 UTC 2026
-```
-
-<details>
-<summary>Solution guidance</summary>
-
-Your exact timestamp will differ from the example because your machine has its own current time, timezone, and formatting rules. The important result is that the shell-appropriate command prints a timestamp and then the prompt returns. In Bash, zsh, or WSL, that command is `date`; in PowerShell, use the native `Get-Date` cmdlet shown above. The [`Get-Date` documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5) describes the PowerShell form.
+Find the time of day in the output. Include the time zone in your note if the command shows it. If the time zone is missing, record that before comparing the timestamp with another machine's.
 
 </details>
 
-4. Check the current user and the current machine name.
+4. Check which account and machine produced the output. Predict whether the results will match the labels in your prompt. Use one command for each fact.
 
-```bash
+<details>
+<summary>Check the account and machine</summary>
+
+Run these commands in either branch.
+
+```shell
 whoami
 hostname
 ```
 
-Possible outputs are shown separately because your username and hostname come from different system settings and answer different questions:
-
-```text
-yourname
-```
-
-```text
-your-mac.local
-```
-
-<details>
-<summary>Solution guidance</summary>
-
-`whoami` should print the account running the shell, and `hostname` should print the machine name. These values may be plain, corporate-managed, or automatically generated by your operating system. The point is to connect the output back to the prompt and to notice that commands can answer practical questions about the current session.
+Use the first line for the account and the second for the machine. On Windows, `whoami` can show a domain and user together, such as `DOMAIN1\learner`. `hostname` might show `DESKTOP-EXAMPLE`. Check the session you opened if a prompt label and the corresponding result disagree.
 
 </details>
 
-5. Print a literal message, then try one composed command. Copy the fixed message as written; inserting arbitrary text requires choosing quotes that protect its special characters, which is beyond this first exercise.
+5. Make one line for your note that begins with `Checked at` and includes the date and account. Predict which parts will change the next time you run it. Start with the text command and insert the results of the other commands.
 
-**Bash, zsh, or WSL:**
+<details>
+<summary>Build the record line</summary>
+
+Use the text command for your shell. Put each command that supplies a value inside `$()`.
+
+**Bash or zsh (including in WSL)**
 
 ```bash
-echo 'I just used the terminal!'
-echo "Today is $(date) and I am $(whoami)"
+echo "Checked at $(date) by $(whoami)"
 ```
 
-**PowerShell:**
+**PowerShell**
 
 ```powershell
-Write-Output 'I just used the terminal!'
-Write-Output "Today is $(Get-Date) and I am $(whoami)"
+Write-Output "Checked at $(Get-Date) by $(whoami)"
 ```
 
-<details>
-<summary>Solution guidance</summary>
-
-The first command prints the literal message without needing any replacement text. In the Bash/zsh/WSL branch, the composed command runs `date` and `whoami` first; in PowerShell, it evaluates `Get-Date` and `whoami` inside `Write-Output`. Both branches show composition while only printing information. See Microsoft's [subexpression operator documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.5#subexpression-operator--) for the PowerShell form.
+The date and time come from the clock. The account comes from `whoami`, so it should match the account you just checked in this session. Keep the separately recorded machine name with the line.
 
 </details>
 
-6. Practice recovering from an unfinished quote by intentionally creating a safe mistake.
+6. Practice canceling unfinished input. Start a text-printing command with a double quote and leave the quote open. Predict how you can tell the shell is waiting for more input.
+
+<details>
+<summary>Recognize and cancel the unfinished line</summary>
+
+**Bash or zsh (including in WSL)**
 
 ```bash
 echo "practice recovery
 ```
 
-When you see a continuation prompt, press Ctrl+C instead of closing the terminal window, then confirm that your normal prompt returns.
+**PowerShell**
 
-<details>
-<summary>Solution guidance</summary>
+```powershell
+Write-Output "practice recovery
+```
 
-The shell should show a continuation prompt because the quote was not closed. Pressing Ctrl+C should cancel the unfinished command and return you to the normal prompt. This is a valuable practice repetition because it makes the recovery move familiar before you need it during a more stressful command.
+After you press Enter, look for a continuation prompt. The closing quote is missing, so the line is still unfinished. With no text selected, press Ctrl+C and check that your normal prompt returns.
 
 </details>
 
-7. Diagnose frozen terminals. This final task is unguided: there are no commands to run and no steps to follow, only evidence to read. Each transcript below is a simulated snapshot of a terminal window frozen at one moment. For each transcript, write down two things in your notes before opening the answer key: what state the shell is in (ready, running, waiting for more input, or returned to the prompt after an error), and what your next move would be.
+7. Diagnose the three simulated transcripts without running their commands. For each one, record the shell state, the clue you used, and your next move before opening the answer key.
 
 Transcript A shows a window where someone tried to echo a sentence about release notes and then pressed Enter:
 
@@ -600,7 +557,7 @@ yourname@your-mac ~ % echo "release notes for today
 dquote>
 ```
 
-Transcript B shows simulated output from a network check that keeps reporting new lines without printing a fresh prompt:
+Transcript B shows simulated output from a network check that is still producing new lines.
 
 ```text
 yourname@your-mac ~ % ping example.com
@@ -620,7 +577,18 @@ yourname@your-mac ~ %
 <details>
 <summary>Check your diagnosis</summary>
 
-Transcript A shows unfinished quoted input; finish the quote or cancel and compare with the normal prompt. Transcript B shows continuing output without a returned prompt; try Ctrl+C once and check the result. Transcript C shows a copied `$` prompt symbol being treated as a command; retype `echo 'Hello, World!'` without it.
+- **A.** `dquote>` in this zsh example indicates the open double quote. Finish the quote or cancel the line, then look for the normal prompt.
+- **B.** The check is still printing lines, and the shell has yet to show a new prompt. If you want to stop the check, try Ctrl+C once and confirm that the prompt returns.
+- **C.** The error names `$` as the attempted command. The normal prompt on the next line means the shell is ready again. Retype `echo 'Hello, World!'` without the prompt cue.
+
+</details>
+
+Before you use an unfamiliar remote terminal, how would you establish what its ready prompt looks like and confirm which session it belongs to?
+
+<details>
+<summary>Apply the same checks to a new session</summary>
+
+Note what the ready prompt looks like. Predict the account and machine you expect. Run `whoami` and `hostname` and compare their output with the intended session before running a command that makes a change.
 
 </details>
 
@@ -630,12 +598,12 @@ You've completed this exercise when you can demonstrate each item below without 
 
 - [ ] Open a terminal window on your chosen operating system.
 - [ ] Identify at least one part of your prompt, such as username, hostname, directory, `$`, or `%`.
-- [ ] Run `echo 'Hello, World!'` and see the output.
-- [ ] Run the date/time command for your shell (`date` in Bash/zsh/WSL or `Get-Date` in PowerShell) and explain why your output differs from the example.
+- [ ] Print `Terminal check` with your shell's text command and explain what happened to the quotes.
+- [ ] Record the current date and time with the command for your shell.
 - [ ] Run `whoami` and `hostname` and connect the output to your current session.
-- [ ] Run the combined shell-appropriate example: `echo "Today is $(date) and I am $(whoami)"` in Bash/zsh/WSL, or `Write-Output "Today is $(Get-Date) and I am $(whoami)"` in PowerShell.
+- [ ] Produce the combined record line and explain where the date and account came from.
 - [ ] Cancel an unfinished quoted command with Ctrl+C and return to a normal prompt.
-- [ ] Diagnose the shell state and next move in each frozen transcript without running any new commands.
+- [ ] Explain the clue, shell state, and next move for each simulated transcript.
 
 ## Sources
 
@@ -652,17 +620,22 @@ You've completed this exercise when you can demonstrate each item below without 
 - [PowerShell: scripts](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_scripts)
 - [PSReadLine: command-line editing](https://learn.microsoft.com/en-us/powershell/module/psreadline/about/about_psreadline)
 - [Windows Terminal documentation](https://learn.microsoft.com/en-us/windows/terminal/)
-- [Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)
-- [GNU Coreutils manual: date invocation](https://www.gnu.org/software/coreutils/manual/html_node/date-invocation.html)
-- [GNU Coreutils manual: whoami invocation](https://www.gnu.org/software/coreutils/manual/html_node/whoami-invocation.html)
-- [GNU Inetutils manual: hostname invocation](https://www.gnu.org/software/inetutils/manual/html_node/hostname-invocation.html)
-- [Bash Reference Manual: Quoting](https://www.gnu.org/software/bash/manual/html_node/Quoting.html)
-- [Bash Reference Manual: Command Substitution](https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html)
+- [Windows Subsystem for Linux: Supported tasks](https://learn.microsoft.com/en-us/windows/wsl/about)
+- [Ubuntu Desktop: Opening a terminal](https://github.com/ubuntu/ubuntu-desktop-documentation/blob/main/docs/tutorial/the-linux-command-line-for-beginners.md#opening-a-terminal)
+- [Windows whoami](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami)
+- [Windows hostname](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname)
+- [GNU date manual page](https://man7.org/linux/man-pages/man1/date.1.html)
+- [GNU whoami manual page](https://man7.org/linux/man-pages/man1/whoami.1.html)
+- [Linux hostname manual page](https://manpages.debian.org/trixie/hostname/hostname.1.en.html)
+- [Bash manual page: Quoting](https://manpages.debian.org/trixie/bash/bash.1.en.html#QUOTING)
+- [Bash manual page: Command substitution](https://manpages.debian.org/trixie/bash/bash.1.en.html#Command_Substitution)
 - [PowerShell Get-Date cmdlet](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5)
 - [PowerShell about_Operators: Subexpression operator](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.5#subexpression-operator--)
-- [Kubernetes kubectl quick reference](https://kubernetes.io/docs/reference/kubectl/quick-reference/)
-- [IBM History: The punched card](https://www.ibm.com/history/punched-card)
-- [Graphical user interface](https://en.wikipedia.org/wiki/Graphical_user_interface)
+- [Bash manual page: Aliases](https://manpages.debian.org/trixie/bash/bash.1.en.html#ALIASES)
+- [Bash manual page: Command execution](https://manpages.debian.org/trixie/bash/bash.1.en.html#COMMAND_EXECUTION)
+- [less manual: Commands](https://man7.org/linux/man-pages/man1/less.1.html)
+- [Windows user interface controls](https://learn.microsoft.com/en-us/windows/apps/develop/user-interface)
+- [Grafana: Read changes over time](https://grafana.com/docs/learning-paths/explore-time-series/read-time/)
 - [DEC VT100 User Guide: Operating Information](https://vt100.net/docs/vt100-ug/chapter1.html)
 - [Command line crash course](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line)
 
