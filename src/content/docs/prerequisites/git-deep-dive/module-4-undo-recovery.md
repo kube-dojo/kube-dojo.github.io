@@ -83,8 +83,6 @@ You would recreate the same file snapshot you just removed from the branch tip, 
 
 </details>
 
-Write what the new commit's tree contains before you continue. `--soft` is still the local mode for a wrong message, one missed file, or two adjacent commits that should have been one. That usefulness is a separate decision from the snapshot you just predicted.
-
 `git reset --mixed` is the default reset mode, so `git reset HEAD~1` behaves like `git reset --mixed HEAD~1`. It moves `HEAD` and rewrites the staging area to match the target commit, but it leaves the working directory files alone. In practical terms, the content from the removed commits becomes unstaged local modifications. You have not lost the YAML, scripts, or docs; you have only unpacked them from the index so you can sort them into better commits.
 
 Mixed reset is the safest everyday command for reshaping local commits because it gives you another chance to choose boundaries. Suppose a review points out that one commit changed a Deployment, ConfigMap, Ingress, and Secret all at once. That commit is difficult to review because each file carries a different operational risk. A mixed reset lets you take the combined patch back into the working directory, then restage one intent at a time so reviewers can validate the rollout plan, configuration surface, routing rule, and secret handling separately.
@@ -186,8 +184,6 @@ The reflog will have a new entry at the top recording the recovery action, usual
 
 </details>
 
-Write the first reflog line before you continue. The next paragraph is about whether to reset, branch, or cherry-pick after you have found a hash. It does not describe that first line.
-
 There is one subtle decision to make during reflog recovery: whether to reset the current branch, branch from the lost commit, or cherry-pick the lost commit onto the current branch. Reset is appropriate when the branch pointer itself went to the wrong place and you want to put it back. Creating a branch is appropriate when you are unsure what the recovered commit contains or you need to preserve the current branch state for comparison. Cherry-pick is appropriate when the current branch has legitimately moved on, but one lost changeset should be reapplied as a new commit.
 
 Reflog recovery has an expiration window. Default Git configuration keeps reflog entries for reachable commits longer than unreachable ones, and garbage collection eventually prunes unreachable objects after grace periods. The exact timing can be configured, so you should not rely on a vague promise that reflog can save anything forever. The operational habit is simple: when you realize a destructive command happened, stop making unnecessary moves, run `git reflog`, create a safety branch at the promising hash, and only then perform more invasive repair.
@@ -224,8 +220,6 @@ git log --oneline
 You should expect a new commit at the tip with a message like `Revert "Update ingress routing rules"`, while the original bad commit remains below it. The branch moves forward, not backward. That distinction is the entire collaboration contract: everyone can pull the new rollback commit without being asked to pretend the old commit never existed.
 
 </details>
-
-Write the new tip before you continue. The commands below perform the revert. They do not show the resulting log.
 
 ```bash
 # Revert the specific bad commit to restore service
@@ -272,8 +266,6 @@ The file will move out of the "Changes to be committed" section and into the uns
 
 </details>
 
-Write the status sections before you continue. The next commands unstage a file. They do not print `git status`.
-
 ```bash
 # What if you already added the file to the staging area?
 # You can unstage the file (similar to what reset --mixed does to the whole repo)
@@ -282,15 +274,21 @@ git restore --staged statefulset.yaml
 
 File-level recovery also works in the other direction: retrieve an old version of a file and bring it into the current branch. Imagine someone deleted a Grafana dashboard JSON while cleaning a directory, and you need that file back without reverting the entire cleanup commit. Reverting the whole commit could restore unrelated files or undo useful cleanup. Pulling just the dashboard file from the last good commit is more precise.
 
-```bash
-# First, find the commit where the file still existed and was working
-git log --oneline -- dashboard.json
-# Output:
-# a1b2c3d Update dashboard layout
-# 8f7e6d5 Initial dashboard creation
+Git can list changes to the path even though the file is absent from the current snapshot. Use `--name-status` to spot the deletion. In this example the deletion commit has one parent, which still contains the file. Inspect that copy before recovering it.
 
-# Retrieve the file from that specific commit hash
-git checkout a1b2c3d -- dashboard.json
+```bash
+git log --oneline --name-status -- dashboard.json
+# Illustrative output:
+# d4e5f6a Delete dashboard
+# D       dashboard.json
+# a1b2c3d Update dashboard layout
+# M       dashboard.json
+# 8f7e6d5 Initial dashboard creation
+# A       dashboard.json
+
+# Substitute the deletion hash from your log. The ^ selects its parent.
+git show d4e5f6a^:dashboard.json
+git checkout d4e5f6a^ -- dashboard.json
 ```
 
 After this command, `dashboard.json` appears in the working directory and is staged for commit. That staging behavior surprises some people, but it is useful because Git has copied a specific historical snapshot into the proposed next commit. Review it before committing, especially if the file contains environment-specific URLs, dashboard data source names, or alert thresholds. A recovered file can be syntactically correct and still operationally stale.
@@ -354,8 +352,6 @@ You should expect the current branch tip to be a new commit with the cherry-pick
 
 </details>
 
-Write the three lines before you continue. The next paragraph is about applying the oldest commit first. It does not print that log.
-
 When several commits are required, apply the oldest necessary commit first. Later commits may depend on files, functions, or manifests introduced by earlier commits. Cherry-picking newest first can create avoidable conflicts or even produce a build that appears to pass while missing a prerequisite. If you need three commits from a messy branch, identify their hashes with `git log --oneline --reverse feature-x`, then apply the selected commits in the order they originally built on each other.
 
 **Pause and predict:** Which approach would you choose if you have ten messy experimental commits on a feature branch, but only three should become a clean pull request on `main`?
@@ -366,8 +362,6 @@ When several commits are required, apply the oldest necessary commit first. Late
 Check out `main` or a new branch from `main`, then cherry-pick the three desired commit hashes in chronological order. That approach is usually easier to review than attempting a complicated interactive rebase that drops seven commits from the original branch, especially when the original branch still belongs to ongoing experimentation.
 
 </details>
-
-Write the command family before you continue. The next paragraph is about backporting a fix onto a release branch. It does not choose between these two cleanups.
 
 Cherry-pick is also a common release maintenance tool. A fix may land on `main`, then need to be backported to a supported release branch without bringing the next version's features along. In that case, the destination branch's tests matter more than the source branch's tests. A patch that was correct on `main` can be incomplete on an older release because APIs, manifest layouts, or dependency versions differ. Treat every cherry-pick as a new integration event, not as a free copy.
 
@@ -620,51 +614,6 @@ cat deployment.yaml # Should NOT contain the "replicas: 3" line
 
 </details>
 
-**Card A: `--soft` threw the snapshot away.** After `git reset --soft HEAD~1`, a commit with the same message is expected to record an empty tree because the branch tip no longer names the old commit.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the index still holds the tree. Next action: expect the new commit to match the removed snapshot unless you edit or restage first. Use this when the message was wrong, not when you meant to unpack the files.
-
-</details>
-
-**Card B: Reflog erased the mistake.** A reset moved the branch to the wrong commit. After you reset back, someone says the reflog no longer mentions the bad move, so there is nothing to audit.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the reflog appends. Next action: look for a new top entry such as `reset: moving to <hash>`. Older entries shift down. They are not deleted by the recovery.
-
-</details>
-
-**Card C: Revert deleted the bad commit.** `git revert` ran on `main` for a bad ingress commit. The expected log has that commit gone and the branch tip back at its parent.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: forward history, not a rewritten past. Next action: expect a new `Revert "..."` commit at the tip and the original commit still below it. Teammates pull that new commit.
-
-</details>
-
-**Card D: Staged restore discarded the edit.** `statefulset.yaml` was modified and staged. After `git restore --staged`, the working file is expected to match `HEAD` again.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the index, not the worktree. Next action: expect the path in "Changes not staged", still modified. A restore without `--staged` is the command that discards the working file.
-
-</details>
-
-**Card E: Drop seven commits on the experimental branch.** Ten local commits exist. Only three belong in the pull request. The plan is an interactive rebase on that same branch that deletes the other seven, while the experiment is still in progress.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the experimental branch is still the notebook. Next action: branch from `main` and cherry-pick the three hashes in chronological order. Leave the messy branch intact.
-
-</details>
-
 Success criteria:
 
 - [ ] The `feature-scaling` branch contains the recovered HPA commits again.
@@ -680,6 +629,7 @@ For a stretch test, recreate your fixture in two fresh disposable copies. Predic
 
 ## Sources
 
+- [Git documentation: git-log](https://git-scm.com/docs/git-log)
 - [Git documentation: git-reset](https://git-scm.com/docs/git-reset)
 - [Git documentation: git-reflog](https://git-scm.com/docs/git-reflog)
 - [Git documentation: git-revert](https://git-scm.com/docs/git-revert)
