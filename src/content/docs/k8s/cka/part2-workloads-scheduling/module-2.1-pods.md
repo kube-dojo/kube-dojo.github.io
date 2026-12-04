@@ -311,7 +311,7 @@ spec:
 <details>
 <summary>Check your prediction</summary>
 
-Restart policy controls what kubelet does after a container terminates, and it should match the workload shape. A pod configured with `restartPolicy: Always` restarts on exit `0` because it treats any container termination as an interruption. Conversely, `restartPolicy: OnFailure` does not restart on exit `0` because exit code `0` signals successful completion. Over time, `RESTARTS` climbs only for the `Always` pod, while the `OnFailure` pod remains stopped in `Completed` status with zero restarts.
+Restart policy controls what kubelet does after a container terminates, and it should match the workload shape. A pod configured with `restartPolicy: Always` restarts on exit `0` because it treats any container termination as an interruption. Conversely, `restartPolicy: OnFailure` does not restart on exit `0` because exit code `0` signals successful completion. Over time, `RESTARTS` climbs only for the `Always` pod, while the `OnFailure` pod's container, having exited `0` on its first run, stays terminated, so `RESTARTS` stays at zero and the pod reaches the `Succeeded` phase.
 
 | Policy | Behavior | Use Case |
 |--------|----------|----------|
@@ -631,7 +631,7 @@ spec:
       failureThreshold: 30
       periodSeconds: 10
 
-    # 2. Liveness Probe: Restart if deadlocked
+    # 2. Liveness Probe: a static-file check, not deadlock detection; 3 failed reads in a row (default threshold) restart the container
     livenessProbe:
       exec:
         command:
@@ -640,7 +640,7 @@ spec:
       initialDelaySeconds: 5
       periodSeconds: 5
 
-    # 3. Readiness Probe: Stop sending traffic if backend disconnected
+    # 3. Readiness Probe: a TCP check on port 80; 3 failed checks in a row (default threshold) stop Service traffic to the pod
     readinessProbe:
       tcpSocket:
         port: 80
@@ -1307,6 +1307,7 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 a
 - [kube-apiserver](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) — `--event-ttl` defaults to one hour.
 - [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest".
+- [kind kubeconfig helpers, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/helpers.go), [kind kubeconfig reader, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/read.go) and [kind kubeconfig merge, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/merge.go) — `KINDClusterKey` returns `kind-` followed by the cluster name, `KINDFromRawKubeadm` gives the new cluster, user and context entries that name, and `WriteMerged` merges them into the file `--kubeconfig` names, so the lab's context is `kind-$PODLAB_CLUSTER` in `$PODLAB_DIR/kubeconfig`.
 - The [nginx registry entry](https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8) publishes the index digest for `nginx:1.30.8`. The [BusyBox registry entry](https://hub.docker.com/v2/repositories/library/busybox/tags/1.38.0) publishes the index digest for `busybox:1.38.0`. The [nginx stable Debian Dockerfile](https://github.com/nginx/docker-nginx/blob/master/stable/debian/Dockerfile) links the access and error logs to standard output and standard error, and sets `STOPSIGNAL SIGQUIT`. [BusyBox wget](https://github.com/mirror/busybox/blob/master/networking/wget.c) sends HTTP/1.1 requests.
 
 ## Next Module
