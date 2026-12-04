@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ STATUS_VALUES = {"pending", "pass", "fail", "unknown", "not_applicable"}
 SPLIT_MODULE_SCHEMA = "kubedojo.split_module.v1"
 SPLIT_REGISTRY_SCHEMA = "kubedojo.split_modules.v1"
 SPLIT_SUPPORTING_ROLES = frozenset({"setup", "reference", "capstone"})
+SPLIT_ENTRY_KEYS = frozenset({"parent", "pre_split_digest", "required_children", "supporting"})
 LESSON_DIMENSIONS = ("D1", "D2", "D3", "D5", "D6")
 MODULE_DIMENSIONS = ("D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8")
 LAB_DIMENSIONS = ("L1", "L2", "L3", "L4", "L5")
@@ -498,6 +500,17 @@ def _sidebar_order(frontmatter: dict[str, Any]) -> float | int | None:
     return order if type(order) in {int, float} else None
 
 
+def _declared_ids(entry: Any) -> tuple[str | None, list[str]]:
+    """Every valid ID an entry declares (parent, then members), read before any check rejects it."""
+    if not isinstance(entry, dict):
+        return None, []
+    parent, children, supporting = entry.get("parent"), entry.get("required_children"), entry.get("supporting")
+    members = [child for child in children if _is_page_id(child)] if isinstance(children, list) else []
+    if isinstance(supporting, list):
+        members += [item["id"] for item in supporting if isinstance(item, dict) and _is_page_id(item.get("id"))]
+    return (parent if _is_page_id(parent) else None), members
+
+
 def _load_split_registry(path: Path | None) -> tuple[list[Any], list[str]]:
     if path is None or not path.exists():
         return [], []
@@ -526,8 +539,17 @@ def validate_split_relations(
     page sets ``slug`` to its ID. Errors name the relation class (missing,
     duplicate, orphaned, cyclic, empty, stale, invalid, route, sequence) and the
     page or ID they belong to.
+
+    Duplicates and cycles are counted over every valid ID the whole registry
+    declares, including IDs in malformed or duplicate entries, so the result
+    never depends on entry order or on which declaration is well formed. An
+    entry without a valid parent ID has no module to fail; it is reported by
+    registry index, which leaves coverage health unknown.
     """
     modules_in, errors = _load_split_registry(registry_path)
+    declared = [_declared_ids(entry) for entry in modules_in]
+    parent_claims = Counter(parent for parent, _ in declared if parent)
+    member_claims = Counter(member for _, members in declared for member in members)
     modules: list[dict[str, Any]] = []
     roles: dict[str, dict[str, str]] = {}
     # Both map an ID to its row in ``modules`` (not its registry index).
@@ -535,21 +557,23 @@ def validate_split_relations(
     parent_rows: dict[str, int] = {}
 
     for index, entry in enumerate(modules_in):
-        if not isinstance(entry, dict) or set(entry) - {"parent", "pre_split_digest", "required_children", "supporting"}:
+        parent = declared[index][0]
+        if parent is None:
             errors.append(f"split_relation_invalid:#{index}")
             continue
-        parent = entry.get("parent")
-        if not _is_page_id(parent):
-            errors.append(f"split_relation_invalid:#{index}")
-            continue
+        own: list[str] = []
+        if set(entry) - SPLIT_ENTRY_KEYS:
+            own.append(f"split_relation_invalid:{parent}")
         if parent in parent_rows:
-            # A parent declared twice is ambiguous: fail the module already declared.
-            modules[parent_rows[parent]]["errors"].append(f"split_relation_duplicate:{parent}")
-            errors.append(f"split_relation_duplicate:{parent}")
+            # A parent declared twice is one ambiguous module: its first row already
+            # carries the duplicate, and takes this declaration's schema error too.
+            modules[parent_rows[parent]]["errors"].extend(own)
+            errors.extend(own)
             continue
+        if parent_claims[parent] > 1:
+            own.append(f"split_relation_duplicate:{parent}")
         row = len(modules)
         parent_rows[parent] = row
-        own: list[str] = []
         children = entry.get("required_children")
         supporting = entry.get("supporting", [])
         pre_split = _normalise_digest(entry.get("pre_split_digest"))
@@ -575,8 +599,9 @@ def validate_split_relations(
         members = [(child, "lesson") for child in children] + [(item["id"], item["role"]) for item in supporting]
         resolved: list[tuple[str, str, str | None]] = []
         for member, role in members:
-            if member in member_ids or member == parent:
+            if member_claims[member] > 1 or member == parent:
                 own.append(f"split_relation_duplicate:{member}")
+            if member in member_ids or member == parent:
                 continue
             member_ids[member] = row
             if not member.startswith(f"{parent}/"):
@@ -635,9 +660,9 @@ def validate_split_relations(
     # Every relation error lands on each module it concerns, so the rollup that
     # scores that module fails with it (errors alone only deny pages by name).
     for parent, row in parent_rows.items():
-        if parent in member_ids:
+        if member_claims[parent]:
             errors.append(f"split_relation_cyclic:{parent}")
-            for owner in {member_ids[parent], row}:
+            for owner in {member_ids.get(parent, row), row}:
                 modules[owner]["errors"].append(f"split_relation_cyclic:{parent}")
 
     declared_parents = {module["parent"] for module in modules if module["parent"]}
@@ -662,6 +687,8 @@ def validate_split_relations(
                 )
                 errors.append(f"split_relation_missing:{ancestor}")
 
+    for module in modules:
+        module["errors"] = list(dict.fromkeys(module["errors"]))
     return {
         "schema": SPLIT_REGISTRY_SCHEMA,
         "modules": modules,
