@@ -131,6 +131,10 @@ def _is_nonempty_str_list(value: Any) -> bool:
     return isinstance(value, list) and bool(value) and all(_is_nonempty_str(item, max_len=1000) for item in value)
 
 
+def _in_str_set(value: Any, allowed: set[str] | frozenset[str]) -> bool:
+    return isinstance(value, str) and value in allowed
+
+
 def _validate_scores(
     scores: Any,
     dimensions: tuple[str, ...],
@@ -217,9 +221,9 @@ def validate_prerequisite_map(prereq_map: Any) -> dict[str, Any]:
             continue
         name = raw_name.strip()
         kind = item.get("kind")
-        if kind in TAUGHT_ITEM_KINDS:
+        if _in_str_set(kind, TAUGHT_ITEM_KINDS):
             allowed_bindings = TAUGHT_BINDINGS
-        elif kind in CONSUMED_ITEM_KINDS:
+        elif _in_str_set(kind, CONSUMED_ITEM_KINDS):
             allowed_bindings = CONSUMED_BINDINGS
         else:
             violations.append(f"invalid_item_kind:{name}")
@@ -231,7 +235,7 @@ def validate_prerequisite_map(prereq_map: Any) -> dict[str, Any]:
             continue
 
         binding = item.get("binding")
-        if not isinstance(binding, str) or binding not in allowed_bindings:
+        if not _in_str_set(binding, allowed_bindings):
             violations.append(f"invalid_binding:{name}")
             continue
 
@@ -320,7 +324,7 @@ def validate_split_module_packet(
                     or rec["round"] != idx
                     or not _is_int(rec.get("new_findings"))
                     or rec["new_findings"] < 0
-                    or rec.get("status") not in ROUND_STATUSES
+                    or not _in_str_set(rec.get("status"), ROUND_STATUSES)
                 ):
                     reasons.append("review_rounds_invalid")
                     rounds_valid = False
@@ -360,12 +364,12 @@ def validate_split_module_packet(
                 elif ldigest != page_digests[lpath]:
                     reasons.append(f"lesson_digest_stale:{lpath}")
             lverdict = lesson.get("verdict")
-            if lverdict not in REVIEW_VERDICTS:
+            if not _in_str_set(lverdict, REVIEW_VERDICTS):
                 reasons.append(f"lesson_verdict_invalid:{lpath}")
             elif lverdict not in PASSING_VERDICTS:
                 reasons.append(f"lesson_verdict_not_passing:{lpath}")
             ldisp = lesson.get("disposition")
-            if ldisp not in DISPOSITIONS:
+            if not _in_str_set(ldisp, DISPOSITIONS):
                 reasons.append(f"lesson_disposition_invalid:{lpath}")
             elif ldisp != "retain":
                 reasons.append(f"lesson_disposition_not_retain:{lpath}")
@@ -389,7 +393,7 @@ def validate_split_module_packet(
                     reasons.append("supporting_page_path_invalid")
                     continue
                 seen_supporting.add(spath)
-                if spage.get("kind") not in SUPPORTING_PAGE_KINDS:
+                if not _in_str_set(spage.get("kind"), SUPPORTING_PAGE_KINDS):
                     reasons.append(f"supporting_page_kind_invalid:{spath}")
                 sdigest = _normalise_digest(spage.get("page_digest"))
                 if sdigest is None:
@@ -400,7 +404,7 @@ def validate_split_module_packet(
                     elif sdigest != page_digests[spath]:
                         reasons.append(f"supporting_page_digest_stale:{spath}")
                 sverdict = spage.get("verdict")
-                if sverdict not in REVIEW_VERDICTS:
+                if not _in_str_set(sverdict, REVIEW_VERDICTS):
                     reasons.append(f"supporting_page_verdict_invalid:{spath}")
                 elif sverdict not in PASSING_VERDICTS:
                     reasons.append(f"supporting_page_verdict_not_passing:{spath}")
@@ -410,7 +414,7 @@ def validate_split_module_packet(
         reasons.append("rollup_missing")
     else:
         rverdict = rollup.get("verdict")
-        if rverdict not in REVIEW_VERDICTS:
+        if not _in_str_set(rverdict, REVIEW_VERDICTS):
             reasons.append("rollup_verdict_invalid")
         elif rverdict not in PASSING_VERDICTS:
             reasons.append("rollup_verdict_not_passing")
@@ -441,7 +445,7 @@ def validate_split_module_packet(
                 elif cdigest != page_digests[cpath]:
                     reasons.append("capstone_digest_stale")
             cverdict = cap_receipt.get("verdict")
-            if cverdict not in REVIEW_VERDICTS:
+            if not _in_str_set(cverdict, REVIEW_VERDICTS):
                 reasons.append("capstone_verdict_invalid")
             elif cverdict not in PASSING_VERDICTS:
                 reasons.append("capstone_verdict_not_passing")

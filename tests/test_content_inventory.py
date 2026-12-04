@@ -349,6 +349,40 @@ def test_split_module_failing_lesson_blocks_passing_rollup(tmp_path: Path) -> No
     assert "review_budget_exceeded" in budget_ev["split_module"]["reasons"]
     assert budget_ev["independent_statuses"]["editorial_review"] == "fail"
 
+    # Unhashable JSON values (list/dict) in any split enum field must fail closed without raising or dropping siblings.
+    enum_mutations = (
+        (lambda p, v: p["budget"]["rounds"][0].__setitem__("status", v), "review_rounds_invalid"),
+        (lambda p, v: p["lessons"][0].__setitem__("verdict", v), "lesson_verdict_invalid:"),
+        (lambda p, v: p["lessons"][0].__setitem__("disposition", v), "lesson_disposition_invalid:"),
+        (lambda p, v: p["rollup"].__setitem__("verdict", v), "rollup_verdict_invalid"),
+        (lambda p, v: p["capstone"]["receipt"].__setitem__("verdict", v), "capstone_verdict_invalid"),
+        (lambda p, v: p["prerequisite_map"]["items"][0].__setitem__("kind", v), "invalid_item_kind:"),
+        (
+            lambda p, v: p.__setitem__(
+                "supporting_pages",
+                [{"path": orig, "kind": v, "page_digest": p["original_digest"], "verdict": "APPROVE"}],
+            ),
+            "supporting_page_kind_invalid:",
+        ),
+        (
+            lambda p, v: p.__setitem__(
+                "supporting_pages",
+                [{"path": orig, "kind": "overview", "page_digest": p["original_digest"], "verdict": v}],
+            ),
+            "supporting_page_verdict_invalid:",
+        ),
+    )
+    for mutate, expected_prefix in enum_mutations:
+        for bad_val in ([], {}):
+            malformed_enum = json.loads(json.dumps(packet))
+            mutate(malformed_enum, bad_val)
+            pages_out = run_with(malformed_enum)
+            ev_out = pages_out[orig]["evidence"]  # type: ignore[index]
+            assert ev_out["split_module"]["accepted"] is False
+            assert any(r.startswith(expected_prefix) for r in ev_out["split_module"]["reasons"])
+            assert ev_out["independent_statuses"]["editorial_review"] == "fail"
+            assert pages_out[unsplit]["evidence"]["independent_statuses"]["editorial_review"] == "pass"  # type: ignore[index]
+
     # Editing a child lesson invalidates the shared digest-bound packet.
     lesson_path = docs / packet["lessons"][0]["path"]  # type: ignore[index]
     lesson_path.write_text(lesson_path.read_text(encoding="utf-8") + "\nlate edit\n", encoding="utf-8")
