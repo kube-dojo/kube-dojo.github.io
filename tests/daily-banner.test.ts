@@ -55,20 +55,33 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
       rmSync(tmp, { recursive: true, force: true });
     }
 
-    // All currently registered English modules in this repo carry their legacy inline line today
-    // and therefore keep exactly one banner (zero registry duplicates).
+    // Across the live registry, every registered English module renders exactly one banner:
+    // parents with a legacy inline line suppress the registry banner (null), while parents
+    // without one (pack-only additions or post-migration pages) render the registry banner.
     for (const pack of DAILY_PACKS) {
       const relPath = `src/content/docs${pack.parentModulePath.replace(/\/$/, '')}.md`;
       const source = readFileSync(resolve(repoRoot, relPath), 'utf8');
-      expect(hasLegacyInlineDailyBanner(source), `${pack.id} legacy inline line`).toBe(true);
-      expect(
-        resolveDailyBanner({
-          pathname: pack.parentModulePath,
-          entryFilePath: relPath,
-          rootDir: repoRoot,
-        }),
-        `${pack.id} must not render a second banner while legacy line exists`,
-      ).toBeNull();
+      const resolved = resolveDailyBanner({
+        pathname: pack.parentModulePath,
+        entryFilePath: relPath,
+        rootDir: repoRoot,
+      });
+      if (hasLegacyInlineDailyBanner(source)) {
+        expect(
+          resolved,
+          `${pack.id} must not render a second banner while legacy line exists`,
+        ).toBeNull();
+      } else {
+        expect(
+          resolved,
+          `${pack.id} must render the registry banner when legacy line is absent`,
+        ).toEqual({
+          packId: pack.id,
+          href: dailyPackRoute(pack.id),
+          unitCount: pack.units.length,
+          featureName: DAILY_FEATURE_NAME,
+        });
+      }
     }
   });
 
