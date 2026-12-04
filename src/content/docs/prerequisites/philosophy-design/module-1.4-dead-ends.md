@@ -6,7 +6,7 @@ sidebar:
   order: 5
 ---
 
-> **Complexity**: `[MEDIUM]` - Long-form guidance on what not to learn.
+> **Complexity**: `[MEDIUM]` - Evaluate the evidence for retaining or replacing a technology.
 >
 > **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
 >
@@ -18,49 +18,41 @@ sidebar:
 
 After this module, you will be able to:
 
-- **Evaluate** container orchestration technologies using governance, ecosystem, cloud-provider support, and adoption signals.
+- **Evaluate** container orchestration technologies against dated lifecycle records, maintenance commitments, supported integrations, and operating requirements.
 - **Diagnose** the difference between formal project retirement and a deployment model that does not meet a workload's requirements.
 - **Compare** Docker image-building workflows with Kubernetes runtime integrations before and after built-in dockershim removal.
 - **Design** a modernization plan that justifies which tools to retain or replace against documented capabilities and operating requirements.
 
 ## Why This Module Matters
 
-Hypothetical scenario: a retailer is reviewing an existing container platform before expanding it. Its engineers need to determine which components remain supported, what happens when a host fails, how application changes are rolled out, and who maintains the integrations. They are considering Kubernetes, but neither a migration nor keeping the current platform is automatically the right answer. The audit needs a dated maintainer record, documented capabilities for the intended version, and tests of the failures the service must tolerate. This scenario supplies decision questions, not a real company's spending, hiring history, incident or measured migration outcome.
+Hypothetical scenario: a retailer is reviewing an existing container platform before expanding it. Its engineers need to determine which components remain supported, what happens when a host fails, how application changes are rolled out, and who maintains the integrations. They are considering Kubernetes, but neither a migration nor keeping the current platform is automatically the right answer. The audit needs a dated maintainer record, documented capabilities for the intended version, and tests of the failures the service must tolerate.
 
-The opening scenario asks you to check evidence before selecting a replacement. A dated maintainer record can establish project retirement, while capability documentation describes a deployment model. Neither identifies the requirements of every organization. For a learning or engineering decision, state which product and version you mean, which responsibilities the team must support, and what information is missing. That keeps the audit useful without pretending a tool name determines the answer.
-
-This module examines technologies and deployment choices in relation to Kubernetes. Docker Swarm, Apache Mesos, Cloud Foundry, Chef, Puppet, Ansible, and Docker Compose have different purposes and lifecycle states; their names alone do not determine whether a particular use is obsolete. Practice checking documented status, operational fit, ownership, and missing evidence before proposing a change.
+Use Docker Swarm, Apache Mesos, Cloud Foundry, configuration management, and Docker Compose to practice checking lifecycle, operational fit, and ownership before proposing a change.
 
 ## Start With the Shape of a Dead End
 
-A "dead end" is a question to investigate, not a status supplied by a product name. A project may be formally retired, a supported deployment may fail a particular requirement, or a team may need a different learning goal. Record the exact product and version, the decision being made, and the evidence that would change it. A lifecycle record alone does not measure job demand, operational suitability, or the future value of learning a tool.
+A project can be formally retired, a maintained deployment can fail a particular requirement, and a course can prioritize other tools. Record the exact product and version, your decision, and the evidence that would change it.
 
-Investigate three separate questions: does the documented abstraction support the intended workload, who maintains the product and its integrations, and can the team operate and recover it? Governance and ecosystem support are useful evidence to seek, but they do not establish why organizations chose a product or whether it meets this team's requirements. Mark those claims unknown until appropriate evidence exists.
+Ask which responsibilities the tool covers, who maintains its integrations, and whether your team can operate and recover it. Write down what you still need to verify.
 
-**Pause and predict:** if your team finds a tool that is easier than Kubernetes for one narrow deployment path, what would have to be true before you would recommend it for a five-year platform bet?
+**Pause and predict:** if your team finds a tool that is easier than Kubernetes for one narrow deployment path, what would have to be true before you would recommend it for a five-year platform bet? Write the two most important conditions before you open the answer.
 
 <details>
 <summary>Check your prediction</summary>
 
-Consider the team's required support, security, data recovery, integrations and exit path, then identify which claims can be checked in documentation and which need tests. Multiple providers or contributors may matter to a particular plan, but their number alone cannot prove suitability. State the workload and operating constraints before judging the tool.
+Name the workloads, support, security, data recovery, integrations and exit path you need. Check the maintenance and support commitments in writing. Test the behavior you would rely on during an outage.
 
 </details>
 
-Write the conditions you would require before you continue. The next paragraph is a city-map model. It does not list those conditions.
-
-Think of a platform as a map of dependencies: workloads need paths to storage, network access, recovery and operators who maintain them. The analogy stops at the planning question; a city map cannot establish a product's actual integrations, lifecycle or market adoption. Inspect those facts for the specific version and environment.
-
-Before looking at individual tools, separate four questions. What lifecycle state is documented? Which capabilities does the intended version provide? Which operating requirements remain unverified? What learning or engineering task are you trying to complete? Use those answers to choose the depth of study. Older Swarm material may serve a specific maintenance or comparison task; its age or position beside Compose does not establish relevance. Likewise, dockershim removal alone does not justify abandoning Docker image builds.
-
 ## Diagnose Orchestration Dead Ends
 
-Orchestration involves more than starting containers. For a proposed deployment, list the required scheduling, health, rollout, traffic, storage, identity and recovery responsibilities, then check which components actually provide them. A larger ecosystem or a shorter demo does not by itself establish the safer choice for a particular service.
+Orchestration involves more than starting containers. For a proposed deployment, list the required scheduling, health, rollout, traffic, storage, identity and recovery responsibilities, then check which components actually provide them.
 
-Docker documents swarm mode as part of Docker Engine. To assess it, identify the Engine version and the service, update, networking and failure behavior required by the actual deployment. Comparing a feature with Kubernetes requires documentation for both candidates and a common set of requirements; these sources do not establish comparative adoption or the reasons a team chose either one.
+Compare candidates against the same set of service, update, networking and failure requirements. Start with the version running in the environment you are evaluating.
 
-**What it was**: Docker's native orchestration solution.
+**What it is**: Swarm mode is the orchestration built into Docker Engine. Classic Swarm was the earlier standalone product.
 
-**Status, checked October 27, 2026**: Docker's [Swarm mode documentation](https://docs.docker.com/engine/swarm/) describes a production runtime built into current Docker Engine versions. It distinguishes Engine swarm mode from Classic Swarm, which is no longer actively developed. That distinction does not establish market share, hiring prospects, or whether Swarm meets a particular team's requirements.
+**Status, checked October 27, 2026**: Docker's [Swarm mode documentation](https://docs.docker.com/engine/swarm/) describes a production runtime built into current Docker Engine versions. It distinguishes Engine swarm mode from Classic Swarm, which is no longer actively developed.
 
 ```mermaid
 flowchart TD
@@ -69,15 +61,15 @@ flowchart TD
     Engine --> Fit[Check capabilities and operating requirements]
 ```
 
-For either candidate, check who maintains the release, which integrations and support agreements the team depends on, and what happens if that support changes. A governance model is one input to the decision, not proof of competitors' motives or an automatic prediction of integration quality. Record the support questions that remain unanswered.
+Check who maintains the release, which integrations and support agreements the team depends on, and who would own the exit plan if that support ended.
 
-For this Kubernetes learning route, prioritize the Kubernetes concepts used by the later modules. If work requires Swarm, use documentation for the intended Engine version and inspect its service, networking, update and recovery behavior. A production tutorial is not obsolete merely because it uses Swarm; check its version, requirements and assumptions. Learning priorities for this course are recommendations, not measured career outcomes or evidence that another platform is unusable.
+For this Kubernetes learning route, prioritize the Kubernetes concepts used by the later modules. If work requires Swarm, use documentation for the intended Engine version and inspect its service, networking, update and recovery behavior.
 
-The [Mesos architecture documentation](https://mesos.apache.org/documentation/architecture/) describes a master offering resources to frameworks, whose schedulers choose offers and launch tasks through executors. The [archived Marathon README](https://github.com/d2iq-archive/marathon/blob/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) describes Marathon as a Mesos framework for container orchestration. This explains the division of responsibilities; it does not establish comparative ease of use or the reasons organizations adopted or left either system.
+The [Mesos architecture documentation](https://mesos.apache.org/documentation/architecture/) describes a master offering resources to frameworks, whose schedulers choose offers and launch tasks through executors. The [archived Marathon README](https://github.com/d2iq-archive/marathon/blob/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) describes Marathon as a Mesos framework for container orchestration.
 
 **What it was**: Two-level resource scheduler (Mesos) with container orchestration (Marathon).
 
-**Status, checked October 27, 2026**: The [Apache Attic record](https://attic.apache.org/projects/mesos.html) identifies Mesos as retired in August 2025, with its Attic move completed in October 2025. This is a formal project-lifecycle fact, rather than a claim that new usage reached zero in an earlier year. Marathon's repository and any distribution support require their own checks; Mesos's status does not establish a separate Marathon retirement date.
+**Status, checked October 27, 2026**: The [Apache Attic record](https://attic.apache.org/projects/mesos.html) identifies Mesos as retired in August 2025, with its Attic move completed in October 2025.
 
 ```mermaid
 timeline
@@ -87,26 +79,23 @@ timeline
          : Attic move completed (October)
 ```
 
-For an existing Mesos deployment, identify the frameworks in use, their maintenance arrangements, and how the service handles scheduling, storage, updates and recovery. Apache's retirement record is relevant to an ownership and support plan, but does not establish that a particular installation has failed or that migration is the only defensible decision. Check distribution support independently.
+For an existing Mesos deployment, check the installed distribution, the frameworks in use, and their maintenance arrangements. Compare the service's scheduling, storage, updates and recovery with its requirements.
 
-Cloud Foundry's [application deployment guide](https://docs.cloudfoundry.org/devguide/deploy-apps/deploy-app.html) describes deploying applications with `cf push`; its Diego documentation describes Tasks and Long-Running Processes. Those are starting points for assessing a particular distribution, not evidence that all workloads fit or that users migrated for a specific reason. Check version-specific capabilities and the team's required controls before comparing it with another platform.
+Cloud Foundry's [application deployment guide](https://docs.cloudfoundry.org/devguide/deploy-apps/deploy-app.html) describes deploying applications with `cf push`; its Diego documentation describes Tasks and Long-Running Processes.
 
 **What it is**: A platform with documented application deployment workflows and a Diego container management architecture.
 
-**Status, checked October 27, 2026**: [Cloud Foundry's Diego architecture documentation](https://docs.cloudfoundry.org/concepts/diego/diego-architecture.html) describes Diego as the system managing application containers, including scheduling Tasks and Long-Running Processes. This source does not establish the previous blanket claim that Diego was deprecated in favor of Kubernetes. Evaluate the intended distribution, version and workload rather than treating every Cloud Foundry deployment as one lifecycle state.
+**Status, checked October 27, 2026**: [Cloud Foundry's Diego architecture documentation](https://docs.cloudfoundry.org/concepts/diego/diego-architecture.html) describes Diego as the system managing application containers, including scheduling Tasks and Long-Running Processes. Check those capabilities for the intended distribution and version.
 
-**Pause and predict:** if a platform serves a web application and a team proposes a new database workload, what evidence would you need before deciding whether to retain or change the platform?
+**Pause and predict:** if a platform serves a web application and a team proposes a new database workload, what evidence would you need before deciding whether to retain or change the platform? Write the check you would run and which possible result would change your choice.
 
 <details>
 <summary>Check your prediction</summary>
 
-Name the intended distribution and version, data and recovery requirements, operating ownership, and documented capabilities. Compare those with an alternative using the same criteria and test the unresolved behavior. A new workload suggests questions to investigate; it does not prove a mismatch or explain anyone's migration.
+Name the intended distribution and version, data and recovery requirements, operating ownership, and documented capabilities. Compare those with an alternative using the same criteria and test the unresolved behavior.
 
 </details>
 
-Write the evidence needed before you continue, including the behavior that has not yet been tested.
-
-The practical diagnosis is to state a possible gap as a hypothesis. Identify the actual requirement and compare it with documentation and observations; a product's historical description does not prove a particular deployment cannot support it.
 
 Choose learning depth according to your goals and the systems you maintain. Mesos offers a concrete way to study resource offers and framework scheduling; Swarm and Diego documentation can inform work on those deployments. Broader concepts such as scheduling, rollout and recovery can also be compared across systems, without claiming a particular job-market outcome.
 
@@ -118,7 +107,7 @@ Docker can mean Dockerfiles, the Docker CLI, Docker Desktop, Docker Engine, imag
 
 **Status**: Kubernetes removed built-in dockershim in version 1.24; `cri-dockerd` is an external adapter for Docker Engine.
 
-**Pause and predict:** what does a container runtime interface let kubelet do when a cluster uses a different runtime?
+**Pause and predict:** what does a container runtime interface let kubelet do when a cluster uses a different runtime? Write down what kubelet can ask a runtime to do before you open the answer.
 
 <details>
 <summary>Check your prediction</summary>
@@ -126,8 +115,6 @@ Docker can mean Dockerfiles, the Docker CLI, Docker Desktop, Docker Engine, imag
 CRI defines a communication interface between kubelet and a container runtime. The [2016 Kubernetes 1.5 announcement](https://kubernetes.io/blog/2016/12/container-runtime-interface-cri-in-kubernetes/) described an alpha plugin interface intended to let kubelet use different runtimes without recompilation. For current version requirements, consult the corresponding versioned documentation rather than treating the 2016 announcement as current setup guidance.
 
 </details>
-
-Write the interface's role before you continue. The timeline identifies two documented milestones; it does not predict which runtime a particular cluster uses.
 
 ```mermaid
 timeline
@@ -138,7 +125,7 @@ timeline
 
 The [Kubernetes 1.35 runtime documentation](https://v1-35.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/) requires a CRI-conformant runtime and documents containerd and CRI-O among its examples. The [CRI reference](https://v1-35.docs.kubernetes.io/docs/concepts/containers/cri/) states that kubelet requires the v1 CRI API for Kubernetes 1.26 and later. Docker Engine does not implement CRI itself, but the [dockershim FAQ](https://kubernetes.io/blog/2022/02/17/dockershim-faq/) describes the external `cri-dockerd` adapter connecting kubelet to it. Check the intended version and integration rather than assuming a closed list of runtimes.
 
-The following is a schematic of selected paths, not a complete inventory or an observed cluster. Before removal, the built-in dockershim connected kubelet to Docker Engine. After removal, a CRI-compatible runtime such as containerd is one option; Docker Engine with the external adapter is another. The diagram does not describe every internal component or establish which path an exam or workplace uses.
+These paths show how kubelet reaches Docker Engine before removal and how it can reach containerd or Docker Engine afterward.
 
 ```mermaid
 flowchart LR
@@ -151,26 +138,15 @@ flowchart LR
     end
 ```
 
-When someone says "Kubernetes removed Docker, so we must rewrite every Dockerfile," distinguish image building from kubelet's runtime connection. The FAQ explains that images built with Docker remain usable with other runtimes; removal of the built-in shim alone does not require rewriting Dockerfiles. Still check the actual images, workload dependencies and target runtime when planning a migration rather than promising that every workload will behave identically. A build pipeline and node runtime can be evaluated separately.
+When someone says "Kubernetes removed Docker, so we must rewrite every Dockerfile," distinguish image building from kubelet's runtime connection. The FAQ explains that images built with Docker remain usable with other runtimes; the Dockerfile remains an input to image building.
 
 For a migration review, inventory the node's existing runtime integration and the CRI API supported by the proposed replacement. The FAQ identifies logging configuration, monitoring and any scripts or workloads that depend on the Docker Engine API as areas to examine. Record which checks your environment needs and the results when they are actually run; a documentation comparison alone is not a runtime compatibility test. If keeping Docker Engine, check the external adapter's compatibility and operational support for the chosen versions as part of that plan.
-
-Here is the operator-facing habit this module expects in later Kubernetes labs. Use explicit `kubectl` commands in shared notes, runbooks, and copy-paste examples to avoid depending on personal shell aliases. Record the required context, permissions and versions separately; writing the binary's full name alone does not establish that a command will succeed in another environment.
-
-```bash
-kubectl get nodes
-kubectl get pods --all-namespaces
-```
-
-Use precise boundaries: built-in dockershim was removed, while an external adapter can connect Docker Engine to kubelet. Docker documents Compose production use, including a single-server deployment. That deployment alone does not provide cross-host failover when its host is lost; assess any restart behavior and additional recovery mechanisms in the actual configuration rather than assuming no process can be restarted.
 
 ## Define Configuration and Workload Ownership
 
 Configuration management and Kubernetes can address different parts of an operating environment, and their responsibilities can overlap. A team may use configuration management for host settings, cluster provisioning, or Kubernetes API objects. Kubernetes controllers observe state and act to move it toward their desired state. The planning question is which workflow owns each intended change and how that workflow interacts with the controllers managing the workload.
 
 **What they are**: Configuration management and automation tools with capabilities that depend on the product and integration.
-
-**Status**: Evaluate the actual workflow and its ownership boundaries; a tool name alone does not establish a conflict.
 
 | Task | Ownership question |
 |------|--------------------|
@@ -195,15 +171,15 @@ flowchart TD
 
 Multiple declarative managers can coexist when their responsibilities are explicit. For example, a team might assign one workflow the application configuration and another a separate operational field. Kubernetes [Server-Side Apply](https://v1-35.docs.kubernetes.io/docs/reference/using-api/server-side-apply/) records field managers and can report a conflict when an apply operation attempts to change a field another manager owns. This mechanism is not a general guarantee that every write or every competing controller will raise a conflict. Inspect the actual write methods and agree how to resolve a disagreement before overriding another manager's claim.
 
-Hypothetical planning example: an Ansible workflow and a GitOps workflow both propose different image values for the same Deployment field. Record which workflow should own the image, which applies it, and how the other workflow will stop asserting a conflicting value. If both use Server-Side Apply, an attempted conflicting change can be rejected; inspect the managers and agree on the intended owner before choosing a resolution. If either uses a different write method, check its behavior rather than assuming the same conflict protection. The example describes a plan, not an observed deployment or a reason to prohibit either tool.
+Hypothetical planning example: an Ansible workflow and a GitOps workflow both propose different image values for the same Deployment field. Record which workflow should own the image, which applies it, and how the other workflow will stop asserting a conflicting value. If both use Server-Side Apply, an attempted conflicting change can be rejected; inspect the managers and agree on the intended owner before choosing a resolution. If either uses a different write method, check its behavior rather than assuming the same conflict protection.
 
-For Compose, distinguish a documented production deployment from an unsupported assumption about availability. Starting several services on one host can meet a bounded deployment need, but a successful local startup does not test recovery after losing that host. Evaluate the data, update and failure requirements of the intended environment. The same requirement check should precede adopting a cluster: adding an orchestrator creates operating responsibilities that also need an owner and verification.
+A Compose deployment that starts several services on one server can meet a bounded requirement. For availability, specify what your workload must do after a host failure and test whether the actual deployment can do it.
 
 **What it is**: A tool for defining and running multi-container Docker applications using a simple YAML file.
 
-**Status, checked October 27, 2026**: Docker explicitly documents [using Compose in production](https://docs.docker.com/compose/how-tos/production/), including deployment on a single server and production-specific configuration. A single-host deployment needs an explicit answer for host failure, data recovery, updates, access and monitoring. Production use alone does not establish that Compose is unsuitable, and Kubernetes alone does not establish that those requirements are satisfied.
+**Status, checked October 27, 2026**: Docker explicitly documents [using Compose in production](https://docs.docker.com/compose/how-tos/production/), including deployment on a single server and production-specific configuration.
 
-**Pause and predict:** a Compose application starts on a laptop. Which production configuration and failure-recovery questions remain unanswered by that result?
+**Pause and predict:** a Compose application starts on a laptop. Which production configuration and failure-recovery questions remain unanswered by that result? Write down the production checks you would run before opening the answer.
 
 <details>
 <summary>Check your prediction</summary>
@@ -211,8 +187,6 @@ For Compose, distinguish a documented production deployment from an unsupported 
 A local startup does not establish what happens when the production host fails, where durable data is recovered, or whether an update meets the service's availability target. Docker documents Compose production use and possible configuration changes; compare that model with the actual requirements. Identify which failures still need tests before recommending retention, a configuration change, an additional component, or migration.
 
 </details>
-
-Write the unanswered requirements and the evidence you would collect before continuing. The next block is an illustrative service definition, not a completed recovery plan.
 
 Consider a typical `docker-compose.yml`:
 
@@ -230,17 +204,13 @@ volumes:
   db-data:
 ```
 
-Read the example as a service definition. It does not state a recovery-time target, identify off-host backups, or show a host-loss test. Write the missing operating questions before choosing a deployment platform. The comparison should explain which requirements each candidate would satisfy and which observations are still needed.
+In this example, the database uses the named volume `db-data`. Locate its backing storage and backups, then test whether the database can be restored on a replacement host.
 
-Docker's production guide lists possible configuration changes involving code mounts, ports, environment variables, restart policy and logging, and explains rebuilding and recreating a service for deployment changes. Those steps do not by themselves demonstrate an availability target or successful recovery from host failure. State which failures the application must tolerate and test the actual design. Requirements for access control, secrets, traffic management and observability depend on the system; identify them explicitly instead of assuming that either a Compose file or a Kubernetes manifest supplies them automatically.
+Docker's production guide covers code mounts, ports, environment variables, restart policy and logging. It also describes rebuilding and recreating a service. If you translate the service definition into another format, test data recovery and rollout behavior in the resulting deployment.
 
-If a team considers translating Compose configuration, compare the resulting resources with its actual availability, security and recovery requirements. A translated service definition alone does not establish that probes, access controls, data recovery or rollout behavior meet those requirements. Retention, revision and migration all need an explicit assessment.
+## Evaluate Technology Bets With Maintenance and Integration Evidence
 
-## Evaluate Technology Bets With Governance, Ecosystem, and Cloud-Provider Signals
-
-When comparing technologies, distinguish a documented lifecycle event from a statement about adoption or the cause of a migration. The supplied records can establish particular statuses and capabilities, but they cannot rank all platforms or explain the decisions of an entire industry. Collect separate evidence for each claim the decision requires.
-
-Keep project lifecycle, capability and decision criteria separate. Apache's Mesos record establishes formal retirement; Docker's Swarm and Compose documentation describes deployment models; Cloud Foundry's documentation explains Diego's architecture. These records do not measure why organizations adopted or left each product. Governance, operating effort and integration requirements are questions for the actual team to investigate, alongside which failure paths its design can tolerate.
+Use dated maintainer records for lifecycle, version-specific guides for capabilities, and tests for operating fit. If support depends on one maintainer, identify who would sustain the integration or migrate it after support ends. For a managed offering, check which components the provider operates and which failure paths your team still owns.
 
 | Category | Evidence to collect for the proposed design |
 |----------|-----------------|
@@ -263,35 +233,33 @@ flowchart LR
     Requirements --> Test[Test critical operating and recovery paths]
 ```
 
-Use an evaluation routine whenever a deployment tool appears. Name the problem and required behavior, identify maintainers and relevant support, and inspect version-specific integrations and security responses. Ask how the team would operate or migrate the system if support changed. Record unanswered questions rather than using a star count or a governance label as a substitute for those checks.
+Use an evaluation routine whenever a deployment tool appears. Name the problem and required behavior, identify maintainers and relevant support, and inspect version-specific integrations and security responses. Ask how the team would operate or migrate the system if support changed.
 
-Before a pilot, record the operational problem, dependencies, expected result, rollback and evidence needed for the proposed scope. A plugin can also introduce material risk; assess its permissions, failure modes and support instead of assuming that integration is safer than replacement. A faster demo alone does not answer those questions.
+Before a pilot, record the operational problem, dependencies, expected result, rollback and evidence needed for the proposed scope. A plugin can also introduce material risk; assess its permissions, failure modes and support instead of assuming that integration is safer than replacement.
 
-A useful distinction is replacement versus integration. Ask which component a proposed change replaces, which interfaces it uses, and which operating responsibilities remain. Cloud Foundry's documented Diego system is one concrete architecture to inspect; do not infer that every distribution has moved to Kubernetes. Likewise, an integration with Kubernetes establishes an interface to evaluate, not proof of why a product succeeded or that a migration is necessary.
+When evaluating integration, name the component you would replace, its interfaces, and the responsibilities your team would retain. Use the same questions to compare a full replacement.
 
 ## Worked Example: Project Phoenix Assessment
 
-Hypothetical scenario: Project Phoenix is a SaaS product with an API, workers, a PostgreSQL database, a Redis cache, and an internal dashboard. Three virtual machines use Puppet for host management, Docker and Swarm for containers, and a conversion script for service definitions. This authored example supplies a configuration to assess; it does not report a real deployment, incident, market pattern or result.
+Hypothetical scenario: Project Phoenix is a SaaS product with an API, workers, a PostgreSQL database, a Redis cache, and an internal dashboard. Three virtual machines use Puppet for host management, Docker and Swarm for containers, and a conversion script for service definitions.
 
-The first diagnostic move is to separate a documented capability from the service's actual requirements. Ask what should happen when a node fails, how patches are rolled out, which load balancer integration is required, and who can debug the system. Neither the age of Swarm nor its product name establishes the answers. Gather version-specific support records and test the relevant failure and recovery paths before recommending a change.
+First identify which Swarm product Phoenix uses. Check the installed Engine version and the orchestration process or service before selecting the matching documentation. Then record what must happen when a node fails, how patches are rolled out, which load balancer integration is required, and who can debug it.
 
 Next, examine the Puppet role with care. Its [agent applies a configuration catalog to a managed node](https://help.puppet.com/core/current/Content/PuppetCore/architecture.htm); its presence does not itself establish a workload conflict. In this hypothetical plan, if a Puppet workflow, a Swarm service definition, and a converted Compose file each assert different API replica counts, identify which one actually writes the value and which owns the intended setting. Record how the team will detect and resolve disagreement before choosing a change.
 
 The Compose file deserves the same requirements check. Keep a useful local workflow when it serves the team, and inspect the production configuration separately. Docker documents production-specific configuration and deployment changes with Compose. Decide whether that model meets the service's recovery, update and access requirements. If Kubernetes is a candidate, compare its proposed resources and operating responsibilities against the same criteria; choosing a different YAML format does not itself satisfy them.
 
-A useful assessment memo separates a source-backed fact, a requirement, and the missing local evidence. For example: Apache records Mesos as retired in August 2025, so a deployment that still runs Mesos needs an explicit support and maintenance plan. Docker documents single-server production use with Compose; the hypothetical service still needs evidence of data recovery and acceptable behavior after host loss. Engine swarm mode has documented orchestration capabilities, but its name alone does not establish whether the required integrations exist. Each conclusion identifies something another engineer can check instead of inventing a deprecation, hiring comparison, or universal production ban.
-
 ### Worked claim audit
 
-Here is an authored planning example, not a report of a real assessment. A reviewer proposes three statements for Project Phoenix: "Mesos is retired," "Compose cannot be used in production," and "the team must migrate because Kubernetes has more support." Before accepting any statement, record the product, source, scope and date, and then separate what that source says from what the team needs to find out. The scenario does not say that Phoenix actually runs Mesos; the first statement is a comparison exercise, not an inventory finding.
+Audit three proposed Phoenix statements: "Mesos is retired," "Compose cannot be used in production," and "the team must migrate because Kubernetes has more support." Record the exact product, source, scope and date. Mesos is a comparison for this audit. Phoenix's inventory lists Swarm.
 
-For the first statement, the [Apache Attic record](https://attic.apache.org/projects/mesos.html) supports Mesos's formal retirement in August 2025 and the completed move to the Attic in October 2025. That is a lifecycle fact. It does not establish the support terms for an individual distribution, prove that an installation has failed, or specify a migration deadline. If an actual team uses Mesos, the next evidence would include its installed version, support agreement, current maintainers and recovery obligations. The disposition remains open until those facts are compared with the team's requirements.
+For the first statement, the [Apache Attic record](https://attic.apache.org/projects/mesos.html) supports Mesos's formal retirement in August 2025 and the completed move to the Attic in October 2025. For a team running Mesos, check its distribution, maintenance arrangements, current maintainers and recovery obligations before setting a migration deadline.
 
-For the second statement, Docker's [Compose production guide](https://docs.docker.com/compose/how-tos/production/) describes production deployment, including a single-server option, so a universal production ban does not follow. For Phoenix, the guide still does not establish how the team's data is backed up, whether a host-loss recovery meets its target, or which production settings are actually deployed. Record those as unknown and plan to inspect the configuration and test recovery. A successful startup on a laptop would be a different observation and would not answer the host-loss question.
+For the second statement, Docker's [Compose production guide](https://docs.docker.com/compose/how-tos/production/) describes deployment on one server. Provisionally retain Compose for local development. Keep the production decision open until Phoenix's team has inspected the backups and measured how long it takes to restore them on another host.
 
 For the third statement, neither the Mesos retirement record nor the Compose guide measures comparative support for Phoenix's integrations. Write down the required versions, support response, network and storage interfaces, and operating responsibilities; request current agreements and documentation for each candidate. If a required integration is undocumented, record that gap rather than assuming that either platform provides or lacks it. A proposed migration can then name the requirement it addresses, the evidence for the gap, the cost and owner of the proposed replacement, and the test that would justify proceeding. Until those checks exist, both retention and change remain possible outcomes.
 
-Transfer the same method to Cloud Foundry: the [Diego architecture guide](https://docs.cloudfoundry.org/concepts/diego/diego-architecture.html) describes Tasks and Long-Running Processes, while the [deployment guide](https://docs.cloudfoundry.org/devguide/deploy-apps/deploy-app.html) describes `cf push`. Neither source establishes why users left, whether a particular database is supported, or whether Kubernetes is a better fit for it. Name the intended distribution and workload, then gather version-specific capability and recovery evidence. The skill is to match the strength of the conclusion to the evidence, not to force every candidate into a retain or retire category before the comparison.
+Transfer the same method to Cloud Foundry: the [Diego architecture guide](https://docs.cloudfoundry.org/concepts/diego/diego-architecture.html) describes Tasks and Long-Running Processes, while the [deployment guide](https://docs.cloudfoundry.org/devguide/deploy-apps/deploy-app.html) describes `cf push`. To assess a database workload, identify the intended distribution, then gather version-specific evidence and test its recovery behavior.
 
 Now map responsibilities before selecting replacements. For each component, record what it owns, its documented lifecycle, and any operating requirement the current design cannot satisfy. The result can justify retention, a configuration change, an additional component, or migration. A Kubernetes proposal should explain who owns its infrastructure, workload declarations, upgrades, data and verification. Keep Docker image building and host-management responsibilities distinct from the decision about application orchestration.
 
@@ -312,10 +280,6 @@ Training can connect the selected tools to the responsibilities they manage. If 
 If the plan includes coexistence, identify routing, DNS, secrets and observability across both environments, plus an owner and review condition for each dependency. A deadline can support planning, but the right duration depends on the workload and evidence. Record rollback and ongoing support responsibilities even if the final decision is to retain the existing deployment.
 
 Define success criteria before comparing candidates: for example, an acceptable restoration time, an update behavior, and who can inspect the relevant audit trail. Measure the current and proposed designs using comparable conditions where possible. No recovery improvement or reduced workload has been observed in this hypothetical scenario.
-
-The final recommendation for Project Phoenix should connect each proposed action to a requirement and evidence. Retain useful components where they satisfy the need; identify the costs, ownership and tests for any change. The scenario gives no evidence of prior decision makers' motives or a requirement to replace every production dependency.
-
-The assessment should distinguish Mesos's documented retirement from the deployment-fit questions for Engine swarm mode, Diego and Compose. Explain what the sources establish, what the hypothetical workload requires, and which tests or support information are still missing. A recommendation can retain a component or propose migration. Its value comes from that checked argument, rather than from selecting Kubernetes in advance or treating every older product as formally retired.
 
 ## Patterns & Anti-Patterns
 
@@ -357,10 +321,7 @@ For a working team, possible dispositions include adopt, integrate, retain, chan
 
 ## Did You Know?
 
-- **Mesos describes resource offers** to framework schedulers, which choose offered resources for tasks. That architectural model is separate from the project's retirement status.
-- **Kubernetes 1.24 removed built-in dockershim**, not Dockerfiles or image building. The external `cri-dockerd` adapter provides a separate path to Docker Engine; check the chosen versions and workload compatibility.
-- **A maintainer's lifecycle record and a capability guide answer different questions.** Apache's Mesos retirement record does not establish whether a specific workload has a tested migration path.
-- **Ansible can manage Kubernetes API objects** using definitions supplied to its `kubernetes.core.k8s` module. Check the intended task and ownership rather than treating all configuration management as a competing controller.
+- On Engine swarm mode, [Docker documents a native stack deployment path](https://docs.docker.com/engine/swarm/stack-deploy/) using the legacy Compose v3 file format. Check the actual service definition for compatibility before replacing a Compose translation script.
 
 ## Common Mistakes
 
@@ -371,7 +332,7 @@ For a working team, possible dispositions include adopt, integrate, retain, chan
 | **Leaving workload ownership ambiguous** | Multiple workflows can propose changes to the same object or field without an agreed owner. | Identify each writer and controller, assign responsibilities, and check how the actual write methods expose and resolve conflicts. |
 | **Assuming a managed service removes all operating work** | Provider and customer responsibilities vary by offering and agreement. | Compare the actual support, security, recovery, control and cost responsibilities with self-management. |
 | **Treating conversion as proof of fit** | Syntax conversion does not verify application or recovery behavior. | Compare the deployment and its controls against the stated requirements and tests. |
-| **Chasing abandoned or isolated projects** | Hype, old case studies, or impressive demos hide weak maintenance and governance signals. | Check foundation status, release cadence, maintainer diversity, cloud-provider support, and issue health before adopting. |
+| **Overlooking the support commitment** | A convincing demo can hide who maintains the release and its integrations. | Find the dated status and support records for the exact release, assign an owner for any unsupported integration, and plan an exit. |
 | **Assuming Kubernetes removed all Docker use** | Built-in dockershim removal is confused with removal of image builds or every Docker Engine integration. | Separate image building from the node runtime; inspect CRI compatibility and the external adapter option. |
 
 ## Quiz
@@ -401,9 +362,9 @@ Inspect which objects and fields each workflow changes, which controller manages
 </details>
 
 <details>
-<summary>5. Your team finds a new orchestrator from one startup with no neutral governance and little cloud-provider support. What adoption signal worries you most?</summary>
+<summary>5. One startup maintains the orchestrator and its storage integration. Your team has no support commitment from a managed provider. What risk would you investigate first?</summary>
 
-Investigate the specific support and integrations the team needs, the maintainer's commitments, data ownership and an exit path. A single vendor and limited provider support are reasons to ask questions, not proof of other companies' motives or of a failure. Compare a pilot or replacement against the same workload, security and recovery requirements, and record what is unknown.
+If the maintainer drops the storage integration, your team must maintain it or migrate the data. Check who can fix it, which versions they cover, and whether you can restore the data with a replacement. Establish who would operate upgrades and handle outages on a self-managed deployment.
 </details>
 
 <details>
@@ -426,11 +387,13 @@ Start by writing a short risk memo with a source and applicability boundary for 
 
 ### Tasks
 
-- [ ] **Evaluate container orchestration technologies** by writing dated maintainer, capability and integration notes for Swarm versus Kubernetes.
-- [ ] **Distinguish project lifecycle from deployment fit** using Mesos's documented retirement, Engine swarm mode, Diego's documented architecture and Compose production guidance.
+Start with the inventory. Then connect each source to a requirement and assign ownership before making a recommendation.
+
+- [ ] **Identify Phoenix's Swarm product and version.** Cite an inventory or service observation that would distinguish Classic Swarm from Engine swarm mode. If the scenario lacks that observation, record the product as unknown and split the support assessment by product.
+- [ ] **Distinguish lifecycle from deployment fit.** Write dated lifecycle, support and integration notes for Swarm, then compare the evidence available for Mesos, Diego, and Compose.
 - [ ] **Compare Docker image building with node runtime integration**: explain built-in dockershim removal, the external adapter option and the compatibility checks still needed.
-- [ ] **Design a modernization plan** that explains which components to retain or replace and what evidence supports each decision.
 - [ ] **Explain ownership and reconciliation** in one paragraph: distinguish host configuration, API-object changes, and controller-managed workload state.
+- [ ] **Design a modernization plan** that explains which components to retain or replace and what evidence supports each decision.
 
 <details><summary>Hint 1: Separate the claims</summary>
 Which statement concerns formal lifecycle, which describes a documented capability, and which depends on the hypothetical team's requirements?
@@ -444,27 +407,18 @@ Choose a concrete requirement such as host-loss recovery, identify the configura
 
 ### Suggested Workspace
 
-Use a plain text file or notebook for your audit. If you have access to a disposable Kubernetes cluster, you can also inspect the cluster shape with explicit `kubectl` commands, but the exercise is primarily architectural judgment rather than command memorization.
+Write the audit in a plain text file or notebook. The scenario provides a partial inventory. Identify which unobserved values you need to collect before deciding.
 
-```bash
-kubectl get nodes
-kubectl get deploy --all-namespaces
-```
+### Transfer Checks
 
-### Solution Guide
-
-<details>
-<summary>Show one possible modernization plan</summary>
-
-A strong plan cites Apache's formal Mesos retirement, distinguishes Classic Swarm from Engine swarm mode, and uses the Diego and Compose guides for the deployment models they actually describe. It does not invent a hiring-market comparison or require replacing every working tool. For Project Phoenix, it names unanswered questions about host failure, application rollout, data recovery, ownership and support, then recommends collecting the evidence needed to compare candidates. Its ownership paragraph assigns host configuration, intended API-object fields and controller-managed workload state separately, with actual writers and disagreement checks named. A Kubernetes proposal is one possible result, with its own configuration and operating work to assess.
-</details>
+For each case, write the missing evidence and your next action before opening the answer.
 
 **Card A: The easier tool looks like the platform.** It deploys one stateless service with less YAML than Kubernetes. A team wants to bet the next five years on it because the demo was faster.
 
 <details>
 <summary>Check your prediction</summary>
 
-The demonstration tested one deployment path. Next, identify required workloads, support, recovery and integrations; check the intended version and test uncertain behavior. Governance and provider support are inputs to that assessment, not a predetermined verdict.
+The demonstration tested one deployment path. Identify required workloads, recovery and integrations, then check who supports the intended version. Test the failure that would be most expensive to discover after adoption.
 
 </details>
 
@@ -473,7 +427,7 @@ The demonstration tested one deployment path. Next, identify required workloads,
 <details>
 <summary>Check your prediction</summary>
 
-The evidence does not yet establish a failure or a migration cause. Name the requirements, check the actual distribution and alternatives, and test the uncertain behavior before deciding whether the workload fits.
+Check whether the intended distribution supports the database's storage and recovery requirements and can run or integrate with the controller. Test a recovery before recommending a move.
 
 </details>
 
@@ -482,7 +436,7 @@ The evidence does not yet establish a failure or a migration cause. Name the req
 <details>
 <summary>Check your prediction</summary>
 
-The built-in dockershim was removed, but that fact alone does not require rewriting Dockerfiles. Identify the actual node runtime and CRI integration, including whether an external adapter is used, then check the target images and workload dependencies. Treat compatibility as a result to verify rather than an assumption.
+Trace the build artifact and kubelet connection separately. Identify the node runtime and its CRI integration, then test representative image pulls, startup and workload dependencies on the target.
 
 </details>
 
@@ -491,13 +445,28 @@ The built-in dockershim was removed, but that fact alone does not require rewrit
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: the startup demonstration did not test host failure or recovery. Next action: write the availability and data-recovery requirements, then test the actual design. Docker documents production Compose use; retaining or replacing it requires that requirements comparison, not the production label alone.
+Specify how long the service may be unavailable and how much data it may lose. Test recovery on a replacement host, then compare the observed time and recovered data with those targets.
 
 </details>
 
+### Solution Guide
+
+<details>
+<summary>Show one possible modernization plan</summary>
+
+Phoenix's installed Swarm product remains unknown until the team inspects its service and version. If it is Classic Swarm, confirm who can maintain it now that upstream development has stopped. Engine swarm mode has documented service management. Compare its operating fit after a host-loss drill. Use the Mesos and Diego records as comparisons, since Phoenix's inventory names neither.
+
+Keep the local Compose path. Before deciding the production path, inspect what the conversion script does and test a restore to a replacement host. Keep image builds pending compatibility tests on any proposed runtime. Assign Puppet host configuration and one deployment workflow the intended workload state. Compare the reviewed declaration with the live service settings and controller observations when they drift. A migration proposal must address an observed gap and assign ownership of its operating work.
+
+</details>
+
+**Stretch:** Assume the API must recover within 15 minutes after losing a host. Which part of your provisional plan changes first? Name the failure drill and the result that would justify retaining the design.
+
+**Apply the method elsewhere:** A team inherits a supported database service and a storage plug-in maintained by one person. Choose one recovery requirement. Compare the support commitment with your own recovery test, then decide who would maintain or replace the plug-in if the requirement cannot be met. Name one observation that would make you change that decision.
+
 ### Success Criteria
 
-- [ ] Your audit identifies at least three operating requirements or support questions, with the evidence needed to assess them.
+- [ ] Your audit identifies the Swarm product and version or names the observation needed to resolve it. It also names at least three requirements or support questions and the evidence needed to assess them.
 - [ ] Your component decision map distinguishes retention, migration and concepts to preserve, including the separate role of image building.
 - [ ] Your modernization plan justifies retention or migration against documented capabilities, support and explicit operating requirements.
 - [ ] Your configuration plan identifies which tool owns each intended state and how conflicting changes will be detected and resolved.

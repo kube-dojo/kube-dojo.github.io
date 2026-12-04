@@ -8,7 +8,7 @@ On 2026-12-04 the four Bash blocks in [Undo and Recovery](../../../src/content/d
 
 | Task | Expected | Observed |
 | --- | --- | --- |
-| Reset and rescue | A hard reset hides three feature commits, and the reflog identifies the previous HPA tip. | The normal branch history had only the base after reset. The reflog showed the reset and previous HPA threshold commit. Resetting to that entry restored four feature commits and the threshold. |
+| Reset and rescue | A hard reset hides three feature commits, and the reflog identifies the previous HPA tip. | The normal branch history had only the base after reset. The reflog showed the reset and previous HPA threshold commit. Resetting to that entry restored the three feature commits and the threshold. The branch held four commits including the base. |
 | Transplant | Main receives two HPA changes and omits the unwanted replica change. | Main had three total commits, `hpa.yaml` ended in `cpu: 80%`, and no replica line was present in the main Deployment fixture. Feature history still contained `replicas: 3`. |
 | Transfer | A mixed reset preserves working files, a soft reset preserves the index, and a hard reset overwrites tracked working files. | Separate copies confirmed all three results with both tips, status and staged/unstaged diffs. The staged and unstaged patches were saved before the reset comparison. |
 

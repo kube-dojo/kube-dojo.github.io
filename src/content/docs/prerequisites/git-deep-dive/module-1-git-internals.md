@@ -612,7 +612,7 @@ A branch is a ref, which is a lightweight name pointing at a commit object. Crea
 This exercise builds a small repository and asks you to inspect each Git layer deliberately. Use a disposable directory, because the point is to experiment without fear. You will diagnose repository state through `.git`, compare blobs, trees, and commits, implement staging-area changes, evaluate content-addressable behavior, and design a safe recovery plan for detached work. The sample `ConfigMap` is a text fixture for these steps; no cluster commands are required or supplied.
 
 ### Setup
-Use Git 2.56 and the fresh disposable files-backend repository initialized above. Configure a local identity in that repository for commits, and keep all commands inside it. The sample file is a Kubernetes `ConfigMap` because configuration drift is a realistic platform failure, but Git treats it like any other text file. Your job is to observe which Git layer changes after each operation.
+Use Git 2.56. Repeat the setup above with a new, unused practice directory for this exercise. Configure a local identity in that repository for commits, and keep all commands inside it. The sample file is a Kubernetes `ConfigMap` because configuration drift is a realistic platform failure, but Git treats it like any other text file. Your job is to observe which Git layer changes after each operation.
 
 Use the identity/signing recovery guidance above if a commit fails; resolve it inside the verified practice child before continuing.
 
@@ -642,7 +642,7 @@ Use status and diffs for file state, then inspect object IDs and refs. An absent
 
 <details><summary>Solution for tasks 1 and 2</summary>
 
-Initialize the repository, create the `ConfigMap`, run `git add`, and inspect `.git/objects` before and after staging. Use `git hash-object -w configmap.yaml` to print the blob ID, then `git cat-file -p` with that ID to inspect its content. Commit and inspect `git cat-file -p HEAD` to find the root tree. Use `git cat-file -p <tree-id>` to compare the tree entry with the blob content. The success condition is that you can explain why the blob lacks the filename while the tree contains it.
+In the exercise repository, create the `ConfigMap`, run `git add`, and inspect `.git/objects` before and after staging. Use `git hash-object -w configmap.yaml` to print the blob ID, then `git cat-file -p` with that ID to inspect its content. Commit and inspect `git cat-file -p HEAD` to find the root tree. Use `git cat-file -p <tree-id>` to compare the tree entry with the blob content. The success condition is that you can explain why the blob lacks the filename while the tree contains it.
 </details>
 
 <details><summary>Solution for task 3</summary>
@@ -667,6 +667,7 @@ git commit --allow-empty --only -m "Practice unreachable commit"
 lost_commit=$(git rev-parse HEAD)
 git switch main
 git branch -D throwaway
+git reflog -n 5 --format='%H %gd %gs'
 git fsck --unreachable
 git fsck --unreachable --no-reflogs
 git show --stat "$lost_commit"
@@ -674,7 +675,9 @@ git branch recovered-fsck "$lost_commit"
 git rev-parse recovered-fsck
 ```
 
-Compare the recorded ID with both diagnostic outputs and the new branch's ID. By default, [`git fsck`](https://git-scm.com/docs/git-fsck) includes reflogs among its reachability starting points; `--no-reflogs` leaves them out of that diagnostic root set. A local `HEAD` reflog may therefore keep the commit out of the default unreachable list while the second command lists it. Reflogs may be disabled or absent, and another ref may still make the commit reachable, so output can differ. Neither an absent line nor `--no-reflogs` means corruption: the option changes the reachability calculation, not the reflogs or objects. Inspect and preserve the commit before any expiration or pruning.
+Find the `commit: Practice unreachable commit` entry in the reflog and compare its full ID with `$lost_commit`. In [Git's revision syntax](https://git-scm.com/docs/gitrevisions), `HEAD@{0}` selects the latest recorded value of `HEAD`. Larger numbers select older entries. For more practice finding and preserving older entries, see [Module 4: Undo and Recovery](../module-4-undo-recovery/).
+
+Then compare the recorded ID with both `git fsck` outputs and the new branch's ID. By default, [`git fsck`](https://git-scm.com/docs/git-fsck) includes reflogs among its reachability starting points; `--no-reflogs` leaves them out of that diagnostic root set. A local `HEAD` reflog may therefore keep the commit out of the default unreachable list while the second command lists it. Reflogs may be disabled or absent, and another ref may still make the commit reachable, so output can differ. Neither an absent line nor `--no-reflogs` means corruption: the option changes the reachability calculation, not the reflogs or objects. Inspect and preserve the commit before any expiration or pruning.
 </details>
 
 **Card A: `git add` is treated as a patch.** A teammate says the object database only stored the lines that changed. The file was added for the first time.
