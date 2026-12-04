@@ -234,7 +234,7 @@ Pod lifecycle language is precise, but `kubectl get pods` compresses several lay
 
 | State | Description |
 |-------|-------------|
-| **Waiting** | Not running yet: pulling the image, applying Secret data, or backing off before a restart (the reason says which) |
+| **Waiting** | The container is neither running nor terminated. Read `reason` for details, such as an image pull problem. |
 | **Running** | Executing without issues |
 | **Terminated** | Finished execution (successfully or failed), with an exit code and reason |
 
@@ -383,7 +383,7 @@ Pod Problem
     └── kubectl describe pod (always useful)
 ```
 
-The Events section is where Kubernetes tells you what it tried to do recently. A scheduling failure may mention insufficient CPU, untolerated taints, node affinity mismatch, or volume attachment trouble. An image failure may show pull attempts, authentication errors, or a missing tag. Events are not permanent logs (by default the API server keeps them for one hour), so they are best used early, then paired with pod status and application logs.
+The Events section shows what Kubernetes tried recently. A scheduling failure may mention insufficient CPU, untolerated taints, a node affinity mismatch, or an unbound PersistentVolumeClaim. For a failed image pull, read the error in the pull event. The API server keeps events for one hour by default, so check them early and compare them with pod status and application logs.
 
 ```bash
 # The trinity of debugging
@@ -395,7 +395,7 @@ kubectl logs nginx                 # What does the app say?
 kubectl exec -it nginx -- /bin/sh  # Get inside
 kubectl events --for pod/nginx     # Events for one object, most recent last
 kubectl events --types=Warning     # Only warnings in the namespace
-kubectl top pod nginx              # Resource usage (if metrics-server)
+kubectl top pod nginx              # CPU and memory usage (requires the Metrics API)
 ```
 
 Logs answer a different question from events: what did the application or container entrypoint say? For a restarting pod, the most important flag is often `--previous`, because the current container instance may be too new to contain the crash output. In multi-container pods, always specify `-c` when ambiguity matters; otherwise `kubectl logs` picks the container named in the `kubectl.kubernetes.io/default-container` annotation, or the first app container, and you may inspect the quiet helper while the main application is failing.
@@ -529,7 +529,7 @@ spec:
     emptyDir: {}
 ```
 
-The shared `emptyDir` volume in this pod is created when the pod is assigned to a node and removed when the pod is gone. That makes it useful for transient coordination between containers, such as generated files, rendered configuration, or logs being consumed by a sidecar. Mounting it over `/var/log/nginx` also hides what the image put there: the official nginx image links its log files to standard output, and the empty volume replaces those links, so nginx writes real files the sidecar can read (and `kubectl logs -c web` no longer shows access lines). It is not durable storage, so if you need data to survive pod replacement, you should move to a PersistentVolume-backed pattern in a later storage module.
+The shared `emptyDir` volume in this pod is created when the pod is assigned to a node and removed when the pod is gone. That makes it useful for sharing generated files, rendered configuration, or logs between containers. In the official nginx image, `access.log` links to standard output and `error.log` links to standard error. The mount over `/var/log/nginx` hides both links. Nginx writes its access log to a file the sidecar can read, so `kubectl logs -c web` no longer shows the access lines. Use a PersistentVolume when data must survive pod replacement.
 
 Regular init containers solve a different problem: ordered startup. They run before app containers, they run sequentially, and each one must complete successfully before the next init container or any regular container starts. This is the right tool for preparing files, waiting for a dependency, or performing a one-time setup step that should not remain running beside the application.
 
@@ -575,7 +575,7 @@ spec:
 
 Stop and think: your web application needs a configuration file generated from a template before the app starts, and it also needs a log-shipping helper for the whole runtime. Which container pattern handles each requirement, and can both patterns appear in the same pod? The answer is yes: use a regular init container for the completed setup work and a native sidecar for the long-running helper. If the sidecar is listed after the setup container in `initContainers`, it starts only after the setup has finished.
 
-When an init container fails, app containers do not start. With `restartPolicy: Always` or `OnFailure`, the kubelet restarts the failing init container with a growing back-off, and `kubectl get pods` shows a status such as `Init:Error` or `Init:CrashLoopBackOff` until the init step succeeds or you change the spec; with `restartPolicy: Never`, a failed init container fails the whole pod. That makes init containers a useful guardrail for preconditions, but it also means a fragile dependency check can prevent otherwise healthy application code from even starting.
+When a regular init container fails, app containers wait. With the pod policy `Always` or `OnFailure` and no container-level override, the kubelet retries the init container with a growing delay. `kubectl get pods` can show `Init:CrashLoopBackOff` during that delay. With the pod policy `Never` and no override, a failed init container fails the pod. Use init containers for prerequisites the app truly needs, because a failing dependency check can keep otherwise healthy app code from starting.
 
 Init containers should do work that is safe to repeat. Because Kubernetes may retry them after failure, an init container that runs a migration, writes external state, or registers with a remote system should be idempotent or guarded by the external system. A simple file-rendering init container is naturally repeatable; a database migration may need application-level migration tooling that records applied versions. If the setup step cannot tolerate retries, it probably needs a more explicit Job or release process.
 
@@ -597,7 +597,7 @@ Kubernetes cannot automatically know whether your process is useful just because
 | **Liveness** | Checks if the application is healthy and running | Kubelet stops the container; its restart policy decides whether it starts again | To recover from deadlocks or application crashes where the process is running but unresponsive. |
 | **Readiness** | Checks if the application is ready to accept traffic | Pod's `Ready` condition becomes `False`; Services stop sending it new traffic; nothing is restarted | When the app is running but temporarily unable to serve traffic (e.g., loading large caches, database connection dropped). |
 
-The most important probe distinction is the consequence of failure. Liveness failure stops the container, so it should detect conditions that a restart can plausibly fix, such as a stuck process. Readiness failure removes the pod from normal Service traffic, so it should detect whether the application can accept traffic right now. Startup failure protects slow starters by disabling liveness and readiness checks until startup succeeds or the startup budget is exhausted.
+Choose a probe by the consequence of failure. When liveness reaches its failure threshold, the kubelet stops the container. Use it for conditions a restart can fix, such as a stuck process. Readiness failure removes the pod from normal Service traffic, so it should test whether the app can accept traffic now. A configured startup probe delays liveness and readiness checks until it succeeds. If startup reaches its failure threshold first, the kubelet stops the container and applies its restart policy.
 
 Probes can use HTTP, TCP, gRPC, or command execution, and the mechanism should match the signal you actually need. An HTTP readiness endpoint can check whether the application has loaded config and opened required pools, while a TCP socket probe only proves that something accepts connections on a port. A gRPC probe calls the standard gRPC health-checking service in the application. An exec probe is flexible, but it runs inside the container and can become expensive or brittle if it shells out to slow commands every few seconds.
 
@@ -839,7 +839,7 @@ Start with `kubectl describe pod <name>` (or `kubectl events --for pod/<name>`) 
 <details>
 <summary>2. A pod shows <code>CrashLoopBackOff</code> with many restarts after a new image rollout. Which commands give the fastest useful evidence, and what are you looking for?</summary>
 
-Run `kubectl logs <pod> --previous` first because the previous container instance often contains the crash message that disappeared when the container restarted. Then run `kubectl describe pod <pod>` and inspect `Last State`, exit code, restart count, and Events. Exit code `137` means the container was killed with `SIGKILL`, and with reason `OOMKilled` it points to memory, while ordinary non-zero exits usually point back to the application command, configuration, or dependencies. You should avoid deleting the pod before collecting that evidence because replacement can reset the most useful context.
+Run `kubectl logs <pod> --previous` first to check for a crash message from the previous container instance. Then run `kubectl describe pod <pod>` and inspect `Last State`, exit code, restart count, and Events. If the last termination reason is `OOMKilled`, investigate memory usage and limits. Use the exit code and logs together for other failures. Collect this evidence before replacing the pod.
 
 </details>
 
@@ -935,7 +935,7 @@ elif ! podlab_cgroup=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null); t
   echo 'This lab needs a running Docker daemon; start it first.' >&2
   false
 elif [[ $podlab_cgroup != 2 ]]; then
-  echo "Docker reports cgroup version '${podlab_cgroup}'; the Kubernetes 1.37 kubelet needs a cgroup v2 host." >&2
+  echo "Docker reports cgroup version '${podlab_cgroup}'; this lab requires cgroup v2." >&2
   false
 elif ! PODLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $PODLAB_DOCKER_ID ]]; then
   echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
@@ -1153,7 +1153,7 @@ podlab run failing --image="$PODLAB_BUSYBOX" --command -- sh -c 'echo "config fi
   podlab delete pod failing --timeout=60s
 ```
 
-Expected results: `pod/failing created`, then `condition met` once the container has exited with code `1` and been restarted at least once. `get pod` shows RESTARTS of at least `1` with the time since the last restart, and STATUS `Error`, `CrashLoopBackOff` or briefly `Running`, depending on where the back-off is. `logs --previous` prints `config file missing`, the output of the instance that exited; the exit code came from the pod status. `podlab describe pod failing` would show the same in `Last State`. The delete prints `pod "failing" deleted from pod-lab namespace`.
+Expected results: the wait succeeds when pod status records exit code `1` for the previous container instance. Check RESTARTS and the current STATUS in `get pod`. `logs --previous` prints `config file missing`, and `podlab describe pod failing` shows the previous exit code under `Last State`. The final command removes the practice pod.
 
 Drill B: a bad image tag, fixed in place. Predict whether `set image` is allowed on a bare pod.
 
@@ -1167,7 +1167,7 @@ podlab run broken --image=nginx:1.30.8-does-not-exist &&
   podlab delete pod broken --timeout=60s
 ```
 
-Expected results: `pod/broken created`, then `condition met` once the waiting reason reaches `ImagePullBackOff` (it alternates with `ErrImagePull` between attempts), and `get pod` shows READY `0/1` with one of those two statuses. `podlab describe pod broken` shows the `Failed` pull events with the registry's answer. `set image` prints `pod/broken image updated`, because the image is one of the fields a pod update may change, and the pod becomes ready: `get pod` shows READY `1/1` and STATUS `Running`. The delete prints `pod "broken" deleted from pod-lab namespace`.
+Expected results: the first wait succeeds when the waiting reason reaches `ImagePullBackOff`. `get pod` shows READY `0/1`; the pull status can change between attempts. Use `podlab describe pod broken` to read the pull error. After `set image` updates the image, the pod becomes ready and `get pod` shows READY `1/1` and STATUS `Running`. The final command removes the practice pod.
 
 Drill C: generate, review and apply a manifest. Predict the `restartPolicy` the generated YAML contains.
 
@@ -1182,7 +1182,7 @@ podlab run quick --image="$PODLAB_NGINX" --labels=app=web,env=test --port=80 --e
   rm -f -- "$PODLAB_DIR/quick.yaml"
 ```
 
-Expected results: nothing is created by the first command; `grep` prints the lines with `containerPort: 80`, `name: MODE` and `restartPolicy: Always`, the default of `kubectl run`. The apply prints `pod/quick created`, the wait prints `condition met`, and `get pod --show-labels` shows LABELS `app=web,env=test`. The delete prints `pod "quick" deleted from pod-lab namespace`, and the manifest is removed from the run directory.
+Expected results: the client dry run creates no pod. `grep` prints `containerPort: 80`, `name: MODE` and `restartPolicy: Always`, the default for `kubectl run`. After applying the manifest, wait for readiness and confirm the LABELS column shows `app=web,env=test`. The cleanup commands remove the practice pod and its manifest.
 
 - [ ] Proved the exit code from the pod status before reading the previous logs.
 - [ ] Explained why `set image` worked when the environment patch in Task 4 did not.
@@ -1198,7 +1198,7 @@ Expected results: nothing is created by the first command; `grep` prints the lin
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster, `PODLAB_DIR` has the `/tmp/cka-podlab.XXXXXXXX` shape Setup's `mktemp` gives it, and the run directory still holds the `docker-id` record Setup wrote, with the same ID as `PODLAB_DOCKER_ID`. It derives the cluster name from that directory, as Setup did, and refuses a `PODLAB_CLUSTER` that names any other cluster, so it can never delete another run's cluster. It then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, kubeconfig, and any manifest Drill C left behind. It removes the daemon record and the directory last, and only when nothing else is left in the directory, so a rerun still finds the record. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Remove this run's kind cluster and private directory. Cleanup checks the shell's cluster creation flag, Setup's directory pattern under `/tmp`, and the saved Docker daemon ID. It derives the expected cluster name from the directory and checks it against `PODLAB_CLUSTER`. If Docker cannot confirm the daemon ID, Cleanup keeps the directory and stops. It deletes the named cluster using the run's kubeconfig, then checks that kind can list clusters and the name is absent. Only then does it remove the run's `kubectl` cache, kubeconfig, and Drill C manifest. It removes the daemon record and the directory last, so if an earlier step fails, the record remains available for another attempt.
 
 ```bash
 podlab_cleanup() {
@@ -1274,7 +1274,7 @@ A failing readiness probe leaves the container running. The pod can show `Runnin
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: treating a pod IP as a durable client address. Next action: use the pod IP only as a short-lived debugging handle. A container restart inside the same pod keeps that IP. Deleting the pod and creating a replacement assigns a new IP. Point clients at a Service.
+Failure layer: treating a pod IP as a durable client address. Use the pod IP for direct diagnosis. A container restart can leave the pod and its address in place, but a replacement pod can get a different IP. Point clients at a Service.
 
 </details>
 
