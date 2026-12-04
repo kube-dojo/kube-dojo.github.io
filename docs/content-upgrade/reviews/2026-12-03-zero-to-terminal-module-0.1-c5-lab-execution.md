@@ -34,7 +34,7 @@ stayed in the task's scratch directory outside the repository and were not commi
 | 398 | `df -h /` | 0 | total and free space and the mount point (Task 1) | one row: Size `<redacted>`, Avail `<redacted>`, Use% `<redacted>`, Mounted on `/` |
 | 398 | `cat /etc/os-release` | 0 | `PRETTY_NAME`, `VERSION`, `VERSION_ID` | all three keys present; values `<redacted>` |
 | 417 | `top` | 0 | CPU and memory summaries and per-process CPU and memory (line 103, Task 3) | summary lines `%Cpu(s): <redacted>`, `MiB Mem :` and `MiB Swap:`; process columns include `%CPU`, `%MEM` and `COMMAND`; processes `<redacted>` |
-| 103, 433 | `iostat` | 0 | device input/output statistics | sections `avg-cpu:` (with `%iowait`) and `Device` (with `kB_read/s`); values `<redacted>` |
+| 103 | `iostat` | 0 | device input/output statistics | sections `avg-cpu:` (with `%iowait`) and `Device` (with `kB_read/s`); values `<redacted>` |
 
 No command wrote to stderr (0 bytes for each). Every output matched what the page says the command shows.
 

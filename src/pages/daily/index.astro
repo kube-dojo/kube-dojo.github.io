@@ -1,103 +1,33 @@
 ---
 /**
- * Daily Dojo hub: /daily/. Browse is static HTML (works without JavaScript); Today and Your packs
- * are computed in the browser from the small inlined index and saved progress. Old
+ * Daily Dojo hub: /daily/. The catalogue is static HTML with native <details> progressive
+ * disclosure (works without JavaScript); Today, Your packs, track filtering and search are
+ * enhanced in the browser from the inlined index and browser-only saved progress. Old
  * /daily/#<pack-id> links are sent to the pack page by the hub script.
  */
+import DailyHub from '../../components/daily/DailyHub.astro';
 import DailyDojoLayout from '../../layouts/DailyDojo.astro';
 import {
   DAILY_COURSES,
   DAILY_INDEX,
   DAILY_PACKS,
   dailyBrowseTracks,
-  dailyPackPlace,
-  dailyPackRoute,
-  serializeForScript,
 } from '../../data/daily/packs';
 import { DAILY_FEATURE_NAME } from '../../data/daily/types';
 
-// Name the courses that actually have packs ("CKA and CKAD"), so the copy follows the registry.
+const tracks = dailyBrowseTracks();
 const courseList =
   DAILY_COURSES.length > 1
     ? `${DAILY_COURSES.slice(0, -1).join(', ')} and ${DAILY_COURSES[DAILY_COURSES.length - 1]}`
     : DAILY_COURSES[0];
-const pageTitle = `${DAILY_FEATURE_NAME}: 5-minute ${courseList} practice | KubeDojo`;
-const pageDescription = `Practice ${courseList} topics in 3–5 minute daily lessons with active checks and spaced review. Progress stays only in your browser: no account, no cookies, no analytics.`;
-const tracks = dailyBrowseTracks();
+const titleScope = tracks.length > 1 ? `${tracks.length}-track` : courseList;
+const descScope = tracks.length > 1 ? `${tracks.length} curriculum tracks` : `${courseList} topics`;
+const pageTitle = `${DAILY_FEATURE_NAME}: 5-minute ${titleScope} practice | KubeDojo`;
+const pageDescription = `Practice ${descScope} in 3–5 minute daily lessons with active checks and spaced review. Progress stays only in your browser: no account, no cookies, no analytics.`;
 ---
 
 <DailyDojoLayout title={pageTitle} description={pageDescription}>
-  <section class="dd-hero dd-hero-compact">
-    <div class="dd-hero-inner">
-      <h1>{DAILY_FEATURE_NAME}</h1>
-      <p class="dd-hero-sub">
-        Five-minute {courseList} practice: read one short unit, check yourself, and come back when a review is due.
-      </p>
-      <p class="dd-privacy-note">Progress stays only in this browser: no account, no cookies, no analytics.</p>
-    </div>
-  </section>
-
-  <div class="dd-main dd-hub" data-daily-hub>
-    <div class="dd-sr-only" aria-live="polite" aria-atomic="true" data-daily-live></div>
-    <script type="application/json" data-daily-index set:html={serializeForScript(DAILY_INDEX)} />
-
-    <div class="dd-hub-notice" data-hub-notice hidden></div>
-
-    <div class="dd-hub-top">
-      <section id="today" class="dd-hub-card" data-hub-today aria-labelledby="today-title" hidden>
-        <h2 id="today-title">Today</h2>
-      </section>
-      <section id="your-packs" class="dd-hub-card" data-hub-yours aria-labelledby="your-packs-title" hidden>
-        <h2 id="your-packs-title">Your packs</h2>
-      </section>
-    </div>
-
-    <section id="browse" class="dd-browse" aria-labelledby="browse-title">
-      <h2 id="browse-title">Browse all packs</h2>
-      <noscript><p class="dd-plan-desc">Today and Your packs need JavaScript. Every pack below works without it.</p></noscript>
-      <div class="dd-filter" data-hub-filter hidden>
-        <label for="dd-filter-input">Filter packs by title or module number</label>
-        <div class="dd-filter-row">
-          <input id="dd-filter-input" type="search" autocomplete="off" data-hub-filter-input />
-          <button type="button" class="dd-btn dd-btn-secondary" data-hub-filter-clear hidden>Clear filter</button>
-        </div>
-        <p class="dd-filter-count" data-hub-filter-count></p>
-      </div>
-      {tracks.map((track) => (
-        <section class="dd-browse-track" id={track.anchor} data-browse-group aria-labelledby={`${track.anchor}-title`}>
-          <h3 id={`${track.anchor}-title`}>{track.label}</h3>
-          {track.sections.map((section) => (
-            <div class="dd-browse-section" id={section.anchor} data-browse-group>
-              <h4>{section.label}</h4>
-              <ul class="dd-browse-list">
-                {section.packs.map((pack) => {
-                  const place = dailyPackPlace(pack);
-                  const minutes = Math.max(...pack.units.map((unit) => unit.estimatedMinutes));
-                  return (
-                    <li class="dd-browse-row" data-pack-row data-search={`${pack.title} ${place.moduleLabel} ${pack.id}`.toLowerCase()}>
-                      <a href={dailyPackRoute(pack.id)}>{pack.title}</a>
-                      <span class="dd-browse-meta">{place.moduleLabel} · {pack.units.length} units · up to {minutes} min each</span>
-                      <span class="dd-browse-status" data-pack-status={pack.id}></span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </section>
-      ))}
-    </section>
-
-    <section id="saved-progress" class="dd-saved" aria-labelledby="saved-progress-title">
-      <h2 id="saved-progress-title">Saved progress</h2>
-      <p>
-        Your progress for all {DAILY_PACKS.length} packs is kept only in this browser (<code>localStorage</code>). It is never
-        sent anywhere; clearing this site's data removes it.
-      </p>
-      <p data-hub-orphans hidden></p>
-      <button type="button" class="dd-btn dd-btn-secondary" data-hub-reset hidden>Reset saved progress…</button>
-    </section>
-  </div>
+  <DailyHub tracks={tracks} courses={DAILY_COURSES} index={DAILY_INDEX} totalPacks={DAILY_PACKS.length} />
 
   <script>
     import '../../scripts/daily-hub';
