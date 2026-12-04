@@ -32,7 +32,7 @@ That kind of incident is why the orchestration wars mattered. Docker made contai
 
 This module is not a nostalgia tour through old infrastructure brands. It is a decision-making lesson about why some platforms become durable standards while others become historical footnotes, respectable niches, or maintenance burdens. As you move into Kubernetes 1.35 and later modules, you will see controllers, manifests, labels, Deployments, Services, Custom Resource Definitions, and managed clusters; the history explains why those pieces exist and why they are arranged around an API-driven, declarative control loop instead of a pile of remote commands.
 
-Before we go further, set the command-language expectation for the rest of the path. KubeDojo examples use the full `kubectl` command in runnable shell blocks because copied exercises should work in non-interactive terminals, scripts, and classroom environments without relying on local aliases. Many engineers shorten the command interactively on their own machines, but the curriculum treats explicit commands as part of the learning contract. When the next module starts using Kubernetes objects directly, you should be able to focus on the API behavior rather than wondering whether a shell shortcut changed the command semantics.
+The runnable Kubernetes commands in Prerequisites spell out `kubectl` so you can copy them into a script or a fresh terminal. Some certification lessons define `k` as an alias for `kubectl`.
 
 ---
 
