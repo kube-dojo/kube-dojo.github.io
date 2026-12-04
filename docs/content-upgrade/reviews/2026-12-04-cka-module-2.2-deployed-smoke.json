@@ -1,0 +1,22 @@
+{
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
+  "page_digest": "sha256:d2a3a5705e83cff6b47a1060a1f3903b89d2715e5bac610b1be8bba297e57d19",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.2-deployments/",
+      "status": 200,
+      "retrieved_at": "2026-12-04T18:57:15.700449+00:00",
+      "html_sha256": "5137602fac82cb0660c3aaad7821978b1de7ba4736046e57012b896991eda54a",
+      "checks": {
+        "Module 2.2: Deployments &amp; ReplicaSets": true,
+        "/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "4d98e9d40477ec445b5b608dfba8e6bc4c96b08f",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47397368005"
+      }
+    }
+  }
+}
