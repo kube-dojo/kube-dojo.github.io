@@ -645,7 +645,7 @@ Compare the file, live desired fields and observed availability. Applying the un
 </details>
 <details><summary>Hint 2 — choose the durable correction</summary>
 
-Keep the Deployment name and selector stable. Inspect after repeat apply, scale the live count and inspect again, then edit only the intended replica count in the manifest and apply it. Wait for rollout before treating five available replicas as observed. Explain where review and a repository commit would fit in a real delivery workflow; this scratch-file exercise does not perform that commit.
+Keep the Deployment name and selector stable. Inspect the Deployment after repeat apply. Set the desired replica count to five with `kubectl scale` and inspect again. Then edit only the replica count in the manifest and apply it. Wait for the rollout before recording five available replicas. Explain where review and a repository commit would fit in a real delivery workflow.
 
 </details>
 <details><summary>Hint 3 — reapply and inspect</summary>
@@ -703,7 +703,7 @@ cleanup_decl_lab
 
 <details><summary>Solution notes</summary>
 
-After the first apply, the Deployment should report three desired replicas. Once the rollout succeeds, check for three matching, available Pods. When you delete one of them, the ReplicaSet controller creates a replacement because its desired count is still three. Reapplying the same file targets the same Deployment identity. The manual scale changes the live count. Changing `web-deployment.yaml` to five and applying it records that intent in the file and applies it to the cluster.
+After the first apply, the Deployment should report three desired replicas. Once the rollout succeeds, check for three matching, available Pods. When you delete one of them, the ReplicaSet controller creates a replacement because its desired count is still three. Reapplying the same file targets the same Deployment identity. Scaling to five sets the Deployment's `spec.replicas` in the API to five while the file still says three. At that point, applying the unchanged file would set the desired count back to three. Setting `spec.replicas` to five in `web-deployment.yaml` and applying it brings the file and the API object into agreement.
 
 For the transfer plan, preserve the relationship between a workload's identity, selected Pods, declared count and availability evidence while changing the service-specific declaration. If availability trails intent, inspect events and readiness before assuming the desired count is wrong. A running nginx example does not establish another application's data consistency, external dependency behavior or acceptable recovery time. A plan that records those missing tests is more defensible than treating object creation as a complete production result.
 
