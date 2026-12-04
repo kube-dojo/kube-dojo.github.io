@@ -259,7 +259,7 @@ Try `ls -l .practice-hidden` in your workspace to inspect the entry directly.
 
 ## Reading Permission Strings from `ls -l`
 
-Find the entry type, the owner and the group before deciding what your account can do. These two lines show sample `ls -l` output. The account name after the link count is the owner, and the next name is the group.
+Find the entry type, the owner and the group before deciding what your account can do. The two example rows below are entries from a longer `ls -l` listing, which can begin with a `total` line. In each entry, the account name after the link count is the owner, and the next name is the group.
 
 ```text
 drwxr-x---  2 amina recipe-team 4096 Mar 23 10:00 recipes
@@ -288,11 +288,15 @@ For example, `id` might print `uid=1001(sam) gid=1001(sam) groups=1001(sam),1200
 
 Directory `r` lets you list names. Directory `x` lets you enter the directory or look up a name inside it. Opening a file requires `x` on every parent directory and `r` on the file for the ordinary permission check. Adding or removing names normally needs `w` and `x` on their containing directory.
 
+Here are just the mode and name from a file entry:
+
 ```text
 -rw-r--r--  notes.txt
 ```
 
 In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members can read but not write. The others segment `r--` means everyone else with access to the path can also read it.
+
+Here are the same fields from a directory entry:
 
 ```text
 drwxr-xr-x  Desktop
