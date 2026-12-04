@@ -404,7 +404,8 @@ def test_merge_group_event_uses_the_group_base_and_candidate(tmp_path):
 
 
 def test_builder_change_that_drops_base_acceptance_fails(tmp_path):
-    """Defect class: a candidate builder edit reclassifies base acceptances and waives the comparison."""
+    """Defect class: a candidate builder edit reclassifies base acceptances and waives the comparison,
+    on the base data or, when the data changed too, on the post-merge candidate data."""
     site = Site(tmp_path / "repo")
     site.add("hub/index.md")
     site.write_ledger()
@@ -422,3 +423,21 @@ def test_builder_change_that_drops_base_acceptance_fails(tmp_path):
         result["losses"] == [] and result["head_accepted"] == 1
     )  # trusted base builder on candidate data
     assert code == 1 and result["builder_reclassified"] == ["hub/index.md"]
+    # Builder and ledger change together; only the candidate builder on the
+    # candidate data (the post-merge state) drops the acceptance.
+    git(site.root, "checkout", "-q", base)
+    builder.write_text(
+        builder.read_text().replace(
+            "        accepted = (\n",
+            '        accepted = json.loads(evidence_path.read_text()).get("schema_version") != 2 and (\n',
+            1,
+        )
+    )
+    site.write_ledger(schema_version=2)
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit()))
+    result = report["result"]
+    assert result["losses"] == [] and result["head_accepted"] == 1
+    assert code == 1 and result["builder_reclassified"] == ["hub/index.md"]
+    assert {"base_data_head_builder", "head_data_head_builder"} <= set(
+        report["timings"]
+    )

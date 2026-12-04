@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -52,11 +53,25 @@ NO_REBIND_PROOF = (
     "(see docs/content-upgrade/evidence-and-acceptance.md, acceptance guard)"
 )
 
+
+def peak_rss_kib() -> int | None:
+    """This process's own peak RSS (VmHWM; ru_maxrss would include the forking parent's)."""
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1])
+    except OSError, ValueError, IndexError:
+        pass
+    return None
+
+
 # Runs one builder in a fresh isolated interpreter. The parent checks that every
 # imported ``quality`` module was loaded from the extracted builder directory.
-RUNNER = r"""
+RUNNER = (
+    "from pathlib import Path\n"
+    + inspect.getsource(peak_rss_kib)
+    + r"""
 import json, os, sys, time
-from pathlib import Path
 builder_dir, root, out = sys.argv[1:4]
 os.environ.pop("KUBEDOJO_UPGRADE_LEDGER", None)
 sys.path.insert(0, builder_dir)
@@ -75,20 +90,9 @@ with open(out, "w", encoding="utf-8") as handle:
                "errors": report["errors"][:20], "receipt_errors": len(report["receipt_errors"]),
                "english_total": english, "modules": modules, "pages": pages,
                "elapsed_s": round(elapsed, 3),
-               "peak_rss_kib": next((int(line.split()[1]) for line in open("/proc/self/status")
-                                     if line.startswith("VmHWM:")), None)}, handle)
+               "peak_rss_kib": peak_rss_kib()}, handle)
 """
-
-
-def peak_rss_kib() -> int | None:
-    """This process's own peak RSS (VmHWM; ru_maxrss would include the forking parent's)."""
-    try:
-        for line in Path("/proc/self/status").read_text().splitlines():
-            if line.startswith("VmHWM:"):
-                return int(line.split()[1])
-    except OSError, ValueError, IndexError:
-        pass
-    return None
+)
 
 
 class Refusal(Exception):
@@ -449,14 +453,27 @@ def check(
             raise Refusal(
                 "builder_removed", f"{BUILDER_DIR} is absent in the candidate"
             )
-        reclassified = run_builder(
-            python, roots["head"] / "scripts", roots["base"], workdir / "reclass.json"
-        )
-        runs["base_data_head_builder"] = reclassified
-        base_acc = _accepted(base_eval)
-        result["builder_reclassified"] = sorted(base_acc - _accepted(reclassified))
-        result["builder_gains"] = sorted(_accepted(reclassified) - base_acc)
-        result["fail"] = result["fail"] or bool(result["builder_reclassified"])
+        # Base data under the candidate builder isolates the builder's effect; when
+        # the data changed too, the candidate builder on candidate data is the
+        # post-merge state, which must keep every base acceptance as well.
+        candidate_runs = {"base_data_head_builder": roots["base"]}
+        if any(ids["base"][path] != ids["head"][path] for path in DATA_PATHS):
+            candidate_runs["head_data_head_builder"] = roots["head"]
+        base_acc, dropped, gained = _accepted(base_eval), set(), set()
+        for name, data_root in candidate_runs.items():
+            run = run_builder(
+                python, roots["head"] / "scripts", data_root, workdir / f"{name}.json"
+            )
+            runs[name] = run
+            dropped |= base_acc - _accepted(run)
+            gained |= _accepted(run) - base_acc
+            if run["status"] == "unavailable":
+                result["candidate_invalid"] += [
+                    f"{name}: {e}" for e in run["errors"][:3]
+                ]
+        result["builder_reclassified"] = sorted(dropped)
+        result["builder_gains"] = sorted(gained)
+        result["fail"] = bool(result["fail"] or dropped or result["candidate_invalid"])
     for name, run in runs.items():
         timings[name] = {
             key: run[key] for key in ("elapsed_s", "wall_s", "peak_rss_kib")

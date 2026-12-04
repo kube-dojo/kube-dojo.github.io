@@ -80,7 +80,7 @@ jobs:
           uv pip install --python .venv/bin/python --require-hashes --no-build \
             -r "$RUNNER_TEMP/project-requirements.txt"
 
-      - name: Acceptance guard (English page acceptance, #4099)
+      - name: "Acceptance guard (English page acceptance, #4099)"
         # Compares the whole English accepted set of the merge candidate with its
         # base and fails on a lost or unproven re-stamped acceptance (see
         # docs/content-upgrade/evidence-and-acceptance.md). The guard is read
