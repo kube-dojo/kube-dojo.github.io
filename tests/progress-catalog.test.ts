@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLessonCatalog, countLessonProgress } from '../src/scripts/progress-catalog';
+import { buildLessonCatalog, countLessonProgress, parseSplitRegistry } from '../src/scripts/progress-catalog';
 
 const route = (source: string, pathname: string) => ({ source: `src/content/docs/${source}`, pathname });
 
@@ -58,5 +58,19 @@ describe('eligible lesson catalog', () => {
   it.each(['/ai/../other/', '//other.invalid/lesson/', '/lesson/?query', '/a\\b/'])
   ('rejects a non-canonical input pathname: %s', pathname => {
     expect(() => buildLessonCatalog([route('ai/module-a.md', pathname)])).toThrow('Invalid lesson pathname');
+  });
+
+  it('rejects an unknown key on a split registry entry', () => {
+    // Defect class: unknown split-registry keys silently accepted.
+    const digest = `sha256:${'ab'.repeat(32)}`;
+    expect(() => parseSplitRegistry({
+      schema: 'kubedojo.split_modules.v1',
+      modules: [{
+        parent: 'track/module-1',
+        pre_split_digest: digest,
+        required_children: ['track/module-1/lesson-1'],
+        suporting: [],
+      }],
+    })).toThrow('Invalid split module entry: track/module-1');
   });
 });

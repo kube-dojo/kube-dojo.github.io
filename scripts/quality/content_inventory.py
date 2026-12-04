@@ -525,6 +525,78 @@ def _load_split_registry(path: Path | None) -> tuple[list[Any], list[str]]:
     return data["modules"], []
 
 
+def _duplicate_declaration_errors(entry: dict[str, Any], parent: str) -> list[str]:
+    """Shape errors for a repeated parent declaration.
+
+    The first row already owns the module. This entry still counts: an unknown
+    key, a bad digest, or an empty member list fails that module in either order.
+    """
+    errors: list[str] = []
+    if set(entry) - SPLIT_ENTRY_KEYS or _normalise_digest(entry.get("pre_split_digest")) is None:
+        errors.append(f"split_relation_invalid:{parent}")
+    children = entry.get("required_children")
+    if not isinstance(children, list) or not all(_is_page_id(child) for child in children):
+        errors.append(f"split_relation_invalid:{parent}")
+    elif not children:
+        errors.append(f"split_relation_empty:{parent}")
+    supporting = entry.get("supporting", [])
+    if not isinstance(supporting, list) or not all(
+        isinstance(item, dict)
+        and set(item) == {"id", "role"}
+        and _is_page_id(item.get("id"))
+        and _in_str_set(item.get("role"), SPLIT_SUPPORTING_ROLES)
+        for item in supporting
+    ):
+        errors.append(f"split_relation_invalid:{parent}")
+    return errors
+
+
+def _note_duplicate_members(
+    parent: str,
+    declared_members: list[str],
+    entry: dict[str, Any],
+    rel_paths: set[str],
+    frontmatters: dict[str, dict[str, Any]],
+    own: list[str],
+    member_ids: dict[str, int],
+    roles: dict[str, dict[str, str]],
+    row: int,
+) -> None:
+    """Deny every member this declaration names, and record a role when it states one.
+
+    A duplicated parent has no canonical member list. Skipping a later entry would
+    let entry order decide which of those pages stay accepted.
+    """
+    role_of: dict[str, str] = {}
+    children = entry.get("required_children")
+    supporting = entry.get("supporting", [])
+    if isinstance(children, list) and all(_is_page_id(child) for child in children):
+        role_of.update((child, "lesson") for child in children)
+    if isinstance(supporting, list) and all(
+        isinstance(item, dict)
+        and set(item) == {"id", "role"}
+        and _is_page_id(item.get("id"))
+        and _in_str_set(item.get("role"), SPLIT_SUPPORTING_ROLES)
+        for item in supporting
+    ):
+        role_of.update((item["id"], item["role"]) for item in supporting)
+    parent_path = _page_for_id(parent, rel_paths)
+    for member in declared_members:
+        own.append(f"split_relation_duplicate:{member}")
+        if member == parent or member in member_ids:
+            continue
+        member_ids[member] = row
+        if not member.startswith(f"{parent}/"):
+            own.append(f"split_relation_orphaned:{member}")
+        path = _page_for_id(member, rel_paths)
+        if path is None:
+            own.append(f"split_relation_missing:{member}")
+        elif frontmatters.get(path, {}).get("slug") != member:
+            own.append(f"split_relation_route:{member}")
+        if path is not None and path not in roles and member in role_of:
+            roles[path] = {"role": role_of[member], "parent": parent_path or parent}
+
+
 def validate_split_relations(
     registry_path: Path | None,
     rel_paths: set[str],
@@ -542,9 +614,11 @@ def validate_split_relations(
 
     Duplicates and cycles are counted over every valid ID the whole registry
     declares, including IDs in malformed or duplicate entries, so the result
-    never depends on entry order or on which declaration is well formed. An
-    entry without a valid parent ID has no module to fail; it is reported by
-    registry index, which leaves coverage health unknown.
+    never depends on entry order or on which declaration is well formed. A
+    parent declared more than once denies every member any declaration names
+    and keeps no child list from one of them. An entry without a valid parent
+    ID has no module to fail; it is reported by registry index, which leaves
+    coverage health unknown.
     """
     modules_in, errors = _load_split_registry(registry_path)
     declared = [_declared_ids(entry) for entry in modules_in]
@@ -565,10 +639,15 @@ def validate_split_relations(
         if set(entry) - SPLIT_ENTRY_KEYS:
             own.append(f"split_relation_invalid:{parent}")
         if parent in parent_rows:
-            # A parent declared twice is one ambiguous module: its first row already
-            # carries the duplicate, and takes this declaration's schema error too.
-            modules[parent_rows[parent]]["errors"].extend(own)
-            errors.extend(own)
+            # One ambiguous module. This entry's shape errors and members still count.
+            row = parent_rows[parent]
+            extra = _duplicate_declaration_errors(entry, parent)
+            _note_duplicate_members(
+                parent, declared[index][1], entry, rel_paths, frontmatters,
+                extra, member_ids, roles, row,
+            )
+            modules[row]["errors"].extend(extra)
+            errors.extend(extra)
             continue
         if parent_claims[parent] > 1:
             own.append(f"split_relation_duplicate:{parent}")
@@ -596,26 +675,35 @@ def validate_split_relations(
             own.append(f"split_relation_missing:{parent}")
         elif frontmatters.get(parent_path, {}).get("slug") != parent:
             own.append(f"split_relation_route:{parent}")
-        members = [(child, "lesson") for child in children] + [(item["id"], item["role"]) for item in supporting]
-        resolved: list[tuple[str, str, str | None]] = []
-        for member, role in members:
-            if member_claims[member] > 1 or member == parent:
-                own.append(f"split_relation_duplicate:{member}")
-            if member in member_ids or member == parent:
-                continue
-            member_ids[member] = row
-            if not member.startswith(f"{parent}/"):
-                own.append(f"split_relation_orphaned:{member}")
-            path = _page_for_id(member, rel_paths)
-            if path is None:
-                own.append(f"split_relation_missing:{member}")
-            elif frontmatters.get(path, {}).get("slug") != member:
-                # The sidebar and progress keys follow routes; a route must equal its declared ID.
-                own.append(f"split_relation_route:{member}")
-            resolved.append((member, role, path))
-        child_paths = [path for member, role, path in resolved if role == "lesson"]
+        if parent_claims[parent] > 1:
+            # No entry's member list is the module. Deny every ID this one names.
+            _note_duplicate_members(
+                parent, declared[index][1], entry, rel_paths, frontmatters,
+                own, member_ids, roles, row,
+            )
+            resolved = []
+            child_paths = []
+        else:
+            members = [(child, "lesson") for child in children] + [(item["id"], item["role"]) for item in supporting]
+            resolved = []
+            for member, role in members:
+                if member_claims[member] > 1 or member == parent:
+                    own.append(f"split_relation_duplicate:{member}")
+                if member in member_ids or member == parent:
+                    continue
+                member_ids[member] = row
+                if not member.startswith(f"{parent}/"):
+                    own.append(f"split_relation_orphaned:{member}")
+                path = _page_for_id(member, rel_paths)
+                if path is None:
+                    own.append(f"split_relation_missing:{member}")
+                elif frontmatters.get(path, {}).get("slug") != member:
+                    # The sidebar and progress keys follow routes; a route must equal its declared ID.
+                    own.append(f"split_relation_route:{member}")
+                resolved.append((member, role, path))
+            child_paths = [path for member, role, path in resolved if role == "lesson"]
         packet = packets.get(parent_path) if parent_path else None
-        if isinstance(packet, dict):
+        if parent_claims[parent] == 1 and isinstance(packet, dict):
             lessons = packet.get("lessons")
             lesson_paths = (
                 [item.get("path") if isinstance(item, dict) else None for item in lessons]
@@ -633,7 +721,7 @@ def validate_split_relations(
                 isinstance(receipt, dict) and capstone_path not in declared_capstones
             ):
                 own.append(f"split_relation_stale:{parent}")
-        if parent_path is not None and all(path for _, _, path in resolved):
+        if parent_claims[parent] == 1 and parent_path is not None and all(path for _, _, path in resolved):
             own.extend(_split_sequence_errors(parent, parent_path, resolved, rel_paths, frontmatters))
         uk_path = f"uk/{parent_path}" if parent_path else None
         modules.append({

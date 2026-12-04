@@ -654,3 +654,45 @@ def test_duplicate_parent_with_unknown_key_keeps_coverage_honest(tmp_path: Path,
     assert block["modules"][0]["rollup_accepted"] is False and block["original_modules"]["split_accepted"] == 0
     # The unrelated legacy module keeps its acceptance.
     assert block["original_modules"]["legacy_unsplit_accepted"] == 1 and unrelated not in denied
+
+
+@pytest.mark.parametrize("unique_role", ["lesson", "supporting"])
+@pytest.mark.parametrize("unique_first", [False, True], ids=["unique-second", "unique-first"])
+def test_duplicate_parent_denies_every_member_in_either_order(
+    tmp_path: Path, unique_role: str, unique_first: bool
+) -> None:
+    """Defect class: entry order decides acceptance of a duplicated parent's pages."""
+    from scripts.quality.content_coverage import split_rollup
+
+    shared = f"{SPLIT_PARENT}/lesson-1"
+    unique = f"{SPLIT_PARENT}/lesson-2" if unique_role == "lesson" else f"{SPLIT_PARENT}/capstone"
+    shared_entry: dict[str, object] = {
+        "parent": SPLIT_PARENT, "pre_split_digest": PRE_SPLIT, "required_children": [shared],
+    }
+    if unique_role == "lesson":
+        unique_entry: dict[str, object] = {
+            "parent": SPLIT_PARENT, "pre_split_digest": PRE_SPLIT, "required_children": [unique],
+        }
+    else:
+        unique_entry = {
+            "parent": SPLIT_PARENT,
+            "pre_split_digest": PRE_SPLIT,
+            "required_children": [shared],
+            "supporting": [{"id": unique, "role": "capstone"}],
+        }
+    modules = [unique_entry, shared_entry] if unique_first else [shared_entry, unique_entry]
+    docs = tmp_path / "docs"
+    _split_page(docs, SPLIT_PARENT, 2)
+    _split_page(docs, shared, 2.1)
+    _split_page(docs, unique, 2.2)
+    registry = tmp_path / "split-modules.json"
+    registry.write_text(
+        json.dumps({"schema": inventory.SPLIT_REGISTRY_SCHEMA, "modules": modules}), encoding="utf-8"
+    )
+    report = inventory.build_inventory(docs, split_registry=registry)
+    _block, denied = split_rollup(report, {page["path"]: True for page in report["pages"]})
+    named = {f"{SPLIT_PARENT}.md", f"{shared}.md", f"{unique}.md"}
+    assert named <= set(denied)
+    # Neither declaration's member list is the module.
+    assert report["split_relations"]["modules"][0]["required_children"] == []  # type: ignore[index]
+    assert report["split_relations"]["modules"][0]["supporting"] == []  # type: ignore[index]
