@@ -260,7 +260,7 @@ def split_rollup(inventory: dict, accepted: dict[str, bool]) -> tuple[dict, dict
             "split": len(rows),
             "split_accepted": sum(row["rollup_accepted"] for row in rows),
             "legacy_unsplit": len(unsplit),
-            "legacy_unsplit_accepted": sum(bool(accepted.get(path)) for path in unsplit),
+            "legacy_unsplit_accepted": sum(ok(path) for path in unsplit),
         },
         "error_count": len(relations["errors"]),
         "errors": [error[:200] for error in relations["errors"][:20]],
