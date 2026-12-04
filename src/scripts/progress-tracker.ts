@@ -10,7 +10,9 @@
 import { loadLessonCatalog } from './progress-client';
 import type { Lesson } from './progress-catalog';
 import type { ProgressData } from './progress-data';
-import { lessonIsComplete, PROGRESS_KEY, readSavedProgress, setLessonComplete } from './progress-state';
+import {
+  describeSplitProgress, findLessonRoute, PROGRESS_KEY, readSavedProgress, routeIsComplete, setLessonComplete,
+} from './progress-state';
 
 let catalog: Lesson[] = [];
 const storage = () => window.localStorage;
@@ -32,8 +34,27 @@ function markIncomplete(slug: string): void {
 }
 
 function isComplete(slug: string): boolean {
-  const lesson = catalog.find(item => item.keys.includes(slug));
-  return !!lesson && lessonIsComplete(lesson, getProgress());
+  const match = findLessonRoute(catalog, slug);
+  return !!match && routeIsComplete(match, getProgress());
+}
+
+/** A split module's original route and its translation show which basis counts. */
+function renderSplitStatus(slug: string): void {
+  const match = findLessonRoute(catalog, slug);
+  const lines = match ? describeSplitProgress(match, getProgress()) : [];
+  let status = document.querySelector<HTMLElement>('.kd-split-status');
+  if (!lines.length) { status?.remove(); return; }
+  if (!status) {
+    status = document.createElement('div');
+    status.className = 'kd-split-status';
+    status.setAttribute('role', 'status');
+    document.querySelector('.kd-complete-wrapper')?.appendChild(status);
+  }
+  status.replaceChildren(...lines.map(text => {
+    const line = document.createElement('p');
+    line.textContent = text;
+    return line;
+  }));
 }
 
 // ===== UI: Mark Complete Button =====
@@ -51,7 +72,8 @@ function injectCompleteButton(): void {
   if (!slug) return;
 
   // Don't add to non-module pages (changelog, landing pages)
-  if (!catalog.some(lesson => lesson.keys.includes(slug))) return;
+  const match = findLessonRoute(catalog, slug);
+  if (!match) return;
 
   // Find the pagination nav (prev/next) or end of content
   const pagination = document.querySelector('.pagination-links') ||
@@ -63,6 +85,13 @@ function injectCompleteButton(): void {
   const wrapper = document.createElement('div');
   wrapper.className = 'kd-complete-wrapper';
   wrapper.style.cssText = 'margin: 2rem 0 1rem; padding-top: 1.5rem; border-top: 1px solid var(--sl-color-gray-2);';
+
+  if (match.role === 'legacy') {
+    // The original route of a split module shows its rollup; lessons are marked on their own pages.
+    insertWrapper(wrapper, pagination, content);
+    renderSplitStatus(slug);
+    return;
+  }
 
   const btn = document.createElement('button');
   btn.className = 'kd-complete-btn';
@@ -77,12 +106,17 @@ function injectCompleteButton(): void {
       }
       updateButtonState(btn, slug);
       decorateSidebar();
+      renderSplitStatus(slug);
       document.getElementById('kd-progress-error')?.remove();
     } catch (error) { showError(error); }
   });
 
   wrapper.appendChild(btn);
+  insertWrapper(wrapper, pagination, content);
+  renderSplitStatus(slug);
+}
 
+function insertWrapper(wrapper: HTMLElement, pagination: Element | null, content: Element): void {
   if (pagination) {
     pagination.parentNode?.insertBefore(wrapper, pagination);
   } else {
@@ -107,8 +141,8 @@ function decorateSidebar(): void {
   links.forEach((link) => {
     const href = (link as HTMLAnchorElement).pathname;
     const slug = href.replace(/^\/|\/$/g, '');
-    const lesson = catalog.find(item => item.keys.includes(slug));
-    if (lesson && lessonIsComplete(lesson, data)) {
+    const match = findLessonRoute(catalog, slug);
+    if (match && routeIsComplete(match, data)) {
       link.setAttribute('data-completed', 'true');
     } else {
       link.removeAttribute('data-completed');
@@ -126,6 +160,7 @@ function showError(error: unknown): void {
     complete.textContent = 'Progress unavailable';
   }
   document.querySelectorAll('[data-completed]').forEach(link => link.removeAttribute('data-completed'));
+  document.querySelector('.kd-split-status')?.remove();
   let note = document.getElementById('kd-progress-error');
   if (!note) {
     note = document.createElement('p');
@@ -145,11 +180,13 @@ export async function init(): Promise<void> {
     catalog = await loadLessonCatalog();
     injectCompleteButton();
     decorateSidebar();
+    const slug = location.pathname.replace(/^\/|\/$/g, '');
     const btn = document.querySelector<HTMLButtonElement>('.kd-complete-btn');
     if (btn) {
-      updateButtonState(btn, location.pathname.replace(/^\/|\/$/g, ''));
+      updateButtonState(btn, slug);
       btn.disabled = false;
     }
+    renderSplitStatus(slug);
     document.getElementById('kd-progress-error')?.remove();
   } catch (error) { showError(error); }
 }
