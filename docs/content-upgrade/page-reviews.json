@@ -777,7 +777,8 @@
         "structural_checks": "pass",
         "technical_source": "pass",
         "editorial_review": "pass",
-        "deployed_smoke": "pass"
+        "deployed_smoke": "pass",
+        "lab_execution": "not_applicable"
       },
       "source_acceptance": {
         "schema": "kubedojo.source_acceptance.v1",
@@ -1349,7 +1350,11 @@
             }
           ]
         }
-      }
+      },
+      "acceptance_refs": [
+        "lead:claude-cto:ACCEPT:message_58a4ba11b71843d7993f2e4dfa5cd4f4 2026-12-04T07:20:42Z (page digest sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215)",
+        "lab_execution:not_applicable: The hub maps existing skills and routes to six modules. It directs readers to each module's exercise setup and prescribes no lab of its own."
+      ]
     }
   ],
   "work": [
