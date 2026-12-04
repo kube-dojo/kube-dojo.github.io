@@ -16,7 +16,6 @@ import subprocess
 import tempfile
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
-from itertools import pairwise
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -322,20 +321,26 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
 
 
 def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
-           prior_verdicts: Path | None = None, requested: list[str] | tuple = ()) -> dict:
+           prior_verdicts: Path | None = None, requested: list[str] | tuple = (), full_census: bool = False) -> dict:
     """Build the verifier packet; a seed with a parent inventory also gets its fix-round lineage."""
     current, data, raw = _inventory(root, seed_path)
     if "parent" not in data:
-        require(prior_seed is None and prior_verdicts is None and not requested, "prior inputs require a seed created with --parent-seed")
+        require(prior_seed is None and prior_verdicts is None and not requested and not full_census, "prior inputs require a seed created with --parent-seed")
         return current
-    require(prior_seed is not None, "seed declares a parent inventory; pass --prior-seed")
-    current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested)
+    require(prior_seed is not None and prior_verdicts is not None,
+            "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
+    current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
     return current
 
 
-def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[int]]:
-    """Per line: its Markdown heading path (scope) and the first line of its section."""
-    paths, starts, stack, fence, section = [], [], [], "", 0
+def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[tuple[int, ...]]]:
+    """Per line: its Markdown heading path (scope) and the starts of the blocks forming its context.
+
+    A block runs from a heading to the next heading of any level, outside code fences; block 0 holds
+    the frontmatter and page introduction. A line's context is its own block plus the block of every
+    enclosing heading and block 0, because prose that frames a section can change what it asserts.
+    """
+    paths, contexts, stack, fence = [], [], [], ""
     front = bool(lines) and lines[0].strip() == "---"
     for index, line in enumerate(lines):
         if front:
@@ -347,19 +352,28 @@ def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[int]]:
             fence = match.group(1)
         elif match := re.match(r"(#{1,6})\s", line):
             level = len(match.group(1))
-            stack = [entry for entry in stack if entry[0] < level] + [(level, line.strip())]
-            section = index
-        paths.append([text for _, text in stack])
-        starts.append(section)
-    return paths, starts
+            stack = [entry for entry in stack if entry[0] < level] + [(level, line.strip(), index)]
+        paths.append([text for _, text, _ in stack])
+        contexts.append((0, *(start for _, _, start in stack)))
+    return paths, contexts
+
+
+def changed_context(old_lines: list[str], new_lines: list[str]) -> list[bool]:
+    """Flag each current line whose context (its own block or an enclosing one) contains an edit."""
+    contexts = _page_structure(new_lines)[1]
+    changed = set()
+    for tag, _, _, j1, j2 in SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_opcodes():
+        if tag != "equal":
+            # A deletion changes what both surviving neighbours assert.
+            touched = range(j1, j2) if j2 > j1 else [j for j in (j1 - 1, j1) if 0 <= j < len(new_lines)]
+            changed.update(contexts[j][-1] for j in touched)
+    return [any(start in changed for start in context) for context in contexts]
 
 
 def claim_bindings(data: dict, page: bytes) -> dict[str, dict]:
-    """Bind each claim to its wording, span, kind, heading scope and source snapshots, plus its section context."""
+    """Bind each claim to its wording, span, kind, heading scope and source snapshots."""
     lines = page.decode().splitlines()
-    paths, starts = _page_structure(lines)
-    bounds = sorted(set(starts)) + [len(lines)]
-    section_end = dict(pairwise(bounds))
+    paths = _page_structure(lines)[0]
     result = {}
     for claim in data["claims"]:
         start, end = claim["line_start"], claim["line_end"]
@@ -371,12 +385,21 @@ def claim_bindings(data: dict, page: bytes) -> dict[str, dict]:
             "claim_text": claim["claim_text"], "span_text": "\n".join(lines[start - 1:end]),
             "kind": claim["kind"], "scope": paths[start - 1], "sources": sources,
         }
-        context = "\n".join(lines[starts[start - 1]:section_end[starts[end - 1]]])
         result[claim["claim_id"]] = {
-            "bound": bound, "context_digest": digest(context.encode()),
+            "bound": bound, "span": (start, end),
             "claim_digest": digest(json.dumps(bound, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()),
         }
     return result
+
+
+def _open_flips(record: dict, rows: dict) -> list[str]:
+    """Re-verified claims whose verdict changed polarity against their prior verdict without an adjudication."""
+    decided = {entry["claim_id"] for entry in record["adjudications"]}
+    return sorted(
+        entry["claim_id"] for entry in record["reverified"]
+        if "prior_verdict" in entry and entry["claim_id"] not in decided
+        and _is_flip(entry["prior_verdict"], rows.get(entry["claim_id"], {}).get("verdict"))
+    )
 
 
 def committed_review(root: Path, path: Path) -> bytes:
@@ -422,7 +445,7 @@ def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
     return judged
 
 
-def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_verdicts: Path | None, requested) -> dict:
+def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_verdicts: Path, requested, full_census: bool = False) -> dict:
     """Select claims to re-verify and prove every carried verdict against the parent inventory."""
     parent = data["parent"]
     require(isinstance(parent, dict) and set(parent) == {"seed_digest", "page_digest"}, "invalid parent inventory record")
@@ -444,17 +467,19 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
     for cid in removed:
         text = before[cid]["bound"]["claim_text"]
         require(text not in page_text or any(text in other for other in texts), f"removed claim {cid} is still on the page and no current claim covers it")
-    matcher = SequenceMatcher(None, prior_page.decode().splitlines(), page_text.splitlines(), autojunk=False)
+    affected = changed_context(prior_page.decode().splitlines(), page_text.splitlines())
+    ranges = []
+    for number, flag in enumerate(affected, 1):
+        if flag and ranges and ranges[-1]["line_end"] == number - 1:
+            ranges[-1]["line_end"] = number
+        elif flag:
+            ranges.append({"line_start": number, "line_end": number})
     page_digest = digest(page_raw)
     result = {
         "parent_seed_digest": parent["seed_digest"], "parent_page_digest": parent["page_digest"],
-        "prior_verdicts_digest": None, "census_scope": "page",
-        "changed_ranges": [{"line_start": j1 + 1, "line_end": j2} for tag, _, _, j1, j2 in matcher.get_opcodes() if tag in ("replace", "insert")],
+        "prior_verdicts_digest": None, "census_scope": "page", "changed_ranges": ranges,
         "removed_claim_ids": removed, "requested": requested, "reverified": [], "carried": [], "prior_rows": {},
     }
-    if prior_verdicts is None:
-        result["reverified"] = [{"claim_id": cid, "reason": "no_prior_verdicts"} for cid in now]
-        return result
     verdicts_raw = committed_review(root, prior_verdicts)
     verdicts = json.loads(verdicts_raw)
     require(verdicts.get("schema") == VERIFIER_SCHEMA and verdicts.get("seed_digest") == parent["seed_digest"]
@@ -464,13 +489,18 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
     require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
     require(len(rows) == len(verdicts["claims"]) and set(rows) == set(before), "prior verdict set does not cover the parent inventory")
+    if "lineage" in verdicts:
+        flips = _open_flips(verdicts["lineage"], rows)
+        require(not flips, f"prior verdict set has unadjudicated verdict flips {flips}; adjudicate them before using it as a parent")
     judged = _provenance(verdicts, prior["claims"])
     require(set(judged) == set(rows), "prior verdict set lacks judging provenance for some claims")
     author = family(data["author"]["family"])
     verdicts_digest = digest(verdicts_raw)
-    result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True else "page")
+    result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True and not full_census else "page")
     for cid, binding in now.items():
         old, row, by = before.get(cid), rows.get(cid), judged.get(cid)
+        start, end = binding["span"]
+        entry = {"claim_id": cid}
         if old is None:
             reason = "added"
         elif old["bound"]["sources"] != binding["bound"]["sources"]:
@@ -481,9 +511,10 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
             reason = "prior_not_independent"
         else:
             result["prior_rows"][cid] = {"claim_digest": binding["claim_digest"], "row": row, "judged_by": by}
+            entry["prior_verdict"] = row.get("verdict")
             if row.get("verdict") not in POLARITY:
                 reason = "prior_unreadable"
-            elif old["context_digest"] != binding["context_digest"]:
+            elif any(affected[start - 1:end]):
                 reason = "affected"
             elif cid in requested:
                 reason = "requested"
@@ -496,8 +527,8 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
                     "prior_page_digest": parent["page_digest"], "page_digest": page_digest, "judged_by": by,
                 })
         if reason:
-            result["reverified"].append({"claim_id": cid, "reason": reason})
-    require(bool(result["reverified"]) or page_digest != parent["page_digest"], "nothing changed since the parent inventory; keep the parent seed and its receipt")
+            result["reverified"].append({**entry, "reason": reason})
+    require(bool(result["reverified"] or removed) or page_digest != parent["page_digest"], "nothing changed since the parent inventory; keep the parent seed and its receipt")
     return result
 
 
@@ -766,10 +797,7 @@ def check_lineage(current: dict, verdicts: dict) -> dict:
         except (KeyError, TypeError, AttributeError) as exc:
             raise ValueError(f"malformed adjudication record: {exc}") from exc
         adjudicated.add(cid)
-    flips = sorted(
-        cid for cid in reverified - adjudicated
-        if cid in lineage["prior_rows"] and _is_flip(lineage["prior_rows"][cid]["row"]["verdict"], rows.get(cid, {}).get("verdict"))
-    )
+    flips = _open_flips(recorded, rows)
     if flips:
         raise BatchRefusal("verdict_flip", f"claims {flips} changed verdict at an unchanged claim digest; record a second-family adjudication", retryable=False)
     return recorded
@@ -805,8 +833,9 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
             prior_seed: Path | None = None, prior_verdicts: Path | None = None) -> dict:
     packet_raw = packet_path.read_bytes()
     recorded_packet = json.loads(packet_raw)
-    requested = recorded_packet.get("lineage", {}).get("requested", []) if isinstance(recorded_packet, dict) else []
-    current = packet(root, seed_path, prior_seed, prior_verdicts, requested)
+    packet_lineage = recorded_packet.get("lineage", {}) if isinstance(recorded_packet, dict) else {}
+    current = packet(root, seed_path, prior_seed, prior_verdicts, packet_lineage.get("requested", []),
+                     packet_lineage.get("census_scope") == "page")
     require(recorded_packet == current, "verifier packet is stale")
     require(verdicts.get("schema") == VERIFIER_SCHEMA, "invalid verifier-output schema")
     for field in ("page_digest", "seed_digest"):
@@ -904,6 +933,7 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument("--prior-verdicts", type=Path, help="Committed complete verdict set of the parent inventory (fix round)")
         if name == "packet":
             sub.add_argument("--reverify", action="append", default=[], metavar="CLAIM_ID", help="Also re-verify this unchanged claim (repeatable); use when a change could affect it")
+            sub.add_argument("--full-census", action="store_true", help="Census the whole page for omissions; use when a change could affect text outside its context")
         if name == "receipt":
             sub.add_argument("--captures-dir", type=Path, help="Retained raw capture evidence, required for external sources")
             sub.add_argument("--packet", type=Path, required=True)
@@ -927,7 +957,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "seed":
             result = seed(root, args.page, read_json(args.claims), args.captures_dir, args.parent_seed)
         elif args.command == "packet":
-            result = packet(root, args.seed, args.prior_seed, args.prior_verdicts, args.reverify)
+            result = packet(root, args.seed, args.prior_seed, args.prior_verdicts, args.reverify, args.full_census)
         elif args.command == "batch":
             result = batch_packet(args.packet, args.parent_task, args.batch, args.adjudicate)
         elif args.command == "merge-batches":

@@ -258,7 +258,12 @@ Use this when a complete, independent verdict set already exists for the page
 and a fix changed the page, its claims or its sources. The prior set must be a
 `merge-batches` output committed under `docs/content-upgrade/reviews/`, such as
 the record of a failed round. Untouched verdicts carry forward; only the claims
-listed below go to new batches.
+listed below go to new batches. A seed that declares a parent always needs that
+parent's verdict set: `packet` and `receipt` refuse without `--prior-verdicts`.
+If the parent inventory has no complete verdict set, reseed without
+`--parent-seed` and verify the page fully as in section 2. A prior set that
+still holds an unadjudicated verdict flip is refused as a parent; adjudicate it
+first.
 
 The seed is the frozen claim inventory and its SHA-256 is the inventory digest.
 A fix-round seed records `parent`: the previous seed's digest and page digest.
@@ -277,24 +282,35 @@ claim and use a new ID for a new claim.
 | `touched` | wording, span text, kind or scope changed | new batch |
 | `prior_not_independent` | prior judge shares the current author's family | new batch |
 | `prior_unreadable` | prior verdict was `UNREADABLE` | new batch |
-| `affected` | claim unchanged, but text in its section changed | new batch |
+| `affected` | claim unchanged, but its context changed | new batch |
 | `requested` | named with `--reverify` | new batch |
 | carried | none of the above | prior judgment and rebind proof |
 
-A section runs from one Markdown heading to the next, outside code fences.
-Pass `--reverify CLAIM_ID` for any unchanged claim a fix could affect from
-outside its section, such as a changed definition or exercise elsewhere on the
-page. When uncertain, request it. A claim that cites the page itself is
-`source_changed` after any page edit, because its source snapshot changed. A
-claim removed from the inventory is refused while its exact text is still on
-the page, unless a current claim's text contains it. A carried negative verdict
-stays negative: fix the claim's text or sources, or the receipt is refused.
+A block runs from one Markdown heading to the next heading of any level,
+outside code fences; the first block holds the frontmatter and page
+introduction. A line's context is its own block, the block of every enclosing
+heading and the first block. A line's context changed when the line diff
+inserts, replaces or deletes a line in any of those blocks; a deletion counts
+for the blocks on both sides of it. So an edit to the introduction or to the
+prose under a heading reaches every claim nested beneath it. Pass
+`--reverify CLAIM_ID` for any unchanged claim a fix could affect from outside
+its context, such as a changed definition or exercise elsewhere on the page.
+When uncertain, request it. A claim that cites the page itself is
+`source_changed` after any page edit, because its source snapshot changed.
 
-Batch 1 always runs. With `census_scope: "changed"`, its omission census
-covers every line in `changed_ranges`, because the prior complete run already
-censused the unchanged text. If the prior set reported omissions, the scope
-is `"page"` and the whole page is censused again. Verifier batches never see
-prior judgments.
+A claim removed from the inventory is refused while its exact text is still on
+the page, unless a current claim's text contains it. A validated removal counts
+as an inventory change, even when the page is unchanged. A carried negative
+verdict stays negative: fix the claim's text or sources, or the receipt is
+refused.
+
+Batch 1 always runs. With `census_scope: "changed"`, `changed_ranges` lists
+every line whose context changed, including surviving text next to a deletion,
+and the omission census covers those lines; the prior complete run already
+censused the rest. If the prior set reported omissions, or `packet` gets
+`--full-census` because a change could alter text outside its context, the
+scope is `"page"` and the whole page is censused again. Verifier batches never
+see prior judgments.
 
 The builder checks each carried verdict's proof on every receipt: prior verdict
 file digest, prior run, the judging task and nonce (`judged_by`), prior and
@@ -336,7 +352,7 @@ git rm -q "$seed"   # outputs must be new files
 # 2. Diff: the packet records what is carried and what is re-verified.
 .venv/bin/python -m scripts.quality.build_source_receipt packet \
   --seed "$seed" --prior-seed "$prior_seed" --prior-verdicts "$prior_verdicts" \
-  --output "$packet"            # add --reverify CLAIM_ID per uncertain claim
+  --output "$packet"   # add --reverify CLAIM_ID per uncertain claim, --full-census if unsure
 jq '.lineage | {census_scope, changed_ranges, removed_claim_ids, reverified,
   carried: [.carried[].claim_id]}' "$packet"
 
@@ -350,7 +366,15 @@ jq .batch_count "$batch_packet"
   --packet "$packet" --parent-task "$parent_task" \
   --attempt "$attempt_1" --output "$merged"
 
-# 5. For each claim a verdict_flip names: an adjudication packet and attempt.
+# 5. Receipt: the builder rebuilds the lineage and checks every proof. A
+#    verdict_flip refusal names the claims that need adjudication in "detail".
+.venv/bin/python -m scripts.quality.build_source_receipt receipt \
+  --seed "$seed" --packet "$packet" --captures-dir "$captures" \
+  --prior-seed "$prior_seed" --prior-verdicts "$prior_verdicts" \
+  --parent-task "$parent_task" --attempt "$attempt_1" --output "$receipt"
+
+# 6. Only after verdict_flip: one adjudication per named claim, then repeat
+#    step 4 into a new output file and step 5 with the adjudication attempts.
 .venv/bin/python -m scripts.quality.build_source_receipt batch \
   --packet "$packet" --parent-task "$parent_task" --adjudicate "$claim_id" \
   --output "$adjudication_packet"
@@ -358,8 +382,9 @@ jq -en --arg claim "$claim_id" --arg family "$adjudicator_family" \
   --slurpfile dispatch "$adjudication_wait_record" \
   'select($dispatch | length == 1) |
    {adjudicate: $claim, family: $family, dispatch: $dispatch[0]}' > "$adjudication_attempt"
-
-# 6. Receipt: the builder rebuilds the lineage and checks every proof.
+.venv/bin/python -m scripts.quality.build_source_receipt merge-batches \
+  --packet "$packet" --parent-task "$parent_task" --attempt "$attempt_1" \
+  --attempt "$adjudication_attempt" --output "$merged_adjudicated"
 .venv/bin/python -m scripts.quality.build_source_receipt receipt \
   --seed "$seed" --packet "$packet" --captures-dir "$captures" \
   --prior-seed "$prior_seed" --prior-verdicts "$prior_verdicts" \
@@ -367,12 +392,12 @@ jq -en --arg claim "$claim_id" --arg family "$adjudicator_family" \
   --attempt "$adjudication_attempt" --output "$receipt"
 ```
 
-Pass one `--attempt` per batch and one per adjudication in steps 4 and 6; after
-adjudicating, rerun step 4 into a new output file. Dispatch the adjudication
-exactly like a batch, with the adjudication packet as its input. Its reply uses
-the batch schema with `batch: 0`, the copied `adjudicate` claim ID, exactly one
-judgment and an empty `omissions` array. Commit the combined verdicts next to
-the receipt: the next fix round uses them as its prior set. The receipt keeps
+Pass one `--attempt` per batch in every merge and receipt, and one more per
+adjudication after step 6. Dispatch the adjudication exactly like a batch, with
+the adjudication packet as its input. Its reply uses the batch schema with
+`batch: 0`, the copied `adjudicate` claim ID, exactly one judgment and an empty
+`omissions` array. Commit the latest combined verdicts next to the receipt or
+the failure record: the next fix round uses them as its prior set. The receipt keeps
 the schema of section 2 and adds a `lineage` record (parent digests, census
 scope and changed ranges, removed IDs, re-verified claims with reasons, carried
 proofs and adjudications). A seed without `parent` keeps the full verification

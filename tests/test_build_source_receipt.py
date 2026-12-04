@@ -490,7 +490,10 @@ CLAIMS = {
     "A1": "Alpha has one module.", "A2": "Alpha listens on port 80.",
     "B1": "Beta has two modules.", "B2": "Beta needs 2 + 2 = 4 CPUs.",
 }
-PAGE_V1 = "---\ntitle: Pilot\n---\n## Alpha\n" + "\n".join(CLAIMS[c] for c in ("A1", "A2")) + "\n## Beta\n" + "\n".join(CLAIMS[c] for c in ("B1", "B2")) + "\n"
+PAGE_V1 = (
+    "---\ntitle: Pilot\n---\nPilot introduction.\n## Alpha\n" + "\n".join(CLAIMS[c] for c in ("A1", "A2"))
+    + "\n## Beta\nBeta applies to version 1.\n### Beta defaults\n" + "\n".join(CLAIMS[c] for c in ("B1", "B2")) + "\n"
+)
 
 
 def _commit(root, files):
@@ -498,7 +501,7 @@ def _commit(root, files):
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text)
     builder.git(root, "add", *files)
-    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "fixture")
+    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "fixture", "--allow-empty")
 
 
 def _proposals(page_text, texts):
@@ -545,6 +548,8 @@ def lineage_repo(tmp_path):
     def fix(page_text, *, prior_verdicts, texts=None, facts_changes=None, reverify=(), proposals=None):
         _commit(tmp_path, {PAGE: page_text, **(facts_changes or {})})
         seed_path = tmp_path / "seed-v2.json"
+        for stale in (seed_path, tmp_path / "packet-v2.json"):
+            stale.unlink(missing_ok=True)
         builder.write_json(seed_path, builder.seed(
             tmp_path, PAGE, proposals or _proposals(page_text, texts or CLAIMS), parent_seed=prior_seed))
         packet_path = tmp_path / "packet-v2.json"
@@ -554,13 +559,13 @@ def lineage_repo(tmp_path):
     return tmp_path, prior_seed, record_prior, fix
 
 
-def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier", batch=1, adjudicate=None):
+def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier", batch=1, adjudicate=None, omissions=()):
     selected = builder.batch_packet(packet_path, PARENT, batch, adjudicate)
     reply = {
         "schema": builder.BATCH_SCHEMA,
         **{key: selected[key] for key in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
         "claims": [_row(selected, claim, verdicts.get(claim["claim_id"], "SUPPORTED")) for claim in selected["claims"]],
-        "omissions": [],
+        "omissions": list(omissions),
     }
     key = {"adjudicate": adjudicate} if adjudicate else {"batch": batch}
     if adjudicate:
@@ -587,7 +592,7 @@ def test_fix_round_carries_untouched_verdicts_with_checked_rebind_proof(lineage_
     assert _reasons(packet_path) == ({"B1": "affected", "B2": "touched"}, ["A1", "A2"])
     selected = builder.batch_packet(packet_path, PARENT, 1)
     assert [c["claim_id"] for c in selected["claims"]] == ["B1", "B2"] and selected["batch_count"] == 1
-    assert (selected["census_scope"], selected["changed_ranges"]) == ("changed", [{"line_start": 9, "line_end": 9}])
+    assert (selected["census_scope"], selected["changed_ranges"]) == ("changed", [{"line_start": 10, "line_end": 12}])
     assert "lineage" not in selected and "prior-b01" not in json.dumps(selected)
     attempt = root / "attempt.json"
     attempt.write_text(json.dumps(_attempt(packet_path, {}, family="anthropic", model="claude-verifier")))
@@ -643,9 +648,9 @@ def test_carry_refuses_any_rebind_digest_mismatch(lineage_repo, defect):
         builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
 
 
-@pytest.mark.parametrize("change", ["touched", "affected", "requested"])
+@pytest.mark.parametrize("change", ["touched", "affected", "ancestor", "requested"])
 def test_touched_affected_or_requested_claim_is_forced_into_new_batch(lineage_repo, change):
-    """Defect class: carrying a claim whose wording or surrounding section changed, or that the worker flagged."""
+    """Defect class: carrying a claim whose wording, own section, enclosing section or flagged context changed."""
     _, _, record_prior, fix = lineage_repo
     prior_verdicts = record_prior()
     if change == "touched":
@@ -654,6 +659,9 @@ def test_touched_affected_or_requested_claim_is_forced_into_new_batch(lineage_re
     elif change == "affected":
         page, texts = PAGE_V1.replace(CLAIMS["A2"], CLAIMS["A2"] + "\nAlpha is deprecated."), CLAIMS
         expected = ({"A1": "affected", "A2": "affected"}, ["B1", "B2"])
+    elif change == "ancestor":
+        page, texts = PAGE_V1.replace("version 1.", "version 2."), CLAIMS
+        expected = ({"B1": "affected", "B2": "affected"}, ["A1", "A2"])
     else:
         page, texts = PAGE_V1 + "Closing note.\n", CLAIMS
         expected = ({"A1": "requested", "B1": "affected", "B2": "affected"}, ["A2"])
@@ -681,6 +689,16 @@ def test_verdict_flip_refused_until_second_family_adjudication_decides(lineage_r
     with pytest.raises(builder.BatchRefusal) as error:
         builder.receipt(root, seed_path, packet_path, builder.merge_batches(packet_path, PARENT, [flipped]), None, prior_seed, prior_verdicts)
     assert (error.value.code, error.value.retryable) == ("verdict_flip", False)
+    with pytest.raises(ValueError, match="--prior-verdicts"):
+        builder.packet(root, seed_path, prior_seed, None)
+    _commit(root, {"docs/content-upgrade/reviews/unadjudicated.json": json.dumps(builder.merge_batches(packet_path, PARENT, [flipped]))})
+    page3 = page.replace("Pilot introduction.", "Pilot introduction, revised.")
+    _commit(root, {PAGE: page3})
+    seed3 = root / "seed-v3.json"
+    builder.write_json(seed3, builder.seed(root, PAGE, _proposals(page3, {**CLAIMS, "B2": "Beta needs four CPUs."}), parent_seed=seed_path))
+    with pytest.raises(ValueError, match=r"unadjudicated verdict flips \['B1'\]"):
+        builder.packet(root, seed3, seed_path, root / "docs/content-upgrade/reviews/unadjudicated.json")
+    _commit(root, {PAGE: page})
     for family in ("google", "openai"):
         with pytest.raises(builder.BatchRefusal, match="family"):
             builder.merge_batches(packet_path, PARENT, [flipped, _attempt(packet_path, {}, family=family, model="judge", adjudicate="B1")])
@@ -709,11 +727,26 @@ def test_card_seeded_defects_are_refused_in_a_fix_round(lineage_repo, seeded):
         with pytest.raises(ValueError, match="not bound to the parent inventory"):
             fix(PAGE_V1 + "Closing note.\n", prior_verdicts=record_prior(page_digest="sha256:" + "4" * 64))
         return
-    prior_verdicts = record_prior({"A1": "UNSUPPORTED"} if seeded == "unsupported_promotion" else None)
     if seeded == "omitted_claim":
+        proposals = _proposals(PAGE_V1, CLAIMS)
+        proposals["claims"].insert(2, {**proposals["claims"][0], "claim_id": "A3"})
+        prior_seed.unlink()
+        builder.write_json(prior_seed, builder.seed(root, PAGE, proposals))
+        prior_verdicts = record_prior()
         with pytest.raises(ValueError, match="removed claim A2 is still on the page"):
             fix(PAGE_V1 + "Closing note.\n", prior_verdicts=prior_verdicts, texts={c: t for c, t in CLAIMS.items() if c != "A2"})
+        _, packet_path = fix(PAGE_V1, prior_verdicts=prior_verdicts)
+        recorded = builder.read_json(packet_path)["lineage"]
+        assert (recorded["removed_claim_ids"], recorded["reverified"], recorded["changed_ranges"]) == (["A3"], [], [])
+        seed_path, packet_path = fix(PAGE_V1.replace("Beta applies to version 1.\n", ""), prior_verdicts=prior_verdicts)
+        assert builder.read_json(packet_path)["lineage"]["changed_ranges"] == [{"line_start": 8, "line_end": 11}]
+        assert builder.packet(root, seed_path, prior_seed, prior_verdicts, [], True)["lineage"]["census_scope"] == "page"
+        census = _attempt(packet_path, {}, family="anthropic", omissions=["line 10 now asserts Beta has two modules unqualified"])
+        with pytest.raises(builder.BatchRefusal) as omitted:
+            builder.receipt(root, seed_path, packet_path, builder.merge_batches(packet_path, PARENT, [census]), None, prior_seed, prior_verdicts)
+        assert (omitted.value.code, omitted.value.retryable) == ("material_omissions", False)
         return
+    prior_verdicts = record_prior({"A1": "UNSUPPORTED"} if seeded == "unsupported_promotion" else None)
     if seeded == "wrong_locator":
         proposals = _proposals(PAGE_V1, CLAIMS)
         proposals["claims"][3]["line_start"] = proposals["claims"][3]["line_end"] = 8
