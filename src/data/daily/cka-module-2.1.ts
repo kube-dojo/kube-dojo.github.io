@@ -243,7 +243,7 @@ export const CKA_MODULE_2_1_UNITS: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 2,
     idea:
-      'restartPolicy decides what the kubelet does after a container exits. Always, the default and the only value a Deployment template allows, restarts on any exit, even exit 0. OnFailure restarts only on a non-zero exit, so a clean finish leaves the container terminated with zero restarts and the pod in the Succeeded phase. Never restarts nothing. Restarts use a growing back-off, which is what CrashLoopBackOff names. Since Kubernetes 1.35 container restart rules are beta and on by default: an app container or a regular init container can set its own restartPolicy and restartPolicyRules that match exit codes, and a container without its own policy follows the pod\'s. Native sidecars always use Always. RESTARTS is a counter, not a cause: pair it with Last State, the exit code and logs --previous.',
+      'restartPolicy decides what the kubelet does after a container exits. Always, the default and the only value a Deployment template allows, restarts on any exit, even exit 0. OnFailure restarts only on a non-zero exit, so a clean finish leaves the container terminated, adds no restart and puts the pod in the Succeeded phase. Never restarts nothing. Restarts use a growing back-off, which is what CrashLoopBackOff names. Since Kubernetes 1.35 container restart rules are beta and on by default: an app container or a regular init container can set its own restartPolicy and restartPolicyRules that match exit codes, and a container without its own policy follows the pod\'s. Native sidecars always use Always. RESTARTS is a counter, not a cause: pair it with Last State, the exit code and logs --previous.',
     workedExample: {
       title: 'Restart history',
       language: 'bash',
@@ -268,7 +268,7 @@ export const CKA_MODULE_2_1_UNITS: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Zero restarts, and the pod reaches the Succeeded phase.',
+            label: 'No further restarts, and the pod reaches the Succeeded phase.',
             correct: true,
             explanation: 'Correct. Exit 0 is success, and OnFailure restarts only on a non-zero exit.',
           },

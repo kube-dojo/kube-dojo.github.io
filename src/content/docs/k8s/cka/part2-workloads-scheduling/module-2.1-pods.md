@@ -311,7 +311,7 @@ spec:
 <details>
 <summary>Check your prediction</summary>
 
-Restart policy controls what kubelet does after a container terminates, and it should match the workload shape. A pod configured with `restartPolicy: Always` restarts on exit `0` because it treats any container termination as an interruption. Conversely, `restartPolicy: OnFailure` does not restart on exit `0` because exit code `0` signals successful completion. Over time, `RESTARTS` climbs only for the `Always` pod, while the `OnFailure` pod's container stays terminated with zero restarts and the pod reaches the `Succeeded` phase.
+Restart policy controls what kubelet does after a container terminates, and it should match the workload shape. A pod configured with `restartPolicy: Always` restarts on exit `0` because it treats any container termination as an interruption. Conversely, `restartPolicy: OnFailure` does not restart on exit `0` because exit code `0` signals successful completion. Over time, `RESTARTS` climbs only for the `Always` pod, while the `OnFailure` pod's container, having exited `0` on its first run, stays terminated, so `RESTARTS` stays at zero and the pod reaches the `Succeeded` phase.
 
 | Policy | Behavior | Use Case |
 |--------|----------|----------|
@@ -631,7 +631,7 @@ spec:
       failureThreshold: 30
       periodSeconds: 10
 
-    # 2. Liveness Probe: restart if this static file stops being readable (a file check, not deadlock detection)
+    # 2. Liveness Probe: a static-file check, not deadlock detection; 3 failed reads in a row (default threshold) restart the container
     livenessProbe:
       exec:
         command:
@@ -640,7 +640,7 @@ spec:
       initialDelaySeconds: 5
       periodSeconds: 5
 
-    # 3. Readiness Probe: TCP check on port 80; stop Service traffic while the port is not open
+    # 3. Readiness Probe: a TCP check on port 80; 3 failed checks in a row (default threshold) stop Service traffic to the pod
     readinessProbe:
       tcpSocket:
         port: 80
