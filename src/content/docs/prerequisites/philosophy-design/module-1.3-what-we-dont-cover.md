@@ -403,6 +403,8 @@ Create a short document with three headings: `Exam Scope`, `Supporting Context`,
 
 <details><summary>Hint 1: Concept</summary>
 An objective names an intended task; a product name does not tell you which part of a resource practices it.
+
+For CKAD NetworkPolicy practice, check whether the mesh tutorial has you explain or verify which traffic a Kubernetes NetworkPolicy allows. If it teaches only mesh routing, keep a separate NetworkPolicy drill in your plan.
 </details>
 <details><summary>Hint 2: Approach</summary>
 Write one row with exam, revision and page, resource task and depth, objective, expected evidence, uncertainty, and revisit condition before classifying it.
@@ -415,19 +417,6 @@ For CKAD, compare an activity deploying an existing package with Helm to the App
 <summary>Solution guidance</summary>
 
 Compare your records with the worked classifications above: each needs an inspected task, objective mapping, expected evidence, uncertainty and a revisit condition. Check whether your chosen resources actually support the planned task, and record missing evidence rather than treating the hypothetical cards as results.
-</details>
-
-### Transfer check for study scope
-
-Practice diagnosing scope creep by deciding what evidence a study resource must provide before it replaces an exercise.
-
-**Card A: The mesh tutorial replaced the policy drill.** A CKAD plan has an Istio traffic-policy video and no practice for its selected NetworkPolicy objective. What would you check before counting the video as exam practice?
-
-<details>
-<summary>Feedback on the mesh tutorial</summary>
-
-Inspect the video's actual task and restore practice for the selected CKAD objective if it is missing. A separate CKS plan must retain its named Pod-to-Pod encryption task (Cilium, Istio); the product name alone cannot classify either resource or establish full coverage.
-
 </details>
 
 ### Success Criteria

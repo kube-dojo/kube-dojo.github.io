@@ -69,7 +69,7 @@ If the answer depends on a person remembering the desired count, or on a shell h
 
 </details>
 
-Declarative operations change the conversation from a transcript of steps into a description you can review. The manifest that follows is an example of that description, not the answer to the reboot question. Read the fields, then decide whether anything in that file could still be true after the operator's laptop is closed. The rest of the section builds on whatever you wrote down.
+The manifest below records the intended state in a form the team can review. After the API server accepts it, controllers can act on the stored declaration even after the operator closes the terminal.
 
 ```yaml
 # Declarative approach
@@ -105,16 +105,12 @@ kubectl apply -f nginx-deployment.yaml
 # Inspect rollout status and readiness after submission.
 ```
 
-```bash
-kubectl apply -f nginx-deployment.yaml
-```
-
-**Pause and predict:** if you run the same `kubectl apply -f nginx-deployment.yaml` command a second time without changing the file, what should Kubernetes create, update, or leave alone? Explain why.
+**Pause and predict:** after the rollout completes, nobody edits the Deployment. If you apply the same file again to the same namespace, what happens to the Deployment? Explain why.
 
 <details>
 <summary>Check your prediction</summary>
 
-The expectation is not "run the deployment again." Compare the declaration with the stored object and converge only if something differs. That property, called idempotency, is one reason declarative configuration works in automated pipelines.
+The apply targets the existing Deployment by name and namespace. With the same settings already in place, the desired configuration stays the same. A repeated apply can also correct drift in fields declared in the file. Repeating the operation toward the same desired state is an example of idempotency.
 
 </details>
 
@@ -152,15 +148,20 @@ flowchart TD
 
 The important word in that diagram is "forever." `kubectl apply` is not the deployment itself in the way a shell script might be the deployment. Applying a manifest sends desired state to the API server; controllers continue the work after the command exits. If a node fails five minutes later, the Deployment controller still knows the desired replica count because the desired state is stored in the Kubernetes API, not in the terminal that ran the command.
 
-Deleting a managed Pod leaves the Deployment's desired replica count unchanged. The ReplicaSet controller notices that its ReplicaSet has too few active Pods and creates a replacement. The replacement still has to schedule and become ready.
-
 ```yaml
 # You say: "I want 3 replicas"
 spec:
   replicas: 3
 ```
 
-Before running this in a lab, predict the controller's behavior: if you manually delete a pod managed by a Deployment with `spec.replicas: 3`, will Kubernetes preserve the deletion, create a replacement, or wait for the next `kubectl apply`? The key is ownership. A managed pod is not the source of truth; the Deployment and its ReplicaSet are higher-level declarations that explain how many matching pods should exist.
+**Pause and predict:** a Deployment specifies three replicas and its ReplicaSet has three healthy Pods. If you delete one Pod, what will the ReplicaSet controller do?
+
+<details>
+<summary>Check the ReplicaSet's response</summary>
+
+Deleting a managed Pod leaves the Deployment's desired replica count unchanged. The ReplicaSet controller notices that its ReplicaSet has too few active Pods and creates a replacement. The replacement still has to schedule and become ready.
+
+</details>
 
 The reconciliation model also explains why Kubernetes does not need every failure mode encoded in your deployment pipeline. You do not write separate pipeline steps for "if a container exits, start another," "if a node disappears, reschedule elsewhere," or "if a rollout stalls, expose status." You declare a workload shape, and controllers perform narrow, repeated corrections. The platform is powerful because each controller has a small responsibility and can keep performing it after the original change request is long gone.
 
@@ -219,16 +220,14 @@ kubectl apply -f deployment.yaml
 
 Version control can make declarative configuration reviewable like application code. If the team commits a replica increase, memory-limit fix, or readiness probe change, those commits can document its intended change. A manifest does not commit itself or guarantee that every live change was recorded; the team must maintain the repository and review process for that history to be useful.
 
-```bash
-# Your infrastructure is code
-git log --oneline
+```text
+$ git log --oneline
 a1b2c3d feat: scale web to 5 replicas
-d4e5f6g fix: increase memory limit
+d4e5f60 fix: increase memory limit
 b7c8d9e feat: add health checks
 
-# Roll back infrastructure with git
-git revert a1b2c3d
-kubectl apply -f .
+$ git revert a1b2c3d
+$ kubectl apply -f .
 ```
 
 The `git revert` example is intentionally simple. Real rollbacks may require database migrations, compatibility checks, image availability, or staged traffic movement. Declarative infrastructure does not guarantee a safe rollback or a complete record. When changes are committed and preserved, the history gives a team material to discuss, test, and replay instead of relying only on a person's memory.
