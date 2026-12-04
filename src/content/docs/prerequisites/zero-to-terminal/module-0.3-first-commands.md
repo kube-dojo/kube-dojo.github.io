@@ -119,7 +119,7 @@ drwx------   5 yourname  staff   160 Mar 20 09:15 Documents
 drwx------  12 yourname  staff   384 Mar 22 14:45 Downloads
 ```
 
-Pause and predict: if plain `ls` shows only names and `ls -l` shows more detail, what do you expect a command named `ls -la` to add? Think about what kinds of files a graphical file manager might hide by default. Then run it in your own home directory and compare the output to plain `ls`, paying attention to names that start with a dot.
+Before you run the next command in your home directory, predict what will differ from `ls -l`. Compare the entries and the amount of detail in both listings.
 
 ```bash
 ls -la
@@ -128,7 +128,7 @@ ls -la
 <details>
 <summary>Check your prediction</summary>
 
-The `-a` flag stands for "all", including hidden files and directories whose names begin with a dot (`.`). Hidden does not mean secret or malicious; it usually means a configuration file or directory that would clutter normal directory browsing. Shell startup files (`.bashrc`, `.zshrc`), editor settings, and tool caches often live this way. Beginners sometimes delete dotfiles because they look unfamiliar, but many of them control how your shell and developer tools behave.
+`ls -la` combines `-l` and `-a`. It keeps the long format and includes names starting with a dot (`.`). Look for entries such as `.bashrc` or `.zshrc`, which can control how your shell starts.
 </details>
 
 The third command is `cd`, which stands for change directory. It changes your current working directory, so every relative path after that begins from the new place. Nothing has been created or deleted by `cd`; only your location has changed. The example below uses a macOS-style `Documents` directory. In the Ubuntu lab, use the existing lowercase `documents` directory instead: names are case-sensitive there. If neither name appears in `ls`, choose an existing directory from that listing and substitute its name in this navigation example.
@@ -199,19 +199,8 @@ Now return home so the next practice commands start from a familiar and relative
 
 ```bash
 cd ~
-```
-
-Before running this, predict what `pwd` will show after `cd ~`, then compare your prediction with the output.
-
-```bash
 pwd
 ```
-
-<details>
-<summary>Check your prediction</summary>
-
-Running `pwd` outputs your home directory path, such as `/Users/yourname` on macOS or `/home/yourname` on Linux. The `~` symbol is shorthand for your personal home directory, so `cd ~` returned you to the base of your user workspace regardless of which folder you visited previously.
-</details>
 
 ## Create Folders and Files with `mkdir`, `touch`, `cp`, and `mv`
 
@@ -233,7 +222,9 @@ mkdir kubedojo-first-commands
 
 **Continue only if `mkdir` succeeds.** If it reports that the name already exists, or any other error, stop here. Do not reuse or delete that existing path, and do not add `-p` to bypass the error. Choose a different unused workspace name and substitute it consistently below. [The `mkdir` manual](https://manpages.ubuntu.com/manpages/noble/man1/mkdir.1.html) explains why ordinary creation reports a collision while `-p` accepts existing directories.
 
-Run this walkthrough only in the fresh workspace created in this session. Run commands one at a time, including those shown in the same block. Before each file-changing command, confirm the current directory, source and destination; if a destination already exists unexpectedly, a path is a symbolic link, or a command reports an error, stop and investigate. The diagnostic exercise below deliberately produces one specified error; continue there only if that is the error you observe. Do not overwrite an existing item or clean up a path you cannot identify as your own disposable practice data. These examples are not for personal or shared project files.
+Run commands one at a time in the fresh workspace. Before changing files, confirm your location and inspect the source and destination. Stop on an unexpected existing name, a symbolic link, or an unexpected error.
+
+A symbolic link points to another path. To inspect an entry itself, use `ls -ld` followed by its name without a trailing slash. Check each existing directory along the practice path too. A link's listing starts with a lowercase `l` and shows `name -> target`.
 
 After successful creation, enter that new directory and verify the location:
 
@@ -242,7 +233,7 @@ cd ~/kubedojo-first-commands
 pwd
 ```
 
-Continue only if `cd` succeeds and `pwd` ends in your new workspace name. All following `menu.txt`, `restaurant` and copy/move/delete examples belong inside this workspace, including the hands-on exercise. An existing folder elsewhere with the same name is not part of this practice.
+Continue only if `cd` succeeds and `pwd` shows the workspace you just created inside your home directory. Keep the walkthrough and exercise inside that workspace.
 
 `mkdir` stands for make directory. A directory is a folder, and creating one does not move you into it automatically. This is a common beginner assumption: after `mkdir my-first-folder`, your current directory is still wherever it was before. Use `ls` to verify that the folder exists, and use `cd my-first-folder` only when you intentionally want to enter it.
 
@@ -256,15 +247,15 @@ Check that the directory was created by listing the current directory and lookin
 ls
 ```
 
-You should see `my-first-folder` in the list. If you do not, check `pwd` and investigate. If `mkdir` reports that the name already exists, stop; do not reuse or remove the existing item. Choose a different unused name and substitute it consistently for this practice.
+You should see `my-first-folder` in the list. If it is missing, check `pwd` and investigate.
 
-The `-p` flag makes `mkdir` create missing parent directories along a path. Without `-p`, `mkdir restaurant/kitchen/prep-area` fails if `restaurant` or `restaurant/kitchen` does not already exist. With `-p`, the command creates the whole chain as needed. The flag is popular in scripts because it makes setup commands repeatable: running the same command again does not fail simply because the directory already exists.
+The `-p` flag makes `mkdir` create missing parent directories along a path. Without `-p`, `mkdir sample-cafe/kitchen/prep-area` fails if `sample-cafe` or `sample-cafe/kitchen` does not already exist. With `-p`, the command creates the whole chain as needed. The flag is popular in scripts because it makes setup commands repeatable: running the same command again does not fail simply because the directory already exists.
 
 ```bash
-mkdir -p restaurant/kitchen/prep-area
+mkdir -p sample-cafe/kitchen/prep-area
 ```
 
-This creates three folders nested inside each other, even though `restaurant` and `kitchen` did not exist yet. The word "parents" is a helpful memory aid: a child directory cannot exist unless its parent directories exist first. In project work, this pattern appears when you create paths such as `app/frontend/components` or `manifests/base/deployments` before adding files inside them.
+This creates three folders nested inside each other, even though `sample-cafe` and `kitchen` did not exist yet. The word "parents" is a helpful memory aid: a child directory cannot exist unless its parent directories exist first. In project work, this pattern appears when you create paths such as `app/frontend/components` or `manifests/base/deployments` before adding files inside them.
 
 `touch` creates an empty file if the named file does not exist. It also updates timestamps: if the file already exists, ordinary `touch` updates its access and modification times without replacing its contents. Here, use a new name so you have an empty file to copy, move, or delete without needing a text editor yet.
 
@@ -295,27 +286,27 @@ ls
 The output should include both file names, which proves that `cp` duplicated the original file rather than moving or renaming it:
 
 ```
-menu-backup.txt    menu.txt    my-first-folder    restaurant
+menu-backup.txt    menu.txt    my-first-folder    sample-cafe
 ```
 
-To copy a file into a folder, provide the source file and the destination directory. The trailing slash in `restaurant/` is not always required, but it communicates your intent clearly: the destination is a directory, not a new file name. If `restaurant/` does not exist, the command fails; without the slash, `cp menu.txt restaurant` can instead create a file named `restaurant`.
+To copy a file into a folder, provide the source file and the destination directory. The trailing slash in `sample-cafe/` requires an existing directory in this example. Without the slash, `cp menu.txt sample-cafe` can create a file named `sample-cafe` if the directory is missing. Check that `sample-cafe/` has no `menu.txt` before copying.
 
 ```bash
-cp menu.txt restaurant/
+cp menu.txt sample-cafe/
 ```
 
-To copy an entire folder and its contents, use `-r`, which means recursive. Recursive operations can affect many entries. Before this example, verify that `restaurant-copy` does not already exist; stop on a collision or unexpected contents.
+To copy an entire folder and its contents, use `-r`, which means recursive. Before this example, inspect `sample-cafe` and verify that `sample-cafe-copy` does not exist.
 
 ```bash
-cp -r restaurant restaurant-copy
+cp -r sample-cafe sample-cafe-copy
 ```
 
-`mv` stands for move, but it also renames. This seems odd until you realize that a file's name is part of its path. Moving `menu-backup.txt` into `restaurant/` changes its path from `./menu-backup.txt` to `./restaurant/menu-backup.txt`. Renaming `menu.txt` to `daily-specials.txt` changes only the final path component, but the underlying operation is still "change where this file is known."
+`mv` stands for move, but it also renames. This seems odd until you realize that a file's name is part of its path. Moving `menu-backup.txt` into `sample-cafe/` changes its path from `./menu-backup.txt` to `./sample-cafe/menu-backup.txt`. Renaming `menu.txt` to `daily-specials.txt` changes only the final path component.
 
 When moving a file to another folder, read the source and destination before pressing Enter. Check that the destination directory contains no `menu-backup.txt`; an existing destination can be overwritten. Stop if it is present.
 
 ```bash
-mv menu-backup.txt restaurant/
+mv menu-backup.txt sample-cafe/
 ```
 
 The file is no longer in the current directory because it has been moved into the `restaurant` folder. Unlike `cp`, the original does not stay behind. This is exactly what you want when reorganizing a project, but it is wrong when another tool still expects the original location to exist. When in doubt, copy first, inspect the result, and move only when you are sure there should be one file rather than two.
@@ -326,13 +317,7 @@ When renaming a file, the same source-then-destination pattern applies. First co
 mv menu.txt daily-specials.txt
 ```
 
-The file `menu.txt` is gone under that name, and `daily-specials.txt` appears in its place. It is the exact same file under a new name rather than a duplicate. Pause and predict: which approach would you choose when handling a new service configuration, copying a sample file first or moving it immediately, and why?
-
-<details>
-<summary>Check your prediction</summary>
-
-Copying a sample leaves the original in place, provided you choose a separate destination and check it first. Moving changes the location instead. Choose based on whether the original should remain, and inspect the destination before either action.
-</details>
+The file `menu.txt` now has the name `daily-specials.txt`.
 
 ## Delete and Clean Up Safely with `rm` and `clear`
 
@@ -361,7 +346,7 @@ One practical safety technique is to separate cleanup into two phases. First, in
 To delete a folder and everything inside it, add `-r` for recursive behavior. This tells `rm` to walk the directory tree below the target and remove contained files and directories. The command is useful for cleaning up a practice folder, build output, or a temporary workspace. It is also one of the places where a typo can hurt, so inspect the target before pressing Enter.
 
 ```bash
-rm -r restaurant-copy
+rm -r sample-cafe-copy
 ```
 
 The `-r` flag means "recursive", which is the same idea you saw with `cp -r`, but now the action is removal rather than copying. Be especially careful with commands copied from the internet that include `rm -rf`, where `-f` asks for forceful removal and suppresses many prompts. You do not need `-f` for this module. The safer beginner habit is to remove known practice directories by explicit name after listing their contents.
@@ -383,8 +368,6 @@ After a successful `clear`, the screen is cleared and your practice files remain
 ## Combine Commands with Pipes and Filters
 
 Once single commands feel comfortable, pipes introduce the main reason terminal work scales so well. A pipe, written as `|`, sends the output of the command on the left into the command on the right. Instead of making one command do everything, Unix-style tools encourage small commands that do one job and pass text along. This is the assembly-line model: one station lists files, the next station trims the list, and another station searches for a pattern.
-
-This section introduces output becoming input. You can use filters with listings, logs, or command history; the examples below show the connection before you work with more complex output.
 
 The first pipeline shows the first five lines of a directory listing:
 
@@ -504,18 +487,19 @@ Empty output from a pipeline often means the filter found no matching lines, not
 <details>
 <summary>7. You copied a practice directory with <code>cp -r restaurant restaurant-copy</code>, experimented in the copy, and now want to clean up only the duplicate. What should you inspect, and what removal command fits?</summary>
 
-Run `ls` to confirm that both `restaurant` and `restaurant-copy` exist, and use `ls restaurant-copy` if you want to inspect the duplicate before deleting it. The correct cleanup command is `rm -r restaurant-copy`, because you are removing a directory tree rather than a single file. Do not remove `restaurant` unless that original folder is also disposable. The reasoning is the same as all safe deletion: confirm location, confirm target, then run the narrowest command that matches your intent.
+Confirm your location with `pwd`. Inspect the duplicate itself with `ls -ld restaurant-copy` and inspect its contents with `ls -laR restaurant-copy`. If the entry is a directory and you recognize the entire tree as your disposable copy, run `rm -r restaurant-copy`. The `-r` flag removes the directory and its contents.
 </details>
 
 ## Hands-On Exercise: Build a Restaurant File Structure
 
-Exercise scenario: you are preparing a small file layout for an imaginary restaurant. Use only the fresh workspace created above. Before each mutation, check the relevant source and destination; stop on an error, an unexpected existing name or a symbolic link. Inspect paths with `pwd` and `ls` rather than changing or deleting unfamiliar data.
+You are setting up an imaginary restaurant. Use the fresh workspace you created above. Check an existing path with `ls -ld` as shown in the walkthrough before changing it.
 
 ### Step 1: Return to your disposable workspace
 
-Use the new workspace you successfully created above. If you skipped the walkthrough, complete its workspace setup first; an existing directory alone does not prove that its contents are disposable.
+If you skipped the walkthrough, complete its workspace setup first. Check the entry with `ls -ld` before entering it and confirm the location with `pwd`.
 
 ```bash
+ls -ld ~/kubedojo-first-commands
 cd ~/kubedojo-first-commands
 pwd
 ```
@@ -523,10 +507,15 @@ pwd
 <details>
 <summary>Solution notes</summary>
 
-Starting inside your own new workspace keeps practice separate from existing home-directory files. Stop unless the workspace's plain `mkdir` succeeded in this session. Also stop if `cd` fails or `pwd` shows another location. Those location checks alone do not establish ownership of an existing directory.
+`pwd` should show your new `kubedojo-first-commands` directory. Stop if `cd` fails or the path differs.
 </details>
 
 ### Step 2: Create the restaurant structure
+
+Create `restaurant` with these subdirectories: `kitchen/prep-area`, `kitchen/cooking-stations`, `dining-room`, `storage/pantry`, and `storage/freezer`. Check that `restaurant` is absent before you start. Try building the layout before opening the solution.
+
+<details>
+<summary>Show one way to create the directories</summary>
 
 ```bash
 mkdir -p restaurant/kitchen/prep-area
@@ -536,10 +525,7 @@ mkdir -p restaurant/storage/pantry
 mkdir -p restaurant/storage/freezer
 ```
 
-<details>
-<summary>Solution notes</summary>
-
-Each command uses `mkdir -p` because some parent directories do not exist before the command runs. Running these lines more than once should not hurt the practice layout, which is one reason `-p` is useful in setup instructions.
+`mkdir -p` creates any missing parent directories. The two kitchen paths share the same `kitchen` directory.
 </details>
 
 ### Step 3: Create some files
@@ -563,7 +549,7 @@ These files are empty placeholders, but their paths prove that the directory str
 
 ### Step 4: Look at what you built
 
-Run directory listings across the newly created folders to inspect your restaurant file layout at progressively increasing depth:
+Predict which entries the last command will list from `restaurant/kitchen/cooking-stations/`. Then run the three listings to compare your prediction with the files you created.
 
 ```bash
 ls restaurant/
@@ -571,25 +557,27 @@ ls restaurant/kitchen/
 ls restaurant/kitchen/cooking-stations/
 ```
 
-Before inspecting that third command, pause and predict what files should appear inside `restaurant/kitchen/cooking-stations/`. The expected output confirms that both files were placed correctly in the nested directory:
+<details>
+<summary>Check your prediction</summary>
+
+The last listing should show these two names. If a name is missing, check the paths in the earlier `touch` commands.
 
 ```
 grill.txt    oven.txt
 ```
-
-<details>
-<summary>Solution notes</summary>
-
-The three `ls` commands inspect the layout at increasing depth. If the final output does not include both files, read the earlier `touch` commands and check whether a path was misspelled.
 </details>
 
 ### Step 5: Move some things around
 
-In this exercise scenario, move the ice cream file from the freezer path to the prep-area path. First confirm the source exists and that the destination has no `ice-cream.txt`; stop if it does.
+Move `ice-cream.txt` from the freezer to the prep area. Before moving it, confirm the source exists and the prep area has no `ice-cream.txt`.
+
+<details>
+<summary>Show the move command</summary>
 
 ```bash
 mv restaurant/storage/freezer/ice-cream.txt restaurant/kitchen/prep-area/
 ```
+</details>
 
 Before verifying the move, pause and predict what entries should now appear when you list `restaurant/kitchen/prep-area/`. Then run the listing to confirm that the destination directory contains both items:
 
@@ -597,21 +585,24 @@ Before verifying the move, pause and predict what entries should now appear when
 ls restaurant/kitchen/prep-area/
 ```
 
-The expected output should include both the original prep-area file and the moved file, confirming that the destination now contains both items:
+<details>
+<summary>Check the result</summary>
+
+The prep area should contain both files.
 
 ```
 chopping-board.txt    ice-cream.txt
 ```
-
-<details>
-<summary>Solution notes</summary>
 
 The `mv` command changes the file's location, so `ice-cream.txt` should no longer be in `restaurant/storage/freezer/`. If you want to prove that, run `ls restaurant/storage/freezer/` and expect no output for that file.
 </details>
 
 ### Step 6: Make a backup of the menu
 
-First check that neither `restaurant/practice-menu.txt` nor `restaurant/practice-menu-backup.txt` exists. Stop if either name is present; do not overwrite or update an unexpected file. These names are distinct from the menu used in the walkthrough.
+Create an empty `restaurant/practice-menu.txt` and back it up as `restaurant/practice-menu-backup.txt`. Keep the original in place. Check that both names are absent before creating or copying either file.
+
+<details>
+<summary>Show the backup commands</summary>
 
 ```bash
 touch restaurant/practice-menu.txt
@@ -619,30 +610,43 @@ cp restaurant/practice-menu.txt restaurant/practice-menu-backup.txt
 ls restaurant/
 ```
 
-<details>
-<summary>Solution notes</summary>
-
 This step uses `cp` because a backup should leave the original in place. The final `ls` should show both `practice-menu.txt` and `practice-menu-backup.txt` in the restaurant directory.
 </details>
 
 ### Step 7: Diagnostic challenge: locate and relocate a misplaced file
 
-Hypothetical scenario: a teammate needs to add `olive-oil.txt` to `restaurant/storage/pantry/`. Confirm that this name is absent from both `restaurant/kitchen/` and `restaurant/storage/pantry/` before recreating the scenario. Stop on a collision. From `restaurant/kitchen/`, they try the following invalid relative path:
+A teammate tried to create `olive-oil.txt` in the pantry from `restaurant/kitchen/`. To reproduce the problem, first check that `olive-oil.txt` is absent from both directories. Run these commands one at a time.
 
 ```bash
 cd ~/kubedojo-first-commands/restaurant/kitchen
 touch storage/pantry/olive-oil.txt
 ```
 
-Expect an error saying the path does not exist, such as `No such file or directory`; the full wording varies by utility and locale. The relative path looks for `storage` inside `kitchen`. If the command succeeds or reports a different problem, stop and inspect the workspace. After the expected missing-path error, confirm that `olive-oil.txt` is absent in the current directory before creating it:
+Expect a missing-path error such as `No such file or directory`. If `cd` fails or `touch` succeeds or gives a different error, stop and inspect the workspace. After the expected error, create the file in the kitchen to set up the challenge.
 
 ```bash
 touch olive-oil.txt
 ```
 
-Your troubleshooting challenge is to diagnose and repair this misplaced file using only the commands taught in this module: `pwd`, `ls`, `cd`, and `mv`. You must not delete and recreate the file; locate the existing item and relocate it to its intended destination in the pantry.
+Diagnose why the first `touch` failed, then move the existing file into the pantry using `pwd`, `ls`, `cd` and `mv`. Verify that `olive-oil.txt` appears in the pantry and is gone from the kitchen. Try it first, then open a hint if you get stuck.
 
-Work through this unguided diagnostic sequence in your terminal before inspecting the solution details below. First, run `pwd` and `ls` to discover where the shell is currently standing and identify where `olive-oil.txt` landed. Second, inspect the directory hierarchy to explain why `storage/pantry/` could not be reached from `kitchen`. Third, use `cd` and `mv` to relocate `olive-oil.txt` into its intended destination at `restaurant/storage/pantry/`. Finally, run `ls` on both folders to confirm the file reached the pantry and no longer clutters the kitchen.
+<details>
+<summary>Hint 1: Find your starting point</summary>
+
+A relative path starts where `pwd` says you are.
+</details>
+
+<details>
+<summary>Hint 2: Locate storage</summary>
+
+`kitchen` and `storage` share a parent directory. List that parent to see both.
+</details>
+
+<details>
+<summary>Hint 3: Move up a level</summary>
+
+Use `cd ..` to reach `restaurant`. From there, you can name paths into both subdirectories.
+</details>
 
 <details>
 <summary>Solution & Diagnostic Walkthrough</summary>
@@ -666,7 +670,7 @@ pwd
 ls storage/pantry/
 ```
 
-Now relocate the misplaced file from the kitchen into the pantry using accurate relative paths from the restaurant root:
+Confirm `kitchen/olive-oil.txt` exists and `storage/pantry/olive-oil.txt` is absent before moving the file from `restaurant`.
 
 ```bash
 mv kitchen/olive-oil.txt storage/pantry/
@@ -684,15 +688,30 @@ ls kitchen/
 The output for `storage/pantry/` now displays `flour.txt`, `olive-oil.txt`, and `sugar.txt`. The output for `kitchen/` displays only `cooking-stations` and `prep-area`. You successfully diagnosed a location-dependent error and corrected the file placement without destroying data.
 </details>
 
+**Transfer challenge.** From `restaurant/dining-room/`, predict the relative path to `sugar.txt` in the pantry and verify it with `ls`. Would the original `touch storage/pantry/olive-oil.txt` report the same error from `restaurant/`?
+
+<details>
+<summary>Check the transfer</summary>
+
+```bash
+cd ~/kubedojo-first-commands/restaurant/dining-room
+ls ../storage/pantry/sugar.txt
+```
+
+The `..` takes you to `restaurant`, where `storage` exists. The original `touch` would reach the pantry from `restaurant` and update `olive-oil.txt` now that it exists. You can answer this by tracing the path.
+</details>
+
 ### Step 8: Clean up
 
-When you are done, return to your workspace and inspect its practice tree before removing it. Stop if the directory change fails, the location is wrong, a path is a symbolic link, or the tree contains anything you cannot identify as disposable practice data. Remove only the `restaurant` inside the fresh workspace:
+Run each line separately. Use `ls -ld` to check the workspace before entering it and `restaurant` before listing its contents. Stop on a link (a leading `l` and `name -> target`), an unexpected location, or anything you did not create for this exercise.
 
 The `-R` option makes `ls` list the contents of subfolders too, so you can inspect the whole tree before deleting it.
 
 ```bash
+ls -ld ~/kubedojo-first-commands
 cd ~/kubedojo-first-commands
 pwd
+ls -ld restaurant
 ls -laR restaurant
 ```
 
@@ -707,12 +726,6 @@ ls | grep restaurant
 ```
 
 If the listing succeeds without errors and the filter prints nothing, it found no remaining visible name containing `restaurant`. If you see an error, investigate it rather than treating missing output as proof of successful cleanup.
-
-<details>
-<summary>Solution notes</summary>
-
-The earlier exclusive workspace creation is what separates this practice tree from a pre-existing `~/restaurant`. Inspecting a directory helps you recognize its contents; it does not establish that you created it or may delete it.
-</details>
 
 Use this success criteria checklist to confirm that you practiced every aligned skill rather than only copying commands:
 
@@ -730,6 +743,7 @@ The walkthrough's other files still live inside `kubedojo-first-commands`. Keep 
 
 ```bash
 cd ~
+ls -ld kubedojo-first-commands
 ls -laR kubedojo-first-commands
 ```
 
