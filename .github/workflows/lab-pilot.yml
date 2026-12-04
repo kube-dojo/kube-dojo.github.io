@@ -60,7 +60,7 @@ jobs:
       KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
       KUBECTL_VERSION: v1.37.3
       KUBECTL_SHA256: 9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c
-      CONTROL: ${{ inputs.control || 'harness-positive' }}
+      CONTROL: ${{ inputs.control || 'none' }}
     steps:
       - name: Record job start
         run: echo "JOB_START_EPOCH=$(date -u +%s)" >> "$GITHUB_ENV"
