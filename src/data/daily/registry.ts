@@ -54,3 +54,8 @@ export { CKS_MODULE_1_3_PACK } from './cks-module-1.3';
 export { CKS_MODULE_2_4_PACK } from './cks-module-2.4';
 export { CKS_MODULE_4_5_PACK } from './cks-module-4.5';
 export { CKS_MODULE_5_4_PACK } from './cks-module-5.4';
+export { GIT_DEEP_DIVE_INTERACTIVE_REBASING_PACK } from './git-deep-dive-interactive-rebasing';
+export { GIT_DEEP_DIVE_INTERNALS_PACK } from './git-deep-dive-internals';
+export { GIT_DEEP_DIVE_UNDO_RECOVERY_PACK } from './git-deep-dive-undo-recovery';
+export { PHILOSOPHY_DEAD_ENDS_PACK } from './philosophy-dead-ends';
+export { PHILOSOPHY_WHY_KUBERNETES_WON_PACK } from './philosophy-why-kubernetes-won';
