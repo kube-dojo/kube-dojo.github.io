@@ -1,0 +1,79 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/positive.md",
+  "page_sha256": "50011911c7a360d9a5389bdca9c8547e1d42cc81d747e143121e8e36c5a5305e",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 60,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 14,
+      "lang": "bash",
+      "sha256": "21c44f0081bed7a31af1e54deeb0af6e43fc33ca7da56d7acb304d7eb5580b2b",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ -d $fixture_dir && $PWD == \"$fixture_dir\" && $(<state.txt) == ready ]]",
+        "declare -F fixture_note >/dev/null && alias fixture_ls >/dev/null"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Use the shell state from Setup",
+      "line": 26,
+      "lang": "bash",
+      "sha256": "b41c16d35351bc20a7ea1188245506334334a346ad165c50254d4084efbda550",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "note: state carried over",
+        "state.txt",
+        "config written",
+        "same line runs too",
+        "background job finished"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Read a file that does not exist",
+      "line": 41,
+      "lang": "bash",
+      "sha256": "e7aa8a2358088b5a9b176ffc0d44627ab906da61d700165a42e9db29e6121393",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "missing-lab-file: No such file or directory"
+          ]
+        }
+      ],
+      "expect_output": [
+        "exit status was 1"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Read a file that does not exist",
+      "line": 48,
+      "lang": "text",
+      "sha256": "b11dea95fc7102189546cacbdcee2d903e9ec109703f943f89ff5f86b89beb75",
+      "run": "skip",
+      "reason": "Sample output for the learner, not a command; block 3 requires the same error and status text."
+    },
+    {
+      "n": 5,
+      "heading": "Cleanup",
+      "line": 55,
+      "lang": "bash",
+      "sha256": "c71ad2cce5fd7b204f61a8274405f424f9df7abfc90af388be38d24237d5b2bd",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -z ${fixture_dir+x} && $PWD == / ]] && ! declare -F fixture_note >/dev/null && ! alias fixture_ls 2>/dev/null"
+      ]
+    }
+  ]
+}

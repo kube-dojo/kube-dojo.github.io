@@ -1,49 +1,114 @@
-# Lab pilot: CKA Module 5.1 on kind
+# Lab proofs on kind
 
-One GitHub Actions job, `.github/workflows/lab-pilot.yml`, runs the Hands-On
-Exercise of `src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md`
-(Setup, Tasks 1-5, Cleanup) on a fresh kind cluster from the pinned
-`kindest/node:v1.37.0` image. It is not required and is not part of the CI
-Gate. Only this lab has been run this way. Every other lab is unverified.
+`.github/workflows/lab-pilot.yml` (**Lab proofs on kind**) runs lab proofs on a
+GitHub-hosted runner with the pinned kind `v0.33.0` and kubectl `v1.37.3`. It
+is not a required check. It runs when you start it from the Actions tab and
+when a pull request or a push to `main` changes the workflow or
+`scripts/labs/`. One job runs two kinds of proof:
 
-## Run it
+- **The shared harness, for every lab proof.** `scripts/labs/lab_proof.py` runs
+  a page's hands-on blocks from one proof file in `scripts/labs/proofs/`.
+  Proved this way: CKA 2.2 (`proofs/cka-2.2-deployments.json`).
+- **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
+  each result the module states against a quoted module sentence. It predates
+  the harness and moves to it when its page is next changed.
 
-Actions tab → **Lab pilot (CKA 5.1 on kind)** → *Run workflow* on `main`. Leave
-`negative_control` at `none` for a normal run. The job also runs by itself when
-a pull request or a push to `main` changes the workflow or `scripts/labs/`.
+No other lab has a proof here yet.
 
-`negative_control: task4-selector-typo` changes one learner command before it
-runs: the Task 4 selector patch gets the typo `app=broken-ap`. That run has to
-fail at **Task 4: Validate the Service Path**, and Cleanup still has to pass.
-This checks that the assertions can actually catch a broken step.
+## Prove a lab
+
+Do not add a temporary workflow file to prove a lab. Add or update the page's
+proof file in your pull request instead:
+
+1. Generate the inventory. It prints a skeleton proof, and lists every
+   statement with its page line on stderr:
+
+   ```bash
+   python3 -I scripts/labs/lab_proof.py inventory \
+     src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md \
+     > scripts/labs/proofs/cka-2.2-deployments.json
+   ```
+
+2. Decide each block. A `bash` block is `"run": "required"` by default. Any
+   other block, and a bash block the job cannot run (a second terminal, an
+   editor, a prompt), gets `"run": "skip"` with a `reason` the reviewer can
+   check. A skipped block is reported as not executed.
+3. Add the expectations the page states:
+   - `expect_failures`: a statement the page runs to show an error, with the
+     error text it must print: `{"statement": 1, "output": ["NotFound"]}`.
+   - `expect_output`: text the block must print, such as
+     `namespace/deploy-lab created`.
+   - `verify`: commands that run after the block in a subshell of the lab
+     shell and must exit 0. They read state; they do not change it.
+
+   Use `expect_output` or `verify` for every critical operation whose status
+   a later command could hide inside one statement (see the limits below).
+4. Check the binding without a cluster:
+   `python3 -I scripts/labs/lab_proof.py check scripts/labs/proofs/<name>.json`.
+5. Push. The pull request's **Lab proofs on kind** job runs every proof. Record
+   its run ID with the page SHA-256 and the proof SHA-256 from the run summary
+   as the page's lab evidence.
+
+A proof binds the page's exact bytes. Any later edit to the page fails the
+proof until you regenerate the inventory, carry the expectations over and
+review the blocks that changed, in the same pull request.
+
+## What the harness checks
+
+- **Binding.** The page SHA-256, every fenced block of the section (heading,
+  line, language, SHA-256) and the number of statements in each required block
+  must match the proof. A missing, extra or unsupported required block stops
+  the run before anything executes (exit 2).
+- **One shell.** All statements run in one Bash process in page order, with
+  stdin closed and aliases enabled as in an interactive shell, so variables,
+  functions, aliases, background jobs, `$?` and the working directory carry
+  from block to block.
+- **Every statement.** Bash's own parser splits each block into top-level
+  statements at newlines, `;` and `&`, and the harness records each exit
+  status. `false && echo unreachable; echo later-pass` fails at its first
+  statement, although the block exits 0 and an ERR trap never fires.
+- **Stop at the first failure.** Later statements and blocks are reported as
+  not run, and the job fails (exit 1).
+
+Limits: one statement reports only its last command. A failure inside a
+function body, an `if` branch, a `{ ...; }` group or a pipeline, or before a
+`;` on the line that opens a here-document, is visible only through
+`expect_output` or `verify`. Interactive-only shell behavior, such as history
+expansion and prompts, is not reproduced.
+
+## Controls
+
+Start the workflow with a `control` to check the checkers:
+
+| Control | Must |
+| --- | --- |
+| `harness-failed-and-list` | fail: an AND list whose middle command fails |
+| `harness-masked-later-command` | fail: a failed AND list followed on its line by a success |
+| `harness-positive` | pass, with state carried between blocks and one expected failure |
+| `task4-selector-typo` | fail the CKA 5.1 pilot at Task 4, with Cleanup still passing |
+
+The fixtures live in `scripts/labs/fixtures/`, and `tests/test_lab_proof.py`
+runs the same harness fixtures on every pull request.
 
 ## Read the result
 
-The run summary has two tables:
+Each harness proof adds a summary table: the result, the page and proof
+SHA-256, the statements finished, and one row per block (statements run,
+PASS / FAIL / NOT RUN / SKIPPED, and the failing statement with its page line
+and exit status). The job log has one collapsible group per statement with the
+command as written on the page and its output. The **Run record** table gives
+the tested commit, the PR head, the control, the tool versions, the runner
+image, the queue time and the execution time.
 
-- **Lab pilot**: the overall result, the step that failed (if any), the node
-  image (both the module's reference and the digest of the running
-  container), the kind and kubectl versions, and one row per assertion. Each
-  row gives the module line and the sentence the expected result comes from,
-  PASS / FAIL / RECORDED, and what the cluster showed. RECORDED rows are the
-  ones the module says to write down rather than require, such as whether the
-  1.37 run showed `FailedMount` or image Events in Task 2.
-- **Run record**: the tested commit, the PR head, the runner image, the queue
-  time (job created to started) and the execution time.
+## The CKA 5.1 pilot
 
-The job log has one collapsible group per module block, showing the commands
-exactly as they ran and their output.
-
-## How it stays faithful to the module
-
-`scripts/labs/extract_lab_blocks.py` pulls the module's Bash blocks at run time.
-`scripts/labs/cka-5.1-methodology.sh` sources them in one Bash session, the way
-the lesson tells a learner to, and keeps no copy of the commands. Before any
-cluster exists, a drift check fails the job (exit 2) if any of these no longer
-match the module: the block layout, the sentence each assertion quotes (its
-expected value has to appear inside that sentence), or the Setup image
-compared with `docs/pins/kubernetes.yaml`. When you edit the lab, run the
-check on your own machine. It needs no cluster:
+The pilot sources the module's blocks in one shell and, after each step,
+asserts the result the module states. Each assertion quotes its module
+sentence, and the expected value has to appear inside that sentence. Before
+any cluster exists, its drift check fails the job (exit 2) when the block
+layout, a quoted sentence or the Setup image no longer matches the module and
+`docs/pins/kubernetes.yaml`. Run the check, which needs no cluster, when you
+edit that lab:
 
 ```bash
 bash scripts/labs/cka-5.1-methodology.sh --check-only "$(mktemp -d)"
