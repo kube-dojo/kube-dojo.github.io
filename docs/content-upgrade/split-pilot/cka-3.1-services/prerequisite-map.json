@@ -1,0 +1,1039 @@
+{
+  "schema": "kubedojo.split_prerequisite_map.v1",
+  "stream_id": "cka-3.1-services",
+  "issue": 4104,
+  "original_module": "k8s/cka/part3-services-networking/module-3.1-services.md",
+  "reserved_digest": "sha256:7dd4bceb1d413af8a9173854e03f210e7065962939b79f42dd407caae7deb9c6",
+  "page_order": [
+    "k8s/cka/part3-services-networking/module-3.1-services.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-5-diagnose-empty-backend-set.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/lesson-8-trace-the-failing-layer.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/reference.md",
+    "k8s/cka/part3-services-networking/module-3.1-services/capstone.md"
+  ],
+  "items": [
+    {
+      "name": "kind create cluster",
+      "kind": "command",
+      "binding": "named_prerequisite",
+      "prerequisite": "Docker daemon, kind v0.33.0, and kubectl v1.36-v1.38 documented in Shared Setup prerequisites",
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      }
+    },
+    {
+      "name": "kubectl apply -f -",
+      "kind": "command",
+      "binding": "named_prerequisite",
+      "prerequisite": "CKA Module 2.1 (Pods) and Module 2.2 (Deployments)",
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl wait --for=condition=Ready",
+      "kind": "command",
+      "binding": "named_prerequisite",
+      "prerequisite": "CKA Module 2.1 (Pods) and Module 2.2 (Deployments)",
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      }
+    },
+    {
+      "name": "kubectl exec -- wget",
+      "kind": "command",
+      "binding": "named_prerequisite",
+      "prerequisite": "CKA Module 2.1 (Pods) container exec and busybox:1.36 client image",
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl get svc",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl get endpointslices -l kubernetes.io/service-name=<svc>",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl expose deployment",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl create service",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "kubectl get servicecidrs",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl get ipaddresses",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl patch svc --type=json",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl expose --type=NodePort",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl expose --type=LoadBalancer",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "kubectl expose --cluster-ip=None",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl create service externalname",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "nslookup <service>.<ns>.svc.cluster.local",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl set selector service",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-5-diagnose-empty-backend-set.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-5-diagnose-empty-backend-set.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl get pods --show-labels",
+      "kind": "command",
+      "binding": "named_prerequisite",
+      "prerequisite": "CKA Module 2.1 (Pods) labels and selectors",
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-5-diagnose-empty-backend-set.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl patch svc -p (strategic merge patch)",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "iptables-save | grep <cluster-ip>",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "nft list table ip kube-proxy",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "ipvsadm -Ln",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl -n kube-system get configmap kube-proxy -o yaml",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl debug -it <pod> --image=busybox:1.36 -- netstat -tln",
+      "kind": "command",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-8-trace-the-failing-layer.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-8-trace-the-failing-layer.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "kubectl scale deployment",
+      "kind": "command",
+      "binding": "named_prerequisite",
+      "prerequisite": "CKA Module 2.2 (Deployments) scaling replicas",
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/capstone.md",
+        "step": 2
+      }
+    },
+    {
+      "name": "spec.clusterIP",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.selector",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.ports[].port",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.ports[].targetPort",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.ports[].name and spec.ports[].protocol",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.type (ClusterIP, NodePort, LoadBalancer, ExternalName)",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.ports[].nodePort",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.loadBalancerClass and status.loadBalancer.ingress",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "spec.clusterIP: None",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.externalName",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "endpoints[].conditions.ready, serving, terminating",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-5-diagnose-empty-backend-set.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 1
+      }
+    },
+    {
+      "name": "spec.externalTrafficPolicy and spec.healthCheckNodePort",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.internalTrafficPolicy",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "spec.trafficDistribution (PreferSameNode, PreferSameZone)",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "spec.sessionAffinity",
+      "kind": "field",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/reference.md",
+        "step": 1
+      }
+    },
+    {
+      "name": "EndpointSlice",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "virtual IP (ClusterIP) vs Pod IP",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-1-stable-service-identity.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "static vs dynamic NodePort allocation band (30000-30085 vs 30086-32767)",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "ServiceCIDR and IPAddress allocator objects",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "namespace-relative short DNS name vs FQDN (.svc.cluster.local)",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 5
+      }
+    },
+    {
+      "name": "serving-and-terminating fallback under Local traffic policy",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "kube-proxy REJECT (no endpoints) vs DROP/timeout (Local policy, remote endpoint exists)",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "topology.kubernetes.io/zone node label",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "KUBE-SERVICES, KUBE-SVC-*, KUBE-SEP-* chains",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-7-interpret-node-forwarding-evidence.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-8-trace-the-failing-layer.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "7-layer Service failure triage order",
+      "kind": "term",
+      "binding": "taught_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-8-trace-the-failing-layer.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-8-trace-the-failing-layer.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "namespace/services-lab",
+      "kind": "resource",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "deployment/web (2 nginx:1.30 replicas on worker, port http:80)",
+      "kind": "resource",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "pod/client-worker (busybox:1.36 on worker)",
+      "kind": "resource",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "pod/client-cp (busybox:1.36 on control-plane with NoSchedule toleration)",
+      "kind": "resource",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "service/web (ClusterIP port 80 -> targetPort http, 2 ready endpoints)",
+      "kind": "resource",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 4
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "service/web-np (NodePort patched to 30080)",
+      "kind": "resource",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-6-predict-traffic-policy.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "service/web-lb (LoadBalancer without controller, deleted after check)",
+      "kind": "resource",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 4
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 5
+      }
+    },
+    {
+      "name": "service/web-headless (clusterIP: None)",
+      "kind": "resource",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "service/web-alias (ExternalName -> web.services-lab.svc.cluster.local)",
+      "kind": "resource",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 4
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 5
+      }
+    },
+    {
+      "name": "service/web-broken (mismatched selector app=web-broken, repaired to app=web)",
+      "kind": "resource",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-5-diagnose-empty-backend-set.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-5-diagnose-empty-backend-set.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "deployment/challenge-app and service/challenge-app",
+      "kind": "resource",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/capstone.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/capstone.md",
+        "step": 2
+      }
+    },
+    {
+      "name": "$SVCX_DIR/kubeconfig",
+      "kind": "file",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "$SVCX_DIR/kind-config.yaml",
+      "kind": "file",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 5
+      }
+    },
+    {
+      "name": "$SVCX_DIR/docker-id",
+      "kind": "file",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 5
+      }
+    },
+    {
+      "name": "$SVCX_DIR/cache",
+      "kind": "file",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "svcx",
+      "kind": "helper",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "svcx_wait_ready",
+      "kind": "helper",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-4-choose-dns-based-discovery.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "svcx_must_fail",
+      "kind": "helper",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 1
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "svcx_cleanup",
+      "kind": "helper",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#shared-cleanup",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 5
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/capstone.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "SVCX_DIR",
+      "kind": "env_var",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "SVCX_CLUSTER",
+      "kind": "env_var",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-2-map-service-and-target-ports.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "SVCX_DOCKER_ID",
+      "kind": "env_var",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 5
+      }
+    },
+    {
+      "name": "SVCX_CREATED",
+      "kind": "env_var",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 5
+      }
+    },
+    {
+      "name": "SVCX_CP",
+      "kind": "env_var",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "SVCX_WORKER",
+      "kind": "env_var",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 2
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "SVCX_WEB_IP",
+      "kind": "env_var",
+      "binding": "shared_setup",
+      "setup_ref": "shared-setup.md#setup-cluster-and-base-workload",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/shared-setup.md",
+        "step": 4
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      }
+    },
+    {
+      "name": "SVCX_CP_IP",
+      "kind": "env_var",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 4
+      }
+    },
+    {
+      "name": "SVCX_WORKER_IP",
+      "kind": "env_var",
+      "binding": "created_before_use",
+      "introduced_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 3
+      },
+      "first_used_at": {
+        "page": "k8s/cka/part3-services-networking/module-3.1-services/lesson-3-select-exposure.md",
+        "step": 4
+      }
+    }
+  ]
+}
