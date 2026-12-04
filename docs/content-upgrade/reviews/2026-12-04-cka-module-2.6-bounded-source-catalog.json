@@ -1,0 +1,159 @@
+{
+  "page_path": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md",
+  "page_digest": "sha256:893497c8933bee6354355612326c2d52e82a24290b78f6c69a679e9902d85902",
+  "seed_digest": "sha256:383795432e76a0facc2ac82aa033064a1429e171a948f41a3f805290c948d94b",
+  "source_verification": {
+    "verifier": {
+      "identity": "gemini-4-neon-high",
+      "family": "google"
+    },
+    "round_1": {
+      "run": {
+        "identity": "turn-kd-19-wave-b-sol",
+        "status": "complete",
+        "batches": [
+          {"batch": 1, "task": "turn-kd-19-wave-b-sol-c26-b01-a2", "run_nonce": "aad393a6f1dc4215b4bcd8d44105d094", "timing": {"started_at": "2026-12-04T06:08:45.810853+00:00", "finished_at": "2026-12-04T06:17:03.217746+00:00", "duration_s": 452.708}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 12},
+          {"batch": 2, "task": "turn-kd-19-wave-b-sol-cka26-b02-a2", "run_nonce": "cbf82bd9594040908274ad0e283a8e69", "timing": {"started_at": "2026-12-04T06:40:21.364460+00:00", "finished_at": "2026-12-04T06:48:35.519071+00:00", "duration_s": 470.044}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 12},
+          {"batch": 3, "task": "turn-kd-19-wave-b-sol-cka26-b03", "run_nonce": "3806a76900ab4343bc97ba1c98af964d", "timing": {"started_at": "2026-12-04T06:51:48.987811+00:00", "finished_at": "2026-12-04T07:00:12.733793+00:00", "duration_s": 453.653}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 12},
+          {"batch": 4, "task": "turn-kd-19-wave-b-sol-cka26-b04", "run_nonce": "1d78cfe187994367b6f272dbdc0d27ef", "timing": {"started_at": "2026-12-04T07:01:39.585303+00:00", "finished_at": "2026-12-04T07:08:58.877443+00:00", "duration_s": 431.321}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 12},
+          {"batch": 5, "task": "turn-kd-19-wave-b-sol-cka26-b05", "run_nonce": "d318ca1f6d794b3f96845175e9433564", "timing": {"started_at": "2026-12-04T07:10:59.071623+00:00", "finished_at": "2026-12-04T07:19:16.215429+00:00", "duration_s": 490.164}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 12},
+          {"batch": 6, "task": "turn-kd-19-wave-b-sol-cka26-b06", "run_nonce": "cf88cf51623b4d04821f635abee2d864", "timing": {"started_at": "2026-12-04T07:20:35.235168+00:00", "finished_at": "2026-12-04T07:27:54.703808+00:00", "duration_s": 368.829}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 12},
+          {"batch": 7, "task": "turn-kd-19-wave-b-sol-cka26-b07", "run_nonce": "d1f55aea45b345beb95e6984f7e0925f", "timing": {"started_at": "2026-12-04T07:29:16.287586+00:00", "finished_at": "2026-12-04T07:35:00.096237+00:00", "duration_s": 336.747}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 9}
+        ]
+      },
+      "carried": 155,
+      "reverified": 81,
+      "supported": 235,
+      "unsupported": ["S149"],
+      "omissions": [],
+      "verdicts_sha256": "623ee66c27993b496a2baab79027ddae1df2a3da65a0338405e42a8677de00b5"
+    },
+    "round_2": {
+      "run": {
+        "identity": "turn-kd-19-wave-b-sol",
+        "status": "complete",
+        "batches": [
+          {"batch": 1, "task": "turn-kd-19-wave-b-sol-cka26-c2-b01", "run_nonce": "590ad294cdc7461b91357303fb2712ef", "timing": {"started_at": "2026-12-04T07:39:31.634959+00:00", "finished_at": "2026-12-04T07:44:00.678947+00:00", "duration_s": 261.651}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claims": 2}
+        ]
+      },
+      "carried": 234,
+      "reverified": [
+        {"claim_id": "S011", "reason": "source_changed"},
+        {"claim_id": "S149", "reason": "source_changed"}
+      ],
+      "supported": 236,
+      "uncovered": [],
+      "adjudications": [],
+      "receipt_sha256": "ecaf489cda9cbc46b2ac342ffff453b91b97f7f384e915b4beaad01387d2b194",
+      "verdicts_sha256": "58f8f5eda43100f920205c089f60cfffc1216009f847b35c8217d12626830f28"
+    },
+    "round_3": {
+      "reason": "Fleet security secret scan run 47296372330 job 144916817010 reported unverified Dockerhub detector matches in the retained Docker GPU guide capture cited only by S212. Its sample GPU identifier is upstream documentation text, not a credential. claude-cto decision (2026-12-04) and routing message_b2bed2b3db944cc089a79ebe9d6bd792: replace S212's evidence with independent authoritative captures, re-verify S212, keep every other retained capture unchanged.",
+      "author": "claude-opus-5-5 (anthropic), takeover of PR #4131 from gpt-6.2-sol; page and claim wording unchanged",
+      "removed_source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/docker/docs/main/content/manuals/engine/containers/gpu.md",
+        "snapshot_digest": "sha256:859e393531966ef233f94b74b26250805f9d845b240ef53328697577426a50af"
+      },
+      "added_sources": [
+        {"retrieval_uri": "https://docs.docker.com/ai/model-runner/inference-engines/", "snapshot_digest": "sha256:6fad8d8b2b52bd14b16bdf9d8b8b1c6f2c56d099133410abe2dd8a44dcc4ec46"},
+        {"retrieval_uri": "https://docs.docker.com/compose/how-tos/gpu-support/", "snapshot_digest": "sha256:49f0e224b500ae9784d17ae75c556467efa1cf2f620cac2ae6a5be2d8afcfa02"}
+      ],
+      "scan": "TruffleHog 3.100.1 filesystem mode, no verification, on scratch copies: 0 findings for both added captures and for this seed; the removed capture's text reproduces the Dockerhub finding.",
+      "run": {
+        "identity": "turn-kd-20-cka26-opus",
+        "status": "complete",
+        "batches": [
+          {"batch": 1, "task": "turn-kd-20-cka26-opus-c3-b01-a2", "run_nonce": "af12507cbe074d579bc8ec15d9a1bace", "timing": {"started_at": "2026-12-04T09:27:56.982608+00:00", "finished_at": "2026-12-04T09:32:41.169846+00:00", "duration_s": 233.459}, "verifier": {"identity": "gemini-4-neon-high", "family": "google"}, "claim_ids": ["S012", "S212"]}
+        ]
+      },
+      "failed_attempts": [
+        {"batch": 1, "task": "turn-kd-20-cka26-opus-c3-b01", "run_nonce": "938fdfa1dd46479d9d4ed2492bb6f4ca", "status": "reply_unreadable", "detail": "invalid JSON escaping in one quote; rerun on the same packet"}
+      ],
+      "carried": 234,
+      "reverified": [
+        {"claim_id": "S012", "reason": "source_changed"},
+        {"claim_id": "S212", "reason": "source_changed"}
+      ],
+      "supported": 236,
+      "uncovered": [],
+      "adjudications": [],
+      "verdicts_sha256": "29d19e043c84a6c46f7a52294566bdfb119c5f1cb32d831ed3a2a2ae93405cbc",
+      "receipt_sha256": "56f2986882bb97fe44e6682c2b8611e053ff916f84ad5310a061a0347ddac921"
+    }
+  },
+  "editorial": {
+    "reviewer": {
+      "identity": "gemini-4-neon-high",
+      "family": "google",
+      "harness": "agy"
+    },
+    "review_task": "turn-kd-19-wave-b-sol-cka26-editorial-delta",
+    "run_nonce": "fced256d649b4ec2a588346443246188",
+    "reviewed_head": "22bc13709272b73afafdfd52dae548d59ffe854a",
+    "reply_sha256": "87045c794f8e0650d57fe61f68a6647bc7de013f7383c2cfa79b7750ae2c63aa",
+    "grant": "message_e3762c23709d4a21980dc47140f33943",
+    "verdict": "APPROVE",
+    "lesson_scores": {
+      "D1": 5,
+      "D2": 4,
+      "D3": 4,
+      "D4": 4,
+      "D5": 4,
+      "D6": 4,
+      "D7": 4,
+      "D8": 4
+    },
+    "lab_scores": {
+      "L1": 4,
+      "L2": 4,
+      "L3": 4,
+      "L4": 4,
+      "L5": 5
+    },
+    "items": {
+      "S217": {
+        "claim_id": "S217",
+        "locator": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md#L247 (## Decision Framework, row 2 Verification cell)",
+        "status": "PASS",
+        "verification": "Accurate against Kubernetes upstream Assigning Pods to Nodes (multiple required nodeSelectorTerms are logically ORed so a node passes if at least one term matches, while expressions inside a term are ANDed; preferredDuringSchedulingIgnoredDuringExecution evaluates weighted preference terms and sums matching weights) and consistent with the module's own explanation at lines 65, 67, and 105."
+      },
+      "S174": {
+        "claim_id": "S174",
+        "locator": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md#L442 (### Setup, continuation paragraph after Bash block lines 336-440)",
+        "status": "PASS",
+        "verification": "Directly matches the Setup script at lines 353-359 and 408-414: schedlab create namespace scheduling-lab, schedlab wait node --all --for=condition=Ready, worker discovery, schedlab_expect 'worker count' 2 \"$schedlab_worker_count\" (which prints literally 'PASS: worker count is [2].'), and the SCHEDLAB_A/SCHEDLAB_B assignments at line 414 are chained with &&. Requiring Setup to complete and print 'PASS: worker count is [2].' covers the entire success chain without depending on an unasserted kubectl namespace-creation stdout string."
+      },
+      "S203": {
+        "claim_id": "S203",
+        "locator": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md#L808 (### Transfer challenge: Reserve one worker for an overnight import, <details> callout lines 805-810)",
+        "status": "PASS",
+        "verification": "Direct heading and content check confirms the prior targets (Part C at lines 544-607 and Drill 3 at lines 706-766) only execute required anti-affinity and DoNotSchedule spread without a soft/preferred comparison. The revised callout accurately points by heading/label to (1) ### Learner check (line 768), specifically item 2 ('Check the anti-affinity prediction', lines 779-786), which contrasts preferred versus required pod anti-affinity, and (2) ## Topology Spread Constraints: Even Distribution Without One-Per-Domain Rigidity (line 178), specifically lines 180 and 216, which contrast DoNotSchedule versus ScheduleAnyway."
+      }
+    }
+  },
+  "lab_execution": {
+    "page_blob": "25d0c17e5ed03d5148d20fe1295e56d83bd533a5",
+    "blocks": 8,
+    "passes": 2,
+    "cleanups": 2,
+    "run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47271237009/job/144834070501"
+  },
+  "deployed_smoke": {
+    "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling/",
+    "status": 200,
+    "retrieved_at": "2026-12-04T05:52:51.262091+00:00",
+    "html_sha256": "63747fd2c93fd2b6851f8631e04807979c7dd66f7f669cf922208857fe2dff99",
+    "checks": {
+      "Module 2.6: Scheduling": true,
+      "For required affinity, look for at least one matching term.": true,
+      "Continue once Setup completes and prints": true
+    },
+    "deployment": {
+      "conclusion": "success",
+      "headSha": "434f284fd512f8a4da7e08d89b11609750214c33",
+      "status": "completed",
+      "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47273164258"
+    }
+  },
+  "delivery_pr": "https://github.com/kube-dojo/kube-dojo.github.io/pull/4117"
+}
