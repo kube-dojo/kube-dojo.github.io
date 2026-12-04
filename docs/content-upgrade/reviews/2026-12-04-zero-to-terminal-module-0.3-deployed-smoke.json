@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md",
+  "page_digest": "sha256:b0b266185dc7566f24e4291cb25047828c15523e1e82de855a027ae218f1dfa0",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.3-first-commands/",
+      "status": 200,
+      "retrieved_at": "2026-12-04T22:15:56.580052+00:00",
+      "html_sha256": "f4ce442e1ed38f0e62b23f5fd65383ec7b83220c0592cd77a4fd2414729aa5eb",
+      "checks": {
+        "First Terminal Commands": true,
+        "<details>": true,
+        "<summary>Hint 1: Find your starting point</summary>": true,
+        "<summary>Check the transfer</summary>": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "fa3bf04d7a5bf66fd33061781a4664959fb91881",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47425219690"
+      }
+    }
+  }
+}

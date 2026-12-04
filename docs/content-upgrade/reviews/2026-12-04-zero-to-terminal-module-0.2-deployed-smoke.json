@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
+  "page_digest": "sha256:0ecbfddd6c321e1e437809489344086c2c3afba347f29aa1969253b4fe4cdbfb",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal/",
+      "status": 200,
+      "retrieved_at": "2026-12-04T22:15:56.470635+00:00",
+      "html_sha256": "0dd5b1001fd590f3c945c01a75b82c035cfd5606a83df053e1844e2f52c6c190",
+      "checks": {
+        "What is a Terminal?": true,
+        "<details>": true,
+        "<summary>Build the record line</summary>": true,
+        "<summary>Check your diagnosis</summary>": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "fa3bf04d7a5bf66fd33061781a4664959fb91881",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47425219690"
+      }
+    }
+  }
+}
