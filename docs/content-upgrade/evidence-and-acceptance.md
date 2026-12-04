@@ -60,9 +60,12 @@ whole English accepted set, not only the touched pages, and fails when:
 - a base-accepted path still reports accepted, but its page bytes, citation-seed
   bytes or ledger row changed (a **re-stamp**). A refreshed digest with copied
   review references is a re-stamp. Today nothing CI can read proves an
-  independent, revision-bound rebind, so every re-stamp fails. A changed
-  accepted page needs fresh acceptance through the normal review flow, and
-  that cannot land as a silent re-stamp.
+  independent, revision-bound rebind, so every re-stamp fails and an accepted
+  page cannot be edited yet. The approved route has not been built. A reviewed
+  rebind record lands on the base first, and the content pull request then
+  passes only when the record matches its exact path, bytes and ledger rows.
+  Until that route exists, a legitimate rebind or reset needs a guard change
+  with designated approval.
 - a change under `scripts/quality` makes the candidate builder drop an
   acceptance on the unchanged base data (a **builder reclassification**).
 

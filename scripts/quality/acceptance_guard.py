@@ -10,7 +10,8 @@ base and fails when a base acceptance is lost or silently re-stamped:
 * LOSS: an English path accepted at base is not accepted in the candidate.
 * RE-STAMP: an English path accepted at base whose page bytes, citation seed
   bytes or ledger row changed, and which the builder still reports accepted.
-  It passes only with a verified rebind proof; see ``verified_rebind``.
+  Every re-stamp fails: no CI-readable, independently reviewed rebind proof
+  exists yet (#4099 residual), so a changed accepted page cannot keep acceptance.
 * BUILDER CHANGE: when ``scripts/quality`` changed, the base data is also
   evaluated by the candidate builder, and every base acceptance that builder
   drops fails as a reclassification.
@@ -148,12 +149,16 @@ def resolve_pair(
         payload = json.loads(Path(event_path or "").read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise Refusal("event_unreadable", f"{type(exc).__name__}") from exc
+    if not isinstance(payload, dict):
+        raise Refusal("event_unreadable", "event payload is not an object")
     checked_out = git(repo, "rev-parse", "HEAD").decode().strip()
     if event_name == "pull_request":
         parents = (
             git(repo, "rev-list", "--parents", "-n", "1", checked_out).decode().split()
         )
-        pr_head = (payload.get("pull_request") or {}).get("head", {}).get("sha")
+        pull = payload.get("pull_request")
+        pr_head = pull.get("head") if isinstance(pull, dict) else None
+        pr_head = pr_head.get("sha") if isinstance(pr_head, dict) else None
         if len(parents) != 3 or parents[2] != pr_head:
             raise Refusal(
                 "not_merge_candidate",
@@ -166,7 +171,8 @@ def resolve_pair(
             "pr_head": pr_head,
         }
     if event_name == "merge_group":
-        group = payload.get("merge_group") or {}
+        group = payload.get("merge_group")
+        group = group if isinstance(group, dict) else {}
         head_sha = _commit(repo, group.get("head_sha"), "merge_group.head_sha")
         if head_sha != checked_out:
             raise Refusal("not_merge_candidate", "HEAD is not merge_group.head_sha")
@@ -308,11 +314,6 @@ def fingerprint(
     }
 
 
-def verified_rebind(path: str, base_fp: dict, head_fp: dict) -> tuple[bool, str]:
-    """No CI-readable independent proof source exists yet (#2310); fail closed."""
-    return False, NO_REBIND_PROOF
-
-
 def _accepted(report: dict[str, Any]) -> set[str]:
     return {
         p
@@ -329,7 +330,7 @@ def decide(
         ledger_rows(head_root / LEDGER),
     )
     base_acc, head_acc = _accepted(base), _accepted(head)
-    losses, restamps, rebinds, preserved = [], [], [], []
+    losses, restamps, preserved = [], [], []
     for path in sorted(base_acc):
         before, after = (
             fingerprint(base_root, base_rows, path),
@@ -341,9 +342,9 @@ def decide(
             reasons = row["reasons"] if row else ["page removed from the candidate"]
             losses.append({"path": path, "changed": changed, "reasons": reasons})
         elif changed:
-            ok, why = verified_rebind(path, before, after)
-            (rebinds if ok else restamps).append(
-                {"path": path, "changed": changed, "detail": why}
+            # No CI-readable independent rebind proof exists yet: fail closed.
+            restamps.append(
+                {"path": path, "changed": changed, "detail": NO_REBIND_PROOF}
             )
         else:
             preserved.append(path)
@@ -361,7 +362,6 @@ def decide(
         "gains": sorted(head_acc - base_acc),
         "losses": losses,
         "restamps": restamps,
-        "rebinds": rebinds,
         "preserved": preserved,
         "newly_stale": stale,
         "stale_total": sum(
@@ -514,8 +514,8 @@ def render(report: dict[str, Any]) -> str:
     out += [
         (
             f"- English accepted: base {res['base_accepted']}, candidate {res['head_accepted']}"
-            f" (gains {len(res['gains'])}, losses {len(res['losses'])}, unverified re-stamps"
-            f" {len(res['restamps'])}, verified rebinds {len(res['rebinds'])}, unchanged {len(res['preserved'])})"
+            f" (gains {len(res['gains'])}, losses {len(res['losses'])}, re-stamps"
+            f" {len(res['restamps'])}, unchanged {len(res['preserved'])})"
         ),
         (
             f"- receipts newly stale: {len(res['newly_stale'])} (stale total {res['stale_total']});"
@@ -534,7 +534,7 @@ def render(report: dict[str, Any]) -> str:
         ),
     )
     out += _lines(
-        "FAIL re-stamped without verified rebind proof",
+        "FAIL re-stamped (changed inputs, still reported accepted)",
         res["restamps"],
         lambda r: f"`{r['path']}` changed {r['changed']}: {r['detail']}",
     )
@@ -542,9 +542,6 @@ def render(report: dict[str, Any]) -> str:
         "FAIL base acceptances dropped by the candidate builder",
         res["builder_reclassified"],
         lambda p: f"`{p}`",
-    )
-    out += _lines(
-        "verified rebinds", res["rebinds"], lambda r: f"`{r['path']}`: {r['detail']}"
     )
     out += _lines("gains (reported)", res["gains"], lambda p: f"`{p}`")
     out += _lines(
