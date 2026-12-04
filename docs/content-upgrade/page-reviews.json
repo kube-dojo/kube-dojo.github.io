@@ -43,7 +43,8 @@
         "structural_checks": "pass",
         "technical_source": "pass",
         "editorial_review": "pass",
-        "deployed_smoke": "pass"
+        "deployed_smoke": "pass",
+        "lab_execution": "not_applicable"
       },
       "source_acceptance": {
         "schema": "kubedojo.source_acceptance.v1",
@@ -753,7 +754,11 @@
             }
           ]
         }
-      }
+      },
+      "acceptance_refs": [
+        "lead:claude-cto:ACCEPT:message_47f9e816a4b840ada5d7b11b8fd25d20 2026-12-04T06:25:07Z (page digest sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa)",
+        "lab_execution:not_applicable: The hub lists Git and shell familiarity as entry skills and links to ten modules. It prescribes no runnable steps or lab of its own."
+      ]
     }
   ],
   "work": [
