@@ -50,6 +50,18 @@ Do not penalize a module solely for omitting a story or analogy. When used, veri
 
 Concise supported material can pass; long, padded or unsupported material cannot satisfy the evidence requirement by its length. Do not require numerical trivia or template counts.
 
+## Prediction and transfer checklist
+
+Apply the approved clauses from the Prediction and transfer cards section of `docs/quality-rubric.md` to new pages and whole-page renewals. For scoped fixes, check the cards and prompts the fix adds or changes. Carry any other findings to the page's next renewal. Accepted pages retain their bytes until the acceptance guard supports the change.
+
+1. Prediction and transfer cards are optional. If a page uses them, put them under a dedicated, descriptive heading. The opening sentence names the stated learning outcome or exercise task they practise. A shared instruction before the first case may tell learners what to predict or decide for each case.
+2. Each card gives enough information to make a prediction or decision and requires a distinct inference, diagnosis, or action under the scenario's conditions. An earlier explanation may teach the principle. If the body, another card, an in-body prompt, or the quiz already poses the same decision with equivalent relevant conditions and reasoning, retire the duplicate. Preserve any distinct teaching or assessment content in the strongest existing exercise or assessment before removing a duplicate.
+3. Put the complete card prompt, including any request to write a response, before the answer. Follow each card immediately, allowing blank lines, with its own closed-by-default `<details>` containing a descriptive `<summary>` and feedback explaining why the answer follows from the case. Keep the answer out of the card title, prompt, and summary. For in-body prediction prompts, give the reader a genuine opportunity to answer before any reveal or instruction to continue. Move a necessary response instruction before the reveal and delete it if the preceding prompt already does the job. A clearly separated inline reveal may remain for an in-body prompt when the learner can stop before seeing it.
+4. Use zero to four cards per page. Place the card section after the exercise tasks and before the first of the success criteria and solution guide that exists. If the page has no exercise, use an in-body prediction prompt or an existing assessment where it fits the learning outcome. When more than four useful cases exist, keep the strongest four as cards and carry any distinct assessed outcome into an existing exercise or assessment that fits it.
+5. Remove transition copy that merely disclaims what the next section covers. Keep scope statements that inform a learner's decision, explain applicability, or set a meaningful task or safety boundary.
+
+Use the rubric's prediction and transfer report fields for the reviewed revision, per-card evidence and five clause results. Record any instruction shared by the cases and inspect each disclosure on the rendered page. Record zero cards explicitly and still check in-body prompts. Cite the applicable clause and exact page lines for each finding. Use the existing editorial disposition for material violations.
+
 ## Passing Criteria
 
 Per the repository-root `docs/quality-rubric.md` (D1-D8), a module passes only when **both** hold:
@@ -80,6 +92,9 @@ Per the repository-root `docs/quality-rubric.md` (D1-D8), a module passes only w
 
 ### Evidence and scope
 - Map outcomes to exact teaching, practice and assessment evidence; record source basis, scope and any material omissions.
+
+### Prediction and transfer review
+- Use the rubric's report fields for the reviewed revision, each card and all five clauses.
 
 ### Key Strengths
 1. ...
