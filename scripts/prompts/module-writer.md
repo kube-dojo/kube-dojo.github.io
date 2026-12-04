@@ -39,6 +39,23 @@ Shortfall output is plain text starting `EVIDENCE_SHORTFALL:`, followed by `Miss
 
 Since #3744 the verifier and the route and merge stages report word, density, section and source counts as diagnostics only: none of them rejects, tiers or rewards a page (two legacy paths still use length: the `pipeline.py` triage scan bands pages by density, and the `quality_pipeline.py` route sends any page under 220 lines to rewrite), and an unusually short or unusually long page is flagged for a reviewer to check against the outcomes. These numbers are not teaching targets. If verified material cannot support the scope, report it in a non-module shortfall report instead of padding; the runner preserves a failed extraction for the lead rather than publishing the report.
 
+#### Split-Module Authoring Requirements (Approved Lesson-Split Layouts Only)
+
+Unsplit modules keep the workflow above unchanged. For modules split under an approved layout decision (including the three-module pilot under #4103), complete and freeze both planning artifacts before writing any lesson prose. Like the coverage plan, these are non-published authoring artifacts — never paste them into learner-facing pages.
+
+1. **Editor-first cut table (freeze before drafting):** run the existing editor cut pass first — removing padding, repetition, cross-page duplication, and off-topic background without cutting the only explanation, example, or step for an outcome. Then freeze the cut table recording every unique claim, learning outcome, practice/exercise block, and link destination across the overview, required instructional lessons, and any required reference or capstone:
+
+   | Item ID | Kind (`claim` / `outcome` / `practice` / `link`) | Original Location | Editor Cut Disposition (`keep` / `cut` + reason) | Target Page (`overview` / `lesson-N` / `reference` / `capstone`) | Notes |
+   |---|---|---|---|---|---|
+
+2. **Deterministic exit-to-teaching/prerequisite map (freeze before drafting):** map every required item referenced in any lesson check, quiz, exercise, or step so missing bindings and forward introductions fail deterministically before writing or review:
+   - **Taught items (`command`, `field`, `term`):** map every required command, manifest/config field, and technical term to its teaching location (`taught_before_use`, with `introduced_at` strictly before `first_used_at` in the ordered split sequence) or to a `named_prerequisite` that teaches it on direct entry.
+   - **Consumed items (`resource`, `file`, `helper`, `env_var`):** map every consumed cluster/system resource, file, helper script/tool, and environment variable to one of three bindings strictly before `first_used_at`:
+     - `created_before_use` — created earlier in the same lesson or an earlier lesson (`introduced_at` strictly before `first_used_at`),
+     - `shared_setup` — supplied by an explicit named shared setup block (`setup_ref`) executed before use, or
+     - `named_prerequisite` — supplied on direct entry by a named reproducible prerequisite (`prerequisite`).
+   - Any missing binding or forward introduction (`introduced_at` at or after `first_used_at`) blocks drafting and acceptance. Machine validation (`scripts/quality/content_inventory.py::validate_prerequisite_map`) checks structural ordering and bindings; the independent reviewer still judges semantic meaning and the underlying prerequisite, including seeded failures that phrase matching would miss.
+
 **REQUIRED SECTIONS** (in this exact order):
 
 1. **Frontmatter and metadata blockquote** — frontmatter `title:` + `slug:` + `sidebar.order:` (Starlight renders the page H1 from `title:`, so do NOT add a source `# Module X.Y` heading after the frontmatter — this would render as a duplicate visible title). Then a blockquote with `> **Complexity**: ...`, `> **Time to Complete**: ...`, `> **Prerequisites**: ...`, separated by `>` blank-quote lines, terminated with `---`.

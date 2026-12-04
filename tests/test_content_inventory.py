@@ -193,3 +193,278 @@ def test_missing_docs_root_is_an_explicit_cli_error(tmp_path: Path, capsys) -> N
     report = json.loads(capsys.readouterr().out)
     assert report["errors"] == ["docs_root does not exist or is not a directory"]
     assert report["pages"] == []
+
+
+def _split_fixture(docs: Path) -> tuple[str, dict[str, object]]:
+    orig = "k8s/cka/part3-services-networking/module-3.1-services.md"
+    l1 = "k8s/cka/part3-services-networking/module-3.1-services/lesson-1.md"
+    l2 = "k8s/cka/part3-services-networking/module-3.1-services/lesson-2.md"
+    cap = "k8s/cka/part3-services-networking/module-3.1-services/capstone.md"
+    for rel in (orig, l1, l2, cap):
+        _write(docs / rel, body=f"content for {rel}")
+    packet: dict[str, object] = {
+        "schema": inventory.SPLIT_MODULE_SCHEMA,
+        "stream_id": "pilot-cka-3.1",
+        "original_digest": inventory._digest((docs / orig).read_bytes()),
+        "budget": {
+            "ceiling": 3,
+            "consumed": 2,
+            "rounds": [
+                {"round": 1, "new_findings": 2, "status": "done"},
+                {"round": 2, "new_findings": 0, "status": "done"},
+            ],
+        },
+        "lessons": [
+            {
+                "path": l1,
+                "page_digest": inventory._digest((docs / l1).read_bytes()),
+                "scores": {"D1": 4, "D2": 4, "D3": 4, "D5": 4, "D6": 4},
+                "verdict": "APPROVE",
+                "disposition": "retain",
+                "evidence_refs": ["review:cka-3.1-r2"],
+            },
+            {
+                "path": l2,
+                "page_digest": inventory._digest((docs / l2).read_bytes()),
+                "scores": {"D1": 5, "D2": 4, "D3": 4, "D5": 4, "D6": 5},
+                "verdict": "APPROVE",
+                "disposition": "retain",
+                "evidence_refs": ["review:cka-3.1-r2"],
+            },
+        ],
+        "rollup": {
+            "scores": {"D1": 5, "D2": 4, "D3": 4, "D4": 4, "D5": 4, "D6": 4, "D7": 4, "D8": 4},
+            "verdict": "APPROVE",
+        },
+        "capstone": {
+            "applicable": True,
+            "receipt": {
+                "path": cap,
+                "page_digest": inventory._digest((docs / cap).read_bytes()),
+                "scores": {"L1": 5, "L2": 4, "L3": 4, "L4": 4, "L5": 4},
+                "verdict": "APPROVE",
+                "evidence_refs": ["lab:cka-3.1-capstone"],
+            },
+        },
+        "prerequisite_map": {
+            "page_order": [orig, l1, l2, cap],
+            "items": [
+                {
+                    "name": "kubectl expose",
+                    "kind": "command",
+                    "binding": "taught_before_use",
+                    "introduced_at": {"page": l1, "step": 1},
+                    "first_used_at": {"page": l1, "step": 2},
+                },
+                {
+                    "name": "demo-svc.yaml",
+                    "kind": "file",
+                    "binding": "created_before_use",
+                    "introduced_at": {"page": l1, "step": 2},
+                    "first_used_at": {"page": l2, "step": 1},
+                },
+                {
+                    "name": "demo-ns",
+                    "kind": "resource",
+                    "binding": "shared_setup",
+                    "setup_ref": "setup:cka-3.1-ns",
+                    "first_used_at": {"page": l2, "step": 1},
+                },
+                {
+                    "name": "KUBECONFIG",
+                    "kind": "env_var",
+                    "binding": "named_prerequisite",
+                    "prerequisite": "k8s/cka/part0-environment/module-0.1-cluster-setup.md",
+                    "first_used_at": {"page": cap, "step": 0},
+                },
+            ],
+        },
+    }
+    return orig, packet
+
+
+def test_split_module_failing_lesson_blocks_passing_rollup(tmp_path: Path) -> None:
+    """Defect class: failing required lesson, stale child digest, or over-budget stream masked by passing rollup."""
+    docs = tmp_path / "docs"
+    orig, packet = _split_fixture(docs)
+    unsplit = "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
+    _write(docs / unsplit, body="unsplit module")
+    evidence = tmp_path / "evidence.json"
+
+    def run_with(split_payload: object) -> dict[str, dict[str, object]]:
+        receipts = [
+            _receipt(
+                docs,
+                orig,
+                independent_statuses={"editorial_review": "pass", "lab_execution": "pass"},
+                split_module=split_payload,
+            ),
+            _receipt(
+                docs,
+                unsplit,
+                independent_statuses={"editorial_review": "pass", "lab_execution": "pass"},
+            ),
+        ]
+        evidence.write_text(json.dumps({"pages": receipts}), encoding="utf-8")
+        return _pages(inventory.build_inventory(docs, evidence))
+
+    ok_pages = run_with(packet)
+    assert ok_pages[orig]["evidence"]["split_module"]["accepted"] is True  # type: ignore[index]
+    assert ok_pages[orig]["evidence"]["independent_statuses"]["editorial_review"] == "pass"  # type: ignore[index]
+    assert "split_module" not in ok_pages[unsplit]["evidence"]  # type: ignore[operator]
+    assert ok_pages[unsplit]["evidence"]["independent_statuses"]["editorial_review"] == "pass"  # type: ignore[index]
+
+    # Failing lesson score (D2=3) with passing 8-dimension rollup (33/40, all >= 4) must be refused.
+    bad_score = json.loads(json.dumps(packet))
+    bad_score["lessons"][1]["scores"]["D2"] = 3
+    bad_pages = run_with(bad_score)
+    split_ev = bad_pages[orig]["evidence"]["split_module"]  # type: ignore[index]
+    assert split_ev["accepted"] is False
+    assert any(r.startswith("lesson_score_below_floor:") for r in split_ev["reasons"])
+    assert bad_pages[orig]["evidence"]["independent_statuses"]["editorial_review"] == "fail"  # type: ignore[index]
+    assert bad_pages[unsplit]["evidence"]["independent_statuses"]["editorial_review"] == "pass"  # type: ignore[index]
+
+    # Non-passing lesson verdict with passing scores must also be refused.
+    bad_verdict = json.loads(json.dumps(packet))
+    bad_verdict["lessons"][0]["verdict"] = "NEEDS_CHANGES"
+    verdict_ev = run_with(bad_verdict)[orig]["evidence"]  # type: ignore[index]
+    assert verdict_ev["split_module"]["accepted"] is False
+    assert any(r.startswith("lesson_verdict_not_passing:") for r in verdict_ev["split_module"]["reasons"])
+    assert verdict_ev["independent_statuses"]["editorial_review"] == "fail"
+
+    # Carried review budget exceeding the three-call ceiling must be refused.
+    over_budget = json.loads(json.dumps(packet))
+    over_budget["budget"] = {
+        "ceiling": 3,
+        "consumed": 4,
+        "rounds": [
+            {"round": 1, "new_findings": 2, "status": "done"},
+            {"round": 2, "new_findings": 1, "status": "done"},
+            {"round": 3, "new_findings": 1, "status": "done"},
+            {"round": 4, "new_findings": 0, "status": "done"},
+        ],
+    }
+    budget_ev = run_with(over_budget)[orig]["evidence"]  # type: ignore[index]
+    assert budget_ev["split_module"]["accepted"] is False
+    assert "review_budget_exceeded" in budget_ev["split_module"]["reasons"]
+    assert budget_ev["independent_statuses"]["editorial_review"] == "fail"
+
+    # Editing a child lesson invalidates the shared digest-bound packet.
+    lesson_path = docs / packet["lessons"][0]["path"]  # type: ignore[index]
+    lesson_path.write_text(lesson_path.read_text(encoding="utf-8") + "\nlate edit\n", encoding="utf-8")
+    stale_ev = run_with(packet)[orig]["evidence"]  # type: ignore[index]
+    assert stale_ev["split_module"]["accepted"] is False
+    assert any(r.startswith("lesson_digest_stale:") for r in stale_ev["split_module"]["reasons"])
+    assert stale_ev["independent_statuses"]["editorial_review"] == "fail"
+
+
+def test_split_module_missing_applicable_capstone_receipt_blocks_rollup(tmp_path: Path) -> None:
+    """Defect class: missing or failing applicable capstone/lab receipt masked by passing rollup scores."""
+    docs = tmp_path / "docs"
+    orig, packet = _split_fixture(docs)
+    evidence = tmp_path / "evidence.json"
+
+    for lab_claim in ("pass", "not_applicable"):
+        missing_cap = json.loads(json.dumps(packet))
+        missing_cap["capstone"] = {"applicable": True, "receipt": None}
+        receipt = _receipt(
+            docs,
+            orig,
+            independent_statuses={"editorial_review": "pass", "lab_execution": lab_claim},
+            split_module=missing_cap,
+        )
+        evidence.write_text(json.dumps({"pages": [receipt]}), encoding="utf-8")
+        ev = _pages(inventory.build_inventory(docs, evidence))[orig]["evidence"]  # type: ignore[index]
+        assert ev["split_module"]["accepted"] is False
+        assert "capstone_receipt_missing" in ev["split_module"]["reasons"]
+        assert ev["independent_statuses"]["editorial_review"] == "fail"
+        assert ev["independent_statuses"]["lab_execution"] == "fail"
+
+    # Below-floor lab score (L3=3 even with sum 21/25) must also be refused.
+    low_lab = json.loads(json.dumps(packet))
+    low_lab["capstone"]["receipt"]["scores"] = {"L1": 5, "L2": 5, "L3": 3, "L4": 4, "L5": 4}
+    receipt = _receipt(
+        docs,
+        orig,
+        independent_statuses={"editorial_review": "pass", "lab_execution": "pass"},
+        split_module=low_lab,
+    )
+    evidence.write_text(json.dumps({"pages": [receipt]}), encoding="utf-8")
+    low_ev = _pages(inventory.build_inventory(docs, evidence))[orig]["evidence"]  # type: ignore[index]
+    assert low_ev["split_module"]["accepted"] is False
+    assert "capstone_score_below_floor" in low_ev["split_module"]["reasons"]
+    assert low_ev["independent_statuses"]["lab_execution"] == "fail"
+
+    # Explicitly not-applicable capstone with recorded reason passes.
+    na_cap = json.loads(json.dumps(packet))
+    na_cap["capstone"] = {"applicable": False, "not_applicable_reason": "Conceptual module has no lab capstone"}
+    receipt = _receipt(
+        docs,
+        orig,
+        independent_statuses={"editorial_review": "pass", "lab_execution": "not_applicable"},
+        split_module=na_cap,
+    )
+    evidence.write_text(json.dumps({"pages": [receipt]}), encoding="utf-8")
+    na_ev = _pages(inventory.build_inventory(docs, evidence))[orig]["evidence"]  # type: ignore[index]
+    assert na_ev["split_module"]["accepted"] is True
+    assert na_ev["independent_statuses"]["editorial_review"] == "pass"
+    assert na_ev["independent_statuses"]["lab_execution"] == "not_applicable"
+
+
+def test_prerequisite_map_flags_forward_prerequisite_after_first_use(tmp_path: Path) -> None:
+    """Defect class: required command/field/term or consumed resource/file/helper/env_var introduced after first use."""
+    docs = tmp_path / "docs"
+    orig, packet = _split_fixture(docs)
+    l1 = packet["lessons"][0]["path"]  # type: ignore[index]
+    l2 = packet["lessons"][1]["path"]  # type: ignore[index]
+
+    assert inventory.validate_prerequisite_map(packet["prerequisite_map"]) == {"valid": True, "violations": []}
+
+    # Cross-lesson forward use (command checked in lesson-1, taught in lesson-2) and same-lesson forward resource.
+    forward_map = {
+        "page_order": [orig, l1, l2],
+        "items": [
+            {
+                "name": "spec.selector",
+                "kind": "field",
+                "binding": "taught_before_use",
+                "introduced_at": {"page": l2, "step": 1},
+                "first_used_at": {"page": l1, "step": 2},
+            },
+            {
+                "name": "helper.sh",
+                "kind": "helper",
+                "binding": "created_before_use",
+                "introduced_at": {"page": l1, "step": 4},
+                "first_used_at": {"page": l1, "step": 2},
+            },
+            {
+                "name": "ClusterIP",
+                "kind": "term",
+                "binding": "taught_before_use",
+                "introduced_at": {"page": l1, "step": 3},
+                "first_used_at": {"page": l1, "step": 3},
+            },
+        ],
+    }
+    direct = inventory.validate_prerequisite_map(forward_map)
+    assert direct["valid"] is False
+    assert "forward_prerequisite:spec.selector" in direct["violations"]
+    assert "forward_prerequisite:helper.sh" in direct["violations"]
+    assert "not_before_first_use:ClusterIP" in direct["violations"]
+
+    # Embedding the forward prerequisite map in a split packet blocks rollup acceptance.
+    bad_packet = json.loads(json.dumps(packet))
+    bad_packet["prerequisite_map"] = forward_map
+    evidence = tmp_path / "evidence.json"
+    receipt = _receipt(
+        docs,
+        orig,
+        independent_statuses={"editorial_review": "pass", "lab_execution": "pass"},
+        split_module=bad_packet,
+    )
+    evidence.write_text(json.dumps({"pages": [receipt]}), encoding="utf-8")
+    ev = _pages(inventory.build_inventory(docs, evidence))[orig]["evidence"]  # type: ignore[index]
+    assert ev["split_module"]["accepted"] is False
+    assert "forward_prerequisite:spec.selector" in ev["split_module"]["reasons"]
+    assert ev["independent_statuses"]["editorial_review"] == "fail"

@@ -334,3 +334,24 @@ A module passes the quality bar when **both** conditions are met:
 
 A module that scores 3-5-5-5-5-5-5-5 (sum=38) **fails** — the floor is violated.
 A module that scores 4-4-4-4-4-4-4-4 (sum=32) **fails** — it needs to excel somewhere.
+
+### Passing a split module
+
+This applies only to modules split under an approved layout decision, which covers the three pilot modules until a rollout is approved.
+
+Score each required instructional lesson on D1 (Learning Outcomes), D2
+(Scaffolding), D3 (Active Learning), D5 (Assessment Alignment), and D6
+(Cognitive Load). Each of these scores must be at least 4 for each lesson.
+Record the scores, evidence, and disposition on the lesson's reviewed revision.
+
+Score all eight dimensions on the assembled module, including the overview,
+required lessons, and any required reference and capstone. Judge D4 (Real-World
+Connection), D7 (Engagement), and D8 (Practitioner Depth) at this module level.
+The module must score at least 4 on each dimension and at least 33 out of 40
+in total. A passing module score cannot compensate for a failing lesson.
+
+Review the overview as a navigation hub and a reference page as a reference
+under the review contract. A capstone with a lab also requires the applicable
+lab rubric, including at least 4 on every L1–L5 dimension and at least 21 out
+of 25 overall. Accept the split module only when all required lessons and
+applicable module-level evidence pass on the current revisions.

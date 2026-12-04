@@ -112,8 +112,17 @@ are diagnostics, not a default quota.
 Explicit per-page workload constraints need their rationale and scope recorded.
 Do not pad, manufacture numbered facts or repeat prose to satisfy a metric.
 
-The canonical module rubric remains all eight D1–D8 scores >=4 and total>=33/40;
-applicable lab review remains all five L1–L5 scores>=4 and total>=21/25.
+An unsplit module passes the canonical rubric when each D1–D8 score is at
+least 4 and its total is at least 33/40. For a split module, record a separate
+lesson judgment with D1, D2, D3, D5, and D6 each at least 4 for every required
+lesson. Score the assembled module across the overview, required lessons, and
+any required reference and capstone. Judge D4, D7, and D8 on this rollup. The
+rollup requires each D1–D8 score to be at least 4 and the total to be at least
+33/40, along with a passing judgment for each required lesson. Apply the
+navigation-hub and reference page-kind requirements to the overview and
+reference respectively. Applicable lab review requires each L1–L5 score to be
+at least 4 and the total to be at least 21/25. Existing applicable source,
+execution, deployment, and lead acceptance gates still apply.
 Module rubric findings treat **BLOAT** (padding, repetition, duplication across
 pages and off-topic background) and **UNDER-EXPLANATION** (a term used before
 explanation, a skipped reasoning step, a list missing the why, a missing worked
@@ -195,6 +204,20 @@ need no edit. Other pages and shared source entries must not change. No per-page
 prospective budget endorsement is needed. Exact-data review, required checks, real
 publication, bindings and genuine source/editorial/practice evidence still apply.
 Larger/different changes need their own reviewed plan; schema/consumer checks hold.
+
+### Split-module pilot review streams and budget
+
+This section applies only to modules split under the designated three-module pilot approval (plan v3.1 §8, conditions R1–R8; #4103, parent #2274). Unsplit modules keep their existing workflow, two-call automatic content-upgrade cap, and counters unchanged.
+
+- **One shared stream and packet per original module (R3):** each split original module uses one review stream, one carried call budget, and one shared digest-bound evidence packet. The shared verdict records separate required-lesson judgments (D1, D2, D3, D5, D6 each >= 4) and the full eight-dimension assembled-module rollup (D1–D8 each >= 4, total >= 33/40, plus applicable capstone/lab L1–L5 each >= 4 and total >= 21/25). Bind the original module's digest and every child page's exact revision digest to the shared run.
+- **Scoped fix reviews and carried counters:** re-review a local fix in that same stream, scoping each fix review to the affected lesson and demonstrable dependencies (affected shared material or other children when dependencies change). Record every used call, including failed or incomplete calls and any calls already spent; neither a new branch nor another provider resets the stream counter. Existing applicable source, review, execution, deployed-smoke, and lead acceptance gates still apply.
+- **Per-stream ceiling (owner grant, 2026-12-04):** at most **three review rounds** per pilot original module stream (one complete-candidate judgment and up to two fix reviews, including failed calls and any calls already spent). Record each round's new-finding count; a round with zero new material findings ends the review. A stream that does not converge by the third call stops and is reported with its evidence, unspent budget, and unmet conditions; the ceiling is never extended automatically.
+
+| Pilot stream | Original module path | Granted ceiling | Consumed | Grant basis |
+|---|---|---|---|---|
+| CKA 3.1 (#4104) | `k8s/cka/part3-services-networking/module-3.1-services.md` | 3 | 0 | Owner turn-brief grant (2026-12-04; #4103) |
+| Platform 2.4 (#4105) | `platform/toolkits/cicd-delivery/gitops-deployments/module-2.4-helm-kustomize.md` | 3 | 0 | Owner turn-brief grant (2026-12-04; #4103) |
+| ZTT 0.4 (#4106) | `prerequisites/zero-to-terminal/module-0.4-files-and-directories.md` | 3 | 0 | Owner turn-brief grant (2026-12-04; #4103) |
 
 ## Prevention and measurement
 
