@@ -309,7 +309,7 @@ When moving a file to another folder, read the source and destination before pre
 mv menu-backup.txt sample-cafe/
 ```
 
-The file is no longer in the current directory because it has been moved into the `restaurant` folder. Unlike `cp`, the original does not stay behind. This is exactly what you want when reorganizing a project, but it is wrong when another tool still expects the original location to exist. When in doubt, copy first, inspect the result, and move only when you are sure there should be one file rather than two.
+The file is no longer in the current directory because it has been moved into the `sample-cafe` folder. Unlike `cp`, the original does not stay behind. This is exactly what you want when reorganizing a project, but it is wrong when another tool still expects the original location to exist. When in doubt, copy first, inspect the result, and move only when you are sure there should be one file rather than two.
 
 When renaming a file, the same source-then-destination pattern applies. First confirm that `daily-specials.txt` is absent; stop if that name already exists.
 
