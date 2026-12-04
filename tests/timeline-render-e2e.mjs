@@ -7,8 +7,9 @@
  * mobile. This check runs headless Chrome over the built dist/ (Node
  * built-ins and the Chrome DevTools Protocol, no extra npm dependencies):
  *
- * 1. Census: every Mermaid timeline in src/content/docs is present in a built
- *    page, and module 1.1 (Why Kubernetes Won) has no Gantt chart.
+ * 1. Census: every page whose source in src/content/docs holds Mermaid
+ *    timelines renders exactly that many timeline figures, and module 1.1
+ *    (Why Kubernetes Won) has no Gantt chart.
  * 2. On every page with a timeline, at 1366 px and 390 px in light and dark
  *    themes, every timeline text node renders at 14 px or more (computed size
  *    times the on-screen scale), stays inside its figure and the viewport, and
@@ -79,26 +80,6 @@ function sourceTimelinePages() {
     if (timelines) pages.push({ route: sourceRoute(file, text), timelines });
   }
   return pages.sort((a, b) => a.route.localeCompare(b.route));
-}
-
-function htmlText(fragment) {
-  return fragment
-    .replace(/<[^>]+>/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
-}
-
-// The first source line of each Mermaid block in a built page.
-function builtMermaidKinds(html) {
-  return [...html.matchAll(/<pre\b[^>]*data-language="mermaid"[^>]*>[\s\S]*?<div class="ec-line">([\s\S]*?)<\/div><\/div>/g)]
-    .map(([, line]) => htmlText(line).trim());
-}
-
-function readBuiltPage(route) {
-  return readFileSync(path.join(distDir, route, 'index.html'), 'utf8');
 }
 
 function findChromeBinary() {
@@ -368,11 +349,15 @@ const MEASURE = `(() => {
   return report;
 })()`;
 
-async function checkPage(cdp, sessionId, baseUrl, page) {
-  const loaded = cdp.once('Page.loadEventFired', sessionId, 30000, `${page.route} load`);
-  await cdp.send('Page.navigate', { url: `${baseUrl}${page.route}` }, sessionId);
+async function loadPage(cdp, sessionId, baseUrl, route) {
+  const loaded = cdp.once('Page.loadEventFired', sessionId, 30000, `${route} load`);
+  await cdp.send('Page.navigate', { url: `${baseUrl}${route}` }, sessionId);
   await loaded;
   await evaluate(cdp, sessionId, SETTLE);
+}
+
+async function checkPage(cdp, sessionId, baseUrl, page) {
+  await loadPage(cdp, sessionId, baseUrl, page.route);
   // Readers open the collapsed "Timeline" details; measure it open.
   await evaluate(cdp, sessionId, `document.querySelectorAll('details').forEach((d) => {
     if (d.querySelector('.kd-mermaid-host')) d.open = true;
@@ -402,13 +387,6 @@ async function run() {
   const pages = sourceTimelinePages();
   const figures = pages.reduce((sum, page) => sum + page.timelines, 0);
   assert(figures > 0, 'No Mermaid timelines found in src/content/docs');
-  const census = pages
-    .map((page) => ({ ...page, built: builtMermaidKinds(readBuiltPage(page.route)).filter((k) => TIMELINE_SOURCE.test(k)).length }))
-    .filter((page) => page.built !== page.timelines);
-  assert.deepEqual(census, [], 'Built pages must hold every source timeline');
-
-  assert.deepEqual(builtMermaidKinds(readBuiltPage(ganttPageRoute)).filter((kind) => /^gantt\b/i.test(kind)), [],
-    `${ganttPageRoute} must not carry the Gantt milestone chart`);
 
   const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'kubedojo-timeline-e2e-'));
   const { server, baseUrl } = await startStaticServer();
@@ -441,6 +419,13 @@ async function run() {
         if (figure.minContrast !== null) minContrast = Math.min(minContrast, figure.minContrast);
       }
     }
+    await loadPage(cdp, sessionId, baseUrl, ganttPageRoute);
+    const gantt = await evaluate(cdp, sessionId, `({
+      heading: document.querySelector('h1')?.textContent ?? '',
+      kinds: [...document.querySelectorAll('.kd-mermaid-host')].map((host) => (host.dataset.mermaidSource || '').trim().split(/\\s/)[0]),
+    })`);
+    assert.match(gantt.heading, /Why Kubernetes Won/, `${ganttPageRoute} did not load`);
+    assert.deepEqual(gantt.kinds.filter((kind) => /^gantt$/i.test(kind)), [], `${ganttPageRoute} must not carry the Gantt milestone chart`);
   } finally {
     cdp?.ws.close();
     try {
