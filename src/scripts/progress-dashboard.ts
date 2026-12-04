@@ -36,6 +36,11 @@ export function renderProgressDashboard(target: HTMLElement, lessons: Lesson[], 
     section.append(title, text, bar(label, count.completed, count.total));
     target.appendChild(section);
   }
+  if (counts.legacyOnly) {
+    const note = document.createElement('p');
+    note.textContent = `${counts.legacyOnly} of the completed modules count only from a mark saved before the module was split into lessons. That mark is kept as history; open the module to see its required lessons.`;
+    target.appendChild(note);
+  }
   if (counts.unknownKeys.length) {
     const note = document.createElement('p');
     note.textContent = `${counts.unknownKeys.length} saved entries are outside the current lesson catalog. They remain in your backup and are not counted above.`;
