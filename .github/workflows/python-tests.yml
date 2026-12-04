@@ -112,6 +112,22 @@ jobs:
           env -u KUBEDOJO_UPGRADE_LEDGER .venv/bin/python -I -B "$guard" --repo "$GITHUB_WORKSPACE" \
             --event-name "$EVENT_NAME" --event-path "$GITHUB_EVENT_PATH" --summary "$GITHUB_STEP_SUMMARY"
 
+      - name: TEMPORARY acceptance guard measurement (removed before review)
+        run: |
+          set -uo pipefail
+          t0=$(date +%s%N)
+          git fetch --no-tags --depth=2 origin 2a50a6d4f65f0a90d983735df060415469187a9c fd6d035455b5de30da45ab760e4050aefd85ea51 c96b3885418828b3c48c41fe937288f357a4cbbd b27f895bef8cfcd5bdc64fe5f3a24c0550485ed7 d67b063ac9d6482956bfef87665bbd9b42b4574e
+          echo "MEASURE fetch_ms=$(( ($(date +%s%N) - t0) / 1000000 ))"
+          for spec in ordinary:9d82474892483437bd0656e2fe849a29a6e12c42:2a50a6d4f65f0a90d983735df060415469187a9c ledger_only:17d3efad2a099fad3392c5cde22b00265519b7ee:fd6d035455b5de30da45ab760e4050aefd85ea51 bulk:9a84299cace900cb2739682bcb0217c32c2cde7a:c96b3885418828b3c48c41fe937288f357a4cbbd noop:630846a4c64d7bb539db17b8a1598b6efafafde3:b27f895bef8cfcd5bdc64fe5f3a24c0550485ed7 builder:2a50a6d4f65f0a90d983735df060415469187a9c:d67b063ac9d6482956bfef87665bbd9b42b4574e; do
+            IFS=: read -r label base head <<< "$spec"
+            for cache in cold warm; do
+              t1=$(date +%s%N)
+              .venv/bin/python -I -B scripts/quality/acceptance_guard.py --repo "$GITHUB_WORKSPACE" --base "$base" --head "$head" --report-json "$RUNNER_TEMP/m.json" > "$RUNNER_TEMP/m.md"
+              rc=$?
+              echo "MEASURE $label $cache exit=$rc wall_ms=$(( ($(date +%s%N) - t1) / 1000000 )) fast_path=$(jq -c .fast_path "$RUNNER_TEMP/m.json") builder_changed=$(jq -c .builder_changed "$RUNNER_TEMP/m.json") en=$(jq -c .english_total "$RUNNER_TEMP/m.json") result=$(jq -c '.result | {base_accepted, head_accepted, losses: (.losses|length), restamps: (.restamps|length), newly_stale: (.newly_stale|length)}' "$RUNNER_TEMP/m.json") timings=$(jq -c .timings "$RUNNER_TEMP/m.json")"
+            done
+          done
+
       - name: Deploy agent extensions for hook and prompt tests
         run: .venv/bin/python -I -m lu_machinery.agent_deploy --project-root "$GITHUB_WORKSPACE"
 
