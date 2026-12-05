@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
-  "page_sha256": "3007a6fb480abac6f3ff84adf36bd2246a66bee012f7e5e2b314ecb72d449785",
+  "page_sha256": "7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Tasks",
-      "line": 457,
+      "line": 447,
       "lang": "bash",
       "sha256": "67019f6b8ec3b286cf0b7820409367a018aefaea987699fb6b8d26c2287bd351",
       "statements": 1,
@@ -20,7 +20,7 @@
     {
       "n": 2,
       "heading": "Tasks",
-      "line": 463,
+      "line": 453,
       "lang": "powershell",
       "sha256": "089e73e00cc0f1ccab741b453ec24ae75bcfa06e7e3736a3f7ab9aed0f2bd154",
       "run": "skip",
@@ -29,7 +29,7 @@
     {
       "n": 3,
       "heading": "Tasks",
-      "line": 478,
+      "line": 468,
       "lang": "bash",
       "sha256": "426e0b848d77d7b3d778187d006056ee406221ca567ce2844ca403dc834ff8f1",
       "statements": 1,
@@ -38,7 +38,7 @@
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 484,
+      "line": 474,
       "lang": "powershell",
       "sha256": "51e2649fdc977f40c2d62cfe7b530411cbc0044d25192ae45f5a6818b8e2f9d8",
       "run": "skip",
@@ -47,7 +47,7 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 499,
+      "line": 489,
       "lang": "shell",
       "sha256": "75d34e0026da004bdf31a6ea057de59df2f7fa6b80c777838b2dfbdc8ad14e03",
       "run": "skip",
@@ -56,7 +56,7 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 517,
+      "line": 507,
       "lang": "bash",
       "sha256": "3dd96dfa75549f1575b7b0390202119dfe4581e18b69ebeee906e65602c431ba",
       "statements": 1,
@@ -73,7 +73,7 @@
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 523,
+      "line": 513,
       "lang": "powershell",
       "sha256": "00470a9d418a97a20075b58a50e87963490a61622248dfda0b543991a28d7d6d",
       "run": "skip",
@@ -82,7 +82,7 @@
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 538,
+      "line": 528,
       "lang": "bash",
       "sha256": "378eadfff8227f7fe328a094be32a97fff2c5a317e1713788f9d974d934bf5e0",
       "run": "skip",
@@ -91,7 +91,7 @@
     {
       "n": 9,
       "heading": "Tasks",
-      "line": 544,
+      "line": 534,
       "lang": "powershell",
       "sha256": "2bf2981959de5b2c48a6171d12a6d62d875faac195a07b09cb744eef011f8389",
       "run": "skip",
@@ -100,7 +100,7 @@
     {
       "n": 10,
       "heading": "Tasks",
-      "line": 556,
+      "line": 546,
       "lang": "text",
       "sha256": "47edc0d0beeb834a57a622f77ebe0867beabd0c3535d9dd76c8ee3a3e6993c69",
       "run": "skip",
@@ -109,7 +109,7 @@
     {
       "n": 11,
       "heading": "Tasks",
-      "line": 563,
+      "line": 553,
       "lang": "text",
       "sha256": "2880013d90a2cc903402cd59ab3d73cf345a0e1c80bbe8f601ec61e089464dbf",
       "run": "skip",
@@ -118,7 +118,7 @@
     {
       "n": 12,
       "heading": "Tasks",
-      "line": 572,
+      "line": 562,
       "lang": "text",
       "sha256": "3bd152d39cd3c8fa351bed79dce4c05dd12bcea2b230b671de1afd6c683c601b",
       "run": "skip",
