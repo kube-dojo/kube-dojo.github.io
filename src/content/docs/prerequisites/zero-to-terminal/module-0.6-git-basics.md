@@ -385,7 +385,7 @@ The first log lists commits found by following parents from the fetched tip that
 
 A fast-forward moves a branch to a descendant commit without creating a merge commit. Histories diverge when each branch has commits missing from the other; integrating them cannot be a fast-forward of either branch. See the [Git glossary](https://git-scm.com/docs/gitglossary).
 
-Choose an integration method with your team. In a pull, `--no-rebase` selects a merge. The `--rebase` option replays your local commits on top of the fetched branch, creating new commit IDs. Keep that option for unshared local work. Use `--ff-only` when you want Git to stop on divergence. A plain pull's behavior depends on Git version and configuration. See the [Git pull documentation](https://git-scm.com/docs/git-pull).
+Choose an integration method with your team. In a pull, `--no-rebase` selects a merge. The `--rebase` option replays your local commits on top of the fetched branch, creating new commit IDs. Keep that option for unshared local work. Use `--ff-only` when you want Git to stop on divergence. In Git 2.56, a plain pull is fast-forward only by default unless configuration such as `pull.rebase` or `pull.ff` chooses another method. See the [Git pull documentation](https://git-scm.com/docs/git-pull).
 
 Git can flag conflicting edits. Your team decides what the result should say. A normal push refuses to replace a shared branch when its tip contains commits missing from the proposed update. Forcing the update can remove a teammate's commit from that branch. Fetch and inspect both histories before choosing how to combine them. See the [Git push documentation](https://git-scm.com/docs/git-push).
 
@@ -473,7 +473,7 @@ The decision framework also helps you avoid destructive commands early in your G
 | Mistake | Why It Happens | How to Fix It |
 | :--- | :--- | :--- |
 | Accidentally committing a password or secret | The learner stages broadly without reading `git status` and `git diff`, so a local `.env` or credential file enters the commit. | If pushed, revoke or rotate it and follow the incident process. For local-only history, stop before pushing and follow the [credential response steps](#credential-response); an ignore rule does not remove history. |
-| Histories have no common ancestor | Someone initialized a local repository and a hosting service created a separate first commit. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. |
+| Histories have no common ancestor | The two histories started independently. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises. |
 | Getting "updates were rejected" during push | The remote branch may have commits the local branch lacks. | Inspect the error, fetch and compare histories, then choose how to integrate before retrying. |
 | Writing vague commit messages | A subject names an action such as "update" and leaves the reason hidden. | Write the reason for the change so a teammate can recognize it in the log. |
 | Forgetting to stage files before committing | The working directory contains changes, but the staging area is empty when `git commit` runs. | Run `git status`, stage the intended files with `git add`, inspect again, and retry the commit. |
