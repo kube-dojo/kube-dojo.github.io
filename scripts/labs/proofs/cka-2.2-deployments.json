@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
-  "page_sha256": "67d531d4c4191e6c8aa4bebb2e942479eab0dbc3a14915e6b63aad83da9f067f",
+  "page_sha256": "5303e63e6112cb4e925ab4c8dc4676f173683d9c4d1d62f9bc8df2f0dbaa6701",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 589,
+      "line": 591,
       "lang": "bash",
       "sha256": "f5a01937537ba5e283828377ce69c21644fc7e09781c493e5e970115646aa410",
       "statements": 3,
@@ -25,7 +25,7 @@
     {
       "n": 2,
       "heading": "Task 1: Create a Deployment",
-      "line": 677,
+      "line": 684,
       "lang": "bash",
       "sha256": "60b51b479623244c2b0ff30e71b9bf93b6e706973125555cd567d185557f5408",
       "statements": 1,
@@ -34,7 +34,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create a Deployment",
-      "line": 685,
+      "line": 692,
       "lang": "bash",
       "sha256": "73026c2f5cce9b5a32e98d5619fa7027aea4383860ca39d0bf17504e6ab9a658",
       "statements": 1,
@@ -43,7 +43,7 @@
     {
       "n": 4,
       "heading": "Task 2: Verify the ownership chain",
-      "line": 709,
+      "line": 716,
       "lang": "bash",
       "sha256": "ccd5b57f21ef4b0300a7f5a1afc312aea1ddf47803f9558af04217c707cb74e0",
       "statements": 1,
@@ -52,7 +52,7 @@
     {
       "n": 5,
       "heading": "Task 2: Verify the ownership chain",
-      "line": 721,
+      "line": 728,
       "lang": "bash",
       "sha256": "c19c49b92c4492eceff1bca12203f63f17a4aa257dd7ecfdad941eadcd5278f2",
       "statements": 1,
@@ -61,7 +61,7 @@
     {
       "n": 6,
       "heading": "Task 3: Scale the Deployment",
-      "line": 750,
+      "line": 757,
       "lang": "bash",
       "sha256": "1df7e8fc2b1b01868501fdcc9d6d3a5967793aabfe8522d91946adc474c153fe",
       "statements": 1,
@@ -70,7 +70,7 @@
     {
       "n": 7,
       "heading": "Task 3: Scale the Deployment",
-      "line": 758,
+      "line": 765,
       "lang": "bash",
       "sha256": "f2e351155a66c48d52f3d267140959adb07ab9f778dcf4d4517bd93685d80e43",
       "statements": 1,
@@ -79,7 +79,7 @@
     {
       "n": 8,
       "heading": "Task 4: Roll out a second image",
-      "line": 782,
+      "line": 789,
       "lang": "bash",
       "sha256": "eb5f41a99e00df8805626c56b4f6da8b6190d5eeff3f5e43aab09429975d4ef2",
       "statements": 1,
@@ -88,7 +88,7 @@
     {
       "n": 9,
       "heading": "Task 4: Roll out a second image",
-      "line": 791,
+      "line": 798,
       "lang": "bash",
       "sha256": "7a3c7b36067700b0716e7f1481cb9587aa40e76ec0dede46d374816dc61b77f5",
       "statements": 1,
@@ -97,7 +97,7 @@
     {
       "n": 10,
       "heading": "Task 5: Diagnose a deadline and undo",
-      "line": 824,
+      "line": 831,
       "lang": "bash",
       "sha256": "d9fc254ebe9ba7062c22f460e63a8f7e3b16ed813f616e7a0ac239d1e1695cc2",
       "statements": 1,
@@ -106,21 +106,22 @@
     {
       "n": 11,
       "heading": "Task 5: Diagnose a deadline and undo",
-      "line": 833,
+      "line": 840,
       "lang": "bash",
-      "sha256": "eea0b0d616afe58692bcc71befd8cc72becb4d4aa6414b5ba85739d70a116de7",
+      "sha256": "91220a25c0bd906c73078f8874d42127da262722a72e781e1b2770ec85cdc520",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "Failed as expected: ",
         "deployment \"webapp\" exceeded its progress deadline",
-        "Progressing condition: False|ProgressDeadlineExceeded"
+        "Progressing condition: False|ProgressDeadlineExceeded",
+        "Failed to pull image \"registry.invalid/nginx:never-published\""
       ]
     },
     {
       "n": 12,
       "heading": "Task 5: Diagnose a deadline and undo",
-      "line": 859,
+      "line": 866,
       "lang": "bash",
       "sha256": "54f6637042c9887381a09660628fb85bda2900e5b4fb26acb64a3535ea05326e",
       "statements": 1,
@@ -129,7 +130,7 @@
     {
       "n": 13,
       "heading": "Task 5: Diagnose a deadline and undo",
-      "line": 869,
+      "line": 876,
       "lang": "bash",
       "sha256": "587cf8af4f7ccf843ebfcb36321848dcc7cdc0794aa84f54a430f260a9447d0f",
       "statements": 1,
@@ -138,7 +139,7 @@
     {
       "n": 14,
       "heading": "Task 6: Batch two template changes",
-      "line": 886,
+      "line": 893,
       "lang": "bash",
       "sha256": "4055bc66df98928f5ac3f0791faaedaebb8031f42178df1fda075b753a94e92f",
       "statements": 1,
@@ -147,7 +148,7 @@
     {
       "n": 15,
       "heading": "Task 6: Batch two template changes",
-      "line": 904,
+      "line": 911,
       "lang": "bash",
       "sha256": "0f313c1d7997c540cbe67d38719fe2a42e246e1d5b74d91f42d0b5f3dec664e0",
       "statements": 1,
@@ -156,7 +157,7 @@
     {
       "n": 16,
       "heading": "Task 6: Batch two template changes",
-      "line": 920,
+      "line": 927,
       "lang": "bash",
       "sha256": "d1e647c4cf3f3e6d04a88b743b2634ed1e95e685e8e21369f558eeb6fc14dd8b",
       "statements": 1,
@@ -165,7 +166,7 @@
     {
       "n": 17,
       "heading": "Task 7: Target a specific revision",
-      "line": 946,
+      "line": 953,
       "lang": "bash",
       "sha256": "d41b442e7e8bd39f2d0478e4e117f0ad111ed9c0ba4e9678edc9204bb80f80b7",
       "statements": 1,
@@ -174,7 +175,7 @@
     {
       "n": 18,
       "heading": "Task 7: Target a specific revision",
-      "line": 960,
+      "line": 967,
       "lang": "bash",
       "sha256": "91bff41f4c98665b61a4bb34e4b31beb24ae586a1b2ecfc94830440a02296090",
       "statements": 1,
@@ -183,7 +184,7 @@
     {
       "n": 19,
       "heading": "Task 8: Set requests and a surge budget",
-      "line": 991,
+      "line": 998,
       "lang": "bash",
       "sha256": "22c472e9387ad5ede084f83c445e74143ffc953a03a0db35565e5de77655259e",
       "statements": 1,
@@ -192,7 +193,7 @@
     {
       "n": 20,
       "heading": "Task 8: Set requests and a surge budget",
-      "line": 1028,
+      "line": 1035,
       "lang": "bash",
       "sha256": "9f108ba4dabec03a2c93943a34cdb1dfafe0de1ddec2b6ba6c4ca172ad913ada",
       "statements": 1,
@@ -201,7 +202,7 @@
     {
       "n": 21,
       "heading": "Extra CKA Drills",
-      "line": 1060,
+      "line": 1067,
       "lang": "bash",
       "sha256": "935cea82692b2c2cb7cdabb71bf765942fc0ec8dfb265a05ea5f3e62e3103f79",
       "statements": 1,
@@ -210,7 +211,7 @@
     {
       "n": 22,
       "heading": "Extra CKA Drills",
-      "line": 1074,
+      "line": 1081,
       "lang": "bash",
       "sha256": "df07cd17a402069c496534d8cf03b3299280435bb827926648f458b7ff73ec5e",
       "statements": 1,
@@ -219,7 +220,7 @@
     {
       "n": 23,
       "heading": "Extra CKA Drills",
-      "line": 1096,
+      "line": 1103,
       "lang": "bash",
       "sha256": "9123ef79ffc06ad2686eade5b6a123a6c4179f127b5ffb1862474569187e3277",
       "statements": 1,
@@ -228,7 +229,7 @@
     {
       "n": 24,
       "heading": "Extra CKA Drills",
-      "line": 1110,
+      "line": 1117,
       "lang": "bash",
       "sha256": "c78960828b67c21708d315faf1bd1c28dfad38fcd62d00344fc9ce13ba3aba04",
       "statements": 1,
@@ -237,7 +238,7 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 1126,
+      "line": 1133,
       "lang": "bash",
       "sha256": "1e10c2d62926daf27c950aeb3594928c93315b1146ea39b9216919530045ec93",
       "statements": 2,
