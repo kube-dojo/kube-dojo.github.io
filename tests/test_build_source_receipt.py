@@ -991,8 +991,9 @@ COVERAGE_PAGE = (
     "  command kubectl --namespace demo \"$@\"\n"
     "}\n"
     "web patch deployment web -p '{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"note\":\"now\"}}}}}'  # restart\n"
+    "echo \"web needs kind delete cluster\" && unset -f web\n"
     "```\n\n"
-    "Here kubectl reads the rollout history.\n"
+    "kubectl reads the rollout history from ReplicaSets.\n"
 )
 # Each literal the page's code states, as the facts file spells it: case and spacing differ, and two
 # fields are only declared (a Go JSON tag, an API-reference entry) instead of spelled as dotted paths.
@@ -1004,7 +1005,7 @@ COVERAGE_FACTS = {
 }
 # Prose that names the fields without declaring them covers nothing.
 COVERAGE_DECOY = "Prose mentions readyReplicas and annotations (such as notes) without declaring them."
-COVERAGE_CLAIMS = {"L1": (4, 4), "L2": (5, 5), "L3": (8, 11), "L4": (14, 14)}
+COVERAGE_CLAIMS = {"L1": (4, 4), "L2": (5, 5), "L3": (8, 12), "L4": (15, 15)}
 
 
 def _coverage_repo(root, missing=()):
@@ -1036,8 +1037,9 @@ def _coverage_seed(root, missing=(), waivers=None):
 ])
 def test_candidate_coverage_gap_is_refused_before_any_verifier_batch(tmp_path, capsys, claim, literal):
     """Defect class: a claim whose stated flag, field path, patch path or command no candidate contains or
-    declares reaches a verifier batch. Prose words and shell comments are not literals, and prose that names
-    a field does not declare it; the complete source passes."""
+    declares reaches a verifier batch. Prose words, shell comments and program names outside command position
+    (in a string or an argument) are not literals, and prose that names a field does not declare it;
+    the complete source passes."""
     root = tmp_path / "gap"
     seed_path = _coverage_seed(root, missing=[literal])
     with pytest.raises(builder.BatchRefusal) as refused:

@@ -55,6 +55,12 @@ REDACTION_NOTE = (" A [redacted:<detector>] marker replaces an example credentia
 # Code is a claim's inline code spans and its fenced code lines without shell comments. Each entry
 # is (pattern, literal template, declared-field template or None); change this table, not the check.
 COVERAGE_PROGRAMS = "kubectl|kind|bash"
+# Shell command position: the start of a code span or line, or after a control operator or `$(`,
+# optionally behind a prompt, a command prefix and variable assignments. A program name elsewhere
+# (in a string or an argument) is no command.
+COMMAND_POSITION = (r"(?:^|[;&|({`]|\$\()[ \t]*(?:\$[ \t]+)?"
+                    r"(?:(?:!|if|then|do|else|elif|while|until|time|sudo|command|exec|watch)[ \t]+)*"
+                    r"(?:[A-Za-z_]\w*=[^\s;&|]*[ \t]+)*")
 LITERAL_PATTERNS = {
     # An option without its value: --to-revision=2 states --to-revision.
     "flag": (r"(?<![\w-])--[a-z][a-z0-9-]*", r"\g<0>", None),
@@ -67,7 +73,7 @@ LITERAL_PATTERNS = {
                   r"\g<parent>.\g<child>", r"\g<child>"),
     # A program and its subcommand, plus the next word when a TYPE/NAME argument follows it:
     # kubectl rollout undo deployment/web states kubectl rollout undo.
-    "command": ((rf"(?<![\w$/.-])(?P<program>{COVERAGE_PROGRAMS})[ \t]+(?P<words>[a-z][a-z-]*"
+    "command": ((rf"{COMMAND_POSITION}(?P<program>{COVERAGE_PROGRAMS})[ \t]+(?P<words>[a-z][a-z-]*"
                  r"(?:[ \t]+[a-z][a-z-]*(?=[ \t]+[a-z][\w.-]*/))?)(?![\w./=-])"), r"\g<program> \g<words>", None),
 }
 # Schema sources declare a field rather than spell its dotted path, so a source also covers a path

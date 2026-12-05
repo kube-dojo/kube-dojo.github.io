@@ -158,8 +158,12 @@ table of literal patterns:
 | `json_path` | `{"metadata":{"annotations":{...}}}` | `metadata.annotations` (each pair of nested object keys) |
 | `command` | `kubectl rollout undo deployment/web` | `kubectl rollout undo` (`kubectl`, `kind` or `bash` and its subcommand, plus the next word when a TYPE/NAME argument follows) |
 
-A shell alias or function the page defines to run one of those programs, such
-as `dlab() { command kubectl ... "$@"; }`, counts as that program. Matching
+A program counts only in shell command position: at the start of a code span or
+line, or after `;`, `&`, `|`, `(`, `{` or `$(`, optionally behind a `$ ` prompt,
+a prefix such as `if`, `!`, `sudo` or `watch`, and variable assignments. Inside a
+string or an argument it is not a command. A shell alias or function the page
+defines to run one of those programs, such as
+`dlab() { command kubectl ... "$@"; }`, counts as that program. Matching
 ignores case and collapses whitespace, in each source's text between
 redaction markers. Schema sources declare fields instead of spelling dotted
 paths, so a source also covers a `field_path` or `json_path` literal when it
