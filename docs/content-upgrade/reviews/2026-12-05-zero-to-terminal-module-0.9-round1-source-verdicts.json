@@ -1,0 +1,2744 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+  "seed_digest": "sha256:c1a2b624b287b6c1a74ba8a55e752c4dafed2ee5773d1e9e71aa9636d01ca662",
+  "packet_digest": "sha256:423304af411978a2ca3937f778d7d9fe84ac923a0d541b1b0665437d34260312",
+  "verifier": {
+    "identity": "grok-4.7-high",
+    "family": "xai"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "{\"text\": \"slug: prerequisites/zero-to-terminal/module-0.9-software-and-packages\", \"line_start\": 3, \"line_end\": 3, \"why\": \"Unclaimed slug beside the claimed title and order.\"}",
+    "{\"text\": \"revision_pending: false\", \"line_start\": 6, \"line_end\": 6, \"why\": \"Unclaimed revision_pending flag beside claimed frontmatter.\"}",
+    "{\"text\": \"  id: \\\"prereq-0.9-packages\\\"\\n  url: \\\"https://killercoda.com/kubedojo/scenario/prereq-0.9-packages\\\"\\n  duration: \\\"20 min\\\"\\n  difficulty: \\\"beginner\\\"\\n  environment: \\\"ubuntu\\\"\", \"line_start\": 8, \"line_end\": 12, \"why\": \"Unclaimed lab id, link, 20-minute duration, difficulty, and ubuntu environment.\"}",
+    "{\"text\": \"> **Complexity**: `[MEDIUM]` - Long-form foundational read for absolute beginners\", \"line_start\": 14, \"line_end\": 14, \"why\": \"Unclaimed complexity rating.\"}",
+    "{\"text\": \"After this module, you will be able to install useful command-line tools, choose the right package-management workflow for your operating system, and inspect what a package brings onto your machine before you trust it in daily engineering work.\", \"line_start\": 24, \"line_end\": 24, \"why\": \"Unclaimed lesson outcome.\"}",
+    "{\"text\": \"- **Execute** software installations from the terminal using your OS's package manager.\\n- **Compare** package managers such as `apt`, `brew`, and `dnf` so you can choose the right tool for a given operating system.\\n- **Evaluate** the security and stability implications of updating or removing packages on a development machine or server.\\n- **Diagnose** dependency requirements by extracting package metadata about installed software and its supporting libraries.\", \"line_start\": 26, \"line_end\": 29, \"why\": \"Unclaimed outcome bullets.\"}",
+    "{\"text\": \"That one line gives you the first important separation: source code is for humans and tools, while running programs are for the operating system and processor. A programming language is like a recipe language with strict grammar. The computer is an extremely literal cook; it will follow valid instructions quickly, but it will not guess what you meant when punctuation, indentation, filenames, permissions, or dependency versions are wrong.\", \"line_start\": 49, \"line_end\": 49, \"why\": \"Unclaimed source-versus-program claim, including that the computer does not guess.\"}",
+    "{\"text\": \"A written command such as `sudo apt install tree` can be reviewed, kept in documentation, repeated in a lab, and compared with a teammate's command history. A sentence like \\\"I downloaded the tool from the website\\\" leaves too many questions unanswered: which website, which file, which version, which architecture, and which update path?\", \"line_start\": 139, \"line_end\": 139, \"why\": \"Unclaimed claim that a written install command is reviewable and repeatable.\"}",
+    "{\"text\": \"That does not mean package managers are unsafe; it means installation is a security decision. Prefer official repositories, vendor documentation, and well-known package sources, and be especially cautious with commands copied from random comments or scripts that pipe a network download directly into a shell.\", \"line_start\": 162, \"line_end\": 162, \"why\": \"Unclaimed trust decision and caution about piped downloads.\"}",
+    "{\"text\": \"The same package on macOS uses Homebrew's command shape. Notice that the package name stays the same while the package manager and privilege model change. That is the comparison habit you want to develop.\", \"line_start\": 232, \"line_end\": 232, \"why\": \"Unclaimed claim that the package name stays the same while manager and privilege change.\"}",
+    "{\"text\": \"On macOS, use the Homebrew form. Again, do not treat the Linux and macOS commands as interchangeable, because the operating systems use different package stores and privilege assumptions.\", \"line_start\": 250, \"line_end\": 250, \"why\": \"Unclaimed claim that Linux and macOS install commands are not interchangeable.\"}",
+    "{\"text\": \"Searching is how you avoid guessing package names. If you only remember that you want a system monitor, search for a keyword and read the results. This is safer than repeatedly mistyping names or downloading a similarly named tool from an untrusted source.\", \"line_start\": 316, \"line_end\": 316, \"why\": \"Unclaimed claim that package search is safer than an untrusted download.\"}",
+    "{\"text\": \"Updates and removals deserve the same discipline as installs because they change the dependency graph too. Read the packages to be installed, upgraded, removed, or left unchanged, then decide whether the plan matches your intention.\", \"line_start\": 338, \"line_end\": 338, \"why\": \"Unclaimed claim that updates and removals change the dependency graph.\"}",
+    "{\"text\": \"| Prefer the platform package manager | You need common system tools such as `htop`, `tree`, `curl`, or editors\", \"line_start\": 392, \"line_end\": 392, \"why\": \"Unclaimed pattern and condition cells.\"}",
+    "{\"text\": \"| Installing a common terminal utility | `apt`, `dnf`, `pacman`, or `brew` | The tool is part of the machine environment and should be updated with the machine. |\", \"line_start\": 406, \"line_end\": 406, \"why\": \"Unclaimed comparison-table row.\"}",
+    "{\"text\": \"| Installing libraries for one application | Project-level package manager or isolated environment | The dependency belongs to the project, not every user and service on the machine. |\", \"line_start\": 408, \"line_end\": 408, \"why\": \"Unclaimed comparison-table row.\"}",
+    "{\"text\": \"| Ignoring the dependency list | Extra packages look like noise, so the learner confirms without reading what else will be installed. | Pause at the install plan and scan dependencies, removals, upgrades, and disk usage before accepting. |\", \"line_start\": 418, \"line_end\": 418, \"why\": \"Unclaimed mistakes-table row.\"}",
+    "{\"text\": \"| Treating updates as harmless on servers | Package managers make updates easy, so it is tempting to apply them without testing or reading the plan. | Test important updates in a safe environment, read the proposed changes, apply them deliberately, and verify versions afterward. |\", \"line_start\": 421, \"line_end\": 421, \"why\": \"Unclaimed mistakes-table row.\"}",
+    "{\"text\": \"Start with the operating system package manager or the official vendor installation instructions, not random search-result binaries.\", \"line_start\": 429, \"line_end\": 429, \"why\": \"Unclaimed quiz instruction to avoid random binaries.\"}",
+    "{\"text\": \"The faster-looking manual download creates more uncertainty about source, updates, and which binary your shell will run.\", \"line_start\": 429, \"line_end\": 429, \"why\": \"Unclaimed quiz claim about manual-download uncertainty.\"}",
+    "{\"text\": \"and a new version can behave differently from the one you tested. The safer workflow is to refresh metadata, read the proposed upgrade plan, test important changes where possible, apply the update deliberately, and verify the installed version afterward. That still treats security updates as important, but it adds stability controls. Package managers make execution easy; engineers still own timing, testing, and verification.\", \"line_start\": 447, \"line_end\": 447, \"why\": \"Unclaimed remainder: a new version can differ, and the safer workflow is to read, test, and verify.\"}",
+    "{\"text\": \"You should read the dependency list and decide whether it is reasonable for the tool, especially if the package is unfamiliar or privileged. Cancel when the plan looks surprising or untrusted, but do not assume every dependency is a problem.\", \"line_start\": 453, \"line_end\": 453, \"why\": \"Unclaimed quiz conclusion not to cancel only because extra packages appear.\"}",
+    "{\"text\": \"An empty or stale index is one hypothesis, not a demonstrated cause. Check the package spelling and configured repositories; on an authorized practice machine, run `sudo apt update` and inspect its output for repository, network, or authentication errors. Retry installation only after confirming the intended package is available; refreshing configured sources does not repair every missing-package cause.\", \"line_start\": 691, \"line_end\": 691, \"why\": \"Unclaimed limit: a stale index is a hypothesis, not a shown cause.\"}",
+    "{\"text\": \"Transcript B: The plan lists additional packages and projected disk use; it does not establish which are required dependencies, why they were selected, or whether they will run. Cancel with `n` and inspect the package metadata and proposed dependencies before deciding whether this tool is appropriate for the server.\", \"line_start\": 693, \"line_end\": 693, \"why\": \"Unclaimed quiz solution for the dependency-plan transcript.\"}",
+    "{\"text\": \"Transcript C: These simulated outputs show different `htop` versions on two workstations; they are not a verified package-version matrix for those Ubuntu releases. Different release repositories, enabled sources, updates, or installation methods could explain the difference.\", \"line_start\": 695, \"line_end\": 695, \"why\": \"Unclaimed qualifier that the versions are simulated, not a release matrix.\"}"
+  ],
+  "run": {
+    "identity": "turn-kd-28-rounds2",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-28-r2-ztt09-b01",
+        "run_nonce": "ba317527a4cb40a7af9ccb3fb70a8b37",
+        "timing": {
+          "started_at": "2026-12-05T19:12:43.101615+00:00",
+          "finished_at": "2026-12-05T19:28:05.983032+00:00",
+          "duration_s": 914.886
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-001",
+          "S09-002",
+          "S09-003",
+          "S09-004",
+          "S09-005",
+          "S09-006",
+          "S09-007",
+          "S09-008",
+          "S09-009",
+          "S09-010",
+          "S09-011",
+          "S09-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-28-r2-ztt09-b02",
+        "run_nonce": "2df998bdb5b3482c88783b319119dace",
+        "timing": {
+          "started_at": "2026-12-05T19:16:05.399354+00:00",
+          "finished_at": "2026-12-05T19:36:47.488734+00:00",
+          "duration_s": 1232.105
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-013",
+          "S09-014",
+          "S09-015",
+          "S09-016",
+          "S09-017",
+          "S09-018",
+          "S09-019",
+          "S09-020",
+          "S09-021",
+          "S09-022",
+          "S09-023",
+          "S09-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-28-r2-ztt09-b03",
+        "run_nonce": "7f04855ba9be4a28a2dba596888a715b",
+        "timing": {
+          "started_at": "2026-12-05T19:36:01.672059+00:00",
+          "finished_at": "2026-12-05T19:51:56.095528+00:00",
+          "duration_s": 945.59
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-025",
+          "S09-026",
+          "S09-027",
+          "S09-028",
+          "S09-029",
+          "S09-030",
+          "S09-031",
+          "S09-032",
+          "S09-033",
+          "S09-034",
+          "S09-035",
+          "S09-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-28-r2-ztt09-b04",
+        "run_nonce": "9537dca7e90640e19e3212acfcdf1c2e",
+        "timing": {
+          "started_at": "2026-12-05T19:36:44.801990+00:00",
+          "finished_at": "2026-12-05T19:52:55.372039+00:00",
+          "duration_s": 960.976
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-037",
+          "S09-038",
+          "S09-039",
+          "S09-040",
+          "S09-041",
+          "S09-042",
+          "S09-043",
+          "S09-044",
+          "S09-045",
+          "S09-046",
+          "S09-047",
+          "S09-048"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-28-r2-ztt09-b05",
+        "run_nonce": "1a10d14db4f640fc96c5d1124655371b",
+        "timing": {
+          "started_at": "2026-12-05T19:38:04.335783+00:00",
+          "finished_at": "2026-12-05T19:54:38.171940+00:00",
+          "duration_s": 985.839
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-049",
+          "S09-050",
+          "S09-051",
+          "S09-052",
+          "S09-053",
+          "S09-054",
+          "S09-055",
+          "S09-056",
+          "S09-057",
+          "S09-058",
+          "S09-059",
+          "S09-060"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-28-r2-ztt09-b06",
+        "run_nonce": "55f3dc6e62b747ef95670d488bb4ba33",
+        "timing": {
+          "started_at": "2026-12-05T20:00:14.951790+00:00",
+          "finished_at": "2026-12-05T20:15:14.652105+00:00",
+          "duration_s": 890.452
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-061",
+          "S09-062",
+          "S09-063",
+          "S09-064",
+          "S09-065",
+          "S09-066",
+          "S09-067",
+          "S09-068",
+          "S09-069",
+          "S09-070",
+          "S09-071",
+          "S09-072"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-28-r2-ztt09-b07",
+        "run_nonce": "f51905b6d92849bf943d5a501ceed583",
+        "timing": {
+          "started_at": "2026-12-05T20:05:04.393936+00:00",
+          "finished_at": "2026-12-05T20:20:14.106015+00:00",
+          "duration_s": 900.829
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-073",
+          "S09-074",
+          "S09-075",
+          "S09-076",
+          "S09-077",
+          "S09-078",
+          "S09-079",
+          "S09-080",
+          "S09-081",
+          "S09-082",
+          "S09-083",
+          "S09-084"
+        ]
+      },
+      {
+        "batch": 8,
+        "task": "turn-kd-28-r2-ztt09-b08",
+        "run_nonce": "ff9cf2aa93d84590a62b44d095f926b9",
+        "timing": {
+          "started_at": "2026-12-05T20:10:28.640128+00:00",
+          "finished_at": "2026-12-05T20:22:34.736813+00:00",
+          "duration_s": 717.489
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-085",
+          "S09-086",
+          "S09-087",
+          "S09-088",
+          "S09-089",
+          "S09-090",
+          "S09-091",
+          "S09-092",
+          "S09-093",
+          "S09-094",
+          "S09-095",
+          "S09-096"
+        ]
+      },
+      {
+        "batch": 9,
+        "task": "turn-kd-28-r2-ztt09-b09",
+        "run_nonce": "a4586ac7505343cabf32bbddd9ac809f",
+        "timing": {
+          "started_at": "2026-12-05T21:21:09.688545+00:00",
+          "finished_at": "2026-12-05T21:33:41.579300+00:00",
+          "duration_s": 744.302
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-097",
+          "S09-098",
+          "S09-099",
+          "S09-100",
+          "S09-101",
+          "S09-102",
+          "S09-103",
+          "S09-104",
+          "S09-105",
+          "S09-106",
+          "S09-107",
+          "S09-108"
+        ]
+      },
+      {
+        "batch": 10,
+        "task": "turn-kd-28-r2-ztt09-b10",
+        "run_nonce": "772611f9b13a4db09d013ac9ca367cc5",
+        "timing": {
+          "started_at": "2026-12-05T21:21:48.984134+00:00",
+          "finished_at": "2026-12-05T21:35:58.550586+00:00",
+          "duration_s": 840.763
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-109",
+          "S09-110",
+          "S09-111",
+          "S09-112",
+          "S09-113",
+          "S09-114",
+          "S09-115",
+          "S09-116",
+          "S09-117",
+          "S09-118",
+          "S09-120",
+          "S09-121"
+        ]
+      },
+      {
+        "batch": 11,
+        "task": "turn-kd-28-r2-ztt09-b11",
+        "run_nonce": "985551f840cb4859a3177dee5bfcc5c3",
+        "timing": {
+          "started_at": "2026-12-05T21:22:34.465920+00:00",
+          "finished_at": "2026-12-05T21:33:48.339470+00:00",
+          "duration_s": 666.138
+        },
+        "verifier": {
+          "identity": "grok-4.7-high",
+          "family": "xai"
+        },
+        "claim_ids": [
+          "S09-122",
+          "S09-123",
+          "S09-124",
+          "S09-125",
+          "S09-119"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "S09-001",
+      "verdict": "SUPPORTED",
+      "rationale": "The module blob's frontmatter title is this string.",
+      "source": {
+        "snapshot_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+        "retrieval_uri": "git-object://30fe75ff2d036f929007e995b850013141cf09e8",
+        "quote": "title: \"Module 0.9: Software and Packages\"",
+        "locator": "line 2"
+      }
+    },
+    {
+      "claim_id": "S09-002",
+      "verdict": "SUPPORTED",
+      "rationale": "The module blob sets sidebar.order to 10.",
+      "source": {
+        "snapshot_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+        "retrieval_uri": "git-object://30fe75ff2d036f929007e995b850013141cf09e8",
+        "quote": "  order: 10",
+        "locator": "line 5"
+      }
+    },
+    {
+      "claim_id": "S09-003",
+      "verdict": "SUPPORTED",
+      "rationale": "The module blob states this completion time.",
+      "source": {
+        "snapshot_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+        "retrieval_uri": "git-object://30fe75ff2d036f929007e995b850013141cf09e8",
+        "quote": "> **Time to Complete**: 80–100 minutes (read + hands-on exercise)",
+        "locator": "line 16"
+      }
+    },
+    {
+      "claim_id": "S09-004",
+      "verdict": "SUPPORTED",
+      "rationale": "The page links those paths, and the target blobs use those titles and slugs.",
+      "source": {
+        "snapshot_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+        "retrieval_uri": "git-object://30fe75ff2d036f929007e995b850013141cf09e8",
+        "quote": "**Prerequisites**: [Module 0.4: Files and Directories](/prerequisites/zero-to-terminal/module-0.4-files-and-directories/) and [Module 0.7: What is Networking?](/prerequisites/zero-to-terminal/module-0.7-what-is-networking/)",
+        "locator": "line 18"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+          "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+          "quote": "title: \"Module 0.4: Files and Directories\"\nslug: prerequisites/zero-to-terminal/module-0.4-files-and-directories",
+          "locator": "lines 2-3"
+        },
+        {
+          "snapshot_digest": "sha256:c4f72711661657c7e5e3a8418923890b42bfb4cc7a464903d76a8207a5237c55",
+          "retrieval_uri": "git-object://d2c9a3753e5da79858c3f3015dad21c84ad8ff82",
+          "quote": "title: \"Module 0.7: What is Networking?\"\nslug: prerequisites/zero-to-terminal/module-0.7-what-is-networking",
+          "locator": "lines 2-3"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-005",
+      "verdict": "SUPPORTED",
+      "rationale": "apt's command-line interface installs, reinstalls, removes, and upgrades packages, including packages already installed.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "apt provides a high-level commandline interface for the\n package management system.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "install, reinstall, remove, purge\n (apt-get(8))\n\nPerforms the requested action on one or more packages",
+          "locator": "install/remove"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "upgrade is used to install available upgrades of\n all packages currently installed on the system",
+          "locator": "upgrade"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-006",
+      "verdict": "SUPPORTED",
+      "rationale": "The package has a Version, a Depends list, and installed files. dpkg unpacks the files, runs maintainer scripts when present, and records installed status for dpkg-query.",
+      "source": {
+        "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+        "quote": "Unpack the new files, and at the same time back up the old files, so that",
+        "locator": "--install step 4"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "Run preinst script, if provided by the package.",
+          "locator": "--install step 3"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "Run postinst script, if provided by the package.",
+          "locator": "--configure step 2"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": " Version:\n version-string (required)\n Typically, this is the original package's version number",
+          "locator": "Version"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": " Depends:\n package-list\n List of packages that are required for this package to provide a\n non-trivial amount of functionality.",
+          "locator": "Depends"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "The approximate total size of the package's installed files, in KiB units.",
+          "locator": "Installed-Size"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "/var/lib/dpkg/status\n Statuses of available packages. This file contains information about\n whether a package is marked for removing or not, whether it is installed\n or not",
+          "locator": "FILES status"
+        },
+        {
+          "snapshot_digest": "sha256:67162f87c53a520f8c1a570c62eaee73171610b75b0eed320ba1b9fced93d2bc",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
+          "quote": "This just displays the entry in the\n installed package status database.",
+          "locator": "--status"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-007",
+      "verdict": "SUPPORTED",
+      "rationale": "The article defines software as programs that instruct a computer's execution, and its short description says instructions a computer can execute.",
+      "source": {
+        "snapshot_digest": "sha256:577c75f76e628026f96f0f8fd56f97806eaff7f139f5bae04df083c3c40b9780",
+        "retrieval_uri": "https://en.wikipedia.org/wiki/Software",
+        "quote": "Software (SW) consists of computer programs that instruct the execution of a computer.",
+        "locator": "lead"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:577c75f76e628026f96f0f8fd56f97806eaff7f139f5bae04df083c3c40b9780",
+          "retrieval_uri": "https://en.wikipedia.org/wiki/Software",
+          "quote": "Instructions a computer can execute",
+          "locator": "short description"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-008",
+      "verdict": "SUPPORTED",
+      "rationale": "Bash finds an executable on PATH, creates a child process, and executes the program. execve loads that program file into the calling process.",
+      "source": {
+        "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+        "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+        "quote": "the shell executes the named program in a separate\n execution environment.",
+        "locator": "COMMAND EXECUTION"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+          "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+          "quote": "bash searches each element of the\n PATH for a directory containing an executable file by\n that name.",
+          "locator": "PATH search"
+        },
+        {
+          "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+          "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+          "quote": "the child process created to execute it\n returns a status of 127.",
+          "locator": "EXIT STATUS"
+        },
+        {
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "quote": "execve() executes the program referred to by path.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "quote": "overwritten according to the contents of the newly loaded\n program",
+          "locator": "DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-009",
+      "verdict": "SUPPORTED",
+      "rationale": "The interpreter reads and executes commands or a script. The tutorial's executed print statement emits its text, which is how the lesson's greeting line prints.",
+      "source": {
+        "snapshot_digest": "sha256:910882919aa331049db99844fababe9c6fcf16c8ed573740f6e8804fb8bf5562",
+        "retrieval_uri": "https://github.com/python/cpython/blob/v3.14.0/Doc/tutorial/interpreter.rst",
+        "quote": "it reads and executes commands interactively;\nwhen called with a file name argument or with a file as standard input, it reads\nand executes a script from that file.",
+        "locator": "Invoking the Interpreter"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:910882919aa331049db99844fababe9c6fcf16c8ed573740f6e8804fb8bf5562",
+          "retrieval_uri": "https://github.com/python/cpython/blob/v3.14.0/Doc/tutorial/interpreter.rst",
+          "quote": "print(\"Be careful not to fall off!\")\n...\nBe careful not to fall off!",
+          "locator": "Interactive Mode"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-010",
+      "verdict": "SUPPORTED",
+      "rationale": "go build compiles .go source, the compiler writes machine code for the target architecture, and the build context sets the target OS and architecture.",
+      "source": {
+        "snapshot_digest": "sha256:ece7bc9dd9a6e28a09eb549672feb9921622b1b9d1869b1c57587e083e5a92a6",
+        "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/go/alldocs.go",
+        "quote": "Build compiles the packages named by the import paths,\n\n// along with their dependencies, but it does not install the results.",
+        "locator": "go build"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:ece7bc9dd9a6e28a09eb549672feb9921622b1b9d1869b1c57587e083e5a92a6",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/go/alldocs.go",
+          "quote": "build treats them as a list of source files specifying a single package.",
+          "locator": "source files"
+        },
+        {
+          "snapshot_digest": "sha256:9439d307acb2f81f275f50e1462d7cb7ac0f235baf71d308ebcfe5a5ed5b94c4",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/compile/README.md",
+          "quote": "which turns them into machine code and writes out the\nfinal object file.",
+          "locator": "machine code"
+        },
+        {
+          "snapshot_digest": "sha256:9439d307acb2f81f275f50e1462d7cb7ac0f235baf71d308ebcfe5a5ed5b94c4",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/compile/README.md",
+          "quote": "more specific to the target architecture,",
+          "locator": "target architecture"
+        },
+        {
+          "snapshot_digest": "sha256:ece7bc9dd9a6e28a09eb549672feb9921622b1b9d1869b1c57587e083e5a92a6",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/go/alldocs.go",
+          "quote": "GOARCH string // target architecture\n\n// GOOS string // target operating system",
+          "locator": "build context"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-011",
+      "verdict": "SUPPORTED",
+      "rationale": "Source is parsed and assembled into machine code. Wikipedia says the hardware executes that compiled result rather than the human-readable source text.",
+      "source": {
+        "snapshot_digest": "sha256:9439d307acb2f81f275f50e1462d7cb7ac0f235baf71d308ebcfe5a5ed5b94c4",
+        "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/compile/README.md",
+        "quote": "which turns them into machine code and writes out the\nfinal object file.",
+        "locator": "machine code"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:9439d307acb2f81f275f50e1462d7cb7ac0f235baf71d308ebcfe5a5ed5b94c4",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/compile/README.md",
+          "quote": "source code is tokenized (lexical analysis),\nparsed (syntax analysis), and a syntax tree is constructed for each source\nfile.",
+          "locator": "Parsing"
+        },
+        {
+          "snapshot_digest": "sha256:577c75f76e628026f96f0f8fd56f97806eaff7f139f5bae04df083c3c40b9780",
+          "retrieval_uri": "https://en.wikipedia.org/wiki/Software",
+          "quote": "human-readable and capable of being translated into unambiguous instructions for computer hardware.",
+          "locator": "Programming languages"
+        },
+        {
+          "snapshot_digest": "sha256:577c75f76e628026f96f0f8fd56f97806eaff7f139f5bae04df083c3c40b9780",
+          "retrieval_uri": "https://en.wikipedia.org/wiki/Software",
+          "quote": "machine code—the exact instructions directly implemented by the hardware",
+          "locator": "Programming languages"
+        },
+        {
+          "snapshot_digest": "sha256:577c75f76e628026f96f0f8fd56f97806eaff7f139f5bae04df083c3c40b9780",
+          "retrieval_uri": "https://en.wikipedia.org/wiki/Software",
+          "quote": "the loader (part of the operating system) can take this saved file and execute it as a process on the computer hardware.",
+          "locator": "execution"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-012",
+      "verdict": "SUPPORTED",
+      "rationale": "The build targets an OS and architecture, Windows executables get a .exe suffix, and execve rejects an unrecognized format or the wrong architecture.",
+      "source": {
+        "snapshot_digest": "sha256:ece7bc9dd9a6e28a09eb549672feb9921622b1b9d1869b1c57587e083e5a92a6",
+        "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/go/alldocs.go",
+        "quote": "GOARCH string // target architecture\n\n// GOOS string // target operating system",
+        "locator": "build context"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:ece7bc9dd9a6e28a09eb549672feb9921622b1b9d1869b1c57587e083e5a92a6",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/go/alldocs.go",
+          "quote": "The '.exe' suffix is added\n\n// when writing a Windows executable.",
+          "locator": "Windows executable"
+        },
+        {
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "quote": "An executable is not in a recognized format, is for the\n wrong architecture, or has some other format error that\n means it cannot be executed.",
+          "locator": "ENOEXEC"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-013",
+      "verdict": "SUPPORTED",
+      "rationale": "execve treats an executable script as a program when its first line names an interpreter, and that interpreter must be a pathname of an executable file. If the interpreter does not exist, execve fails with ENOENT. Here, \"installed\" means that named file is present.",
+      "source": {
+        "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+        "quote": " An interpreter script is a text file that has execute permission\n enabled and whose first line is of the form:\n\n #!interpreter [optional-arg]\n\n The interpreter must be a valid pathname for an executable file.",
+        "locator": "execve(2) lines 251-256"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "quote": " path must be either a binary executable, or a script starting with\n a line of the form:\n\n #!interpreter",
+          "locator": "execve(2) lines 68-71"
+        },
+        {
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "quote": " ENOENT path or a script or ELF interpreter does not exist.",
+          "locator": "execve(2) line 365"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-014",
+      "verdict": "SUPPORTED",
+      "rationale": "execve returns EACCES when execute permission is denied, and on success executes the program at path, replacing the calling process with it. bash executes a slash-containing name as that pathname and searches PATH for a name with no slash. That is running a tool by path or by command name. \"After installation\" only means the file is already there to name.",
+      "source": {
+        "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+        "quote": " EACCES Execute permission is denied for the file or a script or\n ELF interpreter.",
+        "locator": "execve(2) lines 324-325"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "quote": " execve() executes the program referred to by path. This causes\n the program that is currently being run by the calling process to\n be replaced with a new program, with newly initialized stack,",
+          "locator": "execve(2) lines 63-65"
+        },
+        {
+          "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+          "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+          "quote": "If the name is neither a shell function nor a builtin, and\n contains no slashes, bash searches each element of the\n PATH for a directory containing an executable file by\n that name. Bash uses a hash table to remember the full pathnames of",
+          "locator": "bash(1) lines 3275-3278"
+        },
+        {
+          "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+          "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+          "quote": "If the search is successful, or if the command name contains one\n or more slashes, the shell executes the named program in a separate",
+          "locator": "bash(1) lines 3290-3291"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-015",
+      "verdict": "UNSUPPORTED",
+      "rationale": "go build -o writes the executable to the named file, and fmt.Println writes its operands to standard output and appends a newline, so the example call would print its string. Neither source says the process exits, or that it exits after exactly one job.",
+      "source": {
+        "snapshot_digest": "sha256:08e9ed3c73070a55f7de3070efe0ccb9adec409402b2c872ce8f44baffb50205",
+        "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/fmt/print.go",
+        "quote": "// Println formats using the default formats for its operands and writes to standard output.\n\n// Spaces are always added between operands and a newline is appended.",
+        "locator": "fmt/print.go lines 1639-1641"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:ece7bc9dd9a6e28a09eb549672feb9921622b1b9d1869b1c57587e083e5a92a6",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/go/alldocs.go",
+          "quote": "// The -o flag forces build to write the resulting executable or object\n\n// to the named output file or directory, instead of the default behavior described",
+          "locator": "cmd/go alldocs.go lines 1283-1285"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-016",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The Python tutorial says the interpreter reads and executes a script, and MDN calls JavaScript interpreted or just-in-time compiled. Those clauses match. The kubectl page only shows installing a release binary or a package. It does not say many cloud-native tools are distributed that way, or that you never build them.",
+      "source": {
+        "snapshot_digest": "sha256:910882919aa331049db99844fababe9c6fcf16c8ed573740f6e8804fb8bf5562",
+        "retrieval_uri": "https://github.com/python/cpython/blob/v3.14.0/Doc/tutorial/interpreter.rst",
+        "quote": "The interpreter operates somewhat like the Unix shell: when called with standard\ninput connected to a tty device, it reads and executes commands interactively;\nwhen called with a file name argument or with a file as standard input, it reads\nand executes a script from that file.",
+        "locator": "CPython tutorial, Invoking the Interpreter"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:32864fd39ae290bd84f8bc37e498c4c7534d2a093b4cab7e24434bf0fc602163",
+          "retrieval_uri": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+          "quote": "JavaScript (JS) is a lightweight interpreted (or just-in-time compiled) programming language with first-class functions.",
+          "locator": "MDN JavaScript, opening sentence"
+        },
+        {
+          "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+          "quote": "Install kubectl binary with curl on Linux\nInstall using native package management\nInstall using other package management\nInstall kubectl binary with curl on Linux\n\nDownload the latest release with the command:\n\nx86-64\n\nARM64\n\n curl -LO \"https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl\"",
+          "locator": "kubectl install lines 15-26"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-017",
+      "verdict": "SUPPORTED",
+      "rationale": "hier places ordinary programs in /usr/bin, dynamic libraries in /usr/lib, and application data in /usr/share. bash finds a command name with no slash by searching PATH. ld.so finds and loads the shared libraries a program needs. Installing, in this sentence, is putting the executable, its libraries, and the supporting files where those lookups look.",
+      "source": {
+        "snapshot_digest": "sha256:fc5c59c3720f0ab046d3761de03c5160e5c790d0cbfc762646f1f4ad2b97fefa",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/hier.7.html",
+        "quote": " This is the primary directory for executable programs.\n Most programs executed by normal users which are not needed\n for booting or for repairing the system and which are not\n installed locally should be placed in this directory.",
+        "locator": "hier(7) lines 207-210"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:fc5c59c3720f0ab046d3761de03c5160e5c790d0cbfc762646f1f4ad2b97fefa",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/hier.7.html",
+          "quote": " Object libraries, including dynamic libraries, plus some\n executables which usually are not invoked directly. More",
+          "locator": "hier(7) lines 269-270"
+        },
+        {
+          "snapshot_digest": "sha256:fc5c59c3720f0ab046d3761de03c5160e5c790d0cbfc762646f1f4ad2b97fefa",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/hier.7.html",
+          "quote": " /usr/share\n This directory contains subdirectories with specific\n application data, that can be shared among different",
+          "locator": "hier(7) lines 351-353"
+        },
+        {
+          "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+          "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+          "quote": "If the name is neither a shell function nor a builtin, and\n contains no slashes, bash searches each element of the\n PATH for a directory containing an executable file by\n that name. Bash uses a hash table to remember the full pathnames of",
+          "locator": "bash(1) lines 3275-3278"
+        },
+        {
+          "snapshot_digest": "sha256:d9b7737e6c9a38f6c7ce11a4feec834704d6ad5139dc790afa9798faf0379f83",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man8/ld.so.8.html",
+          "quote": " The programs ld.so and ld-linux.so* find and load the shared\n objects (shared libraries) needed by a program, prepare the\n program to run, and then run it.",
+          "locator": "ld.so(8) lines 63-65"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-018",
+      "verdict": "SUPPORTED",
+      "rationale": "Go's build context names a target operating system (GOOS) and a target architecture (GOARCH). execve will not run an executable that is for the wrong architecture or is not a recognized format. The binary that runs on this machine must be the one built for this operating system and processor architecture.",
+      "source": {
+        "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+        "quote": " ENOEXEC\n An executable is not in a recognized format, is for the\n wrong architecture, or has some other format error that\n means it cannot be executed.",
+        "locator": "execve(2) lines 367-370"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:ece7bc9dd9a6e28a09eb549672feb9921622b1b9d1869b1c57587e083e5a92a6",
+          "retrieval_uri": "https://github.com/golang/go/blob/go1.25.0/src/cmd/go/alldocs.go",
+          "quote": "// The template function \"context\" returns the build context, defined as:\n\n//\n\n// type Context struct {\n\n// GOARCH string // target architecture\n\n// GOOS string // target operating system",
+          "locator": "cmd/go alldocs.go lines 2929-2937"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-019",
+      "verdict": "SUPPORTED",
+      "rationale": "If the command name has no slash, bash searches each PATH directory for an executable of that name and does not search other directories. Functions and builtins are tried first; an external program such as the htop in this checklist is found only on PATH. A common PATH includes /usr/local/bin and /usr/bin.",
+      "source": {
+        "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+        "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+        "quote": "If the name is neither a shell function nor a builtin, and\n contains no slashes, bash searches each element of the\n PATH for a directory containing an executable file by\n that name. Bash uses a hash table to remember the full pathnames of",
+        "locator": "bash(1) lines 3275-3278"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+          "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+          "quote": " administrator who installs bash. A common value is\n ``/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin''.",
+          "locator": "bash(1) lines 1673-1674"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-020",
+      "verdict": "SUPPORTED",
+      "rationale": "execve fails with EACCES when execute permission is denied for the file, so the user who runs it must be permitted to execute it. The man page also reports EACCES for a noexec mount; this sentence does not say permission is the only check.",
+      "source": {
+        "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+        "quote": " EACCES Execute permission is denied for the file or a script or\n ELF interpreter.",
+        "locator": "execve(2) lines 324-325"
+      }
+    },
+    {
+      "claim_id": "S09-021",
+      "verdict": "SUPPORTED",
+      "rationale": "ld.so finds and loads the shared libraries a program needs, then runs it, so each needed library must be findable. Binaries require that dynamic linking unless built with -static; a static program needs no shared libraries, which this sentence does not demand.",
+      "source": {
+        "snapshot_digest": "sha256:d9b7737e6c9a38f6c7ce11a4feec834704d6ad5139dc790afa9798faf0379f83",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man8/ld.so.8.html",
+        "quote": " The programs ld.so and ld-linux.so* find and load the shared\n objects (shared libraries) needed by a program, prepare the\n program to run, and then run it.\n\n Linux binaries require dynamic linking (linking at run time)\n unless the -static option was given to ld(1) during compilation.",
+        "locator": "ld.so(8) lines 63-68"
+      }
+    },
+    {
+      "claim_id": "S09-022",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt-get install retrieves the named packages and the packages they require, and it calls those requirements dependencies. A shell still resolves a slash-free command name through PATH, which environ defines as that shell's search list. No candidate says the package manager installs an executable file. In apt-get, a binary package is a .deb, not a program binary.",
+      "source": {
+        "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+        "quote": " argument provided, not apt-utils_3.0.4_amd64.deb). All packages required by\n the package(s) specified for installation will also be retrieved and\n installed. The /etc/apt/sources.list file is used to locate the desired",
+        "locator": "apt-get(8) lines 196-198"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+          "quote": " available, it (and its dependencies, as described above) will be downloaded",
+          "locator": "apt-get(8) line 221"
+        },
+        {
+          "snapshot_digest": "sha256:f209ca235d7c0d1b015e7457a275f277c592127040e66829eaa848ba46af5455",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/environ.7.html",
+          "quote": " PATH The sequence of directory prefixes that sh(1) and many\n other programs employ when searching for an executable file\n that is specified as a simple filename (i.a., a pathname\n that contains no slashes). The prefixes are separated by",
+          "locator": "environ(7) lines 119-122"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-023",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The candidates show the package manager doing this work. A Homebrew formula builds from upstream sources, and Homebrew installs into the Cellar and symlinks into its prefix. dpkg installs, builds, and removes packages; apt upgrades them and removes packaged data. apt's \"manually installed\" means the user requested the package, via apt-mark, not that they built a source tree by hand. No candidate says that installing from source without a package manager leaves you to build, place the files, and remember the later update or removal.",
+      "source": {
+        "snapshot_digest": "sha256:87bbcd00fd3749ff3fd4874777c12c3b39104d3c4a33ba2aa30ef38fdbabe026",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Formula-Cookbook.md",
+        "quote": "Homebrew package definition that builds from upstream sources",
+        "locator": "Formula Cookbook line 104"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:87bbcd00fd3749ff3fd4874777c12c3b39104d3c4a33ba2aa30ef38fdbabe026",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Formula-Cookbook.md",
+          "quote": "Homebrew installs formulae to the Cellar at $(brew --cellar) and then symlinks some of the installation into the prefix at $(brew --prefix) (e.g. /opt/homebrew) so that other programs can see what's going on. We suggest running brew ls on a few of the kegs in your Cellar to see how it is all arranged.",
+          "locator": "Formula Cookbook line 165"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "dpkg is a medium-level tool to install, build, remove and\n manage Debian packages. The primary and more user-friendly front-end for",
+          "locator": "dpkg(1) lines 142-143"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "upgrade is used to install available upgrades of\n all packages currently installed on the system from the sources configured via\n sources.list(5). New packages will be installed if required to satisfy",
+          "locator": "apt(8) lines 147-149"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "Removing a package removes all packaged data, but leaves usually",
+          "locator": "apt(8) line 182"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": " of another package. You can mark such a package as manually installed by\n using apt-mark(8). Packages which you have installed explicitly via\n install are also never proposed for automatic removal.",
+          "locator": "apt(8) lines 199-201"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-024",
+      "verdict": "SUPPORTED",
+      "rationale": "A Debian package contains a control archive and a filesystem archive of its files. The control fields include the package name, version, maintainer, description, and Depends, the packages it requires. dpkg runs preinst during install when the package provides it, and on removal runs prerm, removes the files, and runs postrm. That is a bundle of files plus this metadata, with scripts that can run during installation or removal.",
+      "source": {
+        "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+        "quote": "Each Debian binary package contains a control file in its\n control member, and its deb822(5) format is a subset of the",
+        "locator": "deb-control(5) lines 115-116"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": " Package:\n package-name (required)\n The value of this field determines the package name, and is used to\n generate file names by most installation tools.",
+          "locator": "deb-control(5) lines 130-133"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": " Version:\n version-string (required)",
+          "locator": "deb-control(5) lines 140-141"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": " Maintainer:\n fullname-email (recommended)",
+          "locator": "deb-control(5) lines 146-147"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": " Description:\n short-description (recommended)\n \n  long-description\n The format for the package description is a short brief summary on the",
+          "locator": "deb-control(5) lines 152-156"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": " Depends:\n package-list\n List of packages that are required for this package to provide a\n non-trivial amount of functionality. The package maintenance software will",
+          "locator": "deb-control(5) lines 273-276"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": " --ctrl-tarfile\n archive\n Output the control tar-file contained in a Debian package.\n --fsys-tarfile\n archive\n Output the filesystem tar-file contained by a Debian package.",
+          "locator": "dpkg(1) lines 555-560"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": " Run preinst script, if provided by the package.",
+          "locator": "dpkg(1) line 232"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": " Unpack the new files, and at the same time back up the old files, so that\n if something goes wrong, they can be restored.",
+          "locator": "dpkg(1) lines 234-235"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": " Run prerm script.\n 2.\n Remove the installed files.\n 3.\n Run postrm script.",
+          "locator": "dpkg(1) lines 301-305"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-025",
+      "verdict": "SUPPORTED",
+      "rationale": "apt-secure(8) says APT signature-checks the Release file for every repository so package data cannot be changed by someone without that Release signing key, and that the key belongs in the corresponding configured .sources entry. That is the signed repository-metadata check that the files match the repository you configured.",
+      "source": {
+        "snapshot_digest": "sha256:0a77979dde29f61e38a4bac0ab83f44d42e2d2ceaf103f46251320d50625250e",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-secure.8.en.html",
+        "quote": "Starting with version 0.6, APT contains code that does\n signature checking of the Release file for all repositories. This ensures\n that data like packages in the archive can't be modified by people who have\n no access to the Release file signing key.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:0a77979dde29f61e38a4bac0ab83f44d42e2d2ceaf103f46251320d50625250e",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-secure.8.en.html",
+          "quote": "Keys should usually be included inside their corresponding\n .sources by embedding the ASCII-armored key in the Signed-By option.",
+          "locator": "USER CONFIGURATION"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-026",
+      "verdict": "SUPPORTED",
+      "rationale": "apt(8) lists search, update, install, remove, and upgrade, and says update downloads package information from all configured sources while other commands upgrade or search the packages available for installation. In this paragraph, 'those checks' continues the signed-metadata check from the previous sentence. apt-secure(8) says trusting an archive means trusting the archive maintainer, and does not mean trusting its packages not to contain malicious code.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "{list | search | show | update |\n install pkg [{=pkg_version_number | /target_release}]...\n | remove pkg... | upgrade | full-upgrade | edit-sources |\n {-v | --version} | {-h | --help}}\n\nDESCRIPTION¶\n\napt provides a high-level commandline interface for the\n package management system. It is intended as an end user interface and\n enables some options better suited for interactive usage by default compared\n to more specialized APT tools like apt-get(8) and\n apt-cache(8).\n\nMuch like apt itself, its manpage is intended as an end\n user interface and as such only mentions the most used commands and options\n partly to not duplicate information in multiple places and partly to avoid\n overwhelming readers with a cornucopia of options and details.\n\nupdate (apt-get(8))\n\nupdate is used to download package information\n from all configured sources. Other commands operate on this data to e.g.\n perform package upgrades or search in and display details about all packages\n available for installation.",
+        "locator": "SYNOPSIS and update"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:0a77979dde29f61e38a4bac0ab83f44d42e2d2ceaf103f46251320d50625250e",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-secure.8.en.html",
+          "quote": "trusting\n an archive does not mean that you trust its packages not to contain\n malicious code, but means that you trust the archive maintainer.",
+          "locator": "SIGNED REPOSITORIES"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-027",
+      "verdict": "UNSUPPORTED",
+      "rationale": "sources.list(5) titles this file a list of configured APT data sources and describes a Debian archive. It later uses the word repository for that source and names Debian and Ubuntu, but it does not define a package catalog as a repository on many Linux systems. Taps.md is headed Taps (Third-Party Repositories) and says brew tap adds repositories, so the captured text supports only the Homebrew clause."
+    },
+    {
+      "claim_id": "S09-028",
+      "verdict": "SUPPORTED",
+      "rationale": "The Homebrew terminology table defines a formula as a package definition that builds from upstream sources, a cask as a package definition that installs pre-compiled binaries built by upstream, a keg as the install destination of one formula version, a rack as the directory of those versioned kegs, and the Cellar as the directory of those racks. A bottle is a pre-built keg poured into the Cellar instead of building from upstream sources. The same page says Homebrew installs formulae to the Cellar.",
+      "source": {
+        "snapshot_digest": "sha256:87bbcd00fd3749ff3fd4874777c12c3b39104d3c4a33ba2aa30ef38fdbabe026",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Formula-Cookbook.md",
+        "quote": "formula\nHomebrew package definition that builds from upstream sources\n/opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/f/foo.rb\n\ncask\nHomebrew package definition that installs pre-compiled binaries built and signed by upstream\n/opt/homebrew/Library/Taps/homebrew/homebrew-cask/Casks/b/bar.rb\n\nprefix\npath in which Homebrew is installed\n/opt/homebrew\n\nkeg\ninstallation destination directory of a given formula version\n/opt/homebrew/Cellar/foo/0.1\n\nrack\ndirectory containing one or more versioned kegs\n/opt/homebrew/Cellar/foo\n\nkeg-only\na formula is keg-only if it is not symlinked into Homebrew's prefix\nthe openjdk formula\n\nopt prefix\na symlink to the active version of a keg\n/opt/homebrew/opt/foo\n\nCellar\ndirectory containing one or more named racks\n/opt/homebrew/Cellar\n\nCaskroom\ndirectory containing one or more named casks\n/opt/homebrew/Caskroom\n\ntap\ndirectory (and usually Git repository) of formulae, casks and/or external commands\n/opt/homebrew/Library/Taps/homebrew/homebrew-core\n\nbottle\npre-built keg poured into a rack of the Cellar instead of building from upstream sources\nqt--6.5.1.ventura.bottle.tar.gz",
+        "locator": "Homebrew terminology"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:87bbcd00fd3749ff3fd4874777c12c3b39104d3c4a33ba2aa30ef38fdbabe026",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Formula-Cookbook.md",
+          "quote": "Homebrew installs formulae to the Cellar at $(brew --cellar)",
+          "locator": "An introduction"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-029",
+      "verdict": "UNSUPPORTED",
+      "rationale": "hier(7) describes directories such as /usr/bin, the primary directory for executable programs, and does not mention apt, Ubuntu, Debian, or administrator privileges. The lab proof expects Permission denied and are you root?, then Unpacking htop, on blocks it distinguishes from the macOS path. Neither the proof nor lab_proof.py states that apt installs into system directories or that the privilege follows from those directories."
+    },
+    {
+      "claim_id": "S09-030",
+      "verdict": "SUPPORTED",
+      "rationale": "The Homebrew installer places Homebrew in its default prefix, /opt/homebrew on Apple Silicon macOS, so that after the initial installation you do not need sudo to install formulae. The same page says that after provisioning, formula installation and updates do not require sudo. It also says some casks and system services still require elevated privileges; the claim is about formulae.",
+      "source": {
+        "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+        "quote": "The script installs Homebrew to its default prefix (/opt/homebrew for Apple Silicon and /home/linuxbrew/.linuxbrew for Linux) so that you don’t need sudo after Homebrew's initial installation when you install formulae.",
+        "locator": "Installation"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+          "quote": "The macOS .pkg installer can provision the default prefix for the account selected by HOMEBREW_PKG_USER above.\nAfter provisioning, run routine Homebrew commands as that account; formula installation and updates do not require sudo.",
+          "locator": "Running without sudo"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-031",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) provides search, update from configured sources, install, upgrade, and remove. apt-get(8) says a selected package and its dependencies are downloaded and installed, and that binary packages are tracked in the dpkg database; dpkg(1) keeps package state and a record of available packages. Those pages document that APT sequence. They do not establish it as the stable pattern across the platform differences this sentence is contrasting."
+    },
+    {
+      "claim_id": "S09-032",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The Debian trixie apt(8) page names Debian, and both apt(8) captures give install pkg in the synopsis. Neither extracted text contains sudo, and the noble page's extracted text never names Ubuntu or Linux. The row's command is sudo apt install package-name, which those pages do not state."
+    },
+    {
+      "claim_id": "S09-033",
+      "verdict": "SUPPORTED",
+      "rationale": "The DNF article says DNF is the package manager for Red Hat-based Linux distributions, the default since Fedora 22 and Red Hat Enterprise Linux 8, and its basic usage includes sudo dnf install followed by the package name.",
+      "source": {
+        "snapshot_digest": "sha256:fc4612679c404db169c2f89f6975f4ce56c0f78972399e8c560ca9aa8f5d08f2",
+        "retrieval_uri": "https://en.wikipedia.org/wiki/DNF_(software)",
+        "quote": "is a package manager for Red Hat-based Linux distributions and derivatives. DNF was introduced in Fedora 18 in 2013 as a replacement for yum;[11] it has been the default package manager since Fedora 22 in 2015[12] and Red Hat Enterprise Linux 8 in 2019[13] and is also an alternative package manager for Mageia. DNF performs package management tasks on top of RPM, and supporting libraries.\n\nUsage[edit]\n\nThe DNF package manager works similarly to other package managers.[14] Its core usage works very similarly to the Apt Package Manager, such as install, remove, and upgrade.[15][14]\n\nUsage for basic command is as follows:[14]\n\nsudo dnf list\n\nsudo dnf search <pattern>\n\nsudo dnf info <package_name>\n\nsudo dnf install <package_name>",
+        "locator": "lead and Usage"
+      }
+    },
+    {
+      "claim_id": "S09-034",
+      "verdict": "SUPPORTED",
+      "rationale": "The Homebrew man page describes Homebrew as installing tools on macOS and software for a Linux distribution, and defines install as installing a formula or cask, where a formula is usually the formula name. Homebrew on Linux shows the command form brew install followed by a package name, without sudo.",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "Homebrew is the easiest and most flexible way to install the UNIX tools Apple\ndidn't include with macOS. It can also install software not packaged for your\nLinux distribution without requiring sudo.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "install [options] formula|cask [...]\n\nInstall a formula or cask.",
+          "locator": "install"
+        },
+        {
+          "snapshot_digest": "sha256:d9f670a12c6e70b0612e67d9d3c3c56727a0ee5446c333d48d702fbb51b0a526",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Homebrew-on-Linux.md",
+          "quote": "brew install hello",
+          "locator": "Install"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-035",
+      "verdict": "UNSUPPORTED",
+      "rationale": "pacman(8) calls libalpm the Arch Linux Package Management library and shows pacman -S qt to download and install a package and its dependencies. Wikipedia says Pacman is a package manager written specifically for Arch Linux and that packages can be installed via pacman -S package name. Neither capture includes sudo, so the row's sudo pacman -S package-name is not the stated command."
+    },
+    {
+      "claim_id": "S09-036",
+      "verdict": "SUPPORTED",
+      "rationale": "Microsoft's WinGet page says WinGet installs applications on Windows 10, Windows 11, and Windows Server 2025, and that the install command is winget install followed by the application name.",
+      "source": {
+        "snapshot_digest": "sha256:9a30dc9483b19cb2b330b8b4e52695adb47d5c54225cdf61212240f624f8e938",
+        "retrieval_uri": "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+        "quote": "WinGet is a command line tool enabling users to discover, install, upgrade, remove and configure applications on Windows 10, Windows 11, and Windows Server 2025 computers.",
+        "locator": "WinGet overview"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:9a30dc9483b19cb2b330b8b4e52695adb47d5c54225cdf61212240f624f8e938",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+          "quote": "you can install the tool by typing winget install <appname>.",
+          "locator": "Use WinGet"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-037",
+      "verdict": "SUPPORTED",
+      "rationale": "The module page's package-manager table gives apt's install command for Ubuntu and Debian and brew's install command for macOS, which is the pairing its examples use.",
+      "source": {
+        "snapshot_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+        "retrieval_uri": "git-object://30fe75ff2d036f929007e995b850013141cf09e8",
+        "quote": "| **apt** | Ubuntu, Debian (Linux) | `sudo apt install package-name` |\n| **dnf** | Fedora, Red Hat Enterprise Linux (Linux) | `sudo dnf install package-name` |\n| **brew** (Homebrew) | macOS (and Linux) | `brew install package-name` |",
+        "locator": "package-manager comparison table, lines 127-129"
+      }
+    },
+    {
+      "claim_id": "S09-038",
+      "verdict": "SUPPORTED",
+      "rationale": "DNF is Fedora's default package manager and its install/remove/upgrade commands work like other package managers; it also disables and enables repositories. Pacman is the Arch Linux package-management front end and installs from named remote repositories with pacman -S. WinGet is the Windows Package Manager client, installs with winget install, and manages its own repositories. The three solve package installation and upgrade with different command syntax and repository mechanisms.",
+      "source": {
+        "snapshot_digest": "sha256:fc4612679c404db169c2f89f6975f4ce56c0f78972399e8c560ca9aa8f5d08f2",
+        "retrieval_uri": "https://en.wikipedia.org/wiki/DNF_(software)",
+        "quote": "it has been the default package manager since Fedora 22 in 2015[12] and Red Hat Enterprise Linux 8 in 2019[13]",
+        "locator": "lead section, lines 303-303"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:fc4612679c404db169c2f89f6975f4ce56c0f78972399e8c560ca9aa8f5d08f2",
+          "retrieval_uri": "https://en.wikipedia.org/wiki/DNF_(software)",
+          "quote": "The DNF package manager works similarly to other package managers.[14] Its core usage works very similarly to the Apt Package Manager, such as install, remove, and upgrade.[15][14]",
+          "locator": "Usage, lines 307-307"
+        },
+        {
+          "snapshot_digest": "sha256:fc4612679c404db169c2f89f6975f4ce56c0f78972399e8c560ca9aa8f5d08f2",
+          "retrieval_uri": "https://en.wikipedia.org/wiki/DNF_(software)",
+          "quote": "sudo dnf install <package_name>",
+          "locator": "Usage, lines 317-317"
+        },
+        {
+          "snapshot_digest": "sha256:c2a91eea655c0c9438dfe443fc7634000800127ca3391e30350a5bbd91e5de14",
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man8/dnf.8.html",
+          "quote": "Temporarily disable active repositories for the purpose of the current dnf\n command.",
+          "locator": "--disablerepo, lines 214-215"
+        },
+        {
+          "snapshot_digest": "sha256:0b962707b34aad114bf2e5943fcf3729a9fddcb5078a91a711a6a9a366e0b4ff",
+          "retrieval_uri": "https://manpages.debian.org/trixie/pacman-package-manager/pacman.8.en.html",
+          "quote": "Since version 3.0.0, pacman has been the front-end to\n libalpm(3), the “Arch Linux Package Management”\n library.",
+          "locator": "DESCRIPTION, lines 149-151"
+        },
+        {
+          "snapshot_digest": "sha256:0b962707b34aad114bf2e5943fcf3729a9fddcb5078a91a711a6a9a366e0b4ff",
+          "retrieval_uri": "https://manpages.debian.org/trixie/pacman-package-manager/pacman.8.en.html",
+          "quote": "with a remote repository to automatically upgrade packages.",
+          "locator": "DESCRIPTION, lines 146-146"
+        },
+        {
+          "snapshot_digest": "sha256:0b962707b34aad114bf2e5943fcf3729a9fddcb5078a91a711a6a9a366e0b4ff",
+          "retrieval_uri": "https://manpages.debian.org/trixie/pacman-package-manager/pacman.8.en.html",
+          "quote": "pacman -S qt will download and install qt and all the\n packages it depends on. If a package name exists in more than one repository,",
+          "locator": "-S, --sync, lines 194-195"
+        },
+        {
+          "snapshot_digest": "sha256:9a30dc9483b19cb2b330b8b4e52695adb47d5c54225cdf61212240f624f8e938",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+          "quote": "WinGet is a command line tool enabling users to discover, install, upgrade, remove and configure applications on Windows 10, Windows 11, and Windows Server 2025 computers. This tool is the client interface to the Windows Package Manager service.",
+          "locator": "article introduction, lines 205-205"
+        },
+        {
+          "snapshot_digest": "sha256:9a30dc9483b19cb2b330b8b4e52695adb47d5c54225cdf61212240f624f8e938",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+          "quote": "you can install the tool by typing winget install <appname>.",
+          "locator": "Use WinGet, lines 260-260"
+        },
+        {
+          "snapshot_digest": "sha256:9a30dc9483b19cb2b330b8b4e52695adb47d5c54225cdf61212240f624f8e938",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+          "quote": "Adds, edits, removes, and updates the Windows Package Manager repositories accessed by WinGet.",
+          "locator": "Commands, source, lines 280-280"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-039",
+      "verdict": "SUPPORTED",
+      "rationale": "apt is the interface to the package management system. apt list can show installed packages and all available versions, and apt show reports the sources a package is available from and its dependencies. dpkg-query reads the dpkg database and prints each package's installed version. apt-cache showpkg lists available versions from a repository Packages list, and apt-cache depends lists the other packages that fulfill each dependency.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "apt provides a high-level commandline interface for the\n package management system.",
+        "locator": "DESCRIPTION, lines 127-128"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "Show information about the given package(s) including its\n dependencies, installation and download size, sources the package is available\n from",
+          "locator": "show, lines 222-224"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "options to list installed\n (--installed), upgradeable (--upgradeable) or all available\n (--all-versions) versions.",
+          "locator": "list, lines 233-235"
+        },
+        {
+          "snapshot_digest": "sha256:67162f87c53a520f8c1a570c62eaee73171610b75b0eed320ba1b9fced93d2bc",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
+          "quote": "dpkg-query - a tool to query the dpkg database",
+          "locator": "NAME, lines 111-111"
+        },
+        {
+          "snapshot_digest": "sha256:67162f87c53a520f8c1a570c62eaee73171610b75b0eed320ba1b9fced93d2bc",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
+          "quote": "the package name and its installed version",
+          "locator": "--show, lines 197-197"
+        },
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "Versions: 2.1-12(/var/state/apt/lists/foo_Packages),",
+          "locator": "showpkg example, lines 172-172"
+        },
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "depends shows a listing of each dependency a package has\n and all the possible other packages that can fulfill that dependency.",
+          "locator": "depends, lines 283-284"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-040",
+      "verdict": "SUPPORTED",
+      "rationale": "dpkg installs a Debian package by unpacking its files, and purging removes those files from system directories. On the Linux hierarchy, /usr/bin is the primary directory for most executable programs, /usr/lib holds object libraries, and /etc holds the machine's configuration, including site-wide configuration.",
+      "source": {
+        "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+        "quote": "Unpack the new files, and at the same time back up the old files, so that\n if something goes wrong, they can be restored.",
+        "locator": "--install step 4, lines 234-235"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "remove everything\n from system directories, even configuration files).",
+          "locator": "purge selection state, lines 199-200"
+        },
+        {
+          "snapshot_digest": "sha256:fc5c59c3720f0ab046d3761de03c5160e5c790d0cbfc762646f1f4ad2b97fefa",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/hier.7.html",
+          "quote": " /usr/bin\n This is the primary directory for executable programs.\n Most programs executed by normal users which are not needed\n for booting or for repairing the system and which are not\n installed locally should be placed in this directory.",
+          "locator": "/usr/bin, lines 206-210"
+        },
+        {
+          "snapshot_digest": "sha256:fc5c59c3720f0ab046d3761de03c5160e5c790d0cbfc762646f1f4ad2b97fefa",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/hier.7.html",
+          "quote": " /usr/lib\n Object libraries, including dynamic libraries, plus some\n executables which usually are not invoked directly.",
+          "locator": "/usr/lib, lines 268-270"
+        },
+        {
+          "snapshot_digest": "sha256:fc5c59c3720f0ab046d3761de03c5160e5c790d0cbfc762646f1f4ad2b97fefa",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/hier.7.html",
+          "quote": " /etc Contains configuration files which are local to the\n machine. Some larger software packages, like X11, can have\n their own subdirectories below /etc. Site-wide\n configuration files may be placed here or in /usr/etc.",
+          "locator": "/etc, lines 73-76"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-041",
+      "verdict": "SUPPORTED",
+      "rationale": "sudo executes the given command as the superuser or another user when the security policy permits it, and the default target user is usually root. That policy may require a password and may log the attempt or the command's input and output. The extra privileges apply to the command passed to sudo, not to a separate action.",
+      "source": {
+        "snapshot_digest": "sha256:c1416ab3d19a56ada7b33cbebb4f83522948881719d7c3b60da55a46b640e61f",
+        "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
+        "quote": "sudo allows a permitted user to execute a\n command as the superuser or another user, as specified\n by the security policy.",
+        "locator": "DESCRIPTION, lines 198-200"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:c1416ab3d19a56ada7b33cbebb4f83522948881719d7c3b60da55a46b640e61f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
+          "quote": "Run the command as a user other than the default\n target user (usually\n root).",
+          "locator": "-u, --user, lines 607-609"
+        },
+        {
+          "snapshot_digest": "sha256:c1416ab3d19a56ada7b33cbebb4f83522948881719d7c3b60da55a46b640e61f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
+          "quote": "The policy may require that users\n authenticate themselves with a password or another authentication mechanism.",
+          "locator": "DESCRIPTION, lines 214-215"
+        },
+        {
+          "snapshot_digest": "sha256:c1416ab3d19a56ada7b33cbebb4f83522948881719d7c3b60da55a46b640e61f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
+          "quote": "Security policies and audit plugins may log successful and failed\n attempts to run sudo. If an I/O plugin is\n configured, the running command's input and output may\n be logged as well.",
+          "locator": "DESCRIPTION, lines 242-245"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-042",
+      "verdict": "SUPPORTED",
+      "rationale": "On the Ubuntu 24.04 runner used for the proof's Ubuntu/Debian blocks, the apt install htop statement (page line 496, the same command as the first example) is required to fail with a lock-file permission denial and \"are you root?\". The following sudo apt install htop statement is required to unpack and set up htop. sudo runs that command as the default target user, usually root, when the security policy permits it.",
+      "source": {
+        "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+        "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+        "quote": "\"n\": 3,\n      \"heading\": \"Task 2: Install and Run `htop`\",\n      \"line\": 496,\n      \"lang\": \"bash\",\n      \"sha256\": \"955c306b1db07a7fb275a713f730fc3730ed29dbb6fdc593bbb819d05eb9d9e0\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"expect_failures\": [\n        {\n          \"statement\": 1,\n          \"output\": [\n            \"Could not open lock file\",\n            \"(13: Permission denied)\",\n            \"are you root?\"\n          ]\n        }\n      ]",
+        "locator": "block 3, lines 31-47"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+          "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+          "quote": "\"n\": 4,\n      \"heading\": \"Task 2: Install and Run `htop`\",\n      \"line\": 502,\n      \"lang\": \"bash\",\n      \"sha256\": \"4c355bb3be1eca461e096d2d844ff5e5ea9250f0a64180fe357d70dc91c18280\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"expect_output\": [\n        \"Unpacking htop\",\n        \"Setting up htop\"\n      ]",
+          "locator": "block 4, lines 50-60"
+        },
+        {
+          "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+          "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+          "quote": "the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it.",
+          "locator": "block 2 skip reason, lines 28-28"
+        },
+        {
+          "snapshot_digest": "sha256:b15c84fc0482561303f7e539cb443de5515ea4514b1962ddc7cb7f739ecbb23d",
+          "retrieval_uri": "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106",
+          "quote": "problem = f\"{where} was expected to fail but exited 0\"",
+          "locator": "expected-failure check, lines 608-608"
+        },
+        {
+          "snapshot_digest": "sha256:c1416ab3d19a56ada7b33cbebb4f83522948881719d7c3b60da55a46b640e61f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
+          "quote": "Run the command as a user other than the default\n target user (usually\n root).",
+          "locator": "-u, --user, lines 607-609"
+        },
+        {
+          "snapshot_digest": "sha256:c1416ab3d19a56ada7b33cbebb4f83522948881719d7c3b60da55a46b640e61f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
+          "quote": "The security policy determines what privileges, if any, a user has\n to run sudo.",
+          "locator": "DESCRIPTION, lines 213-214"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-043",
+      "verdict": "SUPPORTED",
+      "rationale": "By default sudo reads the password with echo turned off until Enter, and the manual says this makes sudo appear to have hung because the typed characters are not shown.",
+      "source": {
+        "snapshot_digest": "sha256:d6d81adbd957aae5ad19e2c5a24b0439375a24587560df1bdbe280fc8bcb9f38",
+        "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudoers.5.en.html",
+        "quote": "By default, sudo reads the password like most\n other Unix programs, by turning off echo until the user hits the return\n (or enter) key. Some users become confused by this as it appears to them\n that sudo has hung at this point.",
+        "locator": "pwfeedback, lines 2392-2395"
+      }
+    },
+    {
+      "claim_id": "S09-044",
+      "verdict": "SUPPORTED",
+      "rationale": "The sudoers pwfeedback flag, which is off by default, changes that no-echo behavior by showing visual feedback for each keypress.",
+      "source": {
+        "snapshot_digest": "sha256:d6d81adbd957aae5ad19e2c5a24b0439375a24587560df1bdbe280fc8bcb9f38",
+        "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudoers.5.en.html",
+        "quote": "When\n pwfeedback is set, sudo will\n provide visual feedback when the user presses a key.",
+        "locator": "pwfeedback, lines 2395-2397"
+      }
+    },
+    {
+      "claim_id": "S09-045",
+      "verdict": "SUPPORTED",
+      "rationale": "Homebrew's installation guide says formula installation and updates do not require sudo and says to run routine brew commands as the account the prefix was provisioned for. The FAQ calls that account the owning account. The same guides say some casks and system services still require elevated privileges, and the installation guide has a section on casks that require sudo.",
+      "source": {
+        "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+        "quote": "The macOS .pkg installer can provision the default prefix for the account selected by HOMEBREW_PKG_USER above.\nAfter provisioning, run routine Homebrew commands as that account; formula installation and updates do not require sudo.",
+        "locator": "Running without sudo, lines 144-145"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:31097fd2c72567ffd8721f8a84acccdc24f142cea21a4c58455e6fb4b5a01924",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/FAQ.md",
+          "quote": "Homebrew runs formula builds and installations as the owning account",
+          "locator": "Why does Homebrew say sudo is bad?, lines 286-286"
+        },
+        {
+          "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+          "quote": "Some casks and system services still require elevated privileges.",
+          "locator": "install script notes, lines 95-95"
+        },
+        {
+          "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+          "quote": "Casks requiring sudo",
+          "locator": "Running without sudo, lines 188-188"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-046",
+      "verdict": "UNSUPPORTED",
+      "rationale": "dpkg(1) supports the script half: installation runs the package's preinst script when the package provides one, and dpkg names preinst, postinst, prerm, and postrm as maintainer scripts. None of the captures states that an installed package puts new commands on the user's PATH. dpkg's PATH is where dpkg itself finds required programs. hier(7) places executable programs in /usr/bin and bash(1) includes /usr/bin in a common PATH, but that does not say installing a Debian package adds a command to PATH."
+    },
+    {
+      "claim_id": "S09-047",
+      "verdict": "SUPPORTED",
+      "rationale": "deb-control names the packages required for a package to provide its functionality the Depends field and calls that requirement a dependency, which is the term for those required supporting pieces.",
+      "source": {
+        "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+        "quote": "List of packages that are required for this package to provide a\n non-trivial amount of functionality.",
+        "locator": "Depends, lines 275-276"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "satisfy the dependency of any package",
+          "locator": "Multi-Arch, lines 241-241"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-048",
+      "verdict": "UNSUPPORTED",
+      "rationale": "deb-control documents Depends as the packages a package requires and Recommends as packages found together with it in all but unusual installations. apt-get install also retrieves and installs packages required by the named package. The captured apt-get(8) only says --no-install-recommends means \"Do not consider recommended packages as a dependency for installing\"; it does not state that recommended packages are installed by default, so that qualifier is not supported."
+    },
+    {
+      "claim_id": "S09-049",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt-get(8) says every package required by a requested installation is also installed, that the command has prompts, and that it can hide the list of packages to be upgraded. Neither apt(8) nor apt-get(8) says the tool lists additional packages before asking for confirmation, that the wording of that list depends on the apt version, or that the list omits the relationship that selected each package. The synthetic sample is the lesson's own example.",
+      "source": {
+        "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+        "quote": "All packages required by\n the package(s) specified for installation will also be retrieved and\n installed.",
+        "locator": "apt-get(8) install, extracted lines 196-198"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+          "quote": "Automatic yes to prompts; assume \"yes\" as\n answer to all prompts and run non-interactively.",
+          "locator": "apt-get(8) --assume-yes, extracted lines 460-461"
+        },
+        {
+          "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+          "quote": "Do not show a list of all packages that are to be\n upgraded.",
+          "locator": "apt-get(8) --no-show-upgraded, extracted lines 473-474"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-050",
+      "verdict": "UNSUPPORTED",
+      "rationale": "deb-control(5) says packages that conflict, for example by containing files with the same names, cannot be installed at the same time. It also defines version comparison operators. It does not say that version requirements conflict whenever only one version can occupy a location. The venv manual supports only the second sentence: each environment has its own Python packages for a project or application and is isolated from other environments.",
+      "source": {
+        "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+        "quote": "Lists packages that conflict with this one, for example by containing\n files with the same names. The package maintenance software will not allow\n conflicting packages to be installed at the same time.",
+        "locator": "deb-control(5) Conflicts, extracted lines 334-336"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:a5044acd6aacd95f01b5c4079e3973cd82cd59cdbc11de24fd239e1fb18bdb34",
+          "retrieval_uri": "https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst",
+          "quote": "needed to support a project (library or application). These\nare by default isolated from software in other virtual environments and Python\ninterpreters and libraries installed in the operating system.",
+          "locator": "venv, project isolation, extracted lines 118-120"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Accepted version\n relationships are ‘>>’ for greater than,\n ‘<<’ for less than, ‘>=’\n for greater than or equal to, ‘<=’ for less than or\n equal to, and ‘=’ for equal to.",
+          "locator": "deb-control(5) version relationships, extracted lines 320-324"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-051",
+      "verdict": "UNSUPPORTED",
+      "rationale": "dpkg-query(1) documents the dpkg database and the installed package status database, so the database clause is covered. apt(8) says an upgrade that would remove another installed package is not performed, and existing packages are never removed. The middle clause is not. apt-get(8) says all packages required by the requested installation are installed, and apt(8) says selecting a release also selects dependency versions from that release when needed to satisfy the request. Neither states that apt in general works out a set of versions that satisfies every dependency.",
+      "source": {
+        "snapshot_digest": "sha256:67162f87c53a520f8c1a570c62eaee73171610b75b0eed320ba1b9fced93d2bc",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
+        "quote": "dpkg-query is a tool to show information about packages\n listed in the dpkg database.",
+        "locator": "dpkg-query(1) DESCRIPTION, extracted lines 119-120"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:67162f87c53a520f8c1a570c62eaee73171610b75b0eed320ba1b9fced93d2bc",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
+          "quote": "This just displays the entry in the\n installed package status database.",
+          "locator": "dpkg-query(1) --status, extracted lines 205-206"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "existing packages will never be removed. If an upgrade for a\n package requires the removal of an installed package the upgrade for this\n package isn't performed.",
+          "locator": "apt(8) upgrade, extracted lines 150-152"
+        },
+        {
+          "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+          "quote": "All packages required by\n the package(s) specified for installation will also be retrieved and\n installed.",
+          "locator": "apt-get(8) install, extracted lines 196-198"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "or suite name (stable, testing, unstable). This\n will also select versions from this release for dependencies of this package\n if needed to satisfy the request.",
+          "locator": "apt(8) install version selection, extracted lines 178-180"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-052",
+      "verdict": "UNSUPPORTED",
+      "rationale": "deb-control(5) separates the outcomes. Conflicts forbids installing the conflicting packages together. Breaks names packages this one breaks, refuses to configure those broken packages, and gives upgrading them as the usual resolution. Replaces allows this package to overwrite another package's files and is usually paired with Conflicts to force removal. The manual does not say a replacement could break the first application, so that alternative is not established.",
+      "source": {
+        "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+        "quote": "Lists packages that conflict with this one, for example by containing\n files with the same names. The package maintenance software will not allow\n conflicting packages to be installed at the same time.",
+        "locator": "deb-control(5) Conflicts, extracted lines 334-336"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Lists packages that this one breaks, for example by exposing bugs when the\n named packages rely on this one. The package maintenance software will not\n allow broken packages to be configured; generally the resolution is to\n upgrade the packages named in a Breaks field.",
+          "locator": "deb-control(5) Breaks, extracted lines 328-331"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "allowing this package to overwrite the files of another package and is\n usually used with the Conflicts field to force removal of the other\n package, if this one also has the same files as the conflicted\n package.",
+          "locator": "deb-control(5) Replaces, extracted lines 342-345"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-053",
+      "verdict": "SUPPORTED",
+      "rationale": "The venv manual says each virtual environment has its own Python packages, is created on top of a base Python installation, and is by default isolated from the packages in that base environment. It also says the environment contains the libraries a project or application needs and is isolated from other virtual environments. The separate package set therefore stays inside the environment while the environment still runs on the base Python.",
+      "source": {
+        "snapshot_digest": "sha256:a5044acd6aacd95f01b5c4079e3973cd82cd59cdbc11de24fd239e1fb18bdb34",
+        "retrieval_uri": "https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst",
+        "quote": "each with their own independent set of Python packages installed in\ntheir :mod:`site` directories.\nA virtual environment is created on top of an existing\nPython installation, known as the virtual environment's \"base\" Python, and by\ndefault is isolated from the packages in the base environment,\nso that only those explicitly installed in the virtual environment are\navailable.",
+        "locator": "venv, opening paragraph, extracted lines 101-107"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:a5044acd6aacd95f01b5c4079e3973cd82cd59cdbc11de24fd239e1fb18bdb34",
+          "retrieval_uri": "https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst",
+          "quote": "needed to support a project (library or application). These\nare by default isolated from software in other virtual environments and Python\ninterpreters and libraries installed in the operating system.",
+          "locator": "venv, project boundary, extracted lines 118-120"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-054",
+      "verdict": "UNSUPPORTED",
+      "rationale": "dpkg(1) supports the configuration-file half: conffiles are configuration files, and when configuration keeps the old version, dpkg backs up the new conffile as pathname.dpkg-dist. apt-get(8) says that if a newer version of a named package is available, that package and its dependencies are downloaded and installed. It does not say the dependency is a library or that the newer version is other than the one expected. The sentence asserts both outcomes.",
+      "source": {
+        "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+        "quote": "During configuration, when keeping the old version, dpkg can make a\n backup of the new unmodified conffile into\n pathname.dpkg-dist.",
+        "locator": "dpkg(1) conffile filenames, extracted lines 1252-1254"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "conffiles are\n configuration files",
+          "locator": "dpkg(1) --remove, extracted lines 289-290"
+        },
+        {
+          "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+          "quote": "if a newer version is\n available, it (and its dependencies, as described above) will be downloaded\n and installed.",
+          "locator": "apt-get(8) install, extracted lines 220-222"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-055",
+      "verdict": "SUPPORTED",
+      "rationale": "apt(8) defines apt update as downloading package information from all configured sources and assigns package upgrades to other commands that operate on that data. Update therefore refreshes the catalog those later install and upgrade commands use, and it does not itself upgrade installed packages. Homebrew's manual makes the same split: brew update fetches Homebrew and all formulae, and its auto-update runs before brew install. The captured manual is Debian apt(8); that command definition is what the lesson applies to apt on Ubuntu and Debian.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "update is used to download package information\n from all configured sources. Other commands operate on this data to e.g.\n perform package upgrades or search in and display details about all packages\n available for installation.",
+        "locator": "apt(8) update, extracted lines 140-143"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "update, up [options]\n\nFetch the newest version of Homebrew and all formulae from GitHub using git(1)\nand perform any necessary migrations.\n\n--auto-update\n\n: Run on auto-updates (e.g. before brew install).",
+          "locator": "brew(1) update, extracted lines 2495-2502"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-056",
+      "verdict": "SUPPORTED",
+      "rationale": "The Homebrew installation document calls the installer a script, shows the command that downloads install.sh and runs it with /bin/bash, and states that the one-liner installation method uses the Bourne-again shell at /bin/bash.",
+      "source": {
+        "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+        "quote": "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"",
+        "locator": "Installation.md install command, extracted lines 223-223"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+          "quote": "The script installs Homebrew to its default prefix",
+          "locator": "Installation.md script, extracted lines 94-94"
+        },
+        {
+          "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+          "quote": "The one-liner installation method found on brew.sh uses the Bourne-again shell at /bin/bash.",
+          "locator": "Installation.md footnote 4, extracted lines 282-282"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-057",
+      "verdict": "SUPPORTED",
+      "rationale": "The Homebrew manual's update command fetches the newest version of Homebrew and all formulae. Its terminology defines a formula as a Homebrew package definition, so those formulae are the formula definitions the command fetches.",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "update, up [options]\n\nFetch the newest version of Homebrew and all formulae from GitHub using git(1)\nand perform any necessary migrations.",
+        "locator": "brew(1) update, extracted lines 2495-2498"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "Homebrew package definition that builds from upstream sources",
+          "locator": "brew(1) TERMINOLOGY, extracted lines 107-107"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-058",
+      "verdict": "SUPPORTED",
+      "rationale": "The manual names htop an interactive process viewer. Its description says htop is an ncurses-based viewer, shows every process running on the system, and lets you interact with those processes by selecting them and acting on them. Displayed memory sizes and per-process CPU time are the resource usage in that interface.",
+      "source": {
+        "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+        "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+        "quote": "htop, pcp-htop - interactive process viewer",
+        "locator": "htop(1) NAME, extracted lines 105-105"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+          "quote": "htop is a cross-platform ncurses-based process viewer.\n\nIt is similar to top, but allows you to scroll vertically\n and horizontally, and interact using a pointing device (mouse). You can\n observe all processes running on the system, along with their command line\n arguments, as well as view them in a tree format, select multiple processes\n and act on them all at once.",
+          "locator": "htop(1) DESCRIPTION, extracted lines 116-122"
+        },
+        {
+          "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+          "quote": "Memory sizes in htop are displayed in a human-readable\n form.",
+          "locator": "htop(1) MEMORY SIZES, extracted lines 736-737"
+        },
+        {
+          "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+          "quote": "The user CPU time, which is the amount of time the process has spent\n executing on the CPU in user mode",
+          "locator": "htop(1) COLUMNS, extracted lines 447-448"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-059",
+      "verdict": "SUPPORTED",
+      "rationale": "htop is an interactive process viewer whose screen has meters in the header, including CPU usage meters, and those meters can be configured at the top of the screen. The same display lists the processes running on the system. The interactive commands bind q, with F10, to Quit.",
+      "source": {
+        "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+        "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+        "quote": "htop is a cross-platform ncurses-based process viewer.\n\nIt is similar to top, but allows you to scroll vertically\n and horizontally, and interact using a pointing device (mouse). You can\n observe all processes running on the system, along with their command line\n arguments, as well as view them in a tree format, select multiple processes\n and act on them all at once.",
+        "locator": "htop(1) DESCRIPTION, extracted lines 116-122"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+          "quote": "configure the meters displayed at\n the top of the screen",
+          "locator": "htop(1) INTERACTIVE COMMANDS, extracted lines 239-240"
+        },
+        {
+          "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+          "quote": "meters displayed in the header",
+          "locator": "htop(1) EXTERNAL LIBRARIES, extracted lines 664-664"
+        },
+        {
+          "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+          "quote": "the CPU usage meters",
+          "locator": "htop(1) CPU usage meters, extracted lines 681-681"
+        },
+        {
+          "snapshot_digest": "sha256:a3066f6ab80894edcad60f59b80154af99cbe9fdf14e99c633d87c4efa34a88f",
+          "retrieval_uri": "https://manpages.debian.org/trixie/htop/htop.1.en.html",
+          "quote": "F10, q\n Quit",
+          "locator": "htop(1) Quit, extracted lines 284-285"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-060",
+      "verdict": "SUPPORTED",
+      "rationale": "tree(1) says tree lists the contents of directories in a tree-like format and that the program produces a depth-indented listing of files. Together that is an indented tree of a directory's contents.",
+      "source": {
+        "snapshot_digest": "sha256:9e6d2c3765b38e07c16c54f0aaaca70482bc6674ec000b9c1a473e0ec3088883",
+        "retrieval_uri": "https://manpages.debian.org/trixie/tree/tree.1.en.html",
+        "quote": "tree - list contents of directories in a tree-like format.",
+        "locator": "tree(1) NAME, extracted lines 127-127"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:9e6d2c3765b38e07c16c54f0aaaca70482bc6674ec000b9c1a473e0ec3088883",
+          "retrieval_uri": "https://manpages.debian.org/trixie/tree/tree.1.en.html",
+          "quote": "produces\n a depth indented listing of files",
+          "locator": "tree(1) DESCRIPTION, extracted lines 151-152"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-061",
+      "verdict": "SUPPORTED",
+      "rationale": "Module 0.4 creates the workspace with cd ~ and then mkdir kubedojo-recipes, so the home directory is the directory that contains it, and it says the learner may keep the recipe files. This sentence is the conditional for that kept workspace before tree kubedojo-recipes.",
+      "source": {
+        "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+        "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+        "quote": "cd ~\nmkdir kubedojo-recipes\ncd kubedojo-recipes",
+        "locator": "Hands-on setup (lines 350-352)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+          "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+          "quote": "You may keep your recipe files.",
+          "locator": "Finish Your Practice (line 557)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-062",
+      "verdict": "SUPPORTED",
+      "rationale": "The lab proof binds page line 550, the tree command the page gives for a folder that does not exist, to an expected failure whose output includes [error opening dir] and 0 directories, 0 files. The runner accepts that expected failure only when the statement exits non-zero and prints the named text.",
+      "source": {
+        "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+        "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+        "quote": "\"line\": 550,\n      \"lang\": \"bash\",\n      \"sha256\": \"38501f2390acfc52bb13e8ff99e12457009f556f585bb43c1bf57adc989d66d2\",\n      \"statements\": 1,\n      \"run\": \"required\",\n      \"expect_failures\": [\n        {\n          \"statement\": 1,\n          \"output\": [\n            \"[error opening dir]\",\n            \"0 directories, 0 files\"",
+        "locator": "block n=10, line 550 (lines 131-141)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:b15c84fc0482561303f7e539cb443de5515ea4514b1962ddc7cb7f739ecbb23d",
+          "retrieval_uri": "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106",
+          "quote": "The runner records the exit status of every\nstatement. A non-zero status fails the block unless the proof marks that\nstatement as an expected failure, which must then exit non-zero AND print the\ntext the proof names.",
+          "locator": "runner contract (lines 15-18)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-063",
+      "verdict": "SUPPORTED",
+      "rationale": "Module 0.4 has the learner create bruschetta.txt, pasta-carbonara.txt and tiramisu.txt under recipes, and it says to choose another workspace name when kubedojo-recipes already exists. The figure is one possible outline of files the learner created, not a fixed tree.",
+      "source": {
+        "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+        "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+        "quote": "Put `bruschetta.txt` in appetizers, `pasta-carbonara.txt` in main courses, and `tiramisu.txt` in desserts. Use paths relative to your workspace.",
+        "locator": "Task 3 (line 394)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+          "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+          "quote": "If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.",
+          "locator": "Setup (line 347)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-064",
+      "verdict": "SUPPORTED",
+      "rationale": "apt(8) documents list --upgradeable as an option that lists upgradeable versions. That is the command on this line.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "options to list installed\n (--installed), upgradeable (--upgradeable) or all available\n (--all-versions) versions.",
+        "locator": "list (lines 233-235)"
+      }
+    },
+    {
+      "claim_id": "S09-065",
+      "verdict": "SUPPORTED",
+      "rationale": "brew outdated lists installed casks and formulae that have an updated version available. The sentence introduces that command for the macOS case.",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "List installed casks and formulae that have an updated version available.",
+        "locator": "COMMANDS, outdated (line 1852)"
+      }
+    },
+    {
+      "claim_id": "S09-066",
+      "verdict": "SUPPORTED",
+      "rationale": "apt(8) says upgrade installs available upgrades, installs new packages when required to satisfy dependencies, never removes an existing package, and does not perform an upgrade that would require removing an installed package.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "upgrade is used to install available upgrades of\n all packages currently installed on the system from the sources configured via\n sources.list(5). New packages will be installed if required to satisfy\n dependencies, but existing packages will never be removed. If an upgrade for a\n package requires the removal of an installed package the upgrade for this\n package isn't performed.",
+        "locator": "upgrade (lines 147-152)"
+      }
+    },
+    {
+      "claim_id": "S09-067",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Bash runs the command after && only when the first exits zero, and apt-get(8) says --error-on=any fails update if any error occurred, even a transient one, so that failure stops the next command. The captured manuals do not say that default apt update still exits successfully after a transient error while refreshing one source, or that && would then upgrade from stale indexes. Those clauses are material and unsupported.",
+      "source": {
+        "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+        "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+        "quote": "command2 is executed if, and only if, command1\n returns an exit status of zero (success).",
+        "locator": "Lists, AND lists (lines 548-549)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+          "quote": "--error-on=any\n\nFail the update command if any error occured, even a\n transient one.",
+          "locator": "OPTIONS, --error-on=any (lines 723-726)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-068",
+      "verdict": "SUPPORTED",
+      "rationale": "brew update fetches the newest Homebrew and all formulae from GitHub and performs necessary migrations, which refreshes the formula information the upgrade uses. brew upgrade upgrades outdated, unpinned packages.",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "Fetch the newest version of Homebrew and all formulae from GitHub using git(1)\nand perform any necessary migrations.",
+        "locator": "COMMANDS, update (lines 2497-2498)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "Upgrade outdated, unpinned packages using the same options they were originally\ninstalled with",
+          "locator": "COMMANDS, upgrade (lines 2531-2532)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-069",
+      "verdict": "UNSUPPORTED",
+      "rationale": "dpkg records whether a package is installed in /var/lib/dpkg/status, and apt has a separate remove action. None of the captured manuals say that deleting a program's files by hand leaves that database status installed, or that hand deletion leaves configuration files and dependencies behind.",
+      "source": {
+        "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+        "quote": "/var/lib/dpkg/status\n Statuses of available packages. This file contains information about\n whether a package is marked for removing or not, whether it is installed\n or not, etc.",
+        "locator": "FILES, /var/lib/dpkg/status (lines 1210-1213)"
+      }
+    },
+    {
+      "claim_id": "S09-070",
+      "verdict": "SUPPORTED",
+      "rationale": "apt(8) says remove usually leaves modified user configuration files, purge removes those leftovers and does not touch data or configuration in the home directory, and autoremove removes automatically installed dependencies that remain after the packages needing them were removed. It says to check that list because it can include applications the reader still wants.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "Removing a package removes all packaged data, but leaves usually\n small (modified) user configuration files behind, in case the remove was an\n accident. Just issuing an installation request for the accidentally removed\n package will restore its function as before in that case. On the other hand\n you can get rid of these leftovers by calling purge even on already\n removed packages. Note that this does not affect any data or configuration\n stored in your home directory.",
+        "locator": "install, remove, purge (lines 182-188)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "autoremove is used to remove packages that were\n automatically installed to satisfy dependencies for other packages and are now\n no longer needed as dependencies changed or the package(s) needing them were\n removed in the meantime.\n\nYou should check that the list does not include applications you\n have grown to like even though they were once installed just as a dependency\n of another package.",
+          "locator": "autoremove (lines 192-199)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-071",
+      "verdict": "SUPPORTED",
+      "rationale": "brew uninstall uninstalls a formula or cask. brew autoremove uninstalls formulae that were installed only as a dependency of another formula and are no longer needed.",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "Uninstall a formula or cask.",
+        "locator": "COMMANDS, uninstall (line 2402)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "Uninstall formulae that were only installed as a dependency of another formula\nand are now no longer needed.",
+          "locator": "COMMANDS, autoremove (lines 261-262)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-072",
+      "verdict": "SUPPORTED",
+      "rationale": "brew search performs a substring search of cask tokens and formula names for the given text. brew info on a formula or cask shows a summary of information about it, the inspection this sentence places before installation.",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "Perform a substring search of cask tokens and formula names for text.",
+        "locator": "command summary (line 188)"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "If a formula or\ncask is provided, show summary of information about it.",
+          "locator": "COMMANDS, info (lines 1410-1411)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-073",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "show (apt-cache(8))\n\nShow information about the given package(s) including its\n dependencies, installation and download size, sources the package is available\n from, the description of the packages content and much more.",
+        "locator": "apt(8) DESCRIPTION, show (apt-cache(8))"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "Print full records for all available versions. This is\n the default; to turn it off, use --no-all-versions. If\n --no-all-versions is specified, only the candidate version will be\n displayed (the one which would be selected for installation). This option is\n only applicable to the show command.",
+          "locator": "apt-cache(8) OPTIONS, --all-versions"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Version:\n version-string (required)\n Typically, this is the original package's version number",
+          "locator": "deb-control(5) FIELDS, Version"
+        }
+      ],
+      "rationale": "apt(8) identifies apt show with apt-cache show and says that display includes dependencies, installation and download size, the sources the package is available from, and the description. apt-cache(8) says this show command displays the available versions, and deb-control(5) defines Version as the package's version number."
+    },
+    {
+      "claim_id": "S09-074",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt-secure(8) says trusting an archive does not mean you trust its packages not to contain malicious code, but it never mentions apt show, whether a package is maintained, or whether it suits a system. The Homebrew man page says brew info shows a summary of information about a formula or cask. That summary is not documented as proof about safety, maintenance, or suitability, so the full conjunction is not supported."
+    },
+    {
+      "claim_id": "S09-075",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "show (apt-cache(8))\n\nShow information about the given package(s) including its\n dependencies, installation and download size, sources the package is available\n from, the description of the packages content and much more.",
+        "locator": "apt(8) DESCRIPTION, show (apt-cache(8))"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Version:\n version-string (required)\n Typically, this is the original package's version number",
+          "locator": "deb-control(5) FIELDS, Version"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Depends:\n package-list\n List of packages that are required for this package to provide a\n non-trivial amount of functionality. The package maintenance software will\n not allow a package to be installed if the packages listed in its\n Depends field aren't installed",
+          "locator": "deb-control(5) FIELDS, Depends"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "The format for the package description is a short brief summary on the\n first line (after the Description field). The following lines\n should be used as a longer, more detailed description.",
+          "locator": "deb-control(5) FIELDS, Description"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "is typically the person who created\n the package, as opposed to the author of the software that was\n packaged.",
+          "locator": "deb-control(5) FIELDS, Maintainer"
+        }
+      ],
+      "rationale": "Package metadata here is the control data apt show displays. Version is the package version number, Depends names packages required before installation, and Description is the package description. Maintainer is the person who created the package. apt(8) also reports the sources the package is available from, which are the configured origins the sentence calls the repository."
+    },
+    {
+      "claim_id": "S09-076",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "show (apt-cache(8))\n\nShow information about the given package(s) including its\n dependencies, installation and download size, sources the package is available\n from, the description of the packages content and much more.",
+        "locator": "apt(8) DESCRIPTION, show (apt-cache(8))"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "Print full records for all available versions. This is\n the default; to turn it off, use --no-all-versions. If\n --no-all-versions is specified, only the candidate version will be\n displayed (the one which would be selected for installation). This option is\n only applicable to the show command.",
+          "locator": "apt-cache(8) OPTIONS, --all-versions"
+        },
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "Otherwise it prints out detailed information about the priority\n selection of the named package.",
+          "locator": "apt-cache(8) policy"
+        },
+        {
+          "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+          "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+          "quote": "apt-cache policy htop | grep -Eq '^ +Installed:'\",\n        \"apt-cache policy htop | grep -Eq '^ +Candidate:'",
+          "locator": "lab proof block 14, apt-cache policy checks"
+        },
+        {
+          "snapshot_digest": "sha256:52fcd5f537e28e0f03ace8c0839ff89ddbc36ef314ad04e7b0e64ebdd33d91b1",
+          "retrieval_uri": "https://manpages.debian.org/trixie/bash/bash.1.en.html",
+          "quote": "The -v option causes a\n single word indicating the command or filename used to invoke\n command to be displayed",
+          "locator": "bash(1) SHELL BUILTIN COMMANDS, command -v"
+        },
+        {
+          "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+          "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+          "quote": "the hosted runner is Ubuntu 24.04",
+          "locator": "lab proof, hosted runner"
+        }
+      ],
+      "rationale": "Debian apt(8) documents the apt show fields, and apt-cache(8) says show displays available versions and defines the candidate version as the one that would be selected for installation. policy prints the priority selection for the named package, and the lab proof requires Installed: and Candidate: lines from apt-cache policy on the Ubuntu 24.04 runner. bash(1) says command -v displays the command or filename used to invoke the command, which is its path when the shell resolves it from PATH."
+    },
+    {
+      "claim_id": "S09-077",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "info, abv [options] [formula|cask ...]\n\nDisplay brief statistics for your Homebrew installation. If a formula or\ncask is provided, show summary of information about it.",
+        "locator": "Homebrew man page, COMMANDS, info"
+      },
+      "rationale": "Homebrew's info command shows a summary of information about a formula or cask when one is named. That is the inspection command in the macOS paragraph."
+    },
+    {
+      "claim_id": "S09-078",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) says list --installed displays installed versions, and head(1) reads standard input and prints the first NUM lines with -n. Those cover the command behavior on Debian, whose trixie manuals these are. Neither candidate says that apt list behavior applies on Ubuntu, so the claim's \"On Ubuntu and Debian\" scope is not fully supported."
+    },
+    {
+      "claim_id": "S09-079",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) says the apt command line is an end-user tool that may change for interactive use, and that scripts should prefer apt-get and apt-cache. It does not mention a warning, a pipe, or an unstable CLI. The lab proof expects the fragment \"does not have a stable CLI interface\" from a three-command Task 4 block, but it does not say that text is printed because stdout was piped, or that the warning says the interface is not stable for scripts."
+    },
+    {
+      "claim_id": "S09-080",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "list, ls [options] [installed_formula|installed_cask ...]\n\nList all installed formulae and casks.",
+        "locator": "Homebrew man page, COMMANDS, list"
+      },
+      "rationale": "With no named formula or cask, Homebrew's list command lists all installed formulae and casks."
+    },
+    {
+      "claim_id": "S09-081",
+      "verdict": "UNSUPPORTED",
+      "rationale": "htop(1) documents -V and --version as printing htop's version and exiting. That covers only htop. The manual does not say that many command-line tools have a version option, and the claim has no other candidate for that generalization."
+    },
+    {
+      "claim_id": "S09-082",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+        "quote": "depends shows a listing of each dependency a package has\n and all the possible other packages that can fulfill that dependency.",
+        "locator": "apt-cache(8) depends"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "Per default the depends and rdepends print\n all dependencies.",
+          "locator": "apt-cache(8) OPTIONS, default dependency listing"
+        },
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "--no-suggests, --no-conflicts,\n --no-breaks, --no-replaces, --no-enhances",
+          "locator": "apt-cache(8) OPTIONS, --no-suggests and --no-conflicts"
+        },
+        {
+          "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+          "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+          "quote": "\"Depends:\",\n        \"Suggests:\",\n        \"Installed:\",\n        \"Candidate:\",\n        \"Version table:\"\n      ],\n      \"verify\": [\n        \"apt-cache depends htop | grep -Eq '^ +Depends:'\",\n        \"apt-cache depends htop | grep -Eq '^ +Suggests:'",
+          "locator": "lab proof block 14, apt-cache depends checks"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Depends:\n package-list\n List of packages that are required for this package to provide a\n non-trivial amount of functionality. The package maintenance software will\n not allow a package to be installed if the packages listed in its\n Depends field aren't installed",
+          "locator": "deb-control(5) FIELDS, Depends"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Suggests:\n package-list\n Lists packages that are related to this one and can perhaps enhance its\n usefulness, but without which installing this package is perfectly\n reasonable.",
+          "locator": "deb-control(5) FIELDS, Suggests"
+        },
+        {
+          "snapshot_digest": "sha256:c7d81c3dd12d01d9c77fd4dd3cc845a4621f0eed5e9717f9a58463da590e8597",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
+          "quote": "Conflicts:\n package-list\n Lists packages that conflict with this one, for example by containing\n files with the same names. The package maintenance software will not allow\n conflicting packages to be installed at the same time.",
+          "locator": "deb-control(5) FIELDS, Conflicts"
+        }
+      ],
+      "rationale": "apt-cache depends lists each dependency and prints all dependency types by default, including Suggests and Conflicts. The lab proof requires Depends: and Suggests: labels from that command. deb-control(5) defines Depends as packages required for installation, Suggests as related packages that can be omitted, and Conflicts as packages that cannot be installed at the same time."
+    },
+    {
+      "claim_id": "S09-083",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) says the version from a specific release can be selected by codename or suite, so the same package name can resolve to another version on another release. Nothing in that manual says another platform can bring a different version of the same package name. The platform half is unevidenced."
+    },
+    {
+      "claim_id": "S09-084",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+        "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+        "quote": "/var/lib/dpkg/status\n Statuses of available packages. This file contains information about\n whether a package is marked for removing or not, whether it is installed\n or not, etc.",
+        "locator": "dpkg(1) FILES, /var/lib/dpkg/status"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "all packages unpacked, but marked to be removed in file\n /var/lib/dpkg/status, are removed.",
+          "locator": "dpkg(1) ACTIONS, --remove"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "no automatic new installs, upgrades or removals will be performed on\n them, unless these actions are requested explicitly",
+          "locator": "dpkg(1) package selection state hold"
+        },
+        {
+          "snapshot_digest": "sha256:4b9e8c51eac1132d0a0bbeaef162eabaa2f1272e497fb5f73a67603fd37f4632",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
+          "quote": "dpkg is a medium-level tool to install, build, remove and\n manage Debian packages.",
+          "locator": "dpkg(1) DESCRIPTION"
+        },
+        {
+          "snapshot_digest": "sha256:67162f87c53a520f8c1a570c62eaee73171610b75b0eed320ba1b9fced93d2bc",
+          "retrieval_uri": "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
+          "quote": "dpkg-query is a tool to show information about packages\n listed in the dpkg database.",
+          "locator": "dpkg-query(1) DESCRIPTION"
+        }
+      ],
+      "rationale": "dpkg records whether a package is installed and whether it is marked for removal, and --remove acts on packages marked for removal in that status file. A recorded hold blocks automatic upgrades and removals unless they are explicitly requested. dpkg-query reads the same database, so the record is what keeps later upgrades and removals manageable."
+    },
+    {
+      "claim_id": "S09-085",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "Show information about the given package(s) including its\n dependencies, installation and download size, sources the package is available\n from, the description of the packages content and much more. It can e.g. be\n helpful to look at this information before allowing apt(8) to remove a\n package or while searching for new packages to install.",
+        "locator": "apt(8) DESCRIPTION, show; extracted lines 222-226"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "options to list installed\n (--installed), upgradeable (--upgradeable) or all available\n (--all-versions) versions.",
+          "locator": "apt(8) DESCRIPTION, list; extracted lines 233-235"
+        }
+      ],
+      "rationale": "apt show reports dependencies, the sources a package is available from, and the description, and the manpage points to that information while searching for packages to install. apt list reports installed, upgradeable, or all available versions. Both commands only display metadata, so it is available before an install changes the machine."
+    },
+    {
+      "claim_id": "S09-086",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) says update downloads package information from configured sources and that later commands operate on that data. DIAGNOSTICS says apt returns decimal 100 on error. The manpage does not say to check that command's output for errors before relying on the refresh."
+    },
+    {
+      "claim_id": "S09-087",
+      "verdict": "UNSUPPORTED",
+      "rationale": "sudo(8) says a permitted user may execute a command as the superuser or another user. The Homebrew FAQ says an installed binary runs with the launching user's privileges and that sudo brew can run arbitrary code as root. Neither source says the code may be run without knowing its source."
+    },
+    {
+      "claim_id": "S09-088",
+      "verdict": "UNSUPPORTED",
+      "rationale": "bash(1) COMMAND EXECUTION says a command name with no slashes is resolved by searching PATH for an executable of that name, and that the pathname may be remembered in the hash table. It does not say the shell may run a different version from the one the user meant to use."
+    },
+    {
+      "claim_id": "S09-089",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) says upgrade installs dependency packages, never removes existing packages, and skips an upgrade that would require a removal; full-upgrade may remove packages; apt returns 100 on error. It does not say the output lists removals, held-back upgrades, dependency changes, or download errors, or that ignoring the output misses them."
+    },
+    {
+      "claim_id": "S09-090",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+        "quote": "You must use a kubectl version that is within one minor version difference of\nyour cluster. For example, a v1.37 client can communicate\nwith v1.36, v1.37,\nand v1.38 control planes.",
+        "locator": "Install and Set Up kubectl on Linux, Before you begin; extracted lines 8-11"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+          "quote": "The following methods exist for installing kubectl on Linux:\nInstall kubectl binary with curl on Linux\nInstall using native package management\nInstall using other package management",
+          "locator": "Install kubectl on Linux; extracted lines 14-17"
+        },
+        {
+          "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+          "quote": "To download a specific version, replace the $(curl -L -s https://dl.k8s.io/release/stable.txt)\nportion of the command with the specific version.",
+          "locator": "Install kubectl binary with curl on Linux; extracted lines 33-34"
+        }
+      ],
+      "rationale": "The Kubernetes page lists the Linux install methods and how to download a specific kubectl version. It also states the cluster compatibility rule: kubectl must be within one minor version of the cluster, and a v1.37 client can communicate with v1.36, v1.37, and v1.38 control planes."
+    },
+    {
+      "claim_id": "S09-091",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The lab proof expects the non-sudo apt install block to fail with \"Could not open lock file\", \"Permission denied\", and \"are you root?\". That shows this system-package install needs root. Neither the proof file nor lab_proof.py says the learner remembers the package name but forgets that requirement."
+    },
+    {
+      "claim_id": "S09-092",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:8c643d66878c233636b52046f7964305b090d8ad3f38ab50e8e4517f9cd3bf1e",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+        "quote": "After provisioning, run routine Homebrew commands as that account; formula installation and updates do not require sudo.",
+        "locator": "Installation.md, Running without sudo; extracted lines 145-145"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:31097fd2c72567ffd8721f8a84acccdc24f142cea21a4c58455e6fb4b5a01924",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/FAQ.md",
+          "quote": "Some casks and system services need elevated privileges; see running without sudo.\n\nRunning any brew command with sudo trusts the Homebrew prefix owner and anyone else who can modify Homebrew's code to run arbitrary code as root.",
+          "locator": "FAQ.md, Why does Homebrew say sudo is bad?; extracted lines 287-289"
+        }
+      ],
+      "rationale": "Homebrew's install docs say formula installation and updates do not require sudo. The FAQ states the documented exception and the warning: some casks and system services need elevated privileges, while running any brew command with sudo trusts the prefix owner to run arbitrary code as root."
+    },
+    {
+      "claim_id": "S09-093",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "update is used to download package information\n from all configured sources. Other commands operate on this data to e.g.\n perform package upgrades or search in and display details about all packages\n available for installation.",
+        "locator": "apt(8) DESCRIPTION, update; extracted lines 140-143"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "Fetch the newest version of Homebrew and all formulae from GitHub using git(1)\nand perform any necessary migrations.",
+          "locator": "Manpage.md, update; extracted lines 2497-2498"
+        },
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "do not automatically update before running some commands, e.g. brew install, brew upgrade or brew tap.",
+          "locator": "Manpage.md, HOMEBREW_NO_AUTO_UPDATE; extracted lines 5111-5111"
+        }
+      ],
+      "rationale": "apt update downloads the package information that later commands use for upgrades and for packages available to install. brew update fetches the newest Homebrew and formulae, and Homebrew otherwise updates automatically before brew install, brew upgrade, or brew tap. apt(8) documents the update operation; it does not mention the sudo prefix."
+    },
+    {
+      "claim_id": "S09-094",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "search can be used to search for the given\n regex(7) term(s) in the list of available packages and display matches.",
+        "locator": "apt(8) DESCRIPTION, search; extracted lines 214-215"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "Show information about the given package(s) including its\n dependencies, installation and download size, sources the package is available\n from, the description of the packages content and much more. It can e.g. be\n helpful to look at this information before allowing apt(8) to remove a\n package or while searching for new packages to install.",
+          "locator": "apt(8) DESCRIPTION, show; extracted lines 222-226"
+        },
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "Perform a substring search of cask tokens and formula names for text.",
+          "locator": "Manpage.md, search; extracted lines 188-188"
+        },
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "If a formula or\ncask is provided, show summary of information about it.",
+          "locator": "Manpage.md, info; extracted lines 1410-1411"
+        }
+      ],
+      "rationale": "apt search displays matches for a term among available packages, and apt show displays information about a named package, including while searching for packages to install. brew search does a substring search of formula names and cask tokens, and brew info summarizes a named formula or cask."
+    },
+    {
+      "claim_id": "S09-095",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "Removing a package removes all packaged data, but leaves usually\n small (modified) user configuration files behind, in case the remove was an\n accident.",
+        "locator": "apt(8) DESCRIPTION, remove; extracted lines 182-184"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "uninstall, remove, rm [options] installed_formula|installed_cask [...]\n\nUninstall a formula or cask.",
+          "locator": "Manpage.md, uninstall; extracted lines 2400-2402"
+        }
+      ],
+      "rationale": "apt remove removes a package's packaged data. brew uninstall removes an installed formula or cask. Each command removes software through the manager that installed it; the lesson's examples are those two commands. apt(8) documents remove, not the sudo prefix."
+    },
+    {
+      "claim_id": "S09-096",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "apt provides a high-level commandline interface for the\n package management system.",
+        "locator": "apt(8) DESCRIPTION; extracted lines 127-128"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "A specific version of a package can be selected for installation\n by following the package name with an equals (=) and the version of the\n package to select.",
+          "locator": "apt(8) DESCRIPTION, install; extracted lines 174-176"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "This\n will also select versions from this release for dependencies of this package\n if needed to satisfy the request.",
+          "locator": "apt(8) DESCRIPTION, install; extracted lines 178-180"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "Removing a package removes all packaged data, but leaves usually\n small (modified) user configuration files behind, in case the remove was an\n accident.",
+          "locator": "apt(8) DESCRIPTION, remove; extracted lines 182-184"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "upgrade is used to install available upgrades of\n all packages currently installed on the system from the sources configured via\n sources.list(5). New packages will be installed if required to satisfy\n dependencies, but existing packages will never be removed.",
+          "locator": "apt(8) DESCRIPTION, upgrade; extracted lines 147-150"
+        },
+        {
+          "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+          "quote": "You must use a kubectl version that is within one minor version difference of\nyour cluster. For example, a v1.37 client can communicate\nwith v1.36, v1.37,\nand v1.38 control planes.",
+          "locator": "Install and Set Up kubectl on Linux, Before you begin; extracted lines 8-11"
+        }
+      ],
+      "rationale": "apt provides a command-line interface that can select a package version, select dependency versions to satisfy the request, remove packaged data, and upgrade installed packages. The Kubernetes page states which kubectl versions work with a cluster: within one minor version, for example a v1.37 client with v1.36, v1.37, and v1.38 control planes."
+    },
+    {
+      "claim_id": "S09-097",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8), dnf(8), and the Homebrew man page document search, dependency handling, install, and update or removal, and they use different command syntax. Homebrew states that formula installs do not need sudo after setup. apt(8) and dnf(8) never state whether installation requires root or sudo, so the captures do not show that the privilege models differ or that copying `sudo apt install` onto macOS is the wrong translation."
+    },
+    {
+      "claim_id": "S09-098",
+      "verdict": "SUPPORTED",
+      "rationale": "apt(8) says remove leaves the usual small modified user configuration files behind and purge removes those leftovers, while autoremove removes packages that were automatically installed as dependencies and are no longer needed. That is the claimed distinction, including the \"usually\" qualifier, and it does not extend to files in the home directory.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "Removing a package removes all packaged data, but leaves usually\n small (modified) user configuration files behind, in case the remove was an\n accident. Just issuing an installation request for the accidentally removed\n package will restore its function as before in that case. On the other hand\n you can get rid of these leftovers by calling purge even on already\n removed packages.",
+        "locator": "apt(8) DESCRIPTION, install/remove/purge"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "autoremove is used to remove packages that were\n automatically installed to satisfy dependencies for other packages and are now\n no longer needed as dependencies changed or the package(s) needing them were\n removed in the meantime.",
+          "locator": "apt(8) DESCRIPTION, autoremove"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-099",
+      "verdict": "SUPPORTED",
+      "rationale": "unattended-upgrade(8) defines the tool as downloading and installing upgrades automatically and unattended, and as a periodic apt-daily-upgrade or cron job. That is installation of new versions with no operator reading an apt plan first. Its dpkg conffile check is the program checking prompts, not a person reviewing the plan.",
+      "source": {
+        "snapshot_digest": "sha256:6c678d2362f567c9e9f88935e05100df3d95ee74e3aa9edff8fa2287c3aa4777",
+        "retrieval_uri": "https://manpages.debian.org/trixie/unattended-upgrades/unattended-upgrade.8.en.html",
+        "quote": "This program can download and install security upgrades\n automatically and unattended, taking care to only install packages from the\n configured APT source, and checking for dpkg prompts about configuration\n file changes. All operations are logged to\n /var/log/unattended-upgrades/unattended-upgrades.log and the package manager\n (dpkg) output is logged to\n /var/log/unattended-upgrades/unattended-upgrades-dpkg.log",
+        "locator": "unattended-upgrade(8) DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:6c678d2362f567c9e9f88935e05100df3d95ee74e3aa9edff8fa2287c3aa4777",
+          "retrieval_uri": "https://manpages.debian.org/trixie/unattended-upgrades/unattended-upgrade.8.en.html",
+          "quote": "This script is the backend for the\n APT::Periodic::Unattended-Upgrade option and designed to be run periodically\n by APT's systemd service (apt-daily-upgrade.service) or from cron (e.g. via\n /etc/cron.daily/apt).",
+          "locator": "unattended-upgrade(8) DESCRIPTION, periodic invocation"
+        }
+      ]
+    },
+    {
+      "claim_id": "S09-100",
+      "verdict": "UNSUPPORTED",
+      "rationale": "deb-control(5) defines Depends as packages required before installation and says Recommends are warned about if omitted; it does not say apt installs recommended packages by default. apt-get(8) only documents --no-install-recommends as not considering recommended packages, without stating the APT::Install-Recommends default. Neither capture mentions libraries for HTTP, terminal output, or language runtimes."
+    },
+    {
+      "claim_id": "S09-101",
+      "verdict": "UNSUPPORTED",
+      "rationale": "bash(1) documents command -v as printing the command or filename used to invoke a command, and htop(1) documents --version as printing version information. apt-cache(8) says policy prints priority-selection detail for a package, and source priorities with no arguments; it does not say the output is the installed version, the candidate version, and where each version comes from. apt_preferences(5) discusses version priorities but not that display. The lab proof greps for Installed, Candidate, and Packages lines without stating that meaning."
+    },
+    {
+      "claim_id": "S09-102",
+      "verdict": "SUPPORTED",
+      "rationale": "In this exercise the command is apt update. apt(8) says update downloads package information from configured sources, and that other commands use that data to perform upgrades. That is a metadata download, not installation of updates.",
+      "source": {
+        "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "quote": "update is used to download package information\n from all configured sources. Other commands operate on this data to e.g.\n perform package upgrades or search in and display details about all packages\n available for installation.",
+        "locator": "apt(8) DESCRIPTION, update"
+      }
+    },
+    {
+      "claim_id": "S09-103",
+      "verdict": "SUPPORTED",
+      "rationale": "sudoers(5) says that, by default, sudo reads a password with terminal echo turned off until Enter. When sudo asks for a password, typed characters are therefore not displayed, which is why the password still has to be typed.",
+      "source": {
+        "snapshot_digest": "sha256:d6d81adbd957aae5ad19e2c5a24b0439375a24587560df1bdbe280fc8bcb9f38",
+        "retrieval_uri": "https://manpages.debian.org/trixie/sudo/sudoers.5.en.html",
+        "quote": "By default, sudo reads the password like most\n other Unix programs, by turning off echo until the user hits the return\n (or enter) key. Some users become confused by this as it appears to them\n that sudo has hung at this point.",
+        "locator": "sudoers(5) pwfeedback"
+      }
+    },
+    {
+      "claim_id": "S09-104",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The lab proof expects plain apt install htop to fail with a lock-file permission error, and sudo(8) only says sudo runs a command as the superuser. None of the candidates says that an already-root shell, in a lab or otherwise, makes that command install htop instead."
+    },
+    {
+      "claim_id": "S09-105",
+      "verdict": "SUPPORTED",
+      "rationale": "apt-get(8) defines -y/--assume-yes as an automatic yes to prompts and as assuming yes for all prompts so the command runs non-interactively. The same paragraph says apt-get still aborts for a held package, an unauthenticated package, or removal of an essential package; that does not withdraw the automatic-yes behavior.",
+      "source": {
+        "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+        "quote": "-y, --yes, --assume-yes\n\nAutomatic yes to prompts; assume \"yes\" as\n answer to all prompts and run non-interactively. If an undesirable situation,\n such as changing a held package, trying to install an unauthenticated package\n or removing an essential package occurs then apt-get will abort. Configuration\n Item: APT::Get::Assume-Yes.",
+        "locator": "apt-get(8) OPTIONS, -y/--assume-yes"
+      }
+    },
+    {
+      "claim_id": "S09-106",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The lab proof expects apt install htop without sudo to fail with the fragments \"Could not open lock file\", \"(13: Permission denied)\", and \"are you root?\". No candidate says the exact wording depends on the apt version and language."
+    },
+    {
+      "claim_id": "S09-107",
+      "verdict": "UNSUPPORTED",
+      "rationale": "htop(1) describes htop as an interactive process viewer. bash(1) says that when a command is not found and command_not_found_handle is undefined, the shell prints an error message and returns 127. The captured bash page does not say that message is \"command not found.\""
+    },
+    {
+      "claim_id": "S09-108",
+      "verdict": "SUPPORTED",
+      "rationale": "For brew install, the Homebrew man page says that unless HOMEBREW_NO_INSTALL_UPGRADE is set, brew install upgrades a formula that is already installed but outdated. The exercise command is brew install tree, so \"may\" matches that condition.",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "Unless $HOMEBREW_NO_INSTALL_UPGRADE is set, brew install formula will\nupgrade formula if it is already installed but outdated.",
+        "locator": "Homebrew man page, install formula"
+      }
+    },
+    {
+      "claim_id": "S09-109",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+        "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+        "quote": "\"expect_output\": [\n        \"notes\",\n        \"recipes\",\n        \"desserts\",\n        \"tiramisu.txt\",\n        \"directories, 1 file\"\n      ]",
+        "locator": "proof block 9, page line 540, expect_output"
+      },
+      "rationale": "The proof for the tree block requires notes, recipes, desserts, tiramisu.txt, and the fragment directories, 1 file. That fragment is the directory-count report, and it ends with 1 file."
+    },
+    {
+      "claim_id": "S09-110",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:9e6d2c3765b38e07c16c54f0aaaca70482bc6674ec000b9c1a473e0ec3088883",
+        "retrieval_uri": "https://manpages.debian.org/trixie/tree/tree.1.en.html",
+        "quote": "-L level\n Max display depth of the directory tree.",
+        "locator": "tree(1), -L level"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+          "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+          "quote": "\"expect_output\": [\n        \"notes\",\n        \"recipes\",\n        \"directories, 0 files\"\n      ],\n      \"verify\": [\n        \"! tree -L 1 ~/kubedojo-tree-practice | grep -q -e desserts -e tiramisu\"\n      ]",
+          "locator": "proof block 11, page line 556"
+        },
+        {
+          "snapshot_digest": "sha256:b15c84fc0482561303f7e539cb443de5515ea4514b1962ddc7cb7f739ecbb23d",
+          "retrieval_uri": "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106",
+          "quote": "`expect_output` texts the\nblock must print and `verify` commands that run after the block in a subshell\nof the lab shell and must exit 0.",
+          "locator": "lab_proof.py docstring, expect_output and verify"
+        }
+      ],
+      "rationale": "-L level is the maximum display depth, so -L 1 shows only one level. The proof requires that listing to print notes and recipes, and its verify command fails unless desserts and tiramisu are absent."
+    },
+    {
+      "claim_id": "S09-111",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+        "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+        "quote": "\"output\": [\n            \"[error opening dir]\",\n            \"0 directories, 0 files\"\n          ]",
+        "locator": "proof block 10, page line 550, expect_failures"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:b15c84fc0482561303f7e539cb443de5515ea4514b1962ddc7cb7f739ecbb23d",
+          "retrieval_uri": "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106",
+          "quote": "A non-zero status fails the block unless the proof marks that\nstatement as an expected failure, which must then exit non-zero AND print the\ntext the proof names.",
+          "locator": "lab_proof.py docstring, expected failure"
+        }
+      ],
+      "rationale": "The missing-path tree command is an expected failure that must print [error opening dir] and 0 directories, 0 files. An expected failure must exit non-zero and print the named text."
+    },
+    {
+      "claim_id": "S09-112",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+        "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+        "quote": "\"expect_output\": [\n        \"does not have a stable CLI interface\",\n        \"[installed\",\n        \"htop 3.\"\n      ],\n      \"verify\": [\n        \"apt list --installed 2>/dev/null | head -n 20 | grep -q '\\\\[installed'\"",
+        "locator": "proof block 12, page line 584, expect_output and verify"
+      },
+      "rationale": "That block begins with apt list --installed piped to head. The proof requires the stable-CLI phrase and [installed, and its verify runs the same pipe and still requires the [installed marker, so the package lines remain."
+    },
+    {
+      "claim_id": "S09-113",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) searches the available-package list, and apt(8) and sources.list(5) say that list is information acquired from configured sources by update. They do not state that results differ between machines because operating systems differ, or that metadata freshness is a separate cause. Suite names and a vendor filename do not establish that comparison."
+    },
+    {
+      "claim_id": "S09-114",
+      "verdict": "UNSUPPORTED",
+      "rationale": "apt(8) show includes dependencies, sources a package is available from, and the description; deb-control(5) defines Version, required Depends, and Suggests as packages the install does not need. apt-cache(8) says depends lists each dependency and policy prints priority-selection detail; apt_preferences(5) selects the highest-priority version and assigns priority 100 to the installed version. None of them defines an Installed: line as the on-machine version, a Candidate: line as the version policy selects, or a version table of where each version comes from. The proof only requires those labels and a status or Packages path to appear."
+    },
+    {
+      "claim_id": "S09-115",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Transcript A shows E: Unable to locate package nginx. Captured apt(8) and sources.list(5) describe update, install, and configured sources, but neither documents that error nor says it means nginx is absent from the package information currently available."
+    },
+    {
+      "claim_id": "S09-116",
+      "verdict": "UNSUPPORTED",
+      "rationale": "bash(1) says command -v prints the filename used to invoke the command, which is the selected executable. apt(8) show reports dependencies, available sources, and description, not the installed package as such. apt-cache(8) policy prints priority-selection detail and apt_preferences(5) describes which version is selected, but neither defines a candidate-version line or where each version comes from. The three commands are not shown to inspect all four facts."
+    },
+    {
+      "claim_id": "S09-117",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:8c9c7a07537bbcc293b036b3bfe3662a163a37ca112f05c87c566ca6239bf381",
+        "retrieval_uri": "git-object://c919fb84fc369ac2d3ed382ea1fd785c49ee3a23",
+        "quote": "\"! apt list --installed tree 2>/dev/null | grep -q '^tree/'\"",
+        "locator": "proof block 19, page line 715, verify"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "options to list installed\n (--installed)",
+          "locator": "apt(8), list --installed"
+        },
+        {
+          "snapshot_digest": "sha256:3065ae493c1b15c43ea9fa7a393312788d4a6349dd805268b2f9ec3877ae968c",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+          "quote": "Removing a package removes all packaged data",
+          "locator": "apt(8), remove"
+        }
+      ],
+      "rationale": "The cleanup block's verify requires apt list --installed tree not to match a tree/ line. apt(8) defines that list as installed packages and says remove deletes packaged data, so after removal the list has no installed tree entry."
+    },
+    {
+      "claim_id": "S09-118",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "list, ls [options] [installed_formula|installed_cask ...]\n\nList all installed formulae and casks.",
+        "locator": "Homebrew manpage, list"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+          "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+          "quote": "uninstall, remove, rm [options] installed_formula|installed_cask [...]\n\nUninstall a formula or cask.",
+          "locator": "Homebrew manpage, uninstall"
+        }
+      ],
+      "rationale": "brew list lists installed formulae and casks, and brew uninstall removes a formula. After brew uninstall tree, checking that brew list no longer shows tree reads that installed list."
+    },
+    {
+      "claim_id": "S09-120",
+      "verdict": "UNSUPPORTED",
+      "rationale": "dpkg-query(1) queries the dpkg database and can show an installed version, and Depends is a status field. apt-cache(8) reports versions and dependencies and calls sources.list the locations packages are fetched from. Neither states that the database records the repository or other install source of an already installed package; the field names Source and Origin are not given that meaning."
+    },
+    {
+      "claim_id": "S09-121",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+        "quote": "Fail the update command if any error occured, even a\n transient one.",
+        "locator": "apt-get(8), --error-on=any"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:1e3c5820f372a1c39b8bb6bed73cb337b9506c9eeade4e83c06e9f050f857096",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
+          "quote": "update is used to resynchronize the package index files\n from their sources.",
+          "locator": "apt-get(8), update"
+        }
+      ],
+      "rationale": "update resynchronizes package indexes from their sources, and --error-on=any fails that command if any error occurred, including a transient one. A successful finish is an update in which no source refresh failed."
+    },
+    {
+      "claim_id": "S09-122",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The note's command is sudo apt update --error-on=any, and 'such' means authentication, network, or repository errors. Both apt-get manuals say --error-on=any fails the update command if any error occurred, even a transient one, and the Debian page says apt-get returns 0 on normal operation and 100 on error. They do not say apt accepts the option or returns that status. The same Debian page treats apt update as a different command when it calls -U syntactic sugar for apt update && apt install. 'Any error' would cover those three classes only for the command the manual is describing."
+    },
+    {
+      "claim_id": "S09-123",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+        "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+        "quote": "only the candidate version will be\n displayed (the one which would be selected for installation). This option is\n only applicable to the show command.",
+        "locator": "OPTIONS, --all-versions"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:624e0fc5862419339d2f00cec88b51395350ff6443801280ef8c07855070652b",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html",
+          "quote": "The APT preferences file /etc/apt/preferences and the fragment\n files in the /etc/apt/preferences.d/ folder can be used to control which\n versions of packages will be selected for installation.\n\nSeveral versions of a package may be available for installation\n when the sources.list(5) file contains references to more than one\n distribution (for example, stable and testing). APT assigns a priority to\n each version that is available. Subject to dependency constraints,\n apt-get selects the version with the highest priority for\n installation.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "snapshot_digest": "sha256:b51a0752aab50ad7e24173ab785097a77311e7ef2db4e80fbc6c7ababe9c07bf",
+          "retrieval_uri": "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+          "quote": "policy is meant to help debug issues relating to the\n preferences file. With no arguments it will print out the priorities of each\n source. Otherwise it prints out detailed information about the priority\n selection of the named package.",
+          "locator": "policy"
+        }
+      ],
+      "rationale": "The sentence defines the candidate and asks whether the installed version matches it; it does not assert that the two versions match. apt-cache(8) defines the candidate version as the one that would be selected for installation. The next sentence limits --no-all-versions to the show command; it does not limit that definition. apt_preferences(5) says that, subject to dependency constraints, apt-get selects the highest-priority version for installation and that preferences control the choice. apt-cache policy reports that priority selection."
+    },
+    {
+      "claim_id": "S09-124",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The following hint identifies the commands as apt-cache depends and apt-cache policy. apt-cache(8) says depends lists each dependency and the packages that can fulfill it, and that it prints all dependency types unless a flag omits one of pre-depends, depends, recommends, suggests, conflicts, breaks, replaces, or enhances. That supports listing relationships by type. The same manual says policy prints detailed information about the priority selection of the named package. It does not say that this output compares the installed version with the candidate version. The lab-proof object only stores this lesson's own Installed: and Candidate: checks, not an upstream description of that comparison."
+    },
+    {
+      "claim_id": "S09-125",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:2d3351f87ffa6dc2a79da740538e767f7155bf579078ff8a90102929d20cc7ea",
+        "retrieval_uri": "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "quote": "outdated [options] [formula|cask ...]\n\nList installed casks and formulae that have an updated version available. By\ndefault, version information is displayed in interactive shells and suppressed\notherwise.",
+        "locator": "outdated"
+      },
+      "rationale": "The man page says brew outdated takes formula or cask operands and lists installed casks and formulae that have an updated version available. In this task htop is the formula just installed, so the command lists htop only when a newer version is available. Interactive shells may also print version numbers; the formula is still what is listed. The note does not use --minimum-version, --vulnerable, or the cask greedy options."
+    },
+    {
+      "claim_id": "S09-119",
+      "verdict": "SUPPORTED",
+      "source": {
+        "snapshot_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+        "retrieval_uri": "git-object://30fe75ff2d036f929007e995b850013141cf09e8",
+        "quote": "**Continue to**: [Module 0.10: What is the Cloud?](/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud/)",
+        "locator": "Next Module, line 748"
+      },
+      "additional_sources": [
+        {
+          "snapshot_digest": "sha256:f3165aa4b56f54cb8a0452b8533af86235dbde453f2e82f5a7f2f98db1cf0b25",
+          "retrieval_uri": "git-object://04685f5f969e3c89f594908edda1cc28240ec3c8",
+          "quote": "title: \"Module 0.10: What is the Cloud?\"\nslug: prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud",
+          "locator": "frontmatter title and slug"
+        }
+      ],
+      "rationale": "The page line is this continue link. The target file's title is Module 0.10: What is the Cloud? and its slug is prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud, which is the link path."
+    }
+  ]
+}
