@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.8-servers-and-ssh",
-  "page_sha256": "0a4bf2a9555af435f5d110eecfc76ec057c825ac9cc0b44b2e49ea9038c3b46c",
-  "page_commit": "17a44299c886209efa562dbe1d402e17a61ccaec",
-  "page_blob": "ae188ba81c4c39ede834d4cce75b83437c445fb7",
+  "page_sha256": "432e29c4dcc89b6ced0f570ea13471db107cc67643643634631e379a04fc0e49",
+  "page_commit": "d21316dd3365f7860bcfb3818cad9c8ca1320c5f",
+  "page_blob": "ae6d7b76e6e64a96934bafca795fd1459f39a428",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -29,7 +29,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
         "git-object://30fe75ff2d036f929007e995b850013141cf09e8"
@@ -42,7 +42,7 @@
       "line_end": 12,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/index.json"
       ]
     },
@@ -53,7 +53,7 @@
       "line_end": 14,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7"
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428"
       ]
     },
     {
@@ -63,7 +63,7 @@
       "line_end": 16,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -74,7 +74,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
@@ -98,7 +98,7 @@
       "line_end": 35,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man7.org/linux/man-pages/man1/hostname.1.html",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
@@ -163,7 +163,7 @@
       "line_end": 62,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -180,7 +180,7 @@
     },
     {
       "claim_id": "S08-014",
-      "claim_text": "When an SSH server listens on loopback at the port you use and you prove who you are, an SSH login to `localhost` gives you a shell on the same computer, which makes it a practice target that needs no second machine.",
+      "claim_text": "When an SSH server listens on loopback at the port you use, you prove who you are, and the server lets your account start an interactive shell, an SSH login to `localhost` gives you a shell on the same computer, which makes it a practice target that needs no second machine.",
       "line_start": 64,
       "line_end": 64,
       "kind": "external",
@@ -198,7 +198,7 @@
       "line_end": 71,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -254,7 +254,7 @@
       "line_end": 88,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
@@ -278,7 +278,7 @@
       "line_end": 107,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh",
         "https://en.wikipedia.org/wiki/Server_(computing)"
       ]
@@ -406,12 +406,13 @@
     },
     {
       "claim_id": "S08-034",
-      "claim_text": "OpenSSH sets `USER` to the name of the user logging in, and `chef@` names that user, so `echo $USER` prints `chef` unless the shell's startup changed it. `USER` is still an environment variable, and shell initialization scripts may include commands that add variables to the shell's environment. `whoami` instead prints the user name associated with the current effective user ID.",
+      "claim_text": "OpenSSH sets `USER` to the name of the user logging in, and `chef@` names that user, so `echo $USER` prints `chef` if nothing has overridden `USER` since. `USER` is still an environment variable: variables set by an `environment=` option on an authorized key override default environment values, and shell initialization scripts may include commands that add variables to the shell's environment. `whoami` instead prints the user name associated with the current effective user ID.",
       "line_start": 158,
       "line_end": 158,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
+        "https://man.openbsd.org/sshd",
         "https://man7.org/linux/man-pages/man7/environ.7.html",
         "https://man7.org/linux/man-pages/man1/whoami.1.html"
       ]
@@ -709,8 +710,18 @@
       ]
     },
     {
+      "claim_id": "S08-166",
+      "claim_text": "By default, OpenSSH also checks `~/.ssh/known_hosts2` and the system-wide `/etc/ssh/ssh_known_hosts` and `/etc/ssh/ssh_known_hosts2`; this module calls all four the known-hosts files.",
+      "line_start": 231,
+      "line_end": 231,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://man.openbsd.org/ssh_config.5"
+      ]
+    },
+    {
       "claim_id": "S08-064",
-      "claim_text": "The first time you connect to a server whose key is in neither your `~/.ssh/known_hosts` nor the system-wide `/etc/ssh/ssh_known_hosts`, OpenSSH with its default settings shows the fingerprint of the server's public host key and asks whether to continue.",
+      "claim_text": "When you connect to a server whose host key none of the known-hosts files holds, OpenSSH with its default settings shows the fingerprint of the server's public host key and asks whether to continue.",
       "line_start": 233,
       "line_end": 233,
       "kind": "external",
@@ -761,7 +772,7 @@
       "line_end": 247,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e",
+        "git-object://547840181967775809a44cae20ef462570dc0ac1",
         "https://man.openbsd.org/ssh-keygen",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/ssh-keygen.c",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshkey.c",
@@ -781,7 +792,7 @@
     },
     {
       "claim_id": "S08-070",
-      "claim_text": "If a server's host key really changed and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from your `~/.ssh/known_hosts`; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. `ssh` also checks the system-wide `/etc/ssh/ssh_known_hosts`. If that file holds no key for the host either, your next connection is handled like a first connection: with default settings, OpenSSH shows the new fingerprint and asks whether to continue.",
+      "claim_text": "If a server's host key really changed and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from a `known_hosts` file; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. Once none of the known-hosts files holds a key for the host, OpenSSH with default settings shows the new fingerprint at the next connection and asks whether to continue.",
       "line_start": 249,
       "line_end": 249,
       "kind": "external",
@@ -805,7 +816,7 @@
     },
     {
       "claim_id": "S08-160",
-      "claim_text": "With the shared password, each login sends the password itself to the server, inside the encrypted connection, and a password prompt needs a person: `BatchMode` turns password prompts off for scripts. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login.",
+      "claim_text": "With the shared password, each login sends the password itself to the server, inside the encrypted connection. `BatchMode yes` disables password prompts and host key confirmation requests, so a script using it cannot log in at a password prompt. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script using `BatchMode yes` can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login and no host key confirmation is needed.",
       "line_start": 256,
       "line_end": 256,
       "kind": "external",
@@ -901,7 +912,7 @@
     },
     {
       "claim_id": "S08-147",
-      "claim_text": "Firewall rules for the port you tried, the route to the host, and the server's load",
+      "claim_text": "Amazon EC2, for port 22: security group rules, the subnet's route table and network ACL, and the instance's CPU load",
       "line_start": 307,
       "line_end": 307,
       "kind": "external",
@@ -922,12 +933,12 @@
     },
     {
       "claim_id": "S08-148",
-      "claim_text": "Whether an SSH server listens on that host and port",
+      "claim_text": "Microsoft Azure: whether the SSH service is running and which port it listens on, and whether network security group rules permit SSH traffic",
       "line_start": 308,
       "line_end": 308,
       "kind": "external",
       "candidate_source_refs": [
-        "https://man7.org/linux/man-pages/man2/connect.2.html"
+        "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection"
       ]
     },
     {
@@ -943,7 +954,7 @@
     },
     {
       "claim_id": "S08-149",
-      "claim_text": "The username, and for a key login, the private key file",
+      "claim_text": "Amazon EC2: the username for the image and, for a key login, the private key file",
       "line_start": 309,
       "line_end": 309,
       "kind": "external",
@@ -964,7 +975,7 @@
     },
     {
       "claim_id": "S08-150",
-      "claim_text": "Whether the host key was expected to change, and the host fingerprint, before you connect",
+      "claim_text": "Amazon EC2: whether the host key was expected to change, and the host fingerprint before you connect",
       "line_start": 310,
       "line_end": 310,
       "kind": "external",
@@ -974,12 +985,13 @@
     },
     {
       "claim_id": "S08-082",
-      "claim_text": "The first checks for `Connection timed out`, `Permission denied` and the host-key warning follow Amazon's EC2 troubleshooting guide; for `Connection refused`, the `connect(2)` manual states the cause the check looks for: no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.",
+      "claim_text": "Each check in the last column comes from the named vendor's guide for its own cloud servers. `connect(2)` states the cause behind `Connection refused`: no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.",
       "line_start": 312,
       "line_end": 312,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html",
+        "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection",
         "https://man7.org/linux/man-pages/man2/connect.2.html",
         "https://man7.org/linux/man-pages/man3/errno.3.html",
         "https://man7.org/linux/man-pages/man8/iptables-extensions.8.html"
@@ -1012,7 +1024,7 @@
       "line_end": 318,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/index.json"
@@ -1083,7 +1095,7 @@
     },
     {
       "claim_id": "S08-091",
-      "claim_text": "On the server, each line of an account's authorized keys file, by default `~/.ssh/authorized_keys`, holds one public key that can be used for logging in as that account.",
+      "claim_text": "On the server, an account's authorized keys file, by default `~/.ssh/authorized_keys`, lists the account's public keys, one key per line; empty lines and lines starting with `#` are ignored.",
       "line_start": 356,
       "line_end": 356,
       "kind": "external",
@@ -1109,7 +1121,7 @@
       "line_end": 366,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://man.openbsd.org/ssh",
@@ -1206,7 +1218,7 @@
     },
     {
       "claim_id": "S08-097",
-      "claim_text": "Keep your private key to yourself: private key files contain sensitive data and should not be accessible by others. The teammate can generate their own key pair with `ssh-keygen` and, as the ssh manual describes, copy their own public key to `~/.ssh/authorized_keys` in their own home directory on the remote machine. A key listed in an account's authorized keys can be used for logging in as that account.",
+      "claim_text": "Keep your private key to yourself: private key files contain sensitive data and should not be accessible by others. The teammate can generate their own key pair with `ssh-keygen` and, as the ssh manual describes, copy their own public key to `~/.ssh/authorized_keys` in their own home directory on the remote machine. `~/.ssh/authorized_keys` lists the public keys that can be used for logging in as that account.",
       "line_start": 401,
       "line_end": 401,
       "kind": "external",
@@ -1247,20 +1259,20 @@
       "line_end": 415,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/step3/text.md"
       ]
     },
     {
       "claim_id": "S08-101",
-      "claim_text": "Investigate connection establishment: whether an SSH server listens on the port you tried, and whether a firewall rule rejects the connection. `connect()` reports \"Connection refused\" when it finds no one listening on the remote address. \"Permission denied\" is a different stage: an SSH server answered and authentication failed.",
+      "claim_text": "Investigate connection establishment. `connect()` reports \"Connection refused\" when it finds no one listening on the remote address, and Microsoft's guide for refused SSH connections checks whether the SSH service is running, which port it listens on, and whether network security group rules permit SSH traffic. \"Permission denied\" is a different stage: an SSH server answered and authentication failed.",
       "line_start": 422,
       "line_end": 422,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man2/connect.2.html",
         "https://man7.org/linux/man-pages/man3/errno.3.html",
-        "https://man7.org/linux/man-pages/man8/iptables-extensions.8.html",
+        "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect2.c",
         "https://www.rfc-editor.org/rfc/rfc4252"
       ]
@@ -1289,7 +1301,7 @@
     },
     {
       "claim_id": "S08-103",
-      "claim_text": "Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, `ssh-keygen -R` removes the old key from your `~/.ssh/known_hosts`; when the system-wide `/etc/ssh/ssh_known_hosts` holds no key for the host either, your next connection shows the new fingerprint and asks whether to continue.",
+      "claim_text": "Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, `ssh-keygen -R` removes the old key from `known_hosts`. If the next connection asks you to confirm the new key, verify that its fingerprint matches the expected one before you type `yes`.",
       "line_start": 436,
       "line_end": 436,
       "kind": "external",
@@ -1297,8 +1309,7 @@
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://man.openbsd.org/ssh-keygen",
-        "https://man.openbsd.org/ssh",
-        "https://man.openbsd.org/ssh_config.5"
+        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection"
       ]
     },
     {
@@ -1308,8 +1319,8 @@
       "line_end": 442,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
+        "git-object://547840181967775809a44cae20ef462570dc0ac1",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html"
       ]
@@ -1342,7 +1353,7 @@
       "line_end": 457,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh-keygen"
       ]
     },
@@ -1355,7 +1366,7 @@
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html",
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e"
+        "git-object://547840181967775809a44cae20ef462570dc0ac1"
       ]
     },
     {
@@ -1367,7 +1378,7 @@
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc5737.html",
         "https://man.openbsd.org/ssh",
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e"
+        "git-object://547840181967775809a44cae20ef462570dc0ac1"
       ]
     },
     {
@@ -1389,7 +1400,7 @@
       "line_end": 495,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7"
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428"
       ]
     },
     {
@@ -1428,13 +1439,12 @@
     },
     {
       "claim_id": "S08-162",
-      "claim_text": "Whether an SSH server listens on port 22 of that host, and whether a firewall rule rejects the connection.",
+      "claim_text": "Whether the SSH service runs on that host and listens on port 22, and whether firewall rules permit SSH traffic, which Microsoft's troubleshooting guide checks for refused SSH connections.",
       "line_start": 547,
       "line_end": 547,
       "kind": "external",
       "candidate_source_refs": [
-        "https://man7.org/linux/man-pages/man2/connect.2.html",
-        "https://man7.org/linux/man-pages/man8/iptables-extensions.8.html"
+        "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection"
       ]
     },
     {
@@ -1479,7 +1489,7 @@
       "line_end": 602,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
     },
@@ -1514,7 +1524,7 @@
       "line_end": 612,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://git-scm.com/docs/git-pull"
       ]
     },
@@ -1531,7 +1541,7 @@
     },
     {
       "claim_id": "S08-157",
-      "claim_text": "`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes it. When no system-wide entry remains either, the next connection is handled like a first connection: with default settings, it asks whether to continue. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.",
+      "claim_text": "`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes it from that file. Once none of the known-hosts files holds a key for the host, OpenSSH with default settings asks you to accept the presented key. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.",
       "line_start": 657,
       "line_end": 657,
       "kind": "external",
@@ -1566,15 +1576,17 @@
     },
     {
       "claim_id": "S08-124",
-      "claim_text": "remove the old record with `ssh-keygen -R prod-api.example.com`. When the system-wide `/etc/ssh/ssh_known_hosts` holds no key for the host either, the next connection shows the new fingerprint and asks whether to continue; compare it before typing `yes`.",
+      "claim_text": "4. If the fingerprints match and the administrator confirms that the host key was expected to change, remove the old record with `ssh-keygen -R prod-api.example.com`. If the next connection asks you to confirm the new key, verify that its fingerprint matches before you type `yes`. If the fingerprints do not match, someone might be attempting a man-in-the-middle attack, and the warning itself says to contact your system administrator.",
       "line_start": 666,
       "line_end": 666,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh-keygen",
-        "https://man.openbsd.org/ssh",
-        "https://man.openbsd.org/ssh_config.5",
-        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection"
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html",
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html",
+        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection",
+        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c"
       ]
     },
     {
@@ -1584,7 +1596,7 @@
       "line_end": 680,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e",
+        "git-object://547840181967775809a44cae20ef462570dc0ac1",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man.openbsd.org/ssh-keygen",
@@ -1606,7 +1618,7 @@
         "https://man.openbsd.org/ssh-keygen",
         "https://man.openbsd.org/ssh",
         "https://man.openbsd.org/sshd",
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e"
+        "git-object://547840181967775809a44cae20ef462570dc0ac1"
       ]
     },
     {
@@ -1616,7 +1628,7 @@
       "line_end": 680,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e",
+        "git-object://547840181967775809a44cae20ef462570dc0ac1",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -1635,8 +1647,8 @@
     {
       "claim_id": "S08-129",
       "claim_text": "**Next Module**: [Module 0.9: Software and Packages](../module-0.9-software-and-packages/) - Learn how software gets installed on your computer, what package managers are, and how to install tools from the terminal.",
-      "line_start": 707,
-      "line_end": 707,
+      "line_start": 708,
+      "line_end": 708,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://30fe75ff2d036f929007e995b850013141cf09e8"
@@ -1649,7 +1661,7 @@
       "line_end": 200,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e"
+        "git-object://547840181967775809a44cae20ef462570dc0ac1"
       ]
     },
     {
@@ -1659,7 +1671,7 @@
       "line_end": 599,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7"
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428"
       ]
     },
     {
@@ -1669,7 +1681,7 @@
       "line_end": 602,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1680,7 +1692,7 @@
       "line_end": 606,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -1691,7 +1703,7 @@
       "line_end": 607,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
@@ -1704,7 +1716,7 @@
       "line_end": 609,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "https://man.openbsd.org/ssh"
       ]
@@ -1716,7 +1728,7 @@
       "line_end": 612,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7"
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428"
       ]
     },
     {
@@ -1726,7 +1738,7 @@
       "line_end": 612,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7"
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428"
       ]
     },
     {
@@ -1748,7 +1760,7 @@
       "line_end": 665,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
+        "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html"
@@ -1756,9 +1768,9 @@
     }
   ],
   "sources": {
-    "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7": {
-      "retrieval_uri": "git-object://ae188ba81c4c39ede834d4cce75b83437c445fb7",
-      "snapshot_digest": "sha256:0a4bf2a9555af435f5d110eecfc76ec057c825ac9cc0b44b2e49ea9038c3b46c",
+    "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428": {
+      "retrieval_uri": "git-object://ae6d7b76e6e64a96934bafca795fd1459f39a428",
+      "snapshot_digest": "sha256:432e29c4dcc89b6ced0f570ea13471db107cc67643643634631e379a04fc0e49",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
@@ -2106,9 +2118,9 @@
       "text": "Testing your SSH connection\n\nAfter you've set up your SSH key and added it to GitHub, you can test your connection.\n\nCopy markdown\n\nMac\nWindows\nLinux\n\nMac\nWindows\nLinux\nMore\n\nBefore testing your SSH connection, you should have already:\n\nChecked for existing SSH keys\n\nGenerated a new SSH key\n\nAdded a new SSH key to your GitHub account\n\nYou'll need to authenticate this action using your password, which is the SSH key passphrase you created earlier. See Working with SSH key passphrases.\n\nOpen TerminalTerminalGit Bash.\n\nEnter the following:\n\nShellssh -T git@github.com\n# Attempts to ssh to GitHub\nssh -T git@github.com\n# Attempts to ssh to GitHub\n\nYou may see a warning like this:\n> The authenticity of host 'github.com (IP ADDRESS)' can't be established.\n> ED25519 key fingerprint is SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU.\n> Are you sure you want to continue connecting (yes/no)?\n\nVerify that the fingerprint in the message you see matches GitHub's public key fingerprint. If it does, then type yes:\n> Hi USERNAME! You've successfully authenticated, but GitHub does not\n> provide shell access.\n\nYou may see this error message:\n...\nAgent admitted failure to sign using the key.\ndebug1: No more authentication methods to try.\nPermission denied (publickey).\n\nThis is a known problem with certain Linux distributions. For more information, see Error: Agent admitted failure to sign.\n\nNote\n\nThe remote command should exit with code 1.\n\nVerify that the resulting message contains your username. If you receive a \"permission denied\" message, see Error: Permission denied (publickey).\n\nTip\n\n If you are accessing GitHub at a different domain such as octocorp.ghe.com, then you need to replace git@github.com with octocorp@octocorp.ghe.com.\nssh -T octocorp@octocorp.ghe.com\n# Attempts to ssh to octocorp.ghe.com",
       "text_extraction": "html-main-v1"
     },
-    "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e": {
-      "retrieval_uri": "git-object://d65edc4791df4d4bd5c4c1426430cb29f738f79e",
-      "snapshot_digest": "sha256:a0a23c0d6eb7cfc72284be8b7763463c5ff9fa1575d09dfc365b40e6ad855928",
+    "git-object://547840181967775809a44cae20ef462570dc0ac1": {
+      "retrieval_uri": "git-object://547840181967775809a44cae20ef462570dc0ac1",
+      "snapshot_digest": "sha256:80233ae72500a80dd126575610072dcad2dd668e5f08218df81ced34c9c899c9",
       "path": "scripts/labs/proofs/ztt-0.8-servers-and-ssh.json"
     },
     "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshkey.c": {
@@ -2210,6 +2222,16 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Troubleshoot issues connecting to your Amazon EC2 Linux instance - Amazon Elastic Compute Cloud \n\nView a markdown version of this page\n\nTroubleshoot issues connecting to your Amazon EC2 Linux instance - Amazon Elastic Compute Cloud\n\nDocumentationAmazon EC2User Guide\nCommon causes for connection issuesError connecting to your instance: Connection timed outError: unable to load key ... Expecting: ANY PRIVATE KEYError: User key not recognized by serverError: Permission denied or connection closed by [instance] port 22Error: Unprotected private key fileError: Private key must begin with \"-----BEGIN RSA PRIVATE KEY-----\" and end with \"-----END RSA PRIVATE KEY-----\"Error: Host key verification failedError: Server refused our key or No supported authentication methods availableCannot ping instanceError: Server unexpectedly closed network connectionError: Host key validation failed for EC2 Instance ConnectCan't connect to Ubuntu instance using EC2 Instance ConnectI've lost my private key. How can I connect to my instance?\n\nTroubleshoot issues connecting to your Amazon EC2 Linux instance\n\nThe following information and common errors can help you troubleshoot connecting to your\n Linux instance. \n\nConnection issues\n\nCommon causes for connection issues\n\nError connecting to your instance: Connection timed out\n\nError: unable to load key ... Expecting: ANY PRIVATE KEY\n\nError: User key not recognized by server\n\nError: Permission denied or connection closed by [instance] port 22\n\nError: Unprotected private key file\n\nError: Private key must begin with \"-----BEGIN RSA PRIVATE KEY-----\" and end with \"-----END RSA PRIVATE KEY-----\"\n\nError: Host key verification failed\n\nError: Server refused our key or No supported authentication methods available\n\nCannot ping instance\n\nError: Server unexpectedly closed network connection\n\nError: Host key validation failed for EC2 Instance Connect\n\nCan't connect to Ubuntu instance using EC2 Instance Connect\n\nI've lost my private key. How can I connect to my instance?\n \nCommon causes for connection issues\n \nWe recommend that you start to troubleshoot instance connection problems by verifying\n that you have accurately performed the following tasks.\n \n \n\n \n \n \n \n \n \n Verify the username for your instance\n \nYou can connect to your instance using the username for your user account or the default\n username for the AMI that you used to launch your instance.\n \n\n \n \n \n\n \nGet the username for your user account.\n \nFor more information about how to create a user account, see Manage system users on your Amazon EC2 Linux instance.\n \n\n \nGet the default username for the AMI that you used to launch your instance.\n \n\n \n\n AMI used to launch instance\n Default username\n \n \n \n\n \n \nAmazon Linux\n \n ec2-user\n \n \n \n\n CentOS\n centos or ec2-user\n \n \n\n Debian\n admin\n \n \n\n Fedora \n fedora or ec2-user\n \n \n\n FreeBSD\n ec2-user\n \n \n\n RHEL\n ec2-user or root\n \n \n\n SUSE \n ec2-user or root\n \n \n\n Ubuntu \n ubuntu\n \n \n\n Oracle \n ec2-user\n \n \n\n Bitnami \n bitnami\n \n \n\n Rocky Linux \n rocky\n \n \n\n Other\n Check with the AMI provider\n \n \n\n \n \n Verify that your security group rules allow traffic\n \n \nEnsure that the security group associated with your instance allows\n incoming SSH traffic from your IP address. The default security group for\n the VPC does not allow incoming SSH traffic by default. The security group\n created by the launch instance wizard enables SSH traffic by default. For\n steps to add a rule for inbound SSH traffic to your Linux instance, see\n Rules to connect to instances from your computer. For steps to\n verify, see Error connecting to your instance: Connection timed out.\n \n \n Verify that your instance is ready\n \n \nAfter you launch an instance, it can take a few minutes for the instance to be ready to accept connection requests. \n Check your instance to make sure it is running and has passed its status checks.\n \n\nOpen the Amazon EC2 console at\n https://console.aws.amazon.com/ec2/.\n\n \nIn the navigation pane, choose Instances, and then select your\n instance.\n \n \n \nVerify the following:\n \n\n \nIn the Instance state column, verify\n that your instance is in the running\n state.\n \n\n \nIn the Status check column, verify\n that your instance has passed all status checks.\n \n \n \n \n Verify that you've satisfied all prerequisites to connect\n \n \nEnsure that you have all the information that you need to connect. For \n more information, see Connect to your Linux instance using SSH.\n \n \n \nConnect from Linux or macOS X\n \nIf your local computer operating system is Linux or macOS X, check \n the following for specific prerequisites for connecting to a\n Linux instance:\n \n \n\n \n \n \n \n\n \nSSH client\n \n\n \nEC2 Instance Connect\n \n\n \nAWS Systems Manager Session Manager\n \n \n \nConnect from Windows\n \nIf your local computer operating system is Windows, check the following \n for specific prerequisites for connecting to a Linux instance:\n \n \n\n \n \n \n \n \n\n \nOpenSSH\n \n\n \nPuTTY\n \n\n \nAWS Systems Manager Session Manager\n \n\n \nWindows Subsystem for Linux\n \n \n \n \n Check if the instance is a managed instance\n \n \nUser-initiated connections to managed instances are not allowed. To\n determine if the instance is managed, find the Managed\n field for the instance. If the value is true, it's a\n managed instance. For more information, see Amazon EC2 managed instances.\n \n \n \n \nError connecting to your instance: Connection timed out\n \n \nIf you try to connect to your instance and get the error message Network error:\n Connection timed out or Error connecting to [instance], reason: ->\n Connection timed out: connect, try the following:\n \n \n \nCheck your security group rules.\n \nYou need a security group rule that allows inbound traffic from your local\n computer's public IPv4 address on the proper port.\n \n \n \n\nOpen the Amazon EC2 console at\n https://console.aws.amazon.com/ec2/.\n\n \nIn the navigation pane, choose Instances, and then select your\n instance.\n \n\n \nOn the Security tab at the bottom of the\n console page, under Inbound rules, check the\n list of rules that are in effect for the selected instance.\n Verify that there is a rule that allows traffic from your local \n computer to port 22 (SSH).\n \nIf your security group does not have a rule that allows inbound\n traffic from your local computer, add a rule to your security group.\n For more information, see Rules to connect to instances from your computer.\n \n\n \nFor the rule that allows inbound traffic, check the\n Source field. If the value is a single IP\n address, and if the IP address is not static, a new IP address will\n be assigned each time you restart your computer. This will result in\n the rule not including your computer's IP address traffic. The IP\n address might not be static if your computer is on a corporate\n network, or you're connecting through an internet service provider\n (ISP), or your computer IP address is dynamic and changes each time\n you restart your computer. To ensure that your security group rule\n allows inbound traffic from your local computer, instead of\n specifying a single IP address for Source,\n rather specify the range of IP addresses used by your client\n computers.\n \nFor more information about security group rules, see Security\n group rules in the Amazon VPC User Guide.\n \n \n \n \nCheck the route table for the subnet.\n \nYou need a route that sends all traffic\n destined outside the VPC to the internet gateway for the VPC.\n \n \n \n\nOpen the Amazon EC2 console at\n https://console.aws.amazon.com/ec2/.\n\n \nIn the navigation pane, choose Instances, and then select your\n instance.\n \n\n \nOn the Networking tab, make note of the values\n for VPC ID and Subnet\n ID.\n \n\nOpen the Amazon VPC console at\n https://console.aws.amazon.com/vpc/.\n\n \nIn the navigation pane, choose Internet\n Gateways. Verify that there is an internet gateway\n attached to your VPC. Otherwise, choose Create internet\n gateway, enter a name for the internet gateway, and\n choose Create internet gateway. Then, for the\n internet gateway you created, choose Actions,\n Attach to VPC, select your VPC, and then choose Attach internet gateway\n to\n attach it to your VPC.\n \n\n \nIn the navigation pane, choose Subnets, and then select your\n subnet.\n \n\n \nOn the Route table tab, verify that there is a\n route with 0.0.0.0/0 as the destination and the\n internet gateway for your VPC as the target. If you're connecting to\n your instance using its IPv6 address, verify that there is a route\n for all IPv6 traffic (::/0) that points to the internet\n gateway. Otherwise, do the following:\n \n\n \nChoose the ID of the route table (rtb-xxxxxxxx) to\n navigate to the route table.\n \n\n \nOn the Routes tab, choose Edit routes.\n Choose Add route, use 0.0.0.0/0 as the destination and\n the internet gateway as the target. For IPv6, choose Add route, use\n ::/0 as the destination and the internet gateway as the target.\n \n\n \nChoose Save routes.\n \n \n \n \n\nCheck the network access control list (ACL) for the subnet.\nThe network ACLs must allow inbound SSH traffic from your local IP address on port 22. \n It must also allow outbound traffic to the ephemeral ports (1024-65535).\n\n \nOpen the Amazon VPC console at\n https://console.aws.amazon.com/vpc/.\n \n\n \nIn the navigation pane, choose Subnets.\n \n\n \nSelect your subnet.\n \n\n \nOn the Network ACL tab, for Inbound rules,\n verify that the rules allow inbound traffic from your computer on the required port. \n Otherwise, delete or modify the rule that is blocking the traffic.\n \n\n \nFor Outbound rules, verify that the rules allow outbound traffic \n to your computer on the ephemeral ports. Otherwise, delete or modify the rule that is \n blocking the traffic.\n \n \n \n \n \nIf your computer is on a corporate network\n \nAsk your network administrator whether the\n internal firewall allows inbound and outbound traffic from your computer on port 22.\n \n \nIf you have a firewall on your computer, verify that it allows inbound and outbound\n traffic from your computer on port 22.\n \n \n \nCheck that your instance has a public IPv4 address.\n \nIf not, you can associate an Elastic\n IP address with your instance. For more information, see Elastic IP addresses. \n \n \n \n \nCheck the CPU load on your instance; the server may be overloaded.\n \nAWS automatically\n provides data such as Amazon CloudWatch metrics and instance status, which you can use to see how much\n CPU load is on your instance and, if necessary, adjust how your loads are handled. For more\n information, see Monitor your instances using CloudWatch.\n \n \n\n \n \n \n\n \nIf your load is variable, you can automatically scale your instances up or down using\n Auto Scaling and Elastic Load Balancing. \n \n\n \nIf your load is steadily growing, you can move to a larger instance type. For more\n information, see Amazon EC2 instance type changes.\n \n \n\n \nTo connect to your instance using an IPv6 address, check the\n following:\n \n\n \n \n \n \n \n \n\n \nYour subnet must be associated with a route table that has a route for IPv6 traffic\n (::/0) to an internet gateway. \n \n\n \nYour security group rules must allow inbound traffic from your local IPv6 address on \n port 22.\n \n\n \nYour network ACL rules must allow inbound and outbound IPv6 traffic.\n \n\n \nIf you launched your instance from an older AMI, it might not be configured for DHCPv6\n (IPv6 addresses are not automatically recognized on the network interface). For more\n information, see Configure IPv6 on your instances in the Amazon VPC User Guide.\n \n\n \nYour local computer must have an IPv6 address, and must be configured to use IPv6.\n \n \n \n \nError: unable to load key ... Expecting: ANY PRIVATE KEY\n \nIf you try to connect to your instance and get the error message, unable to load key\n ... Expecting: ANY PRIVATE KEY, the file in which the private key is stored is\n incorrectly configured. If the private key file ends in .pem, it might still be\n incorrectly configured. A possible cause for an incorrectly configured private key file is a\n missing certificate.\n \n\nIf the private key file is incorrectly configured, follow these steps to resolve the error\n\n \nCreate a new key pair. For more information, see Create a key pair using Amazon EC2.\n \n\nNote\n\nAlternatively, you can create a new key pair using a third-party tool. For more \n information, see Create a key pair using a third-party tool and import the public key to Amazon EC2.\n \n\n \nAdd the new key pair to your instance. For more information, see I've lost my private key. How can I connect to my instance?.\n \n\n \nConnect to your instance using the new key pair.\n \n \n \nError: User key not recognized by server\n \n\n \nIf you use SSH to connect to your instance\n \n \n\n \nUse ssh -vvv to get triple verbose debugging information while\n connecting:\n \n\nssh -vvv -i path/key-pair-name.pem instance-user-name@ec2-203-0-113-25.compute-1.amazonaws.com\n \nThe following sample output demonstrates what you might see if you were trying to connect\n to your instance with a key that was not recognized by the server:\n \nopen/ANT/myusername/.ssh/known_hosts).\ndebug2: bits set: 504/1024\ndebug1: ssh_rsa_verify: signature correct\ndebug2: kex_derive_keys\ndebug2: set_newkeys: mode 1\ndebug1: SSH2_MSG_NEWKEYS sent\ndebug1: expecting SSH2_MSG_NEWKEYS\ndebug2: set_newkeys: mode 0\ndebug1: SSH2_MSG_NEWKEYS received\ndebug1: Roaming not allowed by server\ndebug1: SSH2_MSG_SERVICE_REQUEST sent\ndebug2: service_accept: ssh-userauth\ndebug1: SSH2_MSG_SERVICE_ACCEPT received\ndebug2: key: boguspem.pem ((nil))\ndebug1: Authentications that can continue: publickey\ndebug3: start over, passed a different list publickey\ndebug3: preferred gssapi-keyex,gssapi-with-mic,publickey,keyboard-interactive,password\ndebug3: authmethod_lookup publickey\ndebug3: remaining preferred: keyboard-interactive,password\ndebug3: authmethod_is_enabled publickey\ndebug1: Next authentication method: publickey\ndebug1: Trying private key: boguspem.pem\ndebug1: read PEM private key done: type RSA\ndebug3: sign_and_send_pubkey: RSA 9c:4c:bc:0c:d0:5c:c7:92:6c:8e:9b:16:e4:43:d8:b2\ndebug2: we sent a publickey packet, wait for reply\ndebug1: Authentications that can continue: publickey\ndebug2: we did not send a packet, disable method\ndebug1: No more authentication methods to try.\nPermission denied (publickey).\n \n \n\n \nIf you use PuTTY to connect to your instance\n \n \n \n \n\n \nVerify that your private key (.pem) file has been converted to the format recognized by\n PuTTY (.ppk). For more information about converting your private key, see Connect to your Linux instance using PuTTY.\n \n\nNote\n\nIn PuTTYgen, load your private key file and select Save Private Key\n rather than Generate. \n \n\n \nVerify that you are connecting with the appropriate username for your AMI. Enter the\n username in the Host name box in the PuTTY\n Configuration window. \n\n \n\n AMI used to launch instance\n Default username\n \n \n \n\n \n \nAmazon Linux\n \n ec2-user\n \n \n \n\n CentOS\n centos or ec2-user\n \n \n\n Debian\n admin\n \n \n\n Fedora \n fedora or ec2-user\n \n \n\n FreeBSD\n ec2-user\n \n \n\n RHEL\n ec2-user or root\n \n \n\n SUSE \n ec2-user or root\n \n \n\n Ubuntu \n ubuntu\n \n \n\n Oracle \n ec2-user\n \n \n\n Bitnami \n bitnami\n \n \n\n Rocky Linux \n rocky\n \n \n\n Other\n Check with the AMI provider\n \n \n \n\n \nVerify that you have an inbound security group rule to allow inbound traffic to the\n appropriate port. For more information, see Rules to connect to instances from your computer. \n \n \n \nError: Permission denied or connection closed by [instance] port 22\n \nIf you connect to your instance using SSH and get any of the following errors,\n Host key not found in [directory], Permission denied (publickey), \n Authentication failed, permission denied, or \n Connection closed by [instance] port 22,\n verify that you are connecting with the appropriate username for your AMI\n and that you have specified the proper private key\n (.pem) file for your instance.\n \n \nThe appropriate usernames are as follows:\n \n\n \n\n AMI used to launch instance\n Default username\n \n \n \n\n \n \nAmazon Linux\n \n ec2-user\n \n \n \n\n CentOS\n centos or ec2-user\n \n \n\n Debian\n admin\n \n \n\n Fedora \n fedora or ec2-user\n \n \n\n FreeBSD\n ec2-user\n \n \n\n RHEL\n ec2-user or root\n \n \n\n SUSE \n ec2-user or root\n \n \n\n Ubuntu \n ubuntu\n \n \n\n Oracle \n ec2-user\n \n \n\n Bitnami \n bitnami\n \n \n\n Rocky Linux \n rocky\n \n \n\n Other\n Check with the AMI provider\n \n \n\n \n \nFor example, to use an SSH client to connect to an Amazon Linux instance, use the\n following command:\n \n\nssh -i /path/key-pair-name.pem instance-user-name@ec2-203-0-113-25.compute-1.amazonaws.com\n \nConfirm that you are using the private key file that corresponds to the key pair\n that you selected when you launched the instance.\n \n \n\nOpen the Amazon EC2 console at\n https://console.aws.amazon.com/ec2/.\n\n \nIn the navigation pane, choose Instances and then select\n your instance.\n \n\n \nOn the Details tab, under Instance\n details, verify the value of Key pair\n name.\n \n\n \nIf you did not specify a key pair when you launched the instance, you can\n terminate the instance and launch a new instance, ensuring that you specify\n a key pair. If this is an instance that you have been using but you no\n longer have the .pem file for your key pair, you can\n replace the key pair with a new one. For more information, see I've lost my private key. How can I connect to my instance?.\n \n \n \nIf you generated your own key pair, ensure that your key generator is set up to\n create RSA keys. DSA keys are not accepted.\n \nIf you get a Permission denied (publickey) error and none of the\n above applies (for example, you were able to connect previously), the permissions on\n the home directory of your instance may have been changed. Permissions for\n /home/instance-user-name/.ssh/authorized_keys must be limited to the owner\n only.\n \n\nTo verify the permissions on your instance\n\n \nStop your instance and detach the root volume. For more information, see\n Stop and start Amazon EC2 instances.\n \n\n \nLaunch a temporary instance in the same Availability Zone as your current\n instance (use a similar or the same AMI as you used for your current\n instance), and attach the root volume to the temporary instance.\n \n\n \nConnect to the temporary instance, create a mount point, and mount the\n volume that you attached.\n \n\n \nFrom the temporary instance, check the permissions of the\n /home/instance-user-name/ directory of the attached volume. If\n necessary, adjust the permissions as follows:\n \n\n[ec2-user ~]$ chmod 600 mount_point/home/instance-user-name/.ssh/authorized_keys\n \n\n[ec2-user ~]$ chmod 700 mount_point/home/instance-user-name/.ssh\n \n\n[ec2-user ~]$ chmod 700 mount_point/home/instance-user-name\n \n\n \nUnmount the volume, detach it from the temporary instance, and re-attach\n it to the original instance. Ensure that you specify the correct device name\n for the root volume; for example, /dev/xvda.\n \n\n \nStart your instance. If you no longer require the temporary instance, you\n can terminate it.\n \n \n \nError: Unprotected private key file\n \n \nYour private key file must be protected from read and write operations from any other\n users. If your private key can be read or written to by anyone but you, then SSH ignores your\n key and you see the following warning message below.\n \n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@ WARNING: UNPROTECTED PRIVATE KEY FILE! @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nPermissions 0777 for '.ssh/my_private_key.pem' are too open.\nIt is required that your private key files are NOT accessible by others.\nThis private key will be ignored.\nbad permissions: ignore key: .ssh/my_private_key.pem\nPermission denied (publickey).\n \nIf you see a similar message when you try to log in to your instance, examine the first\n line of the error message to verify that you are using the correct public key for your\n instance. The above example uses the private key\n .ssh/my_private_key.pem with file permissions of\n 0777, which allow anyone to read or write to this file. This permission\n level is very insecure, and so SSH ignores this key. \n \nIf you are connecting from macOS or Linux, run the following command to fix this error,\n substituting the path for your private key file.\n \n\n[ec2-user ~]$ chmod 0400 .ssh/my_private_key.pem\n \nIf you are connecting to a Linux instance from Windows, perform the following steps on your local\n computer.\n \n\nNavigate to your .pem file.\n\nOpen the context (right-click) menu for the .pem file and select Properties.\n\nChoose the Security tab.\n\nSelect Advanced.\n\nVerify that you are the owner of the file. If not, change the owner to your username.\n\nSelect Disable inheritance and Remove all inherited permissions from this object.\n\nSelect Add, Select a principal, enter your username, and select OK.\n\nFrom the Permission Entry window, grant Read permissions and select OK.\n\n \nClick Apply to ensure all settings are\n saved.\n \n\nSelect OK to close the Advanced Security Settings window.\n\nSelect OK to close the Properties window.\n\nYou should be able to connect to your Linux instance from Windows using SSH.\n \nFrom a Windows command prompt, run the following commands.\n \n\nFrom the command prompt, navigate to the file path location of your .pem file.\n\nRun the following command to reset and remove explicit permissions:\n \n\nicacls.exe $path /reset\n\nRun the following command to grant Read permissions to the current user:\n \n\nicacls.exe $path /GRANT:R \"$($env:USERNAME):(R)\"\n\nRun the following command to disable inheritance and remove inherited permissions.\n \n\nicacls.exe $path /inheritance:r\n\nYou should be able to connect to your Linux instance from Windows using SSH.\n \n \nError: Private key must begin with \"-----BEGIN RSA PRIVATE KEY-----\" and end with \"-----END RSA PRIVATE KEY-----\"\n \nIf you use a third-party tool, such as ssh-keygen, to create an RSA key\n pair, it generates the private key in the OpenSSH key format. When you connect to your instance,\n if you use the private key in the OpenSSH format to decrypt the password, you'll get the error\n Private key must begin with \"-----BEGIN RSA PRIVATE KEY-----\" and end with \"-----END RSA\n PRIVATE KEY-----\".\n \nTo resolve the error, the private key must be in the PEM format. Use the following command\n to create the private key in the PEM format:\n \n\nssh-keygen -m PEM\n \n \nError: Host key verification failed\n \nThis error occurs if there is a mismatch between the host key stored on the instance in\n the known_hosts file and on the client. For example, a mismatch can\n occur if you connect to an instance using one public IP address, and then try to connect\n to it again using a different public IP address. This can happen after you add or remove\n an Elastic IP address, as doing so changes the public IP address of an instance.\n \nTo resolve this error, start by confirming that there was an expected change to the host\n key or the network configuration of the instance. Before you connect to the instance,\n you might also want to verify the host\n fingerprint. After you connect to the instance, you can remove the old host\n key from the known_hosts file. For instructions, refer to the\n documentation for the Linux distribution in use on your instance.\n \n \nError: Server refused our key or No supported authentication methods available\n\n \nIf you use PuTTY to connect to your instance and get either of the following errors,\n Error: Server refused our key or Error: No\n supported authentication methods available, verify that you are\n connecting with the appropriate username for your AMI. Type the username in\n User name in the PuTTY Configuration\n window.\n \nThe appropriate usernames are as follows:\n \n\n \n\n AMI used to launch instance\n Default username\n \n \n \n\n \n \nAmazon Linux\n \n ec2-user\n \n \n \n\n CentOS\n centos or ec2-user\n \n \n\n Debian\n admin\n \n \n\n Fedora \n fedora or ec2-user\n \n \n\n FreeBSD\n ec2-user\n \n \n\n RHEL\n ec2-user or root\n \n \n\n SUSE \n ec2-user or root\n \n \n\n Ubuntu \n ubuntu\n \n \n\n Oracle \n ec2-user\n \n \n\n Bitnami \n bitnami\n \n \n\n Rocky Linux \n rocky\n \n \n\n Other\n Check with the AMI provider\n \n \n\n \nYou should also verify that:\n \n\n \n \n \n\n \nYou are using the latest version of PuTTY. For more information, see the\n PuTTY web\n page.\n \n\n \nYour private key (.pem) file has been correctly converted to the format\n recognized by PuTTY (.ppk). For more information about converting your private\n key, see Connect to your Linux instance using PuTTY.\n \n \n \nCannot ping instance\n \n \nThe ping command is a type of ICMP traffic — if you are unable to ping\n your instance, ensure that your inbound security group rules allow ICMP traffic for the\n Echo Request message from all sources, or from the computer or instance from which\n you are issuing the command.\n \nIf you are unable to issue a ping command from your\n instance, ensure that your outbound security group rules allow ICMP traffic for the Echo\n Request message to all destinations, or to the host that you are attempting to\n ping.\n \nPing commands can also be blocked by a firewall or time out due to network \n latency or hardware issues. You should consult your local network or system administrator for help \n with further troubleshooting.\n \n \nError: Server unexpectedly closed network connection\n \nIf you are connecting to your instance with PuTTY and you receive the error \"Server unexpectedly closed network connection,\" verify that you \n have enabled keepalives on the Connection page of the PuTTY Configuration to avoid being disconnected. Some servers disconnect\n clients when they do not receive any data within a specified period of time. Set the Seconds between keepalives to 59 seconds. \n \nIf you still experience issues after enabling keepalives, try to disable Nagle's algorithm on the Connection page of the PuTTY Configuration.\n \n \n \nError: Host key validation failed for EC2 Instance Connect\n \nIf you rotate your instance host keys, the new host keys are not automatically\n uploaded to the AWS trusted host keys database. This causes host key validation to fail\n when you try to connect to your instance using the EC2 Instance Connect browser-based client,\n and you're unable to connect to your instance.\n \nTo resolve the error, you must run the eic_harvest_hostkeys script on your instance,\n which uploads your new host key to EC2 Instance Connect. The script is located at /opt/aws/bin/\n on Amazon Linux 2 instances, and at /usr/share/ec2-instance-connect/ on Ubuntu\n instances.\n \n \n Amazon Linux 2\n \n\nTo resolve the host key validation failed error on an Amazon Linux 2 instance\n\n \nConnect to your instance using SSH.\n \nYou can connect by using the EC2 Instance Connect CLI or by using the SSH\n key pair that was assigned to your instance when you launched it and\n the default username of the AMI that you used to launch your\n instance. For Amazon Linux 2, the default username is\n ec2-user.\n \nFor example, if your instance was launched using Amazon Linux 2, your instance's public DNS name is\n ec2-a-b-c-d.us-west-2.compute.amazonaws.com, and the\n key pair is my_ec2_private_key.pem, use the\n following command to SSH into your instance:\n \n\n$ ssh -i my_ec2_private_key.pem ec2-user@ec2-a-b-c-d.us-west-2.compute.amazonaws.com\n \nFor more information about connecting to your instance, see Connect to your Linux instance using an SSH client.\n \n\n \nNavigate to the following folder.\n \n\n[ec2-user ~]$ cd /opt/aws/bin/\n \n\n \nRun the following command on your instance. \n \n\n[ec2-user ~]$ ./eic_harvest_hostkeys\n \nNote that a successful call results in no output.\n \nYou can now use the EC2 Instance Connect browser-based client to connect to your\n instance.\n \n \n Ubuntu\n \n\nTo resolve the host key validation failed error on an Ubuntu instance\n\n \nConnect to your instance using SSH.\n \nYou can connect by using the EC2 Instance Connect CLI or by using the SSH\n key pair that was assigned to your instance when you launched it and\n the default username of the AMI that you used to launch your\n instance. For Ubuntu, the default username is\n ubuntu.\n \nFor example, if your instance was launched using Ubuntu, your instance's public DNS name is\n ec2-a-b-c-d.us-west-2.compute.amazonaws.com, and the\n key pair is my_ec2_private_key.pem, use the\n following command to SSH into your instance:\n \n\n$ ssh -i my_ec2_private_key.pem ubuntu@ec2-a-b-c-d.us-west-2.compute.amazonaws.com\n \nFor more information about connecting to your instance, see Connect to your Linux instance using an SSH client.\n \n\n \nNavigate to the following folder.\n \n\n[ec2-user ~]$ cd /usr/share/ec2-instance-connect/\n \n\n \nRun the following command on your instance. \n \n\n[ec2-user ~]$ ./eic_harvest_hostkeys\n \nNote that a successful call results in no output.\n \nYou can now use the EC2 Instance Connect browser-based client to connect to your\n instance.\n \n \n \n \n \n \nCan't connect to Ubuntu instance using EC2 Instance Connect\n \nIf you use EC2 Instance Connect to connect to your Ubuntu instance and you get an error when\n attempting to connect, you can use the following information to try to fix the\n issue.\n \nPossible cause\n \nThe ec2-instance-connect package on the instance is not the latest\n version.\n \nSolution\n \nUpdate the ec2-instance-connect package on the instance to the latest\n version, as follows:\n \n\n \nConnect to your instance using a method other than EC2 Instance Connect.\n \n\n \nRun the following command on your instance to update the\n ec2-instance-connect package to the latest version.\n \n\napt update && apt upgrade\n \n \n \nI've lost my private key. How can I connect to my instance?\n\n \nIf you lose the private key for an EBS-backed instance, you can regain access to your\n instance. You must stop the instance, detach its root volume and attach it to another instance\n as a data volume, modify the authorized_keys file with a new public key,\n move the volume back to the original instance, and restart the instance. For more information\n about launching, connecting to, and stopping instances, see Amazon EC2 instance state changes.\n \nThis procedure is only supported for instances with EBS root volumes. If the instance has\n an instance store root volume, you cannot use this procedure to regain access to your\n instance; you must have the private key to connect to the instance. To determine the\n root volume type of your instance, open the Amazon EC2 console, choose\n Instances, select the instance, choose the\n Storage tab, and in the Root device\n details section, check the value of Root device\n type. \n \nThe value is either EBS or INSTANCE-STORE.\n \nIn addition to the following steps, there are other ways to connect to your Linux instance\n if you lose your private key. For more information, see How can I connect to\n my Amazon EC2 instance if I lost my SSH key pair after its initial launch?\n\n \n\nSteps for connecting to an EBS-backed instance with a different key\n pair\n\nStep 1: Create a new key pair\n\nStep 2: Get information about the original instance and its root volume\n\nStep 3: Stop the original instance\n\nStep 4: Launch a temporary instance\n\nStep 5: Detach the root volume from the original instance and attach it to the temporary instance\n\nStep 6: Add the new public key to authorized_keys on the original volume mounted to the temporary instance\n\nStep 7: Unmount and detach the original volume from the temporary instance, and reattach it to the original instance\n\nStep 8: Connect to the original instance using the new key pair\n\nStep 9: Clean up\n\n \n \nStep 1: Create a new key pair\n \nCreate a new key pair using either the Amazon EC2 console or a third-party tool. If you want\n to name your new key pair exactly the same as the lost private key, you must first delete\n the existing key pair. For information about creating a new key pair, see Create a key pair using Amazon EC2 or Create a key pair using a third-party tool and import the public key to Amazon EC2.\n \n\n \n \nStep 2: Get information about the original instance and its root volume\n \nMake note of the following information because you'll need it to complete this\n procedure.\n \n\nTo get information about your original instance\n \nOpen the Amazon EC2 console at\n https://console.aws.amazon.com/ec2/. \n\n \nChoose Instances in the navigation pane, and then select\n the instance that you'd like to connect to. (We'll refer to this as the original instance.)\n \n\n \nOn the Details tab, make note of the instance ID and AMI\n ID.\n \n\n \nOn the Networking tab, make note of the Availability\n Zone.\n \n\n \nOn the Storage tab, under Root device\n name, make note of the device name for the root volume (for example,\n /dev/xvda). Then, under Block devices,\n find this device name and make note of the volume ID (for example,\n vol-0a1234b5678c910de).\n \n \n\n \n \nStep 3: Stop the original instance\n \nChoose Instance state, Stop instance. If this\n option is disabled, either the instance is already stopped or its root volume is an\n instance store\n volume. \n\nWarning\n\nWhen you stop an instance, the data on instance store volumes is lost. \n To preserve this data, back it up to persistent storage. \n\n \n \nStep 4: Launch a temporary instance\n \n \n\nTo launch a temporary instance\n\n \nIn the navigation pane, choose Instances, and then choose \n Launch instances.\n \n\n \nIn the Name and tags section, for Name, \n enter Temporary.\n \n\n \nIn the Application and OS Images section, select the same \n AMI that you used to launch the original instance. If this AMI is unavailable, \n you can create an AMI that you can use from the stopped instance. For more \n information, see Create an Amazon EBS-backed AMI.\n \n\n \nIn the Instance type section, keep the default instance type.\n \n\n \nIn the Key pair section, for Key pair name, \n select the existing key pair to use or create a new one.\n \n\n \nIn the Network settings section, choose Edit, \n and then for Subnet, select a subnet in the same Availability Zone \n as the original instance.\n \n\n \nIn the Summary panel, choose Launch.\n \n \n \n\n \n \nStep 5: Detach the root volume from the original instance and attach it to the temporary instance\n \n\n \nIn the navigation pane, choose Volumes and select the root\n volume for the original instance (you made note of its volume ID in a\n previous step). Choose Actions, Detach\n volume, and then choose Detach. Wait for\n the state of the volume to become available. (You might need to\n choose the Refresh icon.)\n \n\n \nWith the volume still selected, choose Actions, and then choose\n Attach volume. Select the instance ID of the\n temporary instance, make note of the device name specified under\n Device name (for example,\n /dev/sdf), and then choose Attach\n volume.\n \n\nNote\n\nIf you launched your original instance from an AWS Marketplace AMI and your volume contains\n AWS Marketplace codes, you must first stop the temporary instance before you can attach the\n volume.\n \n \n\n \n \nStep 6: Add the new public key to authorized_keys on the original volume mounted to the temporary instance\n \n\n \nConnect to the temporary instance.\n \n\n \nFrom the temporary instance, mount the volume that you attached to the instance so\n that you can access its file system. For example, if the device name is\n /dev/sdf, use the following commands to mount the volume as\n /mnt/tempvol.\n \n\n \n\nNote\n\nThe device name might appear differently on your instance. For example, devices\n mounted as /dev/sdf might show up as\n /dev/xvdf on the instance. Some versions of Red Hat (or its\n variants, such as CentOS) might even increment the trailing letter by 4 characters,\n where /dev/sdf becomes\n /dev/xvdk.\n \n\n \nUse the lsblk command to determine if the volume is\n partitioned.\n \n\n[ec2-user ~]$ lsblk\nNAME MAJ:MIN RM SIZE RO TYPE MOUNTPOINT\nxvda 202:0 0 8G 0 disk\n└─xvda1 202:1 0 8G 0 part /\nxvdf 202:80 0 101G 0 disk\n└─xvdf1 202:81 0 101G 0 part\nxvdg 202:96 0 30G 0 disk\n \nIn the preceding example, /dev/xvda and\n /dev/xvdf are partitioned volumes, and\n /dev/xvdg is not. If your volume is partitioned, you mount\n the partition (/dev/xvdf1) instead of the raw device\n (/dev/xvdf) in the next steps.\n \n\n \nCreate a temporary directory to mount the volume.\n \n\n[ec2-user ~]$ sudo mkdir /mnt/tempvol\n \n\n \nMount the volume (or partition) at the temporary mount point, using the volume\n name or device name that you identified earlier. The required\n command depends on your operating system's file system. Note that\n the device name might appear differently on your instance. See the\n note in Step\n 6 for more information.\n \n\n \n \n \n\n \nAmazon Linux, Ubuntu, and Debian\n \n\n[ec2-user ~]$ sudo mount /dev/xvdf1 /mnt/tempvol\n \n\n \nAmazon Linux 2, CentOS, SUSE Linux 12, and RHEL 7.x\n \n\n[ec2-user ~]$ sudo mount -o nouuid /dev/xvdf1 /mnt/tempvol\n \n \n \n\nNote\n\nIf you get an error stating that the file system is corrupt, run the following\n command to use the fsck utility to check the file\n system and repair any issues:\n\n[ec2-user ~]$ sudo fsck /dev/xvdf1\n \n\n \nFrom the temporary instance, use the following command to update\n authorized_keys on the mounted volume with the new public key\n from the authorized_keys for the temporary instance.\n \n\nImportant\n\nThe following examples use the Amazon Linux username ec2-user. You\n might need to substitute a different username, such as ubuntu for Ubuntu\n instances.\n \n\n[ec2-user ~]$ cp .ssh/authorized_keys /mnt/tempvol/home/ec2-user/.ssh/authorized_keys\n \nIf this copy succeeded, you can go to the next step.\n \n(Optional) Otherwise, if you don't have permission to edit files in\n /mnt/tempvol, you must update the file using\n sudo and then check the permissions on the file to verify that you\n are able to log into the original instance. Use the following command to check the\n permissions on the file.\n \n\n[ec2-user ~]$ sudo ls -l /mnt/tempvol/home/ec2-user/.ssh\ntotal 4\n-rw------- 1 222 500 398 Sep 13 22:54 authorized_keys\n \nIn this example output, 222 is the user ID and\n 500 is the group ID. Next, use sudo to\n re-run the copy command that failed.\n \n\n[ec2-user ~]$ sudo cp .ssh/authorized_keys /mnt/tempvol/home/ec2-user/.ssh/authorized_keys\n \nRun the following command again to determine whether the permissions changed.\n \n\n[ec2-user ~]$ sudo ls -l /mnt/tempvol/home/ec2-user/.ssh\n \nIf the user ID and group ID have changed, use the following command to restore\n them.\n \n\n[ec2-user ~]$ sudo chown 222:500 /mnt/tempvol/home/ec2-user/.ssh/authorized_keys\n \n \n\n \n \nStep 7: Unmount and detach the original volume from the temporary instance, and reattach it to the original instance\n \n\n \nFrom the temporary instance, unmount the volume that you attached so that you can\n reattach it to the original instance. For example, use the following command to unmount\n the volume at /mnt/tempvol.\n \n\n[ec2-user ~]$ sudo umount /mnt/tempvol\n \n\n \nDetach the volume from the temporary instance (you unmounted it in the previous\n step): From the Amazon EC2 console, choose Volumes in the\n navigation pane, select the root volume for the original instance (you made\n note of the volume ID in a previous step), choose\n Actions, Detach volume, and\n then choose Detach. Wait for the state of the volume to\n become available. (You might need to choose the Refresh\n icon.)\n \n\n \nReattach the volume to the original instance: With the volume still selected, choose\n Actions, Attach volume. Select\n the instance ID of the original instance, specify the device name that you\n noted earlier in Step 2 for the original root volume attachment\n (/dev/sda1 or /dev/xvda), and\n then choose Attach volume.\n \n\nImportant\n\nIf you don't specify the same device name as the original attachment, you cannot\n start the original instance. Amazon EC2 expects the root volume at\n sda1 or /dev/xvda.\n \n \n\n \n \nStep 8: Connect to the original instance using the new key pair\n \nSelect the original instance, choose Instance state,\n Start instance. After the instance enters the running\n state, you can connect to it using the private key file for your new key pair.\n \n\nNote\n\nIf the name of your new key pair and corresponding private key file is different from\n the name of the original key pair, ensure that you specify the name of the new private key\n file when you connect to your instance.\n \n\n \n \nStep 9: Clean up\n \n(Optional) You can terminate the temporary instance if you have no further use for it.\n Select the temporary instance, and choose Instance state,\n Terminate (delete) instance.\n \n\n \n\nDocument Conventions\n\nCommon screenshots for Windows instances\nLinux instance failed status checks\n\nDid this page help you? - Yes\n\nThanks for letting us know we're doing a good job!\nIf you've got a moment, please tell us what we did right so we can do more of it.\n\nDid this page help you? - No\n\nThanks for letting us know this page needs work. We're sorry we let you down.\nIf you've got a moment, please tell us how we can make the documentation better.",
       "text_extraction": "full-v1"
+    },
+    "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection": {
+      "retrieval_uri": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection",
+      "final_url": "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection",
+      "retrieved_at": "2026-12-05T22:19:13.187994+00:00",
+      "content_type": "text/html",
+      "snapshot_digest": "sha256:6efd259de0b7d562cadcfc37feaa9786aa1075335f5c06aaaab4a09125598b8b",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Table of contents \n \n \n \n Exit editor mode\n \n \n \n \n\n \n \n\n \n\n \n \n\n \n\n \n \n \n \n \n \n \n \n\n \n\n \n \n \n\n \n \n \n \n \n \n \n \n \n \n Ask Learn\n \n \n \n \n \n Ask Learn\n \n \n\n \n \n \n \n \n \n \n\n \n \n \n \n \n Reading mode\n \n \n \n \n Table of contents\n \n \n \n \n \n \n Read in English\n \n \n \n \n \n \n \n Add\n \n \n \n \n \n \n Add to Plans\n \n \n \n \n \n \n \n Edit\n \n \n \n \n \n \n \n \n \n \n Copy Markdown\n \n \n \n \n \n \n Print\n \n \n \n \n \n \n \n \n \n \n \n \n\n \n \n\n \n\n \n\n \n Note\n \n \n\n Access to this page requires authorization. You can try signing in or changing directories.\n \n \n\n Access to this page requires authorization. You can try changing directories.\n \n \n \n \n \n \n\nTroubleshoot SSH connections to an Azure Linux VM that fails, errors out, or is refused\n \n \n\n \n \n\n \n \n \n \n \n Feedback\n \n \n \n \n \n \n \n\n \n\n \n \n \n \n \n Summarize this article for me\n \n \n \n \n \n\n \n \n \n \n\n In this article\n \n \n \n\nApplies to: ✔️ Linux VMs\n\nSummary\n\nThis article helps you find and correct the problems that occur due to Secure Shell (SSH) errors, SSH connection failures, or SSH is refused when you try to connect to a Linux virtual machine (VM). You can use the Azure portal, Azure CLI, or VM Access Extension for Linux to troubleshoot and resolve connection problems.\n\nNote\n\nWas this article helpful? Your input is important to us. Please use the Feedback button on this page to let us know how well this article worked for you or how we can improve it.\n\nImportant\n\nNew! Try VM assist to resolve top issues.\nWe recommend that you run VM assist for Windows or VM assist for Linux. These script-based diagnostic tools help you identify common issues that affect the Azure VM Guest Agent and overall VM health.\n\nIf you're experiencing performance problems on VMs, run these tools first before you contact Microsoft Support.\n\nQuick troubleshooting steps\n\nAfter each troubleshooting step, try reconnecting to the VM.\n\nReset the SSH configuration.\n\nReset the credentials for the user.\n\nVerify the network security group rules permit SSH traffic and role assignment.\n\nEnsure that a Network Security Group rule exists to permit SSH traffic (by default, TCP port 22).\n\nYou cannot use port redirection / mapping without using an Azure load balancer.\n\nIf you are using Microsoft Entra ID to manage SSH logins, the user must be assigned the Virtual Machine Administrator Login or Virtual Machine User Login role on the resource group that contains the VM and its associated resources. Otherwise, the \"Permission denied (publickey)\" error will be received. For more information, see Configure role assignments for the VM that uses Microsoft Entra login.\n\nCheck the VM resource health.\n\nEnsure that the VM reports as being healthy.\n\nIf you have boot diagnostics enabled, verify the VM is not reporting boot errors in the logs.\n\nRestart the VM.\n\nRedeploy the VM.\n\nContinue reading for more detailed troubleshooting steps and explanations.\n\nAvailable methods to troubleshoot SSH connection issues\n\nYou can reset credentials, SSH configuration, or troubleshoot the status of the SSH service by using one of the following methods:\n\nAzure portal - great if you need to quickly reset the SSH configuration or SSH key and you don't have the Azure tools installed.\n\nAzure VM Serial Console - the VM serial console will work regardless of the SSH configuration, and will provide you with an interactive console to your VM. In fact, \"can't SSH\" situations are specifically what the serial console was designed to help solve. More details below.\n\nUse Run Command through Azure portal - You can run basic commands by using the Run Command functionality through the Azure portal. The output will be returned to the portal.\n\nAzure CLI - if you are already on the command line, quickly reset the SSH configuration or credentials.\n\nAzure VMAccessForLinux extension - create and reuse json definition files to reset the SSH configuration or user credentials.\n\nAfter each troubleshooting step, try connecting to your VM again. If you still cannot connect, try the next step.\n\nUse the Azure portal\n\nThe Azure portal provides a quick way to reset the SSH configuration or user credentials without installing any tools on your local computer.\n\nTo begin, select your VM in the Azure portal. Scroll down to the Help section and select Reset password as in the following example:\n\nReset the SSH configuration\n\nTo reset the SSH configuration, select Reset configuration only in the Mode section as in the preceding screenshot, then select Update. Once this action has completed, try to access your VM again.\n\nReset SSH credentials for a user\n\nTo reset the credentials of an existing user, select either Reset SSH public key or Reset password in the Mode section as in the preceding screenshot. Specify the username and an SSH key or new password, then select Update.\n\nYou can also create a user with sudo privileges on the VM from this menu. Enter a new username and associated password or SSH key, and then select Update.\n\nCheck security rules\n\nUse IP flow verify to confirm if a rule in a network security group is blocking traffic to or from a virtual machine. You can also review effective security group rules to ensure inbound \"Allow\" NSG rule exists and is prioritized for SSH port (default 22). For more information, see Using effective security rules to troubleshoot VM traffic flow.\n\nCheck routing\n\nUse Network Watcher's Next hop capability to confirm that a route isn't preventing traffic from being routed to or from a virtual machine. You can also review effective routes to see all effective routes for a network interface. For more information, see Using effective routes to troubleshoot VM traffic flow.\n\nUse the Azure VM Serial Console\n\nThe Azure VM Serial Console provides access to a text-based console for Linux virtual machines. You can use the console to troubleshoot your SSH connection in an interactive shell. Ensure you have met the prerequisites for using Serial Console and try the commands below to further troubleshoot your SSH connectivity.\n\nCheck that SSH service is running\n\nTo check the service status, use the following command, which is available in most current Linux distributions:\nsudo systemctl status sshd.service\n\nSee the following output example. Check the service status from the Active line in the output. The output also shows the port and IP addresses being listened to.\nuser@hostname:~$ sudo systemctl status sshd.service\n● ssh.service - OpenBSD Secure Shell server\n Loaded: loaded (/lib/systemd/system/ssh.service; enabled; vendor preset: enabled)\n Active: active (running) since Thu 2022-06-23 17:44:36 UTC; 1 day 3h ago\n Docs: man:sshd(8)\n man:sshd_config(5)\n Main PID: 829 (sshd)\n Tasks: 1 (limit: 9535)\n Memory: 5.1M\n CGroup: /system.slice/ssh.service\n └─829 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups\n\nJun 23 17:44:35 ubu2004 systemd[1]: Starting OpenBSD Secure Shell server...\nJun 23 17:44:36 ubu2004 sshd[829]: Server listening on 0.0.0.0 port 22.\nJun 23 17:44:36 ubu2004 sshd[829]: Server listening on :: port 22.\nJun 23 17:44:36 ubu2004 systemd[1]: Started OpenBSD Secure Shell server.\n\nIf this command isn't available or returns unexpected results, use other available commands. You can use the ss command either as root or via the sudo command to verify whether the SSH service is running on your VM.\n\nThe following example shows how to run the ss command through sudo:\nsudo ss --listen --tcp --process --numeric | grep sshd\n\nNote\n\nWe recommend the ss command because the netstat command is deprecated and not always available in modern distributions.\n\nIf there is any output, SSH is up and running. See the following output example:\n$ sudo ss -ltpn | grep sshd\nLISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:((\"sshd\",pid=829,fd=3))\nLISTEN 0 128 [::]:22 [::]:* users:((\"sshd\",pid=829,fd=4))\n\n-ltpn is the shortened form of the --listen --tcp --process –numeric arguments. The output shows that the SSHD process 829 is listening on both IPv4 and IPv6 addresses.\n\nCheck which port SSH is running on\n\nThe command output above shows that the SSHD process is listening on port 22. When the SSHD process is configured to run on another port, the port will be displayed in the output. To check if the change was made in the standard configuration file, examine the default configuration file, /etc/ssh/sshd_config by using one of the following commands:\ngrep -i port /etc/ssh/sshd_config\n\nor\ngrep -i listen /etc/ssh/sshd_config\n\nThe output will look like the following:\nPort 22\n\nAny line that begins with # in the output is a comment and can be safely ignored. If nothing is returned, or the lines are comments, the default configuration is used. The default configuration is to listen to all IP addresses on the system, on port 22.\n\nUse Run Command through Azure portal\n\nIf you are not able to run commands through the Serial Console, for example when only SSH keys are used for authentication, the Run Command feature can be used to issue commands and view the output. All commands that were previously run from the Serial Console can be run non-interactively in the Run Command section in the Azure portal. The output will be returned to the Azure portal. There is no need to use sudo to run commands in the Run Command context.\n\nUse the Azure CLI\n\nIf you haven't already, install the latest Azure CLI and sign in to an Azure account using az login.\n\nIf you created and uploaded a custom Linux disk image, make sure the Microsoft Azure Linux Agent version 2.0.5 or later is installed. For VMs created using Gallery images, this access extension is already installed and configured for you.\n\nReset SSH configuration\n\nYou can initially try resetting the SSH configuration to default values and rebooting the SSH server on the VM. This does not change the user account name, password, or SSH keys.\nThe following example uses az vm user reset-ssh to reset the SSH configuration on the VM named myVM in myResourceGroup. Use your own values as follows:\naz vm user reset-ssh --resource-group myResourceGroup --name myVM\n\nReset SSH credentials for a user\n\nThe following example uses az vm user update to reset the credentials for myUsername to the value specified in myPassword, on the VM named myVM in myResourceGroup. Use your own values as follows:\naz vm user update --resource-group myResourceGroup --name myVM \\\n --username myUsername --password myPassword\n\nIf using SSH key authentication, you can reset the SSH key for a given user. The following example uses az vm user update to update the SSH key stored in ~/.ssh/id_rsa.pub for the user named myUsername, on the VM named myVM in myResourceGroup. Use your own values as follows:\naz vm user update --resource-group myResourceGroup --name myVM \\\n --username myUsername --ssh-key-value \"$(cat ~/.ssh/id_rsa.pub)\"\n\nUse the VMAccess extension\n\nThe VM Access Extension for Linux reads in a json file that defines actions to carry out. These actions include resetting SSHD, resetting an SSH key, or adding a user. You still use the Azure CLI to call the VMAccess extension, but you can reuse the json files across multiple VMs if desired. This approach allows you to create a repository of json files that can then be called for given scenarios.\n\nReset SSHD\n\nCreate a file named settings.json with the following content:\n{\n \"reset_ssh\": true\n}\n\nUsing the Azure CLI, you then call the VMAccessForLinux extension to reset your SSHD connection by specifying your json file. The following example uses az vm extension set to reset SSHD on the VM named myVM in myResourceGroup. Use your own values as follows:\naz vm extension set --resource-group philmea --vm-name Ubuntu \\\n --name VMAccessForLinux --publisher Microsoft.OSTCExtensions --version 1.2 --settings settings.json\n\nReset SSH credentials for a user.\n\nIf SSHD appears to function correctly, you can reset the credentials for a given user. To reset the password for a user, create a file named settings.json. The following example resets the credentials for myUsername to the value specified in myPassword. Enter the following lines into your settings.json file, using your own values:\n{\n \"username\":\"myUsername\", \"password\":\"myPassword\"\n}\n\nOr to reset the SSH key for a user, first create a file named settings.json. The following example resets the credentials for myUsername to the value specified in myPassword, on the VM named myVM in myResourceGroup. Enter the following lines into your settings.json file, using your own values:\n{\n \"username\":\"myUsername\", \"ssh_key\":\"mySSHKey\"\n}\n\nAfter creating your json file, use the Azure CLI to call the VMAccessForLinux extension to reset your SSH user credentials by specifying your json file. The following example resets credentials on the VM named myVM in myResourceGroup. Use your own values as follows:\naz vm extension set --resource-group philmea --vm-name Ubuntu \\\n --name VMAccessForLinux --publisher Microsoft.OSTCExtensions --version 1.2 --settings settings.json\n\nRestart a VM\n\nIf you have reset the SSH configuration and user credentials, or encountered an error in doing so, you can try restarting the VM to address underlying compute issues.\n\nAzure portal\n\nTo restart a VM using the Azure portal, select your VM and then select Restart as in the following example:\n\nAzure CLI\n\nThe following example uses az vm restart to restart the VM named myVM in the resource group named myResourceGroup. Use your own values as follows:\naz vm restart --resource-group myResourceGroup --name myVM\n\nRedeploy a VM\n\nYou can redeploy a VM to another node within Azure, which may correct any underlying networking issues. For information about redeploying a VM, see Redeploy virtual machine to new Azure node.\n\nNote\n\nAfter this operation finishes, ephemeral disk data is lost and dynamic IP addresses that are associated with the virtual machine are updated.\n\nAzure portal\n\nTo redeploy a VM using the Azure portal, select your VM and scroll down to the Help section. Select Redeploy as in the following example:\n\nAzure CLI\n\nThe following example use az vm redeploy to redeploy the VM named myVM in the resource group named myResourceGroup. Use your own values as follows:\naz vm redeploy --resource-group myResourceGroup --name myVM\n\nAdditional resources\n\nIf you are still unable to SSH to your VM after following the after steps, see more detailed troubleshooting steps to review additional steps to resolve your issue.\n\nFor more information about troubleshooting application access, see Troubleshoot access to an application running on an Azure virtual machine\n\nFor more information about troubleshooting virtual machines that were created by using the classic deployment model, see How to reset a password or SSH for Linux-based virtual machines.\n\n \n \n\n \n \n\n \n\n \n \n \n \n \n \nFeedback\n \n\n \n\n Was this page helpful?\n \n \n\n \n \n \n \n Yes\n \n \n \n \n \n No\n \n \n \n \n \n \n No\n \n \n\n \n\n Need help with this topic?\n \n \n\n Want to try using Ask Learn to clarify or guide you through this topic?\n \n \n \n\n \n\n \n \n \n \n \n \n \n \n \n Ask Learn\n \n \n \n \n \n Ask Learn\n \n \n \n \n \n \n Suggest a fix? \n \n \n \n \n \n \n \n \n \n \n \n \n \n\n \n \n\n Additional resources\n \n \n \n \n \n \n \n \n \n \n \n\n \n \n \n\n \n Last updated on \n 2024-09-09",
+      "text_extraction": "html-main-v1"
     },
     "https://man7.org/linux/man-pages/man8/iptables-extensions.8.html": {
       "retrieval_uri": "https://man7.org/linux/man-pages/man8/iptables-extensions.8.html",
