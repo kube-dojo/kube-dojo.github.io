@@ -42,18 +42,18 @@ Baseline nits N1, N2, N3, N4 and N6 are addressed through documentation addresse
 
 The [proof](../../../scripts/labs/proofs/ztt-0.7-what-is-networking.json) checks tool availability, loopback echo replies, Linux addresses, DNS output, HTTPS content, root and missing-path HEAD responses, the saved body and workspace removal. It binds 16 blocks. Ten are required and six are skipped. The skips cover public ICMP, macOS address discovery, the optional address echo and the three synthetic incident transcripts. Site responses can vary in a learner environment. The lesson explains what to record in that case.
 
-The local run passed all 12 required statements. The page has blob `9d1b97a833c4fa0c006e1b7e61e445ccdf4ce094` and SHA-256 `5d004fcfd71440d5cb86f6b65b35aa3a999374a5cd5daee0a0538fe7f85f35bb`. The proof SHA-256 is `21836618314e0a1ca2ed76a0b198b6d67cb00edc872700445f20b6f9f046677f`. Two cleanup controls exited 1 and preserved the fixture in the wrong directory and the unrelated file in a nonempty practice directory. The four existing harness tests passed.
+The [first hosted run on #4222](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47542049217/job/145742277914) passed all 12 required statements, as did the local run. The page has blob `9d1b97a833c4fa0c006e1b7e61e445ccdf4ce094` and SHA-256 `5d004fcfd71440d5cb86f6b65b35aa3a999374a5cd5daee0a0538fe7f85f35bb`. The proof SHA-256 is `21836618314e0a1ca2ed76a0b198b6d67cb00edc872700445f20b6f9f046677f`. Two cleanup controls exited 1 and preserved the fixture in the wrong directory and the unrelated file in a nonempty practice directory. The four existing harness tests passed. The [most recent completed main run](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47537756535/job/145728898319) passed 25 of 25 required statements for Editing Files and 82 of 82 for Git Basics. All three are recorded in the lab list.
 
 ## Candidate-source checks and omission census
 
-The [canonical seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.7-what-is-networking.json), SHA-256 `f3a71cbea5d11ca849c3923f34493b029416f33bfae71292a20a91f83ffb767a`, covers 184 author proposals using 51 retained captures and seven Git objects. The unchanged main builder at `c2e1568bd978061a9c4884d1ee3d0a05bde74a2d` produced a 3,742,923-byte packet, SHA-256 `74b0ef1d7d0518ae06caac92db3267bb3c34abd5b55763c9cb9c550437a8ccfc`. This yields 16 planned batches, at most 12 claims each.
+The [canonical seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.7-what-is-networking.json), SHA-256 `5ecfad5c51bc94816d7c43a483224422c01e9b8c0ff9c77a23b639f7c4796974`, covers 184 author proposals using 54 retained captures and seven Git objects. The unchanged main builder at `c2e1568bd978061a9c4884d1ee3d0a05bde74a2d` produced a 3,851,073-byte packet, SHA-256 `0eac48bd20998b8b333d38455ebdc30fb24a284fa23c8bd7caa10a23c9ba4034`. This yields 16 planned batches, at most 12 claims each.
 
 | Candidate literal check | Matching evidence |
 | --- | --- |
 | Seven occurrences of `--max-time` in candidate excerpts | curl manual, maximum transfer time. The packet builder found zero gaps. |
 | Short ping options and echo fields | Linux and macOS ping manuals, ICMP and IPv4 specifications, and the loopback output in the proof. |
 | Bash, directory and file behavior | Bash and POSIX shell manuals, the GNU utility manuals, the lab proof and its cleanup controls. |
-| Address and DNS commands and the curl short options | Apple ipconfig source manual, Debian hostname and nslookup manuals, ipify upstream and curl manuals. |
+| Address and DNS commands and the curl short options | Apple and Debian manuals, the BIND and iputils output formatters, ipify upstream and the curl manual. |
 
 | Link check | Matching evidence |
 | --- | --- |
