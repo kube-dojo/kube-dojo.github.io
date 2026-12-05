@@ -319,7 +319,7 @@ Restart policy controls what kubelet does after a container terminates, and it s
 | `OnFailure` | Restart only on non-zero exit | Jobs that should retry on failure |
 | `Never` | Never restart | One-time scripts |
 
-Restart policy acts inside one pod: the kubelet's restarts make replacement containers in the same Pod on the same node, and a Pod is never rescheduled to a different node. Replacing a whole Pod is a controller's job. For Pods that a workload resource such as a Deployment manages, when a node fails, a controller notices that the Pods on it have stopped working and creates a replacement Pod, which the scheduler places on a healthy node. A Pod you create directly, like `restart-demo` above, has no such controller: if its node fails, Kubernetes eventually deletes the Pod and does not heal it further.
+Restart policy acts inside one pod: the kubelet's restarts make replacement containers in the same Pod on the same node, and a Pod is never rescheduled to a different node. Replacing a whole Pod is a controller's job, and what the controller does depends on the workload resource. A Deployment owns and manages ReplicaSets, and a [ReplicaSet replaces Pods](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/#bare-pods) that are deleted or terminated for any reason, such as after a node failure, to keep its desired number of replicas. A Pod you create directly, like `restart-demo` above, has no such controller: if its node fails, Kubernetes eventually deletes the Pod and does not heal it further.
 
 </details>
 
