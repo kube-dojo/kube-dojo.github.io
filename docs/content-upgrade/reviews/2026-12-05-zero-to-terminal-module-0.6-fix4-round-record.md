@@ -48,18 +48,18 @@ The only blockers are G06-063 and G06-073.
 
 | Item | Line | Gap | Class |
 |---|---:|---|---|
-| G06-063 | 402 | "Untracking a file with `git rm --cached` and committing the removal leaves earlier commits intact." The verifier quoted `git-commit.adoc` ("The new commit is a direct child of HEAD, usually the tip of the current branch, and the branch is updated to point to it") and `git-rm.adoc` `--cached`. It judged: "They do not say the earlier commits stay unchanged or still contain the file. The sensitive-data guide describes purging history as a rewrite, and it never describes this untrack-and-commit procedure." | B. A consequence (earlier commits keep the file) the candidates do not state |
-| G06-073 | 456 | Decision-table row: "You already staged changes but want to inspect staged content", "What is in the next snapshot?", `git diff --staged`, "Commit if it is correct, or unstage and revise." The verifier quoted Pro Git ("If you want to see what you’ve staged that will go into your next commit, you can use git diff --staged.") and judged: "It does not say to commit if that content is correct, or otherwise to unstage and revise." | D. Advice (commit, or unstage and revise) the candidates do not state |
+| G06-063 | 402 | "Untracking a file with `git rm --cached` and committing the removal leaves earlier commits intact." The verifier quoted `git-commit.adoc` ("The new commit is a direct child of HEAD, usually the tip of the current branch, and the branch is updated to point to it") and `git-rm.adoc` `--cached`. It judged: "They do not say the earlier commits stay unchanged or still contain the file. The sensitive-data guide describes purging history as a rewrite, and it never describes this untrack-and-commit procedure." | B. A consequence (earlier commits keep the file) the verifier found unstated in the candidates |
+| G06-073 | 456 | Decision-table row: "You already staged changes but want to inspect staged content", "What is in the next snapshot?", `git diff --staged`, "Commit if it is correct, or unstage and revise." The verifier quoted Pro Git ("If you want to see what you’ve staged that will go into your next commit, you can use git diff --staged.") and judged: "It does not say to commit if that content is correct, or otherwise to unstage and revise." | D. Row advice (commit if correct, or unstage and revise) the verifier found unstated in the candidates |
 
 ## Disposition
 
 This task does no repair. The negatives go to the lane driver, turn-kd-28. The leads below name only text that the seed's retained captures contain, with line breaks shown as spaces. Whether that text supports a repaired claim is the next round's verifier's call.
 
 - G06-063. GitHub's "Removing sensitive data from a repository" (a candidate) opens with: "Sensitive data can be removed from the history of a repository if you can carefully coordinate with everyone who has cloned it and you are willing to manage the side effects." Its later sections describe rewriting history with git-filter-repo.
-  - A search of the retained captures for statements that earlier commits remain or still contain a file found none that says a removal commit leaves earlier commits unchanged.
-  - The options are a source that states the consequence, or narrowing the sentence to what the candidates state.
+  - The verifier judged that the candidates "do not say the earlier commits stay unchanged or still contain the file". This record makes no claim about other captures. Whether a retained or new capture states that consequence is the repair's question; narrowing the sentence to what the candidates state is the alternative.
 - G06-073. `git-restore.adoc` (a candidate) says "The command can also be used to restore the content in the index with `--staged`". Pro Git says `git diff --staged` shows "what you’ve staged that will go into your next commit".
-  - No candidate states the advice "commit if it is correct". Taking the advice out of the claim changes the claim text. Changing the page instead re-opens the decision block and every claim that cites the page or the lab proof.
+  - Under "Committing Your Changes" the same Pro Git capture says: "Now that your staging area is set up the way you want it, you can commit your changes." The #4228 repair record already quotes that passage. The verifier still judged the full row UNSUPPORTED: "It does not say to commit if that content is correct, or otherwise to unstage and revise."
+  - Taking the advice out of the claim changes the claim text. Changing the page instead re-opens the decision block and every claim that cites the page or the lab proof.
 
 Reseed with this set's seed as parent. No LEAD ACCEPT request and no Daily Dojo pack follow from this round.
 
