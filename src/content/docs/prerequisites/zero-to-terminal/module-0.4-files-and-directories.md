@@ -234,7 +234,7 @@ Here are just the mode and name from a file entry:
 -rw-r--r--  notes.txt
 ```
 
-In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members can read but not write. The others segment `r--` means everyone else with access to the path can also read it.
+In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members other than the owner can read but not write. The others segment `r--` means everyone else with access to the path can also read it.
 
 Here are the same fields from a directory entry:
 
