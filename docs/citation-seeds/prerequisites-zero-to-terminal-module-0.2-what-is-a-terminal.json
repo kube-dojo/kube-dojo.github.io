@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal",
-  "page_sha256": "ad1f09853ea0ff9dd9ce8dc725590c58355c18b1b3215de198e0ab4226516392",
-  "page_commit": "17d1ab2c874517452d621cea6b088479291a15ae",
-  "page_blob": "27734552b9cae49242a387fe62b789584f4706d5",
+  "page_sha256": "7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
+  "page_commit": "0ca0e974a2a1bc2b72476a82614d81561c339654",
+  "page_blob": "f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -58,7 +58,7 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -222,7 +222,7 @@
     },
     {
       "claim_id": "T02-018",
-      "claim_text": "> This loop can rename real `.txt` files and overwrite existing `backup_*.txt` files. The naming rule is `\"backup_$f\"`: each new name is `backup_` followed by the old name. You can skip the rest of the line for now.\n\n```text\nfor f in *.txt; do mv \"$f\" \"backup_$f\"; done",
+      "claim_text": "> This loop can rename real `.txt` files and overwrite existing `backup_*.txt` files. The naming rule is `\"backup_$f\"`, which builds each destination by putting `backup_` before the old name. You can skip the rest of the line for now.\n\n```text\nfor f in *.txt; do mv \"$f\" \"backup_$f\"; done",
       "line_start": 71,
       "line_end": 74,
       "kind": "external",
@@ -393,7 +393,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -563,7 +563,7 @@
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html",
         "https://man7.org/linux/man-pages/man2/gethostname.2.html",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -594,7 +594,7 @@
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -784,7 +784,7 @@
     },
     {
       "claim_id": "T02-073",
-      "claim_text": "Compare `Hello World` with `\"Hello World\"`. The first is two words, so the command receives two arguments. The second groups the text into one argument. `echo` prints its arguments separated by spaces, so both forms look the same on screen. The difference matters when a command expects one filename that contains a space.",
+      "claim_text": "Compare `Hello World` with `\"Hello World\"`. The first is two words, so the command receives two arguments. The second groups the text into one argument. In Bash, `echo` prints its arguments separated by spaces, so both forms look the same on screen. The difference matters when a command expects one filename that contains a space.",
       "line_start": 251,
       "line_end": 251,
       "kind": "external",
@@ -914,7 +914,7 @@
       "line_end": 283,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1003,7 +1003,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1035,7 +1035,7 @@
       "line_end": 323,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1129,7 +1129,7 @@
         "https://en.wikipedia.org/wiki/Graphical_user_interface",
         "https://raw.githubusercontent.com/mdn/content/main/files/en-us/learn_web_development/getting_started/environment_setup/command_line/index.md",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://learn.microsoft.com/en-us/windows/apps/develop/user-interface"
       ]
     },
@@ -1184,7 +1184,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo"
       ]
     },
@@ -1306,7 +1306,7 @@
       "line_end": 379,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html"
@@ -1349,7 +1349,7 @@
       "line_end": 393,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://grafana.com/docs/learning-paths/explore-time-series/read-time/",
         "https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/time-series/"
       ]
@@ -1386,7 +1386,7 @@
       "line_end": 407,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo"
       ]
@@ -1418,7 +1418,7 @@
       "line_end": 422,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1526,7 +1526,7 @@
         "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://raw.githubusercontent.com/apple-oss-distributions/shell_cmds/main/date/date.1",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1562,7 +1562,7 @@
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1572,7 +1572,7 @@
       "line_end": 497,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://man7.org/linux/man-pages/man1/date.1.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1677,7 +1677,7 @@
       "line_end": 541,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1691,7 +1691,7 @@
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/init.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/lex.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/prompt.c",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1704,7 +1704,7 @@
         "https://man7.org/linux/man-pages/man8/ping.8.html",
         "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/prompt.yo",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1733,7 +1733,7 @@
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/prompt.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/signals.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/Zle/zle_main.c",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1747,7 +1747,7 @@
         "https://man7.org/linux/man-pages/man3/termios.3.html",
         "https://raw.githubusercontent.com/apple-oss-distributions/xnu/14e3d835ecf9736db9bf15b7bc859981275e1fc0/bsd/man/man4/termios.4",
         "https://learn.microsoft.com/en-us/powershell/module/psreadline/about/about_psreadline_functions?view=powershell-7.5",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1759,7 +1759,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/expn.yo",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1769,7 +1769,7 @@
       "line_end": 581,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_prompts?view=powershell-7.5",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1785,7 +1785,7 @@
       "line_end": 589,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -1810,7 +1810,7 @@
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://man7.org/linux/man-pages/man1/echo.1.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules?view=powershell-7.5",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/write-output?view=powershell-7.5",
         "https://manpages.debian.org/bookworm/zsh-common/zshbuiltins.1.en.html",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/expn.yo"
@@ -1825,7 +1825,7 @@
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/date.1.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://raw.githubusercontent.com/apple-oss-distributions/shell_cmds/main/date/date.1"
       ]
     },
@@ -1856,7 +1856,7 @@
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/write-output?view=powershell-7.5",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami",
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5",
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/expn.yo",
         "https://manpages.debian.org/bookworm/zsh-common/zshbuiltins.1.en.html",
         "https://learn.microsoft.com/en-us/windows/wsl/setup/environment"
@@ -1887,7 +1887,7 @@
       "line_end": 596,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://27734552b9cae49242a387fe62b789584f4706d5"
+        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
       ]
     },
     {
@@ -2212,9 +2212,9 @@
     }
   ],
   "sources": {
-    "git-object://27734552b9cae49242a387fe62b789584f4706d5": {
-      "retrieval_uri": "git-object://27734552b9cae49242a387fe62b789584f4706d5",
-      "snapshot_digest": "sha256:ad1f09853ea0ff9dd9ce8dc725590c58355c18b1b3215de198e0ab4226516392",
+    "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0": {
+      "retrieval_uri": "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+      "snapshot_digest": "sha256:7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
