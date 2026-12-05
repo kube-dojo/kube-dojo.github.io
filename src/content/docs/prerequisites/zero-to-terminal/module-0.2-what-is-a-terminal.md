@@ -34,9 +34,9 @@ Hypothetical scenario: you are following a Kubernetes setup guide, and the first
 
 ## GUI and Terminal: Two Interfaces, Different Strengths
 
-A GUI, or Graphical User Interface, gives you icons, windows, buttons, menus, file pickers, and visual feedback. Clicking a browser icon or moving a photo into a folder uses these visible controls to communicate with the computer.
+A GUI, or Graphical User Interface, gives you icons, windows, buttons, menus, and other visual indicators. You act on these controls with a pointing device, such as a mouse, instead of typing command names.
 
-A GUI can show a chart, colors, photos, or a diagram directly. Menus, toolbars, and dialogs can also show available choices without requiring you to remember command names. These features can be useful for visual work and exploring an unfamiliar application.
+A GUI can show images and drawings directly, and a dashboard can show data as a chart. Menus and dialogs can also show available choices without requiring you to remember command names. These features can be useful for visual work and exploring an unfamiliar application.
 
 In a terminal session, type a command and press Enter to submit it to the shell. A command might print a response, change a file, or start a program.
 
@@ -208,7 +208,7 @@ For the simple commands in this lesson, read the command name first. Options mod
 command [options] [arguments]
 ```
 
-Square brackets in a teaching diagram mean "optional," not something you literally type. A command may have no options, one option, many options, no arguments, or several arguments. The shell splits the line into pieces, identifies the command name, and passes the remaining pieces to that command according to the program's own rules.
+Square brackets in a teaching diagram mean "optional," not something you literally type. A command may have no options, one option, many options, no arguments, or several arguments. The shell identifies the command name and prepares the arguments. The command decides how to read the options and arguments it receives.
 
 Whitespace is part of that structure. The shell normally uses spaces to separate the command name, options, and arguments, which is why quotes matter when one argument contains spaces.
 
@@ -370,7 +370,7 @@ The [DEC VT100 User Guide](https://vt100.net/docs/vt100-ug/chapter1.html) descri
 Test your understanding by answering each scenario before opening the explanation, then compare your reasoning with the detailed answer.
 
 <details>
-<summary>Question 1: You are reading output in <code>less</code>. Ctrl+C leaves you in the viewer. How do you get back to the shell?</summary>
+<summary>Question 1: You are reading output in <code>less</code>. With its default options, Ctrl+C stops what <code>less</code> is doing but leaves you in the viewer. How do you get back to the shell?</summary>
 
 Press `q`. It is the quit key in `less`. Once your usual shell prompt returns, you can enter your next command.
 
@@ -412,7 +412,7 @@ A GUI can make visual controls, diagrams, or charts useful to inspect. A termina
 </details>
 
 <details>
-<summary>Question 7: In Bash, <code>echoo 'ready'</code> reports <code>echoo: command not found</code>. Which part of the line should you correct?</summary>
+<summary>Question 7: In zsh, <code>echoo 'ready'</code> reports <code>command not found: echoo</code>. Which part of the line should you correct?</summary>
 
 Change `echoo` to `echo`. The error names the command the shell tried to find. The quoted argument already has matching quotes.
 
@@ -635,6 +635,8 @@ You've completed this exercise when you can demonstrate each item below without 
 - [Bash manual page: Command execution](https://manpages.debian.org/trixie/bash/bash.1.en.html#COMMAND_EXECUTION)
 - [less manual: Commands](https://man7.org/linux/man-pages/man1/less.1.html)
 - [Windows user interface controls](https://learn.microsoft.com/en-us/windows/apps/develop/user-interface)
+- [Graphical user interface: windows, icons, menus and pointing devices](https://en.wikipedia.org/wiki/Graphical_user_interface)
+- [zsh 5.9 manual source: Command execution and the `command not found` message](https://github.com/zsh-users/zsh/blob/zsh-5.9/Doc/Zsh/exec.yo)
 - [Grafana: Read changes over time](https://grafana.com/docs/learning-paths/explore-time-series/read-time/)
 - [DEC VT100 User Guide: Operating Information](https://vt100.net/docs/vt100-ug/chapter1.html)
 - [Command line crash course](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line)
