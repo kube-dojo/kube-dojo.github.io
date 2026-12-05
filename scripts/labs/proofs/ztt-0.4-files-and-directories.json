@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
-  "page_sha256": "86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
+  "page_sha256": "42158a3f16439ae2d30df8a326197ee7c73e189c088eedceb4236640640a0a18",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 348,
+      "line": 350,
       "lang": "bash",
       "sha256": "63628c9c924bc5b74e76c06c2cccecf12a3ab37bd65729567472601097fa8d8f",
       "statements": 5,
@@ -21,7 +21,7 @@
     {
       "n": 2,
       "heading": "Tasks",
-      "line": 365,
+      "line": 367,
       "lang": "bash",
       "sha256": "790a09de21f028e5a85f206c41b2df51ccdd5abd41c6aff18a7fe3c51f3a110c",
       "statements": 4,
@@ -33,7 +33,7 @@
     {
       "n": 3,
       "heading": "Tasks",
-      "line": 381,
+      "line": 383,
       "lang": "bash",
       "sha256": "bfcb190201a587aaa2a0f56a33e4a88ca52d3d478807aec6838e960a2d7748b4",
       "statements": 5,
@@ -49,7 +49,7 @@
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 398,
+      "line": 400,
       "lang": "bash",
       "sha256": "32cf99793648a3207a280e92c82539178092100e910201f0861f35a17a390554",
       "statements": 3,
@@ -61,7 +61,7 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 413,
+      "line": 415,
       "lang": "bash",
       "sha256": "cb8ea01fda3e71d67c2aaaa891503522f2d18743b0ccab639fb41cf30d494149",
       "statements": 3,
@@ -75,40 +75,42 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 428,
+      "line": 430,
       "lang": "bash",
       "sha256": "cd390a37a1a54640c514a2420c1e3aca69992141366b0a6feb9109c89adefa08",
       "statements": 5,
       "run": "required",
-      "expect_output": [
-        "Ingredients: bread, tomatoes, basil, olive oil",
-        "Ingredients: pasta, eggs, pancetta, parmesan",
-        "Ingredients: coffee, mascarpone, ladyfingers, cocoa"
-      ],
       "verify": [
         "cmp recipe-summary.txt <(cat recipes/appetizers/bruschetta.txt recipes/main-courses/pasta-carbonara.txt recipes/desserts/tiramisu.txt)",
         "test \"$(head -n 1 recipe-summary.txt)\" = \"Ingredients: bread, tomatoes, basil, olive oil\"",
         "test \"$(tail -n 1 recipe-summary.txt)\" = \"Ingredients: coffee, mascarpone, ladyfingers, cocoa\""
+      ],
+      "expect_output": [
+        "Ingredients: bread, tomatoes, basil, olive oil",
+        "Ingredients: pasta, eggs, pancetta, parmesan",
+        "Ingredients: coffee, mascarpone, ladyfingers, cocoa"
       ]
     },
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 445,
+      "line": 447,
       "lang": "bash",
-      "sha256": "bbd6311dc28395a6040ec6f3db8c01d8bf8617f8403810a41436f6523fff67ed",
-      "statements": 3,
+      "sha256": "99397e7e1b5a262704174e7a67bfc2a1ec61607581c8738613eef6b89320875c",
+      "statements": 4,
       "run": "required",
       "verify": [
         "test -O recipes/appetizers/bruschetta.txt && test -O recipes",
         "ls -ld recipes | grep \"^d\"",
-        "ls -l recipes/appetizers/bruschetta.txt | grep \"^-\""
+        "ls -l recipes/appetizers/bruschetta.txt | grep \"^-\"",
+        "test \"$(id -u -n)\" = \"$(stat -c %U recipes/appetizers/bruschetta.txt)\"",
+        "id -Gn | tr ' ' '\\n' | grep -Fx \"$(id -g -n)\""
       ]
     },
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 460,
+      "line": 463,
       "lang": "bash",
       "sha256": "b899ce71b75cc4e55f964943401485893357e91583b7ce686974b230246ec1bd",
       "statements": 6,
@@ -120,48 +122,48 @@
     {
       "n": 9,
       "heading": "Diagnostic Challenge: Three Failures, No Recipe",
-      "line": 489,
+      "line": 492,
       "lang": "bash",
       "sha256": "6886ccbc13f5a60d21de0ad04f8a3e75d7d5814c1e704a86dd187e336edd407e",
       "statements": 2,
       "run": "required",
-      "expect_output": [
-        "tiramisu.txt"
-      ],
       "verify": [
         "test \"$(cat ../appetizers/bruschetta.txt)\" = \"Ingredients: bread, tomatoes, basil, olive oil\"",
         "test \"$PWD\" = \"$HOME/kubedojo-recipes/recipes/desserts\""
+      ],
+      "expect_output": [
+        "tiramisu.txt"
       ]
     },
     {
       "n": 10,
       "heading": "Diagnostic Challenge: Three Failures, No Recipe",
-      "line": 503,
+      "line": 506,
       "lang": "bash",
       "sha256": "8d8d0b7f0d21e64a55d304a7971085060d5a0cf1d9d0363b0542675144aab026",
       "statements": 1,
       "run": "required",
-      "expect_output": [
-        "tiramisu.txt"
-      ],
       "verify": [
         "test -f tiramisu.txt",
         "ls -ld tiramisu.txt | grep \"^-\""
+      ],
+      "expect_output": [
+        "tiramisu.txt"
       ]
     },
     {
       "n": 11,
       "heading": "Diagnostic Challenge: Three Failures, No Recipe",
-      "line": 532,
+      "line": 535,
       "lang": "bash",
       "sha256": "627e43717faa65c0345dd0289a7c4cbeb32f9066a65aa53ba6fd8dcca36d5239",
       "statements": 3,
       "run": "required",
-      "expect_output": [
-        "Ingredients: coffee, mascarpone, ladyfingers, cocoa"
-      ],
       "verify": [
         "test \"$PWD\" = \"$HOME\""
+      ],
+      "expect_output": [
+        "Ingredients: coffee, mascarpone, ladyfingers, cocoa"
       ]
     }
   ]

@@ -26,7 +26,7 @@ After this module, you will be able to:
 
 When a command reports a file path, you need to know where it starts, how to inspect the file, and whether your account can reach it. These skills apply to notes and project files as well as system logs.
 
-Paths identify files and directories. For example, `tail -n 20 /var/log/syslog` asks for the last twenty lines of a file at an absolute path, if that file exists and you can read it.
+Paths identify files and directories. To read the last twenty lines of a log you can access, give `tail -n 20` the log's absolute path.
 
 Use the worked examples to reason about paths and files. Run the Bash blocks in the hands-on exercise in order.
 
@@ -50,28 +50,30 @@ If two directories contain a file named `sauce.txt`, the path tells you which on
 └── usr/                   <-- User programs and utilities
 ```
 
-The tree starts at `/`, called the root directory. Every absolute path begins there, even if the directory you use every day is much lower in the tree. Home directories commonly live under `/home/` on Linux and `/Users/` on macOS. System configuration often lives under `/etc/`, logs under `/var/log/`, and temporary files under `/tmp/`. For a Kubernetes example, kubeadm writes static Pod manifests under `/etc/kubernetes/manifests/`; `kubectl` uses `~/.kube/config` by default. These are illustrative locations, not directories you need to create for this lesson.
+The tree starts at `/`, called the root directory. Every absolute path begins there, even if the directory you use every day is much lower in the tree. Home directories commonly live under `/home` on Linux and `/Users` on macOS. System configuration often lives under `/etc`, logs under `/var/log`, and temporary files under `/tmp`. For a Kubernetes example, kubeadm writes static Pod manifests under `/etc/kubernetes/manifests`. By default, `kubectl` looks for its configuration under the user's home directory in `.kube/config`. These are illustrative locations, not directories you need to create for this lesson.
 
-At the start of an unquoted path, Bash expands `~` to your home directory. For example, `~/.kube/config` can expand to `/home/amina/.kube/config` on Linux or `/Users/amina/.kube/config` on macOS. Inside double quotes, `"~/notes.txt"` keeps the `~` literal.
+At the start of an unquoted path, Bash expands a bare `~` to your home directory. Inside double quotes, a tilde stays literal.
 
 Pause and predict: if two users on the same Linux machine both read `~/.kube/config`, do they read the same file or different files?
 
 <details>
 <summary>Check your prediction</summary>
 
-They usually read different files, because `~` expands separately for each user's shell session. One user's `~/.kube/config` might resolve to `/home/amina/.kube/config` while another's resolves to `/home/yourname/.kube/config`, even though both typed the identical command. That is why documentation uses `~` for personal configuration but uses absolute system paths, such as `/etc/kubernetes/manifests/`, for machine-wide configuration.
+They usually read different files. The two shells expand the tilde using their own home directories. The same typed path leads to a different location for each user.
 
 </details>
 
 ## Navigating Without Getting Lost
 
-Recall the [Module 0.3 navigation commands](../module-0.3-first-commands/). `pwd` prints your working directory, `ls` lists its contents, and `cd` changes your location. `cd ..` goes to the parent. To return to the last directory you visited, use `cd -`. It also prints the destination.
+Recall the [Module 0.3 navigation commands](../module-0.3-first-commands/). `pwd` prints your working directory, `ls` lists its entries, and `cd` changes your location. `cd ..` goes to the parent.
+
+Use `cd -` to return to the previous working directory. It also prints the destination.
 
 ## Absolute and Relative Paths
 
 A **path** is a written route to a file or directory. There are two kinds you will use constantly: absolute paths and relative paths. The difference is not academic; it decides whether a command works from anywhere or only from a particular starting directory.
 
-An **absolute path** starts at `/`. If a guide gives you `/var/log/syslog`, the path identifies the same location from your home directory or a project directory. The file still needs to exist and be readable.
+An **absolute path** starts at `/`. It identifies the same location from your home directory or a project directory. The file still needs to exist and be readable.
 
 ```text
 /home/yourname/Documents/report.txt
@@ -166,7 +168,7 @@ Think about it: you need to check the last few lines of a log file that is 10,00
 | `head` | File headers, first records, initial comments | Recent log errors near the bottom | Check the first lines of a CSV or report |
 | `tail` | Recent log events and appended files | Understanding the full structure of a file | Inspect the newest system log lines |
 
-Configuration and logs can contain sensitive data. Use the practice files below. For a real kubeconfig, `ls -l ~/.kube/config` can show the entry's permissions without printing any file contents.
+Configuration and logs can contain sensitive data. Use the practice files below. If you need to inspect a real configuration file's permissions, pass its path to `ls -l` to display entry metadata without printing file contents.
 
 ## Hidden Names and Configuration
 
@@ -182,9 +184,9 @@ The `-a` option includes names beginning with a dot:
 .   ..   .draft-menu   recipes   shopping-list.txt
 ```
 
-Some tools use dot-prefixed names for configuration; `kubectl`'s default `~/.kube/config` is one example. You can recognize such paths without opening real credentials for this exercise.
+Some tools use dot-prefixed directories for configuration. The default `.kube/config` location is one example. You can recognize such paths without opening real credentials for this exercise.
 
-Hidden does not mean secret. A dotfile is hidden from default directory listings, but any user with enough filesystem permission can still read it. This distinction matters for files such as `.env`, `.ssh/config`, or `~/.kube/config`, because naming a file with a leading dot does not protect credentials. Protection comes from permissions, careful sharing, and not printing sensitive content where it does not belong.
+Hidden does not mean secret. A dotfile is hidden from default directory listings, but any user with enough filesystem permission can still read it. A leading dot gives credentials no protection. Protection comes from permissions, careful sharing, and not printing sensitive content where it does not belong.
 
 Pause and predict: if plain `ls` does not show `.draft-menu`, can you address it directly when you have permission?
 
@@ -206,7 +208,7 @@ drwxr-x---  2 amina recipe-team 4096 Mar 23 10:00 recipes
 
 The first character tells you the type. `d` means directory, `-` means regular file, and `l` means symbolic link. The next nine characters give three permission sets in order: owner, group, and others. When access for an ordinary account is decided by these mode bits, use a single set. If you own the entry, use the owner bits. Otherwise, use the group bits if you belong to the entry's group. All other accounts use the others bits.
 
-For example, `id` might print `uid=1001(sam) gid=1001(sam) groups=1001(sam),1200(recipe-team)`. Sam belongs to `recipe-team` and Amina owns both entries. Sam uses the middle three bits. Those bits allow Sam to enter `recipes` and read `notes.txt` when the path's parent directories are also traversable. They do not allow Sam to write to the file.
+Use `id -Gn` to see the names of the groups you belong to. Suppose its output for Sam includes the group shown in both rows and Amina owns both entries. Sam uses the middle three bits. Those bits allow Sam to enter the directory and read the file when the path's parent directories are also traversable. The file's group bits give Sam read access only.
 
 ```text
 -  rw-  r--  r--
@@ -222,7 +224,7 @@ For example, `id` might print `uid=1001(sam) gid=1001(sam) groups=1001(sam),1200
 | `r` | Read | Can see the contents | Can list what's inside |
 | `w` | Write | Permits writing the contents | Works with `x` to permit adding or removing entries |
 | `x` | Execute | Permits execution if the file is a runnable program | Permits finding a known name and traversing the directory |
-| `-` | No permission | Cannot do that action | Cannot do that action |
+| `-` | Bit absent | The corresponding mode bit grants no permission | The corresponding mode bit grants no permission |
 
 Directory `r` lets you list names. Directory `x` lets you enter the directory or look up a name inside it. Reading a file requires `x` on every parent directory and `r` on the file for the ordinary permission check. Adding or removing names normally needs `w` and `x` on their containing directory.
 
@@ -240,15 +242,15 @@ Here are the same fields from a directory entry:
 drwxr-xr-x  Desktop
 ```
 
-In this directory example, `d` says the entry is a directory. The owner has `rwx`, so the owner can list it, add or remove entries, and enter it. Group and others have `r-x`, so they can list and enter it but cannot add or remove files there. This is a common shape for directories that should be visible but not writable by everyone.
+In this directory example, `d` says the entry is a directory. The owner has `rwx`, so the owner can list and enter it and usually can add or remove entries. Group and others have `r-x`, so they can list and enter it. Their bits give no write permission.
 
-| Permission String | Plain-English Reading | Common Interpretation |
-|-------------------|-----------------------|-----------------------|
-| `-rw-r--r--` | Owner can read and write; group and others can read | Normal non-secret text file |
-| `-rw-------` | Owner can read and write; group and others have no ordinary access permissions | Sensitive personal file |
-| `drwxr-xr-x` | Owner controls directory; others can list and enter | Common user-visible directory |
-| `drwx------` | Owner alone can list, write, and enter | Private directory such as some key stores |
-| `-rwxr-xr-x` | Owner can run and edit; others can run and read | Executable script or program |
+| Permission String | Plain-English Reading |
+|-------------------|-----------------------|
+| `-rw-r--r--` | Owner has read and write permission. Group and others have read permission. |
+| `-rw-------` | Owner has read and write permission. Group and others have no mode bits set. |
+| `drwxr-xr-x` | All three classes can list and enter. Only the owner has write permission. |
+| `drwx------` | Only the owner has permission to list, add or remove entries, and enter. |
+| `-rwxr-xr-x` | All three classes have read and execute permission. Only the owner has write permission. |
 
 These examples assume ordinary permission checks. On a shared machine, an administrator can help explain other controls that affect access.
 
@@ -295,9 +297,9 @@ Some Linux paths expose system interfaces. `/dev/null` is a device special file 
 ## Quiz
 
 <details>
-<summary>Question 1: From the same directory, <code>ls ~/notes.txt</code> finds your note and <code>ls &quot;~/notes.txt&quot;</code> reports a missing file. What changed?</summary>
+<summary>Question 1: Your home directory contains a note. Your working directory contains no directory named with a tilde. Which form reaches the note, an unquoted tilde prefix or one inside double quotes?</summary>
 
-Bash expands the first path to a name under your home directory. The double quotes in the second command keep `~` literal. The second command therefore looks for a directory named `~` in your working directory.
+Bash expands an unquoted tilde prefix to your home directory in this case. Double quotes keep the tilde literal, so the quoted path looks for a directory named with that character inside your working directory and fails.
 
 </details>
 
@@ -316,9 +318,9 @@ A leading dot keeps the name out of plain `ls`. It grants no protection against 
 </details>
 
 <details>
-<summary>Question 4: A file is owned by Amina and belongs to <code>recipe-team</code>. Its mode is <code>-r--rw----</code>. Amina also belongs to <code>recipe-team</code>. Under the ordinary permission check, can Amina write the file?</summary>
+<summary>Question 4: Amina owns a file and belongs to its group. The mode gives the owner read permission only and gives the group read and write permission. Under the ordinary permission check, can Amina write the file?</summary>
 
-Amina owns the file, so the first triplet `r--` applies. It grants read access only. The middle triplet applies to non-owners who belong to `recipe-team`.
+Amina owns the file, so the first triplet applies. It grants read access only. The middle triplet applies to non-owners who belong to the file's group.
 
 </details>
 
@@ -330,9 +332,9 @@ Use `head -n 2` with the report's path. It reads the requested lines from the be
 </details>
 
 <details>
-<summary>Question 6: A directory has mode <code>drwxr-----</code>. You belong to its group and another account owns it. You can list the entry names. Why does opening a known file inside it still fail under the ordinary permission check?</summary>
+<summary>Question 6: You belong to a directory's group and another account owns it. The group has read permission only. Under the ordinary permission check, can you list the entry names and open a known file inside?</summary>
 
-Your `r--` group bits allow listing names. Looking up the file requires `x` on the directory. Use `ls -ld` on the directory itself to check those bits.
+Group read permission lets you list names. Looking up a file inside requires search permission on the directory. Inspect the mode on the directory entry itself to check those bits.
 
 </details>
 
@@ -342,7 +344,7 @@ You are preparing a small recipe directory to share. Build it in a fresh workspa
 
 ### Setup
 
-Use Bash as an ordinary user in a Linux terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground starts as root and has an `ubuntu` account, switch with `su - ubuntu`. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.
+Use Bash as an ordinary user in a Linux terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground starts as root, switch to an ordinary user account before continuing. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.
 
 ```bash
 cd ~
@@ -436,7 +438,7 @@ The first `cat` combines the files in the given order. The second displays all t
 
 </details>
 
-6. **Inspect permissions on a file and a directory.** Find the owner of `bruschetta.txt` and the permission string on `recipes` itself. Which character identifies each entry's type? Use `id` to check which permission class applies to your account.
+6. **Inspect permissions on a file and a directory.** Find the owner of `bruschetta.txt` and the permission string on `recipes` itself. Which character identifies each entry's type? Check your account and group names to decide which permission class applies.
 
 <details>
 <summary>Solution notes for task 6</summary>
@@ -444,10 +446,11 @@ The first `cat` combines the files in the given order. The second displays all t
 ```bash
 ls -l recipes/appetizers/bruschetta.txt
 ls -ld recipes
-id
+id -u -n
+id -Gn
 ```
 
-The file entry begins with `-`. The directory entry begins with `d`. Compare the first account name after the link count with your account in `id`. If the names match, read the first triplet of permission bits. Use the other triplets to explain how access would differ for a non-owner.
+The file entry begins with `-`. The directory entry begins with `d`. Compare the first account name after the link count with the account name you just printed. If the names match, read the first triplet of permission bits. For a non-owner, compare the entry's group with the printed group names.
 
 </details>
 
@@ -512,14 +515,14 @@ From `desserts`, this checks the same entry. Its mode starts with `-`, so the ta
 <details>
 <summary>Hint for the access check</summary>
 
-First compare the account and group names. Suppose `ls -l recipes/bread.txt` shows `-rw-r----- 1 amina recipe-team 46 Mar 23 08:30 recipes/bread.txt` and `id` shows `uid=1001(sam) gid=1001(sam) groups=1001(sam)`. Which permission set applies to Sam?
+First compare the account and group names. Suppose the long listing names Amina as the owner and gives the file's group read permission. Sam is neither the owner nor a member of that group. The last three mode bits are unset. Which permission set applies to Sam?
 
 </details>
 
 <details>
 <summary>Solution for symptom 3</summary>
 
-Sam uses the others bits `---`, which grant no read access. `ls -ld recipes` would also let Sam check the directory's execute bits. Ask the owner or an authorized administrator to arrange access.
+Sam uses the others bits, which grant no read access here. Inspect the containing directory's own mode to check its search bits too. Ask the owner or an administrator authorized to change the relevant permissions to arrange access.
 
 </details>
 
@@ -556,7 +559,7 @@ You may keep your recipe files. For optional cleanup, use the workspace inspecti
 ## Sources
 
 - [Linux open(2): access and file-creation errors](https://man7.org/linux/man-pages/man2/open.2.html)
-- [Linux id(1): user and group information](https://man7.org/linux/man-pages/man1/id.1.html)
+- [POSIX id: user and group information](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/id.html)
 - [Linux symlink(7): symbolic links](https://man7.org/linux/man-pages/man7/symlink.7.html)
 - [Bash manual: tilde expansion, command search and redirection](https://man7.org/linux/man-pages/man1/bash.1.html)
 - [Linux unlink(2): directory access and removal restrictions](https://man7.org/linux/man-pages/man2/unlink.2.html)
@@ -573,6 +576,9 @@ You may keep your recipe files. For optional cleanup, use the workspace inspecti
 - [kubeadm implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/)
 - [Apple: filesystem and home-directory locations](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html)
 - [Linux path resolution: parent search and permission checks](https://man7.org/linux/man-pages/man7/path_resolution.7.html)
+- [GNU Coreutils: read permission on directories](https://www.gnu.org/software/coreutils/manual/html_node/Mode-Structure.html)
+- [Linux chdir(2): search permission and non-directory errors](https://man7.org/linux/man-pages/man2/chdir.2.html)
+- [Linux chmod(2): who can change mode bits](https://man7.org/linux/man-pages/man2/chmod.2.html)
 - [Logging Architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
 
 ## Next Module
