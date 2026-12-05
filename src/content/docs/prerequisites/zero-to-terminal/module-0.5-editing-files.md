@@ -77,7 +77,7 @@ You will see the same idea when choosing between `nano` and `cat`. `nano` is for
 
 ## Opening, Editing, Saving, and Exiting
 
-Use a regular user account in your terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground opens as root and has an ubuntu account, switch with `su -` followed by the account name. If no regular account is available, use another terminal. Keep the walkthrough in a fresh directory you control. The exercise below makes its own directory.
+Use a regular user account in your terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If `whoami` prints `root`, switch to an ordinary account with `su -` followed by the account name. If no ordinary account is available, use another terminal. Keep the walkthrough in a fresh directory you control. The exercise below makes its own directory.
 
 Run these commands **one line at a time**. If `mkdir` or `cd` reports any error, stop before the next command. If the workspace name already exists, leave it untouched and choose an unused name. Use plain `mkdir` here. With `-p`, an existing directory is accepted.
 
