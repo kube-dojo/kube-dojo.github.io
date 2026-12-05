@@ -54,8 +54,8 @@ A command is text that can be saved in a note or script, reviewed, and run again
 
 | Interface | Strong At | Weak At | Beginner Signal |
 |---|---|---|---|
-| GUI | Visual inspection, discovery, drag-and-drop work, dashboards | Repeating many exact steps, documenting every click, remote text-only servers | You mostly click visible controls |
-| Terminal | Precise commands, automation, remote access, repeatable troubleshooting | Visual editing, first-time exploration, tasks where pictures carry the meaning | You type a command and read text output |
+| GUI | Visual inspection, discovery, dashboards | Repeating many exact steps, scripting | You mostly click visible controls |
+| Terminal | Precise commands, automation, remote access | First-time exploration, tasks where pictures carry the meaning | You type a command and read text output |
 
 Pause and predict: if you had to rename hundreds of files the same way, which interface would you choose, and why?
 
@@ -298,11 +298,9 @@ zsh: command not found: echoo
 
 Before running a copied command, check for a leading prompt symbol and compare the spelling and quotes with the example. Check what it will act on before making a change.
 
-Recovery also includes preserving useful evidence. If a command prints an error, resist the urge to clear the screen immediately. Read the first line, look for the command name, and notice whether the message is about spelling, permissions, missing files, or incomplete input. Even when you cannot fix the problem yet, keeping the message visible gives you something specific to search or ask about.
+If a command prints an error, read the whole message before you clear the screen or type another command. If you cannot fix the problem yet, copy the exact message into your notes before you search for it or ask someone about it.
 
-For this practice, change one thing between attempts. Changing the command name, quotes, and current directory together leaves several possible explanations for a different result. Make one correction, run once, and read the output before choosing the next correction.
-
-Another rule is to prefer a reversible next step when you are uncertain. If you are unsure where you are, ask a question first instead of running an action. If you are unsure what a command printed, copy the message into your notes before clearing it. If you are unsure whether a command is still running, wait briefly and look for the prompt before pressing more keys.
+For this practice, change one thing between attempts. Make one correction, run once, and read the output before choosing the next correction.
 
 ## Patterns & Anti-Patterns
 
@@ -310,7 +308,7 @@ Try the pattern "predict, run, compare": before pressing Enter, state what you e
 
 | Pattern | When To Use It | Why It Works |
 |---|---|---|
-| Predict before pressing Enter | Any new command, even a tiny one | It turns output into feedback instead of noise |
+| Predict before pressing Enter | Any new command, even a tiny one | You have an expectation to compare with the output |
 | Use information-only commands first | When learning a new shell or machine | They let you inspect the environment before making changes |
 | Keep examples copy-paste runnable | When writing notes or teaching someone else | It provides complete commands without tutorial prompt cues |
 | Read the prompt before acting | When multiple terminals or remote systems are open | It offers clues to check against the intended session |
