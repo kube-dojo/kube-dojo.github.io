@@ -7,13 +7,13 @@ The rule used throughout: state what the captured sources state. Where no captur
 ## Binding
 
 - Page before: blob `912bc5e2add6593ee73515ac0270bcc3fd0b9265`, SHA-256 `b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb` (715 lines).
-- Page after: blob `779ed00f99a5d82f83054b85ed426875ea31a634`, SHA-256 `fe5fcb91805f05ba31c5779dd95e197400ef88d5a71e4ade0853626ae8a74dab` (709 lines).
-- Seed: SHA-256 `dc2866f6d96ae5b2772d17376cb050dd891ecaf7cc074064e45610cf19d3b595`. It holds 155 claims and 65 sources, and keeps one link waiver (S08-003, the frontmatter lab link).
+- Page after: blob `a8794ac3208572b16c404a17bb2e09814d4d9dc8`, SHA-256 `837670fbfddd9aac401ed3b767be388713f98b0fc9c7bd628ca309f16539608c` (709 lines).
+- Seed: SHA-256 `485420033eaf78700807b4d828fbefff15e8011696efc5fa5e0fe702a247b91d`. It holds 155 claims and 65 sources, and keeps one link waiver (S08-003, the frontmatter lab link).
   - Parent seed (main): `b9317c385a130d06109504a278525180b2aceb1f7b756e7fdbefbccc4677c27f`.
   - Prior verdict set: [`2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json`](2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json), SHA-256 `f995f7f3e3a18ba8012f70d82cd839e0d68d82766c6062d6a04beed8563feeb0`.
   - The seed was built after main `f46d94c6b263eaa1ed699a3dbdd029cd7a5f305c` was brought into this branch, so the sibling pages it cites (0.5, 0.6, 0.7, 0.9 and the track index) are bound at main's bytes. Main has since gained only review records (#4241, #4240, #4243), none of which the seed cites. The seed's `page_commit` is that branch commit. No tool reads that field.
   - Seed author: `claude-opus-5-5` (anthropic). TruffleHog 3.99.0 ran on the seed (archive checked against the pinned SHA-256), with no finding and no redaction.
-- Scratch packet: main's builder (`build_source_receipt packet --seed <seed> --prior-seed <parent> --prior-verdicts <prior set>`) exited 0. Packet SHA-256: `7b197eea8e3ce777a567a75815b8db5998e0f15b1e8deb5086fbe66e552b8806`.
+- Scratch packet: main's builder (`build_source_receipt packet --seed <seed> --prior-seed <parent> --prior-verdicts <prior set>`) exited 0. Packet SHA-256: `c1beec539ae11ea192c53592eea949f7d0fc7fe4e0cc30ca98f3d58f5ee791e6`.
   - Literal gaps: 0. Link gaps: 0 apart from the waived S08-003 frontmatter link.
   - A shadow census reran `coverage_gaps` with every repository path removed from each claim's candidates. It found 0 literal gaps.
 - The lab proof `scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` was regenerated from a fresh inventory with the same expectations. Only `page_sha256` and block line numbers changed, because no code block changed. `lab_proof.py check` binds it to the new page. Execution evidence is the PR's "Lab proofs on kind" run. This task runs no SSH client or server on the host.
@@ -24,14 +24,14 @@ The edit reaches the first block (frontmatter and metadata) and almost every sec
 
 | Reason | Count | Claims |
 |---|---:|---|
-| `source_changed` | 53 | Every claim that cites the page or the lab proof, S08-035 (now with the ssh(1) capture as a candidate) and the claims given new candidates |
-| `touched` | 32 | Wording, span or scope changed |
+| `source_changed` | 54 | Every claim that cites the page or the lab proof, S08-035 (now with the ssh(1) capture as a candidate) and the claims given new candidates |
+| `touched` | 31 | Wording, span or scope changed |
 | `added` | 25 | S08-142 to S08-166 |
 | `affected` | 45 | Unchanged claims in a changed block, listed below |
 
 Removed claims (their text is off the page): S08-006, S08-059, S08-060, S08-069, S08-071, S08-100, S08-122, S08-130, S08-140, S08-141.
 
-Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets range from 437 KB to 1.08 MB; batches 10 and 12 are the largest.
+Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets range from 437 KB to 1.05 MB; batches 10 and 12 are the largest.
 
 **Affected claims (could flip).** These 45 claims kept their claim digest and were SUPPORTED in round 1. A negative verdict on any of them is a verdict flip, and its adjudicator must come from outside openai (page author), anthropic (this repairer) and xai (round-1 verifier): S08-007, S08-008, S08-016, S08-017, S08-018, S08-019, S08-023, S08-027, S08-028, S08-029, S08-030, S08-036, S08-037, S08-038, S08-039, S08-040, S08-042, S08-043, S08-044, S08-045, S08-046, S08-047, S08-048, S08-049, S08-050, S08-051, S08-052, S08-053, S08-054, S08-055, S08-057, S08-058, S08-076, S08-092, S08-093, S08-094, S08-095, S08-110, S08-114, S08-116, S08-118, S08-119, S08-121, S08-123, S08-139. Claims under `source_changed`, `touched` or `added` have new digests, so a negative on them is not a flip.
 
@@ -40,7 +40,7 @@ Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets r
 ## Censuses
 
 - **Character-level omission census.** Every page character was marked as covered by some claim text at its span, using the seed. The census lists 174 uncovered runs of three or more words outside code fences. They are headings, questions and hints, `<summary>` lines, synthetic-transcript labels, Sources links, and advice and framing sentences the round-1 census did not report. Each of the 30 statements the round-1 census reported is now covered by a claim, narrowed into one, or cut (table below).
-- **Manual inline-literal pass.** Every inline code span in each claim's text was searched in that claim's candidates: 198 matched and 30 missed. The misses are composed examples (for example `ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`), placeholders (`BLANK 1`, `'[hostname]:port'`), the scenario's own values (`chef`, `echo $USER`), and commands assembled from documented parts (`REJECT --reject-with tcp-reset`, `cat /etc/os-release`). One real miss was fixed before seeding: S08-082 says `Connection refused`, so errno(3) is now among its candidates.
+- **Manual inline-literal pass.** Every inline code span in each claim's text was searched in that claim's candidates: 203 matched and 30 missed. The misses are composed examples (for example `ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`), placeholders (`BLANK 1`, `'[hostname]:port'`), the scenario's own values (`chef`, `echo $USER`), and commands assembled from documented parts (`REJECT --reject-with tcp-reset`, `cat /etc/os-release`). One real miss was fixed before seeding: S08-082 says `Connection refused`, so errno(3) is now among its candidates.
 
 ## New captures
 
@@ -48,7 +48,7 @@ Six new allowlisted captures, each with the builder's fetcher:
 
 | Slug | URI | Used by |
 |---|---|---|
-| aws-troubleshoot | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html | S08-082, S08-112, S08-115, S08-147, S08-149, S08-150, S08-151, S08-161 |
+| aws-troubleshoot | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html | S08-082, S08-112, S08-115, S08-124, S08-147, S08-149, S08-150, S08-151, S08-161 |
 | gh-test-ssh | https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection | S08-066, S08-103, S08-124, S08-145 |
 | ansible-adhoc | https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html (final URL under `/projects/ansible/`) | S08-152, S08-153, S08-156 |
 | posix-cat | https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cat.html | S08-075 |
@@ -204,7 +204,18 @@ The page also takes the two editorial nits carried from the final editorial call
 | F4 | A changed key, with an old key still on record, is refused, not prompted | S08-064 separates the new-key prompt from the changed-key refusal, quoting `StrictHostKeyChecking ask` in ssh_config(5). S08-070 and S08-157 add "while any of them still holds the old key, it refuses to connect" |
 | F5 | An absent listener is one cause, not the cause, and the network security group check is Azure-specific | S08-082 says "one cause". S08-101 and S08-162 scope Microsoft's checks to Azure Linux VMs, with the network security group check "on Azure" |
 | F9 | A client-side remote command (`RemoteCommand`) also replaces the shell | S08-014 adds "you specify no remote command" |
-| F10 | AWS puts old-key removal after connecting, so the remove-then-reconnect order was unsourced | S08-103 and S08-124 attribute the order to Google Cloud's guidance for a host key mismatch ("delete the host key from the ~/.ssh/known_hosts file, then retry the connection"). AWS is no longer a candidate of S08-124 |
+| F10 | AWS puts old-key removal after connecting, so the remove-then-reconnect order was unsourced | S08-103 and S08-124 attribute the order to Google Cloud's guidance for a host key mismatch ("delete the host key from the ~/.ssh/known_hosts file, then retry the connection"). At that head, Google Cloud replaced the AWS EC2 troubleshooting capture as a candidate of S08-124, and the AWS EC2 connection prerequisites capture stayed. Round 4 restored the troubleshooting capture (see below) |
+
+## Review of record, round 4
+
+`gpt-6.2-sol` reviewed head `38aab785e59ff1756496640a72057080262f07c3` (task `turn-kd-28-ztt08fix2-r4`) and returned CHANGES_REQUESTED. It confirmed F5 resolved. It rebuilt the packet byte for byte and matched all 94 quoted excerpts. It contested F4, F9 and F10, and added F11 (P3) on the round-3 note above. Commit `732b0b804` (page and lab proof) and the reseed commit that carries this record address them:
+
+| ID | Round-4 point | Fix |
+|---|---|---|
+| F4 | A trusted key can coexist with an old entry (for example after `UpdateHostKeys`), so "a different key on record means refusal" overclaims | S08-064 now states only the default `ask` policy from ssh_config(5): ask about a new key, refuse a changed key. S08-070 and S08-157 drop every prediction about the next connection and say only what `ssh-keygen -R` removes ("all keys belonging to" the host from a `known_hosts` file) |
+| F9 | A forwarding-only client (`-N`, `SessionType none`) authenticates without a shell | S08-014 is scoped to a login "that requests an interactive shell" |
+| F10 | The captures did not state the combined match, remove and retry procedure, and `-R` removes every key for the host | Question 7 (S08-103) and Incident C step 4 (S08-124) give the condition ("If the fingerprints match"), then attribute each part to the text that states it. The warning itself asks for the correct host key ("Add correct host key"). `ssh-keygen -R` removes all keys belonging to the host. AWS's EC2 guide confirms the expected change, suggests verifying the fingerprint before connecting and says the old key can be removed after connecting. Google Cloud's Compute Engine guide deletes the host key and then retries the connection |
+| F11 | The round-3 note said AWS was no longer a candidate of S08-124, but the AWS prerequisites capture remained | The note above is corrected. S08-124 now has both AWS captures again |
 
 ## Evidence still to come
 
