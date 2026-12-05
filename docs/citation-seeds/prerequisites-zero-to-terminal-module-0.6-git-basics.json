@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.6-git-basics",
-  "page_sha256": "6b07d5c25e7c0bada0567be00d501e304a99192fc5b422f69e30b8634da07a19",
-  "page_commit": "04f6cb02dcbf9ee29130f2c3c2c91c10f7b885f5",
-  "page_blob": "2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
+  "page_sha256": "acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
+  "page_commit": "e42bb40676dfdd9ac99f22ee15063d37ebb5e4ec",
+  "page_blob": "d9d7b88b1bc2222c38358ce0ae58681a503da363",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4"
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4"
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4"
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "line_end": 13,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c"
       ]
     },
@@ -247,14 +247,14 @@
     },
     {
       "claim_id": "G06-022",
-      "claim_text": "In the empty folder you initialized on `main`, with no files and no commits yet, `git status` reports that you are on branch `main`, that there are \"No commits yet\", and that there is \"nothing to commit (create/copy files and use \\\"git add\\\" to track)\"",
+      "claim_text": "In the empty folder you initialized on `main`, with no files and no commits yet, `git status` with default settings and English messages reports that you are on branch `main`, that there are \"No commits yet\", and that there is \"nothing to commit (create/copy files and use \\\"git add\\\" to track)\"",
       "line_start": 111,
       "line_end": 111,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/wt-status.c"
       ]
     },
@@ -324,7 +324,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -335,7 +335,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/sequencer.c",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
         "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc"
@@ -404,7 +404,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/diff-generate-patch.adoc",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html",
         "https://www.gnu.org/software/diffutils/manual/html_node/Detailed-Unified.html",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -456,7 +456,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -614,7 +614,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge-base.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/revisions.adoc",
         "https://git-scm.com/docs/git-merge-base"
       ]
@@ -733,7 +733,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://git-scm.com/docs/gitignore"
       ]
     },
@@ -745,7 +745,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
         "https://git-scm.com/docs/gitignore"
       ]
@@ -800,7 +800,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
-        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc"
+        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+        "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc"
       ]
     },
     {
@@ -833,7 +834,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-restore.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -866,7 +867,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github"
       ]
     },
@@ -1088,7 +1089,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1100,7 +1101,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/wt-status.c"
       ]
     },
@@ -1114,7 +1115,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1126,7 +1127,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1139,7 +1140,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1150,7 +1151,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/pretty-options.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/pretty-formats.adoc"
       ]
@@ -1164,7 +1165,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1175,7 +1176,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1188,7 +1189,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1199,7 +1200,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1210,7 +1211,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1222,7 +1223,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/glossary-content.adoc"
       ]
     },
@@ -1245,7 +1246,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1256,7 +1257,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1270,7 +1271,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1282,7 +1283,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1296,7 +1297,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1307,7 +1308,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1320,7 +1321,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1345,7 +1346,7 @@
         "https://www.gnu.org/software/bash/manual/bash.html",
         "https://www.gnu.org/software/coreutils/manual/coreutils.html",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1368,7 +1369,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/bash.html",
         "https://www.gnu.org/software/coreutils/manual/coreutils.html",
-        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
       ]
     },
     {
@@ -1378,7 +1379,7 @@
       "line_end": 1011,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
         "git-object://d2c9a3753e5da79858c3f3015dad21c84ad8ff82"
       ]
     },
@@ -1436,7 +1437,7 @@
       "line_end": 263,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html",
         "https://www.gnu.org/software/diffutils/manual/html_node/Detailed-Unified.html",
         "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -1598,7 +1599,7 @@
     },
     {
       "claim_id": "G06-141",
-      "claim_text": "Shared ignore policy prevents common local noise from appearing for every contributor.",
+      "claim_text": "A committed `.gitignore` shares its rules through every clone, so matching untracked files stay out of each contributor's normal `git status` output.",
       "line_start": 443,
       "line_end": 443,
       "kind": "external",
@@ -1609,9 +1610,9 @@
     }
   ],
   "sources": {
-    "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4": {
-      "retrieval_uri": "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
-      "snapshot_digest": "sha256:6b07d5c25e7c0bada0567be00d501e304a99192fc5b422f69e30b8634da07a19",
+    "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363": {
+      "retrieval_uri": "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+      "snapshot_digest": "sha256:acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md"
     },
     "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c": {
@@ -1829,9 +1830,9 @@
       "text": "git-init(1)\n===========\n\nNAME\n----\ngit-init - Create an empty Git repository or reinitialize an existing one\n\n\nSYNOPSIS\n--------\n[synopsis]\ngit init [-q | --quiet] [--bare] [--template=<template-directory>]\n\t [--separate-git-dir <git-dir>] [--object-format=<format>]\n\t [--ref-format=<format>]\n\t [-b <branch-name> | --initial-branch=<branch-name>]\n\t [--shared[=<permissions>]] [<directory>]\n\n\nDESCRIPTION\n-----------\n\nThis command creates an empty Git repository - basically a `.git`\ndirectory with subdirectories for `objects`, `refs/heads`,\n`refs/tags`, and template files.  An initial branch without any\ncommits will be created (see the `--initial-branch` option below\nfor its name).\n\nIf the `GIT_DIR` environment variable is set then it specifies a path\nto use instead of `./.git` for the base of the repository.\n\nIf the object storage directory is specified via the\n`GIT_OBJECT_DIRECTORY` environment variable then the sha1 directories\nare created underneath; otherwise, the default `$GIT_DIR/objects`\ndirectory is used.\n\nRunning `git init` in an existing repository is safe. It will not\noverwrite things that are already there. The primary reason for\nrerunning `git init` is to pick up newly added templates (or to move\nthe repository to another place if `--separate-git-dir` is given).\n\nOPTIONS\n-------\n\n`-q`::\n`--quiet`::\n\nOnly print error and warning messages; all other output will be suppressed.\n\n`--bare`::\n\nCreate a bare repository. If `GIT_DIR` environment is not set, it is set to the\ncurrent working directory.\n\n`--object-format=<format>`::\nSpecify the given object _<format>_ (hash algorithm) for the repository.  The valid\nvalues are `sha1` and (if enabled) `sha256`.  `sha1` is the default.\n+\ninclude::object-format-disclaimer.adoc[]\n\n`--ref-format=<format>`::\nSpecify the given ref storage _<format>_ for the repository. The valid values are:\n+\ninclude::ref-storage-format.adoc[]\n\n`--template=<template-directory>`::\nSpecify the directory from which templates will be used.  (See the \"TEMPLATE\nDIRECTORY\" section below.)\n\n`--separate-git-dir=<git-dir>`::\nInstead of initializing the repository as a directory to either `$GIT_DIR` or\n`./.git/`, create a text file there containing the path to the actual\nrepository.  This file acts as a filesystem-agnostic Git symbolic link to the\nrepository.\n+\nIf this is a reinitialization, the repository will be moved to the specified path.\n\n`-b <branch-name>`::\n`--initial-branch=<branch-name>`::\nUse _<branch-name>_ for the initial branch in the newly created\nrepository.  If not specified, fall back to the default name\nifndef::with-breaking-changes[]\n(currently `master`, but this will change to `main` when Git 3.0 is released).\nendif::with-breaking-changes[]\nifdef::with-breaking-changes[]\n`main`.\nendif::with-breaking-changes[]\nThe default name can be customized via the `init.defaultBranch` configuration\nvariable.\n\n`--shared[=(false|true|umask|group|all|world|everybody|<perm>)]`::\n\nSpecify that the Git repository is to be shared amongst several users.  This\nallows users belonging to the same group to push into that\nrepository.  When specified, the config variable `core.sharedRepository` is\nset so that files and directories under `$GIT_DIR` are created with the\nrequested permissions.  When not specified, Git will use permissions reported\nby `umask`(2).\n+\nThe option can have the following values, defaulting to `group` if no value\nis given:\n+\n--\n`umask`::\n`false`::\n\nUse permissions reported by `umask`(2). The default, when `--shared` is not\nspecified.\n\n`group`::\n`true`::\n\nMake the repository group-writable, (and `g+sx`, since the git group may not be\nthe primary group of all users). This is used to loosen the permissions of an\notherwise safe `umask`(2) value. Note that the umask still applies to the other\npermission bits (e.g. if umask is `0022`, using `group` will not remove read\nprivileges from other (non-group) users). See `0xxx` for how to exactly specify\nthe repository permissions.\n\n`all`::\n`world`::\n`everybody`::\n\nSame as `group`, but make the repository readable by all users.\n\n_<perm>_::\n\n_<perm>_ is a 3-digit octal number prefixed with `0` and each file\nwill have mode _<perm>_. _<perm>_ will override users' `umask`(2)\nvalue (and not only loosen permissions as `group` and `all`\ndo). `0640` will create a repository which is group-readable, but\nnot group-writable or accessible to others. `0660` will create a repo\nthat is readable and writable to the current user and group, but\ninaccessible to others (directories and executable files get their\n`x` bit from the `r` bit for corresponding classes of users).\n--\n\nBy default, the configuration flag `receive.denyNonFastForwards` is enabled\nin shared repositories, so that you cannot force a non fast-forwarding push\ninto it.\n\nIf you provide a _<directory>_, the command is run inside it. If this directory\ndoes not exist, it will be created.\n\nTEMPLATE DIRECTORY\n------------------\n\nFiles and directories in the template directory whose name do not start with a\ndot will be copied to the `$GIT_DIR` after it is created.\n\nThe template directory will be one of the following (in order):\n\n - the argument given with the `--template` option;\n\n - the contents of the `$GIT_TEMPLATE_DIR` environment variable;\n\n - the `init.templateDir` configuration variable; or\n\n - the default template directory: `/usr/share/git-core/templates`.\n\nThe default template directory includes some directory structure, suggested\n\"exclude patterns\" (see linkgit:gitignore[5]), and sample hook files.\n\nThe sample hooks are all disabled by default. To enable one of the\nsample hooks rename it by removing its `.sample` suffix.\n\nSee linkgit:githooks[5] for more general info on hook execution.\n\nEXAMPLES\n--------\n\nStart a new Git repository for an existing code base::\n+\n----------------\n$ cd /path/to/my/codebase\n$ git init      <1>\n$ git add .     <2>\n$ git commit    <3>\n----------------\n+\n<1> Create a `/path/to/my/codebase/.git` directory.\n<2> Add all existing files to the index.\n<3> Record the pristine state as the first commit in the history.\n\nCONFIGURATION\n-------------\n\ninclude::includes/cmd-config-section-all.adoc[]\n\n:git-init:\n\ninclude::config/init.adoc[]\n\nGIT\n---\nPart of the linkgit:git[1] suite\n",
       "text_extraction": "full-v1"
     },
-    "git-object://857b6f28c674291b645de2b4900050805e52c9e0": {
-      "retrieval_uri": "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
-      "snapshot_digest": "sha256:77e2c1c3f5d530ed6d09009a7e7bd14e9588839dc579f97b4bbd5948abe9301d",
+    "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66": {
+      "retrieval_uri": "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
+      "snapshot_digest": "sha256:f3f3b051bcc919acf0fde2a75b48358c893f2d70d561cbc97102d3ff9684227c",
       "path": "scripts/labs/proofs/ztt-0.6-git-basics.json"
     },
     "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/wt-status.c": {
@@ -2173,6 +2174,16 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Git - gitignore Documentation\n\n \n\n \n \n \n \n\n \n\n \n \n \n \n\n \n \n\n \n \n \n \n\n \n \n \n\n \n\n \n \n\n \n\n \n\n \n \n \n\n About\n \n \n\n Trademark\n \n \n \n\n \n\n Learn\n \n \n\n Book\n \n \n\n Cheat Sheet\n \n \n\n Videos\n \n \n\n External Links\n \n \n \n\n \n\n Tools\n \n \n\n Command Line\n \n \n\n GUIs\n \n \n\n Hosting\n \n \n \n \n\n Reference\n \n \n\n Install\n \n \n\n Community\n \n \n \n \n \n\n \n \n \n \n Table of Contents\n \n \n \nNAME \n \n \nSYNOPSIS \n \n \nDESCRIPTION \n \n \nPATTERN FORMAT \n \n \nCONFIGURATION \n \n \nNOTES \n \n \nEXAMPLES \n \n \nSEE ALSO \n \n \nGIT \n \n \n \n \n \n\n \n \n\n \n\n \n\n \n English ▾\n\n Localized versions of gitignore manual\n \n \n \n\n English\n \n \n \n \n \n\n Français\n \n \n \n \n\n 日本語\n \n \n \n \n\n Português (Brasil)\n \n \n \n \n\n Русский\n \n \n \n \n\n Svenska\n \n \n \n \n\n українська мова\n \n \n \n \n\n 简体中文\n \n \n \n \n \n Want to read in your language or fix typos?\n You can help translate this page.\n \n\n \nTopics ▾\n\n \n\n \n\n \n \n \n\nSetup and Config\n\n \n \n\n \n \n \n \n git\n \n \n \n \n \n\n \n \n \n \n config\n \n \n \n \n \n\n \n \n \n \n help\n \n \n \n \n \n\n \n \n \n \n bugreport\n \n \n \n \n \n\n \n \n \n \n Credential helpers\n \n \n \n \n\n \n \n \n\nGetting and Creating Projects\n\n \n \n\n \n \n \n \n init\n \n \n \n \n \n\n \n \n \n \n clone\n \n \n \n \n\n \n \n \n\nBasic Snapshotting\n\n \n \n\n \n \n \n \n add\n \n \n \n \n \n\n \n \n \n \n status\n \n \n \n \n \n\n \n \n \n \n diff\n \n \n \n \n \n\n \n \n \n \n commit\n \n \n \n \n \n\n \n \n \n \n notes\n \n \n \n \n \n\n \n \n \n \n restore\n \n \n \n \n \n\n \n \n \n \n reset\n \n \n \n \n \n\n \n \n \n \n rm\n \n \n \n \n \n\n \n \n \n \n mv\n \n \n \n \n\n \n \n \n\nBranching and Merging\n\n \n \n\n \n \n \n \n branch\n \n \n \n \n \n\n \n \n \n \n checkout\n \n \n \n \n \n\n \n \n \n \n switch\n \n \n \n \n \n\n \n \n \n \n merge\n \n \n \n \n \n\n \n \n \n \n mergetool\n \n \n \n \n \n\n \n \n \n \n log\n \n \n \n \n \n\n \n \n \n \n stash\n \n \n \n \n \n\n \n \n \n \n tag\n \n \n \n \n \n\n \n \n \n \n worktree\n \n \n \n \n\n \n \n \n\nSharing and Updating Projects\n\n \n \n\n \n \n \n \n fetch\n \n \n \n \n \n\n \n \n \n \n pull\n \n \n \n \n \n\n \n \n \n \n push\n \n \n \n \n \n\n \n \n \n \n remote\n \n \n \n \n \n\n \n \n \n \n submodule\n \n \n \n \n\n \n \n \n\n \n \n \n\nInspection and Comparison\n\n \n \n\n \n \n \n \n show\n \n \n \n \n \n\n \n \n \n \n log\n \n \n \n \n \n\n \n \n \n \n diff\n \n \n \n \n \n\n \n \n \n \n difftool\n \n \n \n \n \n\n \n \n \n \n range-diff\n \n \n \n \n \n\n \n \n \n \n shortlog\n \n \n \n \n \n\n \n \n \n \n describe\n \n \n \n \n\n \n \n \n\nPatching\n\n \n \n\n \n \n \n \n apply\n \n \n \n \n \n\n \n \n \n \n cherry-pick\n \n \n \n \n \n\n \n \n \n \n diff\n \n \n \n \n \n\n \n \n \n \n rebase\n \n \n \n \n \n\n \n \n \n \n revert\n \n \n \n \n\n \n \n \n\nDebugging\n\n \n \n\n \n \n \n \n bisect\n \n \n \n \n \n\n \n \n \n \n blame\n \n \n \n \n \n\n \n \n \n \n grep\n \n \n \n \n\n \n \n \n\nEmail\n\n \n \n\n \n \n \n \n am\n \n \n \n \n \n\n \n \n \n \n apply\n \n \n \n \n \n\n \n \n \n \n imap-send\n \n \n \n \n \n\n \n \n \n \n format-patch\n \n \n \n \n \n\n \n \n \n \n send-email\n \n \n \n \n \n\n \n \n \n \n request-pull\n \n \n \n \n\n \n \n \n\nExternal Systems\n\n \n \n\n \n \n \n \n svn\n \n \n \n \n \n\n \n \n \n \n fast-import\n \n \n \n \n\n \n \n \n\nServer Admin\n\n \n \n\n \n \n \n \n daemon\n \n \n \n \n \n\n \n \n \n \n update-server-info\n \n \n \n \n\n \n \n \n\n \n \n \n\nGuides\n\n \n \n\n \n \n \n \n gitattributes\n \n \n \n \n \n\n \n \n \n \n Command-line interface conventions\n \n \n \n \n \n\n \n \n \n \n Everyday Git\n \n \n \n \n \n\n \n \n \n \n Frequently Asked Questions (FAQ)\n \n \n \n \n \n\n \n \n \n \n Glossary\n \n \n \n \n \n\n \n \n \n \n Hooks\n \n \n \n \n \n\n \n \n \n \n gitignore\n \n \n \n \n \n\n \n \n \n \n gitmodules\n \n \n \n \n \n\n \n \n \n \n Revisions\n \n \n \n \n \n\n \n \n \n \n Submodules\n \n \n \n \n \n\n \n \n \n \n Tutorial\n \n \n \n \n \n\n \n \n \n \n Workflows\n \n \n \n \n \n\n \n \n \n \n All guides...\n \n \n \n \n\n \n \n \n\nAdministration\n\n \n \n\n \n \n \n \n clean\n \n \n \n \n \n\n \n \n \n \n gc\n \n \n \n \n \n\n \n \n \n \n fsck\n \n \n \n \n \n\n \n \n \n \n reflog\n \n \n \n \n \n\n \n \n \n \n filter-branch\n \n \n \n \n \n\n \n \n \n \n instaweb\n \n \n \n \n \n\n \n \n \n \n archive\n \n \n \n \n \n\n \n \n \n \n bundle\n \n \n \n \n\n \n \n \n\nPlumbing Commands\n\n \n \n\n \n \n \n \n cat-file\n \n \n \n \n \n\n \n \n \n \n check-ignore\n \n \n \n \n \n\n \n \n \n \n checkout-index\n \n \n \n \n \n\n \n \n \n \n commit-tree\n \n \n \n \n \n\n \n \n \n \n count-objects\n \n \n \n \n \n\n \n \n \n \n diff-index\n \n \n \n \n \n\n \n \n \n \n for-each-ref\n \n \n \n \n \n\n \n \n \n \n hash-object\n \n \n \n \n \n\n \n \n \n \n ls-files\n \n \n \n \n \n\n \n \n \n \n ls-tree\n \n \n \n \n \n\n \n \n \n \n merge-base\n \n \n \n \n \n\n \n \n \n \n read-tree\n \n \n \n \n \n\n \n \n \n \n rev-list\n \n \n \n \n \n\n \n \n \n \n rev-parse\n \n \n \n \n \n\n \n \n \n \n show-ref\n \n \n \n \n \n\n \n \n \n \n symbolic-ref\n \n \n \n \n \n\n \n \n \n \n update-index\n \n \n \n \n \n\n \n \n \n \n update-ref\n \n \n \n \n \n\n \n \n \n \n verify-pack\n \n \n \n \n \n\n \n \n \n \n write-tree\n \n \n \n \n\n \n \n \n\n \n\n \n Latest version\n ▾ \ngitignore last updated in 2.55.0\n\n Changes in the gitignore manual\n \n \n \n \n2.55.1 → 2.56.1 no changes\n \n \n \n \n\n 2.55.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2026-06-29\n \n \n \n \n \n \n2.54.1 no changes\n \n \n \n \n\n 2.54.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2026-04-20\n \n \n \n \n \n \n2.52.1 → 2.53.1 no changes\n \n \n \n \n\n 2.52.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2025-11-17\n \n \n \n \n \n \n2.42.1 → 2.51.3 no changes\n \n \n \n \n\n 2.42.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2023-08-21\n \n \n \n \n \n \n2.41.1 → 2.41.3 no changes\n \n \n \n \n\n 2.41.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2023-06-01\n \n \n \n \n \n \n2.34.1 → 2.40.4 no changes\n \n \n \n \n\n 2.34.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2021-11-15\n \n \n \n \n \n \n2.33.1 → 2.33.8 no changes\n \n \n \n \n\n 2.33.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2021-08-16\n \n \n \n \n \n \n2.32.1 → 2.32.7 no changes\n \n \n \n \n\n 2.32.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2021-06-06\n \n \n \n \n \n \n2.22.2 → 2.31.8 no changes\n \n \n \n \n\n 2.22.1\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2019-08-11\n \n \n \n \n \n \n\n 2.22.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2019-06-07\n \n \n \n \n \n \n2.20.1 → 2.21.4 no changes\n \n \n \n \n\n 2.20.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2018-12-09\n \n \n \n \n \n \n2.19.1 → 2.19.6 no changes\n \n \n \n \n\n 2.19.0\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2018-09-10\n \n \n \n \n \n \n2.17.0 → 2.18.5 no changes\n \n \n \n \n\n 2.16.6\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2019-12-06\n \n \n \n \n \n \n2.10.5 → 2.15.4 no changes\n \n \n \n \n\n 2.9.5\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2017-07-30\n \n \n \n \n \n \n2.5.6 → 2.8.6 no changes\n \n \n \n \n\n 2.4.12\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2017-05-05\n \n \n \n \n \n \n2.3.10 no changes\n \n \n \n \n2.2.3 no changes\n \n \n \n \n\n 2.1.4\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2014-12-17\n \n \n \n \n \n \n\n 2.0.5\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n 2014-12-17\n \n \n \n \n \n \n \n \n \n \nCheck your version of git by running\n git --version\n \n\n \n\n \n \n \n\n \n \n\nNAME\n\ngitignore - Specifies intentionally untracked files to ignore\n\nSYNOPSIS\n\n$XDG_CONFIG_HOME/git/ignore, $GIT_COMMON_DIR/info/exclude, .gitignore\n\nDESCRIPTION\n\nA gitignore file specifies intentionally untracked files that\nGit should ignore.\nFiles already tracked by Git are not affected; see the NOTES\nbelow for details.\n\nEach line in a gitignore file specifies a pattern.\nWhen deciding whether to ignore a path, Git normally checks\ngitignore patterns from multiple sources, with the following\norder of precedence, from highest to lowest (within one level of\nprecedence, the last matching pattern decides the outcome):\n\nPatterns read from the command line for those commands that support\nthem.\n\nPatterns read from a .gitignore file in the same directory\nas the path, or in any parent directory (up to the top-level of the working\ntree), with patterns in the higher level files being overridden by those in\nlower level files down to the directory containing the file. These patterns\nmatch relative to the location of the .gitignore file. A project normally\nincludes such .gitignore files in its repository, containing patterns for\nfiles generated as part of the project build.\n\nPatterns read from $GIT_COMMON_DIR/info/exclude.\n\nPatterns read from the file specified by the configuration\nvariable core.excludesFile.\n\nWhich file to place a pattern in depends on how the pattern is meant to\nbe used.\n\nPatterns which should be version-controlled and distributed to\nother repositories via clone (i.e., files that all developers will want\nto ignore) should go into a .gitignore file.\n\nPatterns which are\nspecific to a particular repository but which do not need to be shared\nwith other related repositories (e.g., auxiliary files that live inside\nthe repository but are specific to one user’s workflow) should go into\nthe $GIT_COMMON_DIR/info/exclude file.\n\nPatterns which a user wants Git to\nignore in all situations (e.g., backup or temporary files generated by\nthe user’s editor of choice) generally go into a file specified by\ncore.excludesFile in the user’s ~/.gitconfig. Its default value is\n$XDG_CONFIG_HOME/git/ignore. If $XDG_CONFIG_HOME is either not set or\nempty, $HOME/.config/git/ignore is used instead.\n\nThe underlying Git plumbing tools, such as\ngit ls-files and git read-tree, read\ngitignore patterns specified by command-line options, or from\nfiles specified by command-line options. Higher-level Git\ntools, such as git status and git add,\nuse patterns from the sources specified above.\n\nPATTERN FORMAT\n\nA blank line matches no files, so it can serve as a separator\nfor readability.\n\nA line starting with # serves as a comment.\nPut a backslash (\"\\\") in front of the first hash for patterns\nthat begin with a hash.\n\nTrailing spaces are ignored unless they are quoted with backslash\n(\"\\\").\n\nAn optional prefix \"!\" which negates the pattern; any\nmatching file excluded by a previous pattern will become\nincluded again. It is not possible to re-include a file if a parent\ndirectory of that file is excluded. Git doesn’t list excluded\ndirectories for performance reasons, so any patterns on contained\nfiles have no effect, no matter where they are defined.\nPut a backslash (\"\\\") in front of the first \"!\" for patterns\nthat begin with a literal \"!\", for example, \"\\!important!.txt\".\n\nThe slash \"/\" is used as the directory separator. Separators may\noccur at the beginning, middle or end of the .gitignore search pattern.\n\nIf there is a separator at the beginning or middle (or both) of the\npattern, then the pattern is relative to the directory level of the\nparticular .gitignore file itself. Otherwise the pattern may also\nmatch at any level below the .gitignore level.\n\nPatterns read from exclude sources that are outside the working tree,\nsuch as $GIT_COMMON_DIR/info/exclude and core.excludesFile, are treated as if\nthey are specified at the root of the working tree, i.e. a leading \"/\"\nin such patterns anchors the match at the root of the repository.\n\nIf there is a separator at the end of the pattern then the pattern\nwill only match directories, otherwise the pattern can match both\nfiles and directories.\n\nFor example, a pattern doc/frotz/ matches doc/frotz directory,\nbut not a/doc/frotz directory; however frotz/ matches frotz\nand a/frotz that is a directory (all paths are relative from\nthe .gitignore file).\n\nAn asterisk \"*\" matches anything except a slash.\nThe character \"?\" matches any one character except \"/\".\nThe range notation, e.g. [a-zA-Z], can be used to match\none of the characters in a range. See fnmatch(3) and the\nFNM_PATHNAME flag for a more detailed description.\n\nA backslash (\"\\\") can be used to escape any character. E.g., \"\\*\"\nmatches a literal asterisk (and \"\\a\" matches \"a\", even though\nthere is no need for escaping there). As with fnmatch(3), a backslash\nat the end of a pattern is an invalid pattern that never matches.\n\nTwo consecutive asterisks (\"**\") in patterns matched against\nfull pathname may have special meaning:\n\nA leading \"**\" followed by a slash means match in all\ndirectories. For example, \"**/foo\" matches file or directory\n\"foo\" anywhere, the same as pattern \"foo\". \"**/foo/bar\"\nmatches file or directory \"bar\" anywhere that is directly\nunder directory \"foo\".\n\nA trailing \"/**\" matches everything inside. For example,\n\"abc/**\" matches all files inside directory \"abc\", relative\nto the location of the .gitignore file, with infinite depth.\n\nA slash followed by two consecutive asterisks then a slash\nmatches zero or more directories. For example, \"a/**/b\"\nmatches \"a/b\", \"a/x/b\", \"a/x/y/b\" and so on.\n\nOther consecutive asterisks are considered regular asterisks and\nwill match according to the previous rules.\n\nCONFIGURATION\n\nThe optional configuration variable core.excludesFile indicates a path to a\nfile containing patterns of file names to exclude, similar to\n$GIT_COMMON_DIR/info/exclude. Patterns in the exclude file are used in\naddition to those in $GIT_COMMON_DIR/info/exclude.\n\nNOTES\n\nThe purpose of gitignore files is to ensure that certain files\nnot tracked by Git remain untracked.\n\nTo stop tracking a file that is currently tracked, use\ngit rm --cached to remove the file from the index. The filename\ncan then be added to the .gitignore file to stop the file from\nbeing reintroduced in later commits.\n\nGit does not follow symbolic links when accessing a .gitignore file in\nthe working tree. This keeps behavior consistent when the file is\naccessed from the index or a tree versus from the filesystem.\n\nEXAMPLES\n\nThe pattern hello.* matches any file or directory\nwhose name begins with hello.. If one wants to restrict\nthis only to the directory and not in its subdirectories,\none can prepend the pattern with a slash, i.e. /hello.*;\nthe pattern now matches hello.txt, hello.c but not\na/hello.java.\n\nThe pattern foo/ will match a directory foo and\npaths underneath it, but will not match a regular file\nor a symbolic link foo (this is consistent with the\nway how pathspec works in general in Git)\n\nThe pattern doc/frotz and /doc/frotz have the same effect\nin any .gitignore file. In other words, a leading slash\nis not relevant if there is already a middle slash in\nthe pattern.\n\nThe pattern foo/*, matches foo/test.json\n(a regular file), foo/bar (a directory), but it does not match\nfoo/bar/hello.c (a regular file), as the asterisk in the\npattern does not match bar/hello.c which has a slash in it.\n\n $ git status\n [...]\n # Untracked files:\n [...]\n # Documentation/foo.html\n # Documentation/gitignore.html\n # file.o\n # lib.a\n # src/internal.o\n [...]\n $ cat .git/info/exclude\n # ignore objects and archives, anywhere in the tree.\n *.[oa]\n $ cat Documentation/.gitignore\n # ignore generated html files,\n *.html\n # except foo.html which is maintained by hand\n !foo.html\n $ git status\n [...]\n # Untracked files:\n [...]\n # Documentation/foo.html\n [...]\n\nAnother example:\n\n $ cat .gitignore\n vmlinux*\n $ ls arch/foo/kernel/vm*\n arch/foo/kernel/vmlinux.lds.S\n $ echo '!/vmlinux*' >arch/foo/kernel/.gitignore\n\nThe second .gitignore prevents Git from ignoring\narch/foo/kernel/vmlinux.lds.S.\n\nExample to exclude everything except a specific directory foo/bar\n(note the /* - without the slash, the wildcard would also exclude\neverything within foo/bar):\n\n $ cat .gitignore\n # exclude everything except directory foo/bar\n /*\n !/foo\n /foo/*\n !/foo/bar\n\nSEE ALSO\n\ngit-rm[1],\ngitrepository-layout[5],\ngit-check-ignore[1]\n\nGIT\n\nPart of the git[1] suite\n\n \n \n \n \n \n \ngitignore\n \n \n \n \n \n \n\n About this site\n\n Patches, suggestions, and comments are welcome.\n \n \n\n Git is a member of Software Freedom Conservancy",
       "text_extraction": "full-v1"
+    },
+    "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc": {
+      "retrieval_uri": "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+      "final_url": "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+      "retrieved_at": "2026-12-05T15:12:08.887481+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:95b387b49b37c6293d598ecd54d44c821603c5806be7364505103f4a45cd4f4e",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "git\ngit\n\nRepository navigation\n\nCode\nPull requests419 (419)\nActions\nSecurity and quality33 (33)\nInsights\n\nMore items\n\n \n\n \n\n \n\n \n \n \n\n \n \n \n \n\n \n\nFilesExpand file tree\n\na018953688f1b10bddf91bff8747068f5f4746a4\n\nBreadcrumbs\ngit\n/Documentation\n/\ngit-merge.adocCopy path\n\nBlame\nMore file actions\n\nBlame\nMore file actions\n\n \n\nLatest commit\n \n\nHistoryHistory\n\nHistory\n\n412 lines (337 loc) · 14.8 KB\n\na018953\n\nBreadcrumbs\ngit\n/Documentation\n/\ngit-merge.adocCopy pathTop\n\nFile metadata and controls\n\nPreview\n\nCode\n\nBlame\n\n412 lines (337 loc) · 14.8 KB\n\nRaw\nCopy raw file\nDownload raw fileOutline\nEdit and raw actions\n\ngit-merge(1)\n\nNAME\n\ngit-merge - Join two or more development histories together\n\nSYNOPSIS\n\ngit merge [-n] [--stat] [--compact-summary] [--no-commit] [--squash] [--[no-]edit]\n [--no-verify] [-s <strategy>] [-X <strategy-option>] [-S[<keyid>]]\n [--[no-]allow-unrelated-histories]\n [--[no-]rerere-autoupdate] [-m <msg>] [-F <file>]\n [--into-name <branch>] [<commit>…​]\ngit merge (--continue | --abort | --quit)\n\nDESCRIPTION\n\nIncorporates changes from the named commits (since the time their\nhistories diverged from the current branch) into the current\nbranch. This command is used by git pull to incorporate changes\nfrom another repository and can be used by hand to merge changes\nfrom one branch into another.\n\nAssume the following history exists and the current branch is\nmaster:\n\n A---B---C topic\n /\n D---E---F---G master\n\nThen git merge topic will replay the changes made on the\ntopic branch since it diverged from master (i.e., E) until\nits current commit (C) on top of master, and record the result\nin a new commit along with the names of the two parent commits and\na log message from the user describing the changes. Before the operation,\nORIG_HEAD is set to the tip of the current branch (G).\n\n A---B---C topic\n / \\\n D---E---F---G---H master\n\nA merge stops if there’s a conflict that cannot be resolved\nautomatically or if --no-commit was provided when initiating the\nmerge. At that point you can run git merge --abort or git merge\n--continue.\n\ngit merge --abort will abort the merge process and try to reconstruct\nthe pre-merge state. However, if there were uncommitted changes when the\nmerge started (and especially if those changes were further modified\nafter the merge was started), git merge --abort will in some cases be\nunable to reconstruct the original (pre-merge) changes. Therefore:\n\nWarning\n\nRunning git merge with non-trivial uncommitted changes is\ndiscouraged: while possible, it may leave you in a state that is hard to\nback out of in the case of a conflict.\n\nOPTIONS\n\nmerge-options.adoc\n\n-m <msg>\n\nSet the commit message to be used for the merge commit (in\ncase one is created).\n\nIf --log is specified, a shortlog of the commits being merged\nwill be appended to the specified message.\n\nThe git fmt-merge-msg command can be\nused to give a good default for automated git merge\ninvocations. The automated message can include the branch description.\n\n--into-name <branch>\n\nPrepare the default merge message as if merging to the branch\n<branch>, instead of the name of the real branch to which\nthe merge is made.\n\n-F <file>\n--file=<file>\n\nRead the commit message to be used for the merge commit (in\ncase one is created).\n\nIf --log is specified, a shortlog of the commits being merged\nwill be appended to the specified message.\n\nrerere-options.adoc\n\n--overwrite-ignore\n--no-overwrite-ignore\n\nSilently overwrite ignored files from the merge result. This\nis the default behavior. Use --no-overwrite-ignore to abort.\n\n--abort\n\nAbort the current conflict resolution process, and\ntry to reconstruct the pre-merge state. If an autostash entry is\npresent, apply it to the worktree.\n\nIf there were uncommitted worktree changes present when the merge\nstarted, git merge --abort will in some cases be unable to\nreconstruct these changes. It is therefore recommended to always\ncommit or stash your changes before running git merge.\n\ngit merge --abort is equivalent to git reset --merge when\nMERGE_HEAD is present unless MERGE_AUTOSTASH is also present in\nwhich case git merge --abort applies the stash entry to the worktree\nwhereas git reset --merge will save the stashed changes in the stash\nlist.\n\n--quit\n\nForget about the current merge in progress. Leave the index\nand the working tree as-is. If MERGE_AUTOSTASH is present, the\nstash entry will be saved to the stash list.\n\n--continue\n\nAfter a git merge stops due to conflicts you can conclude the\nmerge by running git merge --continue (see \"HOW TO RESOLVE\nCONFLICTS\" section below).\n\n<commit>...\n\nCommits, usually other branch heads, to merge into our branch.\nSpecifying more than one commit will create a merge with\nmore than two parents (affectionately called an Octopus merge).\n\nIf no commit is given from the command line, merge the remote-tracking\nbranches that the current branch is configured to use as its upstream.\nSee also the configuration section of this manual page.\n\nWhen FETCH_HEAD (and no other commit) is specified, the branches\nrecorded in the .git/FETCH_HEAD file by the previous invocation\nof git fetch for merging are merged to the current branch.\n\nPRE-MERGE CHECKS\n\nBefore applying outside changes, you should get your own work in\ngood shape and committed locally, so it will not be clobbered if\nthere are conflicts. See also linkgit:git-stash[1].\ngit pull and git merge will stop without doing anything when\nlocal uncommitted changes overlap with files that git pull/git\nmerge may need to update.\n\nTo avoid recording unrelated changes in the merge commit,\ngit pull and git merge will also abort if there are any changes\nregistered in the index relative to the HEAD commit. (Special\nnarrow exceptions to this rule may exist depending on which merge\nstrategy is in use, but generally, the index must match HEAD.)\n\nIf all named commits are already ancestors of HEAD, git merge\nwill exit early with the message \"Already up to date.\"\n\nFAST-FORWARD MERGE\n\nOften the current branch head is an ancestor of the named commit.\nThis is the most common case especially when invoked from git\npull: you are tracking an upstream repository, you have committed\nno local changes, and now you want to update to a newer upstream\nrevision. In this case, a new commit is not needed to store the\ncombined history; instead, the HEAD (along with the index) is\nupdated to point at the named commit, without creating an extra\nmerge commit.\n\nThis behavior can be suppressed with the --no-ff option.\n\nTRUE MERGE\n\nExcept in a fast-forward merge (see above), the branches to be\nmerged must be tied together by a merge commit that has both of them\nas its parents.\n\nA merged version reconciling the changes from all branches to be\nmerged is committed, and your HEAD, index, and working tree are\nupdated to it. It is possible to have modifications in the working\ntree as long as they do not overlap; the update will preserve them.\n\nWhen it is not obvious how to reconcile the changes, the following\nhappens:\n\nThe HEAD pointer stays the same.\n\nThe MERGE_HEAD ref is set to point to the other branch head.\n\nPaths that merged cleanly are updated both in the index file and\nin your working tree.\n\nFor conflicting paths, the index file records up to three\nversions: stage 1 stores the version from the common ancestor,\nstage 2 from HEAD, and stage 3 from MERGE_HEAD (you\ncan inspect the stages with git ls-files -u). The working\ntree files contain the result of the merge operation; i.e. 3-way\nmerge results with familiar conflict markers <<< === >>>.\n\nA ref named AUTO_MERGE is written, pointing to a tree\ncorresponding to the current content of the working tree (including\nconflict markers for textual conflicts). Note that this ref is only\nwritten when the ort merge strategy is used (the default).\n\nNo other changes are made. In particular, the local\nmodifications you had before you started merge will stay the\nsame and the index entries for them stay as they were,\ni.e. matching HEAD.\n\nIf you tried a merge which resulted in complex conflicts and\nwant to start over, you can recover with git merge --abort.\n\nMERGING TAG\n\nWhen merging an annotated (and possibly signed) tag, Git always\ncreates a merge commit even if a fast-forward merge is possible, and\nthe commit message template is prepared with the tag message.\nAdditionally, if the tag is signed, the signature check is reported\nas a comment in the message template. See also linkgit:git-tag[1].\n\nWhen you want to just integrate with the work leading to the commit\nthat happens to be tagged, e.g. synchronizing with an upstream\nrelease point, you may not want to make an unnecessary merge commit.\n\nIn such a case, you can \"unwrap\" the tag yourself before feeding it\nto git merge, or pass --ff-only when you do not have any work on\nyour own. e.g.\n\ngit fetch origin\ngit merge v1.2.3^0\ngit merge --ff-only v1.2.3\n\nHOW CONFLICTS ARE PRESENTED\n\nDuring a merge, the working tree files are updated to reflect the result\nof the merge. Among the changes made to the common ancestor’s version,\nnon-overlapping ones (that is, you changed an area of the file while the\nother side left that area intact, or vice versa) are incorporated in the\nfinal result verbatim. When both sides made changes to the same area,\nhowever, Git cannot randomly pick one side over the other, and asks you to\nresolve it by leaving what both sides did to that area.\n\nBy default, Git uses the same style as the one used by the \"merge\" program\nfrom the RCS suite to present such a conflicted hunk, like this:\n\nHere are lines that are either unchanged from the common\nancestor, or cleanly resolved because only one side changed,\nor cleanly resolved because both sides changed the same way.\n<<<<<<< yours:sample.txt\nConflict resolution is hard;\nlet's go shopping.\n=======\nGit makes conflict resolution easy.\n>>>>>>> theirs:sample.txt\nAnd here is another line that is cleanly resolved or unmodified.\n\nThe area where a pair of conflicting changes happened is marked with markers\n<<<<<<<, =======, and >>>>>>>. The part before the =======\nis typically your side, and the part afterwards is typically their side.\n\nThe default format does not show what the original said in the conflicting\narea. You cannot tell how many lines are deleted and replaced with\nBarbie’s remark on your side. The only thing you can tell is that your\nside wants to say it is hard and you’d prefer to go shopping, while the\nother side wants to claim it is easy.\n\nAn alternative style can be used by setting the merge.conflictStyle\nconfiguration variable to either diff3 or zdiff3. In diff3\nstyle, the above conflict may look like this:\n\nHere are lines that are either unchanged from the common\nancestor, or cleanly resolved because only one side changed,\n<<<<<<< yours:sample.txt\nor cleanly resolved because both sides changed the same way.\nConflict resolution is hard;\nlet's go shopping.\n||||||| base:sample.txt\nor cleanly resolved because both sides changed identically.\nConflict resolution is hard.\n=======\nor cleanly resolved because both sides changed the same way.\nGit makes conflict resolution easy.\n>>>>>>> theirs:sample.txt\nAnd here is another line that is cleanly resolved or unmodified.\n\nwhile in zdiff3 style, it may look like this:\n\nHere are lines that are either unchanged from the common\nancestor, or cleanly resolved because only one side changed,\nor cleanly resolved because both sides changed the same way.\n<<<<<<< yours:sample.txt\nConflict resolution is hard;\nlet's go shopping.\n||||||| base:sample.txt\nor cleanly resolved because both sides changed identically.\nConflict resolution is hard.\n=======\nGit makes conflict resolution easy.\n>>>>>>> theirs:sample.txt\nAnd here is another line that is cleanly resolved or unmodified.\n\nIn addition to the <<<<<<<, =======, and >>>>>>> markers, it uses\nanother ||||||| marker that is followed by the original text. You can\ntell that the original just stated a fact, and your side simply gave in to\nthat statement and gave up, while the other side tried to have a more\npositive attitude. You can sometimes come up with a better resolution by\nviewing the original.\n\nHOW TO RESOLVE CONFLICTS\n\nAfter seeing a conflict, you can do two things:\n\nDecide not to merge. The only clean-ups you need are to reset\nthe index file to the HEAD commit to reverse 2. and to clean\nup working tree changes made by 2. and 3.; git merge --abort\ncan be used for this.\n\nResolve the conflicts. Git will mark the conflicts in\nthe working tree. Edit the files into shape and\ngit add them to the index. Use git commit or\ngit merge --continue to seal the deal. The latter command\nchecks whether there is a (interrupted) merge in progress\nbefore calling git commit.\n\nYou can work through the conflict with a number of tools:\n\nUse a mergetool. git mergetool to launch a graphical\nmergetool which will work through the merge with you.\n\nLook at the diffs. git diff will show a three-way diff,\nhighlighting changes from both the HEAD and MERGE_HEAD\nversions. git diff AUTO_MERGE will show what changes you’ve\nmade so far to resolve textual conflicts.\n\nLook at the diffs from each branch. git log --merge -p <path>\nwill show diffs first for the HEAD version and then the\nMERGE_HEAD version.\n\nLook at the originals. git show :1:filename shows the\ncommon ancestor, git show :2:filename shows the HEAD\nversion, and git show :3:filename shows the MERGE_HEAD\nversion.\n\nEXAMPLES\n\nMerge branches fixes and enhancements on top of\nthe current branch, making an octopus merge:\n\n$ git merge fixes enhancements\n\nMerge branch obsolete into the current branch, using ours\nmerge strategy:\n\n$ git merge -s ours obsolete\n\nMerge branch maint into the current branch, but do not make\na new commit automatically:\n\n$ git merge --no-commit maint\n\nThis can be used when you want to include further changes to the\nmerge, or want to write your own merge commit message.\n\nYou should refrain from abusing this option to sneak substantial\nchanges into a merge commit. Small fixups like bumping\nrelease/version name would be acceptable.\n\nmerge-strategies.adoc\n\nCONFIGURATION\n\nbranch.<name>.mergeOptions\n\nSets default options for merging into branch <name>. The syntax and\nsupported options are the same as those of git merge, but option\nvalues containing whitespace characters are currently not supported.\n\nincludes/cmd-config-section-rest.adoc\n\nconfig/merge.adoc\n\nSEE ALSO\n\nlinkgit:git-fmt-merge-msg[1], linkgit:git-pull[1],\nlinkgit:gitattributes[5],\nlinkgit:git-reset[1],\nlinkgit:git-diff[1], linkgit:git-ls-files[1],\nlinkgit:git-add[1], linkgit:git-rm[1],\nlinkgit:git-mergetool[1]\n\nGIT\n\nPart of the linkgit:git[1] suite",
+      "text_extraction": "html-main-v1"
     },
     "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github": {
       "retrieval_uri": "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github",
