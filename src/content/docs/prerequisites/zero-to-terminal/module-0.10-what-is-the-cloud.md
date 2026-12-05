@@ -17,7 +17,7 @@ revision_pending: false
 
 After this module, you will be able to make practical infrastructure comparisons instead of treating "cloud" as a buzzword:
 
-- **Explain** cloud computing as rented compute, storage, and networking capacity rather than a vague place where data goes.
+- **Explain** public cloud computing as rented compute, storage, and networking capacity, and how private and hybrid clouds differ, rather than treating the cloud as a vague place where data goes.
 - **Compare** cloud computing with on-premises infrastructure and evaluate which tradeoffs matter for a new workload.
 - **Map** compute, storage, networking, and database services back to the computer parts you already learned in Module 0.1.
 - **Diagnose** why Kubernetes is useful when an application must run across many cloud servers instead of one hand-managed machine.
@@ -26,7 +26,7 @@ After this module, you will be able to make practical infrastructure comparisons
 
 Hypothetical scenario: your small team has a demo on Friday, and the app needs a server, a place for uploaded files, a public URL, and a database before the customer can try it. If every part must be purchased, shipped, installed, wired, cooled, and patched by your organization, the demo becomes a hardware project before it becomes a software project. If those same building blocks can be rented from a cloud provider, the team can make a technical decision about capacity today, observe real usage tomorrow, and change direction before the hardware purchase would have arrived.
 
-"The cloud" is a vague phrase until you connect it to physical reality. There is no mist, no floating data, and no magical second internet where software lives without machines. A cloud service runs on hardware, software, networking, and facilities that the provider operates; the difference is that you rent the useful slice of that system instead of owning every layer yourself.
+"The cloud" is a vague phrase until you connect it to physical reality. There is no mist, no floating data, and no magical second internet where software lives without machines. A public cloud service runs on hardware, software, networking, and facilities that the provider operates; the difference is that you rent the useful slice of that system instead of owning every layer yourself. Later in this module you will also meet private clouds, which an organization can run for itself.
 
 Kubernetes is a framework for running distributed systems resiliently, so it enters the story once a team has more than one machine to manage. In earlier modules you learned what a computer is, how a terminal sends commands, how files and scripts work, and how SSH reaches a server across the network. Cloud computing is the bridge from "I can operate one remote machine" to "I can reason about many machines that appear, disappear, fail, scale, and cost money while I am not watching them."
 
@@ -196,11 +196,12 @@ Kitchen analogy: A managed filing system for all your recipes,
 | Virtual machines (compute) | [Amazon EC2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html) | [Azure Virtual Machines](https://learn.microsoft.com/en-us/azure/virtual-machines/overview) | [Compute Engine](https://docs.cloud.google.com/compute/docs/instances) |
 | Object storage | [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) | [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-overview) | [Cloud Storage](https://docs.cloud.google.com/storage/docs/introduction) |
 | Virtual network | [Amazon VPC](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) | [Azure Virtual Network](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview) | [Virtual Private Cloud (VPC)](https://docs.cloud.google.com/vpc/docs/overview) |
-| Managed relational database | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) | [Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview) | [Cloud SQL](https://docs.cloud.google.com/sql/docs/introduction) |
+| Managed relational database | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) | [Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview?view=azuresql) | [Cloud SQL](https://docs.cloud.google.com/sql/docs/introduction) |
 | Still billed after you stop a VM | [EC2 stop and start](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html): storage for EBS volumes and associated Elastic IP addresses | [VM states and billing](https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing): a stopped VM that is still allocated is billed; a deallocated VM is not, but disks and networking continue to incur charges | [Stop and start a VM](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance): disks, disk snapshots, and external IP addresses that remain attached |
+| Object storage pricing | [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/) | [Azure Blob Storage pricing](https://azure.microsoft.com/en-us/pricing/details/storage/blobs/) | [Cloud Storage pricing](https://cloud.google.com/storage/pricing) |
 | Offers for new accounts | [AWS Free Tier](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html): USD 100 in credits for new customers after creating an account, with up to USD 100 more for completing activities; a Free account plan that ends after six months or when the credits are used up; over 30 always-free services with monthly limits | [Azure free account](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services): USD 200 credit for the first 30 days, lost if unused; limited quantities of some services for 12 months; a set of always-free services | [Google Cloud Free Program](https://docs.cloud.google.com/free/docs/free-cloud-features): a USD 300 Welcome credit to spend over 90 days; Free Tier usage of select products up to monthly limits |
 
-Before you move on, test the mapping instead of memorizing product names. Take any name from the snapshot and ask what job it does. Amazon S3 keeps objects such as files and backups, so it maps to storage. Compute Engine gives you virtual machines with CPU and memory, so it maps to compute. Azure Virtual Network defines communication boundaries and routes, so it maps to networking. If you can perform that mapping, you can learn new cloud services without being overwhelmed by branding.
+Before you move on, test the mapping instead of memorizing product names. Pick any product name in the snapshot and, before you read its Job column, say which category it belongs to: compute, storage, networking, or database. Then check your answer against the Job column. If you can perform that mapping, you can learn new cloud services without being overwhelmed by branding.
 
 There is one more category that beginners often meet early: identity and access management. It does not map neatly to a single laptop part because it answers a different question: who is signed in, and what are they allowed to do with which resources? In the cloud, every person, automation script, virtual machine, managed service, and Kubernetes component may need permissions. Treat identity as the lock-and-key system for the rented building. A powerful server with careless permissions is not a strong architecture; it is an expensive way to create risk.
 
@@ -353,7 +354,7 @@ Another anti-pattern is treating the first working setup as the final architectu
 
 Compare providers on workload needs, contracts, compliance, support, staffing, integration, and exit strategy, using the tradeoffs above.
 
-A simple decision framework is to separate reversible decisions from sticky decisions. Creating a temporary VM for a lab is usually reversible because you can delete it and try another provider later. Choosing a proprietary database feature, embedding provider-specific event services throughout an application, or building networking around a complex account structure is stickier because later migration touches code, data, operations, and people. Reversible choices are good places to learn quickly; sticky choices deserve slower review and clearer documentation.
+A simple decision framework is to separate reversible decisions from sticky decisions. For each choice, ask what you would have to change if you moved to another provider next year, and write the answer down. If the answer is "delete a temporary lab VM and create one elsewhere," the choice is reversible and a good place to learn quickly. If the answer lists application code, stored data, operations runbooks, and team skills, the choice is sticky and deserves slower review and clearer documentation.
 
 ## Did You Know?
 
@@ -388,9 +389,9 @@ The cloud usually fits bursty demand because the team can add capacity for the s
 </details>
 
 <details>
-<summary>3. Your company already uses Microsoft identity systems and Windows administration heavily. Does that automatically mean Azure is the correct provider for every new workload?</summary>
+<summary>3. Your company already relies heavily on one vendor's identity system and administration tools, and that vendor also sells a public cloud. Does that automatically make that vendor's cloud the correct provider for every new workload?</summary>
 
-Azure should probably receive serious evaluation because Azure and Microsoft 365 share the same identity service, Microsoft Entra ID, so existing accounts and administration can carry over. It is not automatically correct, because the workload may need regions, managed services, pricing, portability, or operational patterns where another provider fits better. The right decision compares actual requirements rather than choosing by brand familiarity. Integration advantage earns a provider a serious hearing, not an automatic win.
+That provider should probably receive serious evaluation, because reusing the identity system and administration skills the company already has can reduce friction for accounts, access, and support. It is not automatically correct, because the workload may need regions, managed services, pricing, portability, or operational patterns where another provider fits better. The right decision compares actual requirements rather than choosing by brand familiarity. Integration advantage earns a provider a serious hearing, not an automatic win.
 </details>
 
 <details>
@@ -419,7 +420,7 @@ Hypothetical scenario: a friend asks you to host a two-week demo. It needs one s
 
 ### Step 1: Set up your notes
 
-Use a Bash-compatible terminal, including an authorized WSL or lab shell on Windows. Run this block to create a new, empty workspace for your notes. The `&&` between commands runs each command only after the previous one succeeded, so if the directory name is already taken, `mkdir` fails and nothing after it runs. In that case, choose another name and use it in place of `kubedojo-cloud-notes` from here on. Do not reuse or delete a directory you did not just create.
+Use a Bash-compatible terminal, including an authorized WSL or lab shell on Windows. Run this block to create a new, empty workspace for your notes. The `&&` between commands runs each command only after the previous one succeeded, so if the directory name is already taken, `mkdir` fails and nothing after it runs. In that case, choose another name, run the whole block again with that name in both places, and continue only after `pwd` prints a path ending in the new name. Do not reuse or delete a directory you did not just create.
 
 ```bash
 cd ~ &&
@@ -429,10 +430,10 @@ pwd &&
 ls -a
 ```
 
-`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. Everything between the first line and the closing `NOTES` line goes into `cloud-notes.txt`, exactly as written.
+`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. `test ! -e cloud-notes.txt` succeeds only when no file of that name exists in the current directory, so the `&&` after it lets `cat` write the template only into an empty workspace and never over existing notes. Everything between the first line and the closing `NOTES` line goes into `cloud-notes.txt`, exactly as written. If a file named `cloud-notes.txt` was already in the directory, the command writes nothing and leaves that file alone; run `pwd` and return to the setup block.
 
 ```bash
-cat > cloud-notes.txt <<'NOTES'
+test ! -e cloud-notes.txt && cat > cloud-notes.txt <<'NOTES'
 Cloud Offer Notes
 =================
 Date:
@@ -473,7 +474,7 @@ nano cloud-notes.txt
 
 Open the AWS Free Tier documentation in your browser: [https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html). Treat it as live documentation rather than a static promise from this module.
 
-Classify every offer the page describes as one of three types. A credit is a temporary budget that you can spend on many services until it runs out or expires. A time-limited offer is free only for a period after sign-up. An always-free allowance repeats each month, but only within its limits. Record each offer under the AWS lines of your notes, together with any condition that decides who gets it, such as new customers only or the account plan.
+Classify every offer the page describes as one of three types. A credit is a temporary budget that you can spend on many services until it runs out or expires. A time-limited offer is free only for a period that starts at an event the page names, such as creating the account or, for some trials, activating the service. An always-free allowance repeats each month, but only within its limits. Record each offer under the AWS lines of your notes, together with any condition that decides who gets it, such as new customers only or the account plan. Also record what the page says happens when the credit or free plan ends: whether the account closes or its resources stop unless you upgrade, or whether usage continues at paid prices.
 
 ### Step 3: Compare the other two pages
 
@@ -498,12 +499,12 @@ Look again at what the pages say about specific machine types and regions, and a
 <details>
 <summary>Check your decision</summary>
 
-A credit that lasts longer than two weeks could cover a small demo, as long as the demo stays within the credit and ends before the credit does. An always-free allowance could also fit, but only if the VM and the storage match the machine types, regions, and monthly limits that the page names. Charges could still come from anything outside the offer, from usage beyond the limits, and from resources left running after the credit or the free plan ends. The free-offer pages alone are not enough to choose a provider. They do not tell you which regions your users need, what your team already knows, what support you will get, or what the demo would cost after the free period.
+A credit that lasts longer than two weeks could cover a small demo, as long as the demo stays within the credit and ends before the credit does. An always-free allowance could also fit, but only if the VM and the storage match the machine types, regions, and monthly limits that the page names. What happens at the end differs by provider and plan. A page may say that a free account closes, or that its resources stop, unless you upgrade; that ends the demo rather than billing for it. On paid billing, usage outside the offer, usage beyond its limits, and resources left running are charged at pay-as-you-go prices. The free-offer pages alone are not enough to choose a provider. They do not tell you which regions your users need, what your team already knows, what support you will get, or what the demo would cost after the free period.
 </details>
 
 ### Step 5: Transfer the reading to a pricing page
 
-Open the object storage pricing page for one provider, for example [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/), or the equivalent page for another provider. Find the separate things it bills for, such as storage, requests, and data transfer, and write them on the transfer line. Then ask which of them the free offers you read about actually covered.
+Open one provider's object storage pricing page from the pricing row of the provider snapshot. Find the separate things it bills for, such as stored data, operations or requests, and data transfer, and write them on the transfer line. Then ask which of them the free offers you read about actually covered.
 
 ### Step 6: Check your notes
 
@@ -527,9 +528,10 @@ The first line printed should be `Cloud Offer Notes`, followed by the lines you 
 - [The NIST Definition of Cloud Computing (SP 800-145)](https://csrc.nist.gov/pubs/sp/800/145/final), with NIST glossary entries for [on-demand self-service](https://csrc.nist.gov/glossary/term/on_demand_self_service), [broad network access](https://csrc.nist.gov/glossary/term/broad_network_access), [resource pooling](https://csrc.nist.gov/glossary/term/resource_pooling), [rapid elasticity](https://csrc.nist.gov/glossary/term/rapid_elasticity), [measured service](https://csrc.nist.gov/glossary/term/measured_service), [IaaS](https://csrc.nist.gov/glossary/term/infrastructure_as_a_service), [PaaS](https://csrc.nist.gov/glossary/term/platform_as_a_service), [SaaS](https://csrc.nist.gov/glossary/term/software_as_a_service), [public cloud](https://csrc.nist.gov/glossary/term/public_cloud), [private cloud](https://csrc.nist.gov/glossary/term/private_cloud), [community cloud](https://csrc.nist.gov/glossary/term/community_cloud), and [hybrid cloud](https://csrc.nist.gov/glossary/term/hybrid_cloud)
 - [AWS: Six advantages of cloud computing](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html) and [Overview of Amazon Web Services](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html)
 - [AWS EC2: Stop and start instances, including retained-resource charges](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html), [Azure VM states and billing](https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing), and [Google Cloud: stop and start a VM](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance)
-- [AWS EC2 On-Demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/), [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/), and [Google Cloud committed use discounts](https://docs.cloud.google.com/compute/docs/instances/committed-use-discounts-overview)
+- [AWS EC2 On-Demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/), the object storage pricing pages for [Amazon S3](https://aws.amazon.com/s3/pricing/), [Azure Blob Storage](https://azure.microsoft.com/en-us/pricing/details/storage/blobs/), and [Cloud Storage](https://cloud.google.com/storage/pricing), and [Google Cloud committed use discounts](https://docs.cloud.google.com/compute/docs/instances/committed-use-discounts-overview)
 - [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/), [Microsoft Azure shared responsibility in the cloud](https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility), and [Google Cloud shared responsibility and shared fate](https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate)
-- [AWS Identity and Access Management](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html) and [Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/fundamentals/what-is-entra)
+- [AWS Identity and Access Management](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html)
+- [Amazon EC2 Auto Scaling: choose your scaling method](https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html) and [Kubernetes autoscaling workloads](https://kubernetes.io/docs/concepts/workloads/autoscaling/)
 - [OpenTelemetry observability primer](https://opentelemetry.io/docs/concepts/observability-primer/) and [OpenTelemetry metrics](https://opentelemetry.io/docs/concepts/signals/metrics/)
 - Shell and editor behavior in the exercise: [bash(1)](https://manpages.debian.org/bookworm/bash/bash.1.en.html), [ls(1)](https://manpages.debian.org/bookworm/coreutils/ls.1.en.html), [pwd(1)](https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html), [mkdir(1)](https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html), and the [GNU nano manual](https://www.nano-editor.org/dist/latest/nano.html)
 - [Kubernetes Overview](https://kubernetes.io/docs/concepts/overview/), [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Controllers](https://kubernetes.io/docs/concepts/architecture/controller/), [ReplicaSet](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/), [kube-scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/), [Kubernetes self-healing](https://kubernetes.io/docs/concepts/architecture/self-healing/), [Cloud Controller Manager](https://kubernetes.io/docs/concepts/architecture/cloud-controller/), [Node autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/), [Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/), and [Production environment](https://kubernetes.io/docs/setup/production-environment/)
