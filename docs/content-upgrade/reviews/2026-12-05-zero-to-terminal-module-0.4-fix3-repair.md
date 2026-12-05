@@ -23,11 +23,13 @@ Lines are those of the repaired page, which keeps every line number.
 
 | Class | Members (line, claim, round-2 verdict) | Disposition |
 | --- | --- | --- |
-| Owner-before-group permission precedence | 209 ZTT04-ED3-207 SUPPORTED; 211 ZTT04-R-271 SUPPORTED; 321–323 ZTT04-R-424 UNSUPPORTED; 453 ZTT04-R-552 SUPPORTED; 518 ZTT04-R-617 SUPPORTED; 525 ZTT04-R-624 SUPPORTED | Only R-424 changes: it gains the chapter 3 candidate. The other members passed and keep their candidates. A fresh verifier can still fail a claim whose candidates change, so they stay unchanged. The diagram at 213–220 makes no precedence claim. |
+| Owner-before-group permission precedence | 209 ZTT04-ED3-207 SUPPORTED; 211 ZTT04-R-271 SUPPORTED; 237 ZTT04-107 and ZTT04-R-297 SUPPORTED; 321–323 ZTT04-R-424 UNSUPPORTED; 453 ZTT04-R-552 SUPPORTED; 518 ZTT04-R-617 SUPPORTED; 525 ZTT04-R-624 SUPPORTED | R-424 gains the chapter 3 candidate. Line 237 said "The group segment `r--` means group members can read but not write". That is false for an owner who also belongs to the group, because the owner bits apply to that account, and quiz 4 teaches exactly this case. It now reads "group members other than the owner". ZTT04-107 and ZTT04-R-297 follow the text and gain the chapter 3 candidate. The other members are correct, passed, and keep their candidates, because a fresh verifier can fail a claim whose candidates change. Lines 245 and 249–250 describe class bits and stay true for an owner in the group. The diagram at 213–220 makes no precedence claim. |
 | Third-party playground link with no admissible source | 0.4: 347 ZTT04-R-350 UNSUPPORTED. 0.5: line 80 on #4198 head `377eab5c3`, line 89 on `main` | 0.4: cut, as above. 0.5 is outside this task's owned paths. turn-kd-26 gave its repair the same ruling. If #4198 lands with the old wording, the 0.5 residual belongs to that lane. |
 | Related, a different class: links to KubeDojo's own lab scenarios | 0.3 lines 9 and 16; 0.8 lines 9 and 16; 0.9 lines 9, 16 and 492 | Not members. These links point to KubeDojo scenarios that the `kubedojo-labs` repository documents, as accepted 0.3 shows. They are outside this task. |
 
 `git grep -n -i 'killercoda.com/playgrounds' -- src/content/docs` found exactly the two members listed above.
+
+**Process miss.** The first census matched the precedence vocabulary (triplet, class, middle bits) and missed line 237's "group members" wording. The review of record on head `20b908c8` found it (finding `ztt04-group-mode-example`, P3). A second sweep for "group members", "members of", "belong to" and "Group and others" found no further member.
 
 ## Material cut
 
@@ -37,10 +39,13 @@ Lines are those of the repaired page, which keeps every line number.
 
 ## Frozen inventory
 
-- Page blob `b609605f06be46062ccbee5360306a31551b5abe`, SHA-256 `e26254cd40cb98ed196b1ed0099957554edf9f39342ff58487a9b5efc8fe5678`. Only line 347 changed.
-- Seed SHA-256 `5a7872ba9c72e5091658298534e5eb45afa7027979834ccf0d2105f1224b2f50`, parent `65b86293`: 154 claims and 45 sources (40 retained captures and 5 Git objects).
+- Page blob `dcb488241401d7f332aee993be53f1e7b3494660`, SHA-256 `5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770`. Only lines 237 and 347 changed.
+- Seed SHA-256 `8696828dde9b4a80fccafd6368f1359eb7c0d88ce6f597950a82072671a3fa9b`, parent `65b86293`: 154 claims and 45 sources (40 retained captures and 5 Git objects).
   - TruffleHog 3.99.0 (release archive SHA-256 `e35ae3fd…`) scanned the seed.
   - Every external source equals the parent's.
   - Only claims cite new Git objects. These are the page itself and the siblings 0.2, 0.3 and 0.5, which changed on `main` since the parent seed.
-- The section-3 packet passed with no `candidate_coverage_gap` and no waiver. It carries 140 claims and re-verifies 14 in two batches (12 and 2). Twelve are `source_changed`: R-424 and R-350, plus ten whose internal candidates rebind at HEAD. The other two are `affected` (R-451 and R-458, in the edited setup block). The census scope is `changed`, lines 345–358, and no claim was removed. Its shadow census, with the page and the observation record stripped from the candidates, found no gaps. No verifier was called.
-- Lab proof SHA-256 `fe56e298b3b37ccb5cdcd14475bb4d15fa6d594c694af01216dae5eb45cce878` rebinds to the new page. The blocks are unchanged. A local `lab_proof.py run` passed 41 of 41 statements on GNU Bash 5.3.9 with a scratch `HOME`. As an ordinary user, `id -u` printed `1000`.
+- The section-3 packet passed with no `candidate_coverage_gap` and no waiver. It carries 120 claims and re-verifies 34 in three batches (12, 12 and 10).
+  - 14 are `source_changed`: R-424, R-350, ZTT04-107 and R-297, plus ten whose internal candidates rebind at HEAD.
+  - 20 are `affected`. The line-237 edit sits in "Reading Permission Strings from `ls -l`", which has no subsection, so the builder re-opens the whole section (lines 200–258, 18 claims). R-451 and R-458 are in the edited setup block (lines 345–358).
+  - The census scope is `changed` and no claim was removed. A shadow census found no gaps; it strips the page and the observation record from the candidates. No verifier was called.
+- Lab proof SHA-256 `795c3054eb7daae8f4118d151b42b78476e9e276dfafedd85e005fc9465019d3` rebinds to the new page. The blocks are unchanged. A local `lab_proof.py run` passed 41 of 41 statements on GNU Bash 5.3.9 with a scratch `HOME`. As an ordinary user, `id -u` printed `1000`.

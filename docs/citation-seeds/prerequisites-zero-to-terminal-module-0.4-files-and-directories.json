@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.4-files-and-directories",
-  "page_sha256": "e26254cd40cb98ed196b1ed0099957554edf9f39342ff58487a9b5efc8fe5678",
-  "page_commit": "341934a3a381932b8a231ce7cd6791cab76067c1",
-  "page_blob": "b609605f06be46062ccbee5360306a31551b5abe",
+  "page_sha256": "5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+  "page_commit": "a3884a3d16180f61e18c10de615f0c67ad985447",
+  "page_blob": "dcb488241401d7f332aee993be53f1e7b3494660",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b609605f06be46062ccbee5360306a31551b5abe",
+        "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
         "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
       ]
@@ -30,7 +30,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
+        "git-object://dcb488241401d7f332aee993be53f1e7b3494660"
       ]
     },
     {
@@ -40,7 +40,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b609605f06be46062ccbee5360306a31551b5abe",
+        "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
         "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
       ]
@@ -52,7 +52,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
+        "git-object://dcb488241401d7f332aee993be53f1e7b3494660"
       ]
     },
     {
@@ -73,7 +73,7 @@
       "line_end": 23,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
+        "git-object://dcb488241401d7f332aee993be53f1e7b3494660"
       ]
     },
     {
@@ -151,7 +151,7 @@
       "line_end": 46,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
+        "git-object://dcb488241401d7f332aee993be53f1e7b3494660"
       ]
     },
     {
@@ -764,7 +764,7 @@
     },
     {
       "claim_id": "ZTT04-107",
-      "claim_text": "-rw-r--r--  notes.txt\n```\n\nIn this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members can read but not write. The others segment `r--` means everyone else with access to the path can also read it.",
+      "claim_text": "-rw-r--r--  notes.txt\n```\n\nIn this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members other than the owner can read but not write. The others segment `r--` means everyone else with access to the path can also read it.",
       "line_start": 234,
       "line_end": 237,
       "kind": "mixed",
@@ -772,12 +772,13 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://man7.org/linux/man-pages/man7/inode.7.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://7e427c5c8c70c0cb51db35a2a0ee56355ebca05d"
+        "git-object://7e427c5c8c70c0cb51db35a2a0ee56355ebca05d",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html"
       ]
     },
     {
       "claim_id": "ZTT04-R-297",
-      "claim_text": "In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members can read but not write. The others segment `r--` means everyone else with access to the path can also read it.",
+      "claim_text": "In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members other than the owner can read but not write. The others segment `r--` means everyone else with access to the path can also read it.",
       "line_start": 237,
       "line_end": 237,
       "kind": "mixed",
@@ -785,7 +786,8 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://man7.org/linux/man-pages/man7/inode.7.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://7e427c5c8c70c0cb51db35a2a0ee56355ebca05d"
+        "git-object://7e427c5c8c70c0cb51db35a2a0ee56355ebca05d",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html"
       ]
     },
     {
@@ -1901,9 +1903,9 @@
     }
   ],
   "sources": {
-    "git-object://b609605f06be46062ccbee5360306a31551b5abe": {
-      "retrieval_uri": "git-object://b609605f06be46062ccbee5360306a31551b5abe",
-      "snapshot_digest": "sha256:e26254cd40cb98ed196b1ed0099957554edf9f39342ff58487a9b5efc8fe5678",
+    "git-object://dcb488241401d7f332aee993be53f1e7b3494660": {
+      "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+      "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md"
     },
     "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3": {
