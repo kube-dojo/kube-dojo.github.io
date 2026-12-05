@@ -69,7 +69,7 @@ Stage only the database fix with `git add` and commit. The temporary changes rem
 
 ## Configure Git and Create a Repository
 
-Start by checking that Git is installed. The command manuals in [Sources](#sources) are pinned to Git 2.56. Your installed version may format output differently. If Git is missing, follow the [official installation guide](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
+Start by checking that Git is installed. The command manuals in [Sources](#sources) are pinned to Git 2.56. Your installed version, settings or language may change the output you see. If Git is missing, follow the [official installation guide](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
 
 ```bash
 git --version
@@ -108,7 +108,7 @@ Pause and predict: you initialized an empty folder with `main` as its first bran
 <details>
 <summary>Read the empty repository status</summary>
 
-In a brand-new repository with no tracked files and no commits, `git status` reports that you are on branch `main`, that there are "No commits yet", and that there is "nothing to commit (create/copy files and use \"git add\" to track)". That prediction habit is more valuable than it sounds, because every later Git recovery task starts by comparing expected state with observed state.
+In the empty folder you initialized on `main`, with no files and no commits yet, `git status` with default settings and English messages reports that you are on branch `main`, that there are "No commits yet", and that there is "nothing to commit (create/copy files and use \"git add\" to track)". That prediction habit is more valuable than it sounds, because every later Git recovery task starts by comparing expected state with observed state.
 
 </details>
 
@@ -440,7 +440,7 @@ Git patterns are useful when they make history easier to review and safer to aut
 | :--- | :--- | :--- | :--- |
 | Pattern: inspect before staging | Any change to code, YAML, scripts, or docs | You catch accidental edits, debug output, and secrets before they enter history. | Run `git status`, then `git diff`, then stage named files. |
 | Pattern: focused commits | A task touches several files for different reasons | Reviewers can understand and revert one logical change without dragging unrelated work along. | Commit the namespace change separately from README edits or local experiments. |
-| Pattern: repository-root `.gitignore` | A project has generated files, logs, state files, or local credentials | Shared ignore policy prevents common local noise from appearing for every contributor. | Review ignore patterns with the same care as build or deployment configuration. |
+| Pattern: repository-root `.gitignore` | A project has generated files, logs, state files, or local credentials | A committed `.gitignore` shares its rules through every clone, so matching untracked files stay out of each contributor's normal `git status` output. | Review ignore patterns with the same care as build or deployment configuration. |
 | Anti-pattern: broad staging by reflex | A learner types `git add .` after every edit | Git may stage files the learner forgot existed, including generated files or local configuration. | Use named files first; use broad staging only after reading status and diff carefully. |
 | Anti-pattern: vague commit messages | A branch has messages such as "update" or "fix" | Incident review becomes slower because history no longer explains intent. | Write a short subject that names the operational reason for the snapshot. |
 | Anti-pattern: pulling before you inspect | You have local changes and the remote moved | Integration can fail or require a conflict decision. | Check status and preserve work you still need before integrating. See [Git's pre-merge checks](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc#pre-merge-checks). |
@@ -473,10 +473,10 @@ The decision framework also helps you avoid destructive commands early in your G
 | Mistake | Why It Happens | How to Fix It |
 | :--- | :--- | :--- |
 | Accidentally committing a password or secret | The learner stages broadly without reading `git status` and `git diff`, so a local `.env` or credential file enters the commit. | If pushed, revoke or rotate it and follow the incident process. For local-only history, stop before pushing and follow the [credential response steps](#credential-response); an ignore rule does not remove history. |
-| Histories have no common ancestor | The two histories started independently. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises. |
+| Histories have no common ancestor | The two histories started independently. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as [GitHub's import guide](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) advises. |
 | Getting "updates were rejected" during push | The remote branch may have commits the local branch lacks. | Inspect the error, fetch and compare histories, then choose how to integrate before retrying. |
 | Writing vague commit messages | A subject names an action such as "update" and leaves the reason hidden. | Write the reason for the change so a teammate can recognize it in the log. |
-| Forgetting to stage files before committing | The working directory contains changes, but the staging area is empty when `git commit` runs. | Run `git status`, stage the intended files with `git add`, inspect again, and retry the commit. |
+| Forgetting to stage files before committing | The changes are only in the working directory, and `git commit` without other arguments commits only staged changes. | Run `git status`, stage the intended files with `git add`, and retry the commit. |
 | Committing generated or binary artifacts | Build outputs and logs sit beside source files, and the repository has no ignore policy yet. | Use `git rm` with `--cached` to stop tracking each artifact and keep its local copy. Review and commit the cleanup and add a suitable `.gitignore` pattern. See the [history caveat](#credential-response). |
 | Adding an ignore rule after a file is already tracked | The learner expects `.gitignore` to override history for committed files. | Use the index-only removal above. Follow [credential response](#credential-response) for a secret. |
 
@@ -721,7 +721,7 @@ Output should look similar to the following example; the hashes are illustrative
 
 ### Task 6: Bonus Challenge — Advanced Ignore Rules
 
-You are working on a new application that generates numerous log files ending in `.log` across various directories. You want Git to ignore them while allowing the root file `audit-trail.log` to be deliberately tracked as an exception. Create and test the ignore rules; an exception permits staging that file but does not add or commit it automatically.
+You are working on a new application that generates numerous log files ending in `.log` across various directories. You want Git to ignore them while allowing the root file `audit-trail.log` to be deliberately tracked as an exception. Create and test the ignore rules.
 
 - [ ] `.gitignore` file created with appropriate wildcard and exclusion rules.
 - [ ] Dummy files created to test the rules.

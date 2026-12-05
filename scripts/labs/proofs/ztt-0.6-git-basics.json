@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
-  "page_sha256": "a049d7d31163579bf1902e212f9bd61372fd6ac87cd7d35e4825c57df91b1c68",
+  "page_sha256": "acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -33,6 +33,8 @@
       ],
       "expect_output": [
         "No commits yet",
+        "On branch main",
+        "nothing to commit (create/copy files and use \"git add\" to track)",
         "Practice repository ready:"
       ]
     },
