@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
-  "page_sha256": "b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb",
+  "page_sha256": "837670fbfddd9aac401ed3b767be388713f98b0fc9c7bd628ca309f16539608c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Part 1: Practice Without a Server",
-      "line": 460,
+      "line": 449,
       "lang": "bash",
       "sha256": "5ef641cd9553073da11d4c70e4bd306b0963932b40bea8052f5b31dbe7f0ae28",
       "statements": 6,
@@ -25,7 +25,7 @@
     {
       "n": 2,
       "heading": "Part 1: Practice Without a Server",
-      "line": 471,
+      "line": 460,
       "lang": "bash",
       "sha256": "98512ca355054ef54966e12b3d8baa41276ab17d9be899bd9c347553bbb08cb2",
       "statements": 3,
@@ -46,7 +46,7 @@
     {
       "n": 3,
       "heading": "Part 1: Practice Without a Server",
-      "line": 479,
+      "line": 468,
       "lang": "bash",
       "sha256": "2631723fa58e7fdf34b7ee08498989a0deda6dc8717b36ad75b13aa33a358938",
       "statements": 1,
@@ -64,7 +64,7 @@
     {
       "n": 4,
       "heading": "Part 1: Practice Without a Server",
-      "line": 485,
+      "line": 474,
       "lang": "bash",
       "sha256": "02de73886295d1b72f0804b039f589eef92f6bcfcd691390d220c30b9a2bd07e",
       "statements": 2,
@@ -77,7 +77,7 @@
     {
       "n": 5,
       "heading": "Diagnostic Challenge: SSH Failure Layers and Context Evidence",
-      "line": 511,
+      "line": 500,
       "lang": "text",
       "sha256": "faf63b2c1029839e162b2fc2636abcd9e76bc89241648b77d9cede71856d82bb",
       "run": "skip",
@@ -86,7 +86,7 @@
     {
       "n": 6,
       "heading": "Diagnostic Challenge: SSH Failure Layers and Context Evidence",
-      "line": 570,
+      "line": 559,
       "lang": "text",
       "sha256": "375d758ddd8526246445e4e206801595c8f7853d4a8449b8c9f244f7be237d1a",
       "run": "skip",
@@ -95,7 +95,7 @@
     {
       "n": 7,
       "heading": "Diagnostic Challenge: SSH Failure Layers and Context Evidence",
-      "line": 630,
+      "line": 619,
       "lang": "text",
       "sha256": "c4f9291faf810106216e5af37101e60c7d9b518fce98466bbde5eae160df61d2",
       "run": "skip",
