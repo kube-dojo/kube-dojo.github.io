@@ -834,7 +834,7 @@ dlab patch deployment webapp --type=strategic --patch \
 
 </details>
 
-**Check:** the wait must fail with the controller's message, and the condition must confirm it.
+**Check:** the wait must fail with kubectl's progress-deadline message, and the condition must confirm it.
 
 ```bash
 dlab_must_fail 'deployment "webapp" exceeded its progress deadline' \
@@ -933,7 +933,7 @@ dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
   printf 'One rollout applied the image and environment changes.\n'
 ```
 
-Expect one extra ReplicaSet after the resume and a completed rollout with both template changes. While the Deployment was paused, the API server stored both edits in its Pod template, and the controller created no ReplicaSet for them. If the check counts two extra ReplicaSets, the Deployment was not paused when the edits landed. If the wait times out with no new replicas updated, resume the Deployment and run the check again.
+Expect one extra ReplicaSet after the resume and a completed rollout with both template changes. While the Deployment was paused, the API server stored both edits in the Deployment's Pod template, and the controller created no ReplicaSet for them. If the check counts two extra ReplicaSets, the Deployment was not paused when the edits landed. If the wait times out with no new replicas updated, resume the Deployment and run the check again.
 
 ### Task 7: Target a specific revision
 
@@ -1172,7 +1172,7 @@ dlab_cleanup() {
 dlab_cleanup
 ```
 
-Expect kind to report deletion of `cka-deploylab-<suffix>`, then the final `Removed kind cluster ...` line. If Cleanup stops, fix the reported cause and run the Cleanup block again. If kind reports `failed to update kubeconfig`, remove only the run kubeconfig and its lock with `rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock"` and rerun Cleanup. kind can read a missing kubeconfig as empty. If Docker switched daemons, switch your Docker context or `DOCKER_HOST` back to the recorded daemon before rerunning Cleanup.
+Expect kind to report deletion of `cka-deploylab-<suffix>`, then Cleanup's own final `Removed kind cluster ...` line. If Cleanup stops, fix the reported cause and run the Cleanup block again. If kind reports `failed to update kubeconfig`, remove only the run kubeconfig and its lock with `rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock"` and rerun Cleanup. kind can read a missing kubeconfig as empty. If Docker switched daemons, switch your Docker context or `DOCKER_HOST` back to the recorded daemon before rerunning Cleanup.
 
 If you lose the Bash session, recover `DLAB_DIR` and `DLAB_CLUSTER` from the lines Setup printed. You can list candidate run directories with `ls -d /tmp/cka-deploylab.*`. The cluster name is `cka-deploylab-` plus the directory suffix in lower case.
 
