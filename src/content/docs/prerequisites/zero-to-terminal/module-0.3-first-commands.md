@@ -496,7 +496,7 @@ You are setting up an imaginary restaurant. Use the fresh workspace you created 
 
 ### Step 1: Return to your disposable workspace
 
-If you completed the walkthrough, your workspace already exists, so skip the next block. If you skipped the walkthrough, create the workspace now with the walkthrough's setup command. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and substitute it consistently below.
+If you completed the walkthrough, your workspace already exists, so skip the next block. If you chose a different name there, use it in place of `kubedojo-first-commands` in every command below. If you skipped the walkthrough, create the workspace now. The command below is the walkthrough's `cd ~` and `mkdir kubedojo-first-commands` in one step, with the path written from your home directory. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and use it in place of `kubedojo-first-commands` in every command below.
 
 ```bash
 mkdir ~/kubedojo-first-commands
@@ -735,7 +735,7 @@ If the listing succeeds without errors and the filter prints nothing, it found n
 
 Use this success criteria checklist to confirm that you practiced every aligned skill rather than only copying commands:
 
-- [ ] You created an unused practice workspace and verified its location before changing files.
+- [ ] You verified the practice workspace and its location before the restaurant commands.
 - [ ] You created the nested `restaurant` directory structure with `mkdir -p`.
 - [ ] You created empty practice files with `touch` in the correct subdirectories.
 - [ ] You inspected the structure with `ls` at multiple levels.
@@ -745,7 +745,7 @@ Use this success criteria checklist to confirm that you practiced every aligned 
 - [ ] You removed only the disposable `restaurant` practice directory with `rm -r`.
 - [ ] You used a pipe with `grep` to verify that cleanup produced no remaining restaurant entry.
 
-The walkthrough's other files still live inside `kubedojo-first-commands`. Keep them for more practice, or inspect the workspace from home and remove it only if it is the new directory you created for this session and contains nothing you want to keep:
+If you did the walkthrough, its other files are still inside `kubedojo-first-commands`. Keep them for more practice, or inspect the workspace from home and remove it only if it is the new directory you created for this session and contains nothing you want to keep:
 
 ```bash
 cd ~
