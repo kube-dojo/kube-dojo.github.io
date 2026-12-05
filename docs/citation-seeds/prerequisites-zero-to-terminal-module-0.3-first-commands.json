@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.3-first-commands",
-  "page_sha256": "bc465497ce6d00e3227f6adcaf26021c93e3892a7a5e3f9afed97c17a1300fe8",
-  "page_commit": "0d3bca5778f5a7bafe1038a7f1841b248658a8de",
-  "page_blob": "2f010d84f3406824c51989085e93b790c3c95a9a",
+  "page_sha256": "7bfd888f284559bb760836173ad9c9a888e6a4593fedd2f09bb2d78683b67ccd",
+  "page_commit": "1b733600bf722828da3e69e2e96d1dc4def1fe0e",
+  "page_blob": "39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -29,8 +29,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
-        "git-object://293bf09054426147fde0463de50278147381c2ca",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289",
         "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc",
         "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16",
         "https://raw.githubusercontent.com/withastro/starlight/main/docs/src/content/docs/guides/sidebar.mdx"
@@ -46,7 +46,7 @@
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/intro.md",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/README.md",
         "https://raw.githubusercontent.com/killercoda/scenario-examples/master/README.md",
         "git-object://ad80e430fe2575eb3c685e3ebb5a4675d2250db0"
@@ -60,7 +60,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json"
       ]
     },
@@ -71,7 +71,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://293bf09054426147fde0463de50278147381c2ca"
+        "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289"
       ]
     },
     {
@@ -536,7 +536,7 @@
       "line_end": 163,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html"
       ]
@@ -731,7 +731,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
@@ -776,7 +776,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
@@ -799,7 +799,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
       ]
     },
@@ -841,7 +841,7 @@
       "line_end": 269,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
@@ -907,7 +907,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
@@ -990,7 +990,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
@@ -1000,7 +1000,7 @@
       "line_end": 314,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html"
       ]
     },
@@ -1022,7 +1022,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
@@ -1667,18 +1667,18 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://manpages.debian.org/bookworm/coreutils/cp.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
       ]
     },
     {
       "claim_id": "FC3-195",
       "claim_text": "ls -ld ~/kubedojo-first-commands\ncd ~/kubedojo-first-commands\npwd",
-      "line_start": 502,
-      "line_end": 504,
+      "line_start": 508,
+      "line_end": 510,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
@@ -1688,21 +1688,21 @@
     {
       "claim_id": "FC3-144",
       "claim_text": "`pwd` should show your new `kubedojo-first-commands` directory. Stop if `cd` fails or the path differs.",
-      "line_start": 510,
-      "line_end": 510,
+      "line_start": 516,
+      "line_end": 516,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-067",
       "claim_text": "mkdir -p restaurant/kitchen/prep-area",
-      "line_start": 521,
-      "line_end": 521,
+      "line_start": 527,
+      "line_end": 527,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html"
@@ -1711,8 +1711,8 @@
     {
       "claim_id": "FC3-145",
       "claim_text": "mkdir -p restaurant/kitchen/prep-area\nmkdir -p restaurant/kitchen/cooking-stations\nmkdir -p restaurant/dining-room\nmkdir -p restaurant/storage/pantry\nmkdir -p restaurant/storage/freezer",
-      "line_start": 521,
-      "line_end": 525,
+      "line_start": 527,
+      "line_end": 531,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html"
@@ -1721,20 +1721,20 @@
     {
       "claim_id": "FC3-146",
       "claim_text": "`mkdir -p` creates any missing parent directories. The two kitchen paths share the same `kitchen` directory.",
-      "line_start": 528,
-      "line_end": 528,
+      "line_start": 534,
+      "line_end": 534,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-147",
       "claim_text": "touch restaurant/kitchen/prep-area/chopping-board.txt\ntouch restaurant/kitchen/cooking-stations/grill.txt\ntouch restaurant/kitchen/cooking-stations/oven.txt\ntouch restaurant/dining-room/table-1.txt\ntouch restaurant/dining-room/table-2.txt\ntouch restaurant/storage/pantry/flour.txt\ntouch restaurant/storage/pantry/sugar.txt\ntouch restaurant/storage/freezer/ice-cream.txt",
-      "line_start": 534,
-      "line_end": 541,
+      "line_start": 540,
+      "line_end": 547,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
@@ -1743,8 +1743,8 @@
     {
       "claim_id": "FC3-148",
       "claim_text": "These files are empty placeholders, but their paths prove that the directory structure exists. If one command fails, inspect the spelling of the parent directories with `ls restaurant` and `ls restaurant/kitchen` before rerunning the failed line.",
-      "line_start": 547,
-      "line_end": 547,
+      "line_start": 553,
+      "line_end": 553,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
@@ -1755,20 +1755,20 @@
     {
       "claim_id": "FC3-150",
       "claim_text": "Predict which entries the last command will list from `restaurant/kitchen/cooking-stations/`. Then run the three listings to compare your prediction with the files you created.",
-      "line_start": 552,
-      "line_end": 552,
+      "line_start": 558,
+      "line_end": 558,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-149",
       "claim_text": "ls restaurant/\nls restaurant/kitchen/\nls restaurant/kitchen/cooking-stations/",
-      "line_start": 555,
-      "line_end": 557,
+      "line_start": 561,
+      "line_end": 563,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
@@ -1777,33 +1777,33 @@
     {
       "claim_id": "FC3-151",
       "claim_text": "The last listing should show these two names. If a name is missing, check the paths in the earlier `touch` commands.\n\n```\ngrill.txt    oven.txt",
-      "line_start": 563,
-      "line_end": 566,
+      "line_start": 569,
+      "line_end": 572,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-152",
       "claim_text": "Move `ice-cream.txt` from the freezer to the prep area. Before moving it, confirm the source exists and the prep area has no `ice-cream.txt`.",
-      "line_start": 572,
-      "line_end": 572,
+      "line_start": 578,
+      "line_end": 578,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
     {
       "claim_id": "FC3-153",
       "claim_text": "mv restaurant/storage/freezer/ice-cream.txt restaurant/kitchen/prep-area/",
-      "line_start": 578,
-      "line_end": 578,
+      "line_start": 584,
+      "line_end": 584,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
@@ -1813,32 +1813,32 @@
     {
       "claim_id": "FC3-196",
       "claim_text": "ls restaurant/kitchen/prep-area/",
-      "line_start": 585,
-      "line_end": 585,
+      "line_start": 591,
+      "line_end": 591,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
     {
       "claim_id": "FC3-154",
       "claim_text": "The prep area should contain both files.\n\n```\nchopping-board.txt    ice-cream.txt",
-      "line_start": 591,
-      "line_end": 594,
+      "line_start": 597,
+      "line_end": 600,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-155",
       "claim_text": "The `mv` command changes the file's location, so `ice-cream.txt` should no longer be in `restaurant/storage/freezer/`. If you want to prove that, run `ls restaurant/storage/freezer/` and expect no output for that file.",
-      "line_start": 597,
-      "line_end": 597,
+      "line_start": 603,
+      "line_end": 603,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
@@ -1848,8 +1848,8 @@
     {
       "claim_id": "FC3-156",
       "claim_text": "touch restaurant/practice-menu.txt\ncp restaurant/practice-menu.txt restaurant/practice-menu-backup.txt\nls restaurant/",
-      "line_start": 608,
-      "line_end": 610,
+      "line_start": 614,
+      "line_end": 616,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
@@ -1860,8 +1860,8 @@
     {
       "claim_id": "FC3-157",
       "claim_text": "This step uses `cp` because a backup should leave the original in place. The final `ls` should show both `practice-menu.txt` and `practice-menu-backup.txt` in the restaurant directory.",
-      "line_start": 613,
-      "line_end": 613,
+      "line_start": 619,
+      "line_end": 619,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
@@ -1871,8 +1871,8 @@
     {
       "claim_id": "FC3-158",
       "claim_text": "cd ~/kubedojo-first-commands/restaurant/kitchen\ntouch storage/pantry/olive-oil.txt",
-      "line_start": 621,
-      "line_end": 622,
+      "line_start": 627,
+      "line_end": 628,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
@@ -1884,21 +1884,21 @@
     {
       "claim_id": "FC3-159",
       "claim_text": "Expect a missing-path error such as `No such file or directory`. If `cd` fails or `touch` succeeds or gives a different error, stop and inspect the workspace. After the expected error, create the file in the kitchen to set up the challenge.",
-      "line_start": 625,
-      "line_end": 625,
+      "line_start": 631,
+      "line_end": 631,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
       ]
     },
     {
       "claim_id": "FC3-160",
       "claim_text": "touch olive-oil.txt",
-      "line_start": 628,
-      "line_end": 628,
+      "line_start": 634,
+      "line_end": 634,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
@@ -1907,22 +1907,22 @@
     {
       "claim_id": "FC3-161",
       "claim_text": "Diagnose why the first `touch` failed, then move the existing file into the pantry using `pwd`, `ls`, `cd` and `mv`. Verify that `olive-oil.txt` appears in the pantry and is gone from the kitchen. Try it first, then open a hint if you get stuck.",
-      "line_start": 631,
-      "line_end": 631,
+      "line_start": 637,
+      "line_end": 637,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-199",
       "claim_text": "A relative path starts where `pwd` says you are.",
-      "line_start": 636,
-      "line_end": 636,
+      "line_start": 642,
+      "line_end": 642,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
@@ -1932,11 +1932,11 @@
     {
       "claim_id": "FC3-200",
       "claim_text": "`kitchen` and `storage` share a parent directory. List that parent to see both.",
-      "line_start": 642,
-      "line_end": 642,
+      "line_start": 648,
+      "line_end": 648,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -1944,11 +1944,11 @@
     {
       "claim_id": "FC3-201",
       "claim_text": "Use `cd ..` to reach `restaurant`. From there, you can name paths into both subdirectories.",
-      "line_start": 648,
-      "line_end": 648,
+      "line_start": 654,
+      "line_end": 654,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html"
       ]
@@ -1956,11 +1956,11 @@
     {
       "claim_id": "FC3-197",
       "claim_text": "pwd\nls",
-      "line_start": 657,
-      "line_end": 658,
+      "line_start": 663,
+      "line_end": 664,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -1968,8 +1968,8 @@
     {
       "claim_id": "FC3-163",
       "claim_text": "`pwd` reports `/home/yourname/kubedojo-first-commands/restaurant/kitchen` (or your platform equivalent), and `ls` displays `cooking-stations`, `olive-oil.txt`, and `prep-area`. This reveals that `touch olive-oil.txt` created the file inside the kitchen, because relative paths always execute against the active directory printed by `pwd`.",
-      "line_start": 661,
-      "line_end": 661,
+      "line_start": 667,
+      "line_end": 667,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
@@ -1981,8 +1981,8 @@
     {
       "claim_id": "FC3-164",
       "claim_text": "Next, examine why the teammate's relative command failed. Inside the workspace's `restaurant/kitchen/`, the relative path `storage/pantry/` fails because `kitchen` and `storage` are sibling folders inside `restaurant`. The shell searched below `kitchen` instead of beside it.",
-      "line_start": 663,
-      "line_end": 663,
+      "line_start": 669,
+      "line_end": 669,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
@@ -1992,8 +1992,8 @@
     {
       "claim_id": "FC3-165",
       "claim_text": "cd ..\npwd\nls storage/pantry/",
-      "line_start": 668,
-      "line_end": 670,
+      "line_start": 674,
+      "line_end": 676,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
@@ -2005,8 +2005,8 @@
     {
       "claim_id": "FC3-166",
       "claim_text": "mv kitchen/olive-oil.txt storage/pantry/",
-      "line_start": 676,
-      "line_end": 676,
+      "line_start": 682,
+      "line_end": 682,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
@@ -2016,8 +2016,8 @@
     {
       "claim_id": "FC3-167",
       "claim_text": "Alternatively, you could have executed the move directly from inside the kitchen directory by using the parent directory reference: `mv olive-oil.txt ../storage/pantry/`. Both commands achieve the exact same relocation.",
-      "line_start": 679,
-      "line_end": 679,
+      "line_start": 685,
+      "line_end": 685,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
@@ -2027,8 +2027,8 @@
     {
       "claim_id": "FC3-168",
       "claim_text": "ls storage/pantry/\nls kitchen/",
-      "line_start": 684,
-      "line_end": 685,
+      "line_start": 690,
+      "line_end": 691,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
@@ -2038,8 +2038,8 @@
     {
       "claim_id": "FC3-169",
       "claim_text": "The output for `storage/pantry/` now displays `flour.txt`, `olive-oil.txt`, and `sugar.txt`. The output for `kitchen/` displays only `cooking-stations` and `prep-area`. You successfully diagnosed a location-dependent error and corrected the file placement without destroying data.",
-      "line_start": 688,
-      "line_end": 688,
+      "line_start": 694,
+      "line_end": 694,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
@@ -2050,34 +2050,34 @@
     {
       "claim_id": "FC3-202",
       "claim_text": "cd ~/kubedojo-first-commands/restaurant/dining-room\nls ../storage/pantry/sugar.txt",
-      "line_start": 697,
-      "line_end": 698,
+      "line_start": 703,
+      "line_end": 704,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "git-object://b88ca7c769595cbaa535b4b299df0d7893c7ed79"
       ]
     },
     {
       "claim_id": "FC3-203",
       "claim_text": "The `..` takes you to `restaurant`, where `storage` exists. The original `touch` would reach the pantry from `restaurant` and update `olive-oil.txt` now that it exists. You can answer this by tracing the path.",
-      "line_start": 701,
-      "line_end": 701,
+      "line_start": 707,
+      "line_end": 707,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-170",
       "claim_text": "The `-R` option makes `ls` list the contents of subfolders too, so you can inspect the whole tree before deleting it.",
-      "line_start": 708,
-      "line_end": 708,
+      "line_start": 714,
+      "line_end": 714,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
@@ -2086,22 +2086,22 @@
     {
       "claim_id": "FC3-171",
       "claim_text": "ls -ld ~/kubedojo-first-commands\ncd ~/kubedojo-first-commands\npwd\nls -ld restaurant\nls -laR restaurant",
-      "line_start": 711,
-      "line_end": 715,
+      "line_start": 717,
+      "line_end": 721,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-172",
       "claim_text": "rm -r restaurant",
-      "line_start": 719,
-      "line_end": 719,
+      "line_start": 725,
+      "line_end": 725,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html"
@@ -2110,8 +2110,8 @@
     {
       "claim_id": "FC3-173",
       "claim_text": "ls | grep restaurant",
-      "line_start": 725,
-      "line_end": 725,
+      "line_start": 731,
+      "line_end": 731,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
@@ -2122,8 +2122,8 @@
     {
       "claim_id": "FC3-174",
       "claim_text": "If the listing succeeds without errors and the filter prints nothing, it found no remaining visible name containing `restaurant`. If you see an error, investigate it rather than treating missing output as proof of successful cleanup.",
-      "line_start": 728,
-      "line_end": 728,
+      "line_start": 734,
+      "line_end": 734,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
@@ -2133,13 +2133,13 @@
     {
       "claim_id": "FC3-175",
       "claim_text": "If the listing succeeds without errors and the filter prints nothing, it found no remaining visible name containing `restaurant`. If you see an error, investigate it rather than treating missing output as proof of successful cleanup.",
-      "line_start": 728,
-      "line_end": 728,
+      "line_start": 734,
+      "line_end": 734,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html"
       ]
@@ -2147,8 +2147,8 @@
     {
       "claim_id": "FC3-176",
       "claim_text": "The walkthrough's other files still live inside `kubedojo-first-commands`. Keep them for more practice, or inspect the workspace from home and remove it only if it is the new directory you created for this session and contains nothing you want to keep:",
-      "line_start": 742,
-      "line_end": 742,
+      "line_start": 748,
+      "line_end": 748,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
@@ -2158,21 +2158,21 @@
     {
       "claim_id": "FC3-177",
       "claim_text": "cd ~\nls -ld kubedojo-first-commands\nls -laR kubedojo-first-commands",
-      "line_start": 745,
-      "line_end": 747,
+      "line_start": 751,
+      "line_end": 753,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://2f010d84f3406824c51989085e93b790c3c95a9a"
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
       ]
     },
     {
       "claim_id": "FC3-178",
       "claim_text": "rm -r kubedojo-first-commands",
-      "line_start": 751,
-      "line_end": 751,
+      "line_start": 757,
+      "line_end": 757,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html"
@@ -2181,8 +2181,8 @@
     {
       "claim_id": "FC3-179",
       "claim_text": "- [GNU Bash manual page](https://manpages.debian.org/bookworm/bash/bash.1.en.html) — Shell paths, expansion, prompts, pipelines, history and Readline bindings.",
-      "line_start": 756,
-      "line_end": 756,
+      "line_start": 762,
+      "line_end": 762,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
@@ -2192,8 +2192,8 @@
     {
       "claim_id": "FC3-180",
       "claim_text": "- [ncurses `clear`](https://invisible-island.net/ncurses/man/clear.1.html) — Screen clearing and terminal-dependent scrollback behavior.",
-      "line_start": 757,
-      "line_end": 757,
+      "line_start": 763,
+      "line_end": 763,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/ncurses-bin/clear.1.en.html",
@@ -2204,8 +2204,8 @@
     {
       "claim_id": "FC3-181",
       "claim_text": "- [KubeDojo lab verifier](https://github.com/kube-dojo/kubedojo-labs/blob/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/step1/verify.sh) — Account home selection for the linked lab's task checks.",
-      "line_start": 758,
-      "line_end": 758,
+      "line_start": 764,
+      "line_end": 764,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/step1/verify.sh",
@@ -2217,8 +2217,8 @@
     {
       "claim_id": "FC3-182",
       "claim_text": "- [POSIX `pwd`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html) — Standard behavior for printing the working directory.",
-      "line_start": 759,
-      "line_end": 759,
+      "line_start": 765,
+      "line_end": 765,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
@@ -2227,8 +2227,8 @@
     {
       "claim_id": "FC3-183",
       "claim_text": "- [POSIX `ls`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html) — Standard listing utility behavior and options.",
-      "line_start": 760,
-      "line_end": 760,
+      "line_start": 766,
+      "line_end": 766,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
@@ -2237,8 +2237,8 @@
     {
       "claim_id": "FC3-184",
       "claim_text": "- [POSIX `mkdir`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html) — Standard directory creation utility behavior.",
-      "line_start": 761,
-      "line_end": 761,
+      "line_start": 767,
+      "line_end": 767,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html"
@@ -2247,8 +2247,8 @@
     {
       "claim_id": "FC3-185",
       "claim_text": "- [POSIX `mkdir()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html) — Errors when a directory entry already exists.",
-      "line_start": 762,
-      "line_end": 762,
+      "line_start": 768,
+      "line_end": 768,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
@@ -2258,8 +2258,8 @@
     {
       "claim_id": "FC3-186",
       "claim_text": "- [GNU `rm` manual page](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html) — Recursive-removal options and the root guard.",
-      "line_start": 763,
-      "line_end": 763,
+      "line_start": 769,
+      "line_end": 769,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/coreutils/rm.1.en.html"
@@ -2268,8 +2268,8 @@
     {
       "claim_id": "FC3-187",
       "claim_text": "- [POSIX `touch`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html) — Standard timestamp update and file creation utility behavior.",
-      "line_start": 764,
-      "line_end": 764,
+      "line_start": 770,
+      "line_end": 770,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
@@ -2278,8 +2278,8 @@
     {
       "claim_id": "FC3-188",
       "claim_text": "- [POSIX `cp`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html) — Standard copy utility behavior, including recursive copying.",
-      "line_start": 765,
-      "line_end": 765,
+      "line_start": 771,
+      "line_end": 771,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html"
@@ -2288,8 +2288,8 @@
     {
       "claim_id": "FC3-189",
       "claim_text": "- [POSIX `mv`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html) — Standard move and rename utility behavior.",
-      "line_start": 766,
-      "line_end": 766,
+      "line_start": 772,
+      "line_end": 772,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html"
@@ -2298,8 +2298,8 @@
     {
       "claim_id": "FC3-190",
       "claim_text": "- [POSIX `rm`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html) — Standard removal utility behavior and recursive deletion options.",
-      "line_start": 767,
-      "line_end": 767,
+      "line_start": 773,
+      "line_end": 773,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html"
@@ -2308,11 +2308,36 @@
     {
       "claim_id": "FC3-191",
       "claim_text": "In [Module 0.4: Files and Directories](../module-0.4-files-and-directories/), you will go deeper into how computers organize files and folders, then practice navigating paths with more confidence and less guessing.",
-      "line_start": 771,
-      "line_end": 771,
+      "line_start": 777,
+      "line_end": 777,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc"
+      ]
+    },
+    {
+      "claim_id": "FC3-204",
+      "claim_text": "If you completed the walkthrough, your workspace already exists, so skip the next block. If you skipped the walkthrough, create the workspace now with the walkthrough's setup command. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and substitute it consistently below.",
+      "line_start": 499,
+      "line_end": 499,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
+        "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html",
+        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+      ]
+    },
+    {
+      "claim_id": "FC3-205",
+      "claim_text": "mkdir ~/kubedojo-first-commands",
+      "line_start": 502,
+      "line_end": 502,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
+        "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html"
       ]
     }
   ],
@@ -2322,14 +2347,14 @@
       "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
       "path": "src/content/docs/prerequisites/zero-to-terminal/index.md"
     },
-    "git-object://2f010d84f3406824c51989085e93b790c3c95a9a": {
-      "retrieval_uri": "git-object://2f010d84f3406824c51989085e93b790c3c95a9a",
-      "snapshot_digest": "sha256:bc465497ce6d00e3227f6adcaf26021c93e3892a7a5e3f9afed97c17a1300fe8",
+    "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9": {
+      "retrieval_uri": "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+      "snapshot_digest": "sha256:7bfd888f284559bb760836173ad9c9a888e6a4593fedd2f09bb2d78683b67ccd",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     },
-    "git-object://293bf09054426147fde0463de50278147381c2ca": {
-      "retrieval_uri": "git-object://293bf09054426147fde0463de50278147381c2ca",
-      "snapshot_digest": "sha256:0ecbfddd6c321e1e437809489344086c2c3afba347f29aa1969253b4fe4cdbfb",
+    "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289": {
+      "retrieval_uri": "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289",
+      "snapshot_digest": "sha256:3007a6fb480abac6f3ff84adf36bd2246a66bee012f7e5e2b314ecb72d449785",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md"
     },
     "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc": {
