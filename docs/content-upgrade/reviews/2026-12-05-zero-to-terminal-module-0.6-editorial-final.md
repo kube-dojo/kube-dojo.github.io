@@ -1,5 +1,7 @@
 # Editorial review of the repaired Git Basics page
 
+This call covers the lesson before the interactive cleanup correction. The updated lesson requires an editorial call on its new bytes.
+
 - Task `turn-kd-26-ztt06-ed2`, nonce `e3d08126071f41c2a40f925f60b430a5`, status `done`, finished `2026-12-05T08:18:59Z`.
 - The live resolver selected Grok 4.7 through native Cursor, with OpenAI and Anthropic excluded. The dispatcher identified the executed model as Grok 4.7 256K High through Cursor stream JSON. GPT-6.2 Sol (OpenAI, Codex) authored the repair.
 - Reviewed commit `dcd503f148155d1134b6080a93d179f6fb6f2271`, page blob `055ca22ba4d752a00a4429b453eb14aad751dfdf`, page SHA-256 `7bb8668b8459d70872bfb3078d280809c65fc02daa82a75a8d68d4e3d977f752`.

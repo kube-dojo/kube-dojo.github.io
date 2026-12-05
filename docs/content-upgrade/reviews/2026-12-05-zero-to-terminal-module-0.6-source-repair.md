@@ -1,8 +1,8 @@
 # Source preparation and lab repair for Zero to Terminal 0.6
 
 - Baseline blob `f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e`, SHA-256 `b3e5039d7a4155a9a1b828d3db66b436473b230fe942b9bf27c3413b37209719`.
-- Repaired blob `055ca22ba4d752a00a4429b453eb14aad751dfdf`, SHA-256 `7bb8668b8459d70872bfb3078d280809c65fc02daa82a75a8d68d4e3d977f752`.
-- The [baseline review](2026-12-05-zero-to-terminal-module-0.6-editorial-baseline.md) records the independent editorial diagnosis. The [final editorial record](2026-12-05-zero-to-terminal-module-0.6-editorial-final.md) binds the repaired lesson.
+- Repaired blob `31a6d6ae49d1c83eea8addab6da7620cb9be7fa0`, SHA-256 `fab72723f18ffcc61fb3fd796e3e02b787bde309b2e69135962c7d494c41fceb`.
+- The [baseline review](2026-12-05-zero-to-terminal-module-0.6-editorial-baseline.md) records the independent editorial diagnosis. The [final editorial record](2026-12-05-zero-to-terminal-module-0.6-editorial-final.md) binds the repaired lesson before the interactive cleanup correction.
 
 ## Findings and effects on the outcomes
 
@@ -15,7 +15,7 @@
 | M5. Two shell setups repeated a substantial guard, and the final task lacked concrete verification and cleanup. | Make the Namespace example a read-through and put one guarded setup in the exercise. The final task checks the two changed paths and ignored scratch file. Cleanup follows the success checklist and returns the shell to its starting directory. The working-tree, staging and history examples remain. |
 | M6. Three prompts repeated earlier reasoning and the transfer question interrupted the lab. | Remove the repeated clean-status, paper push and staged-edit prompts. The practice card after Task 9 asks about fetching with an unstaged edit and preserving it before integrating. Trim repeated safety and history notes and the advanced credential-rewrite procedure. The remaining examples and feedback cover all five outcomes. |
 
-The lesson retains the scenario quiz, the worked Namespace patch, the distinction between local attribution and remote authorization, the optional ignore exception, and learner choice in the two-commit challenge. It cuts 3,201 words by `wc -w` on the complete Markdown files (11,373 to 8,172), including repetitive explanations and unused reference links. The setup continues to require a learner-controlled practice location. The local remote and teammate clone are created inside that same workspace.
+The lesson retains the scenario quiz, the worked Namespace patch, the distinction between local attribution and remote authorization, the optional ignore exception, and learner choice in the two-commit challenge. It cuts 3,159 words by `wc -w` on the complete Markdown files (11,373 to 8,214), including repetitive explanations and unused reference links. The setup continues to require a learner-controlled practice location. The local remote and teammate clone are created inside that same workspace.
 
 ## Lab proof
 
@@ -41,17 +41,23 @@ The baseline lacks runnable fences for Task 7's cleanup and Task 8's final check
 
 ### Repaired exercise
 
-The [proof](../../../scripts/labs/proofs/ztt-0.6-git-basics.json) binds the repaired page at SHA-256 `7bb8668b8459d70872bfb3078d280809c65fc02daa82a75a8d68d4e3d977f752`. Its own SHA-256 is `351b2f988488e0ecebd62ea3cb586d4e450a7d0054b4444eb79dde3b9089603e`. It covers 25 blocks with 20 required and five explained skips. The shell harness passed all 83 required statements on Git 2.53.0. It verified the local metadata, named commits, staged and working patches, optional ignore boundary, both expected remote failures, two retained histories, ignored scratch paths and guarded cleanup.
+The [proof](../../../scripts/labs/proofs/ztt-0.6-git-basics.json) binds the updated page at SHA-256 `fab72723f18ffcc61fb3fd796e3e02b787bde309b2e69135962c7d494c41fceb`. Its own SHA-256 is `fde59c44c940163031bac628bf1e90cd2ebd6154398cbb4b8774cd0d5022dfd6`. The updated shell harness passed all 82 required statements across 25 blocks (20 required, five explained skips). A replay omitting both optional Task 6 blocks passed 72 statements. GNU nano 8.7.1 saved the unchanged Task 4 YAML to the same bytes as its shell version. The harness skips the interactive Bash launch, editor session, two YAML samples and illustrative log. Each skip names the corresponding harness behavior where applicable.
 
-A separate replay that omitted both optional Task 6 blocks passed 73 statements. GNU nano 8.7.1 saved the Task 4 YAML to the same bytes as its shell version. The harness skips the interactive Bash launch, editor session, two YAML samples and illustrative log. Each skip names the corresponding harness behavior where applicable. The PR's hosted Lab proofs on kind receipt records the run ID and both digests.
+The first draft supplied a local tracking ref in the place of a remote argument to pull. The next draft exposed a generated merge subject containing the local remote path. The current exercise tries a fast-forward-only pull with explicit remote and branch operands. It merges the fetched tip with a subject describing the handoff. The lab verifies the refusal and the successful push without changing the project's push checks.
 
-The first draft supplied a local tracking ref in the place of a remote argument to pull. The next draft exposed a generated merge subject containing the local remote path. The repaired exercise tries a fast-forward-only pull with explicit remote and branch operands. It merges the fetched tip with a subject describing the handoff. The final lab verifies the refusal and the successful push without changing the project's push checks.
+### Interactive cleanup correction
+
+The [review of record](https://github.com/kube-dojo/kube-dojo.github.io/pull/4191#issuecomment-7435035537) returned `CHANGES_REQUESTED` on `ff3988757a6c3ac7cf936c50a5bfe146d3faff7d`. Its P2 finding `GIT06-RM-PROMPT` identifies a supported interactive path the old harness did not exercise. The learner could decline the prompts from `rm -r` and still see the starting directory printed, even while the workspace remained. The [earlier hosted job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47498808568/job/145607917003) bound the earlier page and proof and passed 83 statements with stdin closed.
+
+The current block still checks the practice root and project directory before removing anything. It instructs `rm` to skip individual prompts, checks that the workspace path no longer exists, and prints a success message only in that case. The failure path gives a diagnostic and returns a failure status. A terminal replay on Git 2.53.0 produced three write-protection prompts on the prior block and left the workspace after declining them. The updated block removed a fixture with three write-protected Git objects and emitted zero prompts. Running it from outside the practice project preserved the workspace, printed the stop message and exited 1. This correction preserves the exercise outcomes and makes the learner-facing cleanup check reflect actual removal.
+
+Independent confirmation of `GIT06-RM-PROMPT` and the updated page's editorial evidence are pending on the replacement PR. The rejected PR used five charged heads under its five-head budget. Four were editorial calls associated with the reused branch. The handoff archive contains the sealed rejection, published review receipt and terminal proof.
 
 ## Candidate-source literal check
 
-The [canonical seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.6-git-basics.json) has SHA-256 `d374bce4c3d354ce153d227881bc304e60cb1a643c7318612c9ef08812fb9950`. It binds 118 claims and 48 sources. Four sources are Git objects and 44 are retained raw upstream captures. The first source round is planned for 10 batches at up to 12 claims per batch.
+The [canonical seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.6-git-basics.json) has SHA-256 `7d8a958027a7c95307ddb9235b8e1d1480616bb78c3cba582c0beacfe35c1215`. It binds 119 claims and 50 sources. Four sources are Git objects and 46 are retained raw upstream captures. The first source round is planned for 10 batches at up to 12 claims per batch.
 
-The manual pass matched 168 claim–literal pairs and logged five site metadata or link waivers. Eleven initial misses were resolved by adding direct documentation or narrowing command wording. No unexplained misses remain. At `4a69509e532188a9a3b80c8b1de178730c9eff43`, the #4177 coverage function returned zero gaps on the same proposed seed and retained source texts. The matched text establishes candidate coverage. The independent source round will judge factual support.
+The manual pass matched 170 claim–literal pairs and logged five site metadata or link waivers. Eleven initial misses were resolved by adding direct documentation or narrowing command wording. The cleanup claim adds direct GNU and Git references. The #4177 coverage function from revision `4a69509e532188a9a3b80c8b1de178730c9eff43` returned zero gaps on the updated seed and its candidate texts. The matched text establishes candidate coverage. The independent source round will judge factual support.
 
 | Claim | Literal | Candidate containing it or waiver |
 | --- | --- | --- |
@@ -226,5 +232,7 @@ The manual pass matched 168 claim–literal pairs and logged five site metadata 
 | G06-101 | `.gitignore` | [raw.githubusercontent.com / gitignore](https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc) |
 | G06-101 | `audit-trail.log` | `scripts/labs/proofs/ztt-0.6-git-basics.json` |
 | G06-107 | `-C` | [raw.githubusercontent.com / git](https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git.adoc) |
+| G06-119 | `-f` | [www.gnu.org / rm-manual](https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html) |
+| G06-119 | `rm` | [www.gnu.org / rm-manual](https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html) |
 | G06-117 | `exit` | [www.gnu.org / bash-manual](https://www.gnu.org/software/bash/manual/bash.html) |
 | G06-118 | Page metadata | Waiver. This is the link to the next lesson. |
