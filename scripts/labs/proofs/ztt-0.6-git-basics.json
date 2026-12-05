@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
-  "page_sha256": "7bb8668b8459d70872bfb3078d280809c65fc02daa82a75a8d68d4e3d977f752",
+  "page_sha256": "fab72723f18ffcc61fb3fd796e3e02b787bde309b2e69135962c7d494c41fceb",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -401,12 +401,15 @@
       "heading": "Cleanup",
       "line": 985,
       "lang": "bash",
-      "sha256": "8fbf8973727e85422250b8021ae7652c74de5866de04442104a786eaa57ad8d6",
-      "statements": 3,
+      "sha256": "c3565476c11de7ea5a2c211a0ceeeafe9a09d61b268385c1812eee21d3faf61e",
+      "statements": 2,
       "run": "required",
       "verify": [
         "test \"$(pwd -P)\" = \"$practice_parent\"",
-        "test ! -e \"$practice_root\""
+        "test ! -e \"$practice_root\" && test ! -L \"$practice_root\""
+      ],
+      "expect_output": [
+        "Practice workspace removed."
       ]
     }
   ]

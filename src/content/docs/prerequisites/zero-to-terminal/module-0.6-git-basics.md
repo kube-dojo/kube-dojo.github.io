@@ -979,18 +979,24 @@ Fetch updates your local record of the remote. It leaves your current branch and
 
 ### Cleanup
 
-After checking your results, print the workspace path. Delete it only when you are finished with all three practice repositories and no longer need the commits. The guard checks that the current project belongs to the practice directory created in Task 1.
+Finish the success checks before deleting the practice workspace. The guard checks that the current project is inside the directory created in Task 1. The `-f` option lets `rm` remove Git's write-protected object files without individual prompts. Use the block only when you no longer need the three practice repositories.
 
 ```bash
 printf '%s\n' "$practice_root"
 if [[ "$practice_root" == "$practice_parent"/git-practice.* &&
-      $(git rev-parse --show-toplevel) == "$practice_root/project" ]]; then
-  cd "$practice_parent" && rm -r -- "$practice_root"
+      $(git rev-parse --show-toplevel) == "$practice_root/project" ]] &&
+   cd -- "$practice_parent" &&
+   rm -r -f -- "$practice_root" &&
+   [[ ! -e "$practice_root" && ! -L "$practice_root" ]]; then
+  printf 'Practice workspace removed.\n'
+  pwd -P
+else
+  printf '%s\n' 'Cleanup stopped. Check the printed workspace path.' >&2
+  false
 fi
-pwd -P
 ```
 
-Check that the printed working directory is your starting practice parent, then type `exit` to leave the child Bash. To keep the exercise for later, skip the removal and exit after noting the workspace path.
+Look for "Practice workspace removed" and confirm your shell is back in the starting practice parent. Type `exit` to leave the child Bash. To keep the exercise for later, skip the cleanup block and exit after noting the workspace path.
 
 ## Sources
 
