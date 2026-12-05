@@ -1,0 +1,2697 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:9248b30874fff9d0d42b09298bd8007e38d3a0cc89ac58046af4fbb8cb794501",
+  "seed_digest": "sha256:2cdff1fc4a037bc4d6fb1298b71dd45d7ca8a74b324ce562ec2858ad217ec733",
+  "packet_digest": "sha256:0683e6f19136c75656a1c42a202157724c6cbc60f8eb93202ce07e23f6ffc040",
+  "verifier": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "Lines 155 and 180 (also 92): the page presupposes that the official nginx image's default /usr/share/nginx/html/index.html is a welcome page ('Before replacing the welcome page'; 'If you see the welcome page or different HTML, check the container ID, copy destination'). The learner's expected failure observation depends on this, but neither the selected claims nor the census asserts it; S11-057 gives only the static-file root."
+  ],
+  "run": {
+    "identity": "turn-kd-28-rounds3",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-28-rounds3-ztt11r1-b01r2",
+        "run_nonce": "82f4172dba9e4764a5c6f9a840dde024",
+        "timing": {
+          "started_at": "2026-12-05T22:06:20.074511+00:00",
+          "finished_at": "2026-12-05T22:11:03.828937+00:00",
+          "duration_s": 275.543
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-001",
+          "S11-002",
+          "S11-003",
+          "S11-004",
+          "S11-005",
+          "S11-006",
+          "S11-007",
+          "S11-008",
+          "S11-009",
+          "S11-010",
+          "S11-011",
+          "S11-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-28-rounds3-ztt11r1-b02",
+        "run_nonce": "e5d0c7281c0347dfa4b86079079846f8",
+        "timing": {
+          "started_at": "2026-12-05T22:06:40.754050+00:00",
+          "finished_at": "2026-12-05T22:10:48.969053+00:00",
+          "duration_s": 239.988
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-013",
+          "S11-014",
+          "S11-015",
+          "S11-016",
+          "S11-017",
+          "S11-018",
+          "S11-019",
+          "S11-020",
+          "S11-021",
+          "S11-022",
+          "S11-023",
+          "S11-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-28-rounds3-ztt11r1-b03r2",
+        "run_nonce": "55790a0591f74d35ad0d8fa0dccd5564",
+        "timing": {
+          "started_at": "2026-12-05T22:15:34.896752+00:00",
+          "finished_at": "2026-12-05T22:21:09.768321+00:00",
+          "duration_s": 216.831
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-025",
+          "S11-026",
+          "S11-027",
+          "S11-028",
+          "S11-029",
+          "S11-030",
+          "S11-031",
+          "S11-032",
+          "S11-033",
+          "S11-034",
+          "S11-035",
+          "S11-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-28-rounds3-ztt11r1-b04",
+        "run_nonce": "55d5b800c9dd4e8aa925a4b1d40bbca9",
+        "timing": {
+          "started_at": "2026-12-05T22:13:07.670013+00:00",
+          "finished_at": "2026-12-05T22:18:41.984684+00:00",
+          "duration_s": 198.016
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-037",
+          "S11-038",
+          "S11-039",
+          "S11-040",
+          "S11-041",
+          "S11-042",
+          "S11-043",
+          "S11-044",
+          "S11-045",
+          "S11-046",
+          "S11-047",
+          "S11-048"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-28-rounds3-ztt11r1-b05",
+        "run_nonce": "fd941d20b29b4e2083ce445789e526ce",
+        "timing": {
+          "started_at": "2026-12-05T22:21:57.288318+00:00",
+          "finished_at": "2026-12-05T22:30:01.973129+00:00",
+          "duration_s": 320.736
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-049",
+          "S11-050",
+          "S11-051",
+          "S11-052",
+          "S11-053",
+          "S11-054",
+          "S11-055",
+          "S11-056",
+          "S11-057",
+          "S11-058",
+          "S11-059",
+          "S11-060"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-28-rounds3-ztt11r1-b06",
+        "run_nonce": "45ac48b66b9c439984f615ca1e66eff6",
+        "timing": {
+          "started_at": "2026-12-05T22:24:53.051277+00:00",
+          "finished_at": "2026-12-05T22:30:06.159502+00:00",
+          "duration_s": 217.807
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-061",
+          "S11-062",
+          "S11-063",
+          "S11-064",
+          "S11-065",
+          "S11-066",
+          "S11-067",
+          "S11-068",
+          "S11-069",
+          "S11-070",
+          "S11-071",
+          "S11-072"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-28-rounds3-ztt11r1-b07",
+        "run_nonce": "0d46cc8d914841c88eb31d1ef5df8124",
+        "timing": {
+          "started_at": "2026-12-05T22:26:59.883279+00:00",
+          "finished_at": "2026-12-05T22:29:15.723806+00:00",
+          "duration_s": 125.857
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-073",
+          "S11-074",
+          "S11-075",
+          "S11-076",
+          "S11-077",
+          "S11-078",
+          "S11-079",
+          "S11-080",
+          "S11-081",
+          "S11-082",
+          "S11-083",
+          "S11-084"
+        ]
+      },
+      {
+        "batch": 8,
+        "task": "turn-kd-28-rounds3-ztt11r1-b08",
+        "run_nonce": "2c882a9f682e4bfda61074f2596cab4b",
+        "timing": {
+          "started_at": "2026-12-05T22:30:27.718234+00:00",
+          "finished_at": "2026-12-05T22:36:51.212206+00:00",
+          "duration_s": 186.465
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-085",
+          "S11-086",
+          "S11-087",
+          "S11-088",
+          "S11-089",
+          "S11-090",
+          "S11-091",
+          "S11-092",
+          "S11-093",
+          "S11-094",
+          "S11-095",
+          "S11-096"
+        ]
+      },
+      {
+        "batch": 9,
+        "task": "turn-kd-28-rounds3-ztt11r1-b09",
+        "run_nonce": "787c48001cbf41a58ac5c045606dba10",
+        "timing": {
+          "started_at": "2026-12-05T22:34:24.726172+00:00",
+          "finished_at": "2026-12-05T22:38:03.838745+00:00",
+          "duration_s": 157.782
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-097",
+          "S11-098",
+          "S11-099",
+          "S11-100",
+          "S11-101",
+          "S11-102",
+          "S11-103",
+          "S11-104",
+          "S11-105",
+          "S11-106",
+          "S11-107",
+          "S11-108"
+        ]
+      },
+      {
+        "batch": 10,
+        "task": "turn-kd-28-rounds3-ztt11r1-b10",
+        "run_nonce": "11ae3c762ecc4513812eeabe3f72092d",
+        "timing": {
+          "started_at": "2026-12-05T22:36:10.175200+00:00",
+          "finished_at": "2026-12-05T22:37:17.273041+00:00",
+          "duration_s": 58.031
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "S11-109",
+          "S11-110"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "S11-001",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://cc28a1f48513ed136e92461fad820f3a4f9adf44",
+        "snapshot_digest": "sha256:9248b30874fff9d0d42b09298bd8007e38d3a0cc89ac58046af4fbb8cb794501",
+        "quote": "title: \"Module 0.11: Your First Server -- Putting It All Together\"\nslug: prerequisites/zero-to-terminal/module-0.11-your-first-server\nsidebar:\n  order: 12\nrevision_pending: false",
+        "locator": "module-0.11-your-first-server.md frontmatter, lines 2-6"
+      },
+      "rationale": "Internal page metadata. The page's own Git blob, whose digest equals the page digest, records exactly this title, slug, sidebar order and revision flag."
+    },
+    {
+      "claim_id": "S11-002",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The only candidate, the track index, calls 0.11 the capstone ('Capstone: serve and check a small website', 'Module 0.11 (Capstone)'). It never assigns a complexity rating, so the `[MEDIUM]` label has no candidate support."
+    },
+    {
+      "claim_id": "S11-003",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "| 0.11 | [Your First Server -- Putting It All Together](module-0.11-your-first-server/) | 90–120 min | Capstone: serve and check a small website |",
+        "locator": "zero-to-terminal/index.md, Modules table, row 0.11"
+      },
+      "rationale": "The track index's Time column gives 90–120 min for Module 0.11, which matches the page's planned time."
+    },
+    {
+      "claim_id": "S11-004",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "1. **Follow the suggested order.** Later exercises combine earlier skills, although some introductions can stand alone.",
+        "locator": "zero-to-terminal/index.md, How to Use This Track, item 1"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://e94ddf8a3355e196ca9ce267d75296087e3a1fa2",
+          "snapshot_digest": "sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8",
+          "quote": "title: \"Module 0.1: What is a Computer?\"\nslug: prerequisites/zero-to-terminal/module-0.1-what-is-a-computer",
+          "locator": "module-0.1-what-is-a-computer.md frontmatter, lines 2-3"
+        },
+        {
+          "retrieval_uri": "git-object://04685f5f969e3c89f594908edda1cc28240ec3c8",
+          "snapshot_digest": "sha256:f3165aa4b56f54cb8a0452b8533af86235dbde453f2e82f5a7f2f98db1cf0b25",
+          "quote": "title: \"Module 0.10: What is the Cloud?\"\nslug: prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud",
+          "locator": "module-0.10-what-is-the-cloud.md frontmatter, lines 2-3"
+        }
+      ],
+      "rationale": "The index orders modules 0.1 through 0.10 before the 0.11 capstone and says that later exercises combine earlier skills. Both linked targets exist at the slugs that the relative links resolve to."
+    },
+    {
+      "claim_id": "S11-005",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "An HTTP \"server\" is a program that accepts connections\n in order to service HTTP requests by sending HTTP responses.",
+        "locator": "RFC 9110 §3.3 Connections, Clients, and Servers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+          "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+          "quote": "Generally, the configuration file may include several\nserver blocks\ndistinguished by ports on which\nthey listen to",
+          "locator": "nginx Beginner's Guide, Serving Static Content"
+        }
+      ],
+      "rationale": "RFC 9110 defines an HTTP server as a program that accepts connections and services requests by sending responses. The nginx guide says that server blocks are distinguished by the ports they listen on and that configuration determines which location serves a request. 'nginx is the server' describes the lesson's own setup."
+    },
+    {
+      "claim_id": "S11-006",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "a client MAY attempt access by resolving the host\n identifier to an IP address, establishing a TCP connection to that\n address on the indicated port",
+        "locator": "RFC 9110 §4.3.2 http Origins"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "127.0.0.0/8\nLoopback\nRFC 1122, Section 3.2.1.3\n1981-09\nN/A\nFalse [1]\nFalse [1]",
+          "locator": "IANA IPv4 Special-Purpose registry, 127.0.0.0/8 row (Source, Destination columns)"
+        },
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "Destination - A boolean value indicating whether an address from\n the allocated special-purpose address block is valid when used as\n the destination address of an IP datagram that transits two\n devices.",
+          "locator": "IANA IPv4 Special-Purpose registry, column definitions"
+        }
+      ],
+      "rationale": "RFC 9110 says that a client resolves a host name to an IP address and connects on the indicated port. IANA lists 127.0.0.0/8 as Loopback and marks it invalid as a destination for a datagram that transits two devices, so 127.0.0.1 stays on the same machine."
+    },
+    {
+      "claim_id": "S11-007",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "-p 8080:80Map port 8080 on the Docker host to TCP port 80 in the container.",
+        "locator": "Docker port publishing, Publishing ports flag table"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "$ docker run -d --ip 192.0.2.100 -p 127.0.0.1:8080:80 nginx\n\nThe web server running on the container's port 80 can now be accessed\nfrom the Docker host at http://127.0.0.1:8080",
+          "locator": "Docker port publishing, Direct routing example"
+        }
+      ],
+      "rationale": "Docker documents that the mapping sends host port 8080 to TCP port 80 in the container. Its nginx example states that the web server runs on the container's port 80 and is reachable at 127.0.0.1:8080 on the host."
+    },
+    {
+      "claim_id": "S11-008",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+        "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d",
+        "quote": "$ docker port test 7890/tcp\n\n0.0.0.0:4321",
+        "locator": "docker container port reference, Examples"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "If you include the localhost IP address (127.0.0.1, or ::1) with the\npublish flag, only the Docker host can access the published container port.",
+          "locator": "Docker port publishing, Important note"
+        }
+      ],
+      "rationale": "`docker port` with a container port prints the published host address:port. The page's mapping includes host IP 127.0.0.1 and host port 8080, so that command prints 127.0.0.1:8080."
+    },
+    {
+      "claim_id": "S11-009",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+        "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+        "quote": "For matching requests, the URI will be added to the path specified in the\nroot\ndirective, that is, to /data/www,\nto form the path to the requested file on the local file system.",
+        "locator": "nginx Beginner's Guide, Serving Static Content"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "The GET method requests transfer of a current\n selected representation for the\n target resource.",
+          "locator": "RFC 9110 §9.3.1 GET"
+        }
+      ],
+      "rationale": "RFC 9110 defines GET as the retrieval method. The nginx guide says that the request URI is added to the root directive's path to form the local file path, which is the page's document-root description."
+    },
+    {
+      "claim_id": "S11-010",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "For example, the content of a 200 (OK) response to GET\n (Section 9.3.1) represents the current state of the\n target resource",
+        "locator": "RFC 9110 §6.4.1 Content Semantics"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+          "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+          "quote": "For example, in response to the\nhttp://localhost/some/example.html request nginx will\nsend the /data/www/some/example.html file.",
+          "locator": "nginx Beginner's Guide, Serving Static Content"
+        }
+      ],
+      "rationale": "RFC 9110 says that a successful 200 response to GET carries the target's representation with a status code. The nginx guide shows nginx sending the requested HTML file."
+    },
+    {
+      "claim_id": "S11-011",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "The numerical response code that was found in the last retrieved HTTP(S) or FTP(s) transfer.",
+        "locator": "curl manpage, -w/--write-out variable http_code"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Write output to the given file instead of stdout.",
+          "locator": "curl manpage, -o/--output"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+          "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+          "quote": "Compare two files byte by byte.",
+          "locator": "cmp(1), DESCRIPTION"
+        }
+      ],
+      "rationale": "curl's http_code write-out variable reports the HTTP status, and -o saves the body to a file. cmp compares two files byte by byte, which covers comparing the saved bytes with the source file."
+    },
+    {
+      "claim_id": "S11-012",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+        "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+        "quote": "# as directory, then fall back to displaying a 404.",
+        "locator": "Ubuntu Server docs, Configure nginx, default single-site server block"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+          "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+          "quote": "If such file does not exist, nginx will send a response\nindicating the 404 error.",
+          "locator": "nginx Beginner's Guide, Serving Static Content"
+        }
+      ],
+      "rationale": "Ubuntu's default nginx site falls back to a 404 when the requested file is missing. The nginx guide's static-file configuration also sends a 404 for a missing file. The hedged 'can return' matches both sources."
+    },
+    {
+      "claim_id": "S11-013",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "HTTP is a stateless request/response protocol for exchanging\n \"messages\" across a connection.",
+        "locator": "Section 3.3 (Connections, Clients, and Servers)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "The status code of a response is a three-digit integer code that describes",
+          "locator": "Section 15 (Status Codes)"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/connect.2.html",
+          "snapshot_digest": "sha256:c1dc236f5c1e61012db9c05db3c72884b02f100edd9e9f0f6fd142d7556c2a4a",
+          "quote": "A connect() on a stream socket found no one listening on\n the remote address.",
+          "locator": "ERRORS, ECONNREFUSED"
+        },
+        {
+          "retrieval_uri": "https://curl.se/libcurl/c/libcurl-errors.html",
+          "snapshot_digest": "sha256:032206d54a7fd023e4303ca830180e81d0028d04c51f2a72c2eb7c082d948198",
+          "quote": "Failed to connect() to host or proxy.",
+          "locator": "CURLE_COULDNT_CONNECT (7)"
+        }
+      ],
+      "rationale": "RFC 9110 defines HTTP as messages exchanged across a connection and the status code as part of a response; connect(2) and curl error 7 show connection failure occurs before any message exchange, so no status exists to read."
+    },
+    {
+      "claim_id": "S11-014",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "If the port subcomponent is empty or not given, TCP port 80 (the\n reserved port for WWW services) is the default.",
+        "locator": "Section 4.2.1 http URI Scheme"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "If the port subcomponent is empty or not given, TCP port 443\n (the reserved port for HTTP over TLS) is the default.",
+          "locator": "Section 4.2.2 https URI Scheme"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "The web server running on the container's port 80 can now be accessed\nfrom the Docker host at http://127.0.0.1:8080",
+          "locator": "Direct routing example with -p 127.0.0.1:8080:80"
+        }
+      ],
+      "rationale": "RFC 9110 gives 80 and 443 as defaults when the URI port is omitted; Docker shows an explicit :8080 in the URL reaching the host side of a 127.0.0.1:8080:80 mapping, matching the page's first example."
+    },
+    {
+      "claim_id": "S11-015",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://hub.docker.com/_/nginx",
+        "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+        "quote": "Then you can hit http://localhost:8080 or http://host-ip:8080 in your browser.",
+        "locator": "How to use this image, Exposing external port"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "The web server running on the container's port 80 can now be accessed\nfrom the Docker host at http://127.0.0.1:8080",
+          "locator": "Direct routing example"
+        }
+      ],
+      "rationale": "Both sources show the nginx image's published port 80 reached with an http:// URL, i.e. the exercise's mapping exposes a plain HTTP endpoint."
+    },
+    {
+      "claim_id": "S11-016",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "Run a container in that network, publishing its port 80 to port 8080 on\nthe host's loopback interface:\n\n$ docker run -d --ip 192.0.2.100 -p 127.0.0.1:8080:80 nginx",
+        "locator": "Direct routing section"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "-o \"com.docker.network.bridge.host_binding_ipv4=127.0.0.1\"",
+          "locator": "Default host binding address"
+        }
+      ],
+      "rationale": "The page's exercise uses -p 127.0.0.1:8080:80 (page line 141); Docker documents that form as publishing on the host's loopback interface and treats 127.0.0.1 as the IPv4 binding (host_binding_ipv4), distinct from ::1."
+    },
+    {
+      "claim_id": "S11-017",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "The local path needs a preconfigured Docker Engine on a computer you are authorized to use.",
+        "locator": "index.md line 16"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/install/",
+          "snapshot_digest": "sha256:2209ec7162cb39d84171e0d0c97221627e55a87620ea6322ae117952568ab050",
+          "quote": "This client-server application is available on Linux, Mac, Windows, and as a static binary.",
+          "locator": "Install Docker Engine intro"
+        }
+      ],
+      "rationale": "The track index lists only a local Docker Engine for the local path and assigns the provider account to the cloud path; Docker Engine is installed and run locally on the user's OS."
+    },
+    {
+      "claim_id": "S11-018",
+      "verdict": "UNSUPPORTED",
+      "rationale": "ssh(1) supports remote login/command execution and connecting to a destination, and RFC 9110/nginx give HTTP port 80, but no candidate states SSH's port (e.g. 22) or otherwise establishes that HTTP uses a port separate from SSH; the 'separate port' assertion lacks support."
+    },
+    {
+      "claim_id": "S11-019",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+        "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+        "quote": "If the security\n group does not have a rule that allows connection traffic from your network,\n you won't be able to connect to your instance.",
+        "locator": "Step 1, Network settings"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+          "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+          "quote": "If the VPC isn't configured for public internet\n access, you won't be able to connect to your instance.",
+          "locator": "Step 1, Network settings"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "hierarchical namespace governed by a potential HTTP origin server\n listening for TCP ([TCP]) connections on a given port.",
+          "locator": "Section 4.2.1"
+        }
+      ],
+      "rationale": "EC2 requires public internet access and a security-group rule permitting the client's traffic; RFC 9110 ties an http URI to a server listening on a port. Together these cover endpoint, listener and access rules."
+    },
+    {
+      "claim_id": "S11-020",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+        "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+        "quote": "For matching requests, the URI will be added to the path specified in the\nroot\ndirective",
+        "locator": "Serving Static Content"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://hub.docker.com/_/nginx",
+          "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+          "quote": "COPY static-html-directory /usr/share/nginx/html",
+          "locator": "Hosting some simple static content"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "The single-site configuration serves files out of `/var/www/html`, as defined by the server block and as provided by `/etc/nginx/sites-enabled/default`:",
+          "locator": "Server blocks section"
+        }
+      ],
+      "rationale": "nginx maps request URIs onto the configured root; the official image serves static content placed in /usr/share/nginx/html without config changes; Ubuntu's default server block uses /var/www/html."
+    },
+    {
+      "claim_id": "S11-021",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+        "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+        "quote": "key-pair-name.pem is the name of your\n private key file, ec2-user is the username\n associated with the image, and the string after the @ symbol is the\n public DNS name of the instance.",
+        "locator": "Step 2, Connect using SSH"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+          "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+          "quote": "(Optional) Verify that the fingerprint in the security alert matches the\n instance fingerprint",
+          "locator": "Step 2, Connect using SSH"
+        },
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+          "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+          "quote": "authorize access only from the\n appropriate individual IP address or range of addresses.",
+          "locator": "Step 1, Network settings warning"
+        },
+        {
+          "retrieval_uri": "https://man.openbsd.org/ssh",
+          "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+          "quote": "When connecting to a server for the first time, a fingerprint of\n the server's public key is presented to the user",
+          "locator": "VERIFYING HOST KEYS"
+        }
+      ],
+      "rationale": "EC2 SSH access needs the instance's public address, the image username, the private key file and host-key fingerprint verification, and inbound rules should be limited to approved source IPs; ssh(1) presents the fingerprint on first connect."
+    },
+    {
+      "claim_id": "S11-022",
+      "verdict": "UNSUPPORTED",
+      "rationale": "RFC 9110 supports HTTP on port 80 and EC2 supports limiting inbound traffic to approved addresses and allowing SSH traffic, but no candidate (ssh(1), RFC 9110, EC2, GCE) states that SSH uses port 22."
+    },
+    {
+      "claim_id": "S11-023",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+        "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+        "quote": "You'll learn how to launch\n and connect to an EC2 instance.",
+        "locator": "Get started with Amazon EC2, intro"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+          "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411",
+          "quote": "When you stop an Amazon EC2 instance, changes are registered at the operating system (OS)\n level of the instance, some resources are lost, and some resources persist.",
+          "locator": "How EC2 instance stop and start works, intro"
+        },
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+          "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411",
+          "quote": "Charges are incurred to store Amazon EBS storage\n volumes.",
+          "locator": "Costs related to instance stop and start"
+        }
+      ],
+      "rationale": "The first page is a launch-and-connect tutorial including network settings; the second covers which resources persist and what is charged when an instance stops, matching both link labels."
+    },
+    {
+      "claim_id": "S11-024",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/create-start-instance",
+        "snapshot_digest": "sha256:36c2ed417df25f0b4203c4b96304b0984505d9505d603e34fdf96c1a7ff9678c",
+        "quote": "To configure instance properties related to network interface and\nfirewall settings, click Networking.",
+        "locator": "Create and start a Compute Engine instance, console steps"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/deleting-instance",
+          "snapshot_digest": "sha256:077d6ececb0adfda1402bcaff8f75c881c2963198b4d68ed102550f3285b5fe6",
+          "quote": "then you must decide what happens to the attached disks:",
+          "locator": "Delete compute instances"
+        },
+        {
+          "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/deleting-instance",
+          "snapshot_digest": "sha256:077d6ececb0adfda1402bcaff8f75c881c2963198b4d68ed102550f3285b5fe6",
+          "quote": "If you preserve any resources that are attached to the compute instance,\nsuch as disks or external IP addresses, then you continue to pay for those\nresources until you delete them.",
+          "locator": "Billing note"
+        }
+      ],
+      "rationale": "The GCE page covers creating and starting an instance including networking/firewall settings; the delete page covers deleting an instance and choosing which attached resources to preserve, matching both labels."
+    },
+    {
+      "claim_id": "S11-025",
+      "verdict": "SUPPORTED",
+      "rationale": "curl error 7 is a failure to connect to the host or a proxy, so the code does not say which device rejected or missed the connection. ECONNREFUSED means nobody was listening at the remote address, which supports checking the listener. docker port lists the published mappings to compare with the URL.",
+      "source": {
+        "retrieval_uri": "https://curl.se/libcurl/c/libcurl-errors.html",
+        "snapshot_digest": "sha256:032206d54a7fd023e4303ca830180e81d0028d04c51f2a72c2eb7c082d948198",
+        "quote": "Failed to connect() to host or proxy.",
+        "locator": "CURLE_COULDNT_CONNECT (7)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/connect.2.html",
+          "snapshot_digest": "sha256:c1dc236f5c1e61012db9c05db3c72884b02f100edd9e9f0f6fd142d7556c2a4a",
+          "quote": "ECONNREFUSED\n A connect() on a stream socket found no one listening on\n the remote address.",
+          "locator": "ERRORS, ECONNREFUSED"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+          "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d",
+          "quote": "List port mappings or a specific mapping for the container",
+          "locator": "docker container port, Description"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-026",
+      "verdict": "SUPPORTED",
+      "rationale": "curl reports a timeout as a reached time-out period, which does not name a cause. The AWS guide says that without a security-group rule allowing traffic from your network you cannot connect, which supports checking the client's access rule. The ssh bind_address text shows that a localhost-bound listening port is for local use only, while a wildcard serves all interfaces. That supports checking the listener address.",
+      "source": {
+        "retrieval_uri": "https://curl.se/libcurl/c/libcurl-errors.html",
+        "snapshot_digest": "sha256:032206d54a7fd023e4303ca830180e81d0028d04c51f2a72c2eb7c082d948198",
+        "quote": "Operation timeout. The specified time-out period was reached according to the conditions.",
+        "locator": "CURLE_OPERATION_TIMEDOUT (28)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+          "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+          "quote": "If the security\n group does not have a rule that allows connection traffic from your network,\n you won't be able to connect to your instance.",
+          "locator": "Launch an instance, Network settings, optional security group step"
+        },
+        {
+          "retrieval_uri": "https://man.openbsd.org/ssh",
+          "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+          "quote": "The bind_address of\n “localhost” indicates that the listening port be bound for\n local use only, while an empty address or ‘*’ indicates\n that the port should be available from all interfaces.",
+          "locator": "ssh(1), -D option, bind_address"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-027",
+      "verdict": "SUPPORTED",
+      "rationale": "RFC 9110 defines 404 as a status from the origin server that found no current representation for the target resource, so a responder answered. The nginx guide shows nginx adding the URI to the root path to locate the file and sending 404 when that file does not exist. That supports checking the URL path and the document root.",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "The 404 (Not Found) status code indicates that the origin\n server did not find a current representation for the\n target resource or is not willing to disclose that one\n exists.",
+        "locator": "Section 15.5.5 404 Not Found"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+          "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+          "quote": "If such file does not exist, nginx will send a response\nindicating the 404 error.",
+          "locator": "Serving Static Content"
+        },
+        {
+          "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+          "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+          "quote": "For matching requests, the URI will be added to the path specified in the\nroot\ndirective, that is, to /data/www,\nto form the path to the requested file on the local file system.",
+          "locator": "Serving Static Content, location / block"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-028",
+      "verdict": "SUPPORTED",
+      "rationale": "RFC 9110 says a 200 means only that the request succeeded; it does not show which file was served. nginx chooses the file from the request URI, the matching location and its root, so a 200 can carry a different file than intended. cmp compares two files byte by byte, which supports comparing the body with the edited file.",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "The 200 (OK) status code indicates that the request has\n succeeded. The content sent in a 200 response depends on the request\n method.",
+        "locator": "Section 15.3.1 200 OK"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+          "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+          "quote": "For matching requests, the URI will be added to the path specified in the\nroot\ndirective, that is, to /data/www,\nto form the path to the requested file on the local file system.",
+          "locator": "Serving Static Content, location / block"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+          "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+          "quote": "Compare two files byte by byte.",
+          "locator": "cmp(1) DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-029",
+      "verdict": "SUPPORTED",
+      "rationale": "connect(2) says a stream connection is made to the socket bound to the specified address, so a socket bound to 127.0.0.1 accepts only connections addressed to 127.0.0.1. IANA lists 127.0.0.0/8 as IPv4 Loopback with Destination False, meaning the address is not valid for datagrams that pass between two devices. A public request therefore cannot reach that socket and needs a listener it can reach.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/connect.2.html",
+        "snapshot_digest": "sha256:c1dc236f5c1e61012db9c05db3c72884b02f100edd9e9f0f6fd142d7556c2a4a",
+        "quote": "If the socket is of\n type SOCK_STREAM or SOCK_SEQPACKET, this call attempts to make a\n connection to the socket that is bound to the address specified by\n addr.",
+        "locator": "connect(2) DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "127.0.0.0/8\nLoopback\nRFC 1122, Section 3.2.1.3\n1981-09\nN/A\nFalse [1]\nFalse [1]",
+          "locator": "Registry table row 127.0.0.0/8 (Source, Destination columns)"
+        },
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "Destination - A boolean value indicating whether an address from\n the allocated special-purpose address block is valid when used as\n the destination address of an IP datagram that transits two\n devices.",
+          "locator": "Registry field definitions, Destination"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-030",
+      "verdict": "SUPPORTED",
+      "rationale": "A request inside the VM to loopback stays on the VM, because IANA marks loopback invalid as a destination between two devices. The external request crosses the provider's security group, a virtual firewall that controls inbound traffic. The two requests test different paths even when they ask for the same file.",
+      "source": {
+        "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+        "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+        "quote": "Destination - A boolean value indicating whether an address from\n the allocated special-purpose address block is valid when used as\n the destination address of an IP datagram that transits two\n devices.",
+        "locator": "Registry field definitions, Destination (Loopback row: False)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+          "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+          "quote": "A security group – Acts as a virtual firewall to control inbound and\n outbound traffic.",
+          "locator": "Overview, instance resources list"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-031",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker defines -p HOST:CONTAINER as mapping the host port to the container port, so a 127.0.0.1:9090 to 80 mapping is reached through host port 9090, and 80 is the container port. RFC 9110 ties an http URI to the server listening on the indicated port, so the URL's port selects the host-side endpoint.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "-p 8080:80Map port 8080 on the Docker host to TCP port 80 in the container.",
+        "locator": "Publishing ports table"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "server listening for TCP connections on the indicated port of whatever\n host is identified within the authority component.",
+          "locator": "Section 4.3.2 http Origins"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-032",
+      "verdict": "SUPPORTED",
+      "rationale": "The official image page serves static content by mounting it at /usr/share/nginx/html on the stock image, which shows this is its default site directory. The Ubuntu Server guide says the preconfigured single-site setup serves files from /var/www/html through sites-enabled/default.",
+      "source": {
+        "retrieval_uri": "https://hub.docker.com/_/nginx",
+        "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+        "quote": "Hosting some simple static content\n\n$ docker run --name some-nginx -v /some/content:/usr/share/nginx/html:ro -d nginx",
+        "locator": "How to use this image, Hosting some simple static content"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "The single-site configuration serves files out of `/var/www/html`, as defined by the server block and as provided by `/etc/nginx/sites-enabled/default`:",
+          "locator": "Server blocks section"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-033",
+      "verdict": "SUPPORTED",
+      "rationale": "AWS describes the security group as a virtual firewall that controls traffic, not something that rebinds the server's socket. connect(2) says a connection goes to the socket bound to the target address, so a rule alone leaves a loopback-only listener unchanged. IANA's loopback row and its Destination definition show the loopback address stays on the same device, the VM itself.",
+      "source": {
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html",
+        "snapshot_digest": "sha256:5b637b6342630c6e33f4a6e834cc2ad1d602ec4f845e261df713702486bbf574",
+        "quote": "A security group – Acts as a virtual firewall to control inbound and\n outbound traffic.",
+        "locator": "Overview, instance resources list"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/connect.2.html",
+          "snapshot_digest": "sha256:c1dc236f5c1e61012db9c05db3c72884b02f100edd9e9f0f6fd142d7556c2a4a",
+          "quote": "If the socket is of\n type SOCK_STREAM or SOCK_SEQPACKET, this call attempts to make a\n connection to the socket that is bound to the address specified by\n addr.",
+          "locator": "connect(2) DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "127.0.0.0/8\nLoopback\nRFC 1122, Section 3.2.1.3\n1981-09\nN/A\nFalse [1]\nFalse [1]",
+          "locator": "Registry table row 127.0.0.0/8"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-034",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker says a port published on 127.0.0.1 or ::1 is reachable only from the Docker host. That makes Option A's loopback URL a local demo address, consistent with IANA's loopback entry.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "If you include the localhost IP address (127.0.0.1, or ::1) with the\npublish flag, only the Docker host can access the published container port.",
+        "locator": "Publishing ports"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "127.0.0.0/8\nLoopback\nRFC 1122, Section 3.2.1.3\n1981-09\nN/A\nFalse [1]\nFalse [1]",
+          "locator": "Registry table row 127.0.0.0/8"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-035",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker's reference says docker --version prints the version of the Docker CLI you are using, which is the client version.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+        "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b",
+        "quote": "while the --version flag (docker --version) outputs the version\nnumber of the Docker CLI you are using.",
+        "locator": "docker version, Description"
+      }
+    },
+    {
+      "claim_id": "S11-036",
+      "verdict": "SUPPORTED",
+      "rationale": "docker context show prints the current context's name, and Bash command substitution captures that output into lesson_context. A context includes endpoint configuration, so it identifies the Docker endpoint. The global --context flag overrides the active context, which keeps later commands on the checked endpoint.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/show/",
+        "snapshot_digest": "sha256:56797b66f59363eda7287216fc27f74ce589a3cb14e7ee1bac23bcb8ea9e7c05",
+        "quote": "Print the name of the current context, possibly set by DOCKER_CONTEXT environment\nvariable or --context global option.",
+        "locator": "docker context show, Description"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374",
+          "quote": "A context is a combination of several properties. These include:\nName and description\nEndpoint configuration",
+          "locator": "The anatomy of a context"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374",
+          "quote": "You can also use the global --context flag to override the context.",
+          "locator": "Use a different context"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "Bash performs the expansion by executing command in\n a subshell environment and replacing the command substitution with the\n standard output of the command",
+          "locator": "bash(1) EXPANSION, Command Substitution"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-037",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/install/",
+        "snapshot_digest": "sha256:2209ec7162cb39d84171e0d0c97221627e55a87620ea6322ae117952568ab050",
+        "quote": "Click on a platform's link to view the relevant installation procedure.",
+        "locator": "Installation procedures for supported platforms"
+      },
+      "rationale": "The linked page is Docker's Engine install guide, which sends readers to the installation procedure for their platform. That matches the pointer to use the guide for your operating system."
+    },
+    {
+      "claim_id": "S11-038",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/show/",
+        "snapshot_digest": "sha256:56797b66f59363eda7287216fc27f74ce589a3cb14e7ee1bac23bcb8ea9e7c05",
+        "quote": "DescriptionPrint the name of the current context",
+        "locator": "docker context show, Description"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "standard output of the command, with any trailing newlines deleted.",
+          "locator": "EXPANSION, Command Substitution"
+        }
+      ],
+      "rationale": "docker context show prints the current context name. Bash $(command) substitution replaces itself with that output, so the assignment stores the context name in lesson_context."
+    },
+    {
+      "claim_id": "S11-039",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/inspect/",
+        "snapshot_digest": "sha256:80e3879509834d17d46cabc18184d33ad1c3f195528ea469646b5eaa6e77f18b",
+        "quote": "Usagedocker context inspect [OPTIONS] [CONTEXT] [CONTEXT...]",
+        "locator": "docker context inspect, Usage"
+      },
+      "rationale": "The documented usage accepts a context name as a positional argument. The page's example inspects a named context, which matches passing \"$lesson_context\"."
+    },
+    {
+      "claim_id": "S11-040",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+        "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+        "locator": "docker base command, Options table"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+          "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b",
+          "quote": "The version command prints the current version number for all independently",
+          "locator": "docker version, Description"
+        }
+      ],
+      "rationale": "--context is a global docker option that selects the context by name, and docker version prints the component versions. Together they support running docker --context NAME version."
+    },
+    {
+      "claim_id": "S11-041",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "In releases older than 28.0.0, hosts within the same L2 segment (for example,",
+        "locator": "Publishing ports, Warning (text line 234; repeated at 393)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "hosts using direct routing, unless the Docker host's firewall has additional",
+          "locator": "Gateway modes (text line 307)"
+        }
+      ],
+      "rationale": "The warning continues that same-segment hosts 'can reach ports published to localhost' in releases older than 28.0.0, which grounds the >=28.0.0 gate. The page's sections on direct routing, gateway modes and IP forwarding, plus the firewall caveat, support the statement that routing and firewall rules affect reachability."
+    },
+    {
+      "claim_id": "S11-042",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+        "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374",
+        "quote": "\"Host\": \"unix:///var/run/docker.sock\",",
+        "locator": "The anatomy of a context, docker context inspect default output"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "unix:///var/run/docker.sock on macOS and Linux",
+          "locator": "Examples, Specify daemon host (-H, --host)"
+        }
+      ],
+      "rationale": "The inspect output nests Host under Endpoints -> docker, with the value unix:///var/run/docker.sock. The CLI reference gives that socket as the default on Linux, so it is a valid Linux example."
+    },
+    {
+      "claim_id": "S11-043",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+        "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b",
+        "quote": "components, and the Server section contains information about the Docker",
+        "locator": "docker version, Default output (text lines 459-460)"
+      },
+      "rationale": "The default output has a separate Client section and a Server section. In the example output, the Server section, which follows the Client section, contains the Engine Version line. That matches reading Version under Server, below Client."
+    },
+    {
+      "claim_id": "S11-044",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "An image is a package of everything a container needs to start: the operating",
+        "locator": "What an image is (capture redirected to learn/content/what-is-a-container/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "started from the same image start from exactly the same files, today or next",
+          "locator": "What an image is, immutability paragraph"
+        },
+        {
+          "retrieval_uri": "https://hub.docker.com/_/nginx",
+          "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+          "quote": "$ docker run --name some-nginx -v /some/content:/usr/share/nginx/html:ro -d nginx",
+          "locator": "How to use this image"
+        }
+      ],
+      "rationale": "An image packages the files plus settings such as which command to run, and containers are started from an image, many per image. The nginx official image page shows containers created from the nginx image. The page's 'instance' wording paraphrases this."
+    },
+    {
+      "claim_id": "S11-045",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+        "quote": "new container from the specified image, without starting it.",
+        "locator": "docker container create, Description (text line 458)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "container ID is then printed to STDOUT. This is similar to docker run -d",
+          "locator": "Description (text line 461)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "--pullmissingPull image before creating (always, missing, never)",
+          "locator": "Options table, --pull (text line 570)"
+        }
+      ],
+      "rationale": "create makes the container without starting it and prints its ID to stdout. The --pull option defaults to 'missing', so the image is pulled when it is absent."
+    },
+    {
+      "claim_id": "S11-046",
+      "verdict": "UNSUPPORTED",
+      "rationale": "First sentence supported: the pull reference says a digest pins exactly which image version is used, and repo-info lists this digest for nginx:1.30.8-alpine as an OCI image index covering 16 platforms. Gap: neither candidate says the Engine selects the platform matching the host from a multi-platform digest. The pull reference only documents '--platform ... Set platform if server is multi-platform capable', and repo-info is a manifest listing with no selection behavior. The second sentence lacks support in the captured candidates."
+    },
+    {
+      "claim_id": "S11-047",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/docker-library/repo-info/master/repos/nginx/remote/1.30.8-alpine.md",
+        "snapshot_digest": "sha256:5f81253652760013a6c1b6b28b121fbf1c59c2626b285e2796ef65bc873daef1",
+        "quote": "$ docker pull nginx@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3",
+        "locator": "## nginx:1.30.8-alpine (text line 4)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f",
+          "quote": "Usagedocker image pull [OPTIONS] NAME[:TAG|@DIGEST]",
+          "locator": "docker image pull, Usage"
+        }
+      ],
+      "rationale": "The exact nginx@sha256:8eb04fe... reference is the published digest for official nginx:1.30.8-alpine. NAME@DIGEST is a documented image reference form."
+    },
+    {
+      "claim_id": "S11-048",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+        "quote": "-p, --publishPublish a container's port(s) to the host",
+        "locator": "docker container create, Options table"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "$ docker run -p 127.0.0.1:8080:80 -p '[::1]:8080:80' nginx",
+          "locator": "Publishing ports, localhost example"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "locator": "docker base command, Options table"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "standard output of the command, with any trailing newlines deleted.",
+          "locator": "EXPANSION, Command Substitution"
+        }
+      ],
+      "rationale": "create accepts -p, and the port-publishing page uses the same 127.0.0.1:8080:80 host-address:host-port:container-port form. --context selects the endpoint. create prints the container ID to STDOUT (create Description), and $( ) substitution captures that ID into lesson_container."
+    },
+    {
+      "claim_id": "S11-049",
+      "verdict": "SUPPORTED",
+      "rationale": "Bash printf writes its arguments under the format and reuses the format for each argument, printing one value per line. The variables hold the context name (docker context show) and the container ID printed by docker create.",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+        "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+        "quote": "Write the formatted arguments to the standard output under the\n control of the format.",
+        "locator": "captured text line 6117 (bash.1.html)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "The format is reused as necessary to consume all of the\n arguments.",
+          "locator": "captured text line 6159 (bash.1.html)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "container ID is then printed to STDOUT.",
+          "locator": "captured text line 461 (/reference/cli/docker/container/create/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/show/",
+          "snapshot_digest": "sha256:56797b66f59363eda7287216fc27f74ce589a3cb14e7ee1bac23bcb8ea9e7c05",
+          "quote": "Print the name of the current context",
+          "locator": "captured text line 448 (/reference/cli/docker/context/show/)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-050",
+      "verdict": "SUPPORTED",
+      "rationale": "The publishing table shows host IP, host port and container port in -p. Including 127.0.0.1 limits access to the Docker host, and without a host address the daemon publishes on all host addresses by default.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "-p 192.168.1.100:8080:80Map port 8080 on the Docker host IP 192.168.1.100 to TCP port 80 in the container.",
+        "locator": "captured text line 218 (/engine/network/port-publishing/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "If you include the localhost IP address (127.0.0.1, or ::1) with the\npublish flag, only the Docker host can access the published container port.",
+          "locator": "captured text line 227 (/engine/network/port-publishing/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "By default, when a container's ports are mapped without any specific host\naddress, the Docker daemon publishes ports to all host addresses\n(0.0.0.0 and [::]).",
+          "locator": "captured text line 378 (/engine/network/port-publishing/)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-051",
+      "verdict": "SUPPORTED",
+      "rationale": "The global -c/--context option selects the context, and docker start (alias of docker container start) takes a container argument to start a stopped container, as created earlier.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+        "quote": "-c, --contextName of the context to use to connect to the daemon",
+        "locator": "captured text line 723 (/reference/cli/docker/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+          "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28",
+          "quote": "Usagedocker container start [OPTIONS] CONTAINER [CONTAINER...]",
+          "locator": "captured text line 449 (/reference/cli/docker/container/start/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+          "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28",
+          "quote": "docker start\nDescription\nStart one or more stopped containers",
+          "locator": "captured text line 455 (/reference/cli/docker/container/start/)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-052",
+      "verdict": "SUPPORTED",
+      "rationale": "The global --context option plus docker port CONTAINER [PRIVATE_PORT[/PROTO]] usage matches; the example shows a single mapping queried by 7890/tcp.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+        "quote": "-c, --contextName of the context to use to connect to the daemon",
+        "locator": "captured text line 723 (/reference/cli/docker/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+          "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d",
+          "quote": "Usagedocker container port CONTAINER [PRIVATE_PORT[/PROTO]]",
+          "locator": "captured text line 449 (/reference/cli/docker/container/port/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+          "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d",
+          "quote": "$ docker port test 7890/tcp\n\n0.0.0.0:4321",
+          "locator": "captured text line 473 (/reference/cli/docker/container/port/)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-053",
+      "verdict": "SUPPORTED",
+      "rationale": "The global --context option plus docker top CONTAINER usage matches; top displays the container's running processes.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+        "quote": "-c, --contextName of the context to use to connect to the daemon",
+        "locator": "captured text line 723 (/reference/cli/docker/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/top/",
+          "snapshot_digest": "sha256:9c5a12772d1bf66a88e87db9eb24398202fe4518555a293d1b9414ea8a504f7b",
+          "quote": "Usagedocker container top CONTAINER [ps OPTIONS]",
+          "locator": "captured text line 449 (/reference/cli/docker/container/top/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/top/",
+          "snapshot_digest": "sha256:9c5a12772d1bf66a88e87db9eb24398202fe4518555a293d1b9414ea8a504f7b",
+          "quote": "docker top\nDescription\nDisplay the running processes of a container",
+          "locator": "captured text line 455 (/reference/cli/docker/container/top/)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-054",
+      "verdict": "SUPPORTED",
+      "rationale": "docker port with a PRIVATE_PORT/PROTO prints the host IP:port mapping, so a 127.0.0.1:8080:80 mapping yields 127.0.0.1:8080. docker top lists running processes, and the nginx image runs nginx in the foreground as the tracked process.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+        "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d",
+        "quote": "$ docker port test 7890/tcp\n\n0.0.0.0:4321",
+        "locator": "captured text line 473 (/reference/cli/docker/container/port/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "$ docker run -p 127.0.0.1:8080:80 -p '[::1]:8080:80' nginx",
+          "locator": "captured text line 230 (/engine/network/port-publishing/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/top/",
+          "snapshot_digest": "sha256:9c5a12772d1bf66a88e87db9eb24398202fe4518555a293d1b9414ea8a504f7b",
+          "quote": "Display the running processes of a container",
+          "locator": "captured text line 448 (/reference/cli/docker/container/top/)"
+        },
+        {
+          "retrieval_uri": "https://hub.docker.com/_/nginx",
+          "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+          "quote": "be sure to include -g daemon off; in the CMD in order for nginx to stay in the foreground, so that Docker can track the process properly",
+          "locator": "captured text line 163 (https://hub.docker.com/_/nginx)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-055",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker documents a start-time failure when the address is already in use. docker create printed the container ID used here, docker rm removes the named container(s), and --context keeps the same endpoint.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/#port-already-allocated-errors",
+        "snapshot_digest": "sha256:4f7b1f1064c61441d17881167bdd371b9521e2eeadf701c3a35635c296188b7b",
+        "quote": "When starting a container, you may see an error like:\n\nBind for 0.0.0.0:8080 failed: port is already allocated\nOr\n\nlisten tcp:0.0.0.0:8080: bind: address is already in use",
+        "locator": "captured text line 178 (/desktop/troubleshoot-and-support/troubleshoot/topics/#port-already-allocated-errors)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "container ID is then printed to STDOUT.",
+          "locator": "captured text line 461 (/reference/cli/docker/container/create/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07",
+          "quote": "Usagedocker container rm [OPTIONS] CONTAINER [CONTAINER...]",
+          "locator": "captured text line 449 (/reference/cli/docker/container/rm/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "locator": "captured text line 723 (/reference/cli/docker/)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-056",
+      "verdict": "SUPPORTED",
+      "rationale": "The -p host port sets which Docker-host port maps to container port 80, and an http URI's authority carries the port, so a changed host port must appear in both the mapping and the test URLs. The need for an unused port follows from the in-use failure context of the same paragraph.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "-p 8080:80Map port 8080 on the Docker host to TCP port 80 in the container.",
+        "locator": "captured text line 217 (/engine/network/port-publishing/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "authority component, which includes a host identifier\n ([URI], Section 3.2.2)\n and optional port number ([URI], Section 3.2.3).",
+          "locator": "captured text line 2637 (rfc9110.html)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-057",
+      "verdict": "SUPPORTED",
+      "rationale": "The official image's usage section serves static content by placing it at /usr/share/nginx/html in the stock image with no configuration change, matching the claim of a default static-file root.",
+      "source": {
+        "retrieval_uri": "https://hub.docker.com/_/nginx",
+        "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+        "quote": "Hosting some simple static content\n\n$ docker run --name some-nginx -v /some/content:/usr/share/nginx/html:ro -d nginx",
+        "locator": "captured text line 115 (https://hub.docker.com/_/nginx)"
+      },
+      "additional_sources": []
+    },
+    {
+      "claim_id": "S11-058",
+      "verdict": "SUPPORTED",
+      "rationale": "mktemp -d creates a temporary directory and prints its name for the command substitution. The && list and the quoted here-document marker are standard bash syntax, so the line is valid as written.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
+        "snapshot_digest": "sha256:74186433c4e851311ded2cc0f8b14acab913d1c9ba1a2ef9a436548a9c073266",
+        "quote": "Create a temporary file or directory, safely, and print its name.",
+        "locator": "captured text line 57 (mktemp.1.html)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
+          "snapshot_digest": "sha256:74186433c4e851311ded2cc0f8b14acab913d1c9ba1a2ef9a436548a9c073266",
+          "quote": "-d, --directory\n create a directory, not a file",
+          "locator": "captured text line 63 (mktemp.1.html)"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "command2 is executed if, and only if, command1\n returns an exit status of zero (success).",
+          "locator": "captured text line 375 (bash.1.html)"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "If\n any part of word is quoted, the delimiter is the result of\n quote removal on word, and the lines in the here-document are not\n expanded.",
+          "locator": "captured text line 2635 (bash.1.html)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-059",
+      "verdict": "SUPPORTED",
+      "rationale": "An AND list runs command2 only on zero exit status, and an assignment-only command takes the exit status of its command substitution (mktemp). A quoted here-document word gives unexpanded lines as stdin up to the delimiter, and > opens the named file for writing.",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+        "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+        "quote": "command2 is executed if, and only if, command1\n returns an exit status of zero (success).",
+        "locator": "captured text line 375 (bash.1.html)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "If one of the\n expansions contained a command substitution, the exit status of the command\n is the exit status of the last command substitution performed.",
+          "locator": "captured text line 3111 (bash.1.html)"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "This type of redirection instructs the shell to read input from\n the current source until a line containing only delimiter (with no\n trailing blanks) is seen. All of the lines read up to that point are then\n used as the standard input",
+          "locator": "captured text line 2622 (bash.1.html)"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "If\n any part of word is quoted, the delimiter is the result of\n quote removal on word, and the lines in the here-document are not\n expanded.",
+          "locator": "captured text line 2635 (bash.1.html)"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "Redirection of output causes the file whose name results from the\n expansion of word to be opened for writing",
+          "locator": "captured text line 2545 (bash.1.html)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-060",
+      "verdict": "SUPPORTED",
+      "rationale": "The global --context option plus docker cp SRC_PATH CONTAINER:DEST_PATH usage matches, and the container may be running or stopped. The nginx image documents /usr/share/nginx/html as the static content directory.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+        "quote": "-c, --contextName of the context to use to connect to the daemon",
+        "locator": "captured text line 723 (/reference/cli/docker/)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/cp/",
+          "snapshot_digest": "sha256:f7b13cce95403cf3375fef5610a13a82f89d412c9a127990e7602048879db4bb",
+          "quote": "docker cp [OPTIONS] SRC_PATH|- CONTAINER:DEST_PATH",
+          "locator": "captured text line 450 (/reference/cli/docker/container/cp/)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/cp/",
+          "snapshot_digest": "sha256:f7b13cce95403cf3375fef5610a13a82f89d412c9a127990e7602048879db4bb",
+          "quote": "The CONTAINER can be a running or stopped container.",
+          "locator": "captured text line 462 (/reference/cli/docker/container/cp/)"
+        },
+        {
+          "retrieval_uri": "https://hub.docker.com/_/nginx",
+          "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+          "quote": "COPY static-html-directory /usr/share/nginx/html",
+          "locator": "captured text line 123 (https://hub.docker.com/_/nginx)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-061",
+      "verdict": "SUPPORTED",
+      "rationale": "curl manual: -o writes output to a file; -w prints after transfer with http_code = numerical response code; --noproxy lists hosts that bypass a proxy (127.0.0.1 matches as the hostname itself); --retry N retries N times and --retry-all-errors retries on any error, covering refused/reset connections during startup.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Write output to the given file instead of stdout.",
+        "locator": "-o, --output"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "The numerical response code that was found in the last retrieved HTTP(S) or FTP(s) transfer.",
+          "locator": "-w, --write-out, http_code variable"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified.",
+          "locator": "--noproxy"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "If a transient error is returned when curl tries to perform a transfer, it retries this number of times before giving up.",
+          "locator": "--retry"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Retry on any error. This option is used together with --retry.",
+          "locator": "--retry-all-errors"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-062",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The cmp man page supports byte-by-byte comparison and exit status 0 for identical inputs, but it never states that cmp prints nothing when the files match. It only says -s suppresses all normal output. The 'quiet when they match' part has no support in the candidate."
+    },
+    {
+      "claim_id": "S11-063",
+      "verdict": "SUPPORTED",
+      "rationale": "Every option in the command is documented in the curl manual: --noproxy host list, --retry count, --retry-all-errors, --max-time per transfer, -s silent with -S showing errors, -o output file, -w with %{http_code} and \\n newline. Its use as a valid command line is supported.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "All variables are specified as %{variable_name} and to output a normal % you write them as %%. You can output a newline by using \\n",
+        "locator": "-w, --write-out"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Retry on any error. This option is used together with --retry.",
+          "locator": "--retry-all-errors"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Set the maximum time in seconds that you allow each transfer to take.",
+          "locator": "-m, --max-time"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "When used with --silent, it makes curl show an error message if it fails.",
+          "locator": "-S, --show-error"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Write output to the given file instead of stdout.",
+          "locator": "-o, --output"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified.",
+          "locator": "--noproxy"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-064",
+      "verdict": "SUPPORTED",
+      "rationale": "The cmp synopsis takes FILE1 and FILE2, and the man page describes a byte-by-byte comparison of the two files. The command matches that form.",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+        "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+        "quote": "cmp [OPTION]... FILE1 [FILE2 [SKIP1",
+        "locator": "SYNOPSIS"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+          "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+          "quote": "Compare two files byte by byte.",
+          "locator": "DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-065",
+      "verdict": "SUPPORTED",
+      "rationale": "RFC 9110 defines 200 as a successful request, and curl's http_code prints the numerical response code. A matching body is shown by cmp's exit status 0 for identical inputs. A successful GET of the copied file therefore yields the expected 200 and identical bytes.",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "The 200 (OK) status code indicates that the request has",
+        "locator": "Section 15.3.1 200 OK"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "The numerical response code that was found in the last retrieved HTTP(S) or FTP(s) transfer.",
+          "locator": "-w http_code"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+          "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+          "quote": "if inputs are the same, 1 if different, 2 if trouble.",
+          "locator": "DESCRIPTION, exit status"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-066",
+      "verdict": "SUPPORTED",
+      "rationale": "A connection failure is a transport error: libcurl reports 'Failed to connect()', and connect(2) gives ECONNREFUSED when nothing is listening. An HTTP error is a status response whose representation explains the error (RFC 9110, 4xx). The two outcomes are therefore distinct.",
+      "source": {
+        "retrieval_uri": "https://curl.se/libcurl/c/libcurl-errors.html",
+        "snapshot_digest": "sha256:032206d54a7fd023e4303ca830180e81d0028d04c51f2a72c2eb7c082d948198",
+        "quote": "Failed to connect() to host or proxy.",
+        "locator": "CURLE_COULDNT_CONNECT (7)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "the server SHOULD send a representation containing an explanation of",
+          "locator": "Section 15.5 Client Error 4xx"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/connect.2.html",
+          "snapshot_digest": "sha256:c1dc236f5c1e61012db9c05db3c72884b02f100edd9e9f0f6fd142d7556c2a4a",
+          "quote": "A connect() on a stream socket found no one listening on",
+          "locator": "ERRORS, ECONNREFUSED"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-067",
+      "verdict": "SUPPORTED",
+      "rationale": "The global --context option selects the context for connecting to the daemon. docker stop is the alias of docker container stop, which takes a CONTAINER argument and stops running containers.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597",
+        "quote": "An alias is a short or memorable alternative for a longer command.\n\ndocker stop\nDescription",
+        "locator": "Aliases"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+          "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597",
+          "quote": "Usagedocker container stop [OPTIONS] CONTAINER [CONTAINER...]",
+          "locator": "Usage"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "locator": "Options"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-068",
+      "verdict": "SUPPORTED",
+      "rationale": "The curl manual documents --noproxy, --max-time, and -s with -S. A plain GET to the URL is the default transfer, so the command is valid.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified.",
+        "locator": "--noproxy"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Set the maximum time in seconds that you allow each transfer to take.",
+          "locator": "-m, --max-time"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "When used with --silent, it makes curl show an error message if it fails.",
+          "locator": "-S, --show-error"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-069",
+      "verdict": "SUPPORTED",
+      "rationale": "Under the claim's stated condition, with nothing listening, connect(2) fails with ECONNREFUSED and curl reports a connect failure. The candidates do not state that docker stop releases the host-side publication; the claim's conditional wording does not depend on that.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/connect.2.html",
+        "snapshot_digest": "sha256:c1dc236f5c1e61012db9c05db3c72884b02f100edd9e9f0f6fd142d7556c2a4a",
+        "quote": "A connect() on a stream socket found no one listening on",
+        "locator": "ERRORS, ECONNREFUSED"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/libcurl/c/libcurl-errors.html",
+          "snapshot_digest": "sha256:032206d54a7fd023e4303ca830180e81d0028d04c51f2a72c2eb7c082d948198",
+          "quote": "Failed to connect() to host or proxy.",
+          "locator": "CURLE_COULDNT_CONNECT (7)"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-070",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The storage-driver doc ties deletion of the writable layer to container deletion, which supports the copied HTML persisting while the container is stopped. No candidate says that docker start restores the original port mapping. The start page only says 'Start one or more stopped containers', and the port-publishing page covers -p at create/run without describing stop/start persistence."
+    },
+    {
+      "claim_id": "S11-071",
+      "verdict": "SUPPORTED",
+      "rationale": "docker start starts stopped containers. curl -o saves the rerun response, and cmp compares the saved file with index.html byte by byte. The instruction uses each tool as documented.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+        "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28",
+        "quote": "DescriptionStart one or more stopped containers",
+        "locator": "Description"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Write output to the given file instead of stdout.",
+          "locator": "-o, --output"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+          "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+          "quote": "Compare two files byte by byte.",
+          "locator": "DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-072",
+      "verdict": "SUPPORTED",
+      "rationale": "docker start is the alias of docker container start, which takes a CONTAINER argument. The global --context option selects the daemon context.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+        "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28",
+        "quote": "An alias is a short or memorable alternative for a longer command.\n\ndocker start\nDescription",
+        "locator": "Aliases"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+          "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28",
+          "quote": "Usagedocker container start [OPTIONS] CONTAINER [CONTAINER...]",
+          "locator": "Usage"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "locator": "Options"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-073",
+      "verdict": "SUPPORTED",
+      "rationale": "The curl manual documents every option used: --noproxy (hosts that bypass the proxy), --retry with --retry-all-errors (retry on any error, matching the page's refusal/reset retry explanation), --max-time, -s with -S (show errors), -o (write the body to a file) and -w with %{http_code}. The manual says retry-all-errors removes partial output written to an -o file before retrying, so using -o is consistent with the options.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Retry on any error. This option is used together with --retry.",
+        "locator": "--retry-all-errors entry"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified.",
+          "locator": "--noproxy entry"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "If a transient error is returned when curl tries to perform a transfer, it retries this number of times before giving up.",
+          "locator": "--retry entry"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Set the maximum time in seconds that you allow each transfer to take.",
+          "locator": "-m, --max-time entry"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "When used with --silent, it makes curl show an error message if it fails.",
+          "locator": "-S, --show-error entry"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Write output to the given file instead of stdout.",
+          "locator": "-o, --output entry"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "The numerical response code that was found in the last retrieved HTTP(S) or FTP(s) transfer.",
+          "locator": "-w, --write-out variables: http_code"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-074",
+      "verdict": "SUPPORTED",
+      "rationale": "The cmp manual says cmp compares two files byte by byte and exits 0 when they match. That supports the command's use to compare the saved body with the source file.",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+        "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+        "quote": "Compare two files byte by byte.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+          "snapshot_digest": "sha256:c9a23202f240f80945909837a7cd9033b218409d0d19275e1cb1c6956f640b91",
+          "quote": "Exit status is 0\n if inputs are the same, 1 if different, 2 if trouble.",
+          "locator": "DESCRIPTION, exit status paragraph"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-075",
+      "verdict": "UNSUPPORTED",
+      "rationale": "No candidate source says that host files in a mktemp directory survive container stop/rm. The docker rm page describes removing containers and optionally their volumes. The storage-drivers page says only that the container's writable layer is deleted with the container. The mktemp page says only that it creates the directory. None of them says the host temporary directory is left untouched or is not cleaned up automatically, so persistence is an inference without a source."
+    },
+    {
+      "claim_id": "S11-076",
+      "verdict": "SUPPORTED",
+      "rationale": "The Docker CLI reference documents the global -c/--context option for choosing the daemon context. The container stop page says it stops running containers and that docker stop is an alias.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597",
+        "quote": "DescriptionStop one or more running containers",
+        "locator": "Description/Usage header"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+          "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597",
+          "quote": "docker stop\nDescription",
+          "locator": "Aliases"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "locator": "Global options table"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-077",
+      "verdict": "SUPPORTED",
+      "rationale": "The container rm page says it removes one or more containers and lists docker rm as an alias. The CLI reference documents the global --context option.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+        "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07",
+        "quote": "DescriptionRemove one or more containers",
+        "locator": "Description/Usage header"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07",
+          "quote": "docker container remove\ndocker rm",
+          "locator": "Aliases"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "locator": "Global options table"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-078",
+      "verdict": "SUPPORTED",
+      "rationale": "The chmod manual treats an omitted digit as a leading zero, so 400 means 0400. In that mode the owner digit 4 grants read, and the group and other digits are 0.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/chmod.1.html",
+        "snapshot_digest": "sha256:9d1c8591187c202daa4cdc0c120e7afadf4f275b297edcadc76d86788a76a6ef",
+        "quote": "Omitted digits are\n assumed to be leading zeros. The first digit selects the set user\n ID (4) and set group ID (2) and restricted deletion or sticky (1)\n attributes. The second digit selects permissions for the user who\n owns the file: read (4), write (2), and execute (1); the third\n selects permissions for other users in the file's group, with the\n same values; and the fourth for other users not in the file's\n group, with the same values.",
+        "locator": "DESCRIPTION, numeric mode paragraph"
+      }
+    },
+    {
+      "claim_id": "S11-079",
+      "verdict": "SUPPORTED",
+      "rationale": "The ssh manual says -i selects the file that holds the private key for public-key authentication. It also says that on a first connection the server's key fingerprint is shown, and a known fingerprint can be matched to accept or reject the key. That supports checking the fingerprint before accepting it.",
+      "source": {
+        "retrieval_uri": "https://man.openbsd.org/ssh",
+        "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+        "quote": "Selects a file from which the identity (private key) for public key\n authentication is read.",
+        "locator": "-i identity_file option"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man.openbsd.org/ssh",
+          "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+          "quote": "When connecting to a server for the first time, a fingerprint of\n the server's public key is presented to the user",
+          "locator": "VERIFYING HOST KEYS"
+        },
+        {
+          "retrieval_uri": "https://man.openbsd.org/ssh",
+          "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+          "quote": "If the fingerprint is already known, it can be matched and the key\n can be accepted or rejected.",
+          "locator": "VERIFYING HOST KEYS"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-080",
+      "verdict": "SUPPORTED",
+      "rationale": "In the chmod numeric syntax, 400 gives the owner read access only. The ssh manual says private key files should be readable by the user but not accessible by others, and that ssh ignores keys that others can access. That supports the command's purpose.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/chmod.1.html",
+        "snapshot_digest": "sha256:9d1c8591187c202daa4cdc0c120e7afadf4f275b297edcadc76d86788a76a6ef",
+        "quote": "Omitted digits are\n assumed to be leading zeros. The first digit selects the set user\n ID (4) and set group ID (2) and restricted deletion or sticky (1)\n attributes. The second digit selects permissions for the user who\n owns the file: read (4), write (2), and execute (1); the third\n selects permissions for other users in the file's group, with the\n same values; and the fourth for other users not in the file's\n group, with the same values.",
+        "locator": "DESCRIPTION, numeric mode paragraph"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man.openbsd.org/ssh",
+          "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+          "quote": "Contains the private key for authentication. These files contain sensitive\n data and should be readable by the user but not accessible by others",
+          "locator": "FILES, ~/.ssh/id_rsa entry"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-081",
+      "verdict": "SUPPORTED",
+      "rationale": "The ssh manual documents -i for selecting the private-key file and gives the destination form [user@]hostname, which matches YOUR_USER@YOUR_PUBLIC_IP.",
+      "source": {
+        "retrieval_uri": "https://man.openbsd.org/ssh",
+        "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+        "quote": "Selects a file from which the identity (private key) for public key\n authentication is read.",
+        "locator": "-i identity_file option"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man.openbsd.org/ssh",
+          "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+          "quote": "destination, which may be specified as either\n [user@]hostname",
+          "locator": "DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-082",
+      "verdict": "SUPPORTED",
+      "rationale": "The apt manual says update downloads package information from all configured sources, which refreshes the package lists.",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+        "snapshot_digest": "sha256:27327ef4ef83aa6d2d69152ed595236b637fc1e0f43a0c015725fd08a95360e9",
+        "quote": "update is used to download package information\n from all configured sources.",
+        "locator": "update (apt-get(8))"
+      }
+    },
+    {
+      "claim_id": "S11-083",
+      "verdict": "SUPPORTED",
+      "rationale": "Ubuntu's nginx installation guide gives exactly this command for installing nginx.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/install-nginx.md",
+        "snapshot_digest": "sha256:e6c6eb8f562f3fe3d656cc969a0e555cbc30c12b191f2af9ede0c094243397f5",
+        "quote": "sudo apt update && sudo apt install nginx",
+        "locator": "## Install nginx"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/install-nginx.md",
+          "snapshot_digest": "sha256:e6c6eb8f562f3fe3d656cc969a0e555cbc30c12b191f2af9ede0c094243397f5",
+          "quote": "To install nginx, enter the following command at the terminal prompt:",
+          "locator": "## Install nginx"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-084",
+      "verdict": "SUPPORTED",
+      "rationale": "Ubuntu's nginx guide gives exactly this command for checking that nginx is running. The systemctl manual says status shows runtime status for named units.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/install-nginx.md",
+        "snapshot_digest": "sha256:e6c6eb8f562f3fe3d656cc969a0e555cbc30c12b191f2af9ede0c094243397f5",
+        "quote": "sudo systemctl status nginx",
+        "locator": "### Verify nginx is running"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/install-nginx.md",
+          "snapshot_digest": "sha256:e6c6eb8f562f3fe3d656cc969a0e555cbc30c12b191f2af9ede0c094243397f5",
+          "quote": "You can verify that nginx is running via this command:",
+          "locator": "### Verify nginx is running"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-085",
+      "verdict": "SUPPORTED",
+      "rationale": "The ss man page documents -l, -t and -n, and gives the sport [OP] :PORT predicate syntax. A quoted example uses 'sport = :http', which matches the command form 'sport = :80'.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man8/ss.8.html",
+        "snapshot_digest": "sha256:0e077ba9125e0fcf017fd61a404599249ec5960b0af310d755225817849ca069",
+        "quote": "{dport|sport} [OP] [FAMILY:]:PORT",
+        "locator": "EXPRESSION section, predicates list"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man8/ss.8.html",
+          "snapshot_digest": "sha256:0e077ba9125e0fcf017fd61a404599249ec5960b0af310d755225817849ca069",
+          "quote": "ss -o state fin-wait-1 '( sport = :http or sport = :https )' dst",
+          "locator": "USAGE EXAMPLES"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-086",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The systemctl man page supports the state report: status shows runtime status. The Ubuntu install-nginx example shows 'Active: active (running)' and 'Main PID'. systemctl also pipes output into a pager such as less unless --no-pager is given. No candidate source says that pressing q leaves the pager. The man page only refers to less(1), which is not a candidate."
+    },
+    {
+      "claim_id": "S11-087",
+      "verdict": "SUPPORTED",
+      "rationale": "The ss man page supports each part. -l shows only listening sockets, -t shows TCP sockets, and -n does not resolve service names, so ports stay numeric. sport compares the socket's source port. The man page's apache example uses sport for the server's own ports, which matches the page's 'local port'.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man8/ss.8.html",
+        "snapshot_digest": "sha256:0e077ba9125e0fcf017fd61a404599249ec5960b0af310d755225817849ca069",
+        "quote": "Display only listening sockets (these are omitted by",
+        "locator": "OPTIONS, -l, --listening"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man8/ss.8.html",
+          "snapshot_digest": "sha256:0e077ba9125e0fcf017fd61a404599249ec5960b0af310d755225817849ca069",
+          "quote": "Display TCP sockets.",
+          "locator": "OPTIONS, -t, --tcp"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man8/ss.8.html",
+          "snapshot_digest": "sha256:0e077ba9125e0fcf017fd61a404599249ec5960b0af310d755225817849ca069",
+          "quote": "Do not try to resolve service names.",
+          "locator": "OPTIONS, -n, --numeric"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man8/ss.8.html",
+          "snapshot_digest": "sha256:0e077ba9125e0fcf017fd61a404599249ec5960b0af310d755225817849ca069",
+          "quote": "Compare the destination or source port to PORT.",
+          "locator": "EXPRESSION, {dport|sport} predicate"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man8/ss.8.html",
+          "snapshot_digest": "sha256:0e077ba9125e0fcf017fd61a404599249ec5960b0af310d755225817849ca069",
+          "quote": "List all the tcp sockets in state FIN-WAIT-1 for our apache",
+          "locator": "USAGE EXAMPLES, sport = :http example"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-088",
+      "verdict": "SUPPORTED",
+      "rationale": "Ubuntu's configure-nginx guide states that the default single-site configuration serves files from /var/www/html, and the guide's server block shows root /var/www/html.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+        "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+        "quote": "The single-site configuration serves files out of `/var/www/html`, as defined by the server block and as provided by `/etc/nginx/sites-enabled/default`:",
+        "locator": "Server blocks section"
+      }
+    },
+    {
+      "claim_id": "S11-089",
+      "verdict": "SUPPORTED",
+      "rationale": "The nano man page documents opening a file named on the command line. The Ubuntu guide places the default site's files under /var/www/html, so the command creates or edits a file in the document root.",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/nano.1.html",
+        "snapshot_digest": "sha256:893b3f0dbe5f638aea012d6ae16808a59935c0332639e60e13a61be5b8dd8bce",
+        "quote": "When giving a filename on the command line, the cursor can be put",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "The single-site configuration serves files out of `/var/www/html`, as defined by the server block and as provided by `/etc/nginx/sites-enabled/default`:",
+          "locator": "Server blocks section"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-090",
+      "verdict": "SUPPORTED",
+      "rationale": "The curl man page documents --noproxy, -i and --max-time. 127.0.0.0/8 is the loopback range. An http URL without a port uses TCP port 80. The default Ubuntu nginx site listens on port 80 and serves /var/www/html, so the URL path maps to the new file.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified.",
+        "locator": "--noproxy <no-proxy-list>"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Set the maximum time in seconds that you allow each transfer to take.",
+          "locator": "-m, --max-time <seconds>"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "This option makes the response headers get saved in the same stream/output as the data.",
+          "locator": "-i, --show-headers"
+        },
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "127.0.0.0/8\nLoopback",
+          "locator": "IPv4 Special-Purpose Address Registry, 127.0.0.0/8 row"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "If the port subcomponent is empty or not given, TCP port 80 (the",
+          "locator": "Section 4.2.1 http URI Scheme"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "listen 80 default_server;",
+          "locator": "Server blocks, default server block"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-091",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The nano man page mentions ^O only for saving marked text to a file, and it mentions ^X only as the exit key in the --saveonexit entry. It does not document Ctrl+O as writing out the buffer or Enter as confirming the filename. No candidate source supports the full save-confirm-exit sequence."
+    },
+    {
+      "claim_id": "S11-092",
+      "verdict": "SUPPORTED",
+      "rationale": "The curl man page documents -i and --max-time. RFC 9110 sets TCP port 80 as the default for an http URL without a port. When the host is an IP address, the origin server is the listener on that port at that address.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Set the maximum time in seconds that you allow each transfer to take.",
+        "locator": "-m, --max-time <seconds>"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "This option makes the response headers get saved in the same stream/output as the data.",
+          "locator": "-i, --show-headers"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "If the port subcomponent is empty or not given, TCP port 80 (the",
+          "locator": "Section 4.2.1 http URI Scheme"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "the listener (if any) on the indicated TCP port at that IP address.",
+          "locator": "Section 4.3.2 http Origins"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-093",
+      "verdict": "SUPPORTED",
+      "rationale": "curl -i writes response headers into the same output as the body. curl's description of those headers includes the HTTP version. RFC 9110 says the protocol version, status code and reason phrase form the response control data, which HTTP/1.1 sends as the first line. Together these support reading the status line with the body.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Show response headers in the output. HTTP response headers can include things like server name, cookies, date of the document, HTTP version and more.",
+        "locator": "-i, --show-headers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "This option makes the response headers get saved in the same stream/output as the data.",
+          "locator": "-i, --show-headers"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "Response message control data includes",
+          "locator": "Section 6.2 Control Data"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "In HTTP/1.1 ([HTTP/1.1]) and earlier, control data is sent",
+          "locator": "Section 6.2 Control Data"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-094",
+      "verdict": "SUPPORTED",
+      "rationale": "mv renames SOURCE to DEST, and -i prompts before overwriting an existing file. This confirms the prompt the learner is told to decline. The rest of the line is a safety instruction.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/mv.1.html",
+        "snapshot_digest": "sha256:d20b49ad254a0c791f788920218f60da657a2f8ef765ba681a0f63fd2053ed0c",
+        "quote": "prompt before overwrite",
+        "locator": "DESCRIPTION, -i, --interactive"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/mv.1.html",
+          "snapshot_digest": "sha256:d20b49ad254a0c791f788920218f60da657a2f8ef765ba681a0f63fd2053ed0c",
+          "quote": "Rename SOURCE to DEST, or move SOURCE(s) to DIRECTORY.",
+          "locator": "DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-095",
+      "verdict": "SUPPORTED",
+      "rationale": "The mv synopsis supports 'mv [OPTION] SOURCE DEST' with -i. Both paths are inside the default document root /var/www/html, so the file leaves the served name.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/mv.1.html",
+        "snapshot_digest": "sha256:d20b49ad254a0c791f788920218f60da657a2f8ef765ba681a0f63fd2053ed0c",
+        "quote": "mv [OPTION]... [-T] SOURCE DEST",
+        "locator": "SYNOPSIS"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/mv.1.html",
+          "snapshot_digest": "sha256:d20b49ad254a0c791f788920218f60da657a2f8ef765ba681a0f63fd2053ed0c",
+          "quote": "prompt before overwrite",
+          "locator": "DESCRIPTION, -i, --interactive"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "The single-site configuration serves files out of `/var/www/html`, as defined by the server block and as provided by `/etc/nginx/sites-enabled/default`:",
+          "locator": "Server blocks section"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-096",
+      "verdict": "SUPPORTED",
+      "rationale": "This repeats the S11-090 command after the file is renamed, and the same support applies. The curl options are documented, 127.0.0.0/8 is loopback, http defaults to port 80, and the default site listens on 80 with root /var/www/html.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified.",
+        "locator": "--noproxy <no-proxy-list>"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Set the maximum time in seconds that you allow each transfer to take.",
+          "locator": "-m, --max-time <seconds>"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "This option makes the response headers get saved in the same stream/output as the data.",
+          "locator": "-i, --show-headers"
+        },
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "127.0.0.0/8\nLoopback",
+          "locator": "IPv4 Special-Purpose Address Registry, 127.0.0.0/8 row"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "If the port subcomponent is empty or not given, TCP port 80 (the",
+          "locator": "Section 4.2.1 http URI Scheme"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "listen 80 default_server;",
+          "locator": "Server blocks, default server block"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-097",
+      "verdict": "SUPPORTED",
+      "rationale": "Ubuntu's default nginx server block roots at /var/www/html and uses try_files $uri $uri/ =404, so a request for the renamed (now missing) first-server.html falls through to 404. RFC 9110 defines 404 as no current representation found.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+        "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+        "quote": "# as directory, then fall back to displaying a 404.",
+        "locator": "Server blocks, default site location / block"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "try_files $uri $uri/ =404;",
+          "locator": "Server blocks, default site config"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "The 404 (Not Found) status code indicates that the origin",
+          "locator": "Section 15.5.5 404 Not Found"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-098",
+      "verdict": "SUPPORTED",
+      "rationale": "mv renames SOURCE to DEST, and -i prompts before overwriting, so the command restores the original filename. Ubuntu's default site serves files from /var/www/html, which matches the path.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/mv.1.html",
+        "snapshot_digest": "sha256:d20b49ad254a0c791f788920218f60da657a2f8ef765ba681a0f63fd2053ed0c",
+        "quote": "Rename SOURCE to DEST, or move SOURCE(s) to DIRECTORY.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/mv.1.html",
+          "snapshot_digest": "sha256:d20b49ad254a0c791f788920218f60da657a2f8ef765ba681a0f63fd2053ed0c",
+          "quote": "prompt before overwrite",
+          "locator": "DESCRIPTION, -i, --interactive"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "The single-site configuration serves files out of `/var/www/html`",
+          "locator": "Server blocks"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-099",
+      "verdict": "SUPPORTED",
+      "rationale": "The curl manual documents --noproxy (hosts that bypass the proxy), -i (show response headers) and -m/--max-time (maximum transfer time). IANA lists 127.0.0.0/8 as Loopback. Ubuntu's default site listens on port 80 and serves /var/www/html, so the URL fetches the restored file locally.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified.",
+        "locator": "--noproxy <no-proxy-list>"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Show response headers in the output.",
+          "locator": "-i, --show-headers"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Set the maximum time in seconds that you allow each transfer to take.",
+          "locator": "-m, --max-time <seconds>"
+        },
+        {
+          "retrieval_uri": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
+          "snapshot_digest": "sha256:11209c51235a0238c1002efa22e31ad1f174c4e9e9de46e5693dae194bfa043c",
+          "quote": "127.0.0.0/8\nLoopback",
+          "locator": "IPv4 Special-Purpose Address Registry, 127.0.0.0/8 row"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/canonical/ubuntu-server-documentation/main/docs/how-to/web-services/configure-nginx.md",
+          "snapshot_digest": "sha256:3678c83390c7a8861b434ea091dea7d47fb605a563b3d01d529a7baa3702d9f0",
+          "quote": "listen 80 default_server;",
+          "locator": "Server blocks, default site config"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-100",
+      "verdict": "SUPPORTED",
+      "rationale": "The ssh manual says the session ends when the remote shell exits. Nothing in it ties the session to the remote machine's lifecycle. GCP describes deletion as a separate, permanent, explicit operation that you must perform to stop charges. Together these support both points: exiting ends the session and does not delete the VM or its resources.",
+      "source": {
+        "retrieval_uri": "https://man.openbsd.org/ssh",
+        "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+        "quote": "The session terminates when the command or shell on the remote",
+        "locator": "DESCRIPTION, paragraph before ESCAPE CHARACTERS"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/deleting-instance",
+          "snapshot_digest": "sha256:077d6ececb0adfda1402bcaff8f75c881c2963198b4d68ed102550f3285b5fe6",
+          "quote": "This document explains how to permanently delete a Compute Engine instance.",
+          "locator": "Introduction"
+        },
+        {
+          "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/deleting-instance",
+          "snapshot_digest": "sha256:077d6ececb0adfda1402bcaff8f75c881c2963198b4d68ed102550f3285b5fe6",
+          "quote": "If you no longer need a compute instance, then delete it to stop incurring",
+          "locator": "Introduction"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-101",
+      "verdict": "SUPPORTED",
+      "rationale": "GCP says preserved disks or external IP addresses keep being billed after an instance is deleted. AWS says stopped instances keep their EBS volumes, Elastic IPs and storage charges. This justifies checking which disks and addresses remain allocated and confirming billing after teardown.",
+      "source": {
+        "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/deleting-instance",
+        "snapshot_digest": "sha256:077d6ececb0adfda1402bcaff8f75c881c2963198b4d68ed102550f3285b5fe6",
+        "quote": "such as disks or external IP addresses, then you continue to pay for those",
+        "locator": "Billing implications for deleted instances"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+          "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411",
+          "quote": "Charges are incurred to store Amazon EBS storage",
+          "locator": "Costs related to instance stop and start"
+        },
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+          "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411",
+          "quote": "Elastic IP addresses associated with the instance. Note that when",
+          "locator": "What happens when you stop an instance, Resources that persist"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-102",
+      "verdict": "SUPPORTED",
+      "rationale": "RFC 9110 (HTTP Semantics) defines the http/https URI schemes, has a Methods section and a Status Codes section, which matches the link label.",
+      "source": {
+        "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+        "quote": "the \"http\" and \"https\" Uniform Resource Identifier (URI)",
+        "locator": "Abstract"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "9. Methods",
+          "locator": "Section 9 heading"
+        },
+        {
+          "retrieval_uri": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "snapshot_digest": "sha256:d431760660ea44e130f6e919dab216df2d0b3a490567a98089267523368fe1e5",
+          "quote": "15. Status Codes",
+          "locator": "Section 15 heading"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-103",
+      "verdict": "SUPPORTED",
+      "rationale": "The captured page is nginx's Beginner's Guide, and it has a Serving Static Content section, which matches the link label.",
+      "source": {
+        "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+        "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+        "quote": "Serving Static Content",
+        "locator": "Section heading"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://nginx.org/en/docs/beginners_guide.html",
+          "snapshot_digest": "sha256:8bae4449340dae28fd15a5072fe8c44109a302b33743ef60d692bc6e6a91d628",
+          "quote": "Beginner’s Guide",
+          "locator": "Page title"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-104",
+      "verdict": "SUPPORTED",
+      "rationale": "The captured Docker docs page is 'Port publishing and mapping' and has a Direct routing section, which matches the link label.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "arrange for external routing to container addresses (\"direct routing\").",
+        "locator": "Direct routing section"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+          "quote": "Port publishing and mapping",
+          "locator": "Page title"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-105",
+      "verdict": "SUPPORTED",
+      "rationale": "The captured Docker Hub page is titled as the nginx Official Image, which matches the link label.",
+      "source": {
+        "retrieval_uri": "https://hub.docker.com/_/nginx",
+        "snapshot_digest": "sha256:1ad4f1c15e6c02b624e1064abc8335b047b5ca08bd04c2789be06ddb0efa16de",
+        "quote": "nginx - Official Image | Docker Hub",
+        "locator": "Page title"
+      }
+    },
+    {
+      "claim_id": "S11-106",
+      "verdict": "SUPPORTED",
+      "rationale": "The captured page is the ssh(1) manual for the OpenSSH remote login client, which matches the link label.",
+      "source": {
+        "retrieval_uri": "https://man.openbsd.org/ssh",
+        "snapshot_digest": "sha256:ffa71eaec97454f46967d7b1b89a4f4204b44aec93e968f8ba48b8eed2ec2ff0",
+        "quote": "OpenSSH remote login client",
+        "locator": "NAME"
+      }
+    },
+    {
+      "claim_id": "S11-107",
+      "verdict": "SUPPORTED",
+      "rationale": "The captured page is the curl command-line manual (Name: curl - transfer a URL, with options documented), which matches the link label.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "curl - transfer a URL",
+        "locator": "Name section"
+      }
+    },
+    {
+      "claim_id": "S11-108",
+      "verdict": "SUPPORTED",
+      "rationale": "The ZTT index makes Cloud Native 101 module 1.1 the default next step, then Kubernetes Basics, with Linux as an optional fork. The target slugs match the linked paths. The Linux track index (/linux/) covers processes, filesystem and networking. The page labels it 'Linux Fundamentals' while the index title is 'Linux', a naming difference only.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "continue to Cloud Native 101 and then [Kubernetes Basics](../kubernetes-basics/).",
+        "locator": "zero-to-terminal/index.md, What's Next?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+          "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+          "quote": "**Optional fork:** [Linux](../../linux/) if you want deeper systems knowledge.",
+          "locator": "zero-to-terminal/index.md, What's Next?"
+        },
+        {
+          "retrieval_uri": "git-object://bf42244a541813858ca33640349266864761f5f9",
+          "snapshot_digest": "sha256:42e92c80bf8d0ab1b04662ccc201420054525a848ec95ab2ddb4268a2f215ca7",
+          "quote": "slug: prerequisites/cloud-native-101/module-1.1-what-are-containers",
+          "locator": "frontmatter"
+        },
+        {
+          "retrieval_uri": "git-object://dbf771c5541bdfb60876db314ad1d7ba6e525ba5",
+          "snapshot_digest": "sha256:99351c962d8e6e8f5f99a98ffe56f601b61bda95f75c0bf3920c6685a49ffbb2",
+          "quote": "slug: prerequisites/kubernetes-basics/module-1.1-first-cluster",
+          "locator": "frontmatter"
+        },
+        {
+          "retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc",
+          "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35",
+          "quote": "*Kernel, processes, filesystem, permissions — the foundation of everything.*",
+          "locator": "linux/index.md, System Essentials"
+        },
+        {
+          "retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc",
+          "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35",
+          "quote": "*TCP/IP, DNS, network namespaces, iptables — the network stack that Kubernetes builds on.*",
+          "locator": "linux/index.md, Networking"
+        }
+      ]
+    },
+    {
+      "claim_id": "S11-109",
+      "verdict": "SUPPORTED",
+      "rationale": "The page's Option A commands (lines 176, 213) use --retry-all-errors, which the captured curl manual says was added in 7.71.0. None of the other options used there (--noproxy without CIDR, --max-time, -sS, -o, -w %{http_code}) has a later version note. That supports 7.71 as the minimum version.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "curl --retry 5 --retry-all-errors https://example.com\n\nAdded in 7.71.0. See also --retry.",
+        "locator": "curl manpage, --retry-all-errors entry (extracted text lines ~4198-4200)"
+      }
+    },
+    {
+      "claim_id": "S11-110",
+      "verdict": "CONTRADICTED",
+      "rationale": "The retry half holds: --retry-all-errors means 'Retry on any error', which covers both a refused connection (CURLE_COULDNT_CONNECT) and a reset (CURLE_RECV_ERROR). The diagnostic half is contradicted for the frozen command at line 213, which uses -sS. The manual says --silent hides warning and error messages, and --show-error restores an error message only 'if it fails'. When a retry succeeds and the final status is 200, curl has not failed. So under -sS the captured manual gives no route for a refusal or reset message to print before the final 200. No captured candidate says that intermediate retry diagnostics appear in silent mode. RFC 9110 does not cover curl's console output.",
+      "source": {
+        "retrieval_uri": "https://curl.se/docs/manpage.html",
+        "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+        "quote": "Silent or quiet mode. Do not show progress meter, note messages, warning messages or error messages. Makes curl mute.",
+        "locator": "curl manpage, -s, --silent entry (extracted text line ~4339)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "When used with --silent, it makes curl show an error message if it fails.",
+          "locator": "curl manpage, -S, --show-error entry (extracted text line ~4284)"
+        },
+        {
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:c8ff1b746be3705f7041ddf2433eb9450f615d918ea06c0247a2b0bbc5ea6518",
+          "quote": "Retry on any error. This option is used together with --retry.",
+          "locator": "curl manpage, --retry-all-errors entry (extracted text line ~4187)"
+        },
+        {
+          "retrieval_uri": "https://curl.se/libcurl/c/libcurl-errors.html",
+          "snapshot_digest": "sha256:032206d54a7fd023e4303ca830180e81d0028d04c51f2a72c2eb7c082d948198",
+          "quote": "Failure with receiving network data.",
+          "locator": "libcurl-errors, CURLE_RECV_ERROR (56)"
+        }
+      ]
+    }
+  ]
+}

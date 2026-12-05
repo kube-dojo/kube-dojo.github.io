@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
+  "page_digest": "sha256:9248b30874fff9d0d42b09298bd8007e38d3a0cc89ac58046af4fbb8cb794501",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.11-your-first-server/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T22:03:11.711252+00:00",
+      "html_sha256": "a67d9e7a8582086c40fba1b1a3f74ecafdbf011ead2f7ab9c0eb78841ee1385e",
+      "checks": {
+        "Your First Server": true,
+        "Choose where to run nginx": true,
+        "Break the listener, explain the result and restore it": true,
+        "Test both sides, break one file and restore it": true,
+        "module-1.1-what-are-containers/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "f46d94c6b263eaa1ed699a3dbdd029cd7a5f305c",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47572926648"
+      }
+    }
+  }
+}
