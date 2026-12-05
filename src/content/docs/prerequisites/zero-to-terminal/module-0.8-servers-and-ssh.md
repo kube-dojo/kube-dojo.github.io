@@ -61,7 +61,7 @@ Over the network. Many servers run without a monitor or input device and are con
 
 In this module, local means the computer your terminal runs on. Remote means a machine you reach with `ssh`, which the OpenSSH manual describes as a program for logging into a remote machine and for executing commands on a remote machine.
 
-One special name always points back to your own computer: `localhost`. It resolves to a loopback address, such as `127.0.0.1`, and loopback traffic never leaves the machine. When an SSH server listens on loopback at the port you use, you prove who you are, you specify no remote command, and the server lets your account start an interactive shell, an SSH login to `localhost` gives you a shell on the same computer, which makes it a practice target that needs no second machine.
+One special name always points back to your own computer: `localhost`. It resolves to a loopback address, such as `127.0.0.1`, and loopback traffic never leaves the machine. An SSH login to `localhost` that requests an interactive shell gives you a shell on the same computer when an SSH server listens on loopback at the port you use, you prove who you are, and the server lets your account start that shell. That makes `localhost` a practice target that needs no second machine.
 
 ```text
 Local:  Your kitchen. You're standing in it.
@@ -230,7 +230,7 @@ The two methods compare like this:
 
 Host trust is separate from user authentication: it is your client checking the server. Each SSH server has a host key, a key pair that identifies that server. A fingerprint is a hash of a public key; RFC 4251 notes that such fingerprints can easily be verified by telephone or another external communication channel. OpenSSH records the host keys of the servers you have accepted in `~/.ssh/known_hosts` and checks them on every later connection. If a host's key ever changes, `ssh` warns about it and disables password authentication to prevent server spoofing or man-in-the-middle attacks. By default, OpenSSH also checks `~/.ssh/known_hosts2` and the system-wide `/etc/ssh/ssh_known_hosts` and `/etc/ssh/ssh_known_hosts2`; this module calls all four the known-hosts files.
 
-When none of the known-hosts files holds any key for a server, OpenSSH with its default settings treats the server's host key as new: it shows the fingerprint of the server's public host key and asks whether to continue. If a file holds a different key for that server, the key has changed, and the default setting refuses to connect. The following prompt is synthetic. Its fixed words follow the format strings in OpenSSH 10.2's `sshconnect.c`; the key type and the fingerprint change from server to server:
+When OpenSSH treats a server's host key as new, its default setting shows the fingerprint of the server's public host key and asks whether to continue; when it detects that a host key has changed, the default setting refuses to connect. The following prompt is synthetic. Its fixed words follow the format strings in OpenSSH 10.2's `sshconnect.c`; the key type and the fingerprint change from server to server:
 
 ```text
 The authenticity of host 'localhost (127.0.0.1)' can't be established.
@@ -246,7 +246,7 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the fingerprint the prompt displays for the same key type. Amazon's EC2 guide states the rule for this comparison: if the fingerprints don't match, someone might be attempting a man-in-the-middle attack; if they match, you can confidently connect.
 
-If a server's host key really changed and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from a `known_hosts` file; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. Once none of the known-hosts files holds a key for the host, OpenSSH with default settings shows the new fingerprint at the next connection and asks whether to continue; while any of them still holds the old key, it refuses to connect.
+If a server's host key really changed and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes all keys belonging to that host from a `known_hosts` file; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`.
 
 Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. For each design, what reaches the server at login, and which one can a script use with `BatchMode yes`? In the key design, how could the server refuse one engineer's key?
 
@@ -433,7 +433,7 @@ With manual SSH you log in to each server and type the commands on each one. An 
 <details>
 <summary>Question 7: While connecting to a production host, SSH warns that the host key changed. What is the careful response?</summary>
 
-Stop and verify the host key before any session is initiated. OpenSSH's warning names two possibilities: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, remove the old key with `ssh-keygen -R` and connect again, as Google Cloud's troubleshooting guide does for a host key mismatch. If the connection asks you to confirm the new key, verify that its fingerprint matches the expected one before you type `yes`.
+Stop and verify the host key before any session is initiated. OpenSSH's warning names two possibilities: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, update the record, as the warning's own "Add correct host key" line asks: `ssh-keygen -R` removes all keys belonging to the host from a `known_hosts` file, and Google Cloud's guide for a Compute Engine VM with a mismatched host key deletes the host key and then retries the connection. If a connection asks you to confirm the new key, verify that its fingerprint matches the expected one before you type `yes`.
 
 </details>
 
@@ -654,7 +654,7 @@ Ask how you could obtain the expected fingerprint without trusting this connecti
 The client compares the host key the server presents with the key recorded in `~/.ssh/known_hosts`. In this synthetic example the keys differ, so host key verification fails. The warning does not establish why the key changed.
 
 **Hazard of immediate removal:**
-`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes it from that file. Once none of the known-hosts files holds a key for the host, OpenSSH with default settings asks you to accept the presented key; while any of them still holds the old key, it refuses to connect. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
+`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes all keys for the host from that file. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
 
 **Benign causes and attack scenarios:**
 The warning names both and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. RFC 4251 encourages users to understand the importance of verifying the association between the server's host key and its host name before any session is initiated.
@@ -663,7 +663,7 @@ The warning names both and does not choose between them: someone could be eavesd
 1. Stop connection attempts; do not remove line 42 from `~/.ssh/known_hosts` yet.
 2. Obtain the expected host key fingerprint from the administrator by a means whose security does not rely on this connection.
 3. Compare it with the fingerprint in the warning (`SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8`).
-4. If the fingerprints match, remove the old record with `ssh-keygen -R prod-api.example.com` and connect again, as Google Cloud's troubleshooting guide does for a host key mismatch. If the connection asks you to confirm the new key, verify that its fingerprint matches before you type `yes`. If the fingerprints do not match, someone might be attempting a man-in-the-middle attack, and the warning itself says to contact your system administrator.
+4. If the fingerprints match, update the record, as the warning's own "Add correct host key" line asks. `ssh-keygen -R prod-api.example.com` removes all keys belonging to that host from a `known_hosts` file. For the same error, AWS's EC2 guide starts by confirming that there was an expected change to the host key, suggests verifying the host fingerprint before you connect, and says that after you connect you can remove the old host key from the `known_hosts` file. Google Cloud's guide for a Compute Engine VM with a mismatched host key deletes the host key from `~/.ssh/known_hosts` and then retries the connection. If a connection asks you to confirm the new key, verify that its fingerprint matches before you type `yes`. If the fingerprints do not match, someone might be attempting a man-in-the-middle attack, and the warning itself says to contact your system administrator.
 
 </details>
 
