@@ -322,6 +322,9 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'docs.cilium.io': ['/en/'],
   'git-scm.com': ['/docs/', '/book/'],
   'pubs.opengroup.org': ['/onlinepubs/'],
+  'www.gnu.org': ['/software/bash/manual/'],
+  'man7.org': ['/linux/man-pages/'],
+  'learn.microsoft.com': ['/en-us/powershell/'],
 };
 
 function isOfficialDailyDocUrl(raw: string): boolean {

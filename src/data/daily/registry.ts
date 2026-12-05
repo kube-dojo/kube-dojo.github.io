@@ -60,4 +60,5 @@ export { GIT_DEEP_DIVE_UNDO_RECOVERY_PACK } from './git-deep-dive-undo-recovery'
 export { PHILOSOPHY_DEAD_ENDS_PACK } from './philosophy-dead-ends';
 export { PHILOSOPHY_WHY_KUBERNETES_WON_PACK } from './philosophy-why-kubernetes-won';
 export { ZTT_MODULE_0_1_PACK } from './ztt-module-0.1';
+export { ZTT_MODULE_0_2_PACK } from './ztt-module-0.2';
 export { ZTT_MODULE_0_3_PACK } from './ztt-module-0.3';
