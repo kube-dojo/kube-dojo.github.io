@@ -152,7 +152,7 @@ scripts/quality/check_citations.py                                           [NE
 scripts/quality/check_code_blocks.py                                         [NEW from Phase 0]
 scripts/ai-ml/phase8-uk-translate.sh                                         [Phase 0: classical-ml → machine-learning + reinforcement-learning]
 docs/citation-seeds/                                                         [3 renamed; 1 deleted (stale 1.1 research)]
-~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/
+~/.claude/projects/[redacted]-projects-kubedojo/memory/
   reference_implicit_docs_hijacked.md                                        [NEW]
   MEMORY.md                                                                  [pointer added]
 docs/session-state/2026-05-01-ml-expansion-batch.md                          [this file]

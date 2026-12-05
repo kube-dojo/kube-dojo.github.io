@@ -33,7 +33,7 @@
 <main>
 
 <h1>clawpatch — kubedojo evaluation brief</h1>
-<p class="meta">2026-05-18 · author: claude opus 4.7 (orchestrator, inline) · <span class="status">QUEUED — supervised eval, awaiting user go-ahead before any install</span> · sibling: <code>/Users/krisztiankoos/projects/learn-ukrainian/docs/dispatch-briefs/2026-05-17-clawpatch-evaluation.md</code> (also pre-install, also queued)</p>
+<p class="meta">2026-05-18 · author: claude opus 4.7 (orchestrator, inline) · <span class="status">QUEUED — supervised eval, awaiting user go-ahead before any install</span> · sibling: <code>[redacted]/projects/learn-ukrainian/docs/dispatch-briefs/2026-05-17-clawpatch-evaluation.md</code> (also pre-install, also queued)</p>
 
 <div class="tldr">
 <strong>TL;DR.</strong> <a href="https://github.com/openclaw/clawpatch">openclaw/clawpatch</a> is a 4-day-old (created 2026-05-15, v0.2.0 shipped 2026-05-17, 377 stars / 168 commits at time of read) CLI that <em>slices a repo into semantic feature units, runs an agent-driven review per slice, persists findings to <code>.clawpatch/</code>, and exposes a separate <code>fix --finding &lt;id&gt;</code> command that produces patches without committing or pushing</em>. Provider-agnostic via codex / acpx (Claude/Gemini bridge) / grok / opencode. The interesting kubedojo angle is <strong>not</strong> markdown-curriculum review (clawpatch's slicers don't know Astro/Starlight content) — it's <strong>reviewing our pipeline + verifier code</strong> (~150 Python files in <code>scripts/</code>) and converting findings to <em>suggested regression tests</em>, exactly the deterministic gate the grok audit just recommended. Eval target proposed below: have clawpatch review <code>scripts/quality/</code> and check if it independently surfaces the image-binary preflight gap that the grok audit identified. If yes → strong adopt signal. If no → drop it; we don't get value from another LLM-reviewer overlay on what gemini-pro / codex / grok already cover.
@@ -109,7 +109,7 @@ pnpm add clawpatch@&lt;exact-version-at-read-time&gt;
 
 <h3>Step 2 — init on a worktree, NOT the primary tree</h3>
 <p>(per <a href="#"><code>feedback_never_branch_in_primary_dir</code></a> + the existing <code>block-branch-create-in-primary.sh</code> hook)</p>
-<pre>cd /Users/krisztiankoos/projects/kubedojo
+<pre>cd [redacted]/projects/kubedojo
 git worktree add .claude/worktrees/clawpatch-eval origin/main
 cd .claude/worktrees/clawpatch-eval
 ~/sandbox/clawpatch-trial/node_modules/.bin/clawpatch init
@@ -165,7 +165,7 @@ clawpatch report</pre>
 
 <h2>7. Cross-references</h2>
 <ul class="tight">
-<li>Sibling brief (learn-ukrainian, same status — PROPOSED, not yet run): <code>/Users/krisztiankoos/projects/learn-ukrainian/docs/dispatch-briefs/2026-05-17-clawpatch-evaluation.md</code></li>
+<li>Sibling brief (learn-ukrainian, same status — PROPOSED, not yet run): <code>[redacted]/projects/learn-ukrainian/docs/dispatch-briefs/2026-05-17-clawpatch-evaluation.md</code></li>
 <li>Grok audit (the gap-finding that motivates the eval target): <code>audit/2026-05-18-grok-primary-calibration/REPORT.html</code></li>
 <li>Existing review skills overlap: <code>code-review</code>, <code>review</code>, <code>simplify</code>, <code>security-review</code>, <code>module-quality-reviewer</code></li>
 <li>Cross-family rule (clawpatch can enforce this per-slice): <code>docs/review-protocol.md</code></li>

@@ -338,7 +338,7 @@ curl -s http://127.0.0.1:8768/api/briefing/session?compact=1<br>
 gh pr view 1180 --json reviews,mergeable,state<br>
 <br>
 <span class="comment"># 3. Verify hook 1 is live + blocking</span><br>
-echo '{"tool_input":{"command":"git checkout -b foo","cwd":"/Users/krisztiankoos/projects/kubedojo"}}' \
+echo '{"tool_input":{"command":"git checkout -b foo","cwd":"[redacted]/projects/kubedojo"}}' \
   | bash .claude/hooks/block-branch-create-in-primary.sh; echo "exit=$?"<br>
 <span class="comment"># expect: exit=2 + denial stderr citing feedback_never_branch_in_primary_dir.md</span><br>
 <br>
@@ -355,7 +355,7 @@ bash -c 'source .claude/hooks/_lib.sh &amp;&amp; type deny &amp;&amp; type is_in
 <span class="comment"># expect: empty</span><br>
 <br>
 <span class="comment"># 7. Verify Jenkins-out-of-scope memory is loaded</span><br>
-ls -la ~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/feedback_skip_jenkins_prefer_modern_cicd.md
+ls -la ~/.claude/projects/[redacted]-projects-kubedojo/memory/feedback_skip_jenkins_prefer_modern_cicd.md
 </div>
 </section>
 

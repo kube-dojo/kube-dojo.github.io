@@ -68,7 +68,7 @@ Codex had manually rewritten AI modules 1.1/1.2/1.3 offline. Claude reviewed the
 
 ## Pointers
 
-- **Memory index**: `/Users/krisztiankoos/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/MEMORY.md`
+- **Memory index**: `[redacted]/.claude/projects/[redacted]-projects-kubedojo/memory/MEMORY.md`
 - **Policy doc**: `docs/citation-upgrade-plan.md`
 - **Checker**: `scripts/check_citations.py`
 - **API endpoint added**: `/api/citations/status` (cached 30s by docs mtime)

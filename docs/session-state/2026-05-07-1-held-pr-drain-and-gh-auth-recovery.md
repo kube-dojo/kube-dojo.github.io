@@ -55,7 +55,7 @@ Discovery path (used to recover before realising .envrc was the source): `~/.cod
 
 **Correct recovery in any session**:
 ```bash
-source /Users/krisztiankoos/projects/kubedojo/.envrc && unset GITHUB_TOKEN
+source [redacted]/projects/kubedojo/.envrc && unset GITHUB_TOKEN
 gh auth status   # → Logged in to github.com (GH_TOKEN), token: github_pat_***
 ```
 
@@ -112,18 +112,18 @@ Nothing autonomous. Codex is free.
 ## Worktree state at handoff
 
 ```
-/Users/krisztiankoos/projects/kubedojo                                                          main
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-334-backstage-catalog                   (prunable, upstream-gone)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-334-backstage-dev                       (prunable, upstream-gone)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-388-pilot-module-1-{2,3,5,6,7,8}-*      (chain residue, mostly mergable now — verify)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-closed-ac-repair                        (prunable, upstream-gone)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-interactive                             (codex/ai-history-readiness — PR #951 source; may delete after #951 merge)
+[redacted]/projects/kubedojo                                                          main
+[redacted]/projects/kubedojo/.worktrees/codex-334-backstage-catalog                   (prunable, upstream-gone)
+[redacted]/projects/kubedojo/.worktrees/codex-334-backstage-dev                       (prunable, upstream-gone)
+[redacted]/projects/kubedojo/.worktrees/codex-388-pilot-module-1-{2,3,5,6,7,8}-*      (chain residue, mostly mergable now — verify)
+[redacted]/projects/kubedojo/.worktrees/codex-closed-ac-repair                        (prunable, upstream-gone)
+[redacted]/projects/kubedojo/.worktrees/codex-interactive                             (codex/ai-history-readiness — PR #951 source; may delete after #951 merge)
 ```
 
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Briefing
 curl -s http://127.0.0.1:8768/api/briefing/session?compact=1 | head -50
@@ -181,7 +181,7 @@ Open at handoff:
 
 **ADD:**
 
-- **`GH_TOKEN` lives in per-project `.envrc`, not `~/.bash_secrets`** (user correction this session). The user runs multiple projects with different per-repo fine-grained PATs; a single global token defeats scoping. For kubedojo: `source /Users/krisztiankoos/projects/kubedojo/.envrc && unset GITHUB_TOKEN`. Direnv is supposed to auto-load on `cd` if the user's shell has the hook (`eval "$(direnv hook bash)"` etc.) — Claude Code's shell does NOT have it, so manual sourcing is required at session start.
+- **`GH_TOKEN` lives in per-project `.envrc`, not `~/.bash_secrets`** (user correction this session). The user runs multiple projects with different per-repo fine-grained PATs; a single global token defeats scoping. For kubedojo: `source [redacted]/projects/kubedojo/.envrc && unset GITHUB_TOKEN`. Direnv is supposed to auto-load on `cd` if the user's shell has the hook (`eval "$(direnv hook bash)"` etc.) — Claude Code's shell does NOT have it, so manual sourcing is required at session start.
 - **gh-auth recovery from codex shell snapshots is the fallback** (memory `reference_gh_token_from_envrc.md`). If `.envrc` is missing or has an expired token, `~/.codex/shell_snapshots/*.sh` retains `declare -x GH_TOKEN=...` from a parent shell that did have direnv loaded. Use the OLDER snapshots if the newest has a rotated/short-lived token — always test with `curl -sw "%{http_code}"` first.
 - **Held-PR drain pattern proven end-to-end (4 NEEDS CHANGES + 15 NITS, 100% in 90 min).** Per-PR codex dispatch with verdict text (from JSONL excerpt or gh fetch) → fix → push → gemini re-review → merge. Sequential per codex's own constraint. Reusable scaffolding at `/tmp/codex-drain-generic.md` + `/tmp/drain-nits.sh`. Should formalize as `scripts/quality/drain_held_prs.py` if the pattern recurs.
 - **Reader-aid PR #951 opened, gemini-reviewed**; trims APPROVED, scanner has 5 actionable bugs. Decision deferred to next session: ship trim now vs fix scanner first.

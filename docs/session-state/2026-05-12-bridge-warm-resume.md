@@ -63,7 +63,7 @@ So `codex exec resume` is fine at the CLI level. Something between the bridge's 
 ## Smoketest (reproduces the failure in ~60s)
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 scripts/ab channel new warmresume-repro -d "repro" --agents claude,codex,gemini
 scripts/ab discuss warmresume-repro --with claude,codex,gemini --max-rounds 2 "Run 'git log -1 --oneline'. End [AGREE]."
 # Then check whether codex created 1 file or 2:
@@ -86,7 +86,7 @@ To verify the bridge's actual invocation, add a debug print in `scripts/ai_agent
 - **New reference memory:** `reference_codex_session_subcommands.md` — `codex resume` is interactive (TTY-gated); `codex exec resume <id> [prompt]` is non-interactive (use this from headless code). Session id appears in `session id: <UUID>` header line on stderr (or `thread.started` JSONL event when `--json` is used).
 - **New feedback memory:** flow discipline — direct push to main without PR is a violation even under autonomous-driving directive. PR + rebase-merge is the floor.
 - **Feedback update:** `dispatch_smart` wrappers can run 15+ min legitimately. Don't assume silent death too quickly; check the output file size + process list + recent codex session files in `~/.codex/sessions/` before declaring failure.
-- **Reference:** absolute-path discipline — the Bash tool's cwd persists between calls. After any `cd .worktrees/X`, subsequent calls need absolute paths or another `cd /Users/krisztiankoos/projects/kubedojo` to reset.
+- **Reference:** absolute-path discipline — the Bash tool's cwd persists between calls. After any `cd .worktrees/X`, subsequent calls need absolute paths or another `cd [redacted]/projects/kubedojo` to reset.
 - **Feedback (user directive):** "drive autonomously, don't wait for me — I switch between many projects, waiting is inefficient." Update `feedback_execute_without_nagging.md` with this context.
 
 ## Worktrees at session end

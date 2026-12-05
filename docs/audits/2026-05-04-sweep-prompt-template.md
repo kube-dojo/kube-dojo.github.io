@@ -24,13 +24,13 @@ across the entire curriculum.
 
 ## Required reading BEFORE you write anything
 
-1. /Users/krisztiankoos/projects/kubedojo/docs/audits/2026-05-04-incident-canonicals.md
+1. [redacted]/projects/kubedojo/docs/audits/2026-05-04-incident-canonicals.md
    The locked canonical assignment per incident. Do NOT touch the canonical files.
-2. /Users/krisztiankoos/projects/kubedojo/docs/audits/2026-05-04-incident-replacement-catalog.md
+2. [redacted]/projects/kubedojo/docs/audits/2026-05-04-incident-replacement-catalog.md
    The menu of verified real incidents you may use as replacements. Each catalog
    entry has a primary-source URL — keep that URL in the rewritten module's
    Sources section.
-3. /Users/krisztiankoos/projects/kubedojo/.claude/rules/module-quality.md
+3. [redacted]/projects/kubedojo/.claude/rules/module-quality.md
    The module quality contract. The WTMM section is paragraph 1-3 after `## Why
    This Module Matters`. Don't touch other sections of the modules.
 
@@ -94,7 +94,7 @@ For every file in the table below, choose ONE option per the canonicals doc:
 
 ```bash
 # 1. Set up the worktree (orchestrator already prepared this)
-cd /Users/krisztiankoos/projects/kubedojo/{WORKTREE_PATH}
+cd [redacted]/projects/kubedojo/{WORKTREE_PATH}
 
 # 2. For each row in the FILES_TABLE, edit the WTMM section per the chosen option.
 #    Use the Read + Edit tools. Do NOT touch any other section of the module.

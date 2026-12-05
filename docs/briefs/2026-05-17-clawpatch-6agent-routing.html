@@ -33,7 +33,7 @@
 <main>
 
 <h1>clawpatch — 6-agent routing matrix for kubedojo</h1>
-<p class="meta">2026-05-17 · author: claude opus 4.7 (orchestrator, inline) · sibling: <code>/Users/krisztiankoos/projects/learn-ukrainian/docs/decisions/2026-05-17-clawpatch-adoption.md</code> (adopt-with-modifications, validated 4/5 TPR) · supersedes: <code>docs/briefs/2026-05-18-clawpatch-evaluation.html</code> §6 open decisions · <span class="pill pill-good">EMPIRICALLY VALIDATED on kubedojo: 4/4 verified-real findings on smoke run (vs learn-ukrainian's 4/5)</span></p>
+<p class="meta">2026-05-17 · author: claude opus 4.7 (orchestrator, inline) · sibling: <code>[redacted]/projects/learn-ukrainian/docs/decisions/2026-05-17-clawpatch-adoption.md</code> (adopt-with-modifications, validated 4/5 TPR) · supersedes: <code>docs/briefs/2026-05-18-clawpatch-evaluation.html</code> §6 open decisions · <span class="pill pill-good">EMPIRICALLY VALIDATED on kubedojo: 4/4 verified-real findings on smoke run (vs learn-ukrainian's 4/5)</span></p>
 
 <div class="tldr">
 <strong>TL;DR.</strong> User pivot: <em>"learn-ukrainian already studied clawpatch, it came to the conclusion that we should just use it to find bugs and report it, we fix them, it can use all our agents... we have 6 agents now"</em>. Out of our 6 agent brains (codex, claude, gemini, grok, mistral via <code>vibe</code>, deepseek via <code>hermes</code>), clawpatch natively reaches <strong>3 brains × 5 model options</strong> via two providers: <code>--provider codex</code> (1 binary, model = codex CLI's configured default) and <code>--provider acpx --model &lt;agent&gt;:&lt;model&gt;</code> (4 options: claude-opus, claude-sonnet, gemini-pro, gemini-flash). Grok needs a small shim CLI (clawpatch wants the standalone Grok Build CLI, we have hermes-z grok). Mistral + deepseek need a custom ACP adapter each (~50 LOC + ACP protocol stub). <strong>Routing recommendation per code area below.</strong> Baseline config + .gitignore + map already applied this session. A smoke review on <code>scripts/quality#2</code> (verify_module.py + 7 sibling pipeline files) is running with codex as the empirical anchor for the routing decisions.
@@ -162,7 +162,7 @@
 
 <h2>9. Cross-references</h2>
 <ul class="tight">
-<li>learn-ukrainian decision: <code>/Users/krisztiankoos/projects/learn-ukrainian/docs/decisions/2026-05-17-clawpatch-adoption.md</code></li>
+<li>learn-ukrainian decision: <code>[redacted]/projects/learn-ukrainian/docs/decisions/2026-05-17-clawpatch-adoption.md</code></li>
 <li>Yesterday's queued kubedojo brief: <code>docs/briefs/2026-05-18-clawpatch-evaluation.html</code></li>
 <li>Session-20 handoff: <code>docs/session-state/2026-05-18-session-20-grok-audit-and-verifier-hardening.html</code></li>
 <li>Grok audit (motivation for clawpatch eval target): <code>audit/2026-05-18-grok-primary-calibration/REPORT.html</code></li>

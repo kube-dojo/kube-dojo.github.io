@@ -99,7 +99,7 @@ PID 39723 detached from kill-watcher's SIGTERM target (kill-watcher killed PID 4
 
 ### I2 — Codex `git reset --hard origin/<branch>` in primary checkout
 
-In PR #1160's smoke, codex ran `git -C /Users/krisztiankoos/projects/kubedojo reset --hard origin/claude/fix-backfill-nothing-to-do` while inside the WORKTREE — but the `-C` flag with the primary path made it reset the PRIMARY checkout's main branch to the fix-branch HEAD. Detected and fixed by `git reset --hard origin/main`. Lesson: codex dispatches that touch `git -C <path>` need explicit guidance about which path the `-C` targets.
+In PR #1160's smoke, codex ran `git -C [redacted]/projects/kubedojo reset --hard origin/claude/fix-backfill-nothing-to-do` while inside the WORKTREE — but the `-C` flag with the primary path made it reset the PRIMARY checkout's main branch to the fix-branch HEAD. Detected and fixed by `git reset --hard origin/main`. Lesson: codex dispatches that touch `git -C <path>` need explicit guidance about which path the `-C` targets.
 
 ### I3 — `nothing_to_do` test mock didn't match production behavior (PR #1153)
 

@@ -3,7 +3,7 @@
 **Date:** 2026-05-09
 **Author:** Claude (orchestrator) on behalf of user
 **Target agent:** codex-desktop (UI/UX revamp owner per project convention — see memory `reference_codex_desktop_web_ui_tools.md`)
-**Repo root:** `/Users/krisztiankoos/projects/kubedojo`
+**Repo root:** `[redacted]/projects/kubedojo`
 **Local API:** `http://127.0.0.1:8768/` (single-file Python: `scripts/local_api.py`, stdlib `BaseHTTP`)
 
 > **Format note:** Markdown is the correct format for this brief per the consumer-direction lens in `feedback_html_over_markdown_for_artifacts.md` — dispatch briefs are AI→AI artifacts (consumed by the target agent, not by the user), so Markdown wins on parse cost with no readability loss for the consumer.

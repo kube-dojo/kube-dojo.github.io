@@ -116,7 +116,7 @@ $ python3 -c '&lt;new parser&gt;' "gh pr merge 1234 --squash"
 <tr><th>Item</th><th>State</th><th>Task ID</th><th>Started</th><th>Worktree</th><th>Branch</th></tr>
 <tr><td>T2-17 module 5.10 production model-serving traffic patterns</td><td><span class="pill pill-inflight">codex writing</span></td><td><code>bcu7x17za</code></td><td>2026-05-19 00:13 local</td><td><code>.worktrees/t2-17-serving-traffic</code></td><td><code>content/t2-17-serving-traffic</code></td></tr>
 </table>
-<p>Codex gpt-5.5 in danger mode. Expected complete ~00:35 (prior 3 dispatches averaged 22 min). Module not yet written to disk at handoff. Output file <code>/var/folders/pd/wvj52r1j3bd4z9y3dfc2k4180000gn/T/codex-runtime-smart-codex-draft-1779142422-2y8yz8kh.txt</code>; harness task output <code>/private/tmp/claude-501/-Users-krisztiankoos-projects-kubedojo/5831c159-f59d-4472-83a3-8d5602601fdf/tasks/bcu7x17za.output</code>.</p>
+<p>Codex gpt-5.5 in danger mode. Expected complete ~00:35 (prior 3 dispatches averaged 22 min). Module not yet written to disk at handoff. Output file <code>[redacted]/T/codex-runtime-smart-codex-draft-1779142422-2y8yz8kh.txt</code>; harness task output <code>/private/tmp/claude-501/[redacted]-projects-kubedojo/5831c159-f59d-4472-83a3-8d5602601fdf/tasks/bcu7x17za.output</code>.</p>
 
 <h3>How the next driver picks this up</h3>
 <ol class="tight">
@@ -172,8 +172,8 @@ curl -s http://127.0.0.1:8768/api/orient | python3 -m json.tool | head -25
 
 # 2. Check the T2-17 codex dispatch — three states possible.
 /bin/ps -ef | grep codex | grep -v grep | head -3
-ls -la /private/tmp/claude-501/-Users-krisztiankoos-projects-kubedojo/5831c159-f59d-4472-83a3-8d5602601fdf/tasks/bcu7x17za.output
-ls /Users/krisztiankoos/projects/kubedojo/.worktrees/t2-17-serving-traffic/src/content/docs/platform/disciplines/data-ai/mlops/ 2>/dev/null
+ls -la /private/tmp/claude-501/[redacted]-projects-kubedojo/5831c159-f59d-4472-83a3-8d5602601fdf/tasks/bcu7x17za.output
+ls [redacted]/projects/kubedojo/.worktrees/t2-17-serving-traffic/src/content/docs/platform/disciplines/data-ai/mlops/ 2>/dev/null
 # If: process gone + 0-byte task output → codex died silently → salvage from
 #     ~/.codex/sessions/2026/05/19/rollout-*.jsonl with timestamp ≈ 00:13.
 # If: non-zero task output → tail -30 for PR URL and verification summary.

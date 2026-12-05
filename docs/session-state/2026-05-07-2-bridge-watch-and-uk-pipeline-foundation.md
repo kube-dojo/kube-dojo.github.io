@@ -72,14 +72,14 @@ Findings at `/tmp/autopilot-rca.md`:
 ## Worktree state at handoff
 
 ```
-/Users/krisztiankoos/projects/kubedojo                                  cf0d74c7 [main]
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-uk-pipeline-pr1 84c97d36 [codex/uk-pipeline-pr1-enqueue-russicism-ci]   ← can prune after #956 merges
+[redacted]/projects/kubedojo                                  cf0d74c7 [main]
+[redacted]/projects/kubedojo/.worktrees/codex-uk-pipeline-pr1 84c97d36 [codex/uk-pipeline-pr1-enqueue-russicism-ci]   ← can prune after #956 merges
 ```
 
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Briefing — confirms session-2 outputs reflected in API
 curl -s http://127.0.0.1:8768/api/briefing/session?compact=1 | head -50

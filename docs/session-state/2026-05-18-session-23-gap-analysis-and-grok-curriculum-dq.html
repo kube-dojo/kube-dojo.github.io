@@ -103,7 +103,7 @@
 <h2>In-flight at handoff</h2>
 <table>
 <tr><th>Item</th><th>State</th><th>Recovery</th></tr>
-<tr><td>Codex dispatch for Cloud Custodian (#1300)</td><td>Background task <code>ba6pgjaf9</code> running. Output file <code>/private/tmp/claude-501/-Users-krisztiankoos-projects-kubedojo/cb5d859b-4956-4d4f-99b4-9c5c31b5392a/tasks/ba6pgjaf9.output</code> at 0 bytes at handoff. Worktree <code>.worktrees/gap-1300-cloud-custodian</code> exists on branch <code>codex/gap-1300-cloud-custodian</code>. First attempt with gpt-5.3-codex-spark failed at 130s/0chars (cap signature). Retry with explicit <code>--model gpt-5.5</code> is what's currently running.</td><td>Next session: read the output file + check <code>git log codex/gap-1300-cloud-custodian</code> in the worktree. If PR opened → dispatch grok-4 reviewer. If not → re-fire with gpt-5.5 explicit or diagnose.</td></tr>
+<tr><td>Codex dispatch for Cloud Custodian (#1300)</td><td>Background task <code>ba6pgjaf9</code> running. Output file <code>/private/tmp/claude-501/[redacted]-projects-kubedojo/cb5d859b-4956-4d4f-99b4-9c5c31b5392a/tasks/ba6pgjaf9.output</code> at 0 bytes at handoff. Worktree <code>.worktrees/gap-1300-cloud-custodian</code> exists on branch <code>codex/gap-1300-cloud-custodian</code>. First attempt with gpt-5.3-codex-spark failed at 130s/0chars (cap signature). Retry with explicit <code>--model gpt-5.5</code> is what's currently running.</td><td>Next session: read the output file + check <code>git log codex/gap-1300-cloud-custodian</code> in the worktree. If PR opened → dispatch grok-4 reviewer. If not → re-fire with gpt-5.5 explicit or diagnose.</td></tr>
 <tr><td>3 streaming sub-issues</td><td>Not yet filed under #1303 epic. Will file when streaming wave starts.</td><td>Use the brief structure from #1300 as template; 3 sub-issues for fundamentals + Strimzi + CloudEvents.</td></tr>
 <tr><td>Legacy gap-doc deprecation banners</td><td>Not yet added to <code>content-gaps-2026-05.md</code> + <code>gap-triangulation-roadmap-2026-05.html</code>. Authority is now the synthesis HTML (<code>gap-plan-2026-05-17.html</code>).</td><td>Optional polish. Small inline edits.</td></tr>
 </table>
@@ -132,7 +132,7 @@
 curl -s http://127.0.0.1:8768/api/orient | python3 -m json.tool | head -25
 
 # Check the in-flight codex dispatch
-wc -c /private/tmp/claude-501/-Users-krisztiankoos-projects-kubedojo/cb5d859b-4956-4d4f-99b4-9c5c31b5392a/tasks/ba6pgjaf9.output
+wc -c /private/tmp/claude-501/[redacted]-projects-kubedojo/cb5d859b-4956-4d4f-99b4-9c5c31b5392a/tasks/ba6pgjaf9.output
 ls -la .worktrees/gap-1300-cloud-custodian/src/content/docs/cloud/enterprise-hybrid/ | grep custodian
 cd .worktrees/gap-1300-cloud-custodian && git log --oneline -5 && cd -
 

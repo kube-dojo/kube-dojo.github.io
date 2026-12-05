@@ -92,13 +92,13 @@ Sequence per `docs/decisions/2026-05-07-deliberation-ui-roadmap.md`.
 ## Worktree state at handoff write-time
 
 ```
-/Users/krisztiankoos/projects/kubedojo                              <main, 9e8e4a59>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-interactive <e561d83b>  (idle)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-l2-quality  <merged>     (codex-l2-quality branch deleted on origin; worktree may need pruning)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-l3-pipeline <merged>     (same)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-l4-activity <merged>     (same)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-l5-health   <merged>     (same)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-l6-slim-home <merged>    (same)
+[redacted]/projects/kubedojo                              <main, 9e8e4a59>
+[redacted]/projects/kubedojo/.worktrees/codex-interactive <e561d83b>  (idle)
+[redacted]/projects/kubedojo/.worktrees/codex-l2-quality  <merged>     (codex-l2-quality branch deleted on origin; worktree may need pruning)
+[redacted]/projects/kubedojo/.worktrees/codex-l3-pipeline <merged>     (same)
+[redacted]/projects/kubedojo/.worktrees/codex-l4-activity <merged>     (same)
+[redacted]/projects/kubedojo/.worktrees/codex-l5-health   <merged>     (same)
+[redacted]/projects/kubedojo/.worktrees/codex-l6-slim-home <merged>    (same)
 ```
 
 `gh pr merge --delete-branch` deleted all 5 L-series branches on origin. The local worktrees still exist; user can `git worktree prune` at convenience or leave them as scaffolding for D-series re-use.
@@ -110,7 +110,7 @@ There is also **one local-only commit on primary main not yet pushed**: `a1e8a7d
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Recent merges since session-1 handoff
 git fetch origin main

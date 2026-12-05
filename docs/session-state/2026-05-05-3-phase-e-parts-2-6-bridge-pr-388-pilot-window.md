@@ -113,7 +113,7 @@ This is the right shape for future 14-20 windows: claude orchestrator stays thin
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 0. Canonical orientation
 curl -s http://127.0.0.1:8768/api/briefing/session?compact=1 | head -50
@@ -161,9 +161,9 @@ PRs still open at session end:
   #890 (separate, codex-interactive's review-coverage audit fix; gemini review running pid 26134)
 
 Worktrees still around:
-  /Users/krisztiankoos/projects/kubedojo                            (primary, main @ 1243e7c4)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/codex-closed-ac-repair      (codex-interactive's #890 work)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/codex-interactive            (detached HEAD, pre-existing)
+  [redacted]/projects/kubedojo                            (primary, main @ 1243e7c4)
+  [redacted]/projects/kubedojo/.worktrees/codex-closed-ac-repair      (codex-interactive's #890 work)
+  [redacted]/projects/kubedojo/.worktrees/codex-interactive            (detached HEAD, pre-existing)
 
 Files touched (sweep target chapters):
   src/content/docs/ai-history/ch-09-the-memory-miracle.md

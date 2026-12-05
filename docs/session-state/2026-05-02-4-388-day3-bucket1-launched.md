@@ -17,7 +17,7 @@ Channel: `day3-388` (created in `.bridge/messages.db`, 7 messages). Three agents
 
 ### Two load-bearing dispatcher prerequisites — codex flagged, gemini ratified, claude agreed (commit `a63cdad3`)
 
-**Prereq 1 — hard-coded REPO path** at `scripts/quality/dispatch_388_pilot.py:23` was `Path("/Users/krisztiankoos/projects/kubedojo")`. AGENTS.md violation. Under any A2 multi-lane setup where the dispatcher might run from a worktree, this would silently write to the wrong tree.
+**Prereq 1 — hard-coded REPO path** at `scripts/quality/dispatch_388_pilot.py:23` was `Path("[redacted]/projects/kubedojo")`. AGENTS.md violation. Under any A2 multi-lane setup where the dispatcher might run from a worktree, this would silently write to the wrong tree.
 
 Fix: `REPO = Path(__file__).resolve().parents[2]` — derives from script location, works from primary OR any worktree.
 

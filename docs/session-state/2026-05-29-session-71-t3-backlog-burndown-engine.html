@@ -59,7 +59,7 @@
 </table>
 <p><strong>6 lanes</strong> = worktrees <code>.worktrees/lane-{a,b,c,d,e,f}</code> on branches <code>remediate/lane-*</code>. a/b/c = codex (<code>--mode danger</code>), d/e/f = cursor (<code>--model composer-2.5</code>). (lane-g/gemini was removed.)</p>
 <p><strong>Dispatch pattern</strong> (flat — NO shell functions; <code>eval</code> rejects <code>f(){}</code> and silently no-ops):</p>
-<pre>P=/Users/krisztiankoos/projects/kubedojo/.venv/bin/python
+<pre>P=[redacted]/projects/kubedojo/.venv/bin/python
 M=$("$P" -c "import json;print(json.load(open('logs/remediation/worklist.json'))[&lt;IDX&gt;])")
 sed -e "s|@@MOD@@|$M|g" -e "s|\.venv/bin/python|$P|g" logs/remediation/rewrite-brief.tmpl \
  | .venv/bin/python scripts/dispatch_smart.py edit - --agent &lt;codex|cursor&gt; \

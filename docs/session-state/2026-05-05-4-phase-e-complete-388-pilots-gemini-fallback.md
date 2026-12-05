@@ -157,7 +157,7 @@ Run `git worktree list` + `git worktree remove --force <path>` for each complete
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 0. Canonical orientation
 curl -s http://127.0.0.1:8768/api/briefing/session?compact=1 | head -50
@@ -227,11 +227,11 @@ Files touched (#388 pilots — module content):
   src/content/docs/ai-ml-engineering/machine-learning/module-1.9-anomaly-detection-and-novelty-detection.md (#892, #895)
 
 Worktrees still around at session end:
-  /Users/krisztiankoos/projects/kubedojo                                          (primary, main @ 647786e5)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/codex-388-stuck-investigation (investigation done — cleanup candidate)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/codex-closed-ac-repair        (codex-interactive's pre-existing)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/codex-interactive             (detached HEAD, pre-existing)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/pr894-scorer                  (branch deleted on origin — cleanup candidate)
+  [redacted]/projects/kubedojo                                          (primary, main @ 647786e5)
+  [redacted]/projects/kubedojo/.worktrees/codex-388-stuck-investigation (investigation done — cleanup candidate)
+  [redacted]/projects/kubedojo/.worktrees/codex-closed-ac-repair        (codex-interactive's pre-existing)
+  [redacted]/projects/kubedojo/.worktrees/codex-interactive             (detached HEAD, pre-existing)
+  [redacted]/projects/kubedojo/.worktrees/pr894-scorer                  (branch deleted on origin — cleanup candidate)
 ```
 
 ## Cross-thread notes

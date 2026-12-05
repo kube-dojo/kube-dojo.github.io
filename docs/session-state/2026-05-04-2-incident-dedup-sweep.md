@@ -61,7 +61,7 @@ Token leak this session: I `cat`'d `.envrc` and printed the `GH_TOKEN` value to 
 ## Cold-start smoketest (the FIRST things to run in the new session)
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 unset GITHUB_TOKEN && export GH_TOKEN=$(grep -oE 'github_pat_[A-Za-z0-9_]+' .envrc | head -1)
 gh auth status 2>&1 | head -3
 gh api user -q .login   # expect: krisztiankoos

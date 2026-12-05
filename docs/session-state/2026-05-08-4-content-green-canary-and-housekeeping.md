@@ -110,8 +110,8 @@ When gemini round-1 returns NEEDS-CHANGES with specific findings, hand-dispatch 
 ## Worktree state at handoff write-time
 
 ```
-/Users/krisztiankoos/projects/kubedojo                            <main, latest-after-contract-patch-merges>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-h1-contract-patch  <fix/no-source-h1-contract — IN FLIGHT, codex authoring>
+[redacted]/projects/kubedojo                            <main, latest-after-contract-patch-merges>
+[redacted]/projects/kubedojo/.worktrees/codex-h1-contract-patch  <fix/no-source-h1-contract — IN FLIGHT, codex authoring>
 ```
 
 After contract patch merges, the worktree should be removed.

@@ -1,6 +1,6 @@
 # Tier 3 adversarial review — Codex (gpt-5)
 
-Direct user dispatch in worktree `/Users/krisztiankoos/projects/kubedojo/.claude/worktrees/agent-a3d6c9b3ff9d50034`. Task: cross-family adversarial review of Claude-authored Tier 3 proposal for AI History Chapter 21, with no chapter-prose edits. Codex verified the Green-source pull-quote candidates by fetching the primary PDFs, running `pdftotext` where available, and OCRing the scanned McDermott 1982 pages with `pdftoppm` plus `tesseract`.
+Direct user dispatch in worktree `[redacted]/projects/kubedojo/.claude/worktrees/agent-a3d6c9b3ff9d50034`. Task: cross-family adversarial review of Claude-authored Tier 3 proposal for AI History Chapter 21, with no chapter-prose edits. Codex verified the Green-source pull-quote candidates by fetching the primary PDFs, running `pdftotext` where available, and OCRing the scanned McDermott 1982 pages with `pdftoppm` plus `tesseract`.
 
 ---
 

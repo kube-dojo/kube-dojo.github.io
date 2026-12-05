@@ -130,7 +130,7 @@ Sequence per `docs/decisions/2026-05-07-deliberation-ui-roadmap.md`.
 ## Worktree state at handoff write-time
 
 ```
-/Users/krisztiankoos/projects/kubedojo                              <main, 46d8b00b>
+[redacted]/projects/kubedojo                              <main, 46d8b00b>
 ```
 
 All session-1 worktrees pruned (codex-tier3-listeners-adr, codex-tier2-discuss-resume, claude-codex-danger-search). Clean.
@@ -138,7 +138,7 @@ All session-1 worktrees pruned (codex-tier3-listeners-adr, codex-tier2-discuss-r
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Recent merges since session-5 handoff
 git log --oneline --since="2026-05-07 21:30" | head -20
@@ -170,7 +170,7 @@ except ValueError as e:
 scripts/ab discuss --help | grep -E "resume-thread|max-rounds"
 
 # 6. Memory entries
-cat ~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/MEMORY.md | grep -E "session_resume_per_agent"
+cat ~/.claude/projects/[redacted]-projects-kubedojo/memory/MEMORY.md | grep -E "session_resume_per_agent"
 
 # 7. Autopilot v3 still alive?
 cat .pipeline/v3/autopilot/heartbeat.json

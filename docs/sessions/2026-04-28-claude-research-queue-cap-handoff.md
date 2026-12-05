@@ -81,7 +81,7 @@ done
 
 # 3. Is claude-opus-4-7 cap reset? Test with a tiny dispatch.
 .venv/bin/python - <<'EOF'
-import sys; sys.path.insert(0, "/Users/krisztiankoos/projects/kubedojo/scripts")
+import sys; sys.path.insert(0, "[redacted]/projects/kubedojo/scripts")
 from agent_runtime.runner import invoke
 try:
     r = invoke("claude", "Reply with 'ok' and nothing else.", mode="read-only", model="claude-opus-4-7", task_id="cap-probe-2026-04-29", entrypoint="consult", hard_timeout=120)
