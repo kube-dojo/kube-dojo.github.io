@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
-  "page_sha256": "0173c1b587c3ab23b3d83a622f04c6d7e065781751248f4add3431f84ca465da",
+  "page_sha256": "0b78e558d4c9adfe75922805cc3e945aa11ac311ce5e307ab2b09ee0778c77a8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
