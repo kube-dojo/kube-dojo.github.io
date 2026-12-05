@@ -89,7 +89,7 @@ Use port `9090` in the URL. The port in the URL selects the host-side mapping. P
 </details>
 
 <details>
-<summary>2. You copied index.html into /var/www/html inside the official nginx container, but the welcome page still appears. Where would you check?</summary>
+<summary>2. You copied index.html into /var/www/html inside the official nginx container, but your new page does not appear. Where would you check?</summary>
 
 Check the container configuration and copy destination. The official image uses `/usr/share/nginx/html/` for its default site. `/var/www/html/` is the default Ubuntu package site's document root in Option B. Verify the served body again after copying to the right path.
 </details>
@@ -152,7 +152,7 @@ docker --context "$lesson_context" top "$lesson_container"
 
 Expect `127.0.0.1:8080` from the port command and an nginx process in `docker top`'s process list. If the start fails because the address and port are in use, remove only the container ID created in the preceding block with `docker --context "$lesson_context" rm "$lesson_container"`. Choose an unused host port and use it in the mapping and your test URLs. If you lose the context or ID, recover your creation evidence before removing anything.
 
-Before replacing the welcome page, decide which file you need to change. The image serves static files from `/usr/share/nginx/html/` with its default configuration. Create a fresh temporary directory and write your demo page there. Replace the sample title and sentence with your own text inside the block.
+Before copying your page, decide which file you need to change. The image serves static files from `/usr/share/nginx/html/` with its default configuration. Create a fresh temporary directory and write your demo page there. Replace the sample title and sentence with your own text inside the block.
 
 ```bash
 lesson_dir=$(mktemp -d) && cat > "$lesson_dir/index.html" <<'HTML'
@@ -177,7 +177,7 @@ curl --noproxy 127.0.0.1 --retry 4 --retry-all-errors --max-time 5 -sS -o "$less
 cmp "$lesson_dir/index.html" "$lesson_dir/served.html"
 ```
 
-Record the expected `200` and matching body. Then open `http://127.0.0.1:8080/index.html` in your browser and look for your title. If you see the welcome page or different HTML, check the container ID, copy destination and URL before changing ports.
+Record the expected `200` and matching body. Then open `http://127.0.0.1:8080/index.html` in your browser and look for your title. If you see different HTML, check the container ID, copy destination and URL before changing ports.
 
 ### Option A. Break the listener, explain the result and restore it
 
@@ -199,7 +199,7 @@ You kept the URL and HTML file. Which part of the handoff did the stop interrupt
 <details>
 <summary>Hint 2: Choose the resource</summary>
 
-Check the ID from creation. The stopped container still holds the copied HTML. Starting that same container brings its original mapping and file back into use.
+Check the ID from creation. The stopped container still holds the copied HTML. Start that same container, then test the original URL.
 </details>
 
 <details>
@@ -214,9 +214,9 @@ curl --noproxy 127.0.0.1 --retry 4 --retry-all-errors --max-time 5 -sS -o "$less
 cmp "$lesson_dir/index.html" "$lesson_dir/served.html"
 ```
 
-A refusal or reset message can appear before a final `200` when a retry succeeds. Record the diagnostic, if any, the final status and the comparison. The repair passes when `curl` succeeds with `200` and `cmp` finds identical bytes. For an optional extension, make a second HTML file named `notes.html` with a different title. Predict its URL, copy the file to the same web root and verify both pages at their own URLs. Leave the port mapping and the original file alone.
+With `-sS`, curl hides the progress meter and enables error messages. Record the diagnostic, if any, the final status and the comparison. The repair passes when `curl` succeeds with `200` and `cmp` finds identical bytes. For an optional extension, make a second HTML file named `notes.html` with a different title. Predict its URL, copy the file to the same web root and verify both pages at their own URLs. Leave the port mapping and the original file alone.
 
-When you are finished, stop and remove the container you created. Your demo files remain in the temporary directory.
+When you are finished, stop and remove the container you created. Then check the temporary directory for your demo files.
 
 ```bash
 docker --context "$lesson_context" stop "$lesson_container"
@@ -240,7 +240,7 @@ sudo systemctl status nginx
 ss -ltn 'sport = :80'
 ```
 
-`systemctl status` reports the service state and shows the main process when it is running. If it opens a pager, press `q` to return to the shell. In `ss`, `-l` shows listening sockets, `-t` selects TCP and `-n` displays numeric ports. The `sport` expression selects the local port. Record the listener address and service state. If nginx is inactive or there is no listener on port `80`, diagnose that before testing the provider rule.
+`systemctl status` reports the service state and shows the main process when it is running. If the output opens in `less`, press `q` to return to the shell. In `ss`, `-l` shows listening sockets, `-t` selects TCP and `-n` displays numeric ports. The `sport` expression selects the local port. Record the listener address and service state. If nginx is inactive or there is no listener on port `80`, diagnose that before testing the provider rule.
 
 ### Option B. Test both sides, break one file and restore it
 
@@ -251,7 +251,7 @@ sudo nano /var/www/html/first-server.html
 curl --noproxy 127.0.0.1 -i --max-time 5 http://127.0.0.1/first-server.html
 ```
 
-In nano, save with `Ctrl+O`, confirm the name with Enter and exit with `Ctrl+X`. Record the local HTTP status and whether it returned your text. Open a second terminal **on your own computer** and run the external test, replacing the IP placeholder.
+In nano, press `Ctrl+O` to open the save prompt, confirm the displayed filename and press `Ctrl+X` to exit. Record the local HTTP status and whether it returned your text. Open a second terminal **on your own computer** and run the external test, replacing the IP placeholder.
 
 ```bash
 curl -i --max-time 5 http://YOUR_PUBLIC_IP/first-server.html
