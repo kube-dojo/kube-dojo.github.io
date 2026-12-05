@@ -26,7 +26,7 @@ The [source receipt procedure](../source-receipt-procedure.md#3-fix-round-re-ver
 | 10 | `6d1c4772e25d47d085d44a5a733e452f` | 197.065 | 12 | 0 | 0 |
 | 11 | `ae2a9acc0faa41cead9941a8334afba3` | 79.663 | 2 | 1 | 0 |
 
-Batch 1 censused the whole lesson. Each batch settled `done` on its first launch, and the reply bytes matched the dispatcher’s SHA-256. The builder’s combined verdict SHA-256 is `81b5dc4c7af398c8dda2edbc007fd7d1ee593f5577e3274790527186c247eb2c`. The committed JSON places each source snapshot digest first and preserves every parsed value. Its SHA-256 is `a8dd2f3ba52370ab785a25fe7af9ba1e9f83824583021daba49bc14e5487377c`.
+Batch 1 censused the whole lesson. Each recorded batch settled `done`, and the reply bytes matched the dispatcher’s SHA-256. The builder’s combined verdict SHA-256 is `81b5dc4c7af398c8dda2edbc007fd7d1ee593f5577e3274790527186c247eb2c`. The committed JSON places each source snapshot digest first and preserves every parsed value. Its SHA-256 is `a8dd2f3ba52370ab785a25fe7af9ba1e9f83824583021daba49bc14e5487377c`.
 
 ## Refusal and repair lead
 
@@ -42,6 +42,6 @@ The repair belongs to the lane driver to route. This record supplies the full pr
 
 ## Evidence at the page bytes
 
-- The final Grok 4.7 High editorial `turn-kd-28-ztt07fix2-editorial-final` judged the page on repair head `aa86ebb5a933c5df4d612ff8f873273af681dc2f`, which has the same page SHA-256 as the repair merge. It returned APPROVE_WITH_NITS, 34/40 and 21/25, with zero material findings. The archived reply SHA-256 is `919abe7a96162b12450710d08b55be1acee0f7ce20e6d686164455222901fe4f`.
+- The final Claude Opus 5.5 editorial `turn-kd-28-ztt07fix2-editorial-final` ran in native Claude Code on repair head `aa86ebb5a933c5df4d612ff8f873273af681dc2f`, which has the same page SHA-256 as the repair merge. It returned APPROVE_WITH_NITS, 34/40 and 21/25, with zero material findings. The archived reply SHA-256 is `919abe7a96162b12450710d08b55be1acee0f7ce20e6d686164455222901fe4f`.
 - The lab passed 12 of 12 required statements. The proof SHA-256 is `6b8bfc7e2ab2eb0a4603db6347a322d0bf8213bee17c86e4b61f10a0281d0b45`. [Lab run 47562561827](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47562561827/job/145806963414)
 - The public page returned HTTP 200 and all six expected strings at 20:25:59 UTC after the Pages run for the repair merge. [Pages run 47564213828](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47564213828) and [deployed smoke](2026-12-05-zero-to-terminal-module-0.7-fix1-deployed-smoke.json).
