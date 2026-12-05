@@ -211,7 +211,7 @@ DNS records carry a time-to-live (TTL) for caching. During a move to a new addre
 
 Cluster DNS can give a normal Kubernetes Service a name that resolves to its cluster IP. A namespace groups Kubernetes objects. For instance, a Service called `web` in namespace `shop` has the full DNS name `web.shop.svc.cluster.local` if the cluster uses `cluster.local` as its DNS suffix. A headless Service can return addresses of the backends directly.
 
-Curl reports “Could not resolve host” when it fails to resolve the remote host. Record the name and error. If you also run a DNS lookup, record which resolver you asked. Check the authoritative DNS records for that part of the name tree, called a zone.
+Curl reports “Could not resolve host” when it fails to resolve the remote host. Record the name and error. If you also run a DNS lookup, record which resolver you asked. DNS groups the records for a part of the name tree into a zone. An authoritative DNS server can answer from that zone's records. Check those records for the name you tried.
 
 A successful lookup gives you an address to check. Compare it with the address you expect from the deployment notes or load balancer configuration. Test the application separately.
 
@@ -487,7 +487,7 @@ curl -sS --max-time 10 https://example.com/
 
 <details><summary>Solution notes</summary>
 
-The lab proof checks for the title “Example Domain”. If you receive something else, use the next step to inspect the HTTP status. If curl reports a lookup, connection or timeout error, record it separately from any HTTP response. The example domain's web service is best effort.
+Compare the response body with the HTML example above. If you receive something other than HTML, use the next step to inspect the HTTP status. If curl reports a lookup, connection or timeout error, record it separately from any HTTP response. The example domain's web service is best effort.
 
 </details>
 
