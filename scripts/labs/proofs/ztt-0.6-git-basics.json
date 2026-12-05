@@ -1,0 +1,413 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
+  "page_sha256": "7bb8668b8459d70872bfb3078d280809c65fc02daa82a75a8d68d4e3d977f752",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Task 1: Initialization",
+      "line": 543,
+      "lang": "bash",
+      "sha256": "e04f47271c10acea6a4d3c3dc9489995cff741ae8a178333e3a22874c2ba018f",
+      "run": "skip",
+      "reason": "The learner opens an interactive Bash. The harness already provides a separate Bash with startup files disabled."
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Initialization",
+      "line": 557,
+      "lang": "bash",
+      "sha256": "7656e26971d8a1b26549f5a35f028f3b886eee1c159823b5aa002309639d9a0b",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(pwd -P)\" = \"$practice_root/project\"",
+        "test \"$(git rev-parse --absolute-git-dir)\" = \"$practice_root/project/.git\"",
+        "test \"$(git symbolic-ref --short HEAD)\" = main",
+        "! git rev-parse --verify --quiet HEAD",
+        "test \"$(git config --local --get user.name)\" = \"KubeDojo Learner\"",
+        "test \"$(git config --local --get user.email)\" = learner@example.invalid",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ],
+      "expect_output": [
+        "No commits yet",
+        "Practice repository ready:"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: The Initial Commit",
+      "line": 605,
+      "lang": "bash",
+      "sha256": "aec7f7dc1b4a60d514020b6d851a985e171be7cae94a33733b000d87fe071263",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "test \"$(git show HEAD:README.md)\" = \"# KubeDojo Project\"",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD --root)\" = README.md",
+        "test \"$(git rev-list --count HEAD)\" = 1",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ],
+      "expect_output": [
+        "Untracked files:",
+        "Changes to be committed:",
+        "+# KubeDojo Project"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Simulating Infrastructure Development",
+      "line": 622,
+      "lang": "yaml",
+      "sha256": "22855d347d358ce607d9d8178cc4149575ead5d55e2592e9f569a8c9e771c403",
+      "run": "skip",
+      "reason": "This is the practice YAML fragment. Block 5 writes and commits the same bytes."
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Simulating Infrastructure Development",
+      "line": 637,
+      "lang": "bash",
+      "sha256": "2a6efd81d5a2044115f86675e05cee1a8fcc0955965b5266458fee1f9c664693",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = deployment.yaml",
+        "test \"$(git rev-list --count HEAD)\" = 2",
+        "git show HEAD:deployment.yaml | grep -Fx \"kind: Deployment\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ],
+      "expect_output": [
+        "Untracked files:",
+        "feat: add web deployment skeleton"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4: Modifying Existing Files",
+      "line": 656,
+      "lang": "bash",
+      "sha256": "22f815aa5d917f8a3c2c99e09e493246fd2942c0e886782d26d728f880b18243",
+      "run": "skip",
+      "reason": "GNU nano needs an interactive terminal. Block 8 applies the same edit for the shell replay."
+    },
+    {
+      "n": 7,
+      "heading": "Task 4: Modifying Existing Files",
+      "line": 660,
+      "lang": "yaml",
+      "sha256": "80f5fe6f52086d46186b2c7641524f9c55712f270fc3770c3703e64c28cf8107",
+      "run": "skip",
+      "reason": "This is the intended YAML after the edit. Block 8 writes those bytes and checks the patch."
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Modifying Existing Files",
+      "line": 678,
+      "lang": "bash",
+      "sha256": "53d75e9fd3747ff495a98520130470821d188632810254713218a2890288566c",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = deployment.yaml",
+        "git show HEAD:deployment.yaml | grep -Fx \"  replicas: 3\"",
+        "test \"$(git rev-list --count HEAD)\" = 3",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ],
+      "expect_output": [
+        "+spec:",
+        "+  replicas: 3",
+        "fix: set deployment replicas to 3"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 5: Reviewing the Timeline",
+      "line": 709,
+      "lang": "bash",
+      "sha256": "dac579314d41967a8ee5651c57540c61b848aaf4c227eaca376fe6e9ac3720bc",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(git log -3 --format=%s)\" = $'fix: set deployment replicas to 3\nfeat: add web deployment skeleton\ndocs: add initial readme'"
+      ],
+      "expect_output": [
+        "fix: set deployment replicas to 3",
+        "feat: add web deployment skeleton",
+        "docs: add initial readme"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Reviewing the Timeline",
+      "line": 715,
+      "lang": "text",
+      "sha256": "81ccac96950a224de06ae1ce6e1239668c513c4646d0226efa825149e93c69b7",
+      "run": "skip",
+      "reason": "Sample history with illustrative object IDs. Block 9 checks the actual subjects and their order."
+    },
+    {
+      "n": 11,
+      "heading": "Task 6: Bonus Challenge \u2014 Advanced Ignore Rules",
+      "line": 742,
+      "lang": "bash",
+      "sha256": "2d308f304d9e2669236ab4f2db9316b5c36182ad2283c9f90cf6cd62d052b866",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "test \"$(git status --porcelain --ignored --untracked-files=all)\" = $'?? .gitignore\n?? audit-trail.log\n!! app.log\n!! database.log\n!! logs/audit-trail.log'"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: Bonus Challenge \u2014 Advanced Ignore Rules",
+      "line": 762,
+      "lang": "bash",
+      "sha256": "56962fca1609ff44b48a7f7fe9dc41dd13bc3e20ed8cf12576099f0dd8ee5467",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test -z \"$(git status --porcelain --untracked-files=all)\"",
+        "test ! -e logs && test ! -e .gitignore"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 7: Diagnose a staged edit and a later working edit",
+      "line": 776,
+      "lang": "bash",
+      "sha256": "0edfb208bc10321dfada3ce838b7146496c69096fdd32ce4deb51bdd405e2e4c",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test \"$(git status --porcelain --untracked-files=all)\" = $'MM deployment.yaml\n?? incident-token.env\n?? temp-notes.txt'",
+        "git diff --staged -- deployment.yaml | grep -Fx \"+port: 8080\"",
+        "git diff -- deployment.yaml | grep -Fx \"+  # verify container port\""
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 7: Diagnose a staged edit and a later working edit",
+      "line": 802,
+      "lang": "bash",
+      "sha256": "9a237280349a194e7a78916b0042ef40c73bb551dbae43b2aad4beb81a4c638a",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test \"$(git diff --staged --name-only)\" = deployment.yaml",
+        "test \"$(git diff --name-only)\" = deployment.yaml"
+      ],
+      "expect_output": [
+        "Changes to be committed:",
+        "Changes not staged for commit:",
+        "+port: 8080",
+        "+  # verify container port"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 7: Diagnose a staged edit and a later working edit",
+      "line": 810,
+      "lang": "bash",
+      "sha256": "795923fa9f2593028a590478059a494bfb4a56ff92fe2a19f611c5df838d1f5a",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "git diff --quiet HEAD -- deployment.yaml",
+        "test -z \"$(git diff --staged --name-only)\""
+      ],
+      "expect_output": [
+        "+port: 8080",
+        "+  # verify container port"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 7: Diagnose a staged edit and a later working edit",
+      "line": 818,
+      "lang": "bash",
+      "sha256": "7118c603a566085edd351de2279b41d51f625dd0f82022c1127b564665a2ed22",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = .gitignore",
+        "test -z \"$(git status --porcelain --untracked-files=all)\"",
+        "test \"$(git status --porcelain --ignored)\" = $'!! incident-token.env\n!! temp-notes.txt'"
+      ],
+      "expect_output": [
+        "!! incident-token.env",
+        "!! temp-notes.txt"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 8: Compare local and remote history",
+      "line": 840,
+      "lang": "bash",
+      "sha256": "bb9cbed3e6f1b6d721677b638c836b3667d7d39ca336d2880eb46896cb76eec8",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "test \"$(git remote get-url origin)\" = \"$practice_root/shared.git\"",
+        "test \"$(git -C \"$practice_root/shared.git\" rev-parse --is-bare-repository)\" = true",
+        "test \"$(git -C \"$practice_root/teammate\" rev-parse HEAD)\" = \"$(git rev-parse HEAD)\"",
+        "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\""
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 8: Compare local and remote history",
+      "line": 855,
+      "lang": "bash",
+      "sha256": "d61f0e977eeb5eb85355513f670c1d62acbf3b9710912148a8d7dc935a799571",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "test \"$(git -C \"$practice_root/shared.git\" rev-parse refs/heads/main)\" = \"$(git -C \"$practice_root/teammate\" rev-parse HEAD)\"",
+        "test \"$(git log -1 --format=%s)\" = \"docs: add local release plan\"",
+        "test \"$(git rev-parse origin/main)\" != \"$(git -C \"$practice_root/shared.git\" rev-parse refs/heads/main)\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 8: Compare local and remote history",
+      "line": 867,
+      "lang": "bash",
+      "sha256": "fde5f015dfbac1a479f66c70d7df1546f48d35bf348b6a72f51505183b0bc821",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "[rejected]",
+            "fetch first"
+          ]
+        }
+      ],
+      "verify": [
+        "test \"$(git -C \"$practice_root/shared.git\" rev-parse refs/heads/main)\" = \"$(git -C \"$practice_root/teammate\" rev-parse HEAD)\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 8: Compare local and remote history",
+      "line": 876,
+      "lang": "bash",
+      "sha256": "bbe4783ffaca8f4677cc12a5c15f75185dfaeef5984d3ab5050c65030bea6586",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$(git log --format=%s HEAD..origin/main)\" = \"docs: add teammate handoff\"",
+        "test \"$(git log --format=%s origin/main..HEAD)\" = \"docs: add local release plan\"",
+        "test \"$(git diff --name-only HEAD...origin/main)\" = handoff.txt",
+        "test ! -e handoff.txt",
+        "test \"$(git log -1 --format=%s)\" = \"docs: add local release plan\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ],
+      "expect_output": [
+        "[ahead 1, behind 1]",
+        "docs: add teammate handoff",
+        "docs: add local release plan",
+        "handoff.txt"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 8: Compare local and remote history",
+      "line": 895,
+      "lang": "bash",
+      "sha256": "1439a83d881d4eaa0519d86a6494a7e7a05fa714821bcf772616b2d337d9ec20",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Not possible to fast-forward"
+          ]
+        }
+      ],
+      "verify": [
+        "test \"$(git log -1 --format=%s)\" = \"docs: add local release plan\"",
+        "test ! -e handoff.txt",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Task 8: Compare local and remote history",
+      "line": 901,
+      "lang": "bash",
+      "sha256": "e4960743b7e600859fa5f69b6e877e04229e149a610387bb1950d6d769474087",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$(git rev-parse HEAD^2)\" = \"$(git -C \"$practice_root/teammate\" rev-parse HEAD)\"",
+        "grep -Fx \"Plan the next release.\" local-plan.txt",
+        "grep -Fx \"Record the teammate's handoff.\" handoff.txt",
+        "test \"$(git rev-parse HEAD)\" = \"$(git -C \"$practice_root/shared.git\" rev-parse refs/heads/main)\"",
+        "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ],
+      "expect_output": [
+        "docs: add teammate handoff",
+        "docs: add local release plan"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Task 9: Design your own two-commit workflow",
+      "line": 929,
+      "lang": "bash",
+      "sha256": "41e5d2c0a2e8db748c7d58fe0142d093370f4a60a2d29a2023da8777cdfa45b5",
+      "statements": 10,
+      "run": "required",
+      "verify": [
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = README.md",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD^)\" = deployment.yaml",
+        "git show HEAD^:deployment.yaml | grep -Fx \"  replicas: 2\"",
+        "git show HEAD:README.md | grep -Fx \"Use two replicas for a smaller practice configuration.\""
+      ],
+      "expect_output": [
+        "+  replicas: 2",
+        "+Use two replicas for a smaller practice configuration."
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Task 9: Design your own two-commit workflow",
+      "line": 953,
+      "lang": "bash",
+      "sha256": "44353b7dc1f56a9c934e4d9308f49eecd842f910f50afe829de36e70f282abe7",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test -z \"$(git status --porcelain --untracked-files=all)\"",
+        "test \"$(git status --porcelain --ignored)\" = $'!! incident-token.env\n!! temp-notes.txt'"
+      ],
+      "expect_output": [
+        "!! temp-notes.txt",
+        "README.md",
+        "deployment.yaml"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Cleanup",
+      "line": 985,
+      "lang": "bash",
+      "sha256": "8fbf8973727e85422250b8021ae7652c74de5866de04442104a786eaa57ad8d6",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test \"$(pwd -P)\" = \"$practice_parent\"",
+        "test ! -e \"$practice_root\""
+      ]
+    }
+  ]
+}
