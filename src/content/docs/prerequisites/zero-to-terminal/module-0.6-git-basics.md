@@ -473,7 +473,7 @@ The decision framework also helps you avoid destructive commands early in your G
 | Mistake | Why It Happens | How to Fix It |
 | :--- | :--- | :--- |
 | Accidentally committing a password or secret | The learner stages broadly without reading `git status` and `git diff`, so a local `.env` or credential file enters the commit. | If pushed, revoke or rotate it and follow the incident process. For local-only history, stop before pushing and follow the [credential response steps](#credential-response); an ignore rule does not remove history. |
-| Histories have no common ancestor | Someone initialized a local repository and a hosting service created a separate first commit. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. |
+| Histories have no common ancestor | The two histories started independently. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises. |
 | Getting "updates were rejected" during push | The remote branch may have commits the local branch lacks. | Inspect the error, fetch and compare histories, then choose how to integrate before retrying. |
 | Writing vague commit messages | A subject names an action such as "update" and leaves the reason hidden. | Write the reason for the change so a teammate can recognize it in the log. |
 | Forgetting to stage files before committing | The working directory contains changes, but the staging area is empty when `git commit` runs. | Run `git status`, stage the intended files with `git add`, inspect again, and retry the commit. |
