@@ -1119,11 +1119,12 @@ def test_cited_link_target_missing_from_candidate_sources_reaches_the_verifier(e
     final = "https://kubernetes.io/docs/Guide/?edition=1"
     site = " ../handbook/#setup "
     bare_site = "/prerequisites/handbook/"
+    relative_site = "../handbook/"
     handbook = "src/content/docs/prerequisites/handbook-file.md"
     _commit(root, {
         PAGE: f"---\ntitle: Pilot\n---\nRead the [guide](<{requested}#intro>).\n"
               f"See {final}, [the handbook](<{site}>) and `https://example.test/command`.\n"
-              f"The handbook is also listed at {bare_site}. A host file lives at /etc/hosts.\n",
+              f"See {bare_site} or {relative_site}. A host file lives at /etc/hosts.\n",
         handbook: "---\ntitle: Handbook\nslug: prerequisites/handbook\n---\nSetup instructions.\n",
     })
     monkeypatch.setattr(builder.fetch_citation, "_fetch_once", MagicMock(return_value=(
@@ -1135,7 +1136,7 @@ def test_cited_link_target_missing_from_candidate_sources_reaches_the_verifier(e
     proposals["claims"] = [
         {"claim_id": "C001", "claim_text": "Read the", "line_start": 4, "line_end": 6,
          "kind": "mixed", "candidate_sources": [{"path": PAGE}, {"capture": str(root / "capture.json")}]},
-        {"claim_id": "C002", "claim_text": "The handbook is also listed", "line_start": 6, "line_end": 6,
+        {"claim_id": "C002", "claim_text": "A host file lives", "line_start": 6, "line_end": 6,
          "kind": "mixed", "candidate_sources": covered},
     ]
     seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
@@ -1147,7 +1148,7 @@ def test_cited_link_target_missing_from_candidate_sources_reaches_the_verifier(e
     result = json.loads(capsys.readouterr().err)
     assert (result["status"], result["retryable"]) == ("candidate_coverage_gap", False)
     assert "claim C001" in result["detail"] and "claim C002" not in result["detail"]
-    targets = (f"{requested}#intro", final, site, bare_site)
+    targets = (f"{requested}#intro", final, site, bare_site, relative_site)
     for target in targets:
         assert f"link {target!r}" in result["detail"]
     assert f"candidates: {PAGE}, https://kubernetes.io/docs/" in result["detail"]

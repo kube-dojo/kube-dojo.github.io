@@ -99,7 +99,7 @@ LINK_TARGET = re.compile(
     r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)"
     r"|<(?P<autolink>https?://[^<>\s]+)>"
     r"|(?P<tag></?[a-z][\w-]*(?=[\s/>])[^>]*>)"
-    rf"|(?<![\w/])(?P<bare>(?:https?://|//|(?:\.{1,2})?/){LINK_DESTINATION})",
+    rf"|(?<![\w/])(?P<bare>(?:https?://|//|(?:\.{{1,2}})?/){LINK_DESTINATION})",
     re.IGNORECASE,
 )
 DOCS_PREFIX = "src/content/docs/"
