@@ -1,0 +1,62 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
+  "page_sha256": "24fddae8319a6527686f05ea4a7baae94928ebf987d9b99eb3f53d1286457963",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Step 1: Set up your notes",
+      "line": 426,
+      "lang": "bash",
+      "sha256": "7ff953ced6f0b0dcfc6975acfdfe86534a15c4a6ab7ab4adc02c01a90029c4a4",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"${PWD##*/}\" = kubedojo-cloud-notes",
+        "test \"$(ls -a | wc -l)\" -eq 2"
+      ],
+      "expect_output": [
+        "/kubedojo-cloud-notes\n.\n.."
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Step 1: Set up your notes",
+      "line": 436,
+      "lang": "bash",
+      "sha256": "ff5943337cd0cf7fe532ef86e9bdc46c4dc6612f22a23601ea04a1f9e0ba8270",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test -f cloud-notes.txt",
+        "test \"$(head -n 1 cloud-notes.txt)\" = \"Cloud Offer Notes\"",
+        "test \"$(tail -n 1 cloud-notes.txt)\" = \"Differences from the module's provider snapshot:\"",
+        "test \"$(wc -l < cloud-notes.txt)\" -eq 27"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Step 1: Set up your notes",
+      "line": 470,
+      "lang": "bash",
+      "sha256": "c347eb79422021be58460967955a045877226aed42dc79076c08add4af152a5d",
+      "run": "skip",
+      "reason": "The GNU nano session needs a terminal. Block 2 writes the template, and the entries a learner types from the provider pages cannot be scripted."
+    },
+    {
+      "n": 4,
+      "heading": "Step 6: Check your notes",
+      "line": 512,
+      "lang": "bash",
+      "sha256": "8f032b36566b048557986ce7cc6bf99b26855a06419ded346df84a07e3d01ab5",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Cloud Offer Notes\n=================\nDate:\nDemo: one small Linux VM for two weeks, plus a few GB of object storage\n\nAWS offers (credit, time-limited or always-free):",
+        "Differences from the module's provider snapshot:"
+      ]
+    }
+  ]
+}
