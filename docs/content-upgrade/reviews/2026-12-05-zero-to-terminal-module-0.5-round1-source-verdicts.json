@@ -1,0 +1,1604 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7",
+  "seed_digest": "sha256:fde77967b3c16cb886a4e711e5a9af4a449dbb7965957df413430b624f83f48a",
+  "packet_digest": "sha256:90e1dff77bc37cca6b53bb38261d2f7e4cc889ce204f3d4be6c3d96d5833e994",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "Line 89: \"Use a regular user account in your terminal or the [plain Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu).\" — External Killercoda URL and resource characterization omitted from claims and census (E05-072 covers only the following su - sentence).",
+    "Line 111: \"This simplified GNU nano screen is illustrative; versions, terminal width, and configuration can change the menu.\" — Behavioral claim that GNU nano's shortcut menu varies by version, terminal width, and configuration is not covered by any claim (E05-025 covers only the modified indicator).",
+    "Line 252: \"In later modules, this same caution applies to YAML indentation, where moving a line to the wrong level can change the meaning of an entire Kubernetes manifest.\" — External technical claim about YAML indentation semantics changing Kubernetes manifest meaning is not covered by any claim.",
+    "Line 281: \"New files are often created as readable and writable data, not as runnable programs, and that default is a security feature.\" — Substantive behavioral and security claim about default file-creation permissions is not covered by E05-041 (which only states a newly saved script can lack execute permission).",
+    "Line 363: \"| Forgetting to save before exiting | Beginners expect autosave, but `nano` writes only when told to write out | Press Ctrl+O and Enter before Ctrl+X, or answer `Y` carefully when prompted |\" — Behavioral claims in the Common Mistakes table (whose other rows at lines 364-365 are claimed) that nano writes only when told to write out and that answering Y saves on exit are not covered by E05-006 or E05-028."
+  ],
+  "run": {
+    "identity": "turn-kd-26-zttround",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-26-zttround-r05-b01",
+        "run_nonce": "c21d63cea4064eab8869711a816a458b",
+        "timing": {
+          "started_at": "2026-12-05T08:07:19.822236+00:00",
+          "finished_at": "2026-12-05T08:13:44.229452+00:00",
+          "duration_s": 376.919
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "E05-001",
+          "E05-002",
+          "E05-003",
+          "E05-004",
+          "E05-005",
+          "E05-006",
+          "E05-008",
+          "E05-009",
+          "E05-010",
+          "E05-011",
+          "E05-012",
+          "E05-013"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-26-zttround-r05-b02",
+        "run_nonce": "6733876f6d6c46af83b4f66edda4d1dc",
+        "timing": {
+          "started_at": "2026-12-05T08:09:00.201462+00:00",
+          "finished_at": "2026-12-05T08:15:59.258201+00:00",
+          "duration_s": 343.87
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "E05-014",
+          "E05-015",
+          "E05-016",
+          "E05-017",
+          "E05-018",
+          "E05-019",
+          "E05-020",
+          "E05-021",
+          "E05-022",
+          "E05-023",
+          "E05-024",
+          "E05-025"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-26-zttround-r05-b03",
+        "run_nonce": "93816d578e024c738f101ac717ec3f35",
+        "timing": {
+          "started_at": "2026-12-05T08:11:50.212944+00:00",
+          "finished_at": "2026-12-05T08:18:55.835651+00:00",
+          "duration_s": 370.971
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "E05-026",
+          "E05-027",
+          "E05-028",
+          "E05-029",
+          "E05-030",
+          "E05-031",
+          "E05-032",
+          "E05-033",
+          "E05-034",
+          "E05-035",
+          "E05-036",
+          "E05-037"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-26-zttround-r05-b04",
+        "run_nonce": "5bc96089348b4fa5b523838225bc12f4",
+        "timing": {
+          "started_at": "2026-12-05T08:16:55.227793+00:00",
+          "finished_at": "2026-12-05T08:26:46.871549+00:00",
+          "duration_s": 558.408
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "E05-038",
+          "E05-039",
+          "E05-040",
+          "E05-041",
+          "E05-042",
+          "E05-043",
+          "E05-044",
+          "E05-045",
+          "E05-046",
+          "E05-048",
+          "E05-049",
+          "E05-050"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-26-zttround-r05-b05",
+        "run_nonce": "efff32ce7df947188b544ae0403ab260",
+        "timing": {
+          "started_at": "2026-12-05T08:19:47.465360+00:00",
+          "finished_at": "2026-12-05T08:27:40.147889+00:00",
+          "duration_s": 341.036
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "E05-051",
+          "E05-052",
+          "E05-053",
+          "E05-054",
+          "E05-055",
+          "E05-056",
+          "E05-058",
+          "E05-059",
+          "E05-060",
+          "E05-061",
+          "E05-062",
+          "E05-063"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-26-zttround-r05-b06",
+        "run_nonce": "c3429708326947cd8b25312d9e3b6fe2",
+        "timing": {
+          "started_at": "2026-12-05T08:23:30.198933+00:00",
+          "finished_at": "2026-12-05T08:31:33.032185+00:00",
+          "duration_s": 410.556
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "E05-064",
+          "E05-065",
+          "E05-066",
+          "E05-067",
+          "E05-068",
+          "E05-069",
+          "E05-070",
+          "E05-071",
+          "E05-072",
+          "E05-073",
+          "E05-074",
+          "E05-075"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-26-zttround-r05-b07",
+        "run_nonce": "549eef846a004c8c8f796ca155f9b3be",
+        "timing": {
+          "started_at": "2026-12-05T08:29:36.583265+00:00",
+          "finished_at": "2026-12-05T08:37:09.190293+00:00",
+          "duration_s": 373.499
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "E05-076",
+          "E05-077",
+          "E05-078",
+          "E05-079",
+          "E05-080",
+          "E05-081",
+          "E05-082",
+          "E05-083",
+          "E05-084",
+          "E05-085",
+          "E05-086"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "E05-001",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4",
+        "snapshot_digest": "sha256:9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7",
+        "quote": "sidebar:\n  order: 6",
+        "locator": "frontmatter lines 5-6"
+      },
+      "rationale": "The committed Git object for Module 0.5 declares sidebar.order: 6 in its frontmatter."
+    },
+    {
+      "claim_id": "E05-002",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "| 0.5 | [Editing Files](module-0.5-editing-files/) | 80–100 min | Edit files with nano, write your first script |",
+        "locator": "Module overview table, line 65"
+      },
+      "rationale": "The tutorial time estimate of 80–100 minutes matches the authored Module 0.5 time range (80–100 min) in the track index."
+    },
+    {
+      "claim_id": "E05-003",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
+        "snapshot_digest": "sha256:86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
+        "quote": "title: \"Module 0.4: Files and Directories\"\nslug: prerequisites/zero-to-terminal/module-0.4-files-and-directories",
+        "locator": "frontmatter lines 2-3"
+      },
+      "rationale": "The committed Git object for Module 0.4 confirms its title (Module 0.4: Files and Directories) and slug matching the relative link ../module-0.4-files-and-directories/."
+    },
+    {
+      "claim_id": "E05-004",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+        "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
+        "quote": "title: \"Module 0.3: First Terminal Commands\"\nslug: prerequisites/zero-to-terminal/module-0.3-first-commands",
+        "locator": "frontmatter lines 2-3"
+      },
+      "rationale": "The committed Git object for Module 0.3 confirms its title (Module 0.3: First Terminal Commands) and slug matching the relative link ../module-0.3-first-commands/."
+    },
+    {
+      "claim_id": "E05-005",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+        "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
+        "quote": "`mkdir` creates directories, `touch` creates an empty file when the file does not exist",
+        "locator": "Create Folders and Files section, line 207"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+          "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
+          "quote": "- **Navigate** directory paths with `pwd`, `ls`, and `cd`, then diagnose when a command ran in the wrong place",
+          "locator": "Learning objectives, line 26"
+        },
+        {
+          "retrieval_uri": "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
+          "snapshot_digest": "sha256:86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
+          "quote": "Recall the [Module 0.3 navigation commands](../module-0.3-first-commands/). `pwd` prints your working directory, `ls` lists its contents, and `cd` changes your location.",
+          "locator": "Navigating Without Getting Lost, line 68"
+        }
+      ],
+      "rationale": "Modules 0.3 and 0.4 both verify that earlier terminal modules taught creating empty files with touch and inspecting directories with ls and pwd."
+    },
+    {
+      "claim_id": "E05-006",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "nano [options]\n [[+line[,column]]\n file]...",
+        "locator": "SYNOPSIS, lines 119-121"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": " -n, --noread\n Treat any name given on the command line as a new file. This allows\n nano to write to named pipes: it will start with a blank buffer,\n and will write to the pipe when the user saves the \"file\".",
+          "locator": "OPTIONS (-n, --noread), lines 366-369"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "When a file is loaded or saved, and also when\n switching between buffers, the number of lines in the buffer is displayed\n after the filename.",
+          "locator": "OPTIONS (-_, --minibar), lines 438-440"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": " writeout\n Writes the current buffer to disk, asking for a name.",
+          "locator": "REBINDING KEYS (writeout), lines 717-718"
+        }
+      ],
+      "rationale": "nano(1) shows passing a filename on the command line opens and loads the file into a buffer for editing (whereas --noread skips reading to start with a blank buffer), and nanorc(5) documents that writeout writes the current buffer to disk."
+    },
+    {
+      "claim_id": "E05-008",
+      "verdict": "UNSUPPORTED",
+      "rationale": "None of the admitted candidate sources establishes that the same filename can exist in several directories or on several machines. open(2) documents open()/openat() relative pathname resolution against dirfd or the current working directory and mentions incorporating hostname and PID for unique NFS lockfiles, pwd-invocation documents only printing the current working directory name, and hostname-invocation documents only showing or setting a host name; none states that identical filenames can exist across multiple directories or multiple machines."
+    },
+    {
+      "claim_id": "E05-009",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+        "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+        "quote": "cat copies each file (‘-’ means standard input), or\nstandard input if none are given, to standard output.",
+        "locator": "Section 3.1 cat, lines 7-8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": " writeout\n Writes the current buffer to disk, asking for a name.",
+          "locator": "REBINDING KEYS (writeout), lines 717-718"
+        }
+      ],
+      "rationale": "nanorc(5) shows nano edits an in-memory buffer that is only written to disk via writeout/savefile, and the GNU Coreutils cat manual shows cat copies the named file to standard output, so cat reads the file on disk rather than nano's unsaved buffer."
+    },
+    {
+      "claim_id": "E05-010",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Entering text and moving around in a file is straightforward:\n typing the letters and using the normal cursor movement keys.",
+        "locator": "EDITING, lines 154-155"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "and use all rows of the terminal for showing the contents of the buffer.",
+          "locator": "OPTIONS (-0, --zero), line 448"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "  screen\t\tThe whole area that Vim uses to work in.  This can be\n\t\t\ta terminal emulator window.",
+          "locator": "Section 8 Definitions, lines 866-867"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "Normal mode\t\tIn Normal mode you can enter all the normal editor\n\t\t\tcommands.  If you start the editor you are in this\n\t\t\tmode (unless you have set the 'insertmode' option,\n\t\t\tsee below).  This is also known as command mode.",
+          "locator": "Section 5 Modes, introduction, lines 566-569"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "Insert mode\t\tIn Insert mode the text you type is inserted into the\n\t\t\tbuffer.",
+          "locator": "Section 5 Modes, introduction, lines 584-585"
+        }
+      ],
+      "rationale": "nano(1) confirms nano runs in a terminal, opens files into a buffer, and inserts typed letters directly; Vim's intro.txt confirms Vim works in a terminal emulator window and uses modes such as Normal mode (for editor commands) and Insert mode (where typed text is inserted into the buffer)."
+    },
+    {
+      "claim_id": "E05-011",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Entering text and moving around in a file is straightforward:\n typing the letters and using the normal cursor movement keys.",
+        "locator": "EDITING, lines 154-155"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "and use all rows of the terminal for showing the contents of the buffer.",
+          "locator": "OPTIONS (-0, --zero), line 448"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "Insert mode\t\tIn Insert mode the text you type is inserted into the\n\t\t\tbuffer.",
+          "locator": "Section 5 Modes, introduction, lines 584-585"
+        }
+      ],
+      "rationale": "nano(1) confirms typing enters text directly into the file buffer, and Vim's intro.txt confirms Insert mode inserts typed text into the buffer."
+    },
+    {
+      "claim_id": "E05-012",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "The two lines at the bottom of the screen show some important\n commands; the built-in help (^G) lists all the available ones.",
+        "locator": "EDITING, lines 180-181"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "Normal mode\t\tIn Normal mode you can enter all the normal editor\n\t\t\tcommands.  If you start the editor you are in this\n\t\t\tmode (unless you have set the 'insertmode' option,\n\t\t\tsee below).  This is also known as command mode.",
+          "locator": "Section 5 Modes, introduction, lines 566-569"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "Insert mode\t\tIn Insert mode the text you type is inserted into the\n\t\t\tbuffer.",
+          "locator": "Section 5 Modes, introduction, lines 584-585"
+        }
+      ],
+      "rationale": "nano(1) confirms the bottom two lines display important command shortcuts, and Vim's intro.txt confirms separate modes distinguish entering text (Insert mode) from entering editor commands (Normal/command mode)."
+    },
+    {
+      "claim_id": "E05-013",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "nano is a small and friendly editor.",
+        "locator": "DESCRIPTION, line 129"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+          "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+          "quote": "cat copies each file (‘-’ means standard input), or\nstandard input if none are given, to standard output.",
+          "locator": "Section 3.1 cat, lines 7-8"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+          "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+          "quote": "writes in text mode if one of the options -bensAE is used or\nif standard output is a terminal.",
+          "locator": "Section 3.1 cat, lines 78-79"
+        }
+      ],
+      "rationale": "nano(1) identifies nano as a text editor for modifying files, while GNU Coreutils cat documentation confirms cat copies file contents to standard output (such as a terminal)."
+    },
+    {
+      "claim_id": "E05-014",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Neither cat-invocation.html nor open.2.html establishes that cat produces an error on a nonexistent file because it must open an existing file: cat-invocation.html only states that cat copies each file to standard output and returns nonzero on failure without describing nonexistent-file errors or open flags, while open.2.html documents open(2) returning ENOENT without O_CREAT in general without mentioning cat. On the nano facet, nanorc.5.en.html states that writeout writes the current buffer to disk asking for a name and nano.1.en.html describes -n/--noread treating a command-line name as a new file starting with a blank buffer, but neither explicitly states that invoking nano on a nonexistent filename creates the file when writing out the new buffer."
+    },
+    {
+      "claim_id": "E05-015",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
+        "snapshot_digest": "sha256:7d37d11b3829422919fbc928cf3e4e0e2c9ba3d0eaba2e2e36362e80f4086576",
+        "quote": "Each dir operand that names an existing directory shall be ignored without error.",
+        "locator": "OPTIONS (-p), line 70"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
+          "snapshot_digest": "sha256:7d37d11b3829422919fbc928cf3e4e0e2c9ba3d0eaba2e2e36362e80f4086576",
+          "quote": "All the specified directories were created successfully, or the -p option was specified and all the specified\ndirectories either already existed or were created successfully.",
+          "locator": "EXIT STATUS, lines 131-132"
+        }
+      ],
+      "rationale": "POSIX mkdir specifies that under -p, each dir operand naming an existing directory is ignored without error, and exit status 0 is returned when all specified directories either already existed or were created (whereas without -p, all specified directories must be created successfully). The imperative to use plain mkdir here is a lesson instruction."
+    },
+    {
+      "claim_id": "E05-016",
+      "verdict": "UNSUPPORTED",
+      "rationale": "While pwd-invocation.html confirms that pwd prints the name of the current directory, none of the admitted candidates supports that ls -a lists . and .. or that a newly created directory contains only . and ..: ls-invocation.html is only the overview node and omits the -a option, coreutils-faq.html only uses ls -a in a dot-file filtering example without documenting -a or . and .., and mkdir.html delegates to POSIX mkdir() without stating that a new directory contains only . and .."
+    },
+    {
+      "claim_id": "E05-017",
+      "verdict": "UNSUPPORTED",
+      "rationale": "This is an external technical statement about what a command named nano launches on some machines and requires external evidence. Neither external candidate supports it: bash.html describes general command resolution without mentioning nano or Pico, and nano.1.en.html only says GNU nano is inspired by Pico and copies its look and feel. The remaining candidate (git-object://068635c94e55a6bbee133d643c7b33cd466f522c, docs/content-upgrade/reviews/2026-10-26-editing-files-p02c.md) is an internal review document noting a macOS host where /usr/bin/nano launched UW Pico 5.09, which cannot serve as external evidence for an external technical claim."
+    },
+    {
+      "claim_id": "E05-018",
+      "verdict": "UNSUPPORTED",
+      "rationale": "nano.1.en.html states that the two lines at the bottom of the screen show some important commands, and nanorc.5.en.html describes the writeout function (writing the current buffer to disk), mentions Write Out menus under browser, and describes the exit function (exiting from the program), as well as describing the two bottom help lines as showing shortcut key combos and concise function descriptions. However, neither admitted source states that Write Out and Exit specifically appear in the bottom menu."
+    },
+    {
+      "claim_id": "E05-019",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys.",
+        "locator": "EDITING, lines 155-156"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": "Use this color combination for the shortcut key combos in the two help\n lines at the bottom of the screen.",
+          "locator": "OPTIONS (set keycolor), lines 234-235"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": "^X\n where X is a Latin letter, or one of several ASCII characters (@,\n ], \\, ^, _), or the word \"Space\". Example: ^C.",
+          "locator": "REBINDING KEYS, lines 680-682"
+        }
+      ],
+      "rationale": "nano(1) explicitly defines ^ as the Control (Ctrl) key modifier for commands (not a literal caret), and nanorc(5) confirms that shortcut key combos are shown in the two help lines at the bottom of the screen using ^ followed by a Latin letter, so ^O and ^X represent Ctrl+O and Ctrl+X."
+    },
+    {
+      "claim_id": "E05-020",
+      "verdict": "UNSUPPORTED",
+      "rationale": "nano.1.en.html mentions ^O only once, inside the text-marking paragraph: 'You can also save the marked text to a file with ^O'. Neither nano.1.en.html nor nanorc.5.en.html states that ^O saves the full unmarked buffer/file or documents ^O as the default binding for writeout."
+    },
+    {
+      "claim_id": "E05-021",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Save a changed buffer without prompting (when exiting with\n ^X).",
+        "locator": "OPTIONS (-t, --saveonexit), lines 400-401"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys.",
+          "locator": "EDITING, lines 155-156"
+        }
+      ],
+      "rationale": "nano(1) defines ^ as the Control (Ctrl) key and explicitly states that ^X is used for exiting nano."
+    },
+    {
+      "claim_id": "E05-022",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys. Typing\n ^K deletes the current line and puts it in the cutbuffer.",
+        "locator": "EDITING, lines 155-157"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "Make the 'Cut Text' command (normally ^K) cut from the current\n cursor position to the end of the line, instead of cutting the entire\n line.",
+          "locator": "OPTIONS (-k, --cutfromcursor), lines 353-355"
+        }
+      ],
+      "rationale": "nano(1) defines ^ as the Control (Ctrl) key and explicitly documents that ^K cuts/deletes the current entire line into the cutbuffer."
+    },
+    {
+      "claim_id": "E05-023",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys. Typing\n ^K deletes the current line and puts it in the cutbuffer. Consecutive\n ^Ks will put all deleted lines together in the cutbuffer. Any cursor\n movement or executing any other command will cause the next ^K to\n overwrite the cutbuffer. A ^U will paste the current contents of the\n cutbuffer at the current cursor position.",
+        "locator": "EDITING, lines 155-161"
+      },
+      "rationale": "nano(1) defines ^ as the Control (Ctrl) key and explicitly documents that ^U pastes the current contents of the cutbuffer (where ^K placed the cut line) at the cursor position."
+    },
+    {
+      "claim_id": "E05-024",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "The two lines at the bottom of the screen show some important\n commands; the built-in help (^G) lists all the available ones.",
+        "locator": "EDITING, lines 180-181"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys.",
+          "locator": "EDITING, lines 155-156"
+        }
+      ],
+      "rationale": "nano(1) defines ^ as the Control (Ctrl) key and explicitly documents ^G as invoking the built-in help."
+    },
+    {
+      "claim_id": "E05-025",
+      "verdict": "UNSUPPORTED",
+      "rationale": "nano.1.en.html and nanorc.5.en.html only document a modified-buffer indicator under specific display options: --stateflags / set stateflags shows a star (*) after the filename in the center of the title bar, --minibar / set minibar suppresses the title bar and shows an asterisk after the filename at the bottom of the screen, and --zero / set zero hides the title bar. Neither admitted source documents what modified-buffer indicator, if any, appears near the top in the default title bar when nano is invoked without those options (as in nano hello.txt)."
+    },
+    {
+      "claim_id": "E05-026",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Neither admitted manual establishes that pressing Ctrl+O saves the current buffer and asks to confirm the destination filename. nano(1) only mentions ^O once for saving marked text (\"You can also save the marked text to a file with ^O\"), without stating that ^O saves a file or prompts for a filename; nanorc(5) defines both writeout (\"Writes the current buffer to disk, asking for a name.\") and savefile (\"Writes the current file to disk without prompting.\"), but omits default key bindings and defers them to https://nano-editor.org/cheatsheet.html."
+    },
+    {
+      "claim_id": "E05-027",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Neither nano(1) nor nanorc(5) documents that pressing Enter confirms a save prompt, that the modified indicator disappears after saving (both manuals mention a modified star/asterisk only under --stateflags and --minibar without describing the default Modified indicator or when it clears), or that saving leaves the user inside nano (nanorc(5) lists writeout and exit as separate bindable functions, but neither manual documents the interactive save-and-remain-open flow)."
+    },
+    {
+      "claim_id": "E05-028",
+      "verdict": "UNSUPPORTED",
+      "rationale": "nano(1) (--saveonexit) and nanorc(5) (set saveonexit) establish that ^X (Ctrl+X) exits nano and normally prompts when the buffer has been modified, but neither admitted manual states the specific choices offered by the exit prompt (saving changes, discarding them, or returning to editing). nanorc(5) lists a generic yesno menu (\"where the Yes/No/All/Cancel question is asked\") and a cancel function without linking them to exiting a modified buffer."
+    },
+    {
+      "claim_id": "E05-029",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+        "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+        "quote": "3.1 cat: Concatenate and write files ¶\n\ncat copies each file (‘-’ means standard input), or\nstandard input if none are given, to standard output.",
+        "locator": "Section 3.1 cat: Concatenate and write files, lines 5-8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+          "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+          "quote": "# Output f's contents, then standard input, then g's contents.\ncat f - g",
+          "locator": "Section 3.1 Examples, lines 86-87"
+        }
+      ],
+      "rationale": "GNU Coreutils documents cat as \"Concatenate and write files\", explaining that it copies each file to standard output (printing a file's contents to the terminal) and can join multiple files/inputs in sequence as shown in the cat f - g example."
+    },
+    {
+      "claim_id": "E05-030",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+        "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+        "quote": "Less is a program similar to more(1), but it has\n many more features. Less does not have to read the entire input file\n before starting, so with large input files it starts up faster than text\n editors like vi(1).",
+        "locator": "DESCRIPTION, lines 168-171"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+          "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+          "quote": " -zn or --window=n or -n\n Changes the default scrolling window size to n lines. The default\n is one screenful.",
+          "locator": "OPTIONS (-zn), lines 1024-1026"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+          "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+          "quote": " q or Q or :q or :Q or ZZ\n Exits less.",
+          "locator": "COMMANDS, lines 517-518"
+        }
+      ],
+      "rationale": "less(1) describes less as a more(1)-like file pager suited to large input files whose default scrolling window is one screenful and states that pressing q or Q exits less."
+    },
+    {
+      "claim_id": "E05-031",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": " -n, --noread\n Treat any name given on the command line as a new file. This allows\n nano to write to named pipes: it will start with a blank buffer,\n and will write to the pipe when the user saves the \"file\".",
+        "locator": "OPTIONS (-n, --noread), lines 366-369"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "Entering text and moving around in a file is straightforward:\n typing the letters and using the normal cursor movement keys.",
+          "locator": "EDITING, lines 154-155"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": "Rebinding any of\n the dedicated cursor-moving keys (the arrows, Home, End, PageUp and\n PageDown) is not possible.",
+          "locator": "REBINDING KEYS, lines 701-703"
+        }
+      ],
+      "rationale": "nano(1) shows that opening a named file normally reads its contents into the buffer (contrasted with --noread starting with a blank buffer) and that moving around uses the normal cursor movement keys, which nanorc(5) identifies as including the arrow keys."
+    },
+    {
+      "claim_id": "E05-032",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/pwd-invocation.html",
+        "snapshot_digest": "sha256:cbb11fa58e87f9dab2e0b26c51b810c832e8b164e2afb6a470bc79259d892738",
+        "quote": "pwd prints the name of the current directory.",
+        "locator": "Section 19.1 pwd: Print working directory, line 7"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+          "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+          "quote": "cat copies each file (‘-’ means standard input), or\nstandard input if none are given, to standard output.",
+          "locator": "Section 3.1 cat: Concatenate and write files, lines 7-8"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/inetutils/manual/html_node/hostname-invocation.html",
+          "snapshot_digest": "sha256:a7562360f0a9ae9ba85d7987b198d27e92953ff4bf408ffe1be50e894d7b416f",
+          "quote": "hostname is a program to show or to set the name of a\nhost system.",
+          "locator": "Section 4 hostname: Show or set system host name, lines 7-8"
+        }
+      ],
+      "rationale": "Each command's manual supports its stated verification role: pwd prints the current directory, cat copies a file's contents to standard output, and hostname shows the name of the host system."
+    },
+    {
+      "claim_id": "E05-033",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+        "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+        "quote": "Rebinding ^M (Enter) or ^I (Tab) is probably not a\n good idea. Rebinding ^[ (Esc) is not possible, because its keycode is\n the starter byte of Meta keystrokes and escape sequences. Rebinding any of\n the dedicated cursor-moving keys (the arrows, Home, End, PageUp and\n PageDown) is not possible.",
+        "locator": "REBINDING KEYS, lines 699-703"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": " -Z, --zap\n Let an unmodified Backspace or Delete erase the marked region (instead of\n a single character, and without affecting the cutbuffer).",
+          "locator": "OPTIONS (-Z, --zap), lines 307-309"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": " enter\n Inserts a new line below the current one.\n delete\n Deletes the character under the cursor.\n backspace\n Deletes the character before the cursor.",
+          "locator": "REBINDING KEYS (Valid function names), lines 874-879"
+        }
+      ],
+      "rationale": "nanorc(5) identifies the arrow keys as dedicated cursor-moving keys and defines enter (inserts a new line), delete (deletes the character under the cursor), and backspace (deletes the character before the cursor); nano(1) --zap likewise confirms that unmodified Backspace and Delete normally erase a single character."
+    },
+    {
+      "claim_id": "E05-034",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys. Typing\n ^K deletes the current line and puts it in the cutbuffer. Consecutive\n ^Ks will put all deleted lines together in the cutbuffer. Any cursor\n movement or executing any other command will cause the next ^K to\n overwrite the cutbuffer. A ^U will paste the current contents of the\n cutbuffer at the current cursor position.",
+        "locator": "EDITING, lines 155-161"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": " --cutfromcursor\n Make the 'Cut Text' command (normally ^K) cut from the current\n cursor position to the end of the line, instead of cutting the entire\n line.",
+          "locator": "OPTIONS (-k, --cutfromcursor), lines 352-355"
+        }
+      ],
+      "rationale": "nano(1) directly states that Control (^) + K deletes/cuts the entire current line into the cutbuffer, consecutive ^Ks combine all deleted lines together in the cutbuffer, and ^U pastes the cutbuffer contents at the cursor position."
+    },
+    {
+      "claim_id": "E05-035",
+      "verdict": "UNSUPPORTED",
+      "rationale": "nano(1) states that the two lines at the bottom of the screen show \"some important commands\" without listing which commands appear there, and nanorc(5) defines the whereis search function and search (\"AKA whereis\") menu without stating that a search shortcut is displayed in the bottom help lines or labeled \"Where Is\". The page's own illustrative example screen is not external evidence for nano's bottom-menu contents."
+    },
+    {
+      "claim_id": "E05-036",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": "A shell script is a text file containing shell commands.\nWhen such a file is used as the first non-option argument when\ninvoking Bash, and neither the -c nor -s option\nis supplied (see Invoking Bash), \nBash reads and executes commands from the file, then exits.",
+        "locator": "Section 3.8 Shell Scripts, lines 4213-4217"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "A sequence of one or more newlines may appear in a list\nto delimit commands, equivalent to a semicolon.",
+          "locator": "Section 3.2.4 Lists of Commands, lines 1139-1140"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "Commands separated by a ‘;’ are executed sequentially; the shell\nwaits for each command to terminate in turn.",
+          "locator": "Section 3.2.4 Lists of Commands, lines 1152-1153"
+        }
+      ],
+      "rationale": "The GNU Bash manual defines a shell script as a text file containing shell commands that Bash reads and executes, and explains that commands delimited by newlines or semicolons execute sequentially."
+    },
+    {
+      "claim_id": "E05-037",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+        "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+        "quote": " Interpreter scripts\n An interpreter script is a text file that has execute permission\n enabled and whose first line is of the form:\n\n #!interpreter [optional-arg]\n\n The interpreter must be a valid pathname for an executable file.",
+        "locator": "DESCRIPTION (Interpreter scripts), lines 250-256"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "quote": " EACCES Execute permission is denied for the file or a script or\n ELF interpreter.",
+          "locator": "ERRORS (EACCES), lines 324-325"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "If the first line of a script begins with\nthe two characters ‘#!’, the remainder of the line specifies\nan interpreter for the program and, depending on the operating system, one\nor more optional arguments for that interpreter.",
+          "locator": "Section 3.8 Shell Scripts, lines 4255-4258"
+        }
+      ],
+      "rationale": "execve(2) establishes that direct execution of an interpreter script requires execute permission enabled on the file (failing with EACCES if execute permission is denied) and a valid executable interpreter specified on the #! line, which the Bash manual also documents."
+    },
+    {
+      "claim_id": "E05-038",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/stonking/man1/fish-doc.1.html",
+        "snapshot_digest": "sha256:4c41f0b2a080f0cea7e2a697c7e16d68e864372af64c3b09f1a5bb7c14d78704",
+        "quote": "Because shell scripts are written in many different languages,\n they need to carry information about which interpreter should be used to\n execute them. For this, they are expected to have a first line, the shebang\n line, which names the interpreter executable.\n\nA script written in bash would need a first line like\n this:\n\n#!/bin/bash\n\nWhen the shell tells the kernel to execute the file, it will use\n the interpreter /bin/bash.",
+        "locator": "Shebang Line, lines 101-112"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "quote": "An interpreter script is a text file that has execute permission\n enabled and whose first line is of the form:\n\n #!interpreter [optional-arg]\n\n The interpreter must be a valid pathname for an executable file.\n\n interpreter will be invoked with the following arguments:\n\n interpreter [optional-arg] path arg...",
+          "locator": "DESCRIPTION / Interpreter scripts, lines 251-260"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "A shell script is a text file containing shell commands.\nWhen such a file is used as the first non-option argument when\ninvoking Bash, and neither the -c nor -s option\nis supplied (see Invoking Bash), \nBash reads and executes commands from the file, then exits.",
+          "locator": "3.8 Shell Scripts, lines 4213-4217"
+        }
+      ],
+      "rationale": "fish-doc(1) identifies #!/bin/bash on the first line as the shebang line telling the kernel to execute the script with /bin/bash, Linux execve(2) documents #!interpreter direct script execution, and the GNU Bash manual (3.8) confirms that passing a script filename as the first non-option argument to Bash explicitly invokes Bash to read and execute it."
+    },
+    {
+      "claim_id": "E05-039",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": "Command substitution allows the output of a command to replace\nthe command itself.\nThe standard form of command substitution occurs when a command is\nenclosed as follows:\n\n$(command)\n\nor (deprecated)\n\n`command`.\n\nBash performs command substitution by executing command in a subshell\nenvironment and replacing the command substitution with the standard\noutput of the command, with any trailing newlines deleted.",
+        "locator": "3.5.4 Command Substitution, lines 3026-3039"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "echo [-neE] [arg ...]\n\nOutput the args, separated by spaces, terminated with a\nnewline.\nThe return status is 0 unless a write error occurs.\nIf -n is specified, the trailing newline is not printed.",
+          "locator": "4.2 Bash Builtin Commands (echo), lines 5332-5337"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "The characters ‘$’ and ‘`’\nretain their special meaning within double quotes (see Shell Expansions).",
+          "locator": "3.1.2.3 Double Quotes, lines 743-744"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "If the substitution appears within double quotes, Bash does not perform\nword splitting and filename expansion on the results.",
+          "locator": "3.5.4 Command Substitution, lines 3108-3109"
+        }
+      ],
+      "rationale": "The GNU Bash manual documents that echo prints its arguments terminated with a newline by default (omitted only with -n), that $ retains its special meaning inside double quotes, and that $(command) is command substitution replacing the construct with the command output even within double quotes."
+    },
+    {
+      "claim_id": "E05-040",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4",
+        "snapshot_digest": "sha256:9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7",
+        "quote": "echo \"Today's date is: $(date)\"\necho \"You are logged in as: $(whoami)\"\necho \"Your current directory is: $(pwd)\"\necho \"\"",
+        "locator": "Write Your First Script, lines 272-275"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "Bash performs command substitution by executing command in a subshell\nenvironment and replacing the command substitution with the standard\noutput of the command, with any trailing newlines deleted.",
+          "locator": "3.5.4 Command Substitution, lines 3037-3039"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "Output the args, separated by spaces, terminated with a\nnewline.",
+          "locator": "4.2 Bash Builtin Commands (echo), lines 5334-5335"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/date-invocation.html",
+          "snapshot_digest": "sha256:e3769c82ae9269a432b905d4ab525e885aa6343fddefefca0e2b3a623095f096",
+          "quote": "The date command displays the date and time.",
+          "locator": "21.1 date, line 12"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/whoami-invocation.html",
+          "snapshot_digest": "sha256:3aefee5df0e31327e9fde6234d7e0c5d328f7920344fade3d6749f12a64013ca",
+          "quote": "whoami prints the user name associated with the current\neffective user ID.",
+          "locator": "20.3 whoami, lines 7-8"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/pwd-invocation.html",
+          "snapshot_digest": "sha256:cbb11fa58e87f9dab2e0b26c51b810c832e8b164e2afb6a470bc79259d892738",
+          "quote": "pwd prints the name of the current directory.",
+          "locator": "19.1 pwd, line 7"
+        }
+      ],
+      "rationale": "The authored script runs $(date), $(whoami), $(pwd), and echo \"\". Because Bash executes each command substitution at runtime and date, whoami, and pwd report the current date/time, effective user name, and current working directory respectively, those values can change between runs; echo \"\" outputs an empty string terminated by a newline, leaving a blank line."
+    },
+    {
+      "claim_id": "E05-041",
+      "verdict": "UNSUPPORTED",
+      "rationale": "While open(2) documents that newly created files receive mode (mode & ~umask) (so a new script can lack execute permission) and execve(2) documents that EACCES can result from missing execute permission or other access restrictions (path-prefix search permission denied, non-regular file, noexec mount), none of the admitted candidates documents that ls -l displays or inspects file modes. Specifically, ls-invocation.html is only the top-level GNU Coreutils ls overview and omits the -l option and its What information is listed subsection, while coreutils-faq.html only mentions ls -l and ls -ld in passing without describing mode or permission output."
+    },
+    {
+      "claim_id": "E05-042",
+      "verdict": "UNSUPPORTED",
+      "rationale": "While Setting-Permissions.html and chmod(1) confirm that chmod u+x adds execute permission (x) for the file owner (u), none of the admitted candidates documents the ls -l mode-string layout stating that execute permission for the owner appears in the first group of three permission characters after the file type. The captured ls-invocation.html is only the section 10.1 overview and omits the What information is listed subsection defining the long-format permission characters."
+    },
+    {
+      "claim_id": "E05-043",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": " If the command name contains no slashes, the shell attempts to\nlocate it.\nIf there exists a shell function by that name, that\nfunction is invoked as described in Shell Functions.\n\n If the name does not match a function, the shell searches for\nit in the list of shell builtins.\nIf a match is found, that builtin is invoked.\n\n If the name is neither a shell function nor a builtin,\nand contains no slashes, Bash searches each element of\n$PATH for a directory containing an executable file\nby that name.",
+        "locator": "3.7.2 Command Search and Execution, lines 3887-3899"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": " If the search is successful, or if the command name contains\none or more slashes, the shell executes the named program in\na separate execution environment.",
+          "locator": "3.7.2 Command Search and Execution, lines 3914-3916"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
+          "snapshot_digest": "sha256:d170ad8ccdb9ec023e891541574e3c5112417f08605ae1796e8367196d36da08",
+          "quote": "the current directory, i.e., ``.''.",
+          "locator": "SHELL BUILTIN COMMANDS (cd), line 5379"
+        }
+      ],
+      "rationale": "The GNU Bash manual (3.7.2) confirms that a command name containing a slash (such as ./, where bash(1) notes . denotes the current directory) bypasses lookup and executes the named file directly, whereas a bare command name with no slashes is checked against functions and builtins before searching directories in PATH."
+    },
+    {
+      "claim_id": "E05-044",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+        "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+        "quote": " EACCES Search permission is denied on a component of the path\n prefix of path or the name of a script interpreter. (See\n also path_resolution(7).)\n\n EACCES The file or a script interpreter is not a regular file.\n\n EACCES Execute permission is denied for the file or a script or\n ELF interpreter.\n\n EACCES The filesystem is mounted noexec.",
+        "locator": "ERRORS (EACCES), lines 318-327"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/chmod-invocation.html",
+          "snapshot_digest": "sha256:688f047212c4f167b77eda2be768eb62cf86e58b3c5220b3ce4e815d12685c2f",
+          "quote": "chmod changes the access permissions of the named files.",
+          "locator": "13.3 chmod, line 7"
+        }
+      ],
+      "rationale": "Linux execve(2) lists distinct EACCES failure causes beyond missing execute permission on the file itself, including denied search permission on a path-prefix component and a filesystem mounted noexec. Because GNU Coreutils chmod only changes the access permissions of the named file, repeating chmod on the script cannot fix path-prefix access or noexec mount restrictions."
+    },
+    {
+      "claim_id": "E05-045",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The GNU Bash manual notes that Bash does not allow unbalanced quotes (contrasting with SVR4.2 inserting a closing quote at EOF) and exits non-zero on syntax errors, but nowhere documents that Bash reports the end of the file for an unterminated quote. The other admitted candidate (git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4) is the lesson page itself and cannot substantiate an external technical claim about Bash parser diagnostics."
+    },
+    {
+      "claim_id": "E05-046",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": "A shell script is a text file containing shell commands.\nWhen such a file is used as the first non-option argument when\ninvoking Bash, and neither the -c nor -s option\nis supplied (see Invoking Bash), \nBash reads and executes commands from the file, then exits.",
+        "locator": "3.8 Shell Scripts, lines 4213-4217"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "quote": "An interpreter script is a text file that has execute permission\n enabled and whose first line is of the form:\n\n #!interpreter [optional-arg]\n\n The interpreter must be a valid pathname for an executable file.\n\n interpreter will be invoked with the following arguments:\n\n interpreter [optional-arg] path arg...",
+          "locator": "DESCRIPTION / Interpreter scripts, lines 251-260"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "quote": "EACCES Execute permission is denied for the file or a script or\n ELF interpreter.",
+          "locator": "ERRORS (EACCES), lines 324-325"
+        }
+      ],
+      "rationale": "The GNU Bash manual (3.8) confirms that when a script file is passed to Bash as its first non-option argument, Bash reads and executes commands from the file (requiring read access). Linux execve(2) confirms that direct execution of an interpreter script additionally requires execute permission enabled and a valid executable interpreter named on the first line."
+    },
+    {
+      "claim_id": "E05-048",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/inetutils/manual/html_node/hostname-invocation.html",
+        "snapshot_digest": "sha256:a7562360f0a9ae9ba85d7987b198d27e92953ff4bf408ffe1be50e894d7b416f",
+        "quote": "hostname is a program to show or to set the name of a\nhost system.",
+        "locator": "4 hostname, lines 7-8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/pwd-invocation.html",
+          "snapshot_digest": "sha256:cbb11fa58e87f9dab2e0b26c51b810c832e8b164e2afb6a470bc79259d892738",
+          "quote": "pwd prints the name of the current directory.",
+          "locator": "19.1 pwd, line 7"
+        }
+      ],
+      "rationale": "GNU Inetutils confirms hostname shows the name of the host system, and GNU Coreutils confirms pwd prints the name of the current working directory."
+    },
+    {
+      "claim_id": "E05-049",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys. Typing\n ^K deletes the current line and puts it in the cutbuffer.",
+        "locator": "EDITING, lines 155-157"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "You can also save the marked text to a file\n with ^O, or spell check it with ^T^T.",
+          "locator": "EDITING, lines 166-167"
+        }
+      ],
+      "rationale": "nano(1) documents that Control-key shortcuts are written using caret notation—a caret (^) followed by a letter (such as ^K and ^O), two printable characters representing a single Control-key command—explaining why unfamiliar readers can mistake the notation for two literal printable characters."
+    },
+    {
+      "claim_id": "E05-050",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/file/file.1.en.html",
+        "snapshot_digest": "sha256:6306b72ba72d4dbf615828b6132150b68db80af884394dbd50c904c8bc87f313",
+        "quote": "file tests each argument in an\n attempt to classify it. There are three sets of tests, performed in this\n order: filesystem tests, magic tests, and language tests. The\n first test that\n succeeds causes the file type to be printed.",
+        "locator": "DESCRIPTION, lines 181-185"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/file/file.1.en.html",
+          "snapshot_digest": "sha256:6306b72ba72d4dbf615828b6132150b68db80af884394dbd50c904c8bc87f313",
+          "quote": "If a file passes any of\n these tests, its character set is reported. ASCII, ISO-8859-x, UTF-8, and\n extended-ASCII files are identified as “text” because they\n will be mostly readable on nearly any terminal",
+          "locator": "DESCRIPTION, lines 239-242"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/file/file.1.en.html",
+          "snapshot_digest": "sha256:6306b72ba72d4dbf615828b6132150b68db80af884394dbd50c904c8bc87f313",
+          "quote": "$ file file.c file /dev/{wd0a,hda}\nfile.c: C program text\nfile: ELF 32-bit LSB executable, Intel 80386, version 1 (SYSV),\n dynamically linked (uses shared libs), stripped",
+          "locator": "EXAMPLES, lines 563-566"
+        }
+      ],
+      "rationale": "file(1) confirms that passing a filename to file tests and prints the file type, reporting ASCII character-set text files as text (ASCII text) and showing a compiled program identified as an ELF executable in its EXAMPLES output."
+    },
+    {
+      "claim_id": "E05-051",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The admitted Linux execve(2) and GNU Coreutils Setting Permissions manuals establish that execute permission is a file mode/permission required to execute a script, but neither source mentions file extensions (such as .sh) or states that file extensions are human conventions."
+    },
+    {
+      "claim_id": "E05-052",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Ubuntu chmod(1) and GNU Coreutils Setting Permissions support using chmod u+x with a filename to add the owner's execute bit, but none of the admitted candidates documents that ls -l inspects or displays a file's mode: GNU Coreutils ls invocation is an overview page that does not describe -l, and coreutils-faq.html mentions ls -l/-al/-ld in directory-listing examples without stating that -l shows file permissions or execute bits."
+    },
+    {
+      "claim_id": "E05-053",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
+        "snapshot_digest": "sha256:d170ad8ccdb9ec023e891541574e3c5112417f08605ae1796e8367196d36da08",
+        "quote": "If this execution fails because the file is not in executable\n format, and the file is not a directory, it is assumed to be a shell\n script, a file containing shell commands, and the shell creates a new\n instance of itself to execute it.",
+        "locator": "COMMAND EXECUTION, lines 3298-3301"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "quote": "path must be either a binary executable, or a script starting with\n a line of the form:\n\n #!interpreter\n [optional-arg]",
+          "locator": "DESCRIPTION, lines 68-72"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+          "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+          "quote": "ENOEXEC\n An executable is not in a recognized format, is for the\n wrong architecture, or has some other format error that\n means it cannot be executed.",
+          "locator": "ERRORS (ENOEXEC), lines 367-370"
+        }
+      ],
+      "rationale": "execve(2) requires a binary executable or a script starting with #!interpreter and otherwise fails with ENOEXEC (so launchers relying on execve fail), whereas Bash's COMMAND EXECUTION section states that when execution fails because a non-directory file is not in executable format, Bash assumes it is a shell script and creates a new instance of itself to execute it."
+    },
+    {
+      "claim_id": "E05-054",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+        "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+        "quote": "Vim has seven BASIC modes:\n\n\t\t\t\t\t*Normal* *Normal-mode* *command-mode*\nNormal mode\t\tIn Normal mode you can enter all the normal editor\n\t\t\tcommands.  If you start the editor you are in this\n\t\t\tmode (unless you have set the 'insertmode' option,\n\t\t\tsee below).  This is also known as command mode.",
+        "locator": "Section 5. Modes, introduction, lines 563-569"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "Insert mode\t\tIn Insert mode the text you type is inserted into the\n\t\t\tbuffer.",
+          "locator": "Section 5. Modes, introduction, lines 584-585"
+        }
+      ],
+      "rationale": "The Vim Reference Manual states that Vim uses modes, starts in Normal (command) mode where normal editor commands are entered, and inserts typed text into the buffer only in Insert mode."
+    },
+    {
+      "claim_id": "E05-055",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "Commands are\n entered by using the Control (^) and the Alt or Meta (M-) keys. Typing\n ^K deletes the current line and puts it in the cutbuffer. Consecutive\n ^Ks will put all deleted lines together in the cutbuffer. Any cursor\n movement or executing any other command will cause the next ^K to\n overwrite the cutbuffer. A ^U will paste the current contents of the\n cutbuffer at the current cursor position.",
+        "locator": "EDITING, lines 155-161"
+      },
+      "rationale": "The Debian bookworm nano(1) manual explains that Control (^) + K cuts the current line into the cutbuffer, consecutive ^Ks put all deleted lines together in the cutbuffer, and ^U pastes the cutbuffer contents."
+    },
+    {
+      "claim_id": "E05-056",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": "This type of redirection instructs the shell to read input from the\ncurrent source until it reads a line containing only delimiter\n(with no trailing blanks).\nAll of the lines read up to that point then become the standard\ninput (or file descriptor n if n is specified) for a command.\n\nThe format of here-documents is:\n\n[n]<<[−]word\n here-document\ndelimiter\n\nThe shell does not perform\nparameter and variable expansion, command substitution,\narithmetic expansion, or filename expansion on\nword.\n\nIf any part of word is quoted, the\ndelimiter is the result of quote removal on word,\nand the lines in the here-document are not expanded.\nIf word is unquoted,\ndelimiter is word itself,\nand the here-document text is treated similarly to a double-quoted string:\nall lines of the here-document are subjected to\nparameter expansion, command substitution, and arithmetic expansion,\nthe character sequence \\newline is treated literally,\nand ‘\\’ must be used to quote the characters\n‘\\’, ‘$’, and ‘`’;\nhowever, double quote characters have no special meaning.",
+        "locator": "3.6.6 Here Documents, lines 3699-3727"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+          "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+          "quote": "cat copies each file (‘-’ means standard input), or\nstandard input if none are given, to standard output.",
+          "locator": "3.1 cat: Concatenate and write files, lines 7-8"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "Redirecting output opens the file whose name results from\nthe expansion of word\nfor writing on file descriptor n,\nor the standard output (file descriptor 1) if n\nis not specified.\nIf the file does not exist it is created;\nif it does exist it is truncated to zero size.",
+          "locator": "3.6.2 Redirecting Output, lines 3612-3618"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "A shell script is a text file containing shell commands.\nWhen such a file is used as the first non-option argument when\ninvoking Bash, and neither the -c nor -s option\nis supplied (see Invoking Bash), \nBash reads and executes commands from the file, then exits.",
+          "locator": "3.8 Shell Scripts, lines 4213-4217"
+        }
+      ],
+      "rationale": "The Bash Reference Manual documents that a here-document passes the lines up to the delimiter as standard input to a command and that quoting any part of the delimiter word prevents parameter/command/arithmetic expansion (preserving literal $ characters instead of expanding them immediately); cat copies standard input to standard output, output redirection writes that stream to the named file, and Bash later reads and executes the commands when the script runs."
+    },
+    {
+      "claim_id": "E05-058",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The lesson source (git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4) shows broken-report.sh has an unclosed quote on line 3 and invokes sed -i '3s/$/\"/' broken-report.sh, GNU sed Command-Line Options documents in-place editing (-i), and The \"s\" Command documents s/regexp/replacement/flags. However, neither admitted sed manual page documents numeric line-address syntax (3 selecting line three) or the normal regular-expression behavior of $ matching the end of a line (The \"s\" Command explicitly defers regexp syntax to Regular Expression Addresses, which is not an admitted candidate)."
+    },
+    {
+      "claim_id": "E05-059",
+      "verdict": "UNSUPPORTED",
+      "rationale": "GNU Coreutils rm invocation states that 'rm removes each given file', but it does not mention a graphical trash folder or state that rm bypasses a trash/recycle folder rather than moving files there."
+    },
+    {
+      "claim_id": "E05-060",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+        "quote": "nano(1) — nano — Debian bookworm — Debian Manpages",
+        "locator": "Page title, line 1"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "version 7.2\n January 2023\n \n\nSource file:\n\nnano.1.en.gz (from nano 7.2-1+deb12u1)",
+          "locator": "Footer metadata, lines 532-538"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "Please report any other bugs that you encounter via:\n \n\n https://savannah.gnu.org/bugs/?group=nano.",
+          "locator": "BUGS, lines 511-514"
+        }
+      ],
+      "rationale": "The captured page is titled as the Debian bookworm nano(1) manual page, identifies itself as version 7.2 from nano 7.2-1+deb12u1, and attributes bug tracking to GNU Savannah (savannah.gnu.org/bugs/?group=nano)."
+    },
+    {
+      "claim_id": "E05-061",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+        "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+        "quote": "nanorc(5) — nano — Debian bookworm — Debian Manpages",
+        "locator": "Page title, line 1"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": "The nanorc files contain the default settings for\n nano, a small and friendly editor.",
+          "locator": "DESCRIPTION, lines 107-108"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+          "snapshot_digest": "sha256:03aba930fe59003bc47436d2a5eba845ceae6a8946bbc8eeea43a22e66368eab",
+          "quote": "Valid function names\n to be bound are:\n \n\n help\n Invokes the help viewer.\n cancel\n Cancels the current command.\n exit\n Exits from the program (or from the help viewer or file browser).\n writeout\n Writes the current buffer to disk, asking for a name.",
+          "locator": "REBINDING KEYS, lines 707-718"
+        }
+      ],
+      "rationale": "The captured Debian bookworm nanorc(5) manual page documents nano's default editor settings and lists nano's bindable editor function names."
+    },
+    {
+      "claim_id": "E05-062",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+        "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+        "quote": "VIM REFERENCE MANUAL\t  by Bram Moolenaar\n\n\nIntroduction to Vim\t\t\t\t\t*ref* *reference*\n\n1. Introduction",
+        "locator": "Header and section 1 title, lines 4-9"
+      },
+      "rationale": "The captured intro.txt document is titled VIM REFERENCE MANUAL, Introduction to Vim, beginning with section 1. Introduction."
+    },
+    {
+      "claim_id": "E05-063",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": "Bash Reference Manual",
+        "locator": "Title, line 1"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "3.8 Shell Scripts ¶\n\nA shell script is a text file containing shell commands.",
+          "locator": "Section 3.8 Shell Scripts, lines 4211-4213"
+        }
+      ],
+      "rationale": "The captured HTML document is titled Bash Reference Manual and contains section 3.8 Shell Scripts."
+    },
+    {
+      "claim_id": "E05-064",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": "3.5.4 Command Substitution ¶\n\nCommand substitution allows the output of a command to replace\nthe command itself.",
+        "locator": "Section 3.5.4 Command Substitution (lines 3024-3027)"
+      },
+      "rationale": "The captured GNU Bash Reference Manual (bash.html) contains section 3.5.4 Command Substitution, directly supporting the citation label."
+    },
+    {
+      "claim_id": "E05-065",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+        "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+        "quote": "cat invocation (GNU Coreutils 9.12)",
+        "locator": "Title (line 1)"
+      },
+      "rationale": "The captured GNU Coreutils manual page is titled 'cat invocation (GNU Coreutils 9.12)', directly supporting the citation label."
+    },
+    {
+      "claim_id": "E05-066",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/chmod-invocation.html",
+        "snapshot_digest": "sha256:688f047212c4f167b77eda2be768eb62cf86e58b3c5220b3ce4e815d12685c2f",
+        "quote": "chmod invocation (GNU Coreutils 9.12)",
+        "locator": "Title (line 1)"
+      },
+      "rationale": "The captured GNU Coreutils manual page is titled 'chmod invocation (GNU Coreutils 9.12)', directly supporting the citation label."
+    },
+    {
+      "claim_id": "E05-067",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/tenacious/man1/chmod.1.html",
+        "snapshot_digest": "sha256:3aab64dd959b5e890e616f734f2c5b9e288f0d3c6e7cd515468615b42caef5b7",
+        "quote": "EXAMPLES\n\nGive the [u]ser who owns a file the right to e[x]ecute it:\n\nchmod u+x path/to/file",
+        "locator": "EXAMPLES section (lines 71-75)"
+      },
+      "rationale": "The captured manual page from manpages.ubuntu.com for chmod(1) contains an EXAMPLES section demonstrating chmod commands such as 'chmod u+x path/to/file'."
+    },
+    {
+      "claim_id": "E05-068",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/chmod.html",
+        "snapshot_digest": "sha256:19aef65cc9941980831967f890938f25ab343fd77c86be729c2d500bc26c110a",
+        "quote": "The Open Group Base Specifications Issue 7, 2018 edition\n\nIEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008)\n\nCopyright © 2001-2018 IEEE and The Open GroupA newer edition of this document exists here\n\n \n \n\nNAME\n\nchmod - change the file modes",
+        "locator": "Header and NAME section (lines 12-23)"
+      },
+      "rationale": "The captured page is The Open Group Base Specifications entry for the chmod utility, directly supporting the citation label."
+    },
+    {
+      "claim_id": "E05-069",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/execve.2.html",
+        "snapshot_digest": "sha256:ea744b044227c50f852b8cd6165b5e48ed5c8afecf2258710b5e74b06defd309",
+        "quote": "Linux man-pages 6.19 2026-02-08 execve(2)",
+        "locator": "Footer (line 596)"
+      },
+      "rationale": "The captured manual page is the Linux man-pages entry for execve(2), directly supporting the citation label."
+    },
+    {
+      "claim_id": "E05-070",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "| 0.5 | [Editing Files](module-0.5-editing-files/) | 80–100 min | Edit files with nano, write your first script |\n| 0.6 | [Git Basics — Track Your Work](module-0.6-git-basics/) | 90–120 min | Track your work with Git -- init, add, commit, log |",
+        "locator": "Course table (lines 65-66)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e",
+          "snapshot_digest": "sha256:b3e5039d7a4155a9a1b828d3db66b436473b230fe942b9bf27c3413b37209719",
+          "quote": "Git is often described as version control, but beginners sometimes hear that phrase and imagine a cloud backup tool that continuously syncs the latest file contents. That model leads to mistakes, because Git is not trying to mirror every keystroke to a server. Git records deliberate snapshots when you ask it to, keeps those snapshots in a local database, and lets you decide exactly which changes belong together before they become part of the project history.",
+          "locator": "How Git Thinks About Your Files (line 39)"
+        }
+      ],
+      "rationale": "The Zero to Terminal index confirms Module 0.6 (Git Basics — Track Your Work) at module-0.6-git-basics/ directly follows Module 0.5, and module-0.6-git-basics.md teaches tracking changes over time in project history using Git version control."
+    },
+    {
+      "claim_id": "E05-071",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
+        "snapshot_digest": "sha256:86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
+        "quote": "## Reading Files Without Flooding Your Terminal\n\nOnce you can point to a file, the next skill is choosing how to read it. The beginner temptation is to use one command for everything, but file-reading tools are shaped by file size and purpose. A short note, a long generated report, and a constantly growing log file deserve different commands.\n\n`cat` prints the contents of a file. Give it several paths and it prints their contents in order. Use it when you need the whole contents of a small file, such as a short note.\n\nFor example, if `notes.txt` contains a two-line note, `cat notes.txt` displays both lines.\n\n```text\ncat notes.txt\n```\n\n```text\nThis is my first note.\nI wrote it in the terminal!\n```\n\nThe tradeoff is that `cat` does not protect you from enormous output. If a log file has hundreds of thousands of lines, printing all of it can make your terminal hard to use and hide the recent lines you wanted. That is why experienced engineers ask a second question before reading: do I need the whole file, the beginning, or the end?\n\n`head` shows the beginning of a file, ten lines by default. It is useful when the top of a file contains headers, metadata, comments, or the first entries in a report. You can change the number of lines with `-n`, which makes the command predictable and gentle even when the file is large.\n\n```text\nhead long-file.txt\nhead -n 5 long-file.txt\n```\n\n`tail` shows the end of a file, also ten lines by default. For logs that append entries in time order, that is where the newest events appear.",
+        "locator": "Section Reading Files Without Flooding Your Terminal (lines 121-147)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/head.1.en.html",
+          "snapshot_digest": "sha256:2098eb0fd06b6ada520cf17ca0aa842524abef29894e9ac1469acefb76cba243",
+          "quote": "head - output the first part of files\n\nSYNOPSIS¶\n\nhead [OPTION]... [FILE]...\n\nDESCRIPTION¶\n\nPrint the first 10 lines of each FILE to standard output. With",
+          "locator": "NAME and DESCRIPTION (lines 131-139)"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/tail.1.en.html",
+          "snapshot_digest": "sha256:416d5c3f9ca797f2e0672d5085755cc8428121c3c83932642441e2de2983c602",
+          "quote": "tail - output the last part of files\n\nSYNOPSIS¶\n\ntail [OPTION]... [FILE]...\n\nDESCRIPTION¶\n\nPrint the last 10 lines of each FILE to standard output. With more",
+          "locator": "NAME and DESCRIPTION (lines 135-143)"
+        }
+      ],
+      "rationale": "Module 0.4 (module-0.4-files-and-directories.md) has the section 'Reading Files Without Flooding Your Terminal' (#reading-files-without-flooding-your-terminal) teaching head and tail, and Debian coreutils head(1) and tail(1) confirm they output the first and last parts of files respectively."
+    },
+    {
+      "claim_id": "E05-072",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/su.1.html",
+        "snapshot_digest": "sha256:82bf4764b6ea1c0a16fdbda83967b1e920f50df1cb783c7ab3089bb7d6c1ba87",
+        "quote": " su [options] [-] [user|UID [argument...]]\n\nDESCRIPTION         top\n su allows commands to be run with a substitute user and group ID.\n\n When called with no user specified, su defaults to running an\n interactive shell as root. When user is specified, additional\n arguments can be supplied, in which case they are passed to the\n shell.\n\n For backward compatibility, su defaults to not change the current\n directory and to only set the environment variables HOME and SHELL\n (plus USER and LOGNAME if the target user is not root). It is\n recommended to always use the --login option (instead of its\n shortcut -) to avoid side effects caused by mixing environments.",
+        "locator": "SYNOPSIS and DESCRIPTION (lines 60-74)"
+      },
+      "rationale": "The claim is conditional on the playground opening as root with an ubuntu account; su(1) confirms that 'su -' followed by a user name runs a login shell with a substitute user and group ID."
+    },
+    {
+      "claim_id": "E05-073",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/Setting-Permissions.html",
+        "snapshot_digest": "sha256:fd1f37845f576072f2db75eaf60463cd87c324db5c7f114bb79d6ae8dd7160f9",
+        "quote": "The users part tells which users’ access to the file is changed.\nIt consists of one or more of the following letters (or it can be empty;\nsee The Umask and Protection, for a description of what happens then). When\nmore than one of these letters is given, the order that they are in does\nnot matter.\n\nu ¶\n\nthe user who owns the file;\n\ng ¶\n\nother users who are in the file’s group;\n\no ¶\n\nall other users;\n\na\n\nall users; the same as ‘ugo’.\n\nThe operation part tells how to change the affected users’ access\nto the file, and is one of the following symbols:\n\n+ ¶\n\nto add the permissions to whatever permissions the users\nalready have for the file;\n\n- ¶\n\nto remove the permissions from whatever permissions the\nusers already have for the file;\n\n= ¶\n\nto make the permissions the only permissions that the users\nhave for the file.\n\nThe permissions part tells what kind of access to the file should\nbe changed; it is normally zero or more of the following letters. As with the\nusers part, the order does not matter when more than one letter is\ngiven. Omitting the permissions part is useful only with the\n‘=’ operation, where it gives the specified users no access\nat all to the file.\n\nr ¶\n\nthe permission the users have to read the file;\n\nw ¶\n\nthe permission the users have to write to the file;\n\nx ¶\n\nthe permission the users have to execute the file,\nor search it if it is a directory.",
+        "locator": "Section 27.2.1 Setting Permissions (lines 17-75)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
+          "snapshot_digest": "sha256:cd4db85f09dbadf3d529b1bf6a8c157806759c5a22d3ca616aad0cc0363f07bc",
+          "quote": "The next three fields shall be three characters each:\n\n<owner permissions>\n\nPermissions for the file owner class (see XBD 4.7 File Access Permissions\n).\n<group permissions>\n\nPermissions for the file group class.\n<other permissions>\n\nPermissions for the file other class.\n\nEach field shall have three character positions:\n\nIf 'r', the file is readable; if '-', the file is not readable.\n\nIf 'w', the file is writable; if '-', the file is not writable.\n\nThe first of the following that applies:\n\nS\nIf in <owner permissions>, the file is not executable and set-user-ID mode is set. If in\n<group permissions>, the file is not executable and set-group-ID mode is set.\ns\nIf in <owner permissions>, the file is executable and set-user-ID mode is set. If in\n<group permissions>, the file is executable and set-group-ID mode is set.\nT\n[XSI] \nIf in <other permissions> and the file is a directory, search permission is not granted to others, and the\nrestricted deletion flag is set. \nt\n[XSI] \nIf in <other permissions> and the file is a directory, search permission is granted to others, and the restricted\ndeletion flag is set. \nx\nThe file is executable or the directory is searchable.",
+          "locator": "STDOUT file mode format (lines 353-389)"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/tenacious/man1/chmod.1.html",
+          "snapshot_digest": "sha256:3aab64dd959b5e890e616f734f2c5b9e288f0d3c6e7cd515468615b42caef5b7",
+          "quote": "Give the [u]ser who owns a file the right to e[x]ecute it:\n\nchmod u+x path/to/file",
+          "locator": "EXAMPLES section (lines 73-75)"
+        }
+      ],
+      "rationale": "For the worked example running 'chmod u+x' (-rw-r--r-- to -rwxr--r--), GNU Coreutils and Ubuntu chmod(1) confirm u+x adds execute permission only for the owner (u), and POSIX ls(1) confirms the mode string consists of three 3-character permission fields (owner, group, other) with 'x' indicating execute permission, leaving group and other unchanged."
+    },
+    {
+      "claim_id": "E05-074",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+        "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+        "quote": "3.1 cat: Concatenate and write files ¶\n\ncat copies each file (‘-’ means standard input), or\nstandard input if none are given, to standard output. Synopsis:",
+        "locator": "Section 3.1 cat (lines 5-8)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/tail.1.en.html",
+          "snapshot_digest": "sha256:416d5c3f9ca797f2e0672d5085755cc8428121c3c83932642441e2de2983c602",
+          "quote": "tail - output the last part of files\n\nSYNOPSIS¶\n\ntail [OPTION]... [FILE]...\n\nDESCRIPTION¶\n\nPrint the last 10 lines of each FILE to standard output. With more",
+          "locator": "NAME and DESCRIPTION (lines 135-143)"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+          "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+          "quote": "Less is a program similar to more(1), but it has\n many more features. Less does not have to read the entire input file\n before starting, so with large input files it starts up faster than text\n editors like vi(1). Less uses termcap (or terminfo on some\n systems), so it can run on a variety of terminals. There is even limited\n support for hardcopy terminals. (On a hardcopy terminal, lines which should\n be printed at the top of the screen are prefixed with a caret.)\n\nCommands are based on both more and vi. Commands may\n be preceded by a decimal number, called N in the descriptions below. The\n number is used by some commands, as indicated.\n\nCOMMANDS¶\n\nIn the following descriptions, ^X means control-X. ESC stands for\n the ESCAPE key; for example ESC-v means the two character sequence\n \"ESCAPE\", then \"v\".\n\n h or H\n Help: display a summary of these commands. If you forget all the other\n commands, remember this one.\n SPACE or ^V or f or\n ^F\n Scroll forward N lines, default one window (see option -z below). If N is\n more than the screen size, only the final screenful is displayed. Warning:\n some systems use ^V as a special literalization character.\n z\n Like SPACE, but if N is specified, it becomes the new window size.\n ESC-SPACE\n Like SPACE, but scrolls a full screenful, even if it reaches end-of-file\n in the process.\n ENTER or RETURN or ^N or e\n or ^E or j or ^J\n Scroll forward N lines, default 1. The entire N lines are displayed, even\n if N is more than the screen size.\n d or ^D\n Scroll forward N lines, default one half of the screen size. If N is\n specified, it becomes the new default for subsequent d and u\n commands.\n b or ^B or ESC-v\n Scroll backward N lines, default one window (see option -z below). If N is\n more than the screen size, only the final screenful is displayed.",
+          "locator": "DESCRIPTION and COMMANDS (lines 168-209)"
+        }
+      ],
+      "rationale": "GNU Coreutils confirms cat copies entire files to standard output, Debian coreutils tail(1) confirms tail prints the end of a file, and Debian less(1) confirms less pages large files interactively and scrolls backward to browse earlier parts."
+    },
+    {
+      "claim_id": "E05-075",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/head.1.en.html",
+        "snapshot_digest": "sha256:2098eb0fd06b6ada520cf17ca0aa842524abef29894e9ac1469acefb76cba243",
+        "quote": "head - output the first part of files\n\nSYNOPSIS¶\n\nhead [OPTION]... [FILE]...\n\nDESCRIPTION¶\n\nPrint the first 10 lines of each FILE to standard output. With",
+        "locator": "NAME and DESCRIPTION (lines 131-139)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/tail.1.en.html",
+          "snapshot_digest": "sha256:416d5c3f9ca797f2e0672d5085755cc8428121c3c83932642441e2de2983c602",
+          "quote": "tail - output the last part of files\n\nSYNOPSIS¶\n\ntail [OPTION]... [FILE]...\n\nDESCRIPTION¶\n\nPrint the last 10 lines of each FILE to standard output. With more",
+          "locator": "NAME and DESCRIPTION (lines 135-143)"
+        }
+      ],
+      "rationale": "Debian coreutils head(1) and tail(1) confirm head outputs the first part (default 10 lines) and tail outputs the last part (default 10 lines) of a file."
+    },
+    {
+      "claim_id": "E05-076",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+        "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+        "quote": "Less does not have to read the entire input file\n before starting, so with large input files it starts up faster than text\n editors like vi(1).",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+          "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+          "quote": "Scroll forward N lines, default one window (see option -z below). If N is\n more than the screen size, only the final screenful is displayed.",
+          "locator": "COMMANDS (SPACE / ^V / f / ^F)"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+          "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+          "quote": "Changes the default scrolling window size to n lines. The default\n is one screenful.",
+          "locator": "OPTIONS (-z)"
+        }
+      ],
+      "rationale": "The Debian bookworm less(1) manual documents that less handles large input files without reading the entire file first and scrolls forward (and backward) by one window at a time, where the default window size is one screenful."
+    },
+    {
+      "claim_id": "E05-077",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html",
+        "snapshot_digest": "sha256:49e2d5d7dd55c7480d1bd79dba8eb9e924524e81d59aa26f7186b9d4de8550fd",
+        "quote": "cat copies each file (‘-’ means standard input), or\nstandard input if none are given, to standard output.",
+        "locator": "Section 3.1 cat: Concatenate and write files"
+      },
+      "rationale": "The GNU Coreutils manual states that cat copies each file to standard output (under Output of entire files), which prints a file's contents directly to the terminal."
+    },
+    {
+      "claim_id": "E05-078",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The admitted nano(1) manual states that nano is a small editor whose two lines at the bottom of the screen \"show some important commands\", mentions ^O for saving marked text and ^X when exiting under --saveonexit, and nanorc(5) mentions shortcut key combos in those two bottom help lines and defines the writeout and exit functions. However, neither admitted manual identifies which commands appear on the two visible bottom help lines, so neither verifies that the save and exit shortcuts are displayed there."
+    },
+    {
+      "claim_id": "E05-079",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+        "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+        "quote": "Normal mode\t\tIn Normal mode you can enter all the normal editor\n\t\t\tcommands.  If you start the editor you are in this\n\t\t\tmode (unless you have set the 'insertmode' option,\n\t\t\tsee below).  This is also known as command mode.",
+        "locator": "Section 5. Modes, introduction"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/intro.txt",
+          "snapshot_digest": "sha256:841ddb7966a47a9e46b5609f356b7896a045d67370a146f9833b482c16a68627",
+          "quote": "Operator-pending mode\tThis is like Normal mode, but after an operator\n\t\t\tcommand has started, and Vim is waiting for a {motion}\n\t\t\tto specify the text that the operator will work on.",
+          "locator": "Section 5. Modes, introduction"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/vim/vim/master/runtime/doc/motion.txt",
+          "snapshot_digest": "sha256:c8191e6cb74b5f467e180c2fa9c1f5096eb35ea86906d29d20a8f3705e40478a",
+          "quote": "The motion commands can be used after an operator command, to have the command\noperate on the text that was moved over.  That is the text between the cursor\nposition before and after the motion.  Operators are generally used to delete\nor change text.",
+          "locator": "Section 1. Motions and operators"
+        }
+      ],
+      "rationale": "The Vim Reference Manual (intro.txt and motion.txt) documents Vim's modal model (Normal/command mode, Insert mode, Operator-pending mode) and combining motion commands with operator commands to delete or change text."
+    },
+    {
+      "claim_id": "E05-080",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/head.1.en.html",
+        "snapshot_digest": "sha256:2098eb0fd06b6ada520cf17ca0aa842524abef29894e9ac1469acefb76cba243",
+        "quote": "head(1) — coreutils — Debian bookworm — Debian Manpages",
+        "locator": "Page title"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/tail.1.en.html",
+          "snapshot_digest": "sha256:416d5c3f9ca797f2e0672d5085755cc8428121c3c83932642441e2de2983c602",
+          "quote": "tail(1) — coreutils — Debian bookworm — Debian Manpages",
+          "locator": "Page title"
+        }
+      ],
+      "rationale": "The two captured Debian Manpages URLs correspond to the Debian bookworm coreutils manual pages for head(1) and tail(1)."
+    },
+    {
+      "claim_id": "E05-081",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/less/less.1.en.html",
+        "snapshot_digest": "sha256:d2050c4a89eb5f466156a5843e7db5f66662ff99675b3a636a7f432ff434285e",
+        "quote": "less(1) — less — Debian bookworm — Debian Manpages",
+        "locator": "Page title"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/file/file.1.en.html",
+          "snapshot_digest": "sha256:6306b72ba72d4dbf615828b6132150b68db80af884394dbd50c904c8bc87f313",
+          "quote": "file(1) — file — Debian bookworm — Debian Manpages",
+          "locator": "Page title"
+        }
+      ],
+      "rationale": "The two captured Debian Manpages URLs correspond to the Debian bookworm manual pages for less(1) and file(1)."
+    },
+    {
+      "claim_id": "E05-082",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://b35a72598961e6a4701517141af4af1a569b2bd0",
+        "snapshot_digest": "sha256:61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378",
+        "quote": "      \"verify\": [\n        \"test \\\"$(wc -l < kitchen-memo.txt)\\\" -eq 5\"\n      ],\n      \"expect_output\": [\n        \"=== KITCHEN MEMO BOARD ===\\n1. Morning prep starts at 6 AM\\n2. New menu items arriving Thursday\\n3. Remember: clean as you go\\n4. Staff meeting at 3 PM Friday\"\n      ]",
+        "locator": "scripts/labs/proofs/ztt-0.5-editing-files.json, blocks[4] (n=5, line 474)"
+      },
+      "rationale": "The committed lab proof for this page (block 5, line 474) verifies that kitchen-memo.txt has five lines and that cat kitchen-memo.txt outputs all five lines exactly as written in Part 1."
+    },
+    {
+      "claim_id": "E05-083",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://b35a72598961e6a4701517141af4af1a569b2bd0",
+        "snapshot_digest": "sha256:61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378",
+        "quote": "      \"expect_output\": [\n        \"=== KITCHEN MEMO BOARD ===\\nChef says: great work today, team!\\n1. Morning prep starts at 6 AM\\n2. New menu items arriving Thursday\\n3. Remember: clean as you go\\n4. Staff meeting at 3 PM Friday\"\n      ]",
+        "locator": "scripts/labs/proofs/ztt-0.5-editing-files.json, blocks[8] (n=9, line 517)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://b35a72598961e6a4701517141af4af1a569b2bd0",
+          "snapshot_digest": "sha256:61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378",
+          "quote": "      \"verify\": [\n        \"test \\\"$(wc -l < kitchen-memo.txt)\\\" -eq 6\"\n      ],",
+          "locator": "scripts/labs/proofs/ztt-0.5-editing-files.json, blocks[7] (n=8, line 503)"
+        }
+      ],
+      "rationale": "The committed lab proof (blocks 8 and 9) checks that the edited kitchen-memo.txt contains six lines and that cat kitchen-memo.txt prints the new note second, immediately below the title line."
+    },
+    {
+      "claim_id": "E05-084",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://b35a72598961e6a4701517141af4af1a569b2bd0",
+        "snapshot_digest": "sha256:61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378",
+        "quote": "      \"expect_output\": [\n        \"=== Kitchen Status Report ===\\nDate: \",\n        \"Chef on duty: \",\n        \"--- Memo Board Contents ---\\n=== KITCHEN MEMO BOARD ===\\nChef says: great work today, team!\\n1. Morning prep starts at 6 AM\\n2. New menu items arriving Thursday\\n3. Remember: clean as you go\\n4. Staff meeting at 3 PM Friday\\n\\n--- Files in current directory ---\",\n        \"kitchen-memo.txt\\nkitchen-report.sh\",\n        \"Report complete. Kitchen is running smoothly!\"\n      ]",
+        "locator": "scripts/labs/proofs/ztt-0.5-editing-files.json, blocks[13] (n=14, line 585)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "A shell script is a text file containing shell commands.\nWhen such a file is used as the first non-option argument when\ninvoking Bash, and neither the -c nor -s option\nis supplied (see Invoking Bash), \nBash reads and executes commands from the file, then exits.",
+          "locator": "Section 3.8 Shell Scripts"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "Command substitution allows the output of a command to replace\nthe command itself.\nThe standard form of command substitution occurs when a command is\nenclosed as follows:\n\n$(command)",
+          "locator": "Section 3.5.4 Command Substitution"
+        }
+      ],
+      "rationale": "The committed lab proof (block 14, line 585) checks that running ./kitchen-report.sh outputs the Date: and Chef on duty: lines, the full six-line memo contents, and the workspace file listing (kitchen-memo.txt and kitchen-report.sh), while the Bash Reference Manual documents shell script execution and $(command) substitution used for $(date) and $(whoami)."
+    },
+    {
+      "claim_id": "E05-085",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Block 18 (line 650) of the committed lab proof scripts/labs/proofs/ztt-0.5-editing-files.json only checks \"output\": [\"unexpected EOF\"] for statement 3 (./broken-report.sh); it does not assert that the error message names the script (broken-report.sh) or contains the phrase \"unexpected end of file\". The Bash Reference Manual documents setting $0 to the script name and exiting non-zero on syntax errors, but does not document the error message format or wording for an unclosed quote."
+    },
+    {
+      "claim_id": "E05-086",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://b35a72598961e6a4701517141af4af1a569b2bd0",
+        "snapshot_digest": "sha256:61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378",
+        "quote": "      \"expect_output\": [\n        \"=== Broken Kitchen Report ===\\nDate: \",\n        \"Memo follows:\\n=== KITCHEN MEMO BOARD ===\\nChef says: great work today, team!\\n1. Morning prep starts at 6 AM\\n2. New menu items arriving Thursday\\n3. Remember: clean as you go\\n4. Staff meeting at 3 PM Friday\"\n      ]",
+        "locator": "scripts/labs/proofs/ztt-0.5-editing-files.json, blocks[20] (n=21, line 677)"
+      },
+      "rationale": "The committed lab proof (block 21, line 677) verifies that running the repaired ./broken-report.sh outputs the heading (=== Broken Kitchen Report ===), Date: line, Memo follows: label, and all six memo lines in that exact order."
+    }
+  ]
+}
