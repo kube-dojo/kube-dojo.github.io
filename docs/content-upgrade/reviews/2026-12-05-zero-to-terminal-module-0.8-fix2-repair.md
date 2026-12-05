@@ -1,0 +1,203 @@
+# Source repair after round 1: prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md (fix 2)
+
+Zero to Terminal 0.8 "Servers and SSH" (#2278) failed its first source round. The [round-1 record](2026-12-05-zero-to-terminal-module-0.8-round1-source-round.md) has 52 UNSUPPORTED claims and 30 omissions, and its receipt was refused with `material_omissions`. This repair changes the page, the lab proof and the seed so that fix round 1 can run. It runs no source round. Fix round 1 runs after this PR lands, with the same verifier seat as round 1. The standing reviewed diff exception on #2278 covers the paths (https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627).
+
+The rule used throughout: state what the captured sources state. Where no captured source states an inference, a piece of advice or a framing sentence, the page now states the facts the sources give, or the sentence is cut.
+
+## Binding
+
+- Page before: blob `912bc5e2add6593ee73515ac0270bcc3fd0b9265`, SHA-256 `b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb` (715 lines).
+- Page after: blob `eb6f79b3932fb6235278f42fad38bf1ed114bc77`, SHA-256 `cbdf26c90c464b34034b3f34577d0c9c4069a2ae52473ecae3f72632f4ebdc75` (705 lines).
+- Seed: SHA-256 `7f696cd38cf362588157a1517209cbb850341e63928857121ab94105c96469b2`. It holds 148 claims and 63 sources, and keeps one link waiver (S08-003, the frontmatter lab link).
+  - Parent seed (main): `b9317c385a130d06109504a278525180b2aceb1f7b756e7fdbefbccc4677c27f`.
+  - Prior verdict set: [`2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json`](2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json), SHA-256 `f995f7f3e3a18ba8012f70d82cd839e0d68d82766c6062d6a04beed8563feeb0`.
+  - The seed was built after main `f46d94c6b263eaa1ed699a3dbdd029cd7a5f305c` was brought into this branch, so the sibling pages it cites (0.5, 0.6, 0.7, 0.9 and the track index) are bound at main's current bytes. The seed's `page_commit` is that branch commit. No tool reads that field.
+  - Seed author: `claude-opus-5-5` (anthropic). TruffleHog 3.99.0 ran on the seed (archive checked against the pinned SHA-256), with no finding and no redaction.
+- Scratch packet: main's builder (`build_source_receipt packet --seed <seed> --prior-seed <parent> --prior-verdicts <prior set>`) exited 0. Packet SHA-256: `e536b864e453ae0f2d795c80b964e413a3ae2ed58c98ee0b37795b1e2a05e6df`.
+  - Literal gaps: 0. Link gaps: 0 apart from the waived S08-003 frontmatter link.
+  - A shadow census reran `coverage_gaps` with every repository path removed from each claim's candidates. It found 0 literal gaps.
+- The lab proof `scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` was regenerated from a fresh inventory with the same expectations. Only `page_sha256` and block line numbers changed, because no code block changed. `lab_proof.py check` binds it to the new page. Execution evidence is the PR's "Lab proofs on kind" run. This task runs no SSH client or server on the host.
+
+## Fix-round plan
+
+The edit reaches the first block (frontmatter and metadata) and almost every section, so nothing carries: all 148 claims are re-verified. Census scope is `page`, because the prior set reported omissions.
+
+| Reason | Count | Claims |
+|---|---:|---|
+| `source_changed` | 52 | Every claim that cites the page or the lab proof, S08-035 (now with the ssh(1) capture as a candidate) and the claims given new candidates |
+| `touched` | 32 | Wording, span or scope changed |
+| `added` | 18 | S08-142 to S08-159 |
+| `affected` | 46 | Unchanged claims in a changed block, listed below |
+
+Removed claims (their text is off the page): S08-006, S08-059, S08-060, S08-069, S08-071, S08-100, S08-122, S08-130, S08-140, S08-141.
+
+Batch plan: 13 batches, 12 claims each and 4 in the last. Probe batch packets range from 432 KB to 1.03 MB; batches 6 and 11 are the largest.
+
+**Affected claims (could flip).** These 46 claims kept their claim digest and were SUPPORTED in round 1. A negative verdict on any of them is a verdict flip, and its adjudicator must come from outside openai (page author), anthropic (this repairer) and xai (round-1 verifier): S08-007, S08-008, S08-016, S08-017, S08-018, S08-019, S08-023, S08-027, S08-028, S08-029, S08-030, S08-036, S08-037, S08-038, S08-039, S08-040, S08-042, S08-043, S08-044, S08-045, S08-046, S08-047, S08-048, S08-049, S08-050, S08-051, S08-052, S08-053, S08-054, S08-055, S08-057, S08-058, S08-076, S08-092, S08-093, S08-094, S08-095, S08-098, S08-110, S08-114, S08-116, S08-118, S08-119, S08-121, S08-123, S08-139. Claims under `source_changed`, `touched` or `added` have new digests, so a negative on them is not a flip.
+
+**S08-035.** Round 1 marked it SUPPORTED but quoted `https://man.openbsd.org/ssh`, which was not one of its candidates. That page is now a candidate, so the claim is `source_changed` and is re-verified in the fix round. Do not pass `--reverify S08-035`: the packet already lists it under `reverified`.
+
+## Censuses
+
+- **Character-level omission census.** Every page character was marked as covered by some claim text at its span, using the seed. The census lists 184 uncovered runs of three or more words outside code fences. They are headings, questions and hints, `<summary>` lines, synthetic-transcript labels, Sources links, and advice and framing sentences the round-1 census did not report. Each of the 30 statements the round-1 census reported is now covered by a claim, narrowed into one, or cut (table below).
+- **Manual inline-literal pass.** Every inline code span in each claim's text was searched in that claim's candidates: 192 matched and 28 missed. The misses are composed examples (for example `ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`), placeholders (`BLANK 1`, `'[hostname]:port'`), and commands assembled from documented parts (`REJECT --reject-with tcp-reset`, `cat /etc/os-release`). One real miss was fixed before seeding: S08-082 says `Connection refused`, so errno(3) is now among its candidates.
+
+## New captures
+
+Four new allowlisted captures, each with the builder's fetcher:
+
+| Slug | URI | Used by |
+|---|---|---|
+| aws-troubleshoot | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html | S08-082, S08-112, S08-147, S08-149, S08-150, S08-151 |
+| gh-test-ssh | https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection | S08-066, S08-124, S08-145 |
+| ansible-adhoc | https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html (final URL under `/projects/ansible/`) | S08-152, S08-153, S08-156 |
+| posix-cat | https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cat.html | S08-075 |
+
+Two more captures were tried and dropped: a cloud vendor's SSH troubleshooting page, which tells readers to delete a mismatched host key and retry, and so contradicts the page's host-trust teaching; and a NIST interagency report, a PDF the fetcher could not decode. Another vendor's OpenSSH guide refused the fetch (HTTP 403).
+
+## Disposition
+
+Classes are the round-1 record's grouping. "narrow" means the page now states what the quoted source states. "source" means a new candidate was added. "cut" means the statement is off the page; "Now covered by" then names the claim, if any, that keeps the taught point. Source names are capture slugs (legend at the end) or repository paths. Each quote was checked, after whitespace normalization, as a substring of the named source.
+
+Counts. Negatives (52): narrow 35, narrow + source 7, cut 10. By class: A 4, B 8, C 32, D 4, E 1, F 3. Omissions (30): claim added 6, narrow + claim added 6, narrow 1, cut 17.
+
+| Claim | Class | Fix | Now covered by | Quoted capture text |
+|---|---|---|---|---|
+| S08-004 | A | narrow | S08-004 | src/content/docs/prerequisites/zero-to-terminal/index.md: "These ranges are the Time to Complete values from the eleven module headers." |
+| S08-005 | A | narrow + source | S08-005 | src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md: "title: "Module 0.6: Git Basics — Track Your Work""<br>src/content/docs/prerequisites/zero-to-terminal/index.md: "Follow the suggested order.** Later exercises combine earlier skills" |
+| S08-006 | B | cut | S08-143 | obsd-ssh: "ssh (SSH client) is a program for logging into a remote machine and for executing commands on a remote machine." |
+| S08-009 | B | narrow | S08-009 | wiki-server: "many run unattended without a computer monitor or input device"<br>wiki-server: "Many servers do not have a graphical user interface (GUI). They are configured and managed remotely." |
+| S08-010 | B | narrow | S08-010 | wiki-server: "a client sends a request to the server, which performs some action and sends a response back to the client" |
+| S08-011 | B | narrow | S08-011 | wiki-server: "Remote management can be conducted via various methods including Microsoft Management Console (MMC), PowerShell, SSH" |
+| S08-012 | B | narrow | S08-012 | obsd-ssh: "ssh (SSH client) is a program for logging into a remote machine and for executing commands on a remote machine." |
+| S08-015 | C | narrow | S08-015 | obsd-ssh: "logs into the machine and gives the user a normal shell as an interactive session" |
+| S08-020 | C | narrow | S08-020 | posix-touch: "If file does not exist: The creat() function is called" |
+| S08-022 | C | narrow | S08-022 | page: "In this module, local means the computer your terminal runs on." |
+| S08-026 | C | narrow | S08-026 | man7-connect: "found no one listening on the remote address"<br>man7-errno: "ECONNREFUSED Connection refused"<br>man7-errno: "ETIMEDOUT Connection timed out" |
+| S08-032 | B | narrow | S08-032 | man7-environ: "HOME A user's login directory." |
+| S08-034 | C | narrow | S08-034 | man7-environ: "may include commands that add variables to the shell's environment"<br>man7-whoami: "Print the user name associated with the current effective user ID." |
+| S08-041 | C | narrow + source | S08-041 | posix-xbd11: "If ECHO is clear, input characters shall not be echoed." |
+| S08-056 | C | narrow | S08-056 | rfc4252: "validate it against the password database" |
+| S08-059 | C | cut | S08-146 | obsd-sshd_config: "Keys listed in this file will be refused for public key authentication." |
+| S08-060 | C | cut | S08-046 (unchanged) | obsd-ssh: "These files contain sensitive data and should be readable by the user but not accessible by others" |
+| S08-062 | B | narrow | S08-062 | rfc4251: "Such fingerprints can easily be verified by using telephone or other external communication channels." |
+| S08-065 | E | narrow | S08-065 | osh-sshconnect: ""'%.200s (%s)' can't be established""<br>osh-sshconnect: ""%s key fingerprint is: %s", type, fp" |
+| S08-066 | D | narrow + source | S08-066 | aws-ec2-users: "compare the fingerprint you obtained in this procedure with the fingerprint that is displayed"<br>gh-test-ssh: "Verify that the fingerprint in the message you see matches GitHub's public key fingerprint." |
+| S08-069 | C | cut | S08-145 | aws-ec2-users: "If the fingerprints don't match, someone might be attempting a man-in-the-middle attack." |
+| S08-071 | C | cut | S08-146 | obsd-ssh: "has one key per line"<br>obsd-sshd_config: "Keys listed in this file will be refused for public key authentication." |
+| S08-072 | C | narrow | S08-072 | rfc4254: "Data transfer for a session is done using SSH_MSG_CHANNEL_DATA and SSH_MSG_CHANNEL_EXTENDED_DATA packets" |
+| S08-074 | C | narrow | S08-074 | obsd-ssh: "The session terminates when the command or shell on the remote machine exits and all X11 and TCP connections have been closed." |
+| S08-075 | C | narrow + source | S08-075 | posix-cat: "The cat utility shall read files in sequence and shall write their contents to the standard output" |
+| S08-077 | C | narrow | S08-077 | posix-date: "The date utility shall write the date and time to standard output" |
+| S08-082 | C | narrow + source | S08-082 | aws-troubleshoot: "Check the route table for the subnet."<br>man7-iptables-ext: "this causes a TCP RST packet to be sent back" |
+| S08-085 | C | narrow | S08-085 | kdl-step3: "The hostname matches your local snapshot — of course: `localhost` *is* this machine." |
+| S08-086 | C | narrow | S08-086 | obsd-ssh: "The variable contains four space-separated values: client IP address, client port number, server IP address, and server port number." |
+| S08-089 | C | narrow | S08-089 | man7-capabilities: "unprivileged processes are subject to full permission checking based on the process's credentials" |
+| S08-091 | C | narrow | S08-091 | obsd-sshd: "Lists the public keys (ECDSA, Ed25519, RSA) that can be used for logging in as this user." |
+| S08-096 | C | narrow | S08-096 | obsd-ssh: "SSH_CONNECTION Identifies the client and server ends of the connection."<br>obsd-ssh: "Host keys are stored in ~/.ssh/known_hosts" |
+| S08-097 | D | narrow | S08-097 | obsd-ssh: "The user should then copy the public key to ~/.ssh/authorized_keys in their home directory on the remote machine." |
+| S08-100 | C | cut | S08-155 | kdl-step3: "Compare with `/tmp/kd-ssh/local-context.txt` from step 1." |
+| S08-101 | C | narrow | S08-101 | man7-connect: "found no one listening on the remote address"<br>osh-sshconnect2: "Permission denied (%s)." |
+| S08-102 | F | narrow | S08-102 | osh-sshconnect: "It is also possible that a host key has just been changed."<br>rfc4251: "verifying this association before any session is initiated" |
+| S08-103 | D | narrow | S08-103 | rfc4251: "Server administrators are encouraged to make host key fingerprints available for checking"<br>obsd-ssh_config: "new host keys will be added to the user known host files only after the user has confirmed" |
+| S08-104 | A | narrow | S08-104 | man7-mktemp: "Create a temporary file or directory, safely, and print its name." |
+| S08-105 | C | narrow | S08-105 | posix-xcu2: "Command substitution allows the output of one or more commands to be substituted in place of the commands themselves." |
+| S08-107 | C | narrow | S08-107 | obsd-ssh-keygen: "-f filename Specifies the filename of the key file." |
+| S08-108 | C | narrow | S08-108 | obsd-ssh: "-G Causes ssh to print its configuration after evaluating Host and Match blocks and exit."<br>obsd-ssh: "no configuration files will be read"<br>posix-grep: "selecting lines matching one or more patterns" |
+| S08-111 | A | narrow | S08-111 | page: "- **Diagnose** whether a command is running locally or on a remote server" |
+| S08-112 | C | narrow + source | S08-112 | man7-connect: "The server may be too busy to accept new connections."<br>aws-troubleshoot: "Check the network access control list (ACL) for the subnet." |
+| S08-113 | C | narrow | S08-113 | man7-connect: "found no one listening on the remote address"<br>man7-iptables-ext: "this causes a TCP RST packet to be sent back" |
+| S08-115 | C | narrow | S08-115 | obsd-ssh: "This is helpful in debugging connection, authentication, and configuration problems." |
+| S08-122 | F | cut | S08-158 | osh-sshconnect: "Someone could be eavesdropping on you right now (man-in-the-middle attack)!" |
+| S08-124 | D | narrow + source | S08-124 | obsd-ssh_config: "new host keys will be added to the user known host files only after the user has confirmed"<br>gh-test-ssh: "If it does, then type yes" |
+| S08-126 | C | narrow | S08-126 | obsd-ssh: "should be readable by the user but not accessible by others" |
+| S08-128 | C | narrow | S08-128 | kdl-setup: "/usr/sbin/sshd -p 2222"<br>kdl-step3: "`localhost` *is* this machine" |
+| S08-130 | B | cut | none | none |
+| S08-140 | C | cut | S08-157 | rfc4251: "it becomes vulnerable to active man-in-the-middle attacks" |
+| S08-141 | F | cut | S08-158 | osh-sshconnect: "It is also possible that a host key has just been changed." |
+
+| Omission (round-1 line) | Fix | Now covered by | Quoted capture text |
+|---|---|---|---|
+| O-14 Complexity | claim added | S08-142 | page: "> **Complexity**: `[MEDIUM]` - Long-form: concepts plus a hands-on connection" |
+| O-35 remote operation framing | narrow + claim added | S08-143, S08-144 | obsd-ssh: "ssh (SSH client) is a program for logging into a remote machine and for executing commands on a remote machine." |
+| O-37 later modules | cut | none | none |
+| O-45 laptop screen | cut | none | none |
+| O-46 laptop for one person | cut | none | none |
+| O-47 laptop GUI | cut | none | none |
+| O-48 laptop uses | cut | none | none |
+| O-192 password entry advice | cut | S08-094 (mistakes row) | none |
+| O-256 compare, stop and ask | claim added | S08-145 | aws-ec2-users: "If the fingerprints don't match, someone might be attempting a man-in-the-middle attack. If they match, you can confidently connect to your instance." |
+| O-258 never remove a key | cut | S08-070 keeps the condition | none |
+| O-265 shared password | cut | S08-146 | none |
+| O-293 check prompt is local | cut | none | none |
+| O-297 terminal window did not move | cut | none | none |
+| O-308 context checks, trusted clock | narrow | S08-077 | posix-date: "The date utility shall write the date and time to standard output" |
+| O-314 timeout first check | claim added | S08-147 | aws-troubleshoot: "Check your security group rules."<br>aws-troubleshoot: "Check the CPU load on your instance; the server may be overloaded." |
+| O-315 refused first check | claim added | S08-148 | man7-connect: "found no one listening on the remote address" |
+| O-316 permission denied first check | claim added | S08-149 | aws-troubleshoot: "verify that you are connecting with the appropriate username for your AMI and that you have specified the proper private key (.pem) file for your instance" |
+| O-317 host key first check | claim added | S08-150 | aws-troubleshoot: "start by confirming that there was an expected change to the host key"<br>aws-troubleshoot: "Before you connect to the instance, you might also want to verify the host fingerprint." |
+| O-321 wrong username advice | narrow + claim added | S08-151 | aws-troubleshoot: "verify that you are connecting with the appropriate username for your AMI" |
+| O-325 authorized server, do not install | cut | none | none |
+| O-337 lifecycle, authorized host | cut | none | none |
+| O-357 same path, different contents | cut | none | none |
+| O-361 investigate connection first | cut | none | none |
+| O-363 runbook and staging premise | cut | none | none |
+| O-369 SSH vs automation | narrow + claim added | S08-152 | ansible-adhoc: "An Ansible ad hoc command uses the /usr/bin/ansible command-line tool to automate a single task on one or more managed nodes." |
+| O-373 lab row tradeoff | narrow + claim added | S08-153 | kdl-intro: "The setup started a dedicated lab SSH server on port `2222`" |
+| O-376 automation row | narrow + claim added | S08-153 | ansible-adhoc: "ad hoc commands are quick and easy, but they are not reusable." |
+| O-380 Kubernetes API sentence | cut | none | none |
+| O-398 unattended jobs row | cut | none | none |
+| O-440 Question 6 answer | narrow + claim added | S08-156 | ansible-adhoc: "automate a single task on one or more managed nodes" |
+
+## Material cuts and their effect on the stated outcomes
+
+Per the repair-first approval (P1), these cuts remove taught material. None removes an outcome.
+
+- **Password and key comparison table (outcome 3, Compare).** The rows "How is one person's access removed?" and "What must you protect?" are gone. No captured source states the password-side cells, and round 1 refused the key-side cells. Revocation is still taught: the team-access question now asks how the server can refuse one engineer's key, and S08-146 answers it from `authorized_keys` (one key per line) and `RevokedKeys`. Private-key protection is still taught in S08-046, S08-051 and the mistakes table (S08-154). The comparison keeps three rows: proof, what travels, and scripted login.
+- **Automation section (outcome 4, Evaluate).** The "review the change once" rationale, the "Give several people access" row and the Kubernetes API sentence are cut. The section now contrasts one `ssh` login with an Ansible ad hoc command across managed nodes, and keeps the observe-before-mutate paragraph and the one-sentence target check. Question 6's answer now states that mechanism instead of listing manual-change risks.
+- **Safety advice with no stating source.** Cut: "never paste [the password] into a chat window", "never remove a key only to make the warning go away", "do not install or start an SSH server on a shared or everyday machine", "substitute only a host and account your lab owner has explicitly authorized", "if authentication never starts, investigate the connection first", and the unattended-jobs mistakes row. The host-key safety teaching stays and is now sourced: verify before answering (S08-066, S08-145), verify before a session (S08-102, RFC 4251), and remove the old key only after the fingerprints match (S08-070, S08-103, S08-124). The mistakes table keeps "Accepting or removing a host key to silence a warning".
+- **Framing.** Cut: the laptop half of the server comparison, "Later modules apply this context-checking habit to Kubernetes", the "same path, different contents" paragraph (the section heading drops "Paths"), "The visible terminal window did not move, but the shell did", the trusted-clock check and the runbook/staging premise. Outcome 1 (Diagnose with `hostname`, `whoami`, `pwd`) is still taught in the Local and Remote section, the lifecycle section, Part 1, Part 2 and Incident B.
+
+The page also takes the two editorial nits carried from the final editorial call of #4224:
+- ED2-01: the `localhost` practice sentence now states its condition, "When an SSH server listens on your computer".
+- ED2-02: the Diagnostic Challenge names its outcomes in words instead of numbers.
+
+## Evidence still to come
+
+- The review of record, the final editorial call at the approved head and the "Lab proofs on kind" run are recorded in the PR body and in the task's evidence archive. They are not committed here, so the approved head does not move.
+- Fix round 1 runs after this PR lands. It uses this seed with the parent and prior set above, and the 13-batch plan.
+
+## Capture slugs
+
+- `page`: this page at the repaired bytes
+- `ansible-adhoc`: https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html
+- `aws-ec2-users`: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html
+- `aws-troubleshoot`: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html
+- `gh-test-ssh`: https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection
+- `kdl-intro`: https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md
+- `kdl-setup`: https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh
+- `kdl-step3`: https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/step3/text.md
+- `man7-capabilities`: https://man7.org/linux/man-pages/man7/capabilities.7.html
+- `man7-connect`: https://man7.org/linux/man-pages/man2/connect.2.html
+- `man7-environ`: https://man7.org/linux/man-pages/man7/environ.7.html
+- `man7-errno`: https://man7.org/linux/man-pages/man3/errno.3.html
+- `man7-iptables-ext`: https://man7.org/linux/man-pages/man8/iptables-extensions.8.html
+- `man7-mktemp`: https://man7.org/linux/man-pages/man1/mktemp.1.html
+- `man7-whoami`: https://man7.org/linux/man-pages/man1/whoami.1.html
+- `obsd-ssh`: https://man.openbsd.org/ssh
+- `obsd-ssh-keygen`: https://man.openbsd.org/ssh-keygen
+- `obsd-ssh_config`: https://man.openbsd.org/ssh_config.5
+- `obsd-sshd`: https://man.openbsd.org/sshd
+- `obsd-sshd_config`: https://man.openbsd.org/sshd_config
+- `osh-sshconnect`: https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c
+- `osh-sshconnect2`: https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect2.c
+- `posix-cat`: https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cat.html
+- `posix-date`: https://pubs.opengroup.org/onlinepubs/9799919799/utilities/date.html
+- `posix-grep`: https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html
+- `posix-touch`: https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html
+- `posix-xbd11`: https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap11.html
+- `posix-xcu2`: https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html
+- `rfc4251`: https://www.rfc-editor.org/rfc/rfc4251
+- `rfc4252`: https://www.rfc-editor.org/rfc/rfc4252
+- `rfc4254`: https://www.rfc-editor.org/rfc/rfc4254
+- `wiki-server`: https://en.wikipedia.org/wiki/Server_(computing)
