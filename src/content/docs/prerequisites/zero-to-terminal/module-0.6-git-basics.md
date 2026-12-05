@@ -476,7 +476,7 @@ The decision framework also helps you avoid destructive commands early in your G
 | Histories have no common ancestor | The two histories started independently. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises. |
 | Getting "updates were rejected" during push | The remote branch may have commits the local branch lacks. | Inspect the error, fetch and compare histories, then choose how to integrate before retrying. |
 | Writing vague commit messages | A subject names an action such as "update" and leaves the reason hidden. | Write the reason for the change so a teammate can recognize it in the log. |
-| Forgetting to stage files before committing | The working directory contains changes, but the staging area is empty when `git commit` runs. | Run `git status`, stage the intended files with `git add`, inspect again, and retry the commit. |
+| Forgetting to stage files before committing | The changes are only in the working directory, and `git commit` without other arguments commits only staged changes. | Run `git status`, stage the intended files with `git add`, and retry the commit. |
 | Committing generated or binary artifacts | Build outputs and logs sit beside source files, and the repository has no ignore policy yet. | Use `git rm` with `--cached` to stop tracking each artifact and keep its local copy. Review and commit the cleanup and add a suitable `.gitignore` pattern. See the [history caveat](#credential-response). |
 | Adding an ignore rule after a file is already tracked | The learner expects `.gitignore` to override history for committed files. | Use the index-only removal above. Follow [credential response](#credential-response) for a secret. |
 
@@ -721,7 +721,7 @@ Output should look similar to the following example; the hashes are illustrative
 
 ### Task 6: Bonus Challenge — Advanced Ignore Rules
 
-You are working on a new application that generates numerous log files ending in `.log` across various directories. You want Git to ignore them while allowing the root file `audit-trail.log` to be deliberately tracked as an exception. Create and test the ignore rules; an exception permits staging that file but does not add or commit it automatically.
+You are working on a new application that generates numerous log files ending in `.log` across various directories. You want Git to ignore them while allowing the root file `audit-trail.log` to be deliberately tracked as an exception. Create and test the ignore rules.
 
 - [ ] `.gitignore` file created with appropriate wildcard and exclusion rules.
 - [ ] Dummy files created to test the rules.
