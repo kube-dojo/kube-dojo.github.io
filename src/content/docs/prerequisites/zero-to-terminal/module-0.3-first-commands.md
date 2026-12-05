@@ -321,14 +321,14 @@ The file `menu.txt` now has the name `daily-specials.txt`.
 
 ## Delete and Clean Up Safely with `rm` and `clear`
 
-Deletion is where terminal precision becomes most important. A graphical desktop usually gives you a trash or recycle bin, and it may ask for confirmation before permanent removal. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.
+Deletion is where terminal precision becomes most important. A graphical desktop can give you a safety net. On a Mac, for example, the Finder moves a deleted item to the Trash, and emptying the Trash shows a warning before items are permanently deleted unless you turn that warning off. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.
 
 Consider how everyday graphical file deletion contrasts with a terminal command. Pause and predict: when you drag a file to the desktop Trash, where does that item go? What safety net does that graphical workflow provide compared to running `rm`?
 
 <details>
 <summary>Check your prediction</summary>
 
-A desktop's Trash or Recycle Bin may provide a holding place for deleted files, but behavior depends on the application and location. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.
+On a Mac, the Trash is a holding place: items you drag there are not deleted until the Trash is emptied, and you can put an item back before then. How long an item stays depends on where it came from; items moved to the Trash from iCloud Drive are emptied automatically after 30 days. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.
 </details>
 
 `rm` stands for remove. It deletes a file at the path you provide, or in the current directory if you provide only a file name. Before you run it, use `pwd` to confirm where you are and `ls` to confirm the target name. If there is any doubt, stop. A few seconds of checking is cheaper than rebuilding work you removed from the wrong directory.
@@ -351,7 +351,7 @@ rm -r sample-cafe-copy
 
 The `-r` flag means "recursive", which is the same idea you saw with `cp -r`, but now the action is removal rather than copying. Be especially careful with commands copied from the internet that include `rm -rf`, where `-f` asks for forceful removal and suppresses many prompts. You do not need `-f` for this module. The safer beginner habit is to remove known practice directories by explicit name after listing their contents.
 
-A dangerous example is shown below only so you recognize it. Do not run it. GNU `rm`, as used in the Ubuntu lab, normally refuses recursive removal of `/` because `--preserve-root` is the default. The [GNU `rm` manual page](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html) documents this protection. It does not protect every other directory you might accidentally name, so it does not make careless deletion safe.
+A dangerous example is shown below only so you recognize it. Do not run it. The [POSIX `rm` specification](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html) requires `rm` to refuse an operand that resolves to the root directory, and GNU `rm` normally refuses recursive removal of `/` because `--preserve-root` is the default, as the [GNU `rm` manual page](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html) documents. This protection does not cover every other directory you might accidentally name, so it does not make careless deletion safe.
 
 ```text
 rm -rf /
@@ -496,7 +496,7 @@ You are setting up an imaginary restaurant. Use the fresh workspace you created 
 
 ### Step 1: Return to your disposable workspace
 
-If you completed the walkthrough, your workspace already exists, so skip the next block. If you chose a different name there, use it in place of `kubedojo-first-commands` in every command below. If you skipped the walkthrough, create the workspace now. The command below is the walkthrough's `cd ~` and `mkdir kubedojo-first-commands` in one step, with the path written from your home directory. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and use it in place of `kubedojo-first-commands` in every command below.
+If you completed the walkthrough, your workspace already exists, so skip the next block. If you chose a different name there, use it in place of `kubedojo-first-commands` in every command below. If you skipped the walkthrough, create the workspace now. The command below creates the walkthrough's `kubedojo-first-commands` directory in your home directory, because the shell replaces the leading `~` with your home directory. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and use it in place of `kubedojo-first-commands` in every command below.
 
 ```bash
 mkdir ~/kubedojo-first-commands
@@ -704,7 +704,7 @@ cd ~/kubedojo-first-commands/restaurant/dining-room
 ls ../storage/pantry/sugar.txt
 ```
 
-The `..` takes you to `restaurant`, where `storage` exists. The original `touch` would reach the pantry from `restaurant` and update `olive-oil.txt` now that it exists. You can answer this by tracing the path.
+The `..` takes you to `restaurant`, where `storage` exists. No, the original `touch` would not report the same error from `restaurant`. From there, `storage` is a child directory, so `storage/pantry/olive-oil.txt` reaches the pantry file. Because that file now exists, `touch` updates its timestamps instead of reporting a missing path.
 </details>
 
 ### Step 8: Clean up
