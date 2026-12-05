@@ -7,13 +7,13 @@ The rule used throughout: state what the captured sources state. Where no captur
 ## Binding
 
 - Page before: blob `912bc5e2add6593ee73515ac0270bcc3fd0b9265`, SHA-256 `b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb` (715 lines).
-- Page after: blob `ae6d7b76e6e64a96934bafca795fd1459f39a428`, SHA-256 `432e29c4dcc89b6ced0f570ea13471db107cc67643643634631e379a04fc0e49` (708 lines).
-- Seed: SHA-256 `32df253306ee4d29cd5afc260af357eee741c46262595c851c2aaccb7e9a0799`. It holds 155 claims and 64 sources, and keeps one link waiver (S08-003, the frontmatter lab link).
+- Page after: blob `779ed00f99a5d82f83054b85ed426875ea31a634`, SHA-256 `fe5fcb91805f05ba31c5779dd95e197400ef88d5a71e4ade0853626ae8a74dab` (709 lines).
+- Seed: SHA-256 `dc2866f6d96ae5b2772d17376cb050dd891ecaf7cc074064e45610cf19d3b595`. It holds 155 claims and 65 sources, and keeps one link waiver (S08-003, the frontmatter lab link).
   - Parent seed (main): `b9317c385a130d06109504a278525180b2aceb1f7b756e7fdbefbccc4677c27f`.
   - Prior verdict set: [`2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json`](2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json), SHA-256 `f995f7f3e3a18ba8012f70d82cd839e0d68d82766c6062d6a04beed8563feeb0`.
-  - The seed was built after main `f46d94c6b263eaa1ed699a3dbdd029cd7a5f305c` was brought into this branch, so the sibling pages it cites (0.5, 0.6, 0.7, 0.9 and the track index) are bound at main's bytes. Main has since gained only review records (#4241), none of which the seed cites. The seed's `page_commit` is that branch commit. No tool reads that field.
+  - The seed was built after main `f46d94c6b263eaa1ed699a3dbdd029cd7a5f305c` was brought into this branch, so the sibling pages it cites (0.5, 0.6, 0.7, 0.9 and the track index) are bound at main's bytes. Main has since gained only review records (#4241, #4240, #4243), none of which the seed cites. The seed's `page_commit` is that branch commit. No tool reads that field.
   - Seed author: `claude-opus-5-5` (anthropic). TruffleHog 3.99.0 ran on the seed (archive checked against the pinned SHA-256), with no finding and no redaction.
-- Scratch packet: main's builder (`build_source_receipt packet --seed <seed> --prior-seed <parent> --prior-verdicts <prior set>`) exited 0. Packet SHA-256: `0b0fd3116ea5189be6901e373ed613ba0739d7ef2cdfff001d7895d35935c153`.
+- Scratch packet: main's builder (`build_source_receipt packet --seed <seed> --prior-seed <parent> --prior-verdicts <prior set>`) exited 0. Packet SHA-256: `7b197eea8e3ce777a567a75815b8db5998e0f15b1e8deb5086fbe66e552b8806`.
   - Literal gaps: 0. Link gaps: 0 apart from the waived S08-003 frontmatter link.
   - A shadow census reran `coverage_gaps` with every repository path removed from each claim's candidates. It found 0 literal gaps.
 - The lab proof `scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` was regenerated from a fresh inventory with the same expectations. Only `page_sha256` and block line numbers changed, because no code block changed. `lab_proof.py check` binds it to the new page. Execution evidence is the PR's "Lab proofs on kind" run. This task runs no SSH client or server on the host.
@@ -31,7 +31,7 @@ The edit reaches the first block (frontmatter and metadata) and almost every sec
 
 Removed claims (their text is off the page): S08-006, S08-059, S08-060, S08-069, S08-071, S08-100, S08-122, S08-130, S08-140, S08-141.
 
-Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets range from 436 KB to 1.06 MB; batches 7 and 12 are the largest.
+Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets range from 437 KB to 1.08 MB; batches 10 and 12 are the largest.
 
 **Affected claims (could flip).** These 45 claims kept their claim digest and were SUPPORTED in round 1. A negative verdict on any of them is a verdict flip, and its adjudicator must come from outside openai (page author), anthropic (this repairer) and xai (round-1 verifier): S08-007, S08-008, S08-016, S08-017, S08-018, S08-019, S08-023, S08-027, S08-028, S08-029, S08-030, S08-036, S08-037, S08-038, S08-039, S08-040, S08-042, S08-043, S08-044, S08-045, S08-046, S08-047, S08-048, S08-049, S08-050, S08-051, S08-052, S08-053, S08-054, S08-055, S08-057, S08-058, S08-076, S08-092, S08-093, S08-094, S08-095, S08-110, S08-114, S08-116, S08-118, S08-119, S08-121, S08-123, S08-139. Claims under `source_changed`, `touched` or `added` have new digests, so a negative on them is not a flip.
 
@@ -39,28 +39,29 @@ Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets r
 
 ## Censuses
 
-- **Character-level omission census.** Every page character was marked as covered by some claim text at its span, using the seed. The census lists 173 uncovered runs of three or more words outside code fences. They are headings, questions and hints, `<summary>` lines, synthetic-transcript labels, Sources links, and advice and framing sentences the round-1 census did not report. Each of the 30 statements the round-1 census reported is now covered by a claim, narrowed into one, or cut (table below).
-- **Manual inline-literal pass.** Every inline code span in each claim's text was searched in that claim's candidates: 199 matched and 30 missed. The misses are composed examples (for example `ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`), placeholders (`BLANK 1`, `'[hostname]:port'`), the scenario's own values (`chef`, `echo $USER`), and commands assembled from documented parts (`REJECT --reject-with tcp-reset`, `cat /etc/os-release`). One real miss was fixed before seeding: S08-082 says `Connection refused`, so errno(3) is now among its candidates.
+- **Character-level omission census.** Every page character was marked as covered by some claim text at its span, using the seed. The census lists 174 uncovered runs of three or more words outside code fences. They are headings, questions and hints, `<summary>` lines, synthetic-transcript labels, Sources links, and advice and framing sentences the round-1 census did not report. Each of the 30 statements the round-1 census reported is now covered by a claim, narrowed into one, or cut (table below).
+- **Manual inline-literal pass.** Every inline code span in each claim's text was searched in that claim's candidates: 198 matched and 30 missed. The misses are composed examples (for example `ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`), placeholders (`BLANK 1`, `'[hostname]:port'`), the scenario's own values (`chef`, `echo $USER`), and commands assembled from documented parts (`REJECT --reject-with tcp-reset`, `cat /etc/os-release`). One real miss was fixed before seeding: S08-082 says `Connection refused`, so errno(3) is now among its candidates.
 
 ## New captures
 
-Five new allowlisted captures, each with the builder's fetcher:
+Six new allowlisted captures, each with the builder's fetcher:
 
 | Slug | URI | Used by |
 |---|---|---|
-| aws-troubleshoot | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html | S08-082, S08-112, S08-115, S08-124, S08-147, S08-149, S08-150, S08-151, S08-161 |
+| aws-troubleshoot | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html | S08-082, S08-112, S08-115, S08-147, S08-149, S08-150, S08-151, S08-161 |
 | gh-test-ssh | https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection | S08-066, S08-103, S08-124, S08-145 |
 | ansible-adhoc | https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html (final URL under `/projects/ansible/`) | S08-152, S08-153, S08-156 |
 | posix-cat | https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cat.html | S08-075 |
 | ms-ssh-trouble | https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection | S08-082, S08-101, S08-148, S08-162 |
+| gcp-ssh-trouble | https://cloud.google.com/compute/docs/troubleshooting/troubleshooting-ssh-errors | S08-103, S08-124 |
 
-Two more captures were tried and dropped: a cloud vendor's SSH troubleshooting page, which tells readers to delete a mismatched host key and retry, and so contradicts the page's host-trust teaching; and a NIST interagency report, a PDF the fetcher could not decode. Another vendor's OpenSSH guide refused the fetch (HTTP 403).
+Google Cloud's SSH troubleshooting page was set aside at first: for a host key mismatch it tells readers to delete the host key and retry the connection, with no verification step. Review round 3 asked for a source that states that remove-then-reconnect order, so S08-103 and S08-124 now cite it for the order only. The out-of-band verification before it comes from RFC 4251, AWS and the warning itself. Two captures failed: a NIST interagency report (a PDF the fetcher could not decode) and another vendor's OpenSSH guide (HTTP 403).
 
 ## Disposition
 
 Classes are the round-1 record's grouping. "narrow" means the page now states what the quoted source states. "source" means a new candidate was added. "cut" means the statement is off the page; "Now covered by" then names the claim, if any, that keeps the taught point. Source names are capture slugs (legend at the end) or repository paths. Each quote was checked, after whitespace normalization, as a substring of the named source.
 
-Counts. Negatives (52): narrow 33, narrow + source 9, cut 10. By class: A 4, B 8, C 32, D 4, E 1, F 3. Omissions (30): claim added 6, narrow + claim added 7, narrow 1, cut 16.
+Counts. Negatives (52): narrow 32, narrow + source 10, cut 10. By class: A 4, B 8, C 32, D 4, E 1, F 3. Omissions (30): claim added 6, narrow + claim added 7, narrow 1, cut 16.
 
 | Claim | Class | Fix | Now covered by | Quoted capture text |
 |---|---|---|---|---|
@@ -100,7 +101,7 @@ Counts. Negatives (52): narrow 33, narrow + source 9, cut 10. By class: A 4, B 8
 | S08-100 | C | cut | S08-155 | kdl-step3: "Compare with `/tmp/kd-ssh/local-context.txt` from step 1." |
 | S08-101 | C | narrow + source | S08-101 | man7-connect: "found no one listening on the remote address"<br>ms-ssh-trouble: "Check that SSH service is running"<br>osh-sshconnect2: "Permission denied (%s)." |
 | S08-102 | F | narrow | S08-102 | osh-sshconnect: "It is also possible that a host key has just been changed."<br>rfc4251: "verifying this association before any session is initiated" |
-| S08-103 | D | narrow | S08-103 | rfc4251: "Server administrators are encouraged to make host key fingerprints available for checking by some means whose security does not rely on the integrity of the actual host keys"<br>gh-test-ssh: "If it does, then type yes" |
+| S08-103 | D | narrow + source | S08-103 | rfc4251: "Server administrators are encouraged to make host key fingerprints available for checking by some means whose security does not rely on the integrity of the actual host keys"<br>gcp-ssh-trouble: "delete the host key from the ~/.ssh/known_hosts file, then retry the connection"<br>gh-test-ssh: "If it does, then type yes" |
 | S08-104 | A | narrow | S08-104 | man7-mktemp: "Create a temporary file or directory, safely, and print its name." |
 | S08-105 | C | narrow | S08-105 | posix-xcu2: "Command substitution allows the output of one or more commands to be substituted in place of the commands themselves." |
 | S08-107 | C | narrow | S08-107 | obsd-ssh-keygen: "-f filename Specifies the filename of the key file." |
@@ -110,7 +111,7 @@ Counts. Negatives (52): narrow 33, narrow + source 9, cut 10. By class: A 4, B 8
 | S08-113 | C | narrow | S08-113 | man7-connect: "found no one listening on the remote address"<br>man7-iptables-ext: "this causes a TCP RST packet to be sent back" |
 | S08-115 | C | narrow + source | S08-115 | obsd-ssh: "This is helpful in debugging connection, authentication, and configuration problems."<br>aws-troubleshoot: "verify that you are connecting with the appropriate username for your AMI and that you have specified the proper private key (.pem) file for your instance" |
 | S08-122 | F | cut | S08-158 | osh-sshconnect: "Someone could be eavesdropping on you right now (man-in-the-middle attack)!" |
-| S08-124 | D | narrow + source | S08-124 | obsd-ssh-keygen: "Removes all keys belonging to the specified hostname (with optional port number) from a known_hosts file."<br>aws-troubleshoot: "start by confirming that there was an expected change to the host key"<br>gh-test-ssh: "If it does, then type yes" |
+| S08-124 | D | narrow + source | S08-124 | obsd-ssh-keygen: "Removes all keys belonging to the specified hostname (with optional port number) from a known_hosts file."<br>gcp-ssh-trouble: "delete the host key from the ~/.ssh/known_hosts file, then retry the connection"<br>gh-test-ssh: "If it does, then type yes" |
 | S08-126 | C | narrow | S08-126 | obsd-ssh: "should be readable by the user but not accessible by others" |
 | S08-128 | C | narrow | S08-128 | kdl-setup: "/usr/sbin/sshd -p 2222"<br>kdl-step3: "`localhost` *is* this machine" |
 | S08-130 | B | cut | none | none |
@@ -194,6 +195,17 @@ The page also takes the two editorial nits carried from the final editorial call
 | F9 | A forced `command=` can replace the shell | S08-014 adds "the server lets your account start an interactive shell" |
 | F10 | Incident C step 4's condition and stop branch were unclaimed | S08-124 now claims the whole step, which is reworded to AWS's "expected change" check and the warning's own "contact your system administrator" |
 
+## Review of record, round 3
+
+`gpt-6.2-sol` reviewed head `697bbee0fe692f6de0eada38e67f2627b81cb79a` (task `turn-kd-28-ztt08fix2-r3`) and returned CHANGES_REQUESTED. It confirmed F1, F7 and F8 resolved. It rebuilt the packet byte for byte and found all 93 quoted excerpts in their captures. It contested F4, F5, F9 and F10. Commit `a0b2649da` (page and lab proof) and the reseed commit that carries this record address them:
+
+| ID | Round-3 point | Fix |
+|---|---|---|
+| F4 | A changed key, with an old key still on record, is refused, not prompted | S08-064 separates the new-key prompt from the changed-key refusal, quoting `StrictHostKeyChecking ask` in ssh_config(5). S08-070 and S08-157 add "while any of them still holds the old key, it refuses to connect" |
+| F5 | An absent listener is one cause, not the cause, and the network security group check is Azure-specific | S08-082 says "one cause". S08-101 and S08-162 scope Microsoft's checks to Azure Linux VMs, with the network security group check "on Azure" |
+| F9 | A client-side remote command (`RemoteCommand`) also replaces the shell | S08-014 adds "you specify no remote command" |
+| F10 | AWS puts old-key removal after connecting, so the remove-then-reconnect order was unsourced | S08-103 and S08-124 attribute the order to Google Cloud's guidance for a host key mismatch ("delete the host key from the ~/.ssh/known_hosts file, then retry the connection"). AWS is no longer a candidate of S08-124 |
+
 ## Evidence still to come
 
 - The review of record, the final editorial call at the approved head and the "Lab proofs on kind" run are recorded in the PR body and in the task's evidence archive. They are not committed here, so the approved head does not move.
@@ -205,6 +217,7 @@ The page also takes the two editorial nits carried from the final editorial call
 - `ansible-adhoc`: https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html
 - `aws-ec2-users`: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html
 - `aws-troubleshoot`: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html
+- `gcp-ssh-trouble`: https://cloud.google.com/compute/docs/troubleshooting/troubleshooting-ssh-errors
 - `gh-test-ssh`: https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection
 - `kdl-intro`: https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md
 - `kdl-setup`: https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh
