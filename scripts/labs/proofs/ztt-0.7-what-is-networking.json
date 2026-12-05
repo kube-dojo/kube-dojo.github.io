@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.7-what-is-networking.md",
-  "page_sha256": "5d004fcfd71440d5cb86f6b65b35aa3a999374a5cd5daee0a0538fe7f85f35bb",
+  "page_sha256": "f92d586a5a4417018396cbb02b320984d67e6d17eefefcad6091d111f12e03e6",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [

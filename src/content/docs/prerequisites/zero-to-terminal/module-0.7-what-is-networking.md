@@ -268,7 +268,7 @@ $ curl -sS --max-time 10 https://example.com/
 ...
 ```
 
-Use `curl -I` when you need the status and headers. It sends a HEAD request, which returns no response content. If curl reports a proxy's connection status before the site's response, read the status for the HEAD request.
+A plain curl request for a page uses GET to request its content. Use `curl -I` to send HEAD when you only need the status and headers. A redirect such as `302 Found` can include a `Location` header that tells the client which URL to try next. If curl reports a proxy's connection status first, read the later status for the HEAD request.
 
 ```text
 $ curl -I https://example.com/
