@@ -7,14 +7,15 @@ Editorial layer for page blob `7008236dd191f5370949c041e590cacd3fb996a3`, digest
 - Review task: `turn-kd-25-ztt02-opus-ed2`, run nonce `23338d59cb7e434ab06afc021961ee0a`, status `done`, 698.6 s, finished 2026-12-05T01:54:34Z. This is an editorial call, not the PR's review of record.
 - Reviewer: `grok-4.7-high` (family xai; Cursor reported `Grok 4.7 256K High`), harness `cursor` (native Cursor CLI), effort high, read-only. The reviewer was chosen by the installed resolver: `closeout_cli resolve-reviewer --author-model claude-opus-5-5 --subject-family openai --review-profile code --domain code --risk low`. Without the openai exclusion the resolver named `gpt-6.2-sol`, the family of the page's original author.
 - Author of the repair: `claude-opus-5-5` (family anthropic), dispatch `turn-kd-25-ztt02-opus`. Original page author: `gpt-6.2-sol` (family openai). The reviewer is outside both families.
-- Reviewed head: `14c311025bc06481e93b62a79db124997b3fd4c9` (merge-base `50b354a70d0e8f04f4491bdc39138ac0a3f58019`). Later heads of PR #4165 change only the claim inventory and this record, not the page bytes.
+- Reviewed head: `14c311025bc06481e93b62a79db124997b3fd4c9` (merge-base `50b354a70d0e8f04f4491bdc39138ac0a3f58019`), page blob `7008236d`.
+- Bytes after this call: review-of-record finding F1 changed one sentence at line 39, at head `a99b351d`. Final blob `8b6cca3fb3f0585d66c6857ef3a7750d3759d289`, SHA-256 `3007a6fb480abac6f3ff84adf36bd2246a66bee012f7e5e2b314ecb72d449785`. The sentence "A GUI can show images and drawings directly, and a dashboard can show data as a chart." became "A GUI window can hold content such as a web page, an email message, or a drawing, and a dashboard can show data over time as a graph." This call therefore binds blob `7008236d`, not the final blob. An editorial verdict at the final bytes is still required for acceptance.
 - Rubric: `docs/quality-rubric.md` (D1-D8, L1-L5) and `docs/review-contract.md`.
 - Verdict: `APPROVE_WITH_NITS`. Module 33/40 and lab 21/25, every dimension at least 4. No material findings, 8 nits. All 8 call-1 findings are reported resolved.
 - Reply sha256 `a5879dbff19e72d1c47bdf2a263c060b573765fb8f95a7e5a8b494400d9bc310`, equal to the dispatcher's `result_sha256`. One redaction (operational security): in the first line of "Identity and checks", the absolute path of the reviewer's worktree on the review machine is replaced with `<review worktree>`. Nothing else is changed.
 
 ## Finding dispositions (author)
 
-No material findings. The page stays at the reviewed bytes, so this editorial call remains bound to the final page digest. Every nit is carried for the page's next content revision. Owner: claude-cto, who decides whether to open a follow-up.
+No material findings. Apart from the one-sentence line-39 source fix recorded above, the page stays at the reviewed bytes. Every nit is carried for the page's next content revision. Owner: claude-cto, who decides whether to open a follow-up.
 
 | Nit | Lines | Disposition |
 |---|---|---|
