@@ -1,0 +1,203 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
+  "page_sha256": "42f09871ff4eaad8262c98066f3f459ad6f1e15f6e85fdef53554ce3473802b3",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Option A. Check the Docker endpoint",
+      "line": 126,
+      "lang": "bash",
+      "sha256": "3d7e6ecc239573a8047a48352bf690e6eeed854df8350316a2bc9ae9a45b7f8e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Endpoints",
+        "Server:"
+      ],
+      "verify": [
+        "docker context inspect --format '{{.Endpoints.docker.Host}}' \"$lesson_context\" | grep -Fx 'unix:///var/run/docker.sock'",
+        "test \"$(docker --context \"$lesson_context\" version --format '{{.Server.Version}}' | cut -d. -f1)\" -ge 28",
+        "docker --context \"$lesson_context\" image ls >/dev/null && ! docker --context \"$lesson_context\" image inspect 'nginx@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3' >/dev/null 2>&1",
+        "listeners=$(ss -H -ltn 'sport = :8080') && test -z \"$listeners\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Option A. Create, start and verify",
+      "line": 140,
+      "lang": "bash",
+      "sha256": "8746908d587d3044b501d53bb5a1b17a6559a38016caa4de93ec1946e4e0712f",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ \"$lesson_container\" =~ ^[0-9a-f]{64}$ ]]",
+        "docker --context \"$lesson_context\" inspect --type container --format '{{.State.Status}}' \"$lesson_container\" | grep -Fx created",
+        "docker --context \"$lesson_context\" image inspect \"$lesson_image\" >/dev/null"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Option A. Create, start and verify",
+      "line": 148,
+      "lang": "bash",
+      "sha256": "3d4be74fadb3d26d921d38d6d6df050ecb71a17c48f4faf1872e53d8a566bc84",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "127.0.0.1:8080\n"
+      ],
+      "verify": [
+        "docker --context \"$lesson_context\" inspect --type container --format '{{.State.Running}}' \"$lesson_container\" | grep -Fx true",
+        "docker --context \"$lesson_context\" port \"$lesson_container\" 80/tcp | grep -Fx '127.0.0.1:8080'",
+        "docker --context \"$lesson_context\" top \"$lesson_container\" | grep -F 'nginx: master process'",
+        "docker --context \"$lesson_context\" exec \"$lesson_container\" nginx -T 2>&1 | grep -Eq '^[[:space:]]*root[[:space:]]+/usr/share/nginx/html;'"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Option A. Create, start and verify",
+      "line": 158,
+      "lang": "bash",
+      "sha256": "39c36d10abb3324e307834bbbb8c34c8be4ff19acc11a3c31aa8112565f3b504",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test -d \"$lesson_dir\"",
+        "grep -Fx '<h1>My first server</h1>' \"$lesson_dir/index.html\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Option A. Create, start and verify",
+      "line": 170,
+      "lang": "bash",
+      "sha256": "fa1254e72f42bc39cc79c3a3804c2b8c8e0c16a764aad52e1e439deaae53ca62",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "docker --context \"$lesson_context\" exec \"$lesson_container\" cat /usr/share/nginx/html/index.html | cmp \"$lesson_dir/index.html\" -"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Option A. Create, start and verify",
+      "line": 176,
+      "lang": "bash",
+      "sha256": "2469e631a18e8b73d754f3f9e55a577878130ac19a448cd8cba2df199216f6cf",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "200\n"
+      ],
+      "verify": [
+        "cmp \"$lesson_dir/index.html\" \"$lesson_dir/served.html\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Option A. Break the listener, explain the result and restore it",
+      "line": 187,
+      "lang": "bash",
+      "sha256": "2b91683f652310510481ea937b64dcc88b438a00372d1f8211ad0092cf81c9d8",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "curl: (7)"
+          ]
+        }
+      ],
+      "verify": [
+        "docker --context \"$lesson_context\" inspect --type container --format '{{.State.Running}}' \"$lesson_container\" | grep -Fx false"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Option A. Break the listener, explain the result and restore it",
+      "line": 212,
+      "lang": "bash",
+      "sha256": "2c954942b2693ff567cbc8d5cdb346ad1e1ba61eaa8e19f888f316a9808f9d98",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "200\n"
+      ],
+      "verify": [
+        "docker --context \"$lesson_context\" port \"$lesson_container\" 80/tcp | grep -Fx '127.0.0.1:8080'",
+        "cmp \"$lesson_dir/index.html\" \"$lesson_dir/served.html\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Option A. Break the listener, explain the result and restore it",
+      "line": 222,
+      "lang": "bash",
+      "sha256": "8d118fc7e4b4f1759c846320cc1addbc02254378ed4c62c10602adffe6f88a6f",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "docker --context \"$lesson_context\" ps >/dev/null && ! docker --context \"$lesson_context\" inspect --type container \"$lesson_container\" >/dev/null 2>&1",
+        "cmp \"$lesson_dir/index.html\" \"$lesson_dir/served.html\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Option B. Open the remote shell and check nginx",
+      "line": 231,
+      "lang": "bash",
+      "sha256": "ab95a755d0c4620d15c4bacc6e2268ac583ca3f818a4c4dba3ff72ebeb5a34f1",
+      "run": "skip",
+      "reason": "Requires an authorized disposable cloud VM, its SSH credentials and an interactive host-key check. Record the verified host fingerprint and remote login result without recording the private key."
+    },
+    {
+      "n": 11,
+      "heading": "Option B. Open the remote shell and check nginx",
+      "line": 238,
+      "lang": "bash",
+      "sha256": "f91400fa4701b0be1b51bedab34d7a6c34c3acd1040af474ad721c07d9fd7e7e",
+      "run": "skip",
+      "reason": "Runs on the authorized cloud VM. Requires sudo and package installation on that VM. Record the service state and the port 80 listener address."
+    },
+    {
+      "n": 12,
+      "heading": "Option B. Test both sides, break one file and restore it",
+      "line": 250,
+      "lang": "bash",
+      "sha256": "e29c1e0377fc6f7b4cc87b5bea504ba4d1b87a6779d9615855ef72abbc1ff1b3",
+      "run": "skip",
+      "reason": "Runs on the authorized cloud VM and opens an interactive editor. Record the local HTTP status and whether the body contains the saved title."
+    },
+    {
+      "n": 13,
+      "heading": "Option B. Test both sides, break one file and restore it",
+      "line": 257,
+      "lang": "bash",
+      "sha256": "09ae0514b47b05de6e80e65c2b8be68e0dacdd1f95639050c51a2fa9441c97a0",
+      "run": "skip",
+      "reason": "Requires the authorized cloud VM and its public endpoint, tested from the learner computer. Record the external HTTP status or connection error and compare it with the local result."
+    },
+    {
+      "n": 14,
+      "heading": "Option B. Test both sides, break one file and restore it",
+      "line": 265,
+      "lang": "bash",
+      "sha256": "9c4e205422b93841669d40bb671bfe41d6a0e453175ce8410bcefec9d297e16d",
+      "run": "skip",
+      "reason": "Renames the learner file on the authorized cloud VM. Record the missing-path status and whether the response still contains the original title."
+    },
+    {
+      "n": 15,
+      "heading": "Option B. Test both sides, break one file and restore it",
+      "line": 272,
+      "lang": "bash",
+      "sha256": "627603a52f0584b4014fd63a2afc836f1bbb5329ed5406c8c30897f2534202c3",
+      "run": "skip",
+      "reason": "Restores the learner file on the authorized cloud VM. Record the local and external status and matching title, then verify the agreed VM teardown with the owner."
+    }
+  ]
+}
