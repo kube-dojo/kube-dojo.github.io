@@ -12,7 +12,11 @@
       "lang": "bash",
       "sha256": "fe1deab9a1a8d1a1cc3d4da9660de8abbe98790511d434e078843faa377c96a2",
       "statements": 1,
-      "run": "required"
+      "run": "required",
+      "verify": [
+        "test \"$(dpkg-query -W -f='${db:Status-Status}' htop 2>/dev/null)\" != installed",
+        "test \"$(dpkg-query -W -f='${db:Status-Status}' tree 2>/dev/null)\" != installed"
+      ]
     },
     {
       "n": 2,
@@ -50,6 +54,10 @@
       "sha256": "4c355bb3be1eca461e096d2d844ff5e5ea9250f0a64180fe357d70dc91c18280",
       "statements": 1,
       "run": "required",
+      "expect_output": [
+        "Unpacking htop",
+        "Setting up htop"
+      ],
       "verify": [
         "dpkg-query -W -f='${db:Status-Status}\\n' htop | grep -qx installed"
       ]
@@ -80,6 +88,10 @@
       "sha256": "a2b8780c04ee4dde87633aa292dd68bd6a36cca129db6230d5c775642f18d464",
       "statements": 1,
       "run": "required",
+      "expect_output": [
+        "Unpacking tree",
+        "Setting up tree"
+      ],
       "verify": [
         "dpkg-query -W -f='${db:Status-Status}\\n' tree | grep -qx installed"
       ]
