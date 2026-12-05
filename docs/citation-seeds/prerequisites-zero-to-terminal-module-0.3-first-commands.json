@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.3-first-commands",
   "page_sha256": "758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
-  "page_commit": "c187e675e79779a4e8a6a65b0b8f27c67697895e",
+  "page_commit": "4a4c156c037a7f43633fc375fa228d0e2d077ad0",
   "page_blob": "5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -1070,9 +1070,10 @@
       "claim_text": "rm daily-specials.txt",
       "line_start": 337,
       "line_end": 337,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html"
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1905,9 +1906,10 @@
       "claim_text": "touch olive-oil.txt",
       "line_start": 634,
       "line_end": 634,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2016,10 +2018,11 @@
       "claim_text": "mv kitchen/olive-oil.txt storage/pantry/",
       "line_start": 682,
       "line_end": 682,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+        "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2349,11 +2352,12 @@
       "claim_text": "mkdir ~/kubedojo-first-commands",
       "line_start": 502,
       "line_end": 502,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
-        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html"
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     }
   ],
