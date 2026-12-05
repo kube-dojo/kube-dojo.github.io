@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+  "page_sha256": "72c7a400e44bfa598cb2bc9ea41012d4f2228a5a75a20135b36426edacaaf439",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Task 1: Refresh the Package Catalog",
-      "line": 476,
+      "line": 472,
       "lang": "bash",
-      "sha256": "fe1deab9a1a8d1a1cc3d4da9660de8abbe98790511d434e078843faa377c96a2",
+      "sha256": "0d320c95c0d4c280ab5d0859ba1524e9bd83830934a90eaee035e9bd14e33350",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -21,7 +21,7 @@
     {
       "n": 2,
       "heading": "Task 1: Refresh the Package Catalog",
-      "line": 482,
+      "line": 478,
       "lang": "bash",
       "sha256": "14afd7eaba8b396ec56852d79318ece8fb8596993e9a2ffe2f72b56d91b27a62",
       "run": "skip",
@@ -30,7 +30,7 @@
     {
       "n": 3,
       "heading": "Task 2: Install and Run `htop`",
-      "line": 496,
+      "line": 492,
       "lang": "bash",
       "sha256": "955c306b1db07a7fb275a713f730fc3730ed29dbb6fdc593bbb819d05eb9d9e0",
       "statements": 1,
@@ -49,12 +49,17 @@
     {
       "n": 4,
       "heading": "Task 2: Install and Run `htop`",
-      "line": 502,
+      "line": 498,
       "lang": "bash",
       "sha256": "4c355bb3be1eca461e096d2d844ff5e5ea9250f0a64180fe357d70dc91c18280",
       "statements": 1,
       "run": "required",
       "expect_output": [
+        "The following NEW packages will be installed:",
+        "newly installed",
+        "to remove",
+        "upgraded, ",
+        "of additional disk space will be used",
         "Unpacking htop",
         "Setting up htop"
       ],
@@ -65,7 +70,7 @@
     {
       "n": 5,
       "heading": "Task 2: Install and Run `htop`",
-      "line": 508,
+      "line": 504,
       "lang": "bash",
       "sha256": "834d121b7dd5687bb88390f1c734d39b6cc835cd4d63ecda1dac17d72c62f31f",
       "run": "skip",
@@ -74,7 +79,7 @@
     {
       "n": 6,
       "heading": "Task 2: Install and Run `htop`",
-      "line": 514,
+      "line": 510,
       "lang": "bash",
       "sha256": "436241c8cae625d734e5913f75dc97a3c673745c38dfdfbf08c30d8de9868c75",
       "run": "skip",
@@ -83,7 +88,7 @@
     {
       "n": 7,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 528,
+      "line": 524,
       "lang": "bash",
       "sha256": "a2b8780c04ee4dde87633aa292dd68bd6a36cca129db6230d5c775642f18d464",
       "statements": 1,
@@ -99,7 +104,7 @@
     {
       "n": 8,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 534,
+      "line": 530,
       "lang": "bash",
       "sha256": "cea51cad879565ea26b72254f048f3733aa13160b16e591afb37c84ae7c6644e",
       "run": "skip",
@@ -108,7 +113,7 @@
     {
       "n": 9,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 540,
+      "line": 536,
       "lang": "bash",
       "sha256": "611552e9f25bb713b201f249ef71d86b8839bca984b9c766a98fc6605066d2f5",
       "statements": 3,
@@ -128,7 +133,7 @@
     {
       "n": 10,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 550,
+      "line": 546,
       "lang": "bash",
       "sha256": "38501f2390acfc52bb13e8ff99e12457009f556f585bb43c1bf57adc989d66d2",
       "statements": 1,
@@ -146,7 +151,7 @@
     {
       "n": 11,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 556,
+      "line": 552,
       "lang": "bash",
       "sha256": "afb0350ecc8c260921ac7e9da1ae58e91531245e15e29f0487919b0fcddca6ae",
       "statements": 1,
@@ -163,13 +168,13 @@
     {
       "n": 12,
       "heading": "Task 4: Search, List, and Check Versions",
-      "line": 584,
+      "line": 580,
       "lang": "bash",
       "sha256": "14b7220c896665c5e2c2402bb8fb30f4084bb5de163422318bf44dc76fc5e3c2",
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "does not have a stable CLI interface",
+        "WARNING: apt does not have a stable CLI interface. Use with caution in scripts.",
         "[installed",
         "htop 3."
       ],
@@ -181,7 +186,7 @@
     {
       "n": 13,
       "heading": "Task 4: Search, List, and Check Versions",
-      "line": 592,
+      "line": 588,
       "lang": "bash",
       "sha256": "d43e626020f96eac4c1f6eb318a5af04eeb8e5ecce3da63e1ece451542eb5425",
       "run": "skip",
@@ -190,7 +195,7 @@
     {
       "n": 14,
       "heading": "Task 5: Inspect Dependencies",
-      "line": 620,
+      "line": 616,
       "lang": "bash",
       "sha256": "06fce7d4f91cd031926f03c8e8671828c1475f4aa21445a22b9b06c966dd2b7d",
       "statements": 3,
@@ -215,7 +220,7 @@
     {
       "n": 15,
       "heading": "Task 5: Inspect Dependencies",
-      "line": 628,
+      "line": 624,
       "lang": "bash",
       "sha256": "0bdd8f2fd87ff0e49f75b60d905f0ad6ff7f3efb494928b11c5cf829a5d3c06a",
       "run": "skip",
@@ -224,7 +229,7 @@
     {
       "n": 16,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 647,
+      "line": 643,
       "lang": "text",
       "sha256": "540d891fea317a1c56c774c5ff9eb68542a69d8b7fe9396ba7e8f2e97324f2e6",
       "run": "skip",
@@ -233,7 +238,7 @@
     {
       "n": 17,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 658,
+      "line": 654,
       "lang": "text",
       "sha256": "2b1f10577ca4fab5244e25bcb0911f8f894f8d81628ec3c5eff4ae77a7988841",
       "run": "skip",
@@ -242,7 +247,7 @@
     {
       "n": 18,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 674,
+      "line": 670,
       "lang": "text",
       "sha256": "9d1531556da6047ba7e4ccaeb1140e3e90d6e6569b6634e67c1f1f30c4902921",
       "run": "skip",
@@ -251,7 +256,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 715,
+      "line": 711,
       "lang": "bash",
       "sha256": "80347c64e743ce4cadc76f0ef72290cff7f34b546f39d59c7b83cbf4fd2709e2",
       "statements": 3,
