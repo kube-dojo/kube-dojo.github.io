@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md",
+  "page_digest": "sha256:03ce7a8673c8144a0043bf24e08e72c3e0b6431657605fd1b035a99b18e62dac",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.5-editing-files/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T13:14:49.001136+00:00",
+      "html_sha256": "afd67aa5df9279ae60ca3a651b223488e4400eef6c69bf6b19af81e1db6dcbd2",
+      "checks": {
+        "Module 0.5: Editing Files": true,
+        "Bash does not allow unbalanced quotes, so look for a quote without a matching closing quote.": true,
+        "Compare the opening and closing quotes line by line, starting at the top of the script.": true,
+        "./broken-report.sh: line 5: unexpected EOF while looking for matching": true,
+        "Line 5 is not where the mistake is: the first echo line, line 3, has no closing quote.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "a326c5112c12f815024455c6be5f07f8727496f1",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47523399588"
+      }
+    }
+  }
+}
