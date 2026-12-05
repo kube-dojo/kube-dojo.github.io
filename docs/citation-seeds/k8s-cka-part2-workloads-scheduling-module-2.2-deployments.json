@@ -3,10 +3,10 @@
   "module_path": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
   "module_key": "k8s/cka/part2-workloads-scheduling/module-2.2-deployments",
   "page_sha256": "b8f7c12cb410ff0e8f1ba587bd7741070d2953daa7f6c78dc542a7144b746d5d",
-  "page_commit": "7ff15dc2677e93f6f8e7afddf10835160a3d77ce",
+  "page_commit": "2e33be582458df222309f219d9b672cdf3fb4fb9",
   "page_blob": "53e89da72da4bb0f40cb16b26b6d975e14d5435a",
   "author": {
-    "identity": "claude-opus-5-5 (claim inventory and repair), dispatched task cto-fa49-cka22fix-opus",
+    "identity": "claude-opus-5-5 (reseed: candidate repair, no page change), dispatched task turn-kd-26-cka22seed",
     "family": "anthropic",
     "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/issues/2280",
     "page_authors": [
@@ -131,7 +131,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
       ]
@@ -144,7 +144,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
@@ -159,7 +159,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_image/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_pause/",
@@ -1556,7 +1556,8 @@
         "https://raw.githubusercontent.com/docker-library/official-images/master/library/nginx",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.31.10",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a"
+        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md"
       ]
     },
     {
@@ -1765,9 +1766,9 @@
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
         "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
-        "git-object://41b78db87172cea3f19995044674285ab6f5b62c",
+        "git-object://7339e429addae11670ebd9f6926f1b050bf133bb",
         "git-object://5354462c3c0353aa33f4c973df4db9033557d077",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -1778,7 +1779,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
@@ -1794,7 +1795,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
@@ -1809,7 +1810,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go"
@@ -1835,7 +1836,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go"
       ]
@@ -1942,7 +1943,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
@@ -1950,7 +1951,8 @@
         "https://docs.docker.com/engine/manage-resources/contexts/",
         "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go",
-        "https://kind.sigs.k8s.io/docs/user/quick-start/"
+        "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/"
       ]
     },
     {
@@ -1961,7 +1963,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -2009,13 +2011,16 @@
       "line_end": 696,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_deployment.go"
       ]
     },
     {
@@ -2025,7 +2030,7 @@
       "line_end": 699,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/"
       ]
@@ -2042,7 +2047,7 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -2066,7 +2071,7 @@
       "line_end": 720,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/",
@@ -2081,7 +2086,7 @@
       "line_end": 737,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
@@ -2096,7 +2101,7 @@
       "line_end": 740,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go"
@@ -2133,14 +2138,15 @@
       "line_end": 769,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/reference/kubectl/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
@@ -2156,7 +2162,7 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -2191,7 +2197,7 @@
         "https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/object-meta/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-template-v1/",
         "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -2201,7 +2207,7 @@
       "line_end": 795,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -2216,7 +2222,7 @@
       "line_end": 809,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
@@ -2226,7 +2232,8 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/"
       ]
     },
     {
@@ -2236,7 +2243,7 @@
       "line_end": 812,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/history.go"
@@ -2255,7 +2262,7 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -2303,7 +2310,7 @@
       "line_end": 848,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/progress.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
@@ -2311,7 +2318,8 @@
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/",
         "https://kubernetes.io/docs/reference/kubectl/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
@@ -2321,7 +2329,7 @@
       "line_end": 851,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/progress.go",
@@ -2337,7 +2345,7 @@
       "line_end": 853,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/apis/apps/v1/defaults.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go",
@@ -2370,7 +2378,7 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/",
         "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -2380,14 +2388,16 @@
       "line_end": 881,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/"
       ]
     },
     {
@@ -2397,7 +2407,7 @@
       "line_end": 884,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
@@ -2412,7 +2422,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_pause/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_resume/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_env/",
@@ -2428,7 +2438,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/"
       ]
@@ -2457,7 +2467,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/util/deployment_util.go"
       ]
@@ -2469,7 +2479,7 @@
       "line_end": 919,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_pause/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_resume/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_env/",
@@ -2491,14 +2501,15 @@
       "line_end": 933,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubectl/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
@@ -2508,7 +2519,7 @@
       "line_end": 936,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -2526,7 +2537,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go"
@@ -2539,7 +2550,7 @@
       "line_end": 945,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/util/deployment_util.go",
@@ -2554,7 +2565,7 @@
       "line_end": 959,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/util/deployment_util.go",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
@@ -2562,7 +2573,8 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/history.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/"
       ]
     },
     {
@@ -2572,7 +2584,7 @@
       "line_end": 964,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go"
@@ -2585,7 +2597,7 @@
       "line_end": 974,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
@@ -2593,7 +2605,8 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
@@ -2603,7 +2616,7 @@
       "line_end": 977,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go",
@@ -2621,7 +2634,7 @@
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -2670,7 +2683,7 @@
       "line_end": 1027,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
@@ -2685,7 +2698,7 @@
       "line_end": 1040,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
@@ -2693,7 +2706,8 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
@@ -2703,7 +2717,7 @@
       "line_end": 1043,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -2735,7 +2749,7 @@
       "line_end": 1054,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
@@ -2764,7 +2778,7 @@
       "line_end": 1073,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/apis/apps/validation/validation.go",
@@ -2780,14 +2794,15 @@
       "line_end": 1085,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
@@ -2797,7 +2812,7 @@
       "line_end": 1088,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/recreate.go",
@@ -2811,7 +2826,7 @@
       "line_end": 1090,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
@@ -2838,7 +2853,7 @@
       "line_end": 1109,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
@@ -2856,14 +2871,15 @@
       "line_end": 1123,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
         "https://kubernetes.io/docs/reference/kubectl/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go"
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
@@ -2873,7 +2889,7 @@
       "line_end": 1126,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
@@ -2888,7 +2904,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "https://docs.docker.com/reference/cli/docker/system/info/"
@@ -2902,7 +2918,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -2918,7 +2934,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go"
@@ -2932,7 +2948,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a",
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -2968,7 +2984,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://098562110845799e349f851533e68e27fa95267a"
+        "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
     {
@@ -3206,10 +3222,10 @@
       "text": "Certified Kubernetes Administrator (CKA) - Linux Foundation - Education\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n\n \n \n \n \n\n \n Skip to main content \n \n \n \n \n\n \n \n\n \n\n 📣 EXTENDED! Save up to 65% on Cyber Week deals | DON'T WAIT →\n \n \n \n \n \n \n\n \n\n \n\n \n\n \n \n \n \n\n \n\n \n\n \n\n \n \n Training & Certification\n \n \n\n \n \n \nCatalog\n\n \nSee Full Catalog\n \nCertifications\n \nInstructor-led Courses\n \nSkillCreds\n \nSubscriptions\n \nSearch By Technology\n \n \nCloud & Containers\n \nSystem Administration\n \nCybersecurity\n \nAI & ML\n \nEmerging Technologies\n \nNetworking\n \nBlockchain & Decentralized Identity\n \nLinux Kernel Development\n \nIoT & Embedded Development\n \nWeb & Application Development\n \nSystems Engineering\n \nDevOps & Site Reliability\n \nOpen Source Best Practice\n \n\nResources\n\n \nFree Courses\n \nState of Tech Talent Report\n \nBlog\n \nCARE Program\n \nNewsletter Sign-Up\n \nWebinars\n \nCybersecurity Skills Framework\n \nTux Rewards\n \nDigital Badges\n \nSupport\n\nCorporate Solutions\n\n \nLearning Solutions\n \nDelivery Options\n \nGovernment Solutions\n \nSecurity Workshops\n \nMember Benefits\n \nAWS Marketplace\n\nExplore\n\n \nPlan Your IT Career\n \n \nPlan Your IT Career\n \nLearning Paths\n \nIT Career Roadmap\n \nIT Certification Journey\n \nCareer Path Quiz\n \n\n \nGet Instant Quote\n \nAffiliate Program\n \nRegional Training\n \nRegional Class Schedule\n \nTraining Partner Program\n \nKubestronaut & Golden Kubestronaut\n \nVerify Certification\n \nSMEs & Instructors\n \nScholarships\n \nAcademic Resources\n \nPolicies\n \nFAQs\n \nContact Us-Support\n \nAbout Us\n\n \n \n\n \n\n \n\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n\n \n \n Menu \n \n \n \n \n \n \nEnglish\n\n \nJapanese\n\nMy LF Profile\n\nMy LF Profile\n\n \nManage My LF Profile\n \nLogout\n\nMy Training Portal\n \n \n\n \n \n \n \n\n \n\n \n \n \n\n \n\n \n \n\n \n \nCatalog\n\n \nSee Full Catalog\n \nCertifications\n \nInstructor-led Courses\n \nSkillCreds\n \nSubscriptions\n \nSearch By Technology\n \n \nCloud & Containers\n \nSystem Administration\n \nCybersecurity\n \nAI & ML\n \nEmerging Technologies\n \nNetworking\n \nBlockchain & Decentralized Identity\n \nLinux Kernel Development\n \nIoT & Embedded Development\n \nWeb & Application Development\n \nSystems Engineering\n \nDevOps & Site Reliability\n \nOpen Source Best Practice\n \n\nResources\n\n \nFree Courses\n \nState of Tech Talent Report\n \nBlog\n \nCARE Program\n \nNewsletter Sign-Up\n \nWebinars\n \nCybersecurity Skills Framework\n \nTux Rewards\n \nDigital Badges\n \nSupport\n\nCorporate Solutions\n\n \nLearning Solutions\n \nDelivery Options\n \nGovernment Solutions\n \nSecurity Workshops\n \nMember Benefits\n \nAWS Marketplace\n\nExplore\n\n \nPlan Your IT Career\n \n \nPlan Your IT Career\n \nLearning Paths\n \nIT Career Roadmap\n \nIT Certification Journey\n \nCareer Path Quiz\n \n\n \nGet Instant Quote\n \nAffiliate Program\n \nRegional Training\n \nRegional Class Schedule\n \nTraining Partner Program\n \nKubestronaut & Golden Kubestronaut\n \nVerify Certification\n \nSMEs & Instructors\n \nScholarships\n \nAcademic Resources\n \nPolicies\n \nFAQs\n \nContact Us-Support\n \nAbout Us\n\nEnglish\n\n \nJapanese\n\nMy LF Profile\n\nMy LF Profile\n\n \nManage My LF Profile\n \nLogout\n\nMy Training Portal\n\n \n\n \n \n\n \n\n \n\n \n\n \n \n \n \n\n \n\n \n\n \n\n \n\n \n\n \n \n \n Press enter to begin your search\n Search \n \n \n \n \nClose Search\n \n \n \n\n \n\n \n \n\n \n\n \n\n \n\n \n \n\n \n\n 👥 Cyber Week: Exclusive Savings for Teams ➜ EXPLORE TEAM OFFERS\n \n \n\n \n \n \n\n \n\n \n \n\n \n \n\n \n \n \n\n \n\n \n\n \n\n \nCertification > Cloud & Containers\n\n \n\n \n \n CERTIFICATION\n \n\nCertified Kubernetes Administrator (CKA)\n\n \nAchieve the CKA today – the certification that is recognized globally, vendor-neutral, and relevant across all industries.\n\nCKA includes:\n\n✔ 12-months to schedule & take the exam\n\n✔ Access to two exam simulation attempts\n\n✔ Two exam attempts\n\nYou have three ways to purchase!\n\n1. Certification exam only – $445\n\n2. Certification exam + THRIVE-ONE Annual Subscription (includes unlimited access to all e-Learning courses, SkillCreds, and premium Microlearning content) – $625\n\n3. Certification exam + Kubernetes Fundamentals (LFS258) course – $645\n\n \n \n \n\n \n\n \n\n \n\n \n\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n \n \n\n \n \n \n \n \n \n \n \n\n \n \n \n\n \n\n \n\n \n\n \n\n \n\n \n \n \nHow will the CKA benefit me?\n \n \n\n \n\nCredential Recognition\n\nCareer Advancement\n\nNetworking Opportunities\n\nCross-industry Career Opportunities\n\n \n read less\n read more\n \n \n\n \n \n \n \nWhat about AWS, Red Hat & other certs?\n \n \n\n \nMake sure your credentials include a strong foundation that is vendor-neutral to offer you the most career flexibility and growth. Add CKA to your portfolio today & check out our career roadmap.\n \n read less\n read more\n \n \n\n \n \n \n \nNot sure if you're ready? Check out these resources!\n \n \n\n \n\nLearning path to CKA\n\nKubernetes Fundamentals e-learning Course\n\nKubernetes Administration Instructor-led Course\n\nFREE Cloud & Containers Courses\n\nUnlimited Access to All e-Learning Courses\n\n \n read less\n read more\n \n \n\n \n \n\n \n Domains & Competencies\n \n \nExpand All\n \nCollapse All\n \n \n \n \n \n \n Storage10%\n \n \n \n Implement storage classes and dynamic volume provisioning\n\nConfigure volume types, access modes and reclaim policies\n\nManage persistent volumes and persistent volume claims \n \n \n \n \n Troubleshooting30%\n \n \n \n Troubleshoot clusters and nodes\n\nTroubleshoot cluster components\n\nMonitor cluster and application resource usage\n\nManage and evaluate container output streams\n\nTroubleshoot services and networking \n \n \n \n \n Workloads & Scheduling15%\n \n \n \n Understand application deployments and how to perform rolling update and rollbacks\n\nUse ConfigMaps and Secrets to configure applications\n\nConfigure workload autoscaling\n\nUnderstand the primitives used to create robust, self-healing, application deployments\n\nConfigure Pod admission and scheduling (limits, node affinity, etc.) \n \n \n \n \n Cluster Architecture, Installation & Configuration25%\n \n \n \n Manage role based access control (RBAC)\n\nPrepare underlying infrastructure for installing a Kubernetes cluster\n\nCreate and manage Kubernetes clusters using kubeadm\n\nManage the lifecycle of Kubernetes clusters\n\nImplement and configure a highly-available control plane\n\nUse Helm and Kustomize to install cluster components\n\nUnderstand extension interfaces (CNI, CSI, CRI, etc.)\n\nUnderstand CRDs, install and configure operators \n \n \n \n \n Services & Networking20%\n \n \n \n Understand connectivity between Pods\n\nDefine and enforce Network Policies\n\nUse ClusterIP, NodePort, LoadBalancer service types and endpoints\n\nUse the Gateway API to manage Ingress traffic\n\nKnow how to use Ingress controllers and Ingress resources\n\nUnderstand and use CoreDNS \n \n \n \n \n \n \n \n \n The Linux Foundation worked with industry experts and the Linux kernel community to identify the core domains and the critical skills, knowledge and competencies applicable to each certification. Performance-based exams were then developed based on the competencies that were identified.\n \n\n Exam Details & Resources\n \n \nThis exam is an online, proctored, performance-based test that requires solving multiple tasks from a command line running Kubernetes. Candidates have 2 hours to complete the tasks.\n\nThe exam is based on Kubernetes v1.37.\n\nThe CKA exam environment will be aligned with the most recent K8s minor version within approximately 4 to 8 weeks of the K8s release date.\n \n \nCandidate Handbook \nCurriculum Overview \nExam Tips \nFrequently Asked Questions \nLinux Foundation Global Certification and Confidentiality Agreement \nVerify Certification \nCKA Reseller FAQs \n \n\n About the CKA\n \n \nThe CKA was created by the Linux Foundation and the Cloud Native Computing Foundation (CNCF) as a part of their ongoing effort to help develop the Kubernetes ecosystem. The exam is online, proctored, performance-based test that requires solving multiple tasks from a command line running Kubernetes.\n\nOnce enrolled, you will receive access to an exam simulator, provided by Killer.sh, allowing you to experience the exam environment. Candidates will have two simulation attempts (per exam registration). Each attempt grants 36 hours of access starting from the time of activation. The exam simulations include questions similar to the ones candidates can expect to encounter on the real exam. The simulation will provide graded results.\n \n \n \n\n \n\n Prerequisites\n \n \n \n There are no pre-requisites for this exam.\n \n\n Reviews\n \n \n \n \n\n \n\n \nApr 2026\n \n \n \n\n \nThe exam was relevant to what I do on a day-to-day basis as a Kubernetes administrator.\n \n \n \n \n \n\n \n\n \nApr 2026\n \n \n \n\n \nI liked actively preparing for the exam. Regardless of the exam results, I gained a lot of knowledge understanding Kubernetes. \n \n \n \n \n \n\n \n\n \nApr 2026\n \n \n \n\n \nThe documentation is on point, and relates to the question topic. This is excellent! \n \n \n \n \n \n\n \n\n \nMar 2026\n \n \n \n\n \nI loved that my knowledge was put to the test, I could prove myself with the right tools, and I was able to quickly solve the problems presented.\n \n \n \n \n \n\n \n\n \nMar 2026\n \n \n \n\n \nI really appreciated the hands-on, practical nature of the exam. It closely reflected real-world Kubernetes administration scenarios, which makes it highly valuable for professionals working in DevOps and cloud environments. The tasks are well-aligned with day-to-day activities such as troubleshooting, deployments, networking, and configuration management. This makes the certification not just theoretical, but directly applicable to actual work situations. I also liked the flexibility of the exam environment, including access to official documentation, which mirrors how engineers solve problems in real projects. Overall, the exam provided a realistic and meaningful assessment of practical Kubernetes skills.\n \n \n \n \n \n\n \n\n \nMar 2026\n \n \n \n\n \nThis is how a certification exam should be, instead of MCQs. Whether you pass it or not, the experience itself is great! \n \n \n \n \n \n\n \n\n \nFeb 2026\n \n \n \n\n \nExam questions were challenging, but I was also well prepared. Exam UI was easy to use and navigate, I liked it, no issues faced.\n \n \n \n \n \n\n \n\n \nFeb 2026\n \n \n \n\n \nGreat way to obtain a deeper understanding of the Kubernetes ecosystem. I learnt a few things while writing the exam as well.\n \n \n \n \n \n\n \n\n \nFeb 2026\n \n \n \n\n \nI normally work with higher level Kubernetes tools in my career. While preparing for this exam, I found myself diving into areas that I typically don't need to think about. The experience gave me a much better understanding of the core components of a cluster, and made me feel more comfortable troubleshooting complex issues when they arose.\n \n \n \n \n \n\n \n\n \nFeb 2026\n \n \n \n\n \nI really liked the environment responsiveness, it was much better than I expected. Everything was moving smoothly.\n \n \n \n \n \n\n \n\n \nJan 2026\n \n \n \n\n \nI like the variety of questions. Being time based makes you work like you are in real prod environment.\n \n \n \n \n \n\n \n\n \nJan 2026\n \n \n \n\n \nThe practical, performance-based format of the CKA exam is a game changer for technical IT certifications. Unlike standard tests, it truly validates both theoretical understanding and hands-on skills. My Kubernetes proficiency improved drastically during my preparation. The experience was so valuable that, after discussing it with my coordinator, I will be leading a technical session for our entire DevOps team, to share the concepts I learned and my preparation journey. It was truly an excellent experience! \n \n \n \n \n \n\n \n\n \nDec 2025\n \n \n \n\n \nIt's as close to reality as an exam can get! Tough questions, but I loved it. These types of certificates are actually worth obtaining, as simply regurgitating some text will not get you through.\n \n \n \n \n \n\n \n\n \nDec 2025\n \n \n \n\n \nCompared to taking the CKA exam years ago, the questions are far clearer than I can remember. There are tips for common questions, and commands/concepts that are likely out of scope. The ExamUI is nice in that it provides great detail, and makes all key information easily copyable, as well as quick to reference. I felt like it allowed me to focus on the core concepts and task at hand.\n \n \n \n \n \n\n \n\n \nOct 2025\n \n \n \n\n \nThe practical problem-solving exam is fantastic. I think preparing for this type of exam is a much better learning experience than preparing for multiple-choice exams.\n \n \n \n \n \n\n \n\n \nOct 2025\n \n \n \n\n \nThe exam itself does not test your memory, but it tests your understanding of Kubernetes which I think is great. It would definitely give all those who pass the certification exam a good reputation.\n \n \n \n \n \n\n \n\n \nAug 2025\n \n \n \n\n \nHands-on exam is the best. It is fun to study, fun to practice, and fun to do the exam. Because of this, preparing for the exam has given me invaluable experience on the subject matter, so whether I pass or not, embarking on this certification I feel much more prepared than before.\n \n \n \n \n \n\n \n\n \nAug 2025\n \n \n \n\n \nIt gave me a great opportunity to pause and dedicate time to learning new Kubernetes concepts, while strengthening my overall skills. As an expert, it’s easy to overlook this since you’re already working on related tasks day to day, but I believe sharpening your skills is essential.\n \n \n \n \n \n\n \n\n \nAug 2025\n \n \n \n\n \nPractical, lab based exams beat multiple-choice hands down for depth of knowledge required. I feel that the certification you get from a lab based exam is worth more than a multiple-choice exam.\n \n \n \n \n \n\n \n\n \nAug 2025\n \n \n \n\n \nThe questions are realistic, and give you the confidence to handle real world issues with Kubernetes managed workloads.\n \n \n \n \n \n\n \n\n \nJul 2025\n \n \n \n\n \nThe hands-on nature of the exam pushes me to get proficient with the subject matter, which is not the same for other multi-choice exams that focus only on concepts. I love that about the CKA/AD/S exams.\n \n \n \n \n \n\n \n\n \nJul 2025\n \n \n \n\n \nI love the lab style. I was able to clearly understand the problems, and how to apply real world fixing.\n \n \n \n \n \n\n \n\n \nJun 2025\n \n \n \n\n \nThe new version of the exam really helps towards studying cool, modern things about Kubernetes. I found a lot of things that I will definitely use in work projects, as well as answers to many questions. In addition, this exam is the only source of truth in terms of understanding how Kubernetes really works under the hood. No book, nor course will ever help you understand the whole Kubernetes core and ecosystem like this certification does.\n \n \n \n \n \n\n \n\n \nJun 2025\n \n \n \n\n \nWhat I like the most about the CKA exam is the practical and real-world scenarios, cloud-native environment, coverage of Kubernetes concepts, encouraging command-line confidence, and boosting career value.\n \n \n \n \n \n \n\n \n\n \nMay 2025\n \n \n \n\n \nI particularly appreciated the hands-on labs, which truly tested my practical Kubernetes skills. This exam format felt incredibly relevant and effective for validating real-world abilities. \n \n \n \n \n \n\n \n\n \nMay 2025\n \n \n \n\n \nWhat I liked most was that the exam matched the topics they said it would cover, and the questions felt like real-world situations you’d actually run into when working with Kubernetes. It wasn’t just theory, it tested practical, useful skills.\n \n \n \n \n \n\n \n\n \nApr 2025\n \n \n \n\n \nIt's challenging, and gives you a feel of real-life situations. Someone who is certified definitely knows how to operate Kubernetes.\n \n \n \n \n \n\n \n\n \nApr 2025\n \n \n \n\n \nI love that almost all the tasks are scenarios you could encounter in real life when working with Kubernetes. The multiple-choice questions are not just meaningless as in other exams.\n \n \n \n \n \n\n \n\n \nMar 2025\n \n \n \n\n \nI like the availability, and the various date choices as to when our exam can be scheduled. The exam is well organized, and there are nice proctors, thank you!\n \n \n \n \n \n\n \n\n \nMar 2025\n \n \n \n\n \nDepth of the material, and no multiple-choice questions, I wish all exams were like this.\n \n \n \n \n \n\n \n\n \nMar 2025\n \n \n \n\n \nAlthough the exam was challenging, I appreciated the opportunity to work on real-world scenarios that tested my skills in Kubernetes, Service, and Networking. The exam covered a wide range of topics, which allowed me to demonstrate my understanding of different Kubernetes concepts and tools. Additionally, the use of practical tasks made the experience more hands-on, and reflective of real-life situations.\n \n \n \n \n \n\n \n\n \nFeb 2025\n \n \n \n\n \nI appreciated how the exam was well-structured and clearly aligned with what we learned. The questions were fair, and I liked that there was a good mix of conceptual and application-based problems. It really tested my understanding, rather than just memorization.\n \n \n \n \n \n\n \n\n \nJan 2025\n \n \n \n\n \nI enjoyed the practical tasks. The skills tested are really in line with what I would expect from a holder of this certificate, and is good proof of understanding this topic I believe.\n \n \n \n \n \n\n \n\n \nJan 2025\n \n \n \n\n \nTest environment was excellent, and very convenient, especially the question layout and important details highlighted for easy copy and paste, and relevant documentation links above every question. It's a pure test of knowledge, not how fast you can drag your mouse, or type away in the Kubernetes documents.\n \n \n \n \n \n\n \n\n \nJan 2025\n \n \n \n\n \nThe presented scenarios are great examples of how to test someone's skills. They are complex scenarios with simple solutions, that is, if you know what you're doing. If on the other hand you don't know, there is no way you can slip your way through with sheer luck. Good job on that.\n \n \n \n \n \n\n \n\n \nJan 2025\n \n \n \n\n \nGreat exam as a new Kubernetes beginner. The feeling of doing some tricky tasks with very limited time, reflecting real world work situations in an exam is what many other certification exams lack these days. I feel that the CKA certification exam needs to get much, much more recognition and aspiration.\n \n \n \n \n \n\n \n\n \nJan 2025\n \n \n \n\n \nThe questions were put up systematically, the hints were the important ones that help me get the tasks done quickly, the copy-paste mechanism lets me copy the words and the context of the question which is the best, this gives short info on the all-over task that needs to be performed.\n \n \n \n \n \n\n \n\n \nDec 2024\n \n \n \n\n \nI really like how hands-on this course is, the certification is different to most in that regard. After completing this certification, I definitely feel confident walking into a job as a K8s Administrator, and to successfully do the job.\n \n \n \n \n \n\n \n\n \nDec 2024\n \n \n \n\n \nThe journey leading up to the exam was the most rewarding. I was forced to dive deep into the Kubernetes topics, and to truly master the material - this is not something that I have had to do for many other comparable certification exams.\n \n \n \n \n \n\n \n\n \nDec 2024\n \n \n \n\n \nThe CKA exam was a perfect combination of testing my knowledge of Kubernetes, my understanding of commands and how to issue them to get the desired results, and my understanding of the components of Kubernetes itself. Well thought-out and resourced exam in a great testing environment.\n \n \n \n \n \n\n \n\n \nDec 2024\n \n \n \n\n \nThe questions were very well laid out and clear, and definitely cover what a day-to-day cluster administration entails. Definitely a very valuable certification.\n \n \n \n \n \n\n \n\n \nNov 2024\n \n \n \n\n \nEven though I am quite proficient in K8s, the limitation of only being able to use the documentation, and the breadth of the topics, forced me to look at some topics in more detail than I would in my daily work. I am sure this has broadened my understanding of K8s, and will come in handy one day.\n \n \n \n \n \n\n \n\n \nNov 2024\n \n \n \n\n \nThe hands-on nature of the exam and practical questions are refreshing for certifications. Along with the use of documentation, I feel that the exam is more \"real world\" than others I have seen.\n \n \n \n \n \n\n \n\n \nNov 2024\n \n \n \n\n \nThe exam is well-designed to guide you through key topics, encouraging a deeper understanding of the material. Each section is structured to reinforce specific concepts, ensuring candidates not only cover essential knowledge areas, but also internalize critical skills required for the field.\n \n \n \n \n \n\n \n\n \nOct 2024\n \n \n \n\n \nI liked the practical aspect of the exam, which emphasized scenarios which we are likely to encounter in the day-to-day life of a DevOps/Kubernetes professional.\n \n \n \n \n \n\n \n\n \nOct 2024\n \n \n \n\n \nI really like that the test is practical, and not just question related. In this way, you truly make sure students understand how the Kubernetes system works at a practical level, which gives a lot of weight to the certification.\n \n \n \n \n \n\n \n\n \nSep 2024\n \n \n \n\n \nI knew what to expect, because I took the test exam as well. I loved it, it is challenging but not superficially overcomplicated.\n \n \n \n \n \n\n \n\n \nSep 2024\n \n \n \n\n \nI love the hands-on experience of the exam. The knowledge I gained from the exam can easily translate into a job scenario, due to the practical implementation of the content the exam tests on.\n \n \n \n \n \n\n \n\n \nAug 2024\n \n \n \n\n \nI love that these exams are practical. I will always recommend Linux Foundation practical exams, and I will always hold the certification in higher esteem than any multiple-choice exam.\n \n \n \n \n \n\n \n\n \nJul 2024\n \n \n \n\n \nIt was a fair test. I was happy to find that there weren't any seriously picky questions, and the time given was on point. The added copy-paste blocks in each question were much appreciated. I'd say the experience overall is well-refined.\n \n \n \n \n \n\n \n\n \nJul 2024\n \n \n \n\n \nThe technical environment is well setup, so you don't waste time with technical details before digging into the exam,\n \n \n \n \n \n\n \n\n \nJul 2024\n \n \n \n\n \nThe questions are well-structured in order to evaluate the candidates' understanding, which reflects the credibility of the person who can clear it.\n \n \n \n \n \n\n \n\n \nJul 2024\n \n \n \n\n \nI absolutely love how the Linux Foundation's Kubernetes exams are hands-on! It's like getting the green light to unleash your Kubernetes skills in a real-world professional environment. \n \n \n \n \n \n\n \n\n \nJun 2024\n \n \n \n\n \nVery clear instructions on questions, but especially direct link to relevant documentation, that saved a couple minutes of searching. Thank you! \n \n \n \n \n \n\n \n\n \nJun 2024\n \n \n \n\n \nQuestions are to the point. I really enjoyed it, and it seems like a game! I encourage everybody to pass the exam and get things done.\n \n \n \n \n \n\n \n\n \nJun 2024\n \n \n \n\n \nWhat I liked best about the CKA exam was the hands-on, practical nature of the assessment. The exam was structured to closely simulate real-world scenarios, which allowed me to apply the knowledge and skills I had gained from the Linux and Cloud Native Foundation's online course in a meaningful and engaging way. I particularly enjoyed the interactive lab environment, where I could demonstrate my competency in managing Kubernetes clusters under realistic conditions. The tasks were challenging yet fair, and they provided a comprehensive test of my abilities across a wide range of topics, from setting up clusters to troubleshooting and optimizing Kubernetes deployments. Moreover, the exam's format encouraged a deep understanding of Kubernetes concepts, rather than rote memorization. This approach not only tested my technical skills but also reinforced my confidence in managing Kubernetes clusters in actual production environments. Overall, the exam was a rewarding and enjoyable experience that validated my hard work and preparation.\n \n \n \n \n \n\n \n\n \nJun 2024\n \n \n \n\n \nIt has a very comprehensive test for Kubernetes. Well done for the design of the exam and certification.\n \n \n \n \n \n\n \n\n \nMay 2024\n \n \n \n\n \nI love the interactive nature of the LF exams. Tests like this make you feel like you have a real grasp on the content you are expected to learn, and provide a great means of displaying that knowledge.\n \n \n \n \n \n\n \n\n \nMay 2024\n \n \n \n\n \nThis exam is very practical and relevant. The questions relate directly to real-world tasks we need to perform as a Kubernetes administrator.\n \n \n \n \n \n\n \n\n \nMay 2024\n \n \n \n\n \nThe exam process, from start to end, was so comfortable. I liked the exam simulator as it was a seamless experience. The questions are well articulated to test the individual's in-depth experience and hands-on knowledge of the various components of Kubernetes. I highly recommend individuals taking this exam who work on Kubernetes daily. It will help to enhance your knowledge and confidence in using Kubernetes in the work.\n \n \n \n \n \n\n \n\n \nApr 2024\n \n \n \n\n \nIt's a practical exam with real-world implementation; I'm not expected to remember commands and optional switches. In real life, I'm going to open the documentation and check. Excellent exam; and more should run with this format.\n \n \n \n \n \n\n \n\n \nFeb 2024\n \n \n \n\n \nAmazing Exam. Tough but covers all aspects for great learning, must for every DevOps, SRE & Cloud Professionals.\n \n \n \n \n 1\n 2\n 3\n 4\n 5\n 6\n 7\n 8\n 9\n \n \n \n \n \n \n \n \n \n\n \n \n \n\n \n\n \n\n \n\n \n\n \n \n \n\n \n \n \n \n \n $445\n \nExam only\n \n \n Enroll Today\n Get a Quote\n \n \n \n \n\n \nBundle & Save\n\n \n \n \n \n Best Value \n \n \n Save 40% on CKA with THRIVE-ONE Annual Subscription Bundle\n \n \n \n \n $625\n \nExam + Full Access Subscription\n \n \n Buy Value Bundle\n \n \n \n \n\n \n \n \n Bundle CKA with Kubernetes Fundamentals (LFS258) for $200 more\n \n \n \n \n $645\n \nExam + LFS258 Course Only\n \n \n Buy Bundle\n \n \n \n \n\n 100% Money Back Guarantee\n\n \n Includes \n \n \n \n \n Online \n \n \n \n \n Duration of Exam 2 hours \n \n \n \n \n Certification Valid for 2 Years \n \n \n \n \n 12 Month Exam Eligibility \n \n \n \n \n One Retake \n \n \n \n \n PDF Certificate and Digital Badge \n \n \n \n \n Software Version: Kubernetes v1.37 \n \n \n \n Performance-Based Exam \n \n \n \n Exam Simulator \n \n \n\n \n\n \n \n \n\n \n \n \n \n \n \n \n\n \n Experience Level: Intermediate\n \n\n \n \n Get a Quote (individual or less than 10 people)\n \n \n \n \n \n Get help to convince your boss.\n \n \n \n\n Certifying 10 or more people?Get a corporate quote.\n\nPurchasing for a friend or colleague?\n\nPROCEED TO CHECKOUT\n\n How has the CKA helped others?Check out Ben Cramer's story!\n\n Learn more about Kubernetes, cloud native, security, open source, career profiles, and more—check out our blog!\n\n Follow us onLinkedIn\n\n \n \n \n\n \n\n \n\n \n\n \n\n \n\n Popular Courses and Certifications\n \n \n \n \n \n \n \n \nCKAD - Kubernetes\n \n \n \nCertified Kubernetes Application Developer (CKAD)\n \n \n \n\n \nIntermediate\n \n\n \n \n\n \n \n \n \n \n\n \n \n \n\n \n \n \n \n\n \n \n \n\n \n \n\n \n \n \n\n \n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nStay Up to Date\n\nGet early access to the latest Linux Foundation Training news, tutorials and exclusive offers – available only for monthly newsletter subscribers.\n\n \n \n \n\n \n\n \n\n \n\n \n\n \nGet exclusive discounts, news, and more with our free newsletter\n \n\n \n\nName*\n\n \n \n \n First\n \n \n \n \n Last\n \n \n \nEmail*\n\n \n \n\n{\"image\":\"/wp-content/themes/lf/images/newsletter.png\"}\nThis site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply.\n\n \n Submit \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n\n \nWe won’t ever send you spam, promise.\n\n \n \n \n\n \n\n \n\n \n\n \n \n \n \n\n \n \n \n \n \n \n \n \n \n \n \n \n\n \n\n \n \n\n \n \nbluesky\nfacebook\nlinkedin\nyoutube\ntiktok \n \n\n \n\n \n\n \n© 2026 Linux Foundation - Education.  The Linux Foundation®. All rights reserved. The Linux Foundation has registered trademarks and uses trademarks. For a list of trademarks of The Linux Foundation, please see our Trademark Usage page. Linux is a registered trademark of Linus Torvalds.\n Terms of Use | Privacy Policy | Bylaws | Trademark Usage | Antitrust Policy | Good Standing Policy | Cookie SettingsAccelerated by \n \n \n \n \n\n \n\n \n \n\n \n\n \n \n \n \n\n \n\nSign up to get access to exclusive promotions, the latest trainings and news\n\nStay up to date with the newest courses, certifications, and promotions from the LF training team.\n\n \n\n \n\nName*\n\n \n \n \n First\n \n \n \n \n Last\n \n \n \nEmail*\n\n \n \n\nSign up to get access to exclusive promotions, the latest trainings and news\n\nStay up to date with the newest courses, certifications, and promotions from the LF training team.\n \n Sign up \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n\n \n\n \n \n X \n \n \n\n \n\n X\n \n\n \n\n \n \n \n\n \nThank you for your interest in Linux Foundation training and certification. We think we can better serve you from our China Training site. To access this site please click below. \n \n感谢您对Linux Foundation培训的关注。为了更好地为您服务，我们将您重定向到中国培训网站。\n 我们期待帮助您实现在中国区内所有类型的开源培训目标。\n \n \n\n Go to Site 前往中文网站\n Continue to English site",
       "text_extraction": "full-v1"
     },
-    "git-object://098562110845799e349f851533e68e27fa95267a": {
-      "retrieval_uri": "git-object://098562110845799e349f851533e68e27fa95267a",
-      "snapshot_digest": "sha256:1681e34c02fd7fd2816fea1abc48890c26e64ba4585e67d570eee9cbd81a3b6a",
-      "path": "docs/content-upgrade/reviews/2026-12-05-cka-module-2.2-lab-proof-3.md"
+    "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2": {
+      "retrieval_uri": "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
+      "snapshot_digest": "sha256:264b87d468c1870b35f1c47fbae0fc6eaf06b3d1cfb08b72e5402fb3392f5d6a",
+      "path": "docs/content-upgrade/reviews/2026-12-05-cka-module-2.2-lab-proof-4.md"
     },
     "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/": {
       "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
@@ -3856,6 +3872,16 @@
       "text": "# this file is generated via https://github.com/nginx/docker-nginx/blob/87f99cd345391907961af9d5bce237e7ba050d3d/generate-stackbrew-library.sh\n\nMaintainers: NGINX Docker Maintainers <docker-maint@nginx.com> (@nginx)\nGitRepo: https://github.com/nginx/docker-nginx.git\n\nTags: 1.31.10, mainline, 1, 1.31, latest, 1.31.10-trixie, mainline-trixie, 1-trixie, 1.31-trixie, trixie\nArchitectures: amd64, arm32v5, arm32v7, arm64v8, i386, ppc64le, riscv64, s390x\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: mainline/debian\n\nTags: 1.31.10-perl, mainline-perl, 1-perl, 1.31-perl, perl, 1.31.10-trixie-perl, mainline-trixie-perl, 1-trixie-perl, 1.31-trixie-perl, trixie-perl\nArchitectures: amd64, arm32v5, arm32v7, arm64v8, i386, ppc64le, riscv64, s390x\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: mainline/debian-perl\n\nTags: 1.31.10-otel, mainline-otel, 1-otel, 1.31-otel, otel, 1.31.10-trixie-otel, mainline-trixie-otel, 1-trixie-otel, 1.31-trixie-otel, trixie-otel\nArchitectures: amd64, arm64v8\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: mainline/debian-otel\n\nTags: 1.31.10-alpine, mainline-alpine, 1-alpine, 1.31-alpine, alpine, 1.31.10-alpine3.24, mainline-alpine3.24, 1-alpine3.24, 1.31-alpine3.24, alpine3.24\nArchitectures: arm64v8, arm32v6, arm32v7, ppc64le, s390x, i386, amd64, riscv64\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: mainline/alpine\n\nTags: 1.31.10-alpine-perl, mainline-alpine-perl, 1-alpine-perl, 1.31-alpine-perl, alpine-perl, 1.31.10-alpine3.24-perl, mainline-alpine3.24-perl, 1-alpine3.24-perl, 1.31-alpine3.24-perl, alpine3.24-perl\nArchitectures: arm64v8, arm32v6, arm32v7, ppc64le, s390x, i386, amd64, riscv64\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: mainline/alpine-perl\n\nTags: 1.31.10-alpine-slim, mainline-alpine-slim, 1-alpine-slim, 1.31-alpine-slim, alpine-slim, 1.31.10-alpine3.24-slim, mainline-alpine3.24-slim, 1-alpine3.24-slim, 1.31-alpine3.24-slim, alpine3.24-slim\nArchitectures: arm64v8, arm32v6, arm32v7, ppc64le, s390x, i386, amd64, riscv64\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: mainline/alpine-slim\n\nTags: 1.31.10-alpine-otel, mainline-alpine-otel, 1-alpine-otel, 1.31-alpine-otel, alpine-otel, 1.31.10-alpine3.24-otel, mainline-alpine3.24-otel, 1-alpine3.24-otel, 1.31-alpine3.24-otel, alpine3.24-otel\nArchitectures: amd64, arm64v8\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: mainline/alpine-otel\n\nTags: 1.30.8, stable, 1.30, 1.30.8-trixie, stable-trixie, 1.30-trixie\nArchitectures: amd64, arm32v5, arm32v7, arm64v8, i386, ppc64le, riscv64, s390x\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: stable/debian\n\nTags: 1.30.8-perl, stable-perl, 1.30-perl, 1.30.8-trixie-perl, stable-trixie-perl, 1.30-trixie-perl\nArchitectures: amd64, arm32v5, arm32v7, arm64v8, i386, ppc64le, riscv64, s390x\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: stable/debian-perl\n\nTags: 1.30.8-otel, stable-otel, 1.30-otel, 1.30.8-trixie-otel, stable-trixie-otel, 1.30-trixie-otel\nArchitectures: amd64, arm64v8\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: stable/debian-otel\n\nTags: 1.30.8-alpine, stable-alpine, 1.30-alpine, 1.30.8-alpine3.24, stable-alpine3.24, 1.30-alpine3.24\nArchitectures: arm64v8, arm32v6, arm32v7, ppc64le, s390x, i386, amd64, riscv64\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: stable/alpine\n\nTags: 1.30.8-alpine-perl, stable-alpine-perl, 1.30-alpine-perl, 1.30.8-alpine3.24-perl, stable-alpine3.24-perl, 1.30-alpine3.24-perl\nArchitectures: arm64v8, arm32v6, arm32v7, ppc64le, s390x, i386, amd64, riscv64\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: stable/alpine-perl\n\nTags: 1.30.8-alpine-slim, stable-alpine-slim, 1.30-alpine-slim, 1.30.8-alpine3.24-slim, stable-alpine3.24-slim, 1.30-alpine3.24-slim\nArchitectures: arm64v8, arm32v6, arm32v7, ppc64le, s390x, i386, amd64, riscv64\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: stable/alpine-slim\n\nTags: 1.30.8-alpine-otel, stable-alpine-otel, 1.30-alpine-otel, 1.30.8-alpine3.24-otel, stable-alpine3.24-otel, 1.30-alpine3.24-otel\nArchitectures: amd64, arm64v8\nGitCommit: d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e\nDirectory: stable/alpine-otel\n",
       "text_extraction": "full-v1"
     },
+    "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md": {
+      "retrieval_uri": "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md",
+      "final_url": "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md",
+      "retrieved_at": "2026-12-04T22:17:11.825327+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:c22af98d50fd6d96d95d5e0a0814dccc2c032ed74615a5e3ae4b042edbda0070",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "<!--\n\n********************************************************************************\n\nWARNING:\n\n    DO NOT EDIT \"nginx/README.md\"\n\n    IT IS AUTO-GENERATED\n\n    (from the other files in \"nginx/\" combined with a set of templates)\n\n********************************************************************************\n\n-->\n\n# Quick reference\n\n-\t**Maintained by**:  \n\t[the NGINX Docker Maintainers](https://github.com/nginx/docker-nginx)\n\n-\t**Where to get help**:  \n\t[the Docker Community Slack](https://dockr.ly/comm-slack), [Server Fault](https://serverfault.com/help/on-topic), [Unix & Linux](https://unix.stackexchange.com/help/on-topic), or [Stack Overflow](https://stackoverflow.com/help/on-topic)\n\n# Supported tags and respective `Dockerfile` links\n\n-\t[`1.31.10`, `mainline`, `1`, `1.31`, `latest`, `1.31.10-trixie`, `mainline-trixie`, `1-trixie`, `1.31-trixie`, `trixie`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/debian/Dockerfile)\n\n-\t[`1.31.10-perl`, `mainline-perl`, `1-perl`, `1.31-perl`, `perl`, `1.31.10-trixie-perl`, `mainline-trixie-perl`, `1-trixie-perl`, `1.31-trixie-perl`, `trixie-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/debian-perl/Dockerfile)\n\n-\t[`1.31.10-otel`, `mainline-otel`, `1-otel`, `1.31-otel`, `otel`, `1.31.10-trixie-otel`, `mainline-trixie-otel`, `1-trixie-otel`, `1.31-trixie-otel`, `trixie-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/debian-otel/Dockerfile)\n\n-\t[`1.31.10-alpine`, `mainline-alpine`, `1-alpine`, `1.31-alpine`, `alpine`, `1.31.10-alpine3.24`, `mainline-alpine3.24`, `1-alpine3.24`, `1.31-alpine3.24`, `alpine3.24`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine/Dockerfile)\n\n-\t[`1.31.10-alpine-perl`, `mainline-alpine-perl`, `1-alpine-perl`, `1.31-alpine-perl`, `alpine-perl`, `1.31.10-alpine3.24-perl`, `mainline-alpine3.24-perl`, `1-alpine3.24-perl`, `1.31-alpine3.24-perl`, `alpine3.24-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine-perl/Dockerfile)\n\n-\t[`1.31.10-alpine-slim`, `mainline-alpine-slim`, `1-alpine-slim`, `1.31-alpine-slim`, `alpine-slim`, `1.31.10-alpine3.24-slim`, `mainline-alpine3.24-slim`, `1-alpine3.24-slim`, `1.31-alpine3.24-slim`, `alpine3.24-slim`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine-slim/Dockerfile)\n\n-\t[`1.31.10-alpine-otel`, `mainline-alpine-otel`, `1-alpine-otel`, `1.31-alpine-otel`, `alpine-otel`, `1.31.10-alpine3.24-otel`, `mainline-alpine3.24-otel`, `1-alpine3.24-otel`, `1.31-alpine3.24-otel`, `alpine3.24-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine-otel/Dockerfile)\n\n-\t[`1.30.8`, `stable`, `1.30`, `1.30.8-trixie`, `stable-trixie`, `1.30-trixie`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/debian/Dockerfile)\n\n-\t[`1.30.8-perl`, `stable-perl`, `1.30-perl`, `1.30.8-trixie-perl`, `stable-trixie-perl`, `1.30-trixie-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/debian-perl/Dockerfile)\n\n-\t[`1.30.8-otel`, `stable-otel`, `1.30-otel`, `1.30.8-trixie-otel`, `stable-trixie-otel`, `1.30-trixie-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/debian-otel/Dockerfile)\n\n-\t[`1.30.8-alpine`, `stable-alpine`, `1.30-alpine`, `1.30.8-alpine3.24`, `stable-alpine3.24`, `1.30-alpine3.24`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine/Dockerfile)\n\n-\t[`1.30.8-alpine-perl`, `stable-alpine-perl`, `1.30-alpine-perl`, `1.30.8-alpine3.24-perl`, `stable-alpine3.24-perl`, `1.30-alpine3.24-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine-perl/Dockerfile)\n\n-\t[`1.30.8-alpine-slim`, `stable-alpine-slim`, `1.30-alpine-slim`, `1.30.8-alpine3.24-slim`, `stable-alpine3.24-slim`, `1.30-alpine3.24-slim`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine-slim/Dockerfile)\n\n-\t[`1.30.8-alpine-otel`, `stable-alpine-otel`, `1.30-alpine-otel`, `1.30.8-alpine3.24-otel`, `stable-alpine3.24-otel`, `1.30-alpine3.24-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine-otel/Dockerfile)\n\n# Quick reference (cont.)\n\n-\t**Where to file issues**:  \n\t[https://github.com/nginx/docker-nginx/issues](https://github.com/nginx/docker-nginx/issues?q=is:issue+is:pr)\n\n-\t**Supported architectures**: ([more info](https://github.com/docker-library/official-images#architectures-other-than-amd64))  \n\t[`amd64`](https://hub.docker.com/r/amd64/nginx/), [`arm32v5`](https://hub.docker.com/r/arm32v5/nginx/), [`arm32v6`](https://hub.docker.com/r/arm32v6/nginx/), [`arm32v7`](https://hub.docker.com/r/arm32v7/nginx/), [`arm64v8`](https://hub.docker.com/r/arm64v8/nginx/), [`i386`](https://hub.docker.com/r/i386/nginx/), [`ppc64le`](https://hub.docker.com/r/ppc64le/nginx/), [`riscv64`](https://hub.docker.com/r/riscv64/nginx/), [`s390x`](https://hub.docker.com/r/s390x/nginx/)\n\n-\t**Published image artifact details**:  \n\t[repo-info repo's `repos/nginx/` directory](https://github.com/docker-library/repo-info/blob/master/repos/nginx) ([history](https://github.com/docker-library/repo-info/commits/master/repos/nginx))  \n\t(image metadata, transfer size, etc)\n\n-\t**Image updates**:  \n\t[official-images repo's `library/nginx` label](https://github.com/docker-library/official-images/issues?q=label%3Alibrary%2Fnginx)  \n\t[official-images repo's `library/nginx` file](https://github.com/docker-library/official-images/blob/master/library/nginx) ([history](https://github.com/docker-library/official-images/commits/master/library/nginx))\n\n-\t**Source of this description**:  \n\t[docs repo's `nginx/` directory](https://github.com/docker-library/docs/tree/master/nginx) ([history](https://github.com/docker-library/docs/commits/master/nginx))\n\n# What is nginx?\n\nNginx (pronounced \"engine-x\") is an open source reverse proxy server for HTTP, HTTPS, SMTP, POP3, and IMAP protocols, as well as a load balancer, HTTP cache, and a web server (origin server). The nginx project started with a strong focus on high concurrency, high performance and low memory usage. It is licensed under the 2-clause BSD-like license and it runs on Linux, BSD variants, Mac OS X, Solaris, AIX, HP-UX, as well as on other *nix flavors. It also has a proof of concept port for Microsoft Windows.\n\n> [wikipedia.org/wiki/Nginx](https://en.wikipedia.org/wiki/Nginx)\n\n![logo](https://raw.githubusercontent.com/docker-library/docs/1afe031236eb18e740e55727df39b9a216806207/nginx/logo.svg?sanitize=true)\n\n# How to use this image\n\n## Hosting some simple static content\n\n```console\n$ docker run --name some-nginx -v /some/content:/usr/share/nginx/html:ro -d nginx\n```\n\nAlternatively, a simple `Dockerfile` can be used to generate a new image that includes the necessary content (which is a much cleaner solution than the bind mount above):\n\n```dockerfile\nFROM nginx\nCOPY static-html-directory /usr/share/nginx/html\n```\n\nPlace this file in the same directory as your directory of content (\"static-html-directory\"), then run these commands to build and start your container:\n\n```console\n$ docker build -t some-content-nginx .\n$ docker run --name some-nginx -d some-content-nginx\n```\n\n## Exposing external port\n\n```console\n$ docker run --name some-nginx -d -p 8080:80 some-content-nginx\n```\n\nThen you can hit `http://localhost:8080` or `http://host-ip:8080` in your browser.\n\n## Customize configuration\n\nYou can mount your configuration file, or build a new image with it.\n\nIf you wish to adapt the default configuration, use something like the following to get it from a running nginx container:\n\n```console\n$ docker run --rm --entrypoint=cat nginx /etc/nginx/nginx.conf > /host/path/nginx.conf\n```\n\nAnd then edit `/host/path/nginx.conf` in your host file system.\n\nFor information on the syntax of the nginx configuration files, see [the official documentation](http://nginx.org/en/docs/) (specifically the [Beginner's Guide](http://nginx.org/en/docs/beginners_guide.html#conf_structure)).\n\n### Mount your configuration file\n\n```console\n$ docker run --name my-custom-nginx-container -v /host/path/nginx.conf:/etc/nginx/nginx.conf:ro -d nginx\n```\n\n### Build a new image with your configuration file\n\n```dockerfile\nFROM nginx\nCOPY nginx.conf /etc/nginx/nginx.conf\n```\n\nIf you add a custom `CMD` in the Dockerfile, be sure to include `-g daemon off;` in the `CMD` in order for nginx to stay in the foreground, so that Docker can track the process properly (otherwise your container will stop immediately after starting)!\n\nThen build the image with `docker build -t custom-nginx .` and run it as follows:\n\n```console\n$ docker run --name my-custom-nginx-container -d custom-nginx\n```\n\n### Using environment variables in nginx configuration (new in 1.19)\n\nOut-of-the-box, nginx doesn't support environment variables inside most configuration blocks. But this image has a function, which will extract environment variables before nginx starts.\n\nHere is an example using `compose.yaml`:\n\n```yaml\nweb:\n  image: nginx\n  volumes:\n   - ./templates:/etc/nginx/templates\n  ports:\n   - \"8080:80\"\n  environment:\n   - NGINX_HOST=foobar.com\n   - NGINX_PORT=80\n```\n\nBy default, this function reads template files in `/etc/nginx/templates/*.template` and outputs the result of executing `envsubst` to `/etc/nginx/conf.d`.\n\nSo if you place `templates/default.conf.template` file, which contains variable references like this:\n\n\tlisten       ${NGINX_PORT};\n\noutputs to `/etc/nginx/conf.d/default.conf` like this:\n\n\tlisten       80;\n\nThis behavior can be changed via the following environment variables:\n\n-\t`NGINX_ENVSUBST_TEMPLATE_DIR`\n\t-\tA directory which contains template files (default: `/etc/nginx/templates`)\n\t-\tWhen this directory doesn't exist, this function will do nothing about template processing.\n-\t`NGINX_ENVSUBST_TEMPLATE_SUFFIX`\n\t-\tA suffix of template files (default: `.template`)\n\t-\tThis function only processes the files whose name ends with this suffix.\n-\t`NGINX_ENVSUBST_OUTPUT_DIR`\n\t-\tA directory where the result of executing envsubst is output (default: `/etc/nginx/conf.d`)\n\t-\tThe output filename is the template filename with the suffix removed.\n\t\t-\tex.) `/etc/nginx/templates/default.conf.template` will be output with the filename `/etc/nginx/conf.d/default.conf`.\n\t-\tThis directory must be writable by the user running a container.\n-\t`NGINX_ENVSUBST_FILTER`\n\t-\tA regular expression to filter environment variable names passed to `envsubst` (default: empty string)\n\t-\tWhen set, only variables whose names match this pattern are available for substitution.\n\n## Running nginx in read-only mode\n\nTo run nginx in read-only mode, you will need to mount a Docker volume to every location where nginx writes information. The default nginx configuration requires write access to `/var/cache/nginx` and `/var/run`. This can be easily accomplished by running nginx as follows:\n\n```console\n$ docker run -d -p 80:80 --read-only -v $(pwd)/nginx-cache:/var/cache/nginx -v $(pwd)/nginx-pid:/var/run nginx\n```\n\nIf you have a more advanced configuration that requires nginx to write to other locations, simply add more volume mounts to those locations.\n\n## Running nginx in debug mode\n\nImages since version 1.9.8 come with `nginx-debug` binary that produces verbose output when using higher log levels. It can be used with simple CMD substitution:\n\n```console\n$ docker run --name my-nginx -v /host/path/nginx.conf:/etc/nginx/nginx.conf:ro -d nginx nginx-debug -g 'daemon off;'\n```\n\nSimilar configuration in `compose.yaml` may look like this:\n\n```yaml\nweb:\n  image: nginx\n  volumes:\n    - ./nginx.conf:/etc/nginx/nginx.conf:ro\n  command: [nginx-debug, '-g', 'daemon off;']\n```\n\n## Entrypoint quiet logs\n\nSince version 1.19.0, a verbose entrypoint was added. It provides information on what's happening during container startup. You can silence this output by setting environment variable `NGINX_ENTRYPOINT_QUIET_LOGS`:\n\n```console\n$ docker run -d -e NGINX_ENTRYPOINT_QUIET_LOGS=1 nginx\n```\n\n## User and group id\n\nSince 1.17.0, both alpine- and debian-based images variants use the same user and group ids to drop the privileges for worker processes:\n\n```console\n$ id\nuid=101(nginx) gid=101(nginx) groups=101(nginx)\n```\n\n## Running nginx as a non-root user\n\nIt is possible to run the image as a less privileged arbitrary UID/GID. This, however, requires modification of nginx configuration to use directories writeable by that specific UID/GID pair:\n\n```console\n$ docker run -d -v $PWD/nginx.conf:/etc/nginx/nginx.conf nginx\n```\n\nwhere nginx.conf in the current directory should have the following directives re-defined:\n\n```nginx\npid        /tmp/nginx.pid;\n```\n\nAnd in the http context:\n\n```nginx\nhttp {\n    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path       /tmp/proxy_temp_path;\n    fastcgi_temp_path     /tmp/fastcgi_temp;\n    uwsgi_temp_path       /tmp/uwsgi_temp;\n    scgi_temp_path        /tmp/scgi_temp;\n...\n}\n```\n\nAlternatively, check out the official [Docker NGINX unprivileged image](https://hub.docker.com/r/nginxinc/nginx-unprivileged).\n\n# Image Variants\n\nThe `nginx` images come in many flavors, each designed for a specific use case.\n\n## `nginx:<version>`\n\nThis is the defacto image. If you are unsure about what your needs are, you probably want to use this one. It is designed to be used both as a throw away container (mount your source code and start the container to start your app), as well as the base to build other images off of.\n\nSome of these tags may have names like trixie in them. These are the suite code names for releases of [Debian](https://wiki.debian.org/DebianReleases) and indicate which release the image is based on. If your image needs to install any additional packages beyond what comes with the image, you'll likely want to specify one of these explicitly to minimize breakage when there are new releases of Debian.\n\n## `nginx:<version>-perl` / `nginx:<version>-alpine-perl`\n\nStarting with nginx:1.13.0 / mainline and nginx:1.12.0 / stable, the perl module has been removed from the default images. A separate `-perl` tag variant is available if you wish to use the perl module.\n\n## `nginx:<version>-alpine`\n\nThis image is based on the popular [Alpine Linux project](https://alpinelinux.org), available in [the `alpine` official image](https://hub.docker.com/_/alpine). Alpine Linux is much smaller than most distribution base images (~5MB), and thus leads to much slimmer images in general.\n\nThis variant is useful when final image size being as small as possible is your primary concern. The main caveat to note is that it does use [musl libc](https://musl.libc.org) instead of [glibc and friends](https://www.etalabs.net/compare_libcs.html), so software will often run into issues depending on the depth of their libc requirements/assumptions. See [this Hacker News comment thread](https://news.ycombinator.com/item?id=10782897) for more discussion of the issues that might arise and some pro/con comparisons of using Alpine-based images.\n\nTo minimize image size, it's uncommon for additional related tools (such as `git` or `bash`) to be included in Alpine-based images. Using this image as a base, add the things you need in your own Dockerfile (see the [`alpine` image description](https://hub.docker.com/_/alpine/) for examples of how to install packages if you are unfamiliar).\n\n## `nginx:<version>-slim`\n\nThis image does not contain the common packages contained in the default tag and only contains the minimal packages needed to run `nginx`. Unless you are working in an environment where *only* the `nginx` image will be deployed and you have space constraints, we highly recommend using the default image of this repository.\n\n# License\n\nView [license information](http://nginx.org/LICENSE) for the software contained in this image.\n\nAs with all Docker images, these likely also contain other software which may be under other licenses (such as Bash, etc from the base distribution, along with any direct or indirect dependencies of the primary software being contained).\n\nSome additional license information which was able to be auto-detected might be found in [the `repo-info` repository's `nginx/` directory](https://github.com/docker-library/repo-info/tree/master/repos/nginx).\n\nAs for any pre-built image usage, it is the image user's responsibility to ensure that any use of this image complies with any relevant licenses for all software contained within.\n",
+      "text_extraction": "full-v1"
+    },
     "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0": {
       "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
       "final_url": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
@@ -3891,9 +3917,9 @@
       "snapshot_digest": "sha256:ac14f2566fa510461ddf5bbd52d64464d4442f01320f15847910e2eaf5fef941",
       "path": "scripts/labs/proofs/cka-2.2-deployments.json"
     },
-    "git-object://41b78db87172cea3f19995044674285ab6f5b62c": {
-      "retrieval_uri": "git-object://41b78db87172cea3f19995044674285ab6f5b62c",
-      "snapshot_digest": "sha256:5d3e76748381576a42ce14cf3b832239d570d846ff2f7bae2435c8220c7f80f1",
+    "git-object://7339e429addae11670ebd9f6926f1b050bf133bb": {
+      "retrieval_uri": "git-object://7339e429addae11670ebd9f6926f1b050bf133bb",
+      "snapshot_digest": "sha256:fcfa4c894960351497bdb72fce96701a46a07f54d1f85863947ce49f2855c83d",
       "path": "docs/labs/README.md"
     },
     "git-object://5354462c3c0353aa33f4c973df4db9033557d077": {
@@ -4071,16 +4097,6 @@
       "text": "Docs/Application development/Docker Engine/Docker contexts\nDocker contexts\nLearn about managing multiple daemons from a single client with contexts\n\nAsk Docker\n\nCopy Markdown\n\nView\nMarkdown\n\nOn this page:\nDocker Engine\nOverview\nInstall\nUbuntu\nDebian\nRHEL\nAlmaLinux\nOracle Linux\nRocky Linux\nFedora\nRaspberry Pi OS (32-bit / armhf)\nCentOS\nBinaries\nPost-installation steps\nStorage\nVolumes\nBind mounts\ntmpfs mounts\nImage mounts\nStorage drivers\nSelect a storage driver\nBTRFS storage driver\nDevice Mapper storage driver (deprecated)\nOverlayFS storage driver\nVFS storage driver\nwindowsfilter storage driver\nZFS storage driver\ncontainerd image store\nNetworking\nDocker with iptables\nDocker with nftables\nPacket filtering and firewalls\nPort publishing and mapping\nNetwork drivers\nBridge network driver\nHost network driver\nIPvlan network driver\nMacvlan network driver\nNone network driver\nOverlay network driver\nCA certificates\nLegacy container links\nContainers\n\nStart containers automatically\nRun multiple processes in a container\nResource constraints\nGPU access\nRuntime metrics\nRunning containers\nCLI\n\nCompletion\nProxy configuration\nFilter commands\nFormat command and log output\nOpenTelemetry for the Docker CLI\nDaemon\nStart the daemon\nUse IPv6 networking\nDaemon proxy configuration\nEmbedded containerdExperimental\nLive restore\nJobsExperimental\nAlternative container runtimes\nCollect Docker metrics with Prometheus\nConfigure remote access for Docker daemon\nRead the daemon logs\nTroubleshooting the Docker daemon\nManage resources\n\nDocker contexts\nDocker object labels\nPrune unused Docker objects\nLogs and metrics\nConfigure logging drivers\nCustomize log driver output\nLogging drivers\n\nAmazon CloudWatch Logs logging driver\nETW logging driver\nFluentd logging driver\nGoogle Cloud Logging driver\nGraylog Extended Format logging driver\nJournald logging driver\nJSON File logging driver\nLocal file logging driver\nSplunk logging driver\nSyslog logging driver\nUse a logging driver plugin\nUse docker logs with remote logging drivers\nSecurity\nRootless mode\nUID/GID mapping\nTips\nTroubleshooting\nAntivirus software and Docker\nAppArmor security profiles for Docker\nContent trust in Docker\nAutomation with content trust\nDelegations for content trust\nDeploy Notary Server with Compose\nManage keys for content trust\nPlay in a content trust sandbox\nDocker security non-events\nIsolate containers with a user namespace\nProtect the Docker daemon socket\nSeccomp security profiles for Docker\nVerify repository client with certificates\nSwarm mode\nAdminister and maintain a swarm of Docker Engines\nDeploy a stack to a swarm\nDeploy services to a swarm\nGetting started with Swarm mode\nCreate a swarm\nAdd nodes to the swarm\nDeploy a service to the swarm\nInspect a service on the swarm\nScale the service in the swarm\nDelete the service running on the swarm\nApply rolling updates to a service\nDrain a node on the swarm\nHow swarm works\n\nHow nodes work\nHow services work\nManage swarm security with public key infrastructure (PKI)\nSwarm task states\nJoin nodes to a swarm\nLock your swarm to protect its encryption key\nManage nodes in a swarm\nManage sensitive data with Docker secrets\nManage swarm service networks\nRaft consensus in swarm mode\nRun Docker Engine in swarm mode\nStore configuration data using Docker Configs\nSwarm mode key concepts\nUse Swarm mode routing mesh\nDeprecated features\nDocker Engine plugins\nAccess authorization plugin\nDocker log driver plugins\nDocker network driver plugins\nDocker Plugin API\nDocker volume plugins\nPlugin Config Version 1 of Plugin V2\nUse Docker Engine plugins\nRelease notes\n\nEngine v29\nEngine v28\nEngine v27\nEngine v26.1\nEngine v26.0\nEngine v25.0\nEngine v24.0\nEngine v23.0\nEngine v20.10\nEngine v19.03\nEngine v18.09\nEngine v18.06\nEngine v18.05\nEngine v18.04\nEngine v18.03\nEngine v18.02\nEngine v18.01\nEngine v17.12\nEngine v17.11\nEngine v17.10\nEngine v17.09\nEngine v17.07\nEngine v17.06\nEngine v17.05\nEngine v17.04\nEngine v17.03\nPrior releases\n\nRelated reference\ndocker\ndockerd\nDocker Engine API\nRegistry API\n\nIntroduction\nThis guide shows how you can use contexts to manage Docker daemons from a single client.\nEach context contains all information required to manage resources on the daemon.\nThe docker context command makes it easy to configure these contexts and switch between them.\nAs an example, a single Docker client might be configured with two contexts:\nA default context running locally\nA remote, shared context\nOnce these contexts are configured,\nyou can use the docker context use <context-name> command\nto switch between them.\nPrerequisites\nTo follow the examples in this guide, you'll need:\nA Docker client that supports the top-level context command\nRun docker context to verify that your Docker client supports contexts.\nThe anatomy of a context\nA context is a combination of several properties. These include:\nName and description\nEndpoint configuration\nTLS info\nTo list available contexts, use the docker context ls command.\n\n$ docker context ls\nNAME DESCRIPTION DOCKER ENDPOINT ERROR\ndefault * unix:///var/run/docker.sock\n\nThis shows a single context called \"default\".\nIt's configured to talk to a daemon through the local /var/run/docker.sock Unix socket.\nThe asterisk in the NAME column indicates that this is the active context.\nThis means all docker commands run against this context,\nunless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT,\nor on the command-line with the --context and --host flags.\nDig a bit deeper with docker context inspect.\nThe following example shows how to inspect the context called default.\n\n$ docker context inspect default\n[\n {\n \"Name\": \"default\",\n \"Metadata\": {},\n \"Endpoints\": {\n \"docker\": {\n \"Host\": \"unix:///var/run/docker.sock\",\n \"SkipTLSVerify\": false\n }\n },\n \"TLSMaterial\": {},\n \"Storage\": {\n \"MetadataPath\": \"\\u003cIN MEMORY\\u003e\",\n \"TLSPath\": \"\\u003cIN MEMORY\\u003e\"\n }\n }\n]\n\nCreate a new context\nYou can create new contexts with the docker context create command.\nThe following example creates a new context called docker-test and specifies\nthe host endpoint of the context to TCP socket tcp://docker:2375.\n\n$ docker context create docker-test --docker host=tcp://docker:2375\ndocker-test\nSuccessfully created context \"docker-test\"\n\nThe new context is stored in a meta.json file below ~/.docker/contexts/.\nEach new context you create gets its own meta.json stored in a dedicated sub-directory of ~/.docker/contexts/.\nYou can view the new context with docker context ls and docker context inspect <context-name>.\n\n$ docker context ls\nNAME DESCRIPTION DOCKER ENDPOINT ERROR\ndefault * unix:///var/run/docker.sock\ndocker-test tcp://docker:2375\n\nThe current context is indicated with an asterisk (\"*\").\nUse a different context\nYou can use docker context use to switch between contexts.\nThe following command will switch the docker CLI to use the docker-test context.\n\n$ docker context use docker-test\ndocker-test\nCurrent context is now \"docker-test\"\n\nVerify the operation by listing all contexts and ensuring the asterisk (\"*\") is against the docker-test context.\n\n$ docker context ls\nNAME DESCRIPTION DOCKER ENDPOINT ERROR\ndefault unix:///var/run/docker.sock\ndocker-test * tcp://docker:2375\n\ndocker commands will now target endpoints defined in the docker-test context.\nYou can also set the current context using the DOCKER_CONTEXT environment variable.\nThe environment variable overrides the context set with docker context use.\nUse the appropriate command below to set the context to docker-test using an environment variable.\n\nPowerShell\n\nBash\n\n> $env:DOCKER_CONTEXT='docker-test'\n\n$ export DOCKER_CONTEXT=docker-test\n\nRun docker context ls to verify that the docker-test context is now the\nactive context.\nYou can also use the global --context flag to override the context.\nThe following command uses a context called production.\n\n$ docker --context production container ls\n\nExporting and importing Docker contexts\nYou can use the docker context export and docker context import commands\nto export and import contexts on different hosts.\nThe docker context export command exports an existing context to a file.\nThe file can be imported on any host that has the docker client installed.\nExporting and importing a context\nThe following example exports an existing context called docker-test.\nIt will be written to a file called docker-test.dockercontext.\n\n$ docker context export docker-test\nWritten file \"docker-test.dockercontext\"\n\nCheck the contents of the export file.\n\n$ cat docker-test.dockercontext\n\nImport this file on another host using docker context import\nto create context with the same configuration.\n\n$ docker context import docker-test docker-test.dockercontext\ndocker-test\nSuccessfully imported context \"docker-test\"\n\nYou can verify that the context was imported with docker context ls.\nThe format of the import command is docker context import <context-name> <context-file>.\nUpdating a context\nYou can use docker context update to update fields in an existing context.\nThe following example updates the description field in the existing docker-test context.\n\n$ docker context update docker-test --description \"Test context\"\ndocker-test\nSuccessfully updated context \"docker-test\"\n\nEdit this page\n\nRequest changes\n\nTable of contents\nIntroduction\nPrerequisites\nThe anatomy of a context\nCreate a new context\nUse a different context\nExporting and importing Docker contexts\nExporting and importing a context\nUpdating a context\n\nAsk a question about Docker\n\nAsk Docker",
       "text_extraction": "html-main-v1"
     },
-    "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md": {
-      "retrieval_uri": "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md",
-      "final_url": "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md",
-      "retrieved_at": "2026-12-04T22:17:11.825327+00:00",
-      "content_type": "text/plain; charset=utf-8",
-      "snapshot_digest": "sha256:c22af98d50fd6d96d95d5e0a0814dccc2c032ed74615a5e3ae4b042edbda0070",
-      "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "<!--\n\n********************************************************************************\n\nWARNING:\n\n    DO NOT EDIT \"nginx/README.md\"\n\n    IT IS AUTO-GENERATED\n\n    (from the other files in \"nginx/\" combined with a set of templates)\n\n********************************************************************************\n\n-->\n\n# Quick reference\n\n-\t**Maintained by**:  \n\t[the NGINX Docker Maintainers](https://github.com/nginx/docker-nginx)\n\n-\t**Where to get help**:  \n\t[the Docker Community Slack](https://dockr.ly/comm-slack), [Server Fault](https://serverfault.com/help/on-topic), [Unix & Linux](https://unix.stackexchange.com/help/on-topic), or [Stack Overflow](https://stackoverflow.com/help/on-topic)\n\n# Supported tags and respective `Dockerfile` links\n\n-\t[`1.31.10`, `mainline`, `1`, `1.31`, `latest`, `1.31.10-trixie`, `mainline-trixie`, `1-trixie`, `1.31-trixie`, `trixie`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/debian/Dockerfile)\n\n-\t[`1.31.10-perl`, `mainline-perl`, `1-perl`, `1.31-perl`, `perl`, `1.31.10-trixie-perl`, `mainline-trixie-perl`, `1-trixie-perl`, `1.31-trixie-perl`, `trixie-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/debian-perl/Dockerfile)\n\n-\t[`1.31.10-otel`, `mainline-otel`, `1-otel`, `1.31-otel`, `otel`, `1.31.10-trixie-otel`, `mainline-trixie-otel`, `1-trixie-otel`, `1.31-trixie-otel`, `trixie-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/debian-otel/Dockerfile)\n\n-\t[`1.31.10-alpine`, `mainline-alpine`, `1-alpine`, `1.31-alpine`, `alpine`, `1.31.10-alpine3.24`, `mainline-alpine3.24`, `1-alpine3.24`, `1.31-alpine3.24`, `alpine3.24`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine/Dockerfile)\n\n-\t[`1.31.10-alpine-perl`, `mainline-alpine-perl`, `1-alpine-perl`, `1.31-alpine-perl`, `alpine-perl`, `1.31.10-alpine3.24-perl`, `mainline-alpine3.24-perl`, `1-alpine3.24-perl`, `1.31-alpine3.24-perl`, `alpine3.24-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine-perl/Dockerfile)\n\n-\t[`1.31.10-alpine-slim`, `mainline-alpine-slim`, `1-alpine-slim`, `1.31-alpine-slim`, `alpine-slim`, `1.31.10-alpine3.24-slim`, `mainline-alpine3.24-slim`, `1-alpine3.24-slim`, `1.31-alpine3.24-slim`, `alpine3.24-slim`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine-slim/Dockerfile)\n\n-\t[`1.31.10-alpine-otel`, `mainline-alpine-otel`, `1-alpine-otel`, `1.31-alpine-otel`, `alpine-otel`, `1.31.10-alpine3.24-otel`, `mainline-alpine3.24-otel`, `1-alpine3.24-otel`, `1.31-alpine3.24-otel`, `alpine3.24-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/mainline/alpine-otel/Dockerfile)\n\n-\t[`1.30.8`, `stable`, `1.30`, `1.30.8-trixie`, `stable-trixie`, `1.30-trixie`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/debian/Dockerfile)\n\n-\t[`1.30.8-perl`, `stable-perl`, `1.30-perl`, `1.30.8-trixie-perl`, `stable-trixie-perl`, `1.30-trixie-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/debian-perl/Dockerfile)\n\n-\t[`1.30.8-otel`, `stable-otel`, `1.30-otel`, `1.30.8-trixie-otel`, `stable-trixie-otel`, `1.30-trixie-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/debian-otel/Dockerfile)\n\n-\t[`1.30.8-alpine`, `stable-alpine`, `1.30-alpine`, `1.30.8-alpine3.24`, `stable-alpine3.24`, `1.30-alpine3.24`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine/Dockerfile)\n\n-\t[`1.30.8-alpine-perl`, `stable-alpine-perl`, `1.30-alpine-perl`, `1.30.8-alpine3.24-perl`, `stable-alpine3.24-perl`, `1.30-alpine3.24-perl`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine-perl/Dockerfile)\n\n-\t[`1.30.8-alpine-slim`, `stable-alpine-slim`, `1.30-alpine-slim`, `1.30.8-alpine3.24-slim`, `stable-alpine3.24-slim`, `1.30-alpine3.24-slim`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine-slim/Dockerfile)\n\n-\t[`1.30.8-alpine-otel`, `stable-alpine-otel`, `1.30-alpine-otel`, `1.30.8-alpine3.24-otel`, `stable-alpine3.24-otel`, `1.30-alpine3.24-otel`](https://github.com/nginx/docker-nginx/blob/d6e8ee84e5fa87b7279a3a25b0b6de7d55c24f3e/stable/alpine-otel/Dockerfile)\n\n# Quick reference (cont.)\n\n-\t**Where to file issues**:  \n\t[https://github.com/nginx/docker-nginx/issues](https://github.com/nginx/docker-nginx/issues?q=is:issue+is:pr)\n\n-\t**Supported architectures**: ([more info](https://github.com/docker-library/official-images#architectures-other-than-amd64))  \n\t[`amd64`](https://hub.docker.com/r/amd64/nginx/), [`arm32v5`](https://hub.docker.com/r/arm32v5/nginx/), [`arm32v6`](https://hub.docker.com/r/arm32v6/nginx/), [`arm32v7`](https://hub.docker.com/r/arm32v7/nginx/), [`arm64v8`](https://hub.docker.com/r/arm64v8/nginx/), [`i386`](https://hub.docker.com/r/i386/nginx/), [`ppc64le`](https://hub.docker.com/r/ppc64le/nginx/), [`riscv64`](https://hub.docker.com/r/riscv64/nginx/), [`s390x`](https://hub.docker.com/r/s390x/nginx/)\n\n-\t**Published image artifact details**:  \n\t[repo-info repo's `repos/nginx/` directory](https://github.com/docker-library/repo-info/blob/master/repos/nginx) ([history](https://github.com/docker-library/repo-info/commits/master/repos/nginx))  \n\t(image metadata, transfer size, etc)\n\n-\t**Image updates**:  \n\t[official-images repo's `library/nginx` label](https://github.com/docker-library/official-images/issues?q=label%3Alibrary%2Fnginx)  \n\t[official-images repo's `library/nginx` file](https://github.com/docker-library/official-images/blob/master/library/nginx) ([history](https://github.com/docker-library/official-images/commits/master/library/nginx))\n\n-\t**Source of this description**:  \n\t[docs repo's `nginx/` directory](https://github.com/docker-library/docs/tree/master/nginx) ([history](https://github.com/docker-library/docs/commits/master/nginx))\n\n# What is nginx?\n\nNginx (pronounced \"engine-x\") is an open source reverse proxy server for HTTP, HTTPS, SMTP, POP3, and IMAP protocols, as well as a load balancer, HTTP cache, and a web server (origin server). The nginx project started with a strong focus on high concurrency, high performance and low memory usage. It is licensed under the 2-clause BSD-like license and it runs on Linux, BSD variants, Mac OS X, Solaris, AIX, HP-UX, as well as on other *nix flavors. It also has a proof of concept port for Microsoft Windows.\n\n> [wikipedia.org/wiki/Nginx](https://en.wikipedia.org/wiki/Nginx)\n\n![logo](https://raw.githubusercontent.com/docker-library/docs/1afe031236eb18e740e55727df39b9a216806207/nginx/logo.svg?sanitize=true)\n\n# How to use this image\n\n## Hosting some simple static content\n\n```console\n$ docker run --name some-nginx -v /some/content:/usr/share/nginx/html:ro -d nginx\n```\n\nAlternatively, a simple `Dockerfile` can be used to generate a new image that includes the necessary content (which is a much cleaner solution than the bind mount above):\n\n```dockerfile\nFROM nginx\nCOPY static-html-directory /usr/share/nginx/html\n```\n\nPlace this file in the same directory as your directory of content (\"static-html-directory\"), then run these commands to build and start your container:\n\n```console\n$ docker build -t some-content-nginx .\n$ docker run --name some-nginx -d some-content-nginx\n```\n\n## Exposing external port\n\n```console\n$ docker run --name some-nginx -d -p 8080:80 some-content-nginx\n```\n\nThen you can hit `http://localhost:8080` or `http://host-ip:8080` in your browser.\n\n## Customize configuration\n\nYou can mount your configuration file, or build a new image with it.\n\nIf you wish to adapt the default configuration, use something like the following to get it from a running nginx container:\n\n```console\n$ docker run --rm --entrypoint=cat nginx /etc/nginx/nginx.conf > /host/path/nginx.conf\n```\n\nAnd then edit `/host/path/nginx.conf` in your host file system.\n\nFor information on the syntax of the nginx configuration files, see [the official documentation](http://nginx.org/en/docs/) (specifically the [Beginner's Guide](http://nginx.org/en/docs/beginners_guide.html#conf_structure)).\n\n### Mount your configuration file\n\n```console\n$ docker run --name my-custom-nginx-container -v /host/path/nginx.conf:/etc/nginx/nginx.conf:ro -d nginx\n```\n\n### Build a new image with your configuration file\n\n```dockerfile\nFROM nginx\nCOPY nginx.conf /etc/nginx/nginx.conf\n```\n\nIf you add a custom `CMD` in the Dockerfile, be sure to include `-g daemon off;` in the `CMD` in order for nginx to stay in the foreground, so that Docker can track the process properly (otherwise your container will stop immediately after starting)!\n\nThen build the image with `docker build -t custom-nginx .` and run it as follows:\n\n```console\n$ docker run --name my-custom-nginx-container -d custom-nginx\n```\n\n### Using environment variables in nginx configuration (new in 1.19)\n\nOut-of-the-box, nginx doesn't support environment variables inside most configuration blocks. But this image has a function, which will extract environment variables before nginx starts.\n\nHere is an example using `compose.yaml`:\n\n```yaml\nweb:\n  image: nginx\n  volumes:\n   - ./templates:/etc/nginx/templates\n  ports:\n   - \"8080:80\"\n  environment:\n   - NGINX_HOST=foobar.com\n   - NGINX_PORT=80\n```\n\nBy default, this function reads template files in `/etc/nginx/templates/*.template` and outputs the result of executing `envsubst` to `/etc/nginx/conf.d`.\n\nSo if you place `templates/default.conf.template` file, which contains variable references like this:\n\n\tlisten       ${NGINX_PORT};\n\noutputs to `/etc/nginx/conf.d/default.conf` like this:\n\n\tlisten       80;\n\nThis behavior can be changed via the following environment variables:\n\n-\t`NGINX_ENVSUBST_TEMPLATE_DIR`\n\t-\tA directory which contains template files (default: `/etc/nginx/templates`)\n\t-\tWhen this directory doesn't exist, this function will do nothing about template processing.\n-\t`NGINX_ENVSUBST_TEMPLATE_SUFFIX`\n\t-\tA suffix of template files (default: `.template`)\n\t-\tThis function only processes the files whose name ends with this suffix.\n-\t`NGINX_ENVSUBST_OUTPUT_DIR`\n\t-\tA directory where the result of executing envsubst is output (default: `/etc/nginx/conf.d`)\n\t-\tThe output filename is the template filename with the suffix removed.\n\t\t-\tex.) `/etc/nginx/templates/default.conf.template` will be output with the filename `/etc/nginx/conf.d/default.conf`.\n\t-\tThis directory must be writable by the user running a container.\n-\t`NGINX_ENVSUBST_FILTER`\n\t-\tA regular expression to filter environment variable names passed to `envsubst` (default: empty string)\n\t-\tWhen set, only variables whose names match this pattern are available for substitution.\n\n## Running nginx in read-only mode\n\nTo run nginx in read-only mode, you will need to mount a Docker volume to every location where nginx writes information. The default nginx configuration requires write access to `/var/cache/nginx` and `/var/run`. This can be easily accomplished by running nginx as follows:\n\n```console\n$ docker run -d -p 80:80 --read-only -v $(pwd)/nginx-cache:/var/cache/nginx -v $(pwd)/nginx-pid:/var/run nginx\n```\n\nIf you have a more advanced configuration that requires nginx to write to other locations, simply add more volume mounts to those locations.\n\n## Running nginx in debug mode\n\nImages since version 1.9.8 come with `nginx-debug` binary that produces verbose output when using higher log levels. It can be used with simple CMD substitution:\n\n```console\n$ docker run --name my-nginx -v /host/path/nginx.conf:/etc/nginx/nginx.conf:ro -d nginx nginx-debug -g 'daemon off;'\n```\n\nSimilar configuration in `compose.yaml` may look like this:\n\n```yaml\nweb:\n  image: nginx\n  volumes:\n    - ./nginx.conf:/etc/nginx/nginx.conf:ro\n  command: [nginx-debug, '-g', 'daemon off;']\n```\n\n## Entrypoint quiet logs\n\nSince version 1.19.0, a verbose entrypoint was added. It provides information on what's happening during container startup. You can silence this output by setting environment variable `NGINX_ENTRYPOINT_QUIET_LOGS`:\n\n```console\n$ docker run -d -e NGINX_ENTRYPOINT_QUIET_LOGS=1 nginx\n```\n\n## User and group id\n\nSince 1.17.0, both alpine- and debian-based images variants use the same user and group ids to drop the privileges for worker processes:\n\n```console\n$ id\nuid=101(nginx) gid=101(nginx) groups=101(nginx)\n```\n\n## Running nginx as a non-root user\n\nIt is possible to run the image as a less privileged arbitrary UID/GID. This, however, requires modification of nginx configuration to use directories writeable by that specific UID/GID pair:\n\n```console\n$ docker run -d -v $PWD/nginx.conf:/etc/nginx/nginx.conf nginx\n```\n\nwhere nginx.conf in the current directory should have the following directives re-defined:\n\n```nginx\npid        /tmp/nginx.pid;\n```\n\nAnd in the http context:\n\n```nginx\nhttp {\n    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path       /tmp/proxy_temp_path;\n    fastcgi_temp_path     /tmp/fastcgi_temp;\n    uwsgi_temp_path       /tmp/uwsgi_temp;\n    scgi_temp_path        /tmp/scgi_temp;\n...\n}\n```\n\nAlternatively, check out the official [Docker NGINX unprivileged image](https://hub.docker.com/r/nginxinc/nginx-unprivileged).\n\n# Image Variants\n\nThe `nginx` images come in many flavors, each designed for a specific use case.\n\n## `nginx:<version>`\n\nThis is the defacto image. If you are unsure about what your needs are, you probably want to use this one. It is designed to be used both as a throw away container (mount your source code and start the container to start your app), as well as the base to build other images off of.\n\nSome of these tags may have names like trixie in them. These are the suite code names for releases of [Debian](https://wiki.debian.org/DebianReleases) and indicate which release the image is based on. If your image needs to install any additional packages beyond what comes with the image, you'll likely want to specify one of these explicitly to minimize breakage when there are new releases of Debian.\n\n## `nginx:<version>-perl` / `nginx:<version>-alpine-perl`\n\nStarting with nginx:1.13.0 / mainline and nginx:1.12.0 / stable, the perl module has been removed from the default images. A separate `-perl` tag variant is available if you wish to use the perl module.\n\n## `nginx:<version>-alpine`\n\nThis image is based on the popular [Alpine Linux project](https://alpinelinux.org), available in [the `alpine` official image](https://hub.docker.com/_/alpine). Alpine Linux is much smaller than most distribution base images (~5MB), and thus leads to much slimmer images in general.\n\nThis variant is useful when final image size being as small as possible is your primary concern. The main caveat to note is that it does use [musl libc](https://musl.libc.org) instead of [glibc and friends](https://www.etalabs.net/compare_libcs.html), so software will often run into issues depending on the depth of their libc requirements/assumptions. See [this Hacker News comment thread](https://news.ycombinator.com/item?id=10782897) for more discussion of the issues that might arise and some pro/con comparisons of using Alpine-based images.\n\nTo minimize image size, it's uncommon for additional related tools (such as `git` or `bash`) to be included in Alpine-based images. Using this image as a base, add the things you need in your own Dockerfile (see the [`alpine` image description](https://hub.docker.com/_/alpine/) for examples of how to install packages if you are unfamiliar).\n\n## `nginx:<version>-slim`\n\nThis image does not contain the common packages contained in the default tag and only contains the minimal packages needed to run `nginx`. Unless you are working in an environment where *only* the `nginx` image will be deployed and you have space constraints, we highly recommend using the default image of this repository.\n\n# License\n\nView [license information](http://nginx.org/LICENSE) for the software contained in this image.\n\nAs with all Docker images, these likely also contain other software which may be under other licenses (such as Bash, etc from the base distribution, along with any direct or indirect dependencies of the primary software being contained).\n\nSome additional license information which was able to be auto-detected might be found in [the `repo-info` repository's `nginx/` directory](https://github.com/docker-library/repo-info/tree/master/repos/nginx).\n\nAs for any pre-built image usage, it is the image user's responsibility to ensure that any use of this image complies with any relevant licenses for all software contained within.\n",
-      "text_extraction": "full-v1"
-    },
     "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/": {
       "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
       "final_url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
@@ -4164,7 +4180,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:472a282984b21d0e4f45325f73e8f95a22e8e04431f4c0ce47b4fff0b2081d6d",
-    "page_digest": "sha256:5303e63e6112cb4e925ab4c8dc4676f173683d9c4d1d62f9bc8df2f0dbaa6701"
+    "seed_digest": "sha256:bab47df06f6a5268b20896be2de501cc1e89c0a19940c2f44a886c8f06dd2d2d",
+    "page_digest": "sha256:b8f7c12cb410ff0e8f1ba587bd7741070d2953daa7f6c78dc542a7144b746d5d"
   }
 }

@@ -1,0 +1,23 @@
+{
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
+  "page_digest": "sha256:b8f7c12cb410ff0e8f1ba587bd7741070d2953daa7f6c78dc542a7144b746d5d",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.2-deployments/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T07:46:47.434842+00:00",
+      "html_sha256": "fe088033315b61313b7688f976f43cfc4ec108a804c64b88179309cde7176f74",
+      "checks": {
+        "Module 2.2: Deployments &amp; ReplicaSets": true,
+        "the API server stored both edits in its Pod template": true,
+        "shows events by default for one named object": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "f007ee641e41bec302dd6a5913e8ebfa0e98de6b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47494911107"
+      }
+    }
+  }
+}
