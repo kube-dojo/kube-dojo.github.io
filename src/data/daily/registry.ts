@@ -62,3 +62,4 @@ export { PHILOSOPHY_WHY_KUBERNETES_WON_PACK } from './philosophy-why-kubernetes-
 export { ZTT_MODULE_0_1_PACK } from './ztt-module-0.1';
 export { ZTT_MODULE_0_2_PACK } from './ztt-module-0.2';
 export { ZTT_MODULE_0_3_PACK } from './ztt-module-0.3';
+export { ZTT_MODULE_0_4_PACK } from './ztt-module-0.4';
