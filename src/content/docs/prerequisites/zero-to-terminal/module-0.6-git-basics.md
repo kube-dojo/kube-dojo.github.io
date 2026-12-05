@@ -95,7 +95,7 @@ git config --get user.email
 
 The `--global` flag changes account-wide configuration, usually in `~/.gitconfig`. After initialization, `--local` writes to the current repository. In a real repository, choose which name and email you want in commit metadata. Use `git config` with `--local` to set `user.name` and `user.email` there. See [Git's identity setup](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup).
 
-Read through the Namespace example before running the [hands-on exercise](#hands-on-exercise). The exercise starts in a separate practice directory and uses the same initialization command.
+Read the Namespace walkthrough through the history examples without running its commands. The [hands-on exercise](#hands-on-exercise) gives you a separate practice directory and sets a training identity before your first commit.
 
 ```bash
 git init --initial-branch=main
@@ -114,7 +114,7 @@ In a brand-new repository with no tracked files and no commits, `git status` rep
 
 ## Build Commits Deliberately
 
-Run `git status` before you stage, commit or share work. It reports the branch and whether changed files are staged, unstaged or untracked.
+`git status` reports the branch and whether changed files are staged, unstaged or untracked. It is the first check before staging, committing or sharing work.
 
 There is another subtle reason `git status` matters: it teaches you Git's vocabulary in context. "Untracked" means a file is not in the index and is not ignored. "Changes not staged" means the working file differs from its indexed copy. "Changes to be committed" means the index differs from the last commit. Those messages are a compact state report.
 
@@ -129,7 +129,7 @@ metadata:
 EOF
 ```
 
-Run `git status` immediately. New learners often skip this because they believe they already know what changed, but memory is a weak audit system. Git reports the local state it can see; reporting options and ignore rules affect what appears. Read the output before deciding what to stage.
+The first `git status` shows how Git classifies the new file before staging. Git reports the local state it can see; reporting options and ignore rules affect what appears.
 
 ```bash
 git status
@@ -149,13 +149,13 @@ Untracked files:
 nothing added to commit but untracked files present (use "git add" to track)
 ```
 
-Move the file into the staging area with `git add`. It stages the file's current content. If you edit the file again, the later edit stays in the working tree until you stage it too.
+Here, `git add` moves the file's current content into the staging area. If you edit the file again, the later edit stays in the working tree until you stage it too.
 
 ```bash
 git add namespace.yaml
 ```
 
-Run `git status` again and compare the wording. The file has moved from "Untracked files" to "Changes to be committed." That wording tells you the next commit will include the file as it existed when you staged it. The content is staged, but you have not created a commit for it yet.
+The second `git status` uses different wording. The file has moved from "Untracked files" to "Changes to be committed." That wording tells you the next commit will include the file as it existed when you staged it. The content is staged and has yet to be committed.
 
 ```bash
 git status
@@ -173,7 +173,7 @@ Changes to be committed:
 	new file:   namespace.yaml
 ```
 
-Commit the staged change with a message that explains the reason for the snapshot. A message like "feat: add production namespace definition" gives a reviewer enough context to decide whether to open the patch. The example uses a short subject prefix to describe the change.
+The commit records the staged change with a message that explains the reason for the snapshot. A message like "feat: add production namespace definition" gives a reviewer enough context to decide whether to open the patch. The example uses a short subject prefix to describe the change.
 
 ```bash
 git commit -m "feat: add production namespace definition"
@@ -187,7 +187,7 @@ For this first commit, normal output can show a root-commit label, the commit su
  create mode 100644 namespace.yaml
 ```
 
-Check status after the commit. With normal untracked-file reporting, a clean status means Git reports no staged or unstaged tracked changes and no non-ignored untracked files. Configured options can hide untracked files, and ignored files can still exist. Clean does not mean the project is correct, secure, or ready for production.
+The status after the commit is clean. With normal untracked-file reporting, a clean status means Git reports no staged or unstaged tracked changes and no non-ignored untracked files. Configured options can hide untracked files, and ignored files can still exist. Clean does not mean the project is correct, secure, or ready for production.
 
 ```bash
 git status
@@ -209,7 +209,7 @@ The earlier commit still contains the token. Stop before pushing and follow the 
 
 </details>
 
-Now modify the Namespace by adding a label. Labels can identify and select Kubernetes objects; controllers and tools can use them. The Git workflow remains the same: make the change, inspect the difference, stage only the intended content, and commit a focused snapshot.
+The next example modifies the Namespace by adding a label. Labels can identify and select Kubernetes objects; controllers and tools can use them. The Git workflow remains the same: make the change, inspect the difference, stage only the intended content, and commit a focused snapshot.
 
 ```bash
 cat << 'EOF' > namespace.yaml
@@ -222,7 +222,7 @@ metadata:
 EOF
 ```
 
-Before staging, read the diff. Plain `git diff` compares working files with the index, showing unstaged changes. Here nothing is staged, so it also reflects the edit since the last commit; use `git diff HEAD` to compare the working tree with that commit even when changes are staged. Read the patch before deciding what belongs in the next snapshot.
+The diff shows what changed before staging. Plain `git diff` compares working files with the index, showing unstaged changes. Here nothing is staged, so it also reflects the edit since the last commit; `git diff HEAD` compares the working tree with that commit even when changes are staged. The patch helps you decide what belongs in the next snapshot.
 
 ```bash
 git diff
@@ -264,7 +264,7 @@ The image value changed from `nginx:1.14` to `nginx:1.24`. A Deployment's Pod te
 
 </details>
 
-After reviewing the patch, stage the Namespace file with `git add`. Plain `git diff` now produces no output because the working files match the index. Use `git diff --staged` to compare the index with the last commit. The `--cached` option is equivalent to `--staged`.
+After reviewing the patch, the example stages the Namespace file with `git add`. Plain `git diff` now produces no output because the working files match the index. The example uses `git diff --staged` to compare the index with the last commit. The `--cached` option is equivalent to `--staged`.
 
 ```bash
 git add namespace.yaml
@@ -304,7 +304,7 @@ History is most useful when commits are small enough to inspect and messages are
 git log
 ```
 
-This illustrative output shows the most recent commit first, followed by the earlier root commit. The hashes and dates are examples; the author matches the disposable training identity.
+This illustrative output shows the most recent commit first, followed by the earlier root commit. The hashes, dates and author are examples.
 
 ```text
 commit 9f8e7d6c5b4a39281716151413121110abcdef12 (HEAD -> main)
