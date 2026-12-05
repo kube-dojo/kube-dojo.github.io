@@ -3,10 +3,10 @@
 Reviewer: gpt-5.5, 2026-04-30
 
 **Element 8: APPROVE skip.**
-The Tier 3 spec explicitly says inline parenthetical definitions are skipped on every chapter until a non-destructive Tooltip component exists. See [READER_AIDS.md](/Users/krisztiankoos/projects/kubedojo/docs/research/ai-history/READER_AIDS.md:43).
+The Tier 3 spec explicitly says inline parenthetical definitions are skipped on every chapter until a non-destructive Tooltip component exists. See [READER_AIDS.md]([redacted]/projects/kubedojo/docs/research/ai-history/READER_AIDS.md:43).
 
 **Element 9: REVIVE.**
-I fetched the FTC joint statement and the OpenAI April 27, 2026 page. Candidate A is the right source, but the proposed key-input sentence would closely repeat the chapter's existing paragraph at [ch-67-the-monopoly.md](/Users/krisztiankoos/projects/kubedojo/.worktrees/ch67-reader-aids/src/content/docs/ai-history/ch-67-the-monopoly.md:128). Use this different verified sentence from the same FTC/DOJ/EC/CMA primary source instead:
+I fetched the FTC joint statement and the OpenAI April 27, 2026 page. Candidate A is the right source, but the proposed key-input sentence would closely repeat the chapter's existing paragraph at [ch-67-the-monopoly.md]([redacted]/projects/kubedojo/.worktrees/ch67-reader-aids/src/content/docs/ai-history/ch-67-the-monopoly.md:128). Use this different verified sentence from the same FTC/DOJ/EC/CMA primary source instead:
 
 ```md
 note[Regulators' stack vocabulary]

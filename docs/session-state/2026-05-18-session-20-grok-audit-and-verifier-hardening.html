@@ -121,7 +121,7 @@ curl -s http://127.0.0.1:8768/api/orient | python3 -m json.tool | head -25
 git log --oneline origin/main -10 | grep -E '#127[5-9]|fix\(388'
 
 # Confirm the new statusline applies
-echo '{"model":{"display_name":"Opus 4.7 (1M context)"},"workspace":{"current_dir":"/Users/krisztiankoos/projects/kubedojo","project_dir":"/Users/krisztiankoos/projects/kubedojo"}}' \
+echo '{"model":{"display_name":"Opus 4.7 (1M context)"},"workspace":{"current_dir":"[redacted]/projects/kubedojo","project_dir":"[redacted]/projects/kubedojo"}}' \
   | bash .claude/statusline/statusline.sh
 
 # Confirm the new verifier gate is live in main

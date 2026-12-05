@@ -91,7 +91,7 @@ After the pilot completes: report wall time, token cost, finding count by catego
 ## Cold-start smoketest (the FIRST things to run in the new/resumed session)
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 0. Canonical orientation
 curl -s http://127.0.0.1:8768/api/briefing/session?compact=1 | head -50
@@ -177,7 +177,7 @@ Stash carried over from previous session (still on stash@{0}):
 From session 3 handoff `2026-05-04-3-incident-dedup-platform-sweep.md`:
 
 - ~~Verify PR #884 + PR #885 merge status and refresh audit on post-merge main~~ — verified NOT MERGED; audit refresh skipped (would create dirty tree mid-fix). Audit file remains stashed (`stash@{0}`).
-- ~~Restart Claude Code in `/Users/krisztiankoos/projects/kubedojo` to load fresh GEMINI_API_KEY~~ — not done; per-call workaround used instead. Still recommended at session start.
+- ~~Restart Claude Code in `[redacted]/projects/kubedojo` to load fresh GEMINI_API_KEY~~ — not done; per-call workaround used instead. Still recommended at session start.
 - ~~Sweep #5 (Cloud + AI-ML + On-Prem)~~ — not started; gated on #884 + #885 merging.
 - ~~Sweep #6 forbidden-trope rewrites~~ — not started.
 - ~~Sweep #7 CKA / CKAD final cleanup~~ — not started.

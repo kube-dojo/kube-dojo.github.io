@@ -110,7 +110,7 @@ Exact recipe:
 
 5. Delete the local worktree after merge:
    ```bash
-   cd /Users/krisztiankoos/projects/kubedojo
+   cd [redacted]/projects/kubedojo
    git worktree remove .worktrees/section-source-pool
    ```
 

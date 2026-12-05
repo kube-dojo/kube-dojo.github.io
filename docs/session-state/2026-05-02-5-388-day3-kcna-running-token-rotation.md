@@ -67,7 +67,7 @@ The currently-running KCNA batch (PID 38340) inherited its env at launch time (9
 
 ```bash
 # 0. Sanity: new shell → direnv loads kubedojo's GH_TOKEN. Allow it once.
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 direnv allow .                                 # (only if direnv installed; otherwise: source .envrc)
 
 # 1. Confirm gh auth points at the new kube-dojo token

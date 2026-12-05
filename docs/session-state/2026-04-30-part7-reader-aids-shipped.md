@@ -109,7 +109,7 @@ Estimated wall-clock: 23 chapters × ~10 min/chapter for narrative + ~15 min for
 
 ```bash
 # 1. Confirm Parts 1-7 fully on main (49 chapters with reader-aids)
-git -C /Users/krisztiankoos/projects/kubedojo log --oneline | grep -E "docs\(ch[0-4][0-9]\): Tier" | wc -l
+git -C [redacted]/projects/kubedojo log --oneline | grep -E "docs\(ch[0-4][0-9]\): Tier" | wc -l
 # expect: 49 (one commit per chapter; squashed PRs)
 
 # 2. Confirm zero open reader-aid PRs
@@ -130,7 +130,7 @@ done | head -80
 # expect: 01-49 → landed; 50-72 → none
 
 # 5. Primary tree clean, main = origin/main
-git -C /Users/krisztiankoos/projects/kubedojo status -sb
+git -C [redacted]/projects/kubedojo status -sb
 # expect: ## main...origin/main (no dirty)
 ```
 
@@ -161,9 +161,9 @@ The 26 merged feature branches' worktrees are still on disk under `.worktrees/cl
 
 ```bash
 for ch in 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49; do
-  git -C /Users/krisztiankoos/projects/kubedojo worktree remove ".worktrees/claude-394-ch${ch}-aids" 2>/dev/null
+  git -C [redacted]/projects/kubedojo worktree remove ".worktrees/claude-394-ch${ch}-aids" 2>/dev/null
 done
-git -C /Users/krisztiankoos/projects/kubedojo worktree prune
+git -C [redacted]/projects/kubedojo worktree prune
 ```
 
 Defer cleanup to next session if not blocking.

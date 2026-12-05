@@ -118,7 +118,7 @@ Concrete first action: open the channel + dispatch the brief. Don't pre-decide.
 ## Worktree state at handoff
 
 ```
-/Users/krisztiankoos/projects/kubedojo                         <main>
+[redacted]/projects/kubedojo                         <main>
 ```
 
 All session-5 worktrees pruned (`codex-d0-channels-contract`, `claude-whats-new-rewrite`, `codex-l0-top-nav`, `codex-l1-operator`, `codex-codex-always-danger`). Clean.
@@ -126,7 +126,7 @@ All session-5 worktrees pruned (`codex-d0-channels-contract`, `claude-whats-new-
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Autopilot still alive?
 cat .pipeline/v3/autopilot/heartbeat.json

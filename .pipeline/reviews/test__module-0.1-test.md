@@ -1,6 +1,6 @@
 # Review Audit: test/module-0.1-test
 
-**Path**: `/var/folders/pd/wvj52r1j3bd4z9y3dfc2k4180000gn/T/tmp1bj3ddxt/module-0.1-test.md`
+**Path**: `[redacted]/T/tmp1bj3ddxt/module-0.1-test.md`
 **First pass**: 2026-04-14T07:42:47Z
 **Last pass**: 2026-06-14T01:17:06Z
 **Total passes**: 2166

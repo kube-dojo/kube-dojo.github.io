@@ -89,7 +89,7 @@ Total wall: ~30 min from question to durable artifact + actionable backlog.
 ## Worktree state at handoff
 
 ```
-/Users/krisztiankoos/projects/kubedojo                          ba7997ad → (autopilot may have advanced) [main]
+[redacted]/projects/kubedojo                          ba7997ad → (autopilot may have advanced) [main]
 ```
 
 All session-4 worktrees pruned (`codex-api-channel-events`, `claude-channels-ui` cleaned after merges). Clean.
@@ -97,7 +97,7 @@ All session-4 worktrees pruned (`codex-api-channel-events`, `claude-channels-ui`
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Autopilot still alive?
 cat .pipeline/v3/autopilot/heartbeat.json   # expect ts within last 90s; uptime_s growing

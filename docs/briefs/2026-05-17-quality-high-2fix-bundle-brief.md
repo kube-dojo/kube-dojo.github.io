@@ -33,8 +33,8 @@ Single PR closing both HIGH-severity findings atomically. They're tightly couple
 Use the regression-test snippets from each issue body. Verify (in branch):
 
 ```bash
-PYTHONPATH=/Users/krisztiankoos/projects/kubedojo/scripts \
-  /Users/krisztiankoos/projects/kubedojo/.venv/bin/pytest \
+PYTHONPATH=[redacted]/projects/kubedojo/scripts \
+  [redacted]/projects/kubedojo/.venv/bin/pytest \
   tests/test_dispatch_388_pilot.py tests/test_citations*.py tests/test_quality_*.py -q
 ```
 

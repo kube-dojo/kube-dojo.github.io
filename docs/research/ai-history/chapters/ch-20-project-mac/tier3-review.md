@@ -1,6 +1,6 @@
 # Tier 3 adversarial review - Codex
 
-Direct user dispatch in `/Users/krisztiankoos/projects/kubedojo/.claude/worktrees/agent-af2d97a78fdeb3bd9`. Task: cross-family adversarial review of Claude-authored Tier 3 proposal for AI History Chapter 20, "Project MAC." Codex verified the proposed Fano pull-quote against R. M. Fano, "The Computer Utility and the Community" at `https://multicians.org/fano1967.html`, and checked the skipped Progress Report II mission candidate against the Bitsavers PDF text for *Project MAC Progress Report II, July 1964-July 1965*.
+Direct user dispatch in `[redacted]/projects/kubedojo/.claude/worktrees/agent-af2d97a78fdeb3bd9`. Task: cross-family adversarial review of Claude-authored Tier 3 proposal for AI History Chapter 20, "Project MAC." Codex verified the proposed Fano pull-quote against R. M. Fano, "The Computer Utility and the Community" at `https://multicians.org/fano1967.html`, and checked the skipped Progress Report II mission candidate against the Bitsavers PDF text for *Project MAC Progress Report II, July 1964-July 1965*.
 
 ---
 

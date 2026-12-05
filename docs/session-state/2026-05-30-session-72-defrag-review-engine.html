@@ -27,7 +27,7 @@ table{border-collapse:collapse;margin:.6rem 0}td,th{border:1px solid #ccc;paddin
 <tr><td>Lanes (off main)</td><td><code>.worktrees/lane-{a,b,c}</code> = codex, <code>{d,e,f}</code> = cursor, branches <code>remediate2/lane-*</code></td></tr>
 </table>
 <p><b>Dispatch pattern</b> (flat — no shell functions; <code>&amp;</code>-backgrounding gets KILLED, use the Bash tool's <code>run_in_background:true</code>):</p>
-<div class="box"><code>P=/Users/krisztiankoos/projects/kubedojo/.venv/bin/python<br>
+<div class="box"><code>P=[redacted]/projects/kubedojo/.venv/bin/python<br>
 M="src/content/docs/.../module-X.md"<br>
 sed -e "s|@@MOD@@|$M|g" -e "s|\.venv/bin/python|$P|g" logs/remediation/rewrite-brief.tmpl \<br>
 &nbsp;| $P scripts/dispatch_smart.py edit - --agent &lt;codex|cursor&gt; [--model composer-2.5] --mode danger --worktree .worktrees/lane-&lt;X&gt; --timeout 3600 --task-id rw2-&lt;X&gt;-&lt;slug&gt;</code></div>

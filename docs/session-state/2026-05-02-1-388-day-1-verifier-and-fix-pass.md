@@ -65,7 +65,7 @@ The 9.11 module was the most aggressive — body_words went from 3867 to exactly
 
 ### Codex sandbox limitation persists — manual commits required
 
-Every Codex dispatch reported "Commit was blocked by sandbox permissions: `git add` cannot create `/Users/krisztiankoos/projects/kubedojo/.git/worktrees/<branch>/index.lock` outside writable roots." Memory `feedback_codex_danger_for_git_gh.md` already documents this — workspace-write blocks `.git/worktrees/.../index.lock`. Recovery pattern: Codex writes the file in the worktree, orchestrator manually commits from primary tree (cd into worktree, git add, git commit). Worked 8/8 times this session (verifier MVP, verifier-v2, all 6 fix-pass commits). For Day 2+, consider switching the dispatch mode to `mode="danger"` so Codex can commit directly.
+Every Codex dispatch reported "Commit was blocked by sandbox permissions: `git add` cannot create `[redacted]/projects/kubedojo/.git/worktrees/<branch>/index.lock` outside writable roots." Memory `feedback_codex_danger_for_git_gh.md` already documents this — workspace-write blocks `.git/worktrees/.../index.lock`. Recovery pattern: Codex writes the file in the worktree, orchestrator manually commits from primary tree (cd into worktree, git add, git commit). Worked 8/8 times this session (verifier MVP, verifier-v2, all 6 fix-pass commits). For Day 2+, consider switching the dispatch mode to `mode="danger"` so Codex can commit directly.
 
 ### Codex 2x parallel confirmed under load
 

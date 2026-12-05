@@ -70,7 +70,7 @@ Last known: 102 pass, 1 fail, 431 in progress, 282 not started (816 total). Numb
 ```bash
 # 1. Migrate v1 state into v2 (idempotent, safe to re-run)
 .venv/bin/python scripts/pipeline_v2/cli.py migrate-v1 \
-  --state /Users/krisztiankoos/projects/kubedojo/.pipeline/state.yaml
+  --state [redacted]/projects/kubedojo/.pipeline/state.yaml
 
 # 2. Start workers (separate terminals or & background)
 #    Adjust max_concurrent in .pipeline/budgets.yaml first if needed
@@ -128,7 +128,7 @@ KUBEDOJO_MAX_CLAUDE_CALLS=100 .venv/bin/python scripts/v1_pipeline.py e2e \
 ## How to start next session
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 claude --continue   # if you want to resume context (NOT recommended — heavy)
 # OR (recommended):
 claude              # fresh session — first thing: read this file

@@ -58,7 +58,7 @@ past 4/5 for modules lacking a `## Sources` section.** The scorer in
   filled exercise — score stayed 1.5 throughout because no Sources
   section was added.
 
-Memory updated in `~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/project_stage2_track_coverage.md`.
+Memory updated in `~/.claude/projects/[redacted]-projects-kubedojo/memory/project_stage2_track_coverage.md`.
 
 # Per-slice state (fresh computation, not stale HTTP API)
 

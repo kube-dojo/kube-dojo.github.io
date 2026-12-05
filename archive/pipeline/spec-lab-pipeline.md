@@ -7,7 +7,7 @@
 The module pipeline (v1_pipeline.py) currently reviews modules' inline "Hands-On Exercise" sections via a `LAB` check. This causes two distinct failures:
 
 1. **Convergence churn**: Modules get rejected for LAB issues, triggering severe rewrites that don't fix the actual problem (because the actual lab lives elsewhere)
-2. **Phantom validation**: The reviewer evaluates lab summaries in markdown, never the actual lab implementation in `/Users/krisztiankoos/projects/kubedojo-labs/{lab}/` (Killercoda scenarios with `index.json`, `setup.sh`, `step*/verify.sh`)
+2. **Phantom validation**: The reviewer evaluates lab summaries in markdown, never the actual lab implementation in `[redacted]/projects/kubedojo-labs/{lab}/` (Killercoda scenarios with `index.json`, `setup.sh`, `step*/verify.sh`)
 
 Real labs are at `~/projects/kubedojo-labs/{track-section}-{module-id}-{name}/` with deterministic shell verification scripts. The module pipeline has no awareness of them.
 

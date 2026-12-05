@@ -134,7 +134,7 @@ done
 
 # 4. Is gpt-5.5 cap healthy? (for Codex expansion + fix work)
 .venv/bin/python - <<'EOF'
-import sys; sys.path.insert(0, "/Users/krisztiankoos/projects/kubedojo/scripts")
+import sys; sys.path.insert(0, "[redacted]/projects/kubedojo/scripts")
 from agent_runtime.runner import invoke
 try:
     r = invoke("codex", "Reply with 'ok' and nothing else.",

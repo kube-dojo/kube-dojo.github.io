@@ -164,7 +164,7 @@ git push
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 0. Canonical orientation
 curl -s http://127.0.0.1:8768/api/briefing/session?compact=1 | head -50
@@ -216,14 +216,14 @@ PRs merged this session:
   #887 codex/388-pilot-module-1-2-cis-benchmarks → main (squash a86b7b9e). Branch deleted.
 
 Worktrees cleaned up:
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/fix-dispatch-search (after PR #888 merge)
-  /Users/krisztiankoos/projects/kubedojo-sweep-kcsa-kcna (after PR #884 merge)
-  /Users/krisztiankoos/projects/kubedojo-sweep-platform (after PR #885 merge)
+  [redacted]/projects/kubedojo/.worktrees/fix-dispatch-search (after PR #888 merge)
+  [redacted]/projects/kubedojo-sweep-kcsa-kcna (after PR #884 merge)
+  [redacted]/projects/kubedojo-sweep-platform (after PR #885 merge)
 
 Worktrees still around (intentional):
-  /Users/krisztiankoos/projects/kubedojo                                  (primary, main)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/claude-codex-routing  (PR #872, still open)
-  /Users/krisztiankoos/projects/kubedojo/.worktrees/codex-interactive     (detached HEAD, pre-existing)
+  [redacted]/projects/kubedojo                                  (primary, main)
+  [redacted]/projects/kubedojo/.worktrees/claude-codex-routing  (PR #872, still open)
+  [redacted]/projects/kubedojo/.worktrees/codex-interactive     (detached HEAD, pre-existing)
 
 Files added:
   scripts/sweep_ai_history_aids.py             — Phase E sweep driver (cross-family reviewed)

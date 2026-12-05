@@ -215,13 +215,13 @@ curl -s --max-time 2 "http://127.0.0.1:8768/api/session/current"
 cat docs/decisions/pending/2026-05-19-t2-13-ansible-arc-scope.md
 
 # If wiring qwen first:
-cat /Users/krisztiankoos/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/reference_qwen_hermes_openrouter.md
+cat [redacted]/.claude/projects/[redacted]-projects-kubedojo/memory/reference_qwen_hermes_openrouter.md
 echo "Reply with exactly: ack" | hermes -z - --provider openrouter -m "qwen/qwen3-coder" --ignore-rules   # working
 echo "Reply with exactly: ack" | hermes -z - --provider openrouter -m "qwen-3.6" --ignore-rules           # NOT working (model id unknown)
 
 # All worktrees clean at session end:
 git worktree list
-# /Users/krisztiankoos/projects/kubedojo &lt;sha&gt; [main]   <-- only entry
+# [redacted]/projects/kubedojo &lt;sha&gt; [main]   <-- only entry
 </pre>
 
 <h2>What did NOT happen</h2>

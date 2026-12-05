@@ -110,8 +110,8 @@ def test_parse_response_long_response_with_bash_codeblock_still_passes():
 Run before push:
 
 ```bash
-PYTHONPATH=/Users/krisztiankoos/projects/kubedojo/scripts \
-  /Users/krisztiankoos/projects/kubedojo/.venv/bin/pytest \
+PYTHONPATH=[redacted]/projects/kubedojo/scripts \
+  [redacted]/projects/kubedojo/.venv/bin/pytest \
   tests/test_deepseek_adapter.py -q
 ```
 

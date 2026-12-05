@@ -74,7 +74,7 @@ git log --oneline -8 | head
 # expect: 14 fails (all pre-existing cap drift; OK to leave for Codex dedup)
 
 # 2. Confirm primary tree clean
-git -C /Users/krisztiankoos/projects/kubedojo status -sb
+git -C [redacted]/projects/kubedojo status -sb
 # expect: ## main...origin/main (no dirty)
 
 # 3. Sidebar grouping renders
@@ -116,7 +116,7 @@ astro.config.mjs                                                                
 src/content/docs/ai-ml-engineering/history/module-1.1-history-of-ai-machine-learning.md  [+24]
 docs/session-state/2026-04-30-night-7-followups.md                              [new]
 STATUS.md                                                                       [predecessor + cross-thread updates]
-~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/
+~/.claude/projects/[redacted]-projects-kubedojo/memory/
   feedback_caps_pre_commit_verification.md                                      [new earlier today]
   feedback_worktree_write_discipline.md                                         [new earlier today]
   project_ai_history_post_aid_pipeline.md                                       [new earlier today]

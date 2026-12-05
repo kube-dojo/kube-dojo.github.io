@@ -134,7 +134,7 @@
 <h2>Operational lessons (new)</h2>
 
 <ol>
-<li><strong>Always anchor <code>cd</code> before any dispatch chain.</strong> Orchestrator forgot once tonight and ended up creating nested worktrees inside the cursor-private-cloud worktree because Bash cwd had persisted from a prior <code>cd</code>. Cost ~10 min of damage-control. Pattern: always start dispatch sequences with <code>cd /Users/krisztiankoos/projects/kubedojo &amp;&amp; pwd</code> in the same Bash call as the dispatch.</li>
+<li><strong>Always anchor <code>cd</code> before any dispatch chain.</strong> Orchestrator forgot once tonight and ended up creating nested worktrees inside the cursor-private-cloud worktree because Bash cwd had persisted from a prior <code>cd</code>. Cost ~10 min of damage-control. Pattern: always start dispatch sequences with <code>cd [redacted]/projects/kubedojo &amp;&amp; pwd</code> in the same Bash call as the dispatch.</li>
 <li><strong>codex review = <code>--mode danger --worktree</code> mandatory.</strong> Re-confirmed <code>feedback_codex_review_danger_mode</code> after forgetting and seeing 3 dispatches die instantly with "no override" arg-validation errors. dispatch_smart.py refuses if you try to skip either.</li>
 <li><strong>Cursor adapter in ab discuss breaks on monitor_state_snapshot.</strong> Bug for follow-up: strip or quote monitor state before passing to cursor-agent CLI.</li>
 <li><strong>Anti-rubber-stamp briefs work.</strong> Codex with explicit "list 4 concrete things you verified" requirement produced consistently rigorous reviews. Deepseek did not follow the requirement even with similar brief — that's an agent quality difference, not a prompt-writing difference.</li>

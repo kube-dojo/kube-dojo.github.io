@@ -65,7 +65,7 @@ Don't reflex to `gpt-5.5` for every Codex dispatch. Tier by task class same as C
 ## Cold-start smoketest (executable; the FIRST things to run in the new session)
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 direnv allow .   # only if direnv didn't auto-load
 set -a && source .envrc && set +a   # alternative if direnv is missing
 
@@ -102,7 +102,7 @@ codex exec -m gpt-5.4-mini "echo hi" --skip-git-repo-check --sandbox read-only 2
 ## Apply codex's NEEDS CHANGES on PR #872 (when codex is back)
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo/.worktrees/claude-codex-routing
+cd [redacted]/projects/kubedojo/.worktrees/claude-codex-routing
 
 # 1. Smoke-test both new codex model strings on the bridge auth path
 for m in gpt-5.4-mini gpt-5.3-codex-spark; do

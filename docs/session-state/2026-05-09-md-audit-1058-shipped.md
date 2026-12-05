@@ -24,7 +24,7 @@ Two artifact classes flipped from HTML to Markdown:
 
 Unchanged HTML: batch reports, PR review explainers, bug autopsies, summary audits.
 
-Memory: `~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/feedback_html_over_markdown_for_artifacts.md` (rewritten).
+Memory: `~/.claude/projects/[redacted]-projects-kubedojo/memory/feedback_html_over_markdown_for_artifacts.md` (rewritten).
 PR: #1059 merged (commit `44d739b8`) — patched `docs/migrations/html-first/plan.html` to encode the lens. Follow-up nits: #1060.
 
 ### 2. Deterministic computation over LLM recall (TOP PRIORITY memory)
@@ -111,7 +111,7 @@ ls audit/docs-md-triage/         # → all.csv, index.html, raw/, research.csv, 
 ls audit/388-cka-part2-batch/    # → index.html (562 lines)
 
 # Memory + index synced
-ls ~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/feedback_*.md | wc -l   # should include 4 new from this session
+ls ~/.claude/projects/[redacted]-projects-kubedojo/memory/feedback_*.md | wc -l   # should include 4 new from this session
 
 # Tree clean
 git status --short && git log --oneline -5

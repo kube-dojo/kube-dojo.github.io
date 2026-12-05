@@ -2,8 +2,8 @@
 """Migrate neural-dojo curriculum into kubedojo as a new AI Engineering track.
 
 Reads:
-  - /Users/krisztiankoos/projects/neural-dojo/curriculum.yaml (structure)
-  - /Users/krisztiankoos/projects/neural-dojo/docs/curriculum/notes/module_*.md (content)
+  - [redacted]/projects/neural-dojo/curriculum.yaml (structure)
+  - [redacted]/projects/neural-dojo/docs/curriculum/notes/module_*.md (content)
 
 Writes:
   - src/content/docs/ai-ml-engineering/<phase>/module-<P>.<S>-<slug>.md
@@ -31,7 +31,7 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).parent.parent
-NEURAL_DOJO_ROOT = Path("/Users/krisztiankoos/projects/neural-dojo")
+NEURAL_DOJO_ROOT = Path("[redacted]/projects/neural-dojo")
 CURRICULUM_YAML = NEURAL_DOJO_ROOT / "curriculum.yaml"
 NOTES_DIR = NEURAL_DOJO_ROOT / "docs" / "curriculum" / "notes"
 

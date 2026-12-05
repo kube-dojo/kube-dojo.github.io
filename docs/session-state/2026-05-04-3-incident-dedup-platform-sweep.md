@@ -56,7 +56,7 @@ Triple-recorded per protocol: catalog `[CLAIMED]` markers + `CANONICALS` dict in
 ## Cold-start smoketest (the FIRST things to run in the new session)
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 0. CANONICAL ORIENTATION (per CLAUDE.md "Agent Orientation") — hit the briefing API
 #    BEFORE reading STATUS.md or running git log. Returns full session state
@@ -110,7 +110,7 @@ Locked dispatch pattern (do NOT re-decide):
 
 1. Orchestrator (you, on Opus) builds disposition table inline — read each file's WTMM, decide a/b/c, pick canonical link path + slug.
 2. Write prompt to `/tmp/sweep5-prompt.md` with the table + the 5-rule contract from prior sweep prompts (read `/tmp/sweep4-platform-prompt.md` for the template — copy the boilerplate verbatim).
-3. Dispatch: `cat /tmp/sweep5-prompt.md | .venv/bin/python scripts/dispatch_smart.py edit --worktree /Users/krisztiankoos/projects/kubedojo-sweep-cloud-aiml-onprem -` (with worktree pre-created off latest sweep branch).
+3. Dispatch: `cat /tmp/sweep5-prompt.md | .venv/bin/python scripts/dispatch_smart.py edit --worktree [redacted]/projects/kubedojo-sweep-cloud-aiml-onprem -` (with worktree pre-created off latest sweep branch).
 4. Wait for completion via `run_in_background: true` notification.
 5. Verify guardrail (zero in target tracks) + `npm run build` green.
 6. Open PR via `gh pr create`.

@@ -55,7 +55,7 @@ Per `feedback_codex_dispatch_sequential.md`, codex dispatches were strictly seri
 ## Worktree state at handoff
 
 ```
-/Users/krisztiankoos/projects/kubedojo                          ab22ff0f → 553605ec [main]
+[redacted]/projects/kubedojo                          ab22ff0f → 553605ec [main]
 ```
 
 All session-3 worktrees pruned (`codex-dispatch-py-force-sub`, `codex-uk-pipeline-pr2`, `codex-autopilot-heartbeat`, `codex-uk-pipeline-pr3`). Clean.
@@ -63,7 +63,7 @@ All session-3 worktrees pruned (`codex-dispatch-py-force-sub`, `codex-uk-pipelin
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Autopilot still alive?
 ps -p 27331 -o command= | head -1   # expect: python3 .../autopilot_v3.py --until-time 07:00 ...

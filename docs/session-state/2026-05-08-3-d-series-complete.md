@@ -115,17 +115,17 @@ I misdiagnosed `b6myc4qe4` as "died silently" when the dispatch was actually sti
 ## Worktree state at handoff write-time
 
 ```
-/Users/krisztiankoos/projects/kubedojo                              <main, 571bfbaf>  (post-D6, 1 file modified: CLAUDE.md cold-start ordering rule, uncommitted)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-interactive <e561d83b>        (idle, predates session 2)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d1-channels   <merged>         (D1 branch deleted on origin)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d15-channel-rollup <merged>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d2-chat-shell <merged>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d3-decision-graph <merged>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d4-lineage    <merged>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d45-keynav    <merged>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d5-afk-notify <merged>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-d6-fts5       <merged>
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-nits-batch    <in flight>
+[redacted]/projects/kubedojo                              <main, 571bfbaf>  (post-D6, 1 file modified: CLAUDE.md cold-start ordering rule, uncommitted)
+[redacted]/projects/kubedojo/.worktrees/codex-interactive <e561d83b>        (idle, predates session 2)
+[redacted]/projects/kubedojo/.worktrees/codex-d1-channels   <merged>         (D1 branch deleted on origin)
+[redacted]/projects/kubedojo/.worktrees/codex-d15-channel-rollup <merged>
+[redacted]/projects/kubedojo/.worktrees/codex-d2-chat-shell <merged>
+[redacted]/projects/kubedojo/.worktrees/codex-d3-decision-graph <merged>
+[redacted]/projects/kubedojo/.worktrees/codex-d4-lineage    <merged>
+[redacted]/projects/kubedojo/.worktrees/codex-d45-keynav    <merged>
+[redacted]/projects/kubedojo/.worktrees/codex-d5-afk-notify <merged>
+[redacted]/projects/kubedojo/.worktrees/codex-d6-fts5       <merged>
+[redacted]/projects/kubedojo/.worktrees/codex-nits-batch    <in flight>
 ```
 
 `gh pr merge --delete-branch` deleted all merged D-series branches on origin. Local worktrees can be `git worktree prune`d at convenience.
@@ -135,7 +135,7 @@ The CLAUDE.md edit (cold-start ordering rule) is still uncommitted on primary ma
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Recent merges since session-2 handoff
 git fetch origin main

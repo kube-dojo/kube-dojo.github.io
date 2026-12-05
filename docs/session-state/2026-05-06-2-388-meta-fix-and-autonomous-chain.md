@@ -87,11 +87,11 @@ None outstanding — all 5 of K8S Cgoa (PRs #911-#915) merged after surgical re-
 ### Worktree state at handoff
 
 ```
-/Users/krisztiankoos/projects/kubedojo                                        main
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-334-backstage-catalog (codex-interactive — DO NOT TOUCH)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-334-backstage-dev     (codex-interactive)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-closed-ac-repair      (codex-interactive)
-/Users/krisztiankoos/projects/kubedojo/.worktrees/codex-interactive           (detached HEAD, codex-interactive)
+[redacted]/projects/kubedojo                                        main
+[redacted]/projects/kubedojo/.worktrees/codex-334-backstage-catalog (codex-interactive — DO NOT TOUCH)
+[redacted]/projects/kubedojo/.worktrees/codex-334-backstage-dev     (codex-interactive)
+[redacted]/projects/kubedojo/.worktrees/codex-closed-ac-repair      (codex-interactive)
+[redacted]/projects/kubedojo/.worktrees/codex-interactive           (detached HEAD, codex-interactive)
 ```
 
 Plus: each running batch creates `.worktrees/codex-388-pilot-<slug>` and removes it post-merge (cleanup phase).
@@ -99,7 +99,7 @@ Plus: each running batch creates `.worktrees/codex-388-pilot-<slug>` and removes
 ## Cold-start smoketest
 
 ```bash
-cd /Users/krisztiankoos/projects/kubedojo
+cd [redacted]/projects/kubedojo
 
 # 1. Briefing
 curl -s http://127.0.0.1:8768/api/briefing/session?compact=1 | head -50
