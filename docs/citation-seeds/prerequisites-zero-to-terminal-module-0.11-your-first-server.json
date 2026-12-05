@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.11-your-first-server",
-  "page_sha256": "857d62b558471a4f59cf71d70f65f5d3027b1c5399f2ae192ba48d31422c128c",
-  "page_commit": "a7b82eebfecdaf950999e0668e837113c1c4d35b",
-  "page_blob": "c28dcd0c51292da6a7b5f11028f25ce5f535dd83",
+  "page_sha256": "f1768f0fac206965a0b8e7e6963f9b98344953e95d7956800a5da7f683409e0d",
+  "page_commit": "c4e081ab1af7edaaa997f2a1dead7d0c0ddb2b29",
+  "page_blob": "1b0062343ae4d57a6317334232dde6fea7dc2ee0",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c28dcd0c51292da6a7b5f11028f25ce5f535dd83"
+        "git-object://1b0062343ae4d57a6317334232dde6fea7dc2ee0"
       ]
     },
     {
@@ -698,7 +698,7 @@
     },
     {
       "claim_id": "S11-061",
-      "claim_text": "`curl` saves the response body with `-o` and prints the HTTP status with `-w`. `--noproxy 127.0.0.1` keeps this loopback request direct. The retry options allow a short startup delay.",
+      "claim_text": "`curl` saves the response body with `-o` and prints the HTTP status with `-w`. `--noproxy 127.0.0.1` keeps this loopback request direct. The retry options repeat this GET up to four times if startup causes an error such as a refusal or a reset.",
       "line_start": 173,
       "line_end": 173,
       "kind": "external",
@@ -718,7 +718,7 @@
     },
     {
       "claim_id": "S11-063",
-      "claim_text": "curl --noproxy 127.0.0.1 --retry 4 --retry-connrefused --max-time 5 -sS -o \"$lesson_dir/served.html\" -w '%{http_code}\\n' http://127.0.0.1:8080/index.html",
+      "claim_text": "curl --noproxy 127.0.0.1 --retry 4 --retry-all-errors --max-time 5 -sS -o \"$lesson_dir/served.html\" -w '%{http_code}\\n' http://127.0.0.1:8080/index.html",
       "line_start": 176,
       "line_end": 176,
       "kind": "external",
@@ -836,7 +836,7 @@
     },
     {
       "claim_id": "S11-073",
-      "claim_text": "curl --noproxy 127.0.0.1 --retry 4 --retry-connrefused --max-time 5 -sS -o \"$lesson_dir/served.html\" -w '%{http_code}\\n' http://127.0.0.1:8080/index.html",
+      "claim_text": "curl --noproxy 127.0.0.1 --retry 4 --retry-all-errors --max-time 5 -sS -o \"$lesson_dir/served.html\" -w '%{http_code}\\n' http://127.0.0.1:8080/index.html",
       "line_start": 213,
       "line_end": 213,
       "kind": "external",
@@ -1228,12 +1228,22 @@
         "git-object://dbf771c5541bdfb60876db314ad1d7ba6e525ba5",
         "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc"
       ]
+    },
+    {
+      "claim_id": "S11-109",
+      "claim_text": "with curl 7.71 or later",
+      "line_start": 121,
+      "line_end": 121,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://curl.se/docs/manpage.html"
+      ]
     }
   ],
   "sources": {
-    "git-object://c28dcd0c51292da6a7b5f11028f25ce5f535dd83": {
-      "retrieval_uri": "git-object://c28dcd0c51292da6a7b5f11028f25ce5f535dd83",
-      "snapshot_digest": "sha256:857d62b558471a4f59cf71d70f65f5d3027b1c5399f2ae192ba48d31422c128c",
+    "git-object://1b0062343ae4d57a6317334232dde6fea7dc2ee0": {
+      "retrieval_uri": "git-object://1b0062343ae4d57a6317334232dde6fea7dc2ee0",
+      "snapshot_digest": "sha256:f1768f0fac206965a0b8e7e6963f9b98344953e95d7956800a5da7f683409e0d",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {

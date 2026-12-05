@@ -47,9 +47,9 @@ The baseline default-section inventory is supplemented by scratch-HOME inventori
 
 The first hosted run passed setup, the initial byte comparison and the deliberate stop. The first request after a successful restart returned curl exit 56, `Recv failure: Connection reset by peer`, before a status could be read. The original retries covered connection refusal and missed this startup error. The bounded GET retries now also cover a reset. A loopback-only curl probe reproduced exit 56 with the previous flags and returned HTTP 200 with matching body bytes after one retry with the repaired flags. The GitHub-hosted Docker run is the execution gate. [Run 47557134160](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47557134160/job/145789837683)
 
-The page's Git blob is `c28dcd0c51292da6a7b5f11028f25ce5f535dd83` and its SHA-256 is `857d62b558471a4f59cf71d70f65f5d3027b1c5399f2ae192ba48d31422c128c`. The lab proof SHA-256 is `df839ff143788a4a1bd30b48ed2c3868b4f4c29b1840e02abfe8a584dbc5b099`. The proof binds 9 local blocks with 20 statements. The checks inspect the Docker endpoint and version, require a cold image cache and free host port, confirm creation and the mapping, compare the copied and served file, observe connection refusal while stopped, recheck HTTP and file bytes after restart, then verify removal and retained local files. The 6 cloud blocks require an authorized disposable VM. Their skip reasons give the observations to record on that route.
+The page's Git blob is `1b0062343ae4d57a6317334232dde6fea7dc2ee0` and its SHA-256 is `f1768f0fac206965a0b8e7e6963f9b98344953e95d7956800a5da7f683409e0d`. The lab proof SHA-256 is `a16c46681d7a27a6c001cf9f9de419ba7d23ef8cd7e8aa4bc2b2e47254da209d`. The proof binds 9 local blocks with 20 statements. The checks inspect the Docker endpoint and version, require a cold image cache and free host port, confirm creation and the mapping, compare the copied and served file, observe connection refusal while stopped, recheck HTTP and file bytes after restart, then verify removal and retained local files. The 6 cloud blocks require an authorized disposable VM. Their skip reasons give the observations to record on that route.
 
-The canonical seed SHA-256 is `8618e0834d2c8dd31159113c1336eb87d43133c1eeea39cc94136c4e728bf37d`. Main's `build_source_receipt seed` and `packet` exited 0 with 108 claims and 50 source snapshots (43 external and 7 Git). The scratch packet SHA-256 is `10d44589d919ed9b6d29f0376717db1e9cf0ed8add64e37f3aa8beccfd7011bd`. It plans 9 batches of 12. The round runner owns the independent source judgments.
+The canonical seed SHA-256 is `01570382f4e1a2e30a9c3590fdaf786313f86ac268d00a621559fd6f7b5e8df4`. Main's `build_source_receipt seed` and `packet` exited 0 with 109 claims and 50 source snapshots (43 external and 7 Git). The scratch packet SHA-256 is `b953847964aa9394c91df8aea51422db8d986102c70bf6883b62ad462a2a8d68`. It plans 10 batches, with 12 claims in each of the first nine and 1 in the last. The round runner owns the independent source judgments.
 
 ### Candidate literals
 
@@ -60,7 +60,7 @@ The canonical seed SHA-256 is `8618e0834d2c8dd31159113c1336eb87d43133c1eeea39cc9
 | `--max-time` | 7 | curl command-line manual |
 | `--noproxy` | 7 | curl command-line manual |
 | `--retry` | 2 | curl command-line manual |
-| `--retry-connrefused` | 2 | curl command-line manual |
+| `--retry-all-errors` | 2 | curl command-line manual |
 
 ### Candidate links
 
