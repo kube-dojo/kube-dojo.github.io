@@ -492,11 +492,17 @@ Confirm your location with `pwd`. Inspect the duplicate itself with `ls -ld rest
 
 ## Hands-On Exercise: Build a Restaurant File Structure
 
-You are setting up an imaginary restaurant. Use the fresh workspace you created above. Check an existing path with `ls -ld` as shown in the walkthrough before changing it.
+You are setting up an imaginary restaurant. Use the fresh workspace you created in the walkthrough, or create it in Step 1. Check an existing path with `ls -ld` as shown in the walkthrough before changing it.
 
 ### Step 1: Return to your disposable workspace
 
-If you skipped the walkthrough, complete its workspace setup first. Check the entry with `ls -ld` before entering it and confirm the location with `pwd`.
+If you completed the walkthrough, your workspace already exists, so skip the next block. If you skipped the walkthrough, create the workspace now with the walkthrough's setup command. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and substitute it consistently below.
+
+```bash
+mkdir ~/kubedojo-first-commands
+```
+
+Check the entry with `ls -ld` before entering it and confirm the location with `pwd`.
 
 ```bash
 ls -ld ~/kubedojo-first-commands
