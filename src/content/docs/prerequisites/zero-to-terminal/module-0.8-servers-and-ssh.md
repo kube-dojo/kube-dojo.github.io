@@ -32,15 +32,13 @@ After this module, you will be able to:
 
 Hypothetical scenario: you are helping a teammate investigate a service that works on a laptop but fails on the Linux machine where the rest of the team runs it. The teammate sends you a host name, a user account, and a note that says, "SSH in and check the logs." If the words local, remote, server, shell, key, and prompt blur together, the situation becomes stressful before the real troubleshooting even begins.
 
-Servers are ordinary computers doing a particular job for other computers, but the way you operate them changes the moment they are not sitting in front of you. You do not rely on a screen, a mouse pointer, or the visual cues of your laptop desktop. You rely on a terminal session, the identity of the machine, the identity of the user, and the confidence that each command is running where you think it is running.
+Servers are ordinary computers doing a particular job for other computers, but the way you operate them changes the moment they are not sitting in front of you. You rely on a terminal session, the identity of the machine, the identity of the user, and the confidence that each command is running where you think it is running.
 
 Later modules apply this context-checking habit to Kubernetes.
 
 ## Servers Are Computers With a Job
 
-A server provides a service to other computers, such as web pages, files, or API responses. A laptop can provide a service too.
-
-A server can have a CPU, memory, storage, a network interface, an operating system, and files just like your laptop.
+A server is a computer that provides data, resources, or services to other computers, its clients, such as web pages or shared files. Any general-purpose computer connected to a network, including a laptop, can do that job.
 
 ```text
 Your laptop:
@@ -57,29 +55,29 @@ A server:
 
 When your browser opens a web page, it sends a request over the network to a server and receives a response.
 
-Capacity, operating system, and attached devices depend on the particular machine and its job.
-
-Pause and predict: if a production web server has no physical monitor, keyboard, or display cable attached, how can an operations engineer know whether its storage disk is completely full or its background service has crashed?
+Pause and predict: if a production web server has no physical monitor, keyboard, or display cable attached, how can an operations engineer check whether its disk is full or a background service has stopped?
 
 <details>
 <summary>Check your prediction</summary>
 
-Operators inspect headless servers through network-accessible remote interfaces: secure shell (SSH) sessions, automated monitoring agents, centralized log collectors, cloud management consoles, serial consoles, and infrastructure automation tooling. SSH is the foundational remote interface in this learning path because it provides direct, interactive shell access over an encrypted connection using the terminal commands you already understand.
+Without a screen and keyboard of its own, the server is operated over the network instead. This learning path uses SSH for that: it gives you an interactive shell on the server over an encrypted connection, so you can run the terminal commands you already know there.
 
 </details>
 
 ## Local and Remote Are About Where Work Runs
 
-Local means the command runs in your current computer's environment. A remote shell runs through a connection to a server, which may be another computer or a localhost service on the same machine. The command's context determines which files and processes it can affect.
+Local means the command runs on the computer in front of you. Remote means it runs on another computer that you reach over a network connection.
+
+One special name always points back to your own computer: `localhost`. It resolves to a loopback address, such as `127.0.0.1`, and loopback traffic never leaves the machine. An SSH connection to `localhost` therefore opens a new login session on the same computer, which makes it a practice target that needs no second machine.
 
 ```text
 Local:  Your kitchen. You're standing in it.
 Remote: A kitchen in another city. You call them on the phone to give orders.
 ```
 
-When you open Terminal and type `ls`, you ask your local shell to list its current directory. After an SSH login, `ls` asks the remote shell to list its current directory. The command may fail, for example if permissions deny access.
+When you open a terminal and type `ls`, your local shell lists its current directory. After an SSH login, `ls` asks the remote shell to list its current directory.
 
-Check context before acting. Prompts are customizable and can mislead; `hostname`, `whoami`, and `pwd` provide additional clues about the machine, account, and directory.
+Check context before acting. A shell prompt can be customized to show almost anything, so treat it as a clue. `hostname`, `whoami`, and `pwd` ask the system directly.
 
 ```bash
 hostname
@@ -87,35 +85,43 @@ whoami
 pwd
 ```
 
-The three checks report the hostname, effective account, and current directory. Compare those clues with the expected context; names can be reused and do not replace host-key verification.
+They report the system's host name, the user name of your effective user ID, and the absolute path of your current directory. Compare them with what you expect. Later in this module you will see how SSH checks the server's identity itself, with its host key.
 
-Pause and predict: you open a terminal, immediately run `hostname`, and observe your laptop name. Then you run `ssh admin@10.0.0.5`, authenticate successfully, run `hostname` again, and see a different server name. Which machine will receive a `touch practice.txt` command now, and where in the infrastructure will that file reside?
+Pause and predict: you open a terminal, immediately run `hostname`, and see your laptop's name. Then you run `ssh admin@10.0.0.5`, authenticate successfully, run `hostname` again, and see a different server name. Which machine receives a `touch practice.txt` command now, and where would that file be?
 
 <details>
 <summary>Check your prediction</summary>
 
-The command targets the current directory of the remote shell on `10.0.0.5`. Check its exit status and inspect that directory before claiming the file was created. The terminal is local; the shell receiving this command is remote.
+The command runs in the current directory of the remote shell on `10.0.0.5`. Your terminal window is local, but the shell receiving the command is remote. Do not assume that it worked. Right after `touch`, `echo $?` prints the exit status of the command that just finished: `0` means success, and any other value means an error. Then list the remote directory with `ls`.
 
 </details>
 
-<details>
-<summary>Quick check: classify these operations as local or remote.</summary>
+Quick check: classify each operation as local or remote before you open the answers.
 
-1. Editing a photo on your laptop's desktop is local because the application and file are on the machine in front of you.
-2. Using SSH to check logs on a web server in London is remote because the log command runs on that server.
-3. Running `pwd` immediately after opening a terminal is local because no remote session exists yet.
-4. Typing `ls` after connecting via `ssh admin@10.0.0.5` is remote because the shell is now on `10.0.0.5`.
-5. Your browser requesting a page from Wikipedia is remote from the browser's point of view because a server sends the page data back.
+1. Editing a photo stored on your laptop with an application on your laptop.
+2. Using SSH to read the logs of a web server in London.
+3. Running `pwd` right after opening a terminal, before any SSH command.
+4. Typing `ls` after `ssh admin@10.0.0.5` has logged you in.
+5. Your browser asking Wikipedia for a page.
+
+<details>
+<summary>Check your classifications</summary>
+
+1. Local: the application and the file are on the machine in front of you.
+2. Remote: the log command runs on that server.
+3. Local: no remote session exists yet.
+4. Remote: the shell receiving `ls` runs on `10.0.0.5`.
+5. Remote from the browser's point of view: a server sends the page back.
 
 </details>
 
 ## SSH Opens a Secure Shell on Another Machine
 
-SSH stands for Secure Shell. It is both a protocol and a family of tools that let one computer open an authenticated, encrypted terminal session on another computer. In everyday terms, SSH is a secure phone line to a remote kitchen: you dial the remote address, prove who you are, receive a shell, and then your typed commands are carried out on the other side.
+SSH stands for Secure Shell. It is both a protocol and a family of tools for secure remote login and command execution: one computer opens an authenticated, encrypted terminal session on another. In everyday terms, SSH is a secure phone line to a remote kitchen: you dial the remote address, prove who you are, receive a shell, and then your typed commands are carried out on the other side.
 
-The secure part matters because server administration can cross networks you do not control. SSH provides confidentiality and integrity protections for the session when appropriate algorithms are negotiated.
+The secure part matters because server administration can cross networks you do not control. The SSH transport layer provides encryption, server authentication, and integrity protection for the session.
 
-SSH has two main sides. The SSH client is the program you run from your terminal, usually named `ssh`. The SSH server is the service listening on the remote machine, commonly provided by OpenSSH on Linux systems. If the remote SSH service is not installed, not running, blocked by a firewall, or listening on a different port, your client will not open the session.
+SSH has two sides. The SSH client is the program you run from your terminal, named `ssh`. The SSH server listens for connections on the remote machine; in OpenSSH, the server program is `sshd`. If nothing listens on the port your client tries, or the connection attempt times out, the client cannot open a session.
 
 The basic SSH command keeps the important parts visible:
 
@@ -123,86 +129,52 @@ The basic SSH command keeps the important parts visible:
 ssh username@ip-address
 ```
 
-In that shape, `ssh` is the client program, `username` is the account you want on the remote server, `@` separates the account from the host, and `ip-address` is the network location. A real private-network example might look like this:
+In that shape, `ssh` is the client program, `username` is the account you want on the remote server, `@` separates the account from the host, and `ip-address` is the host's numeric address. A private-network example might look like this:
 
 ```bash
 ssh chef@192.168.1.100
 ```
 
-The host can also be a DNS name instead of a numeric address. DNS names are easier for humans to remember, and they let infrastructure teams change the underlying address without forcing every operator to memorize a new number.
+The host can also be a DNS name instead of a numeric address.
 
 ```bash
 ssh chef@kitchen.example.com
 ```
 
-The connection sequence is not complicated, but naming each step makes failures easier to diagnose. First the client contacts the remote host. Then the server presents its host identity and asks you to authenticate. After successful authentication, the server starts a shell for your remote user, and your terminal becomes the input and output window for that remote shell.
+Naming each step of a connection makes failures easier to diagnose. First the client contacts the remote host, and the server proves its own identity with its host key. Then the server asks you to authenticate. After you are accepted, the server starts a shell for your remote user, and your terminal becomes the input and output window for that remote shell.
 
-```text
-1. You type: ssh chef@kitchen.example.com
-2. SSH contacts the remote server
-3. The server asks: "Who are you? Prove it."
-4. You provide proof (password or key -- more on this below)
-5. The server says: "Welcome, chef. Here's your terminal."
-6. A configured shell may display a different prompt
-7. Ordinary shell commands you type now run on the REMOTE server
-8. Type "exit" to disconnect and return to your local terminal
-```
-
-Your prompt might change from a local-looking prompt to a remote-looking prompt. The following prompts are illustrative.
+Your prompt might change from a local-looking prompt to a remote-looking prompt. Both prompts below are illustrative.
 
 ```text
 yourname@your-laptop ~ $
-```
-
-```text
 chef@remote-server ~ $
 ```
 
-Environment variables make this easier to observe. An environment variable is a named value available to a process and its children, and shells commonly expose values such as the current user and home directory. You do not need to set these for this module; the point is to see that a remote shell has its own environment.
+Environment variables make the change easier to see. An environment variable is a named value that a process passes on to the processes it starts. `USER` holds the name of the logged-in user and `HOME` the user's home directory. When you log in with SSH, OpenSSH sets `USER` to the name of the user logging in and `HOME` to that user's home directory. Run these commands before you connect and again after you log in, then compare the values:
 
 ```bash
 echo $USER
 echo $HOME
 ```
 
-Run the same commands locally before any SSH connection so you have a baseline. Then imagine or test the same commands after logging in as a different remote user. The variable names are the same, but their values come from the environment where the shell is actually running.
-
-```bash
-echo $USER
-echo $HOME
-```
-
-Pause and predict: if you open an SSH connection to a remote server using `ssh chef@192.168.1.100` and then run `echo $USER`, what output do you expect to see printed in your terminal window, and why?
+Pause and predict: after `ssh chef@192.168.1.100`, what does `echo $USER` print, and why might you still run `whoami`?
 
 <details>
 <summary>Check your prediction</summary>
 
-It may print `chef` if the remote environment sets `USER` to that value. Environment variables can be unset or changed, so use `whoami` to check the effective account rather than relying on `USER` alone.
+It prints `chef`, because OpenSSH sets `USER` to the name of the user logging in. Shell startup scripts and commands can still add or change environment variables, so `whoami`, which reports the user of the effective user ID, is the direct check of the account.
 
 </details>
 
-The default SSH port is usually 22, but real systems sometimes choose a different port because of network policy, lab setup, port forwarding, or a deliberate administrative decision. You specify that port with `-p`, and you specify a particular private key file with `-i`. Verbose mode, `-v`, prints connection details that are useful when authentication or network reachability fails.
+The SSH client connects to port 22 unless you tell it otherwise, and an administrator can configure the server to listen on another port. You select the port with `-p` and a particular private key file with `-i`. Verbose mode, `-v`, prints debugging messages about the client's progress, which helps when you diagnose connection, authentication, and configuration problems.
 
 | Option | What It Does | Example |
 |--------|-------------|---------|
-| `-p` | Connect on a different port (default is 22) | `ssh -p 2222 chef@server.com` |
-| `-i` | Use a specific key file | `ssh -i ~/.ssh/mykey chef@server.com` |
-| `-v` | Verbose mode (shows what's happening -- useful for debugging) | `ssh -v chef@server.com` |
+| `-p` | Connect to another port (the default is 22) | `ssh -p 2222 chef@server.example.com` |
+| `-i` | Read the private key for public key authentication from a specific file | `ssh -i ~/.ssh/mykey chef@server.example.com` |
+| `-v` | Verbose mode: print debugging messages about the connection's progress | `ssh -v chef@server.example.com` |
 
-Pause and predict: before running `ssh -v chef@server.com`, what kind of output do you expect during connection negotiation?
-
-<details>
-<summary>Check your prediction</summary>
-
-Expect debugging messages about the client's progress. The messages depend on how far the connection gets and can help diagnose connection, authentication, and configuration problems. Treat the output as potentially sensitive.
-
-</details>
-
-```bash
-ssh -v chef@server.com
-```
-
-The options can be combined when the server uses a non-default port and you must use a specific key. The order of `-p` and `-i` does not matter as long as they appear before the `user@host` target.
+Options go before the destination. Anything after the destination is a command to run on the remote host instead of a login shell. Combine options when the server uses a non-default port and you must use a specific key:
 
 ```bash
 ssh -p 2222 -i ~/.ssh/work_key admin@10.0.0.5
@@ -210,19 +182,18 @@ ssh -p 2222 -i ~/.ssh/work_key admin@10.0.0.5
 
 ## Passwords, SSH Keys, and Host Trust
 
-Authentication is the step where the server decides whether you are allowed to become the requested remote user. The simplest method is a password: the server asks for the account password, you type it, and the server checks it. Passwords are familiar, but familiarity is not the same thing as operational safety.
+Authentication is the step where the server decides whether you may log in as the requested remote user. With password authentication, the server asks for that account's password. This prompt is illustrative:
 
-```bash
-ssh chef@kitchen.example.com
-# Server asks: chef@kitchen.example.com's password:
-# Type your password at the prompt; it may not be displayed.
+```text
+$ ssh chef@kitchen.example.com
+chef@kitchen.example.com's password:
 ```
 
-Password input may not echo characters. Type it at the password prompt and press Enter; do not paste it into a chat window, command line, or visible note because the prompt appears frozen.
+OpenSSH reads the password with echo turned off, so nothing appears as you type and the prompt can look frozen. Type it at the prompt and press Enter. Never paste it into a chat window, a command line, or a visible note.
 
-Passwords have three practical weaknesses in server operations. Humans reuse them, attackers phish them, and automation handles them badly. A deployment script that waits for someone to type a password is not automation, while a deployment script that stores a reusable password in plain text creates a new secret-management problem.
+A password prompt needs a person at the keyboard. For scripts and other batch jobs where no user is present, OpenSSH's `BatchMode` setting turns password prompts off.
 
-With public-key authentication, you protect a private key on the client and arrange for the server to authorize its matching public key. The client signs authentication data with the private key; the server verifies the signature with the public key. The private key itself is not sent to the server. Server policy can require additional authentication.
+With public-key authentication, you keep a private key on your computer, and the server lists the matching public key as allowed for your account. Possession of the private key is the proof: the client sends a signature created with the private key, and the server checks that signature with the public key. The login request carries the public key and the signature, not the private key. The server may still require another authentication step.
 
 ```text
 When you connect:
@@ -231,22 +202,24 @@ Server: checks that the public key is authorized and verifies the signature.
 The server may require another authentication step or reject the login.
 ```
 
-Share the public key with systems that should allow your login, and protect the private key because someone who obtains it may be able to authenticate as you.
+A public key file is not sensitive and can be readable by anyone, so you can share it with systems that should accept your login. A private key file must be readable only by you; OpenSSH ignores a private key file that other users can access.
 
-OpenSSH's `ssh-keygen` can generate an Ed25519 key pair. You do not need to generate a key to read this module. If you try it, choose a new file name and avoid overwriting an existing key.
+OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. When you create one for real use, name the file with `-f` so that you never overwrite an existing key:
 
 ```bash
-ssh-keygen -t ed25519
+ssh-keygen -t ed25519 -f ~/.ssh/practice_ed25519
 ```
 
-The command commonly creates two files under your home directory's `.ssh` directory. `~/.ssh/id_ed25519` is the private key and must stay private. `~/.ssh/id_ed25519.pub` is the public key and can be copied to services such as GitHub or to a server's `authorized_keys` file when that server should accept your login.
+`ssh-keygen` stores the private key in the file you name and the public key in a file with the same name and `.pub` appended. Without `-i`, the SSH client tries default key files such as `~/.ssh/id_ed25519`.
 
 ```text
-~/.ssh/id_ed25519      private key, kept on your computer
-~/.ssh/id_ed25519.pub  public key, copied to systems that should trust you
+~/.ssh/practice_ed25519      private key, kept on your computer
+~/.ssh/practice_ed25519.pub  public key, copied to systems that should trust you
 ```
 
-OpenSSH can use `~/.ssh/authorized_keys` for an account's authorized public keys. Server configuration and file ownership and permissions affect whether a key is accepted; a matching key alone does not guarantee login.
+`ssh-keygen` also asks for a passphrase. If you give one, it encrypts the private key file with it; an empty passphrase means the key has none. You can change the passphrase later with `ssh-keygen -p`, but there is no way to recover a lost one: you must generate a new key and copy its public key to your servers again.
+
+On the server, OpenSSH reads an account's authorized public keys from `~/.ssh/authorized_keys` by default, one key per line. The server's configuration and the file's permissions also matter: if other users can write to the file, the `~/.ssh` directory, or the home directory, `sshd` refuses to use it unless its `StrictModes` check has been turned off. A matching key alone does not guarantee a login.
 
 ```text
 remote user home
@@ -254,28 +227,42 @@ remote user home
     └── authorized_keys   may list public keys authorized for this account
 ```
 
-Host trust is separate from user authentication. The first time you connect to a new host, SSH may warn that the authenticity of the host has not been established and show a fingerprint. The following prompt is synthetic. It illustrates the client asking whether you trust the host key, not the server asking who you are.
+The two methods compare like this:
+
+| Question | Password | SSH key pair |
+|----------|----------|--------------|
+| What proves who you are? | The account password, typed at each login | A signature created with your private key |
+| What travels to the server? | The password itself, inside the encrypted connection | The public key and the signature; the private key stays on your computer |
+| Can a script log in without a person? | Not at a password prompt: `BatchMode` turns password prompts off | Yes: once the public key is authorized, `ssh` logs in without asking for the account password |
+| How is one person's access removed? | Change the password and give the new one to everyone who still needs access | Delete that key's line from `authorized_keys`, or list the key in the server's revoked keys file |
+| What must you protect? | The password | The private key file, ideally encrypted with a passphrase |
+
+Host trust is separate from user authentication: it is your client checking the server. Each SSH server has a host key, a key pair that identifies that server. A fingerprint is a short hash of a public key that is easier to compare than the whole key. OpenSSH records the host keys of the servers you have accepted in `~/.ssh/known_hosts` and checks them on every later connection. If a host's key ever changes, `ssh` warns about it and disables password authentication to prevent server spoofing or man-in-the-middle attacks.
+
+The first time you connect to a server, OpenSSH shows the fingerprint of the server's public host key and asks whether to continue. The following prompt is synthetic, in the wording current OpenSSH versions use:
 
 ```text
 The authenticity of host 'localhost (127.0.0.1)' can't be established.
-ED25519 key fingerprint is SHA256:AbCdEf123456...
-Are you sure you want to continue connecting (yes/no)?
+ED25519 key fingerprint is: SHA256:AbCdEf123456...
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
 ```
 
-Before accepting a host key, including for `localhost`, compare its fingerprint with a value obtained through a trusted, independent channel. For a production host, the responsible administrator or an authenticated runbook may provide it. A name alone does not verify the key.
-
-A host key is the server's own public and private key pair; its fingerprint is a short hash of the public key. When you accept a new key at this prompt, OpenSSH normally records it in `~/.ssh/known_hosts` and compares it on later connections. A changed key causes a warning. On the server machine's trusted console, you can check the fingerprint of its Ed25519 public host key with the command below. Compare it with the presented fingerprint of the same key type; if the file is absent or the values differ, stop and ask the administrator.
+Before you answer, compare that fingerprint with one you obtained through a trusted, independent channel: the server's own console, the responsible administrator, or an authenticated runbook. This module calls that an out-of-band check. On the server's console, print the fingerprint of its Ed25519 public host key:
 
 ```bash
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-Pause and predict: which access architecture would you choose for team administration and why: sharing a single administrative account password among five engineers, or issuing five separate SSH key pairs with five distinct public keys installed on the server?
+The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the presented fingerprint of the same key type. For `localhost`, the server is your own computer, so your own terminal is that console. If the file is missing or the values differ, stop and ask the administrator.
+
+If a server's host key really changed, for example after a planned rebuild, and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from `known_hosts`. Your next connection then shows the new fingerprint and asks again. Never remove a key only to make the warning go away.
+
+Pause and predict: which access design would you choose for team administration, and why: one administrative account password shared by five engineers, or five separate SSH key pairs with five public keys installed on the server?
 
 <details>
 <summary>Check your prediction</summary>
 
-Separate credentials let an administrator authorize and revoke each key independently. Whether activity can be attributed to a person also depends on account, logging, and key-management practices. A shared password must be changed for everyone when access is withdrawn.
+Separate key pairs let an administrator authorize and remove each engineer's key independently, because `authorized_keys` holds one key per line. With one shared password, plan to change it, and hand the new one to everyone else, whenever one person's access ends.
 
 </details>
 
@@ -284,34 +271,30 @@ Separate credentials let an administrator authorize and revoke each key independ
 Thinking of SSH as a lifecycle prevents two common mistakes: treating connection as the whole job and forgetting to disconnect. A session has a beginning, a working middle, and an ending. Each phase has a different question: can I reach the host, am I authenticated as the right user, am I acting in the right directory, and have I returned to local control?
 
 ```text
-Your computer                          Remote server
-    |                                       |
-    |  --- ssh chef@server.com ---------->  |
-    |                                       |  "Connection request received"
-    |  <--- "Prove your identity" --------  |
-    |                                       |
-    |  --- sends signature or password -->  |
-    |                                       |  "Identity confirmed"
-    |  <--- "Welcome! Here's a shell" ----  |
-    |                                       |
-    |  --- ls, pwd, nano, etc. --------->  |  (commands run HERE, on the server)
-    |  <--- [ BLANK 1: Predict what happens here ] --- |
-    |                                       |
-    |  --- [ BLANK 2: How do you disconnect? ] ------> |
-    |                                       |  "Goodbye"
-    |  (back to local terminal)             |
+Your computer                                Remote server
+     |                                             |
+     |  --- ssh chef@server.example.com -------->  |
+     |  <--- host key: "this is my identity" ----  |
+     |  --- signature or password -------------->  |
+     |  <--- "Welcome! Here is a shell" ---------  |
+     |                                             |
+     |  --- ls, pwd, nano, ... ----------------->  |  commands run HERE
+     |  <--- [ BLANK 1: predict what comes back ]  |
+     |                                             |
+     |  --- [ BLANK 2: how to disconnect? ] ---->  |
+     |  (back at your local prompt)                |
 ```
 
-Pause and predict: look closely at `BLANK 1` and `BLANK 2` in the lifecycle diagram above. What does the remote server send across the network in response to your commands at `BLANK 1`, and what specific command or key sequence do you send at `BLANK 2` to terminate the session?
+Pause and predict: what does the remote server send back at `BLANK 1`, and what command or key do you send at `BLANK 2` to end the session?
 
 <details>
 <summary>Check your prediction</summary>
 
-`BLANK 1` represents output from the remote commands, displayed in your local terminal. `BLANK 2` represents the shell's `exit` command (or `Ctrl + D` to send end-of-file). After the shell exits, check that you have returned to the local session; other SSH channels can affect when the connection closes.
+`BLANK 1` is the output of your remote commands, which your local terminal displays. `BLANK 2` is the shell's `exit` command. `Ctrl + D` also works: it sends end-of-file, and an interactive shell treats end-of-file as the end of its input. The SSH session ends when the remote shell exits and any forwarded connections have closed, so check that your prompt is local again.
 
 </details>
 
-During the working middle of a session, every ordinary terminal command you have learned keeps its spelling but changes its target. `ls` lists remote files, `pwd` prints the remote directory, `nano` edits a remote file, and `cat /etc/os-release` reads the remote operating system information. The visible terminal window did not move, but the shell did.
+During the working middle of a session, every ordinary command keeps its spelling but changes its target. `ls` lists remote files, `pwd` prints the remote directory, `nano` edits a remote file, and `cat /etc/os-release` reads the remote operating system's identification data. The visible terminal window did not move, but the shell did.
 
 ```bash
 ls
@@ -320,83 +303,38 @@ nano notes.txt
 cat /etc/os-release
 ```
 
-This is also why destructive commands deserve a context check. If you are SSH'd into a server and run `rm -rf /home/yourname/projects`, the server's path is affected, not your laptop's path. That statement is simple, but it is the line between careful operation and accidental damage.
+This is also why destructive commands deserve a context check. If you are logged in to a server and run `rm -rf /home/yourname/projects`, the server's directory is removed, not your laptop's. That statement is simple, but it is the line between careful operation and accidental damage.
 
-The safe habit is to make context verification boring and automatic. After login, run a small context block, read the output, and only then continue. In a team setting, pasting that block into an incident channel can also help another person verify that you are looking at the same machine they expect.
+The safe habit is to make context checks boring and automatic: after login, run `hostname`, `whoami`, and `pwd`, read the output, and only then continue. Adding `date` shows the server's date, time, and time zone, which helps when you compare what you see with log timestamps. Compare it with a trusted clock before you conclude that the server's clock is right.
 
-```bash
-hostname
-whoami
-pwd
-date
+Connection failures are part of the lifecycle too, and each message points at a different stage:
+
+| Message | Stage that failed | First check |
+|---------|-------------------|-------------|
+| `Connection timed out` | Connecting: the attempt timed out before a connection was set up | Confirm the address, the network path, and firewall rules with the host's owner |
+| `Connection refused` | Connecting: the attempt was refused, for example because nothing listens on that port | Confirm the intended host and port, and whether the SSH server runs there |
+| `Permission denied` | An SSH server answered and authentication failed | Confirm the username, key file, password, and account access |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED!` | The server's host key differs from the one recorded in `known_hosts` | Stop and verify the new fingerprint independently |
+
+A host answers a connection attempt to a port where nothing listens with a reset, and a firewall rule can send back the same kind of reset, so the message alone does not tell you which device answered.
+
+Exercise scenario: you are told to connect as `ubuntu` but you try `admin` three times and get `Permission denied`. The network may be fine. The server may be fine. The mistake may simply be the account name: cloud images come with their own default user names, such as `ubuntu` for Ubuntu and `admin` for Debian images on AWS, so use the username that the image provider or administrator gives you.
+
+## Where to Practice
+
+You need an SSH server that you are allowed to use. The KubeDojo lab linked at the top of this page provides one: its setup starts a dedicated lab SSH server on port `2222` of the lab machine, and its steps walk you through recording your context, creating and authorizing a key, the first connection, and a clean disconnect. An SSH server whose owner has authorized you also works. Do not install or start an SSH server on a shared or everyday machine just for this lesson.
+
+Connecting to `localhost` exercises the whole flow (client, server, host key, authentication, shell, and disconnect) without a second machine, but it does not test a network path between two computers. Because both ends are the same computer, `hostname` prints the same name inside and outside the session. Use `SSH_CONNECTION` instead. Inside an SSH session, it holds four space-separated values: client IP address, client port number, server IP address, and server port number. In a shell you did not open through SSH, it is normally empty. This transcript is synthetic:
+
+```text
+$ echo "SSH_CONNECTION is: $SSH_CONNECTION"
+SSH_CONNECTION is:
+$ ssh -p 2222 localhost
+$ echo "SSH_CONNECTION is: $SSH_CONNECTION"
+SSH_CONNECTION is: 127.0.0.1 54321 127.0.0.1 2222
 ```
 
-The command `date` helps you compare the displayed time and time zone with your logs. Compare it with a trusted clock before concluding that the system clock is correct.
-
-Connection failures are part of the lifecycle too. A timeout leaves routing, filtering, host availability, and addressing as hypotheses. A refusal suggests a missing listener or active rejection, possibly by an intermediary; it does not identify the cause alone. SSH's "Permission denied" indicates authentication failed after reaching an SSH service.
-
-| Symptom | Likely Layer | First Beginner Check |
-|---------|--------------|----------------------|
-| Connection timed out | Network path or firewall | Confirm host, network, and firewall rules |
-| Connection refused | Listener or active rejection | Check the intended endpoint, listener and rejection policy with its owner |
-| Permission denied | Authentication | Confirm username, key file, password, and account access |
-| Host key warning changed | Host identity | Stop and verify whether the server was rebuilt or intercepted |
-
-Exercise scenario: you are told to connect as `ubuntu` but you try `admin` three times and get `Permission denied`. The network may be fine. The server may be fine. The mistake may simply be the account name, and the fix is to use the username assigned by the image or administrator.
-
-## Practicing SSH Without a Cloud Server
-
-One practice target is `localhost`, your own computer, if an authorized SSH server is available. It lets you practice the client, server, authentication, host-key, shell, command, and disconnect flow without a separate machine. It does not test a remote network path.
-
-Before connecting, record your local context. This gives you something to compare after login and trains the muscle memory you will later use on cloud servers and Kubernetes nodes. With `ssh localhost`, a matching hostname does not by itself show whether you are inside the SSH session. Use clues such as the connection output and, inside an SSH session, the `SSH_CONNECTION` environment variable (documented in ssh(1), ENVIRONMENT).
-
-```bash
-hostname
-whoami
-pwd
-```
-
-If you already have an authorized local SSH server, use the same command shape as for a server elsewhere. Otherwise, read the example without connecting.
-
-```bash
-ssh localhost
-```
-
-If the host authenticity prompt shown earlier appears, verify its fingerprint independently before answering `yes`.
-
-Once connected, run a small set of harmless commands. The point is not to discover surprising files. The point is to prove that the remote shell accepts ordinary terminal commands and returns ordinary output through the encrypted session.
-
-```bash
-hostname
-whoami
-pwd
-ls
-echo "Hello from SSH!"
-```
-
-Disconnect cleanly when finished. Your prompt should return to the local shell after the remote shell exits. Because both shells run on the same machine, `hostname` alone cannot distinguish them; use the session clues above. A disconnect message may also appear.
-
-```bash
-exit
-```
-
-Optional server setup is only for a disposable Debian/Ubuntu VM that you own or are explicitly authorized to administer, with a console and a network restricted to the lab. Do not do this on a shared host or your everyday machine just to complete the lesson. Use the following setup commands only in that VM. Skip setup and read the examples if no authorized VM is available.
-
-```bash
-sudo apt update
-sudo apt install -y openssh-server
-sudo systemctl start ssh
-```
-
-Then test the same local connection flow. If this fails, read the error text rather than retrying blindly. An error can narrow the investigation, but it may have more than one cause.
-
-```bash
-ssh localhost
-```
-
-After disconnecting, tear down the disposable VM through the same lab system that created it, including any lab-only network exposure. Do not blindly disable or remove an existing SSH service: another user may depend on it. Practice command reading without changing services when no authorized disposable environment is available.
-
-With an authorized cloud server, the lifecycle is still connect, authenticate, verify context, work, and disconnect. The following transcript is synthetic: `192.0.2.24` is a reserved example address, not a connection target. Substitute only a host and account your lab owner has explicitly authorized; never probe an arbitrary public address copied from an example.
+With an authorized cloud server, the lifecycle is still connect, authenticate, verify context, work, and disconnect. The following transcript is synthetic: `192.0.2.24` is an address reserved for documentation, not a connection target. Substitute only a host and account your lab owner has explicitly authorized.
 
 ```text
 # Connect to a server in the cloud
@@ -405,161 +343,169 @@ ssh ubuntu@192.0.2.24
 # You'd see:
 ubuntu@training-server:~$
 
-# Now you're inside a Linux server in a data center somewhere
-# Ordinary shell commands run there:
+# Ordinary shell commands now run there:
 ls          # Shows files on the server
 pwd         # Shows your path on the server
-nano        # Opens nano on the server
 cat /etc/os-release    # Shows the server's operating system
 
 # Disconnect when done
 exit
 ```
 
+## Reading Paths, Privileges, and Output Carefully
 
-## How SSH Thinking Transfers to Kubernetes
+Paths deserve the same care as prompts. The path `/home/admin/app` on your laptop and `/home/admin/app` on a server can have identical spelling and entirely different contents. You need the host context and the current session context before the path becomes meaningful.
 
-The beginner-friendly way to keep this straight is to describe every action in a sentence before running it. "I am running a local command that opens a remote shell on host `x` as user `y`." "I am running a local command that asks the Kubernetes API for pods in namespace `z`." If that sentence does not come out clearly, pause until the target and control surface are both clear.
+Output can also hint at privilege. If `whoami` prints `root`, the shell runs as the superuser: on Linux, a process whose effective user ID is 0 bypasses all kernel permission checks, so caution should increase. If it prints a regular account such as `ubuntu`, some commands need `sudo`, which runs a command as the superuser or another user when the security policy permits, and some files are unavailable to you. Neither result is good or bad; it tells you what kind of power the current shell has.
 
-## Reading Prompts, Paths, and Output Carefully
-
-Read the output as well as the command. Use the context checks and host-key verification before acting.
-
-Paths deserve the same care. The path `/home/admin/app` on your laptop and `/home/admin/app` on a server can have identical spelling and entirely different contents. The path text alone does not identify the machine. You need the host context and the current session context before the path becomes meaningful.
-
-Output can also contain hints about privilege. If `whoami` prints `root`, your commands may have broad authority on the remote machine, and caution should increase. If it prints a regular account such as `ubuntu`, some commands may require `sudo`, and some files may be intentionally unavailable. Neither result is automatically good or bad; it tells you what kind of power the current shell has.
-
-The same careful reading helps with passwords and keys. If SSH says `Permission denied (publickey)`, check which authentication methods the server permits. `Permission denied, please try again` does not by itself establish why an attempt failed. If authentication never begins, investigate the connection or service first.
+Read SSH's authentication messages literally. `Permission denied (publickey)` lists, in parentheses, the authentication methods the server will still accept, here only `publickey`, so typing a password will not help. `Permission denied, please try again.` is printed before the password prompt repeats. If authentication never starts, investigate the connection first.
 
 Treat copied commands as drafts, not as truth. A runbook may contain the right pattern but the wrong host for your situation, or a teammate may paste a command from a staging environment while you are investigating production. Before pressing Enter, read the username, host, port, key path, and current shell context as separate pieces of information.
 
-That habit becomes even more important when commands include quoted strings, redirects, or file paths. A command that appends to `~/.ssh/authorized_keys` changes the remote account's allowed keys only if you are on the correct remote host and in the correct account. Run it locally by mistake and you may edit your laptop's SSH configuration instead, which solves a different problem and creates a confusing future symptom.
+That habit matters most for commands that change access. `~/.ssh/authorized_keys` lists the public keys that can be used to log in as the account it belongs to. Append a key to it on your laptop by mistake, and you authorize that key for your local account, which matters if an SSH server runs there, while the server you meant still refuses the key.
 
-This is why the hands-on exercise asks for written notes. Writing the before and after values forces your brain to distinguish observation from assumption. In real operations, those notes also become a small audit trail: they show what host you entered, what user you had, where you stood in the file system, and when you returned to local control.
+## Choosing Between SSH and Automation
 
-## When This Applies and When It Does Not
-
-Use SSH when you need an interactive shell or a remote command on a specific machine, or a diagnostic path that a higher-level platform does not expose. A lab can make the difference between your laptop and a server concrete.
-
-Do not treat SSH as the only way to manage servers. Configuration management, cloud-init, immutable images, Kubernetes controllers, CI pipelines, and GitOps workflows exist because repeated manual shell work does not scale well. SSH is a sharp, useful tool, but if every production change requires a person typing commands into many hosts, the process will eventually drift.
-
-| Pattern | Use It When | Why It Works |
-|---------|-------------|--------------|
-| Verify context after login | You have just opened any SSH session | It supplies clues about machine, user, and directory before risky commands |
-| Prefer individual SSH keys | Multiple people or systems need access | Access can be granted and revoked without sharing one secret |
-| Keep manual SSH changes small | You are learning or diagnosing a narrow issue | Small changes are easier to reason about, record, and undo |
-| Move repeated work into automation | The same command must run on many servers | Automation reduces drift and makes review possible before execution |
-
-Connect, verify the target, then act.
-
-## Decision Framework
-
-Choose your remote-access method by asking what level of control you need, how often the action repeats, and how much risk comes from manual execution. A beginner SSH session is appropriate for a single machine and a learning task. A fleet operation across many machines should push you toward automation, even if SSH is still one transport underneath.
+Use SSH when you need an interactive shell or a single command on one specific machine, such as inspecting one server or diagnosing a narrow problem. When the same change must reach many servers, prefer automation tools or rebuilt server images, and later in this curriculum Kubernetes controllers: you review the change once instead of typing it into each host by hand.
 
 | Need | Better Starting Point | Tradeoff |
 |------|-----------------------|----------|
-| Learn what a remote shell feels like | `ssh localhost` or a lab VM | Safe and concrete, but not a full production model |
-| Inspect one server interactively | SSH with context checks | Fast and direct, but easy to forget documentation |
-| Copy a public key to allow login | SSH account setup process | Simple for small teams, but needs ownership and revocation discipline |
-| Change many servers the same way | Automation or configuration management | More setup, but safer review and repeatability |
+| Learn what a remote shell feels like | The KubeDojo lab or another authorized `localhost` server | Safe and concrete, but not a production setup |
+| Inspect one server interactively | SSH with context checks before any change | Fast and direct, but easy to leave undocumented |
+| Give several people access | One key pair per person | Access is granted and removed per key, but someone must own the list |
+| Change many servers the same way | Automation tools or rebuilt server images | More setup, but the change can be reviewed before it runs |
 
-When in doubt, start with observation rather than mutation. Connect, verify context, read files, inspect service state, and write down what you see. Only after the target and problem are clear should you edit files, restart services, or delete data. This bias toward observation is one of the habits that separates calm operations from frantic guessing.
+When in doubt, start with observation rather than mutation. Connect, verify context, read files, inspect service state, and write down what you see. Only after the target and problem are clear should you edit files, restart services, or delete data.
+
+The same habit carries into Kubernetes. Before you run a command, describe in one sentence where it acts: "I am opening a remote shell on host `x` as user `y`", or later, "I am asking the Kubernetes API for the pods in namespace `z`". If that sentence does not come out clearly, pause until the target is clear.
 
 ## Did You Know?
 
-- **SSH's architecture is standardized in RFC 4251.** The RFC describes SSH as secure remote login and other secure network services over an insecure network, which is exactly the beginner mental model you need before server work becomes routine.
-- **OpenSSH defaults to port 22.** An administrator can configure another port.
+- **SSH's architecture is standardized in RFC 4251.** The RFC describes SSH as a protocol for secure remote login and other secure network services over an insecure network, which is exactly the beginner mental model you need before server work becomes routine.
+- **Port 22 is SSH's registered port.** IANA assigned TCP port 22 to SSH, and OpenSSH's client and server both use it by default. An administrator can configure another port.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Sharing your private key | People confuse the private key with the public key because both files have similar names | Never share `id_ed25519`; share only `id_ed25519.pub` or another public key file |
-| Forgetting you are on a remote server | The terminal window looks the same after login, so the operator relies on habit | Run `hostname`, `whoami`, and `pwd` after connecting and before changing anything |
-| Typing a password into the wrong place | A password prompt may not display keystrokes | Type the password at the SSH prompt and press Enter |
-| Using the wrong remote username | Cloud images and lab environments often use account names such as `ubuntu`, `ec2-user`, or `admin` | Read the lab or provider instructions and put the correct user before the `@` sign |
-| Ignoring host key warnings | People treat the warning as a nuisance instead of a host identity check | Verify the fingerprint through trusted documentation or an administrator before accepting it |
-| Leaving sessions open after the task | A session can remain open after the work ends | Type `exit` or press `Ctrl + D`, then confirm you are back at the local prompt |
-| Automating with passwords | A script that needs a human password prompt feels easy at first but breaks unattended operation | Use key-based authentication with proper secret handling and per-system access controls |
-| Panicking when a connection drops | Network interruptions make the remote state uncertain | Reconnect through an authorized path, verify context, and inspect the remote state |
+| Sharing your private key | The private and public key files have almost the same name | Share only the `.pub` file; the private key file never leaves your computer |
+| Forgetting you are on a remote server | The terminal window looks the same after login | Run `hostname`, `whoami`, and `pwd` after connecting and before changing anything |
+| Pasting a password somewhere visible | The password prompt shows nothing as you type, so it looks frozen | Type the password at the SSH prompt and press Enter |
+| Using the wrong remote username | Images and labs choose their own default accounts | Read the lab or provider instructions and put that user before the `@` sign |
+| Accepting or removing a host key to silence a warning | The warning looks like a nuisance instead of an identity check | Verify the fingerprint through an independent channel first |
+| Overwriting an existing key | Pressing Enter at the file-name prompt without reading it | Pass `-f` with a new file name |
+| Leaving sessions open after the task | The window keeps working after the task ends | Type `exit` or press `Ctrl + D`, then confirm you are back at the local prompt |
+| Scripting logins with passwords | A password prompt is easy to answer by hand | Use key authentication for unattended jobs, with a key authorized only where it is needed |
 
 ## Quiz
 
 <details>
 <summary>Question 1: You SSH into a server, run <code>hostname</code>, and it shows your laptop name. What do you check before running any more commands?</summary>
 
-Check whether the SSH connection succeeded or you are back in your local shell. A failed connection, an exited session, a localhost connection, or two machines sharing a hostname could explain the result. Check the connection output, `whoami` and `pwd`; verify the host identity independently before proceeding.
+Check whether the SSH connection succeeded or you are back in your local shell. A failed connection, an exited session, a connection to `localhost`, or two machines sharing a host name could explain the result. Read the connection output and run `echo "$SSH_CONNECTION"`, `whoami`, and `pwd`; rely on the host key check, not the name, for the server's identity.
 
 </details>
 
 <details>
 <summary>Question 2: Your teammate asks you to send your private key so they can log in quickly. What should you do instead?</summary>
 
-You should refuse to share the private key and ask the teammate to generate their own key pair. They can send you their public key, which can then be added to the appropriate account on the server if they are authorized. Separate keys permit independent revocation; attribution also depends on logging and account practices. Sharing a private key makes it a shared credential.
+Refuse to share the private key and ask the teammate to generate their own key pair. They can send you their public key, which can then be added to the appropriate account on the server if they are authorized. Separate keys can be removed independently. Sharing a private key makes it a shared credential.
 
 </details>
 
 <details>
 <summary>Question 3: A deployment server must connect to a database server without a human typing a password. Which part of the key pair belongs on the database server?</summary>
 
-The public key belongs on the database server, usually in the target account's `authorized_keys` file or equivalent access mechanism. The private key stays on the deployment server and must be protected as a secret. During authentication, the database server verifies that the client possesses the matching private key without receiving it. Placing the private key on the database server would spread the sensitive material to the wrong side of the trust boundary.
+The public key belongs on the database server, usually in the target account's `authorized_keys` file. The private key stays on the deployment server and must be protected as a secret. During authentication, the deployment server sends a signature created with the private key, and the database server checks it with the public key without ever receiving the private key. Placing the private key on the database server would spread the sensitive material to the wrong side of the trust boundary.
 
 </details>
 
 <details>
-<summary>Question 4: You are connected to <code>ssh admin@10.0.0.5</code> and run <code>touch recipe.txt</code>. Where does the command target, and how can you check whether it succeeded?</summary>
+<summary>Question 4: A runbook gives you the account <code>deploy</code>, the host <code>198.51.100.7</code>, SSH port <code>2022</code>, and the key file <code>~/.ssh/deploy_ed25519</code>. What command do you type, and how do you confirm afterwards that you are back on your own computer?</summary>
 
-The command targets the current directory of the remote shell at `10.0.0.5`; it may fail. Check the exit status immediately, then inspect the remote directory with `ls`. Use `hostname`, `whoami`, and `pwd` to check context. After `exit`, a local `ls` checks the local directory instead.
+`ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`. The options come before the destination, because anything after the destination is a command to run remotely, and without `-p` the client would try port 22. After `exit`, your local prompt returns; `hostname` should show your own computer, and `echo "$SSH_CONNECTION"` should be empty again unless your local shell itself came through SSH.
 
 </details>
 
 <details>
-<summary>Question 5: Your SSH command returns "Connection refused" immediately, but the host name is correct. What layer do you investigate first?</summary>
+<summary>Question 5: Your SSH command returns "Connection refused" immediately, but the host name is correct. What do you investigate first?</summary>
 
-Investigate connection establishment: confirm the intended port, server listener, and active rejection policies with the host owner. A refusal can come from a missing listener or firewall rejection, so it does not prove which device answered. This differs from SSH's "Permission denied," which indicates authentication failed after an SSH service was reached.
+Investigate connection establishment: confirm the intended port and whether the SSH server is listening there, then check firewall rules that reject connections, with the host's owner. "Connection refused" can mean that nothing listens on that port, but a firewall rule can send back the same kind of reset, so it does not prove which device answered. It differs from SSH's "Permission denied," which means an SSH server answered and authentication failed.
 
 </details>
 
 <details>
 <summary>Question 6: You need to run the same package update on many servers. Why might manual SSH be the wrong primary method?</summary>
 
-Manual SSH does not scale cleanly because each server becomes a separate chance for typos, missed steps, forgotten documentation, and unreviewed drift. For many servers, configuration management, image rebuilding, or another automation path gives you repeatability and review before execution. SSH may still help diagnose one failed host, but it should not be the normal way to fan out routine changes. The decision is about reducing operational variance, not about disliking SSH.
+Typing the same commands into many servers gives every server a separate chance for typos, missed steps, and undocumented differences. Automation tools or rebuilt server images let you review the change once and apply it the same way everywhere. SSH may still help you diagnose one failed host, but it should not be the normal way to fan out routine changes.
 
 </details>
 
 <details>
 <summary>Question 7: While connecting to a production host, SSH warns that the host key changed. What is the careful response?</summary>
 
-Stop and verify the host identity through a trusted source before accepting the changed key. A changed host key can be harmless if the server was rebuilt, but it can also indicate that you are not talking to the machine you expect. Ask for the expected fingerprint from the runbook, cloud console, or responsible administrator. Continuing blindly defeats one of SSH's core protections.
+Stop and verify the host identity through a trusted, independent channel before accepting the changed key. A changed host key can be harmless if the server was rebuilt, but it can also mean that you are not talking to the machine you expect. Ask for the expected fingerprint from the runbook, the cloud console, or the responsible administrator. Only after the fingerprints match should you remove the old record with `ssh-keygen -R` and reconnect.
 
 </details>
 
-## Hands-On Exercise: SSH to Localhost
+## Hands-On Exercise
 
-This exercise uses `localhost` to practice the SSH lifecycle. You need an authorized SSH server; if none is available, use the disposable-VM path above or read the example and complete the written checks without connecting.
+The exercise has three parts. Part 1 runs in any Bash terminal that has the OpenSSH client, and it changes nothing outside a temporary directory. Part 2 needs an SSH server you are allowed to use; the linked KubeDojo lab provides one on port `2222`. The Diagnostic Challenge then practices diagnosis with three synthetic transcripts.
 
-Work slowly enough to record evidence at each stage. A good operator's notes are simple: the command used, the host observed, the user observed, the directory observed, and the command used to disconnect. Those notes make it obvious whether the session was local, remote, or a loopback connection to the same machine.
+### Part 1: Practice Without a Server
 
-- [ ] Record your local context by running `hostname`, `whoami`, `pwd`, and `echo $SSH_CONNECTION` before any SSH command.
-- [ ] On the server's trusted console, check its public host-key fingerprint as shown above. Open an SSH connection to `localhost`, accepting the first-time key only after comparing fingerprints.
-- [ ] Inside the SSH session, run `hostname`, `whoami`, `pwd`, `ls`, `echo "Hello from SSH!"`, and `echo $SSH_CONNECTION`.
-- [ ] Disconnect with `exit`, then run `hostname` and `echo $SSH_CONNECTION` again and compare with your local notes.
-- [ ] Write one sentence explaining whether the hostname changed and why that result makes sense for `localhost`.
-- [ ] Build, but do not run, the command that would connect as `admin` to `10.0.0.5` on port `2222` with key file `~/.ssh/work_key`.
-- [ ] Diagnose the three connection failures in Incident A by matching each error symptom to its failure layer and identifying an initial diagnostic check.
-- [ ] Analyze Incident B to identify the command's reported target and the missing exit-status/file checks, without claiming unverified file creation.
-- [ ] Evaluate the changed host key warning in Incident C to explain why immediate key removal is hazardous and detail the out-of-band verification procedure.
+Create a temporary workspace and record your local context. `mktemp -d` creates a new, empty directory with a unique name and prints its path, and `workdir="$(mktemp -d)"` saves that path in the variable `workdir`.
 
-<details>
-<summary>Solution guidance</summary>
+```bash
+workdir="$(mktemp -d)"
+cd "$workdir"
+hostname
+whoami
+pwd
+echo "SSH_CONNECTION is: $SSH_CONNECTION"
+```
 
-Your local context block should show the machine, user, and directory before connection. The localhost SSH command is `ssh localhost`, though some systems may require a username such as `ssh yourname@localhost` depending on account setup. Inside the session, `echo $SSH_CONNECTION` normally shows four values: client address and port, then server address and port. Outside an SSH session it is normally empty; an existing SSH session or a modified environment can change that baseline. Other output may look similar because the endpoint is local. The final command for the remote example is `ssh -p 2222 -i ~/.ssh/work_key admin@10.0.0.5`.
+Generate a throwaway key pair inside the workspace. `-N ""` sets an empty passphrase, which is acceptable only for this practice key, `-C practice` sets the key's comment, and `-f` names the file, so your own `~/.ssh` directory is never touched. Then list the two files and print the public key's fingerprint.
 
-</details>
+```bash
+ssh-keygen -t ed25519 -N "" -C practice -f "$workdir/practice_key"
+ls -l "$workdir"
+ssh-keygen -lf "$workdir/practice_key.pub"
+```
+
+Ask `ssh` how it would read a connection command without connecting. `-G` prints the configuration `ssh` would use and exits, and `-F none` reads no configuration files, so only the command line counts. `grep -E` keeps only the lines that start with the four settings named in the pattern.
+
+```bash
+ssh -F none -G -p 2200 -i "$workdir/practice_key" ops@203.0.113.10 | grep -E '^(user|hostname|port|identityfile) '
+```
+
+Return to your home directory and remove the workspace.
+
+```bash
+cd ~
+rm -r "$workdir"
+```
+
+- [ ] Record the output of `hostname`, `whoami`, `pwd`, and the `SSH_CONNECTION` line before any SSH command.
+- [ ] Name the file you could add to a server's `authorized_keys` and the file that must never leave your computer.
+- [ ] Read the `ssh -G` output and name the four facts it confirms before any connection: user, host, port, and key file.
+- [ ] Remove the workspace.
+
+### Part 2: A Live Session
+
+In the linked KubeDojo lab, the SSH server listens on port `2222` and the lab's steps create a dedicated key for it; follow them, then work through this list. On another authorized server, use the host, port, and account that its owner gives you.
+
+- [ ] Before connecting, record `hostname`, `whoami`, `pwd`, and `echo "$SSH_CONNECTION"`.
+- [ ] On the server's console (for `localhost`, your own terminal), print its host key fingerprint as shown earlier. Connect, and accept the first-time host key only if the fingerprints match.
+- [ ] Inside the session, run `hostname`, `whoami`, `pwd`, `ls`, `echo "Hello from SSH!"`, and `echo "$SSH_CONNECTION"`.
+- [ ] Disconnect with `exit`, then run `hostname` and `echo "$SSH_CONNECTION"` again and compare with your notes.
+- [ ] Write one sentence explaining why the host name stayed the same for `localhost` and which value changed.
 
 ### Diagnostic Challenge: SSH Failure Layers and Context Evidence
 
-In this unguided challenge, examine three synthetic terminal transcripts. They are examples, not recordings of real incidents. For each, identify the failing layer or machine context, point to the evidence, and determine a safe next step.
+This challenge practices outcomes 1, 2, and 4: telling connection failures from authentication failures, tracking which shell received each command, and responding to a host-key warning. The three transcripts are synthetic examples, not recordings of real incidents.
+
+Incident A transcript (synthetic, not a real recording):
 
 ```text
 # Terminal session 1:
@@ -575,26 +521,46 @@ $ ssh -i ~/.ssh/id_ed25519 devops@198.51.100.26
 devops@198.51.100.26: Permission denied (publickey).
 ```
 
-Examine the three synthetic errors. A team lead initially claims all servers suffered the same crash. Explain what each symptom establishes, which causes remain hypotheses, and which authorized check would narrow them. Distinguish connection establishment from authentication without pretending each error identifies a unique failing device or mechanism. Optional transfer: a teammate sees the same host-key warning after a planned test-server rebuild. Explain what independent evidence you would obtain before changing `known_hosts`, and what you would do if the fingerprints differ.
-<details><summary>Hint 1</summary>Decide whether each message occurs before or during authentication.</details><details><summary>Hint 2</summary>Separate what the message reports from explanations that still need evidence.</details><details><summary>Hint 3</summary>For session 3, consider whether <code>-i</code> proves which identity was offered; verbose output can help you check.</details>
+A team lead claims that all three servers suffered the same crash. For each session, explain what the message establishes, which causes remain hypotheses, and which authorized check would narrow them. Distinguish connection establishment from authentication without pretending that a message identifies a unique failing device.
+
+<details>
+<summary>Hint 1</summary>
+
+Decide whether each message occurs before or during authentication.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Separate what the message reports from explanations that still need evidence.
+
+</details>
+
+<details>
+<summary>Hint 3</summary>
+
+For session 3, consider whether `-i` proves which key the server received; verbose output can help you check.
+
+</details>
 
 <details>
 <summary>Diagnosis and layer analysis for Incident A</summary>
 
 **Session 1 (`198.51.100.24` - `Connection timed out`):**
-- **Observed Layer:** Connection establishment timed out before SSH authentication.
-- **Evidence and Mechanism:** The client did not establish the connection within its timeout. Filtering, routing trouble, an unavailable host, or loss are hypotheses; the message alone does not show packet captures or identify which device caused the failure.
-- **First Diagnostic Check:** Check cloud provider network access rules to confirm inbound TCP port 22 is permitted from your client IP, verify private-network connectivity if needed, and check instance health and power status in the cloud management console.
+- **Observed stage:** The connection attempt timed out before SSH authentication.
+- **Evidence and hypotheses:** No answer arrived in time. Filtering, routing trouble, or a host that is down are hypotheses; the message does not identify which device caused the failure.
+- **First check:** With the owner, check the firewall or network access rules for TCP port 22 from your network, the route from your network, and whether the host is running.
 
 **Session 2 (`198.51.100.25` - `Connection refused`):**
-- **Observed Layer:** The connection to port 22 was actively refused before SSH authentication.
-- **Evidence and Mechanism:** A missing listener or active rejection by a firewall could explain the refusal. The error alone does not identify the rejecting device or prove that the destination operating system was reached.
-- **First Diagnostic Check:** Confirm the intended host and port with its owner, then inspect listener state and rejection policies through an authorized management path. A service-status check on that intended host tests one hypothesis; it does not prove that host produced the refusal.
+- **Observed stage:** The connection to port 22 was refused before SSH authentication.
+- **Evidence and hypotheses:** Nothing listening on that port, or a firewall rule that rejects the connection, could explain the refusal. The message alone does not identify the rejecting device.
+- **First check:** Confirm the intended host and port with the owner, then check through an authorized management path whether the SSH server listens there and which rules reject connections.
 
-**Session 3 (`198.51.100.26` - `Permission denied (publickey)`):**
-- **Failing Layer:** Authentication and authorization layer.
-- **Evidence and Mechanism:** The client reached SSH authentication, but public-key authentication did not succeed. The `-i` argument selects an identity file; this transcript does not show whether that key was usable or offered, and configured identities or an agent may also contribute keys. It does not establish the server's authorization-file contents.
-- **First Diagnostic Check:** On the authorized host only, use verbose client output to inspect identity selection and actual offers, verify the username, and ask the administrator to check authorized keys and access policy. Treat debug output as potentially sensitive; do not blindly append keys or change server files from this error alone.
+**Session 3 (`198.51.100.26` - `Permission denied (publickey).`):**
+- **Observed stage:** An SSH server answered, and authentication failed.
+- **Evidence and hypotheses:** The server listed `publickey` as the only method that can continue. `-i` selects an identity file, but the transcript does not show whether that key was offered or accepted, and it says nothing about the server's `authorized_keys` contents.
+- **First check:** Run the same command with `-v` and read which keys the client offers, verify the username, and ask the administrator to check the account's authorized keys. Treat debug output as potentially sensitive, and do not append keys or change server files from this error alone.
 
 </details>
 
@@ -609,7 +575,7 @@ worker-prod-04
 deployer@worker-prod-04:~$ pwd
 /var/www/site
 deployer@worker-prod-04:~$ git pull origin main
-Updating a1b2c3d..e4f5g6h
+Updating a1b2c3d..e4f5a6b
 Fast-forward
  app.js | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
@@ -621,28 +587,40 @@ laptop-user@workstation:~$ ls -la maintenance.flag
 ls: cannot access 'maintenance.flag': No such file or directory
 ```
 
-An engineer connected to production to update the site, then intended to test a maintenance flag locally but forgot to disconnect first. After disconnecting, they grew alarmed when `ls -la maintenance.flag` failed on their workstation. What does the transcript establish about the `touch` command's target, and which checks are missing before you can declare success? Cite the session-boundary evidence and evaluate the operational risk introduced by confusing local and remote context.
+An engineer connected to production to update the site, then meant to test a maintenance flag locally but forgot to disconnect first. After disconnecting, they grew alarmed when `ls -la maintenance.flag` failed on their workstation. What does the transcript establish about the `touch` command's target, and which checks are missing before you can declare success? Cite the session-boundary evidence and evaluate the operational risk.
 
-<details><summary>Hint</summary>Track which shell receives each command and distinguish reported changes from unverified ones.</details>
+<details>
+<summary>Hint 1</summary>
+
+Track which shell receives each command.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Separate changes that the output reports from changes that nothing confirmed.
+
+</details>
 
 <details>
 <summary>Diagnosis and context analysis for Incident B</summary>
 
 **Did the command fail?**
-No error is shown, but the transcript does not include an exit-status check or a remote file listing. Success is plausible, not verified; an immediate `echo $?` after `touch` and a remote `ls -l maintenance.flag` would supply the missing evidence.
+No error is shown, but the transcript includes no exit-status check and no remote file listing. Success is plausible, not verified: an `echo $?` right after `touch` and a remote `ls -l maintenance.flag` would supply the missing evidence.
 
 **Which machine holds `maintenance.flag`?**
-If `touch` succeeded, its target was `/var/www/site/maintenance.flag` on the remote server `worker-prod-04`. The local failed listing does not verify the remote file's existence; confirm it through an authorized read-only check before claiming success.
+If `touch` succeeded, it created `/var/www/site/maintenance.flag` on the remote server `worker-prod-04`. The local listing failed on the workstation and says nothing about the remote path; confirm the remote file through an authorized read-only check before claiming success.
 
-**Transcript Evidence for Session Boundaries:**
-- The prompt `laptop-user@workstation:~$ ssh deployer@worker-prod-04` initiated a remote SSH session.
-- In this illustrative session, `whoami` returned `deployer`, `hostname` returned `worker-prod-04`, and `pwd` returned `/var/www/site`. These outputs identify the reported user, host, and directory within the session; they do not replace SSH host-identity verification.
-- The command `touch maintenance.flag` executed while the shell was still active on `worker-prod-04`.
-- The command `exit` closed the remote session, verified by `logout` and `Connection to worker-prod-04 closed.`, returning the prompt to `laptop-user@workstation:~$`.
-- The final command `ls -la maintenance.flag` ran in the local workstation directory and found no file there; it says nothing about the remote path.
+**Transcript evidence for session boundaries:**
+- `ssh deployer@worker-prod-04` at the `laptop-user@workstation` prompt started a remote session.
+- In the session, `whoami` printed `deployer`, `hostname` printed `worker-prod-04`, and `pwd` printed `/var/www/site`. These report the user, host, and directory; they do not replace host-key verification.
+- `touch maintenance.flag` ran while the shell was still on `worker-prod-04`.
+- `exit` closed the remote session, as `logout` and `Connection to worker-prod-04 closed.` show, and the prompt returned to `laptop-user@workstation:~$`.
+- The final `ls -la maintenance.flag` ran in the local workstation directory.
 
-**Operational Risk:**
-The `git pull` output reports a fast-forward that changed `app.js` on the production host. The engineer then targeted a production path with the intended local test. If `touch` succeeded there, an application configured to treat that flag as maintenance mode could change behavior. The transcript alone proves neither flag creation nor an outage. Assuming failure from the later local listing could lead to repeated writes before the remote state is checked.
+**Operational risk:**
+The `git pull` output reports a fast-forward that changed `app.js` on the production host. The engineer then ran the intended local test against a production path. If `touch` succeeded and the application treats that flag as maintenance mode, its behavior could change. The transcript proves neither the flag's creation nor an outage, and assuming failure from the later local listing could lead to repeated writes before anyone checks the remote state.
 
 </details>
 
@@ -664,52 +642,73 @@ Offending ED25519 key in /home/user/.ssh/known_hosts:42
 Host key verification failed.
 ```
 
-While investigating an alert on an API server, an engineer encounters the security warning displayed above. A forum post suggests immediately running `ssh-keygen -R prod-api.example.com` to remove line 42 from `known_hosts` so the connection can proceed without warnings. Why is deleting this host key record without out-of-band verification hazardous, which security layer is raising this alert, and what exact procedure must the engineer follow before connecting?
+While investigating an alert on an API server, an engineer sees the warning above. A forum post suggests running `ssh-keygen -R prod-api.example.com` at once to remove the old record from `known_hosts` so that the connection can proceed. Why is removing it without out-of-band verification hazardous, which check is raising this alert, and what procedure must the engineer follow before connecting?
 
-<details><summary>Hint</summary>Ask what evidence the saved key provides and how to verify the presented key independently.</details>
+<details>
+<summary>Hint 1</summary>
+
+Ask what evidence the saved key provides.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Ask how you could obtain the expected fingerprint without trusting this connection.
+
+</details>
 
 <details>
 <summary>Diagnosis and host-trust analysis for Incident C</summary>
 
-**Security Layer and Mechanism:**
-The client compares the presented public host key with the key recorded in `~/.ssh/known_hosts`. In this synthetic example the keys differ and host-key verification fails. The warning does not establish why the key changed.
+**Which check raises the alert:**
+The client compares the host key the server presents with the key recorded in `~/.ssh/known_hosts`. In this synthetic example the keys differ, so host key verification fails. The warning does not establish why the key changed.
 
-**Hazard of Immediate Key Removal:**
-The mismatch may indicate interception or a legitimate change. Removing the stored host-key record before verification discards the comparison that produced the warning; blindly accepting a replacement can expose the session to an impostor.
+**Hazard of immediate removal:**
+The mismatch may mean interception or a legitimate change. Removing the stored record before verification discards the comparison that produced the warning, and blindly accepting a replacement can expose the session to an impostor.
 
-**Benign Causes vs Attack Scenarios:**
-A rebuild or a different machine at the same address may explain a change. Neither explanation is established by the warning; verify the expected key independently.
+**Benign causes and attack scenarios:**
+A rebuild or a different machine at the same address may explain the change. The warning establishes neither explanation; verify the expected key independently.
 
-**Required Verification Procedure:**
-1. Stop connection attempts immediately; do not delete line 42 from `~/.ssh/known_hosts`.
-2. Obtain the expected host-key fingerprint from the administrator through an authenticated, independent channel.
-3. Compare the verified fingerprint against the fingerprint reported in the warning banner (`SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8`).
-4. If the fingerprints match and the change is authorized, remove the obsolete host record using `ssh-keygen -R prod-api.example.com` and reconnect, verifying the fingerprint prompt before typing `yes`. If they do not match, stop and escalate the unexplained mismatch for investigation.
+**Required verification procedure:**
+1. Stop connection attempts; do not remove line 42 from `~/.ssh/known_hosts` yet.
+2. Obtain the expected host key fingerprint from the administrator through an authenticated, independent channel.
+3. Compare it with the fingerprint in the warning (`SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8`).
+4. If the fingerprints match and the change is authorized, remove the old record with `ssh-keygen -R prod-api.example.com` and reconnect, checking the fingerprint prompt before typing `yes`. If they do not match, stop and escalate the mismatch.
 
 </details>
 
 <details>
 <summary>Success criteria</summary>
 
-Your notes should show before/inside/after context checks and a clean disconnect for the guided localhost exercise. For Incident A, distinguish connection symptoms from authentication failure and propose justified checks. For Incident B, identify the reported command target and missing success/file evidence. For Incident C, require out-of-band host-key verification before changing `known_hosts`. Success means keeping observations and hypotheses separate before choosing an action.
+Your Part 1 notes show your local context, the two key files and which one stays private, the four facts from `ssh -G`, and a removed workspace. Your Part 2 notes show before, inside, and after context checks and a clean disconnect. For Incident A, you distinguish connection failures from authentication failure and propose justified checks. For Incident B, you identify the reported command target and the missing evidence. For Incident C, you require out-of-band host key verification before changing `known_hosts`. Success means keeping observations and hypotheses separate before choosing an action.
+
+</details>
+
+<details>
+<summary>Solution guidance</summary>
+
+**Part 1.** `pwd` prints the new workspace path, and outside an SSH session the `SSH_CONNECTION` line normally ends right after the colon. `ls -l` shows `practice_key`, readable only by you (`-rw-------`), and `practice_key.pub`. The fingerprint line ends with `practice (ED25519)`. `practice_key.pub` is the file a server's `authorized_keys` may list; `practice_key` never leaves your computer. `ssh -G` prints `user ops`, `hostname 203.0.113.10`, `port 2200`, and an `identityfile` line with your workspace path.
+
+**Part 2.** Inside the session, `SSH_CONNECTION` shows four values, such as `127.0.0.1 54321 127.0.0.1 2222` in the lab. After `exit` it is empty again, while `hostname` stays the same because `localhost` is the same computer. The remote command you would build for another server follows the same shape as Question 4: options first, then `user@host`.
 
 </details>
 
 ## Sources
 
-- [OpenSSH client configuration: identity selection](https://man.openbsd.org/ssh_config.5)
-- [RFC 5737: IPv4 documentation addresses](https://www.rfc-editor.org/rfc/rfc5737.html)
-- [GitHub Docs Source: Generating a New SSH Key](https://github.com/github/docs/blob/main/content/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent.md)
-- [RFC 4251: The Secure Shell (SSH) Protocol Architecture](https://www.rfc-editor.org/rfc/rfc4251)
-- [RFC 4250: The Secure Shell (SSH) Protocol Assigned Numbers](https://www.rfc-editor.org/rfc/rfc4250)
-- [IANA Service Name and Transport Protocol Port Number Registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml)
-- [Portable OpenSSH](https://github.com/openssh/openssh-portable)
 - [OpenSSH Manual Page: ssh](https://man.openbsd.org/ssh)
 - [OpenSSH Manual Page: ssh-keygen](https://man.openbsd.org/ssh-keygen)
 - [OpenSSH Manual Page: sshd](https://man.openbsd.org/sshd)
-- [OpenSSH Manual Page: authorized_keys](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT)
-- [Ubuntu Server Documentation: OpenSSH Server](https://documentation.ubuntu.com/server/how-to/security/openssh-server/)
-- [Secure Shell](https://en.wikipedia.org/wiki/Secure_Shell)
+- [OpenSSH client configuration: ssh_config](https://man.openbsd.org/ssh_config.5)
+- [OpenSSH server configuration: sshd_config](https://man.openbsd.org/sshd_config)
+- [RFC 4251: The Secure Shell (SSH) Protocol Architecture](https://www.rfc-editor.org/rfc/rfc4251)
+- [RFC 4252: The Secure Shell (SSH) Authentication Protocol](https://www.rfc-editor.org/rfc/rfc4252)
+- [RFC 4253: The Secure Shell (SSH) Transport Layer Protocol](https://www.rfc-editor.org/rfc/rfc4253)
+- [RFC 6761: Special-Use Domain Names (localhost)](https://www.rfc-editor.org/rfc/rfc6761.html)
+- [RFC 5737: IPv4 documentation addresses](https://www.rfc-editor.org/rfc/rfc5737.html)
+- [IANA Service Name and Transport Protocol Port Number Registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml)
+- [Linux manual page: connect(2)](https://man7.org/linux/man-pages/man2/connect.2.html)
+- [KubeDojo lab: Servers and SSH](https://github.com/kube-dojo/kubedojo-labs/tree/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh)
 
 ## Next Module
 

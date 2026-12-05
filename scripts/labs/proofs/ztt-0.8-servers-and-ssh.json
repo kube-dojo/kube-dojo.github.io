@@ -1,0 +1,101 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
+  "page_sha256": "9ac52cd2f7d6b5c1bbf4f85efd7045b46c2c5f01968bf09b1cbbbc9961e3b399",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Part 1: Practice Without a Server",
+      "line": 460,
+      "lang": "bash",
+      "sha256": "5ef641cd9553073da11d4c70e4bd306b0963932b40bea8052f5b31dbe7f0ae28",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "SSH_CONNECTION is: \n"
+      ],
+      "verify": [
+        "test -d \"$workdir\"",
+        "test \"$PWD\" = \"$workdir\"",
+        "test -z \"$(ls -A \"$workdir\")\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Part 1: Practice Without a Server",
+      "line": 471,
+      "lang": "bash",
+      "sha256": "98512ca355054ef54966e12b3d8baa41276ab17d9be899bd9c347553bbb08cb2",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Your identification has been saved in",
+        "-rw-------",
+        "256 SHA256:",
+        "practice (ED25519)"
+      ],
+      "verify": [
+        "test \"$(stat -c %a \"$workdir/practice_key\")\" = 600",
+        "grep -q \"^ssh-ed25519 \" \"$workdir/practice_key.pub\"",
+        "grep -q \" practice$\" \"$workdir/practice_key.pub\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Part 1: Practice Without a Server",
+      "line": 479,
+      "lang": "bash",
+      "sha256": "2631723fa58e7fdf34b7ee08498989a0deda6dc8717b36ad75b13aa33a358938",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "user ops\n",
+        "hostname 203.0.113.10\n",
+        "port 2200\n",
+        "identityfile "
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Part 1: Practice Without a Server",
+      "line": 485,
+      "lang": "bash",
+      "sha256": "02de73886295d1b72f0804b039f589eef92f6bcfcd691390d220c30b9a2bd07e",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test ! -e \"$workdir\"",
+        "test \"$PWD\" = \"$HOME\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Diagnostic Challenge: SSH Failure Layers and Context Evidence",
+      "line": 511,
+      "lang": "text",
+      "sha256": "faf63b2c1029839e162b2fc2636abcd9e76bc89241648b77d9cede71856d82bb",
+      "run": "skip",
+      "reason": "Incident A: a synthetic transcript of three failed SSH connections for learners to diagnose; it is output to read, not commands to run."
+    },
+    {
+      "n": 6,
+      "heading": "Diagnostic Challenge: SSH Failure Layers and Context Evidence",
+      "line": 570,
+      "lang": "text",
+      "sha256": "375d758ddd8526246445e4e206801595c8f7853d4a8449b8c9f244f7be237d1a",
+      "run": "skip",
+      "reason": "Incident B: a synthetic transcript of a remote session on a production host for learners to diagnose; it is output to read, not commands to run."
+    },
+    {
+      "n": 7,
+      "heading": "Diagnostic Challenge: SSH Failure Layers and Context Evidence",
+      "line": 630,
+      "lang": "text",
+      "sha256": "c4f9291faf810106216e5af37101e60c7d9b518fce98466bbde5eae160df61d2",
+      "run": "skip",
+      "reason": "Incident C: a synthetic changed-host-key warning for learners to diagnose; it is output to read, not commands to run."
+    }
+  ]
+}
