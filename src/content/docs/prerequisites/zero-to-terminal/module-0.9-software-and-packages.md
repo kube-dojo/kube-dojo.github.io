@@ -409,7 +409,7 @@ Your setup instructions should name the operating system, package manager, comma
 | Forgetting `sudo` with `apt install` on Linux | In the Ubuntu lab, `apt install` run as an ordinary user stops with `Could not open lock file` and `are you root?`. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
 | Using `sudo` with normal Homebrew installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
-| Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, which simulates the install without changing the system, and read it: in the Ubuntu lab the plan lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
+| Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
 | Typing a package name from memory | When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
 | Deleting installed files by hand | `dpkg --verify` reports each deleted file from the package's recorded file list as `missing`. | Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`. |
 | Treating updates as harmless on servers | An upgrade can install new packages, and a full upgrade can remove installed ones. | Read the proposed changes, test the updated software's compatibility where you can, and verify the installed versions afterward. |
@@ -444,7 +444,7 @@ Automatic upgrades download and install new versions without anyone reading the 
 
 <details><summary>Question 5: You install a small weather CLI and the package manager plans to install several dependencies, including a networking library. Should you cancel just because extra packages appear?</summary>
 
-Not automatically. Extra packages may be packages the program depends on, which it requires, or packages it recommends, which are found together with it in all but unusual installations. Preview the plan with `apt-get install -s`, read the list, and inspect any unfamiliar package with `apt show` before you install; if `apt` asks for confirmation, answering no aborts the install.
+Not automatically. Extra packages may be packages the program depends on, which it requires, or packages it recommends, which are found together with it in all but unusual installations. Preview the plan with `apt-get install -s` followed by the CLI's package name, an estimate that changes nothing, then read the list and inspect any unfamiliar package with `apt show` before you install; if `apt` asks for confirmation, answering no aborts the install.
 
 </details>
 
@@ -496,7 +496,7 @@ Before you install, preview the plan. The `-s` option of `apt-get` simulates the
 apt-get install -s htop
 ```
 
-Now install `htop` with `sudo` and read the plan `apt` prints. `apt` can install without asking for confirmation, so the preview is your chance to review the plan; if it does ask, type `y` only if the plan matches your expectations. The `-y` option answers yes to prompts automatically, so this exercise leaves it out.
+The preview is an estimate: `apt` changes the default value of some options compared with `apt-get`, an ordinary user might not have read access to all APT configuration, and locking is disabled, so the system state could change while it runs. Now install `htop` with `sudo` and read the plan `apt` prints. `apt` can install without asking for confirmation, so the preview is your chance to review the plan; if it does ask, type `y` only if the plan matches your expectations. The `-y` option answers yes to prompts automatically, so this exercise leaves it out.
 
 ```bash
 sudo apt install htop

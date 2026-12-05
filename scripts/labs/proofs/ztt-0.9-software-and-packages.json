@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "58ce844cfccd56becddd6420f41eaee8d3ef6bcf70838ca9a71048a001226c00",
+  "page_sha256": "9a0c347de8d2e6ebe6a597a2ed407b4af660b31371d8c721b26bc24a9b5a77f9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
