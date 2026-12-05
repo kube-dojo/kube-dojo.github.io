@@ -69,7 +69,7 @@ Stage only the database fix with `git add` and commit. The temporary changes rem
 
 ## Configure Git and Create a Repository
 
-Start by checking that Git is installed. The command manuals in [Sources](#sources) are pinned to Git 2.56. Your installed version may format output differently. If Git is missing, follow the [official installation guide](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
+Start by checking that Git is installed. The command manuals in [Sources](#sources) are pinned to Git 2.56. Your installed version, settings or language may change the output you see. If Git is missing, follow the [official installation guide](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
 
 ```bash
 git --version
@@ -108,7 +108,7 @@ Pause and predict: you initialized an empty folder with `main` as its first bran
 <details>
 <summary>Read the empty repository status</summary>
 
-In the empty folder you initialized on `main`, with no files and no commits yet, `git status` reports that you are on branch `main`, that there are "No commits yet", and that there is "nothing to commit (create/copy files and use \"git add\" to track)". That prediction habit is more valuable than it sounds, because every later Git recovery task starts by comparing expected state with observed state.
+In the empty folder you initialized on `main`, with no files and no commits yet, `git status` with default settings and English messages reports that you are on branch `main`, that there are "No commits yet", and that there is "nothing to commit (create/copy files and use \"git add\" to track)". That prediction habit is more valuable than it sounds, because every later Git recovery task starts by comparing expected state with observed state.
 
 </details>
 
@@ -440,7 +440,7 @@ Git patterns are useful when they make history easier to review and safer to aut
 | :--- | :--- | :--- | :--- |
 | Pattern: inspect before staging | Any change to code, YAML, scripts, or docs | You catch accidental edits, debug output, and secrets before they enter history. | Run `git status`, then `git diff`, then stage named files. |
 | Pattern: focused commits | A task touches several files for different reasons | Reviewers can understand and revert one logical change without dragging unrelated work along. | Commit the namespace change separately from README edits or local experiments. |
-| Pattern: repository-root `.gitignore` | A project has generated files, logs, state files, or local credentials | Shared ignore policy prevents common local noise from appearing for every contributor. | Review ignore patterns with the same care as build or deployment configuration. |
+| Pattern: repository-root `.gitignore` | A project has generated files, logs, state files, or local credentials | A committed `.gitignore` shares its rules through every clone, so matching untracked files stay out of each contributor's normal `git status` output. | Review ignore patterns with the same care as build or deployment configuration. |
 | Anti-pattern: broad staging by reflex | A learner types `git add .` after every edit | Git may stage files the learner forgot existed, including generated files or local configuration. | Use named files first; use broad staging only after reading status and diff carefully. |
 | Anti-pattern: vague commit messages | A branch has messages such as "update" or "fix" | Incident review becomes slower because history no longer explains intent. | Write a short subject that names the operational reason for the snapshot. |
 | Anti-pattern: pulling before you inspect | You have local changes and the remote moved | Integration can fail or require a conflict decision. | Check status and preserve work you still need before integrating. See [Git's pre-merge checks](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc#pre-merge-checks). |
