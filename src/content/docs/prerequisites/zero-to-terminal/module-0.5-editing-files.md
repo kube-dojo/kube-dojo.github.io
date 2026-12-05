@@ -318,7 +318,7 @@ Your current directory is: /home/yourname/kubedojo-editing
 Great job, chef! Your first script works!
 ```
 
-The exact date, username, and workspace path will vary. If execute permission is present but "Permission denied" persists, stop and ask your instructor or administrator to check path access or a filesystem mounted with execution disabled (`noexec`); repeating `chmod` does not fix those causes. The [Linux execve error list](https://man7.org/linux/man-pages/man2/execve.2.html) distinguishes these access failures. If Bash reports a syntax error, reopen the file with `nano` and inspect the line it names. For an unterminated quote, Bash can report an unexpected EOF (end of file) while looking for the matching quote; look upward from the named line for a quote without a match. That is a different layer from permission to start the script.
+The exact date, username, and workspace path will vary. If execute permission is present but "Permission denied" persists, stop and ask your instructor or administrator to check path access or a filesystem mounted with execution disabled (`noexec`); repeating `chmod` does not fix those causes. The [Linux execve error list](https://man7.org/linux/man-pages/man2/execve.2.html) distinguishes these access failures. If Bash reports a syntax error, reopen the file with `nano` and check the quoting. Bash does not allow unbalanced quotes, so look for a quote without a matching closing quote. That is a different layer from permission to start the script.
 
 This small debugging sequence is the beginning of a useful diagnostic habit. First ask whether the file can be executed at all. Then ask whether the selected interpreter can parse it. Then ask whether the commands inside do what you intended. Those are different layers, and separating them prevents the frustrating habit of changing random lines without knowing which layer failed.
 
@@ -376,7 +376,7 @@ The caret notation represents the Ctrl key, not text that should be typed litera
 <details>
 <summary>You wrote <code>backup.sh</code>, ran <code>./backup.sh</code>, and received <code>Permission denied</code>. What layer failed, and what is the focused fix?</summary>
 
-The message identifies an access failure. Inspect the mode with `ls -l`. If this is your practice script and the owner's execute bit is missing, use `chmod u+x` with the script's filename and retry. If permission is already present or the failure persists, check the access restrictions described in [Write Your First Script](#write-your-first-script). If Bash then reports an unexpected EOF while looking for a matching quote, work back from the line it names to find the start of the unclosed string.
+The message identifies an access failure. Inspect the mode with `ls -l`. If this is your practice script and the owner's execute bit is missing, use `chmod u+x` with the script's filename and retry. If permission is already present or the failure persists, check the access restrictions described in [Write Your First Script](#write-your-first-script).
 
 </details>
 
@@ -630,7 +630,7 @@ Check whether the script can start before looking for a problem in its contents.
 <details>
 <summary>Hint 2: Bash started and reported a syntax error</summary>
 
-If Bash reports an unexpected EOF while looking for a matching quote, work back from the line it names. Find the first line where a quoted string begins without a matching closing quote.
+Compare the opening and closing quotes line by line, starting at the top of the script. Find the first line where a quoted string begins without a matching closing quote.
 
 </details>
 
@@ -645,7 +645,7 @@ chmod u+x broken-report.sh
 ./broken-report.sh
 ```
 
-When you run the script again, Bash can start. The error now names the script and a line, and reports an unexpected EOF while looking for a matching quote. Add the missing closing quote at the end of the first echo line in nano, save and exit.
+When you run the script again, Bash can start. In this lesson's lab runs, with GNU Bash 5.2 and 5.3, the error was ``./broken-report.sh: line 5: unexpected EOF while looking for matching `"'``, where EOF means end of file. Line 5 is not where the mistake is: the first echo line, line 3, has no closing quote. Add the missing closing quote at the end of the first echo line in nano, save and exit.
 
 <details>
 <summary>Shell replay for the repaired line</summary>
