@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal",
-  "page_sha256": "7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
-  "page_commit": "0ca0e974a2a1bc2b72476a82614d81561c339654",
-  "page_blob": "f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+  "page_sha256": "f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a",
+  "page_commit": "d0a2a863e57368a5922cffd4e7b9e32c742addfc",
+  "page_blob": "184d4ab7c4f31903b87033afc2485cd665c06dfc",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -58,7 +58,7 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -177,7 +177,7 @@
     },
     {
       "claim_id": "T02-014",
-      "claim_text": "| GUI | Visual inspection, discovery, drag-and-drop work, dashboards | Repeating many exact steps, documenting every click, remote text-only servers | You mostly click visible controls |",
+      "claim_text": "| GUI | Visual inspection, discovery, dashboards | Repeating many exact steps, scripting | You mostly click visible controls |",
       "line_start": 57,
       "line_end": 57,
       "kind": "external",
@@ -193,7 +193,7 @@
     },
     {
       "claim_id": "T02-015",
-      "claim_text": "| Terminal | Precise commands, automation, remote access, repeatable troubleshooting | Visual editing, first-time exploration, tasks where pictures carry the meaning | You type a command and read text output |",
+      "claim_text": "| Terminal | Precise commands, automation, remote access | First-time exploration, tasks where pictures carry the meaning | You type a command and read text output |",
       "line_start": 58,
       "line_end": 58,
       "kind": "external",
@@ -393,7 +393,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -563,7 +563,7 @@
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html",
         "https://man7.org/linux/man-pages/man2/gethostname.2.html",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -594,7 +594,7 @@
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -914,7 +914,7 @@
       "line_end": 283,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
@@ -957,34 +957,10 @@
       ]
     },
     {
-      "claim_id": "T02-089",
-      "claim_text": "Recovery also includes preserving useful evidence. If a command prints an error, resist the urge to clear the screen immediately. Read the first line, look for the command name, and notice whether the message is about spelling, permissions, missing files, or incomplete input. Even when you cannot fix the problem yet, keeping the message visible gives you something specific to search or ask about.",
-      "line_start": 301,
-      "line_end": 301,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap11.html",
-        "https://man7.org/linux/man-pages/man3/stdout.3.html"
-      ]
-    },
-    {
-      "claim_id": "T02-090",
-      "claim_text": "Another rule is to prefer a reversible next step when you are uncertain. If you are unsure where you are, ask a question first instead of running an action. If you are unsure what a command printed, copy the message into your notes before clearing it. If you are unsure whether a command is still running, wait briefly and look for the prompt before pressing more keys.",
-      "line_start": 305,
-      "line_end": 305,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
-        "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_prompts?view=powershell-7.5"
-      ]
-    },
-    {
       "claim_id": "T02-091",
       "claim_text": "| Use information-only commands first | When learning a new shell or machine | They let you inspect the environment before making changes |",
-      "line_start": 314,
-      "line_end": 314,
+      "line_start": 312,
+      "line_end": 312,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -998,19 +974,19 @@
     {
       "claim_id": "T02-092",
       "claim_text": "| Keep examples copy-paste runnable | When writing notes or teaching someone else | It provides complete commands without tutorial prompt cues |",
-      "line_start": 315,
-      "line_end": 315,
+      "line_start": 313,
+      "line_end": 313,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-093",
       "claim_text": "| Read the prompt before acting | When multiple terminals or remote systems are open | It offers clues to check against the intended session |",
-      "line_start": 316,
-      "line_end": 316,
+      "line_start": 314,
+      "line_end": 314,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1021,8 +997,8 @@
     {
       "claim_id": "T02-095",
       "claim_text": "| Copying the `$` prompt symbol | The shell may treat `$` as unexpected input or produce confusing errors | Copy only the command text after the prompt |",
-      "line_start": 322,
-      "line_end": 322,
+      "line_start": 320,
+      "line_end": 320,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html"
@@ -1031,18 +1007,18 @@
     {
       "claim_id": "T02-096",
       "claim_text": "| Memorizing commands without meaning | Command, option, and argument roles remain unclear | Learn those roles in the worked examples |",
-      "line_start": 323,
-      "line_end": 323,
+      "line_start": 321,
+      "line_end": 321,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-097",
       "claim_text": "| Using an alias (another name for a command) in a shared script | The script can fail or run a different command if the alias is unavailable | Use the standard command name |",
-      "line_start": 324,
-      "line_end": 324,
+      "line_start": 322,
+      "line_end": 322,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Aliases.html",
@@ -1053,8 +1029,8 @@
     {
       "claim_id": "T02-100",
       "claim_text": "| Checking which user you are on a server | Terminal | `whoami` gives direct text output that can be copied into notes |",
-      "line_start": 330,
-      "line_end": 330,
+      "line_start": 328,
+      "line_end": 328,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1064,8 +1040,8 @@
     {
       "claim_id": "T02-101",
       "claim_text": "| Drawing an architecture diagram | GUI | Shape, spacing, and visual layout are the actual work |",
-      "line_start": 331,
-      "line_end": 331,
+      "line_start": 329,
+      "line_end": 329,
       "kind": "external",
       "candidate_source_refs": [
         "https://en.wikipedia.org/wiki/Graphical_user_interface",
@@ -1076,8 +1052,8 @@
     {
       "claim_id": "T02-102",
       "claim_text": "| Installing a command-line tool in WSL | Terminal | Use the Linux distribution's package manager, its tool for installing software, from its shell |",
-      "line_start": 332,
-      "line_end": 332,
+      "line_start": 330,
+      "line_end": 330,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/wsl/install",
@@ -1087,8 +1063,8 @@
     {
       "claim_id": "T02-103",
       "claim_text": "| Watching a dashboard for traffic spikes | GUI | A time-series chart shows when traffic rises and falls |",
-      "line_start": 333,
-      "line_end": 333,
+      "line_start": 331,
+      "line_end": 331,
       "kind": "external",
       "candidate_source_refs": [
         "https://en.wikipedia.org/wiki/Graphical_user_interface",
@@ -1099,8 +1075,8 @@
     {
       "claim_id": "T02-104",
       "claim_text": "| Repeating the same file operation many times | Terminal | A command or script avoids repetitive clicking |",
-      "line_start": 334,
-      "line_end": 334,
+      "line_start": 332,
+      "line_end": 332,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1112,8 +1088,8 @@
     {
       "claim_id": "T02-105",
       "claim_text": "| Exploring an unfamiliar desktop app | GUI | Menus and buttons reveal available actions |",
-      "line_start": 335,
-      "line_end": 335,
+      "line_start": 333,
+      "line_end": 333,
       "kind": "external",
       "candidate_source_refs": [
         "https://en.wikipedia.org/wiki/Graphical_user_interface"
@@ -1122,22 +1098,22 @@
     {
       "claim_id": "T02-106",
       "claim_text": "Use a screenshot or describe the relevant controls so your teammate can recognize the screen. Include the exact terminal commands and explain what each does so they can repeat the setup.",
-      "line_start": 342,
-      "line_end": 342,
+      "line_start": 340,
+      "line_end": 340,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://en.wikipedia.org/wiki/Graphical_user_interface",
         "https://raw.githubusercontent.com/mdn/content/main/files/en-us/learn_web_development/getting_started/environment_setup/command_line/index.md",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://learn.microsoft.com/en-us/windows/apps/develop/user-interface"
       ]
     },
     {
       "claim_id": "T02-107",
       "claim_text": "The same decision applies inside a single workflow. You might use a GUI dashboard to see when server requests rise and fall, then use terminal commands to collect logs, check the current user, record timestamps, and run the same commands again after a fix.",
-      "line_start": 346,
-      "line_end": 346,
+      "line_start": 344,
+      "line_end": 344,
       "kind": "external",
       "candidate_source_refs": [
         "https://grafana.com/docs/learning-paths/explore-time-series/read-time/",
@@ -1151,8 +1127,8 @@
     {
       "claim_id": "T02-109",
       "claim_text": "The [Digital VT100 User Guide](https://vt100.net/docs/vt100-ug/chapter1.html) describes how a hardware terminal sent keystrokes to a computer and displayed what came back. A terminal application provides the interface in software.",
-      "line_start": 350,
-      "line_end": 350,
+      "line_start": 348,
+      "line_end": 348,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.computerhistory.org/revolution/input-output/14/349/1849",
@@ -1167,8 +1143,8 @@
     {
       "claim_id": "T02-111",
       "claim_text": "Windows Terminal can open a PowerShell or WSL session.",
-      "line_start": 350,
-      "line_end": 350,
+      "line_start": 348,
+      "line_end": 348,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/terminal/",
@@ -1179,20 +1155,20 @@
     {
       "claim_id": "T02-112",
       "claim_text": "| Typing the `$` symbol from an example | In this lesson's prompt-prefixed example, `$` is a cue rather than command text | Type only the command after the prompt; if you copied it, delete the leading `$` and any following space |",
-      "line_start": 356,
-      "line_end": 356,
+      "line_start": 354,
+      "line_end": 354,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo"
       ]
     },
     {
       "claim_id": "T02-113",
       "claim_text": "| Forgetting to press Enter | The shell is still waiting for you to submit the line | Press Enter once when the command is complete, then wait for output or the prompt |",
-      "line_start": 357,
-      "line_end": 357,
+      "line_start": 355,
+      "line_end": 355,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1203,8 +1179,8 @@
     {
       "claim_id": "T02-114",
       "claim_text": "| Misspelling `echo` as `echoo` | The shell looks up the name you typed | Check the spelling and rerun the corrected command |",
-      "line_start": 358,
-      "line_end": 358,
+      "line_start": 356,
+      "line_end": 356,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1215,8 +1191,8 @@
     {
       "claim_id": "T02-115",
       "claim_text": "| Changing command capitalization, such as `Echo` instead of `echo` | Bash looks up the name exactly as typed, so `Echo` is not the `echo` builtin | Match the command case shown |",
-      "line_start": 359,
-      "line_end": 359,
+      "line_start": 357,
+      "line_end": 357,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1227,8 +1203,8 @@
     {
       "claim_id": "T02-116",
       "claim_text": "| Forgetting a closing quote | The shell waits for more input; examples include `>` in Bash, `dquote>` in zsh, and PSReadLine's `>>` | Compare with your normal prompt; finish the quote or cancel with Ctrl+C and no text selected |",
-      "line_start": 360,
-      "line_end": 360,
+      "line_start": 358,
+      "line_end": 358,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
@@ -1248,8 +1224,8 @@
     {
       "claim_id": "T02-117",
       "claim_text": "| Typing a new command while output keeps printing | The previous program may still be using the terminal | If you want it to stop, press Ctrl+C once and wait for the prompt |",
-      "line_start": 361,
-      "line_end": 361,
+      "line_start": 359,
+      "line_end": 359,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man3/termios.3.html",
@@ -1260,8 +1236,8 @@
     {
       "claim_id": "T02-118",
       "claim_text": "| Assuming every terminal window is the same machine | Multiple tabs can connect to different local or remote systems | Confirm which session you opened; compare prompt clues with read-only user and hostname checks |",
-      "line_start": 362,
-      "line_end": 362,
+      "line_start": 360,
+      "line_end": 360,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/terminal/",
@@ -1277,8 +1253,8 @@
     {
       "claim_id": "T02-119",
       "claim_text": "| Sharing a command that depends on a local alias | Another shell may use the name differently | Use the standard command name |",
-      "line_start": 363,
-      "line_end": 363,
+      "line_start": 361,
+      "line_end": 361,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Aliases.html",
@@ -1289,8 +1265,8 @@
     {
       "claim_id": "T02-121",
       "claim_text": "Because the prompt changed immediately after your echo command, check for an opening quote without a closing partner. The shell may be waiting for the rest of the text. Finish the quote and press Enter, or press Ctrl+C with no text selected to cancel. Compare the result with your normal prompt; PowerShell's normal prompt can itself end in `>`.",
-      "line_start": 372,
-      "line_end": 372,
+      "line_start": 370,
+      "line_end": 370,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
@@ -1302,11 +1278,11 @@
     {
       "claim_id": "T02-169",
       "claim_text": "<summary>Question 2: You are switching between terminal windows and one prompt says <code>alice@db-primary-main /etc/config $</code>. What can you infer before running anything?</summary>\n\nIn this illustration, the labels suggest user `alice`, host `db-primary-main` and directory `/etc/config`. They are reasons to pause before changing anything, not independent proof of location or privilege: the prompt, including `$`, can be customized. Confirm which session you opened and compare its user and hostname checks with your intended training environment before proceeding.",
-      "line_start": 377,
-      "line_end": 379,
+      "line_start": 375,
+      "line_end": 377,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html"
@@ -1315,8 +1291,8 @@
     {
       "claim_id": "T02-122",
       "claim_text": "In this illustration, the labels suggest user `alice`, host `db-primary-main` and directory `/etc/config`. They are reasons to pause before changing anything, not independent proof of location or privilege: the prompt, including `$`, can be customized. Confirm which session you opened and compare its user and hostname checks with your intended training environment before proceeding.",
-      "line_start": 379,
-      "line_end": 379,
+      "line_start": 377,
+      "line_end": 377,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1331,8 +1307,8 @@
     {
       "claim_id": "T02-123",
       "claim_text": "Use `date` in Bash or zsh, or `Get-Date` in PowerShell, to record what that machine's clock reports. Note when you ran the command relative to the update. Before comparing the result with logs, check the clock and the time zone the logs use.",
-      "line_start": 386,
-      "line_end": 386,
+      "line_start": 384,
+      "line_end": 384,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/date.1.html",
@@ -1345,11 +1321,11 @@
     {
       "claim_id": "T02-124",
       "claim_text": "Start with the dashboard's graphical view. Use the same time range on both charts and compare the time of each peak. Different vertical scales affect how tall the peaks look.",
-      "line_start": 393,
-      "line_end": 393,
+      "line_start": 391,
+      "line_end": 391,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://grafana.com/docs/learning-paths/explore-time-series/read-time/",
         "https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/time-series/"
       ]
@@ -1357,8 +1333,8 @@
     {
       "claim_id": "T02-125",
       "claim_text": "A GUI can make visual controls, diagrams, or charts useful to inspect. A terminal can provide commands to save, repeat, or use on a text-only remote session. Choose based on the task, available tools, and feedback you need; a workflow can use both.",
-      "line_start": 400,
-      "line_end": 400,
+      "line_start": 398,
+      "line_end": 398,
       "kind": "external",
       "candidate_source_refs": [
         "https://en.wikipedia.org/wiki/Graphical_user_interface",
@@ -1372,8 +1348,8 @@
     {
       "claim_id": "T02-174",
       "claim_text": "In zsh, <code>echoo 'ready'</code> reports <code>command not found: echoo</code>.",
-      "line_start": 405,
-      "line_end": 405,
+      "line_start": 403,
+      "line_end": 403,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo"
@@ -1382,11 +1358,11 @@
     {
       "claim_id": "T02-126",
       "claim_text": "Change `echoo` to `echo`. The error names the command the shell tried to find. The quoted argument already has matching quotes.",
-      "line_start": 407,
-      "line_end": 407,
+      "line_start": 405,
+      "line_end": 405,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo"
       ]
@@ -1394,8 +1370,8 @@
     {
       "claim_id": "T02-127",
       "claim_text": "Use `Write-Output` for the message, `Get-Date` for the date and time, and `whoami` for the account. PowerShell evaluates each `$()` expression, then inserts its result into the message.",
-      "line_start": 414,
-      "line_end": 414,
+      "line_start": 412,
+      "line_end": 412,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5",
@@ -1414,18 +1390,18 @@
     {
       "claim_id": "T02-128",
       "claim_text": "You have a practice terminal and need to leave a teammate a record of where and when you ran your checks. Collect the account, machine name, and time for your notes. Then recover from an unfinished command and use what you saw to diagnose three simulated terminal transcripts.",
-      "line_start": 422,
-      "line_end": 422,
+      "line_start": 420,
+      "line_end": 420,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-129",
       "claim_text": "Choose Bash or zsh on macOS, Linux, or WSL, or choose PowerShell on Windows.",
-      "line_start": 426,
-      "line_end": 426,
+      "line_start": 424,
+      "line_end": 424,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/wsl/about",
@@ -1444,8 +1420,8 @@
     {
       "claim_id": "T02-130",
       "claim_text": "A Bash or zsh prompt may show an account, a machine, or a directory before `$` or `%`. A PowerShell prompt might show `PS C:\\Users\\Learner>`, where the path is the current directory. Record only the parts that appear in your own prompt.",
-      "line_start": 435,
-      "line_end": 435,
+      "line_start": 433,
+      "line_end": 433,
       "kind": "external",
       "candidate_source_refs": [
         "https://support.apple.com/en-tm/guide/terminal/apd5265185d-f365-44cb-8b09-71a064a42125/mac",
@@ -1457,8 +1433,8 @@
     {
       "claim_id": "T02-131",
       "claim_text": "echo 'Terminal check'",
-      "line_start": 447,
-      "line_end": 447,
+      "line_start": 445,
+      "line_end": 445,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1470,8 +1446,8 @@
     {
       "claim_id": "T02-170",
       "claim_text": "Write-Output 'Terminal check'",
-      "line_start": 453,
-      "line_end": 453,
+      "line_start": 451,
+      "line_end": 451,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/write-output?view=powershell-7.5",
@@ -1481,8 +1457,8 @@
     {
       "claim_id": "T02-132",
       "claim_text": "Expect `Terminal check` and a returned prompt. The quotes group the two words into one argument.",
-      "line_start": 456,
-      "line_end": 456,
+      "line_start": 454,
+      "line_end": 454,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1497,8 +1473,8 @@
     {
       "claim_id": "T02-133",
       "claim_text": "date",
-      "line_start": 468,
-      "line_end": 468,
+      "line_start": 466,
+      "line_end": 466,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/date.1.html"
@@ -1507,8 +1483,8 @@
     {
       "claim_id": "T02-134",
       "claim_text": "Get-Date",
-      "line_start": 474,
-      "line_end": 474,
+      "line_start": 472,
+      "line_end": 472,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5"
@@ -1517,8 +1493,8 @@
     {
       "claim_id": "T02-136",
       "claim_text": "Find the time of day in the output. Include the time zone in your note if the command shows it. If the time zone is missing, record that before comparing the timestamp with another machine's.",
-      "line_start": 477,
-      "line_end": 477,
+      "line_start": 475,
+      "line_end": 475,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/date.1.html",
@@ -1526,14 +1502,14 @@
         "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://raw.githubusercontent.com/apple-oss-distributions/shell_cmds/main/date/date.1",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-137",
       "claim_text": "whoami",
-      "line_start": 493,
-      "line_end": 493,
+      "line_start": 491,
+      "line_end": 491,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1543,8 +1519,8 @@
     {
       "claim_id": "T02-138",
       "claim_text": "hostname",
-      "line_start": 493,
-      "line_end": 493,
+      "line_start": 491,
+      "line_end": 491,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html",
@@ -1554,25 +1530,25 @@
     {
       "claim_id": "T02-140",
       "claim_text": "Use the first line for the account and the second for the machine. On Windows, `whoami` can show a domain and user together, such as `DOMAIN1\\learner`. `hostname` might show `DESKTOP-EXAMPLE`. Check the session you opened if a prompt label and the corresponding result disagree.",
-      "line_start": 493,
-      "line_end": 493,
+      "line_start": 491,
+      "line_end": 491,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-141",
       "claim_text": "5. Make one line for your note that begins with `Checked at` and includes the date and account. Predict which parts will change the next time you run it. Start with the text command and insert the results of the other commands.",
-      "line_start": 497,
-      "line_end": 497,
+      "line_start": 495,
+      "line_end": 495,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://man7.org/linux/man-pages/man1/date.1.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1582,8 +1558,8 @@
     {
       "claim_id": "T02-146",
       "claim_text": "Use the text command for your shell. Put each command that supplies a value inside `$()`.\n\n**Bash or zsh (including in WSL)**\n\n```bash\necho \"Checked at $(date) by $(whoami)\"\n```\n\n**PowerShell**\n\n```powershell\nWrite-Output \"Checked at $(Get-Date) by $(whoami)\"\n```\n\nThe date and time come from the clock. The account comes from `whoami`, so it should match the account you just checked in this session. Keep the separately recorded machine name with the line.",
-      "line_start": 502,
-      "line_end": 516,
+      "line_start": 500,
+      "line_end": 514,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1603,8 +1579,8 @@
     {
       "claim_id": "T02-143",
       "claim_text": "echo \"Checked at $(date) by $(whoami)\"",
-      "line_start": 507,
-      "line_end": 507,
+      "line_start": 505,
+      "line_end": 505,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1619,8 +1595,8 @@
     {
       "claim_id": "T02-145",
       "claim_text": "Write-Output \"Checked at $(Get-Date) by $(whoami)\"",
-      "line_start": 513,
-      "line_end": 513,
+      "line_start": 511,
+      "line_end": 511,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.5",
@@ -1633,8 +1609,8 @@
     {
       "claim_id": "T02-147",
       "claim_text": "echo \"practice recovery\n```\n\n**PowerShell**\n\n```powershell\nWrite-Output \"practice recovery",
-      "line_start": 528,
-      "line_end": 534,
+      "line_start": 526,
+      "line_end": 532,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
@@ -1652,8 +1628,8 @@
     {
       "claim_id": "T02-148",
       "claim_text": "After you press Enter, look for a continuation prompt. The closing quote is missing, so the line is still unfinished. With no text selected, press Ctrl+C and check that your normal prompt returns.",
-      "line_start": 537,
-      "line_end": 537,
+      "line_start": 535,
+      "line_end": 535,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
@@ -1673,45 +1649,45 @@
     {
       "claim_id": "T02-149",
       "claim_text": "7. Diagnose the three simulated transcripts without running their commands. For each one, record the shell state, the clue you used, and your next move before opening the answer key.",
-      "line_start": 541,
-      "line_end": 541,
+      "line_start": 539,
+      "line_end": 539,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-150",
       "claim_text": "Transcript A shows a window where someone tried to echo a sentence about release notes and then pressed Enter:\n\n```text\nyourname@your-mac ~ % echo \"release notes for today\ndquote>",
-      "line_start": 543,
-      "line_end": 547,
+      "line_start": 541,
+      "line_end": 545,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/prompt.yo",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/init.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/lex.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/prompt.c",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-151",
       "claim_text": "Transcript B shows simulated output from a network check that is still producing new lines.\n\n```text\nyourname@your-mac ~ % ping example.com\n64 bytes from 192.0.2.1: icmp_seq=1 ttl=56 time=12.3 ms\n64 bytes from 192.0.2.1: icmp_seq=2 ttl=56 time=11.8 ms\n64 bytes from 192.0.2.1: icmp_seq=3 ttl=56 time=12.1 ms",
-      "line_start": 550,
-      "line_end": 556,
+      "line_start": 548,
+      "line_end": 554,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man8/ping.8.html",
         "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/prompt.yo",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-152",
       "claim_text": "Transcript C shows what happened after a lesson command was pasted with its prompt symbol included, along with the shell's reply:\n\n```text\nyourname@your-mac ~ % $ echo 'Hello, World!'\nzsh: command not found: $\nyourname@your-mac ~ %",
-      "line_start": 559,
-      "line_end": 564,
+      "line_start": 557,
+      "line_end": 562,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo",
@@ -1721,8 +1697,8 @@
     {
       "claim_id": "T02-153",
       "claim_text": "- **A.** `dquote>` in this zsh example indicates the open double quote. Finish the quote or cancel the line, then look for the normal prompt.",
-      "line_start": 570,
-      "line_end": 570,
+      "line_start": 568,
+      "line_end": 568,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/prompt.yo",
@@ -1733,43 +1709,43 @@
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/prompt.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/signals.c",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Src/Zle/zle_main.c",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-154",
       "claim_text": "- **B.** The check is still printing lines, and the shell has yet to show a new prompt. If you want to stop the check, try Ctrl+C once and confirm that the prompt returns.",
-      "line_start": 571,
-      "line_end": 571,
+      "line_start": 569,
+      "line_end": 569,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man8/ping.8.html",
         "https://man7.org/linux/man-pages/man3/termios.3.html",
         "https://raw.githubusercontent.com/apple-oss-distributions/xnu/14e3d835ecf9736db9bf15b7bc859981275e1fc0/bsd/man/man4/termios.4",
         "https://learn.microsoft.com/en-us/powershell/module/psreadline/about/about_psreadline_functions?view=powershell-7.5",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-155",
       "claim_text": "- **C.** The error names `$` as the attempted command. The normal prompt on the next line means the shell is ready again. Retype `echo 'Hello, World!'` without the prompt cue.",
-      "line_start": 572,
-      "line_end": 572,
+      "line_start": 570,
+      "line_end": 570,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/expn.yo",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-171",
       "claim_text": "Before you use an unfamiliar remote terminal, how would you establish what its ready prompt looks like and confirm which session it belongs to?\n\n<details>\n<summary>Apply the same checks to a new session</summary>\n\nNote what the ready prompt looks like. Predict the account and machine you expect. Run `whoami` and `hostname` and compare their output with the intended session before running a command that makes a change.",
-      "line_start": 576,
-      "line_end": 581,
+      "line_start": 574,
+      "line_end": 579,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_prompts?view=powershell-7.5",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1781,18 +1757,18 @@
     {
       "claim_id": "T02-156",
       "claim_text": "- [ ] Open a terminal window on your chosen operating system.",
-      "line_start": 589,
-      "line_end": 589,
+      "line_start": 587,
+      "line_end": 587,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-157",
       "claim_text": "- [ ] Identify at least one part of your prompt, such as username, hostname, directory, `$`, `%`, or PowerShell's `PS` and `>`.",
-      "line_start": 590,
-      "line_end": 590,
+      "line_start": 588,
+      "line_end": 588,
       "kind": "external",
       "candidate_source_refs": [
         "https://support.apple.com/en-tm/guide/terminal/apd5265185d-f365-44cb-8b09-71a064a42125/mac",
@@ -1803,14 +1779,14 @@
     {
       "claim_id": "T02-158",
       "claim_text": "- [ ] Print `Terminal check` with your shell's text command and explain what happened to the quotes.",
-      "line_start": 591,
-      "line_end": 591,
+      "line_start": 589,
+      "line_end": 589,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
         "https://man7.org/linux/man-pages/man1/echo.1.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules?view=powershell-7.5",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/write-output?view=powershell-7.5",
         "https://manpages.debian.org/bookworm/zsh-common/zshbuiltins.1.en.html",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/expn.yo"
@@ -1819,21 +1795,21 @@
     {
       "claim_id": "T02-159",
       "claim_text": "- [ ] Record the current date and time with the command for your shell.",
-      "line_start": 592,
-      "line_end": 592,
+      "line_start": 590,
+      "line_end": 590,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/date.1.html",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://raw.githubusercontent.com/apple-oss-distributions/shell_cmds/main/date/date.1"
       ]
     },
     {
       "claim_id": "T02-160",
       "claim_text": "- [ ] Run `whoami` and `hostname` and connect the output to your current session.",
-      "line_start": 593,
-      "line_end": 593,
+      "line_start": 591,
+      "line_end": 591,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1845,8 +1821,8 @@
     {
       "claim_id": "T02-161",
       "claim_text": "- [ ] Produce the combined record line and explain where the date and account came from.",
-      "line_start": 594,
-      "line_end": 594,
+      "line_start": 592,
+      "line_end": 592,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html",
@@ -1856,7 +1832,7 @@
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5",
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/write-output?view=powershell-7.5",
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami",
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/expn.yo",
         "https://manpages.debian.org/bookworm/zsh-common/zshbuiltins.1.en.html",
         "https://learn.microsoft.com/en-us/windows/wsl/setup/environment"
@@ -1865,8 +1841,8 @@
     {
       "claim_id": "T02-162",
       "claim_text": "- [ ] Cancel an unfinished quoted command with Ctrl+C and return to a normal prompt.",
-      "line_start": 595,
-      "line_end": 595,
+      "line_start": 593,
+      "line_end": 593,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html",
@@ -1883,18 +1859,18 @@
     {
       "claim_id": "T02-163",
       "claim_text": "- [ ] Explain the clue, shell state, and next move for each simulated transcript.",
-      "line_start": 596,
-      "line_end": 596,
+      "line_start": 594,
+      "line_end": 594,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc"
       ]
     },
     {
       "claim_id": "T02-177",
       "claim_text": "- [Apple termios manual: INTR and SIGINT](https://github.com/apple-oss-distributions/xnu/blob/14e3d835ecf9736db9bf15b7bc859981275e1fc0/bsd/man/man4/termios.4#L466-L478)",
-      "line_start": 600,
-      "line_end": 600,
+      "line_start": 598,
+      "line_end": 598,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/apple-oss-distributions/xnu/14e3d835ecf9736db9bf15b7bc859981275e1fc0/bsd/man/man4/termios.4"
@@ -1903,8 +1879,8 @@
     {
       "claim_id": "T02-178",
       "claim_text": "- [PowerShell 7.5: Normal and customized prompts](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_prompts?view=powershell-7.5)",
-      "line_start": 601,
-      "line_end": 601,
+      "line_start": 599,
+      "line_end": 599,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_prompts?view=powershell-7.5"
@@ -1913,8 +1889,8 @@
     {
       "claim_id": "T02-179",
       "claim_text": "- [PSReadLine: AcceptLine and CopyOrCancelLine](https://learn.microsoft.com/en-us/powershell/module/psreadline/about/about_psreadline_functions?view=powershell-7.5)",
-      "line_start": 602,
-      "line_end": 602,
+      "line_start": 600,
+      "line_end": 600,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/psreadline/about/about_psreadline_functions?view=powershell-7.5"
@@ -1923,8 +1899,8 @@
     {
       "claim_id": "T02-180",
       "claim_text": "- [PSReadLine: Configurable continuation prompt and its default](https://learn.microsoft.com/en-us/powershell/module/psreadline/set-psreadlineoption?view=powershell-7.5#-continuationprompt)",
-      "line_start": 603,
-      "line_end": 603,
+      "line_start": 601,
+      "line_end": 601,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/psreadline/set-psreadlineoption?view=powershell-7.5"
@@ -1933,8 +1909,8 @@
     {
       "claim_id": "T02-181",
       "claim_text": "- [zsh 5.9 manual source: Prompt expansion and parser-state markers](https://github.com/zsh-users/zsh/blob/zsh-5.9/Doc/Zsh/prompt.yo)",
-      "line_start": 604,
-      "line_end": 604,
+      "line_start": 602,
+      "line_end": 602,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/prompt.yo"
@@ -1943,8 +1919,8 @@
     {
       "claim_id": "T02-182",
       "claim_text": "- [zsh 5.9 manual source: Interactive history expansion, including `!` inside double quotes](https://github.com/zsh-users/zsh/blob/zsh-5.9/Doc/Zsh/expn.yo)",
-      "line_start": 605,
-      "line_end": 605,
+      "line_start": 603,
+      "line_end": 603,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/expn.yo"
@@ -1953,8 +1929,8 @@
     {
       "claim_id": "T02-183",
       "claim_text": "- [PowerShell 7.5: Single- and double-quoted strings](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules?view=powershell-7.5)",
-      "line_start": 606,
-      "line_end": 606,
+      "line_start": 604,
+      "line_end": 604,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules?view=powershell-7.5"
@@ -1963,8 +1939,8 @@
     {
       "claim_id": "T02-184",
       "claim_text": "- [Starting Windows PowerShell](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/starting-windows-powershell)",
-      "line_start": 607,
-      "line_end": 607,
+      "line_start": 605,
+      "line_end": 605,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/starting-windows-powershell"
@@ -1973,8 +1949,8 @@
     {
       "claim_id": "T02-185",
       "claim_text": "- [Windows Terminal installation and profiles](https://learn.microsoft.com/en-us/windows/terminal/install)",
-      "line_start": 608,
-      "line_end": 608,
+      "line_start": 606,
+      "line_end": 606,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/terminal/install"
@@ -1983,8 +1959,8 @@
     {
       "claim_id": "T02-186",
       "claim_text": "- [PowerShell: aliases](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_aliases?view=powershell-7.5)",
-      "line_start": 609,
-      "line_end": 609,
+      "line_start": 607,
+      "line_end": 607,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_aliases?view=powershell-7.5"
@@ -1993,8 +1969,8 @@
     {
       "claim_id": "T02-187",
       "claim_text": "- [PowerShell: scripts](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_scripts?view=powershell-7.5)",
-      "line_start": 610,
-      "line_end": 610,
+      "line_start": 608,
+      "line_end": 608,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_scripts?view=powershell-7.5"
@@ -2003,8 +1979,8 @@
     {
       "claim_id": "T02-188",
       "claim_text": "- [What is Windows Terminal?](https://learn.microsoft.com/en-us/windows/terminal/)",
-      "line_start": 611,
-      "line_end": 611,
+      "line_start": 609,
+      "line_end": 609,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/terminal/"
@@ -2013,8 +1989,8 @@
     {
       "claim_id": "T02-189",
       "claim_text": "- [What is the Windows Subsystem for Linux?](https://learn.microsoft.com/en-us/windows/wsl/about)",
-      "line_start": 612,
-      "line_end": 612,
+      "line_start": 610,
+      "line_end": 610,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/wsl/about"
@@ -2023,8 +1999,8 @@
     {
       "claim_id": "T02-190",
       "claim_text": "- [Ubuntu Desktop: Opening a terminal](https://github.com/ubuntu/ubuntu-desktop-documentation/blob/main/docs/tutorial/the-linux-command-line-for-beginners.md#opening-a-terminal)",
-      "line_start": 613,
-      "line_end": 613,
+      "line_start": 611,
+      "line_end": 611,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/ubuntu/ubuntu-desktop-documentation/main/docs/tutorial/the-linux-command-line-for-beginners.md"
@@ -2033,8 +2009,8 @@
     {
       "claim_id": "T02-191",
       "claim_text": "- [Windows whoami](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami)",
-      "line_start": 614,
-      "line_end": 614,
+      "line_start": 612,
+      "line_end": 612,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami"
@@ -2043,8 +2019,8 @@
     {
       "claim_id": "T02-192",
       "claim_text": "- [Windows hostname](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname)",
-      "line_start": 615,
-      "line_end": 615,
+      "line_start": 613,
+      "line_end": 613,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/hostname"
@@ -2053,8 +2029,8 @@
     {
       "claim_id": "T02-193",
       "claim_text": "- [GNU date manual page](https://man7.org/linux/man-pages/man1/date.1.html)",
-      "line_start": 616,
-      "line_end": 616,
+      "line_start": 614,
+      "line_end": 614,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/date.1.html"
@@ -2063,8 +2039,8 @@
     {
       "claim_id": "T02-194",
       "claim_text": "- [GNU whoami manual page](https://man7.org/linux/man-pages/man1/whoami.1.html)",
-      "line_start": 617,
-      "line_end": 617,
+      "line_start": 615,
+      "line_end": 615,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/whoami.1.html"
@@ -2073,8 +2049,8 @@
     {
       "claim_id": "T02-195",
       "claim_text": "- [Debian hostname(1) manual page](https://manpages.debian.org/trixie/hostname/hostname.1.en.html)",
-      "line_start": 618,
-      "line_end": 618,
+      "line_start": 616,
+      "line_end": 616,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/hostname/hostname.1.en.html"
@@ -2083,8 +2059,8 @@
     {
       "claim_id": "T02-196",
       "claim_text": "- [Bash manual page: Quoting](https://manpages.debian.org/trixie/bash/bash.1.en.html#QUOTING)",
-      "line_start": 619,
-      "line_end": 619,
+      "line_start": 617,
+      "line_end": 617,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html"
@@ -2093,8 +2069,8 @@
     {
       "claim_id": "T02-197",
       "claim_text": "- [Bash manual page: Command substitution](https://manpages.debian.org/trixie/bash/bash.1.en.html#Command_Substitution)",
-      "line_start": 620,
-      "line_end": 620,
+      "line_start": 618,
+      "line_end": 618,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html"
@@ -2103,8 +2079,8 @@
     {
       "claim_id": "T02-198",
       "claim_text": "- [PowerShell Get-Date cmdlet](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5)",
-      "line_start": 621,
-      "line_end": 621,
+      "line_start": 619,
+      "line_end": 619,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-date?view=powershell-7.5"
@@ -2113,8 +2089,8 @@
     {
       "claim_id": "T02-199",
       "claim_text": "- [PowerShell about_Operators: Subexpression operator](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.5#subexpression-operator--)",
-      "line_start": 622,
-      "line_end": 622,
+      "line_start": 620,
+      "line_end": 620,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.5"
@@ -2123,8 +2099,8 @@
     {
       "claim_id": "T02-200",
       "claim_text": "- [Bash manual page: Aliases](https://manpages.debian.org/trixie/bash/bash.1.en.html#ALIASES)",
-      "line_start": 623,
-      "line_end": 623,
+      "line_start": 621,
+      "line_end": 621,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html"
@@ -2133,8 +2109,8 @@
     {
       "claim_id": "T02-201",
       "claim_text": "- [Bash manual page: Command execution](https://manpages.debian.org/trixie/bash/bash.1.en.html#COMMAND_EXECUTION)",
-      "line_start": 624,
-      "line_end": 624,
+      "line_start": 622,
+      "line_end": 622,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/stable/bash/bash.1.en.html"
@@ -2143,8 +2119,8 @@
     {
       "claim_id": "T02-202",
       "claim_text": "- [Windows apps: User interface overview and controls](https://learn.microsoft.com/en-us/windows/apps/develop/user-interface)",
-      "line_start": 625,
-      "line_end": 625,
+      "line_start": 623,
+      "line_end": 623,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/apps/develop/user-interface"
@@ -2153,8 +2129,8 @@
     {
       "claim_id": "T02-175",
       "claim_text": "- [Graphical user interface: windows, icons, menus and pointing devices](https://en.wikipedia.org/wiki/Graphical_user_interface)",
-      "line_start": 626,
-      "line_end": 626,
+      "line_start": 624,
+      "line_end": 624,
       "kind": "external",
       "candidate_source_refs": [
         "https://en.wikipedia.org/wiki/Graphical_user_interface"
@@ -2163,8 +2139,8 @@
     {
       "claim_id": "T02-176",
       "claim_text": "- [zsh 5.9 manual source: Command execution and the `command not found` message](https://github.com/zsh-users/zsh/blob/zsh-5.9/Doc/Zsh/exec.yo)",
-      "line_start": 627,
-      "line_end": 627,
+      "line_start": 625,
+      "line_end": 625,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo"
@@ -2173,8 +2149,8 @@
     {
       "claim_id": "T02-203",
       "claim_text": "- [Grafana: Read change over time](https://grafana.com/docs/learning-paths/explore-time-series/read-time/)",
-      "line_start": 628,
-      "line_end": 628,
+      "line_start": 626,
+      "line_end": 626,
       "kind": "external",
       "candidate_source_refs": [
         "https://grafana.com/docs/learning-paths/explore-time-series/read-time/"
@@ -2183,8 +2159,8 @@
     {
       "claim_id": "T02-172",
       "claim_text": "- [Digital VT100 User Guide: Operator Information](https://vt100.net/docs/vt100-ug/chapter1.html)",
-      "line_start": 629,
-      "line_end": 629,
+      "line_start": 627,
+      "line_end": 627,
       "kind": "external",
       "candidate_source_refs": [
         "https://vt100.net/docs/vt100-ug/chapter1.html"
@@ -2193,8 +2169,8 @@
     {
       "claim_id": "T02-204",
       "claim_text": "- [Command line crash course](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line)",
-      "line_start": 630,
-      "line_end": 630,
+      "line_start": 628,
+      "line_end": 628,
       "kind": "external",
       "candidate_source_refs": [
         "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line"
@@ -2203,18 +2179,18 @@
     {
       "claim_id": "T02-164",
       "claim_text": "**Next Module**: [Module 0.3: First Terminal Commands](../module-0.3-first-commands/) - Learn how to move from recognizing the terminal into confident command practice.",
-      "line_start": 634,
-      "line_end": 634,
+      "line_start": 632,
+      "line_end": 632,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     }
   ],
   "sources": {
-    "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0": {
-      "retrieval_uri": "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
-      "snapshot_digest": "sha256:7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
+    "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc": {
+      "retrieval_uri": "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
+      "snapshot_digest": "sha256:f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
@@ -3042,15 +3018,15 @@
       "text": "IPv4 Special-Purpose Address Space\n\nCreated\n2009-08-19\nLast Updated\n2025-10-09\nAvailable Formats\nXML\nHTML\nTXT\n\nIPv4 Special-Purpose Address Space\n\nRegistration Procedure(s)\nIETF Review\nReference\nRFC 5736: IANA IPv4 Special Purpose Address Registry\nRFC 6890: Special-Purpose IP Address Registries\nRFC Errata 6404\nRFC 8190: Updates to the Special-Purpose IP Address Registries\nNote\nThe IETF has reserved the address block of 192.0.0.0/24 for use for\nspecial purposes relating to protocol assignments. This registry\ncontains the current assignments made by the IETF from this address\nblock.\n\nAddress prefixes listed in the Special-Purpose Address Registry are\nnot guaranteed routability in any particular local or global context.\n\nThe IPv4 and IPv6 Special-Purpose Address Registries maintain the\nfollowing information regarding each entry:\n\nAddress Block - A block of IPv4 or IPv6 addresses that has been\n registered for a special purpose.\n\nName - A descriptive name for the special-purpose address block.\n\nRFC - The RFC through which the special-purpose address block was\n requested.\n\nAllocation Date - The date upon which the special-purpose address\n block was allocated.\n\nTermination Date - The date upon which the allocation is to be\n terminated. This field is applicable for limited-use allocations\n only.\n\nSource - A boolean value indicating whether an address from the\n allocated special-purpose address block is valid when used as the\n source address of an IP datagram that transits two devices.\n\nDestination - A boolean value indicating whether an address from\n the allocated special-purpose address block is valid when used as\n the destination address of an IP datagram that transits two\n devices.\n\nForwardable - A boolean value indicating whether a router may\n forward an IP datagram whose destination address is drawn from the\n allocated special-purpose address block between external\n interfaces.\n\nGlobally Reachable - A boolean value indicating whether an IP\n datagram whose destination address is drawn from the allocated \n special-purpose address block is forwardable beyond a specified \n administrative domain.\n\nReserved-by-Protocol - A boolean value indicating whether the\n special-purpose address block is reserved by IP, itself. This\n value is \"TRUE\" if the RFC that created the special-purpose\n address block requires all compliant IP implementations to behave\n in a special way when processing packets either to or from\n addresses contained by the address block.\n\nIf the value of \"Destination\" is FALSE, the values of \"Forwardable\"\n and \"Globally Reachable\" must also be false.\nFormerly known as\nIANA IPv4 Special-Purpose Address Registry (pursuant to IESG decision)\nAvailable Formats\nCSV\n\nAddress Block\nName\nRFC\nAllocation Date\nTermination Date\nSource\nDestination\nForwardable\nGlobally Reachable\nReserved-by-Protocol\n\n0.0.0.0/8\n\"This network\"\nRFC 791, Section 3.2\n1981-09\nN/A\nTrue\nFalse\nFalse\nFalse\nTrue\n\n0.0.0.0/32\n\"This host on this network\"\nRFC 1122, Section 3.2.1.3\n1981-09\nN/A\nTrue\nFalse\nFalse\nFalse\nTrue\n\n10.0.0.0/8\nPrivate-Use\nRFC 1918\n1996-02\nN/A\nTrue\nTrue\nTrue\nFalse\nFalse\n\n100.64.0.0/10\nShared Address Space\nRFC 6598\n2012-04\nN/A\nTrue\nTrue\nTrue\nFalse\nFalse\n\n127.0.0.0/8\nLoopback\nRFC 1122, Section 3.2.1.3\n1981-09\nN/A\nFalse [1]\nFalse [1]\nFalse [1]\nFalse [1]\nTrue\n\n169.254.0.0/16\nLink Local\nRFC 3927\n2005-05\nN/A\nTrue\nTrue\nFalse\nFalse\nTrue\n\n172.16.0.0/12\nPrivate-Use\nRFC 1918\n1996-02\nN/A\nTrue\nTrue\nTrue\nFalse\nFalse\n\n192.0.0.0/24 [2]\nIETF Protocol Assignments\nRFC 6890, Section 2.1\n2010-01\nN/A\nFalse\nFalse\nFalse\nFalse\nFalse\n\n192.0.0.0/29\nIPv4 Service Continuity Prefix\nRFC 7335\n2011-06\nN/A\nTrue\nTrue\nTrue\nFalse\nFalse\n\n192.0.0.8/32\nIPv4 dummy address\nRFC 7600\n2015-03\nN/A\nTrue\nFalse\nFalse\nFalse\nFalse\n\n192.0.0.9/32\nPort Control Protocol Anycast\nRFC 7723\n2015-10\nN/A\nTrue\nTrue\nTrue\nTrue\nFalse\n\n192.0.0.10/32\nTraversal Using Relays around NAT Anycast\nRFC 8155\n2017-02\nN/A\nTrue\nTrue\nTrue\nTrue\nFalse\n\n192.0.0.170/32, 192.0.0.171/32\nNAT64/DNS64 Discovery\nRFC 8880; RFC 7050, Section 2.2\n2013-02\nN/A\nFalse\nFalse\nFalse\nFalse\nTrue\n\n192.0.2.0/24\nDocumentation (TEST-NET-1)\nRFC 5737\n2010-01\nN/A\nFalse\nFalse\nFalse\nFalse\nFalse\n\n192.31.196.0/24\nAS112-v4\nRFC 7535\n2014-12\nN/A\nTrue\nTrue\nTrue\nTrue\nFalse\n\n192.52.193.0/24\nAMT\nRFC 7450\n2014-12\nN/A\nTrue\nTrue\nTrue\nTrue\nFalse\n\n192.88.99.0/24\nDeprecated (6to4 Relay Anycast)\nRFC 7526\n2001-06\n2015-03\n\n192.88.99.2/32\n6a44-relay anycast address\nRFC 6751\n2012-10\nN/A\nTrue\nTrue\nTrue\nFalse\nFalse\n\n192.168.0.0/16\nPrivate-Use\nRFC 1918\n1996-02\nN/A\nTrue\nTrue\nTrue\nFalse\nFalse\n\n192.175.48.0/24\nDirect Delegation AS112 Service\nRFC 7534\n1996-01\nN/A\nTrue\nTrue\nTrue\nTrue\nFalse\n\n198.18.0.0/15\nBenchmarking\nRFC 2544\n1999-03\nN/A\nTrue\nTrue\nTrue\nFalse\nFalse\n\n198.51.100.0/24\nDocumentation (TEST-NET-2)\nRFC 5737\n2010-01\nN/A\nFalse\nFalse\nFalse\nFalse\nFalse\n\n203.0.113.0/24\nDocumentation (TEST-NET-3)\nRFC 5737\n2010-01\nN/A\nFalse\nFalse\nFalse\nFalse\nFalse\n\n240.0.0.0/4\nReserved\nRFC 1112, Section 4\n1989-08\nN/A\nFalse\nFalse\nFalse\nFalse\nTrue\n\n255.255.255.255/32\nLimited Broadcast\nRFC 8190; RFC 919, Section 7\n1984-10\nN/A\nFalse\nTrue\nFalse\nFalse\nTrue\n\nFootnotes\n\n[1]\n\nSeveral protocols have been granted exceptions to this rule. \nFor examples, see RFC 8029 and RFC 5884.\n\n[2]\n\nNot useable unless by virtue of a more specific reservation.",
       "text_extraction": "html-main-v1"
     },
-    "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d": {
-      "retrieval_uri": "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
-      "snapshot_digest": "sha256:68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
+    "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3": {
+      "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+      "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:e2de4795f47aa92a0def17e089d285415cc08c07ea50614ae160bc1b923fbe1e",
-    "page_digest": "sha256:3007a6fb480abac6f3ff84adf36bd2246a66bee012f7e5e2b314ecb72d449785"
+    "seed_digest": "sha256:5eb1c2aaa493219517d3c2403b1ff57d7ee7f10e8cb7b42c4f22c638548cdc72",
+    "page_digest": "sha256:7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638"
   }
 }
