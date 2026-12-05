@@ -234,7 +234,7 @@ Here are just the mode and name from a file entry:
 -rw-r--r--  notes.txt
 ```
 
-In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members can read but not write. The others segment `r--` means everyone else with access to the path can also read it.
+In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members other than the owner can read but not write. The others segment `r--` means everyone else with access to the path can also read it.
 
 Here are the same fields from a directory entry:
 
@@ -344,7 +344,7 @@ You are preparing a small recipe directory to share. Build it in a fresh workspa
 
 ### Setup
 
-Use Bash as an ordinary user in a Linux terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground opens as root, try `su - ubuntu` to switch to the Ubuntu account. If the switch fails, use a Linux terminal where Bash already runs as an ordinary user. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.
+Use Bash as an ordinary user in a Linux terminal. To check, run `id -u`: it prints the user ID your shell runs as, and `0` means root. If it prints `0`, switch to an ordinary account with `su -` followed by the account name, or use another terminal where Bash runs as an ordinary user. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.
 
 ```bash
 cd ~

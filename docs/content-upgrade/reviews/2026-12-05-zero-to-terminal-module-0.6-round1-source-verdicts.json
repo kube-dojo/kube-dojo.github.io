@@ -1,0 +1,2570 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3",
+  "seed_digest": "sha256:b2d9c1bfad3957af3868dd214a1539e57106529ce65be3679afbbba92378485a",
+  "packet_digest": "sha256:c4940a2f6c50907d6d6e1a73dd682553bb761109a71f2291b4383a19e2e511dd",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "lines 72-72: The command manuals in [Sources](#sources) are pinned to Git 2.56. - Material version assertion about the pinned upstream Git documentation (also repeated as Git 2.56 on lines 81, 182, and 469) not covered by any census claim.",
+    "lines 100-102: git init --initial-branch=main - Material command flag asserting that git init accepts --initial-branch=main to set the initial branch name (also used on lines 568 and 840), not covered by any census claim.",
+    "lines 431-431: Of those three files, only `secret-keys.txt` will show up as untracked under `git status`. The newly created `.gitignore` may also appear if it has not been staged or committed. - Uncovered prediction-reveal answer making material factual assertions about wildcard (`*.tfstate`), exact-filename (`secret-keys.yaml`), non-matching (`secret-keys.txt`), and unstaged `.gitignore` status behavior."
+  ],
+  "run": {
+    "identity": "turn-kd-26-cka22round",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-26-cka22round-z06-b01",
+        "run_nonce": "c14284a9ebdc4b17bc24df8681b5b2d6",
+        "timing": {
+          "started_at": "2026-12-05T10:02:50.998134+00:00",
+          "finished_at": "2026-12-05T10:10:31.026773+00:00",
+          "duration_s": 452.009
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-001",
+          "G06-002",
+          "G06-003",
+          "G06-004",
+          "G06-005",
+          "G06-006",
+          "G06-007",
+          "G06-008",
+          "G06-009",
+          "G06-010",
+          "G06-011",
+          "G06-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-26-cka22round-z06-b02",
+        "run_nonce": "821701c4037a47acbd770323dfe18922",
+        "timing": {
+          "started_at": "2026-12-05T10:03:27.143950+00:00",
+          "finished_at": "2026-12-05T10:10:49.910015+00:00",
+          "duration_s": 435.362
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-013",
+          "G06-014",
+          "G06-015",
+          "G06-016",
+          "G06-017",
+          "G06-018",
+          "G06-019",
+          "G06-020",
+          "G06-021",
+          "G06-022",
+          "G06-023",
+          "G06-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-26-cka22round-z06-b03",
+        "run_nonce": "3270ad2ea9c24018a1fcb608acf5609e",
+        "timing": {
+          "started_at": "2026-12-05T10:04:02.793036+00:00",
+          "finished_at": "2026-12-05T10:10:13.468830+00:00",
+          "duration_s": 363.198
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-025",
+          "G06-026",
+          "G06-027",
+          "G06-028",
+          "G06-029",
+          "G06-030",
+          "G06-031",
+          "G06-032",
+          "G06-033",
+          "G06-034",
+          "G06-035",
+          "G06-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-26-cka22round-z06-b04",
+        "run_nonce": "bceedd73a2b54e7c99c0d8239d1d3307",
+        "timing": {
+          "started_at": "2026-12-05T10:13:58.855584+00:00",
+          "finished_at": "2026-12-05T10:21:43.638512+00:00",
+          "duration_s": 319.875
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-037",
+          "G06-038",
+          "G06-039",
+          "G06-040",
+          "G06-041",
+          "G06-042",
+          "G06-043",
+          "G06-044",
+          "G06-045",
+          "G06-046",
+          "G06-047",
+          "G06-048"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-26-cka22round-z06-b05",
+        "run_nonce": "bdd144761f2b401e889d0daa575a1209",
+        "timing": {
+          "started_at": "2026-12-05T10:14:33.049573+00:00",
+          "finished_at": "2026-12-05T10:22:56.882725+00:00",
+          "duration_s": 391.597
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-049",
+          "G06-050",
+          "G06-051",
+          "G06-052",
+          "G06-053",
+          "G06-054",
+          "G06-055",
+          "G06-056",
+          "G06-057",
+          "G06-058",
+          "G06-059",
+          "G06-060"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-26-cka22round-z06-b06",
+        "run_nonce": "d97a21b817a24f7482c6ea236382ab29",
+        "timing": {
+          "started_at": "2026-12-05T10:15:08.865241+00:00",
+          "finished_at": "2026-12-05T10:22:22.631906+00:00",
+          "duration_s": 355.434
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-061",
+          "G06-062",
+          "G06-063",
+          "G06-064",
+          "G06-065",
+          "G06-066",
+          "G06-067",
+          "G06-068",
+          "G06-069",
+          "G06-070",
+          "G06-071",
+          "G06-072"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-26-cka22round-z06-b07",
+        "run_nonce": "9ebb4ae148ce4637b6f4a03f5d992c2a",
+        "timing": {
+          "started_at": "2026-12-05T10:23:37.326789+00:00",
+          "finished_at": "2026-12-05T10:31:56.783976+00:00",
+          "duration_s": 373.413
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-073",
+          "G06-074",
+          "G06-075",
+          "G06-076",
+          "G06-077",
+          "G06-078",
+          "G06-079",
+          "G06-080",
+          "G06-081",
+          "G06-082",
+          "G06-083",
+          "G06-084"
+        ]
+      },
+      {
+        "batch": 8,
+        "task": "turn-kd-26-cka22round-z06-b08",
+        "run_nonce": "393a5f87632242a1b795c4b8b1c194a4",
+        "timing": {
+          "started_at": "2026-12-05T10:24:12.095198+00:00",
+          "finished_at": "2026-12-05T10:35:15.128305+00:00",
+          "duration_s": 494.067
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-085",
+          "G06-086",
+          "G06-087",
+          "G06-088",
+          "G06-089",
+          "G06-090",
+          "G06-091",
+          "G06-092",
+          "G06-093",
+          "G06-094",
+          "G06-095",
+          "G06-096"
+        ]
+      },
+      {
+        "batch": 9,
+        "task": "turn-kd-26-cka22round-z06-b09",
+        "run_nonce": "448c363ead444608a8d697f192865724",
+        "timing": {
+          "started_at": "2026-12-05T10:24:46.128185+00:00",
+          "finished_at": "2026-12-05T10:34:30.666607+00:00",
+          "duration_s": 448.018
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-097",
+          "G06-098",
+          "G06-099",
+          "G06-100",
+          "G06-101",
+          "G06-102",
+          "G06-103",
+          "G06-104",
+          "G06-105",
+          "G06-106",
+          "G06-107",
+          "G06-108"
+        ]
+      },
+      {
+        "batch": 10,
+        "task": "turn-kd-26-cka22round-z06-b10",
+        "run_nonce": "461363eafb7d4d0cac207f2c3c9ca8da",
+        "timing": {
+          "started_at": "2026-12-05T10:33:56.067773+00:00",
+          "finished_at": "2026-12-05T10:42:34.612538+00:00",
+          "duration_s": 374.323
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "G06-109",
+          "G06-110",
+          "G06-111",
+          "G06-112",
+          "G06-113",
+          "G06-114",
+          "G06-115",
+          "G06-116",
+          "G06-119",
+          "G06-117",
+          "G06-118"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "G06-001",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://5d982343401343e1131d11ff1def64502feaa19e",
+        "snapshot_digest": "sha256:0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3",
+        "quote": "title: \"Module 0.6: Git Basics — Track Your Work\"",
+        "locator": "frontmatter line 2"
+      },
+      "rationale": "The committed module 0.6 frontmatter declares this exact title on line 2."
+    },
+    {
+      "claim_id": "G06-002",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://5d982343401343e1131d11ff1def64502feaa19e",
+        "snapshot_digest": "sha256:0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3",
+        "quote": "sidebar:\n  order: 7",
+        "locator": "frontmatter lines 5-6"
+      },
+      "rationale": "The committed module 0.6 frontmatter declares sidebar order 7 on lines 5-6."
+    },
+    {
+      "claim_id": "G06-003",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://5d982343401343e1131d11ff1def64502feaa19e",
+        "snapshot_digest": "sha256:0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3",
+        "quote": "> **Time to Complete**: 90–120 minutes",
+        "locator": "line 11"
+      },
+      "rationale": "The committed module 0.6 metadata block states 90–120 minutes with no conflicting time estimate elsewhere on the page."
+    },
+    {
+      "claim_id": "G06-004",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4",
+        "snapshot_digest": "sha256:9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7",
+        "quote": "title: \"Module 0.5: Editing Files\"\nslug: prerequisites/zero-to-terminal/module-0.5-editing-files",
+        "locator": "frontmatter lines 2-3"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://5d982343401343e1131d11ff1def64502feaa19e",
+          "snapshot_digest": "sha256:0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3",
+          "quote": "slug: prerequisites/zero-to-terminal/module-0.6-git-basics",
+          "locator": "frontmatter line 3"
+        }
+      ],
+      "rationale": "Module 0.5 has exact title 'Module 0.5: Editing Files' and sibling slug 'prerequisites/zero-to-terminal/module-0.5-editing-files', matching the relative link '../module-0.5-editing-files/'."
+    },
+    {
+      "claim_id": "G06-005",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit-tree.adoc",
+        "snapshot_digest": "sha256:608e33a487db93f76d82401ac00110738f4569e31ce08c731cd7587a5ffb022d",
+        "quote": "While a tree represents a particular directory state of a working\ndirectory, a commit represents that state in \"time\", and explains how\nto get there.",
+        "locator": "DESCRIPTION lines 35-37"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit-tree.adoc",
+          "snapshot_digest": "sha256:608e33a487db93f76d82401ac00110738f4569e31ce08c731cd7587a5ffb022d",
+          "quote": "in practice we\ntend to just write the result to the file that is pointed at by\n`.git/HEAD`, so that we can always see what the last committed\nstate was.",
+          "locator": "DESCRIPTION lines 40-43"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "git-commit - Record changes to the repository",
+          "locator": "NAME line 6"
+        }
+      ],
+      "rationale": "git-commit-tree describes commits as recording a working directory state in time into local .git/HEAD, and git-commit records those changes as commits in the repository."
+    },
+    {
+      "claim_id": "G06-006",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+        "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+        "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes.",
+        "locator": "DESCRIPTION lines 22-23"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
+          "snapshot_digest": "sha256:67e2e76723555409941d7a67d501d44e835a98a657fa71fbba664bda74255305",
+          "quote": "Shows the commit logs.",
+          "locator": "DESCRIPTION line 16"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+          "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+          "quote": "git-fetch - Download objects and refs from another repository",
+          "locator": "NAME line 6"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+          "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+          "quote": "Updates one or more branches, tags, or other references in one or more\nremote repositories from your local repository, and sends all necessary\ndata that isn't already on the remote.",
+          "locator": "DESCRIPTION lines 21-23"
+        }
+      ],
+      "rationale": "The candidate manuals document inspecting logs, creating commits, and exchanging refs/objects with another repository via fetch and push, but none states that inspecting history or committing can be done while offline."
+    },
+    {
+      "claim_id": "G06-007",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitglossary.adoc",
+        "snapshot_digest": "sha256:e39080b0413f539ce87091dd7a1637823d2b7899a2df1d9d03068484ff92c904",
+        "quote": "include::glossary-content.adoc[]",
+        "locator": "DESCRIPTION line 15"
+      },
+      "rationale": "The sole candidate source, gitglossary.adoc, is an unexpanded AsciiDoc wrapper containing only 'include::glossary-content.adoc[]' and provides no definition of the working directory."
+    },
+    {
+      "claim_id": "G06-008",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]). The first\nare what you _would_ commit by running `git commit`; the second and\nthird are what you _could_ commit by running `git add` before running\n`git commit`.",
+        "locator": "DESCRIPTION lines 17-23"
+      },
+      "rationale": "git-status explicitly documents displaying staged index-vs-HEAD differences separately from unstaged working-tree-vs-index and untracked working-tree paths."
+    },
+    {
+      "claim_id": "G06-009",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+        "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+        "quote": "Add contents of new or changed files to the index. The \"index\" (also\nknown as the \"staging area\") is what you use to prepare the contents of\nthe next commit.",
+        "locator": "DESCRIPTION lines 19-21"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+          "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+          "quote": "It only\nadds the content of the specified file(s) at the time the add command is\nrun",
+          "locator": "DESCRIPTION lines 32-34"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes.",
+          "locator": "DESCRIPTION lines 22-23"
+        }
+      ],
+      "rationale": "git-add identifies the index as the staging area used to prepare the next commit and notes that it stages only specified files, while git-commit commits the current contents of the index."
+    },
+    {
+      "claim_id": "G06-010",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitrepository-layout.adoc",
+        "snapshot_digest": "sha256:39ce8d137a30e1fd80eeae146b1c424e56f688f4ddd001259eb98543d3209439",
+        "quote": "A Git repository comes in two different flavours:\n\n * a `.git` directory at the root of the working tree;",
+        "locator": "DESCRIPTION lines 15-17"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitrepository-layout.adoc",
+          "snapshot_digest": "sha256:39ce8d137a30e1fd80eeae146b1c424e56f688f4ddd001259eb98543d3209439",
+          "quote": "objects::\n\tObject store associated with this repository.",
+          "locator": "DESCRIPTION lines 36-37"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitrepository-layout.adoc",
+          "snapshot_digest": "sha256:39ce8d137a30e1fd80eeae146b1c424e56f688f4ddd001259eb98543d3209439",
+          "quote": "refs/heads/`name`::\n\trecords tip-of-the-tree commit objects of branch `name`",
+          "locator": "DESCRIPTION lines 105-106"
+        }
+      ],
+      "rationale": "gitrepository-layout documents that a working-tree Git repository lives in a .git directory at the working tree root containing the object store and branch commit refs."
+    },
+    {
+      "claim_id": "G06-011",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit-tree.adoc",
+        "snapshot_digest": "sha256:608e33a487db93f76d82401ac00110738f4569e31ce08c731cd7587a5ffb022d",
+        "quote": "A commit encapsulates:\n\n- all parent object ids\n- author name, email and date\n- committer name and email and the commit time.",
+        "locator": "Commit Information lines 73-77"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit-tree.adoc",
+          "snapshot_digest": "sha256:608e33a487db93f76d82401ac00110738f4569e31ce08c731cd7587a5ffb022d",
+          "quote": "While a tree represents a particular directory state of a working\ndirectory, a commit represents that state in \"time\", and explains how\nto get there.",
+          "locator": "DESCRIPTION lines 35-37"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit-tree.adoc",
+          "snapshot_digest": "sha256:608e33a487db93f76d82401ac00110738f4569e31ce08c731cd7587a5ffb022d",
+          "quote": "Creates a new commit object based on the provided tree object and\nemits the new commit object id on stdout. The log message is read\nfrom the standard input, unless `-m` or `-F` options are given.",
+          "locator": "DESCRIPTION lines 22-24"
+        }
+      ],
+      "rationale": "git-commit-tree states that a commit records a directory state (tree object), parent commit object IDs, author/committer attribution and timestamps, and a log message."
+    },
+    {
+      "claim_id": "G06-012",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-branch.adoc",
+        "snapshot_digest": "sha256:6631281ad04c4afe0c348b0138fa0176f17b40fce37ef1e62c5e9f91235610cd",
+        "quote": "If the _<commit>_\nargument is missing it defaults to `HEAD` (i.e. the tip of the current\nbranch).",
+        "locator": "DESCRIPTION lines 54-56"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitglossary.adoc",
+          "snapshot_digest": "sha256:e39080b0413f539ce87091dd7a1637823d2b7899a2df1d9d03068484ff92c904",
+          "quote": "include::glossary-content.adoc[]",
+          "locator": "DESCRIPTION line 15"
+        }
+      ],
+      "rationale": "gitglossary.adoc is an unexpanded include stub, and git-branch.adoc does not define a branch as tracking the latest commit on a line of work or state that local HEAD usually points to the current branch (referring instead to HEAD as the tip of the current branch and mentioning detached HEAD without defining HEAD's usual pointer target)."
+    },
+    {
+      "claim_id": "G06-013",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+        "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+        "quote": "When you run `git commit` without any other arguments, it will only\ncommit staged changes.",
+        "locator": "DESCRIPTION, lines 23-24"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes.",
+          "locator": "DESCRIPTION, lines 22-23"
+        }
+      ],
+      "rationale": "git-add.adoc and git-commit.adoc confirm that `git add` stages only the specified file(s) into the index and `git commit` commits only the staged index contents, leaving other working-directory edits unstaged."
+    },
+    {
+      "claim_id": "G06-014",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://git-scm.com/book/en/v2/Getting-Started-Installing-Git",
+        "snapshot_digest": "sha256:601e9980ad093d01913ffee64d8abcde118395450c04bd87f06c40d7a3d523f2",
+        "quote": "1.5 Getting Started - Installing Git",
+        "locator": "Section heading, line 7908"
+      },
+      "rationale": "The linked official git-scm.com Pro Git chapter documents installing Git on Linux, macOS, Windows, and from source."
+    },
+    {
+      "claim_id": "G06-015",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git.adoc",
+        "snapshot_digest": "sha256:050c5330f1a231be22bee3db27c7ef90d8ba22bb7bd6c72c8bab462f6f0a1f79",
+        "quote": "Prints the Git suite version that the 'git' program came from.",
+        "locator": "OPTIONS (--version), line 45"
+      },
+      "rationale": "git.adoc states that `git --version` prints the Git suite version of the installed `git` program, so the output reports the version installed on the user's machine and may differ from the example."
+    },
+    {
+      "claim_id": "G06-016",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
+        "snapshot_digest": "sha256:655541c20fe58e30c2e45803df422a5a1ed3658bf025ceaed6c1764089edcd27",
+        "quote": "You can query/set/replace/unset options with this command.",
+        "locator": "DESCRIPTION, line 23"
+      },
+      "rationale": "None of the three candidate sources documents configuring a Git identity for commit metadata before creating commits: git-config.adoc covers generic configuration commands and leaves `include::config.adoc[]` unexpanded (so `user.name`/`user.email` and commit metadata are absent), while the two GitHub docs cover GitHub authentication and organization repository roles."
+    },
+    {
+      "claim_id": "G06-017",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+        "snapshot_digest": "sha256:c6d380ab587776fb850b74fa2bd57d581ea1025ed4a11867d4eddf8dd6cff0d3",
+        "quote": "When you authenticate to GitHub, you supply or confirm credentials that are unique to you to prove that you are exactly who you declare to be.",
+        "locator": "About authentication to GitHub, line 25"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+          "snapshot_digest": "sha256:59cd28a3e8a8a6005beb0aafb3d541fa0d926353bd003a0c39b5673dc4adef5c",
+          "quote": "Push to (write) the person or team's assigned repositories✗✗✗✓✓✓",
+          "locator": "Permissions for each role table, line 86"
+        }
+      ],
+      "rationale": "GitHub's authentication doc states that authenticating supplies credentials to prove identity, while the repository roles doc separately governs access levels including which roles have permission to push."
+    },
+    {
+      "claim_id": "G06-018",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
+        "snapshot_digest": "sha256:655541c20fe58e30c2e45803df422a5a1ed3658bf025ceaed6c1764089edcd27",
+        "quote": "Emits the value of the specified key. If key is present multiple times\n\tin the configuration, emits the last value. If `--all` is specified,\n\temits all values associated with key. Returns error code 1 if key is\n\tnot present.",
+        "locator": "COMMANDS (get), lines 77-80"
+      },
+      "rationale": "git-config.adoc documents that `git config get` (which replaces `--get`) emits the key's value when present and returns error code 1 (a nonzero status) when the key is not present."
+    },
+    {
+      "claim_id": "G06-019",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
+        "snapshot_digest": "sha256:655541c20fe58e30c2e45803df422a5a1ed3658bf025ceaed6c1764089edcd27",
+        "quote": "For writing options: write to global `~/.gitconfig` file\n\trather than the repository `.git/config`, write to\n\t`$XDG_CONFIG_HOME/git/config` file if this file exists and the\n\t`~/.gitconfig` file doesn't.",
+        "locator": "OPTIONS (--global), lines 148-151"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup",
+          "snapshot_digest": "sha256:453473e6b06b5627ebaa32cc8eaa5cbf39c1584d0c9d7fc5c254064b4e33574e",
+          "quote": "You can force Git to read from and write to this file with the --local option, but that is in fact the default.\nUnsurprisingly, you need to be located somewhere in a Git repository for this option to work properly.",
+          "locator": "First-Time Git Setup, lines 7929-7930"
+        }
+      ],
+      "rationale": "git-config.adoc and First-Time Git Setup confirm that `--global` writes user-wide configuration (typically `~/.gitconfig`) affecting all of the user's repositories, while `--local` writes to the current repository's `.git/config` once inside an initialized repository."
+    },
+    {
+      "claim_id": "G06-020",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup",
+        "snapshot_digest": "sha256:453473e6b06b5627ebaa32cc8eaa5cbf39c1584d0c9d7fc5c254064b4e33574e",
+        "quote": "$ git config --global user.name \"John Doe\"\n$ git config --global user.email johndoe@example.com\n\nAgain, you need to do this only once if you pass the --global option, because then Git will always use that information for your user on that system.\nIf you want to override this with a different name or email address for specific projects, you can run the command without the --global option when you’re in that project.",
+        "locator": "Your Identity, lines 7948-7952"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
+          "snapshot_digest": "sha256:655541c20fe58e30c2e45803df422a5a1ed3658bf025ceaed6c1764089edcd27",
+          "quote": "For writing options: write to the repository `.git/config` file.\n\tThis is the default behavior.",
+          "locator": "OPTIONS (--local), lines 169-170"
+        }
+      ],
+      "rationale": "First-Time Git Setup shows setting `user.name` and `user.email` with `git config` and overriding them per repository without `--global`, and git-config.adoc confirms `--local` explicitly selects that default repository `.git/config` target."
+    },
+    {
+      "claim_id": "G06-021",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
+        "snapshot_digest": "sha256:123096436d7d47b718483fdfbc1660446474a77b2a5b33212f5360af89ca2f95",
+        "quote": "This command creates an empty Git repository - basically a `.git`\ndirectory with subdirectories for `objects`, `refs/heads`,\n`refs/tags`, and template files.",
+        "locator": "DESCRIPTION, lines 22-24"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitrepository-layout.adoc",
+          "snapshot_digest": "sha256:39ce8d137a30e1fd80eeae146b1c424e56f688f4ddd001259eb98543d3209439",
+          "quote": "A Git repository comes in two different flavours:\n\n * a `.git` directory at the root of the working tree;\n\n * a `<project>.git` directory that is a 'bare' repository\n   (i.e. without its own working tree), that is typically used for\n   exchanging histories with others by pushing into it and fetching\n   from it.",
+          "locator": "DESCRIPTION, lines 15-22"
+        }
+      ],
+      "rationale": "git-init.adoc confirms `git init` creates repository data in the dot-directory `.git`, and gitrepository-layout.adoc distinguishes the `.git` repository directory (containing objects, refs, and history) from the working tree."
+    },
+    {
+      "claim_id": "G06-022",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"expect_output\": [\n        \"No commits yet\",\n        \"Practice repository ready:\"\n      ]",
+        "locator": "blocks[1] (Task 1: Initialization), lines 34-37"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
+          "snapshot_digest": "sha256:123096436d7d47b718483fdfbc1660446474a77b2a5b33212f5360af89ca2f95",
+          "quote": "An initial branch without any\ncommits will be created (see the `--initial-branch` option below\nfor its name).",
+          "locator": "DESCRIPTION, lines 24-26"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "Show the branch and tracking info even in short-format.",
+          "locator": "OPTIONS (-b/--branch), line 34"
+        }
+      ],
+      "rationale": "git-init.adoc documents creating an initial branch (`main` via `--initial-branch=main`) with no commits, git-status.adoc confirms default long-format `git status` reports the branch, and the lab proof verifies `git status` on an empty repo on `main` outputs \"No commits yet\"."
+    },
+    {
+      "claim_id": "G06-023",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+        "locator": "DESCRIPTION, lines 17-20"
+      },
+      "rationale": "git-status.adoc documents that `git status` reports the current branch (shown by default in long format, and in short format with `-b`) along with staged (index vs. HEAD), unstaged (working tree vs. index), and untracked paths."
+    },
+    {
+      "claim_id": "G06-024",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+        "locator": "DESCRIPTION, lines 17-20"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "The purpose of gitignore files is to ensure that certain files\nnot tracked by Git remain untracked.\n\nTo stop tracking a file that is currently tracked, use\n'git rm --cached' to remove the file from the index.",
+          "locator": "NOTES, lines 155-159"
+        }
+      ],
+      "rationale": "git-status.adoc defines the three status categories as index vs. current HEAD commit (staged to be committed), working tree vs. index (not staged), and untracked non-ignored paths (unknown to the index, reinforced by gitignore.adoc)."
+    },
+    {
+      "claim_id": "G06-025",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+        "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+        "quote": "This type of redirection instructs the shell to read input from the\ncurrent source until it reads a line containing only delimiter\n(with no trailing blanks).\nAll of the lines read up to that point then become the standard\ninput (or file descriptor n if n is specified) for a command.",
+        "locator": "3.6.6 Here Documents"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+          "snapshot_digest": "sha256:d84ab3a81f9b64c73b31238b22c8aa2b785999aee2fedf5307d8dc18923bb03f",
+          "quote": "nano is a small and friendly editor.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "Bash 3.6.6 documents here-documents supplying stdin to a command (and 3.6.2 documents output redirection `>` creating/writing a file), backing the heredoc file write; nano(1) documents `nano` as a text editor for entering and saving text in files."
+    },
+    {
+      "claim_id": "G06-026",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+        "locator": "DESCRIPTION (lines 17-20)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "A `gitignore` file specifies intentionally untracked files that\nGit should ignore.",
+          "locator": "DESCRIPTION (lines 15-16)"
+        }
+      ],
+      "rationale": "git-status.adoc documents reporting local working-tree/index/HEAD state and reporting options such as `--untracked-files` and `--ignored`, while both git-status.adoc and gitignore.adoc document that gitignore rules exclude matching untracked files from status output."
+    },
+    {
+      "claim_id": "G06-027",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+        "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+        "quote": "It only\nadds the content of the specified file(s) at the time the add command is\nrun; if you want subsequent changes included in the next commit, then\nyou must run `git add` again to add the new content to the index.",
+        "locator": "DESCRIPTION (lines 32-35)"
+      },
+      "rationale": "git-add.adoc defines the index as the staging area for preparing the next commit and explicitly states that `git add` only adds the file content at the time it is run, requiring another `git add` for subsequent edits."
+    },
+    {
+      "claim_id": "G06-028",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "The default, long format, is designed to be human readable,\nverbose and descriptive.  Its contents and format are subject to change\nat any time.",
+        "locator": "OUTPUT (lines 164-166)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+          "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+          "quote": "The `git status` command can be used to obtain a summary of which\nfiles have changes that are staged for the next commit.",
+          "locator": "DESCRIPTION (lines 37-38)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes.",
+          "locator": "DESCRIPTION (lines 22-23)"
+        }
+      ],
+      "rationale": "While git-status.adoc, git-add.adoc, and git-commit.adoc back the behavior that staging moves a file into the index for the next commit as staged, none of the three candidate sources documents the exact long-format `git status` headings \"Untracked files\" or \"Changes to be committed.\" (git-status.adoc explicitly leaves long-format wording unspecified)."
+    },
+    {
+      "claim_id": "G06-029",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+        "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+        "quote": "`-q`::\n`--quiet`::\n\tSuppress commit summary message.",
+        "locator": "OPTIONS (lines 374-376)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"reason\": \"Sample history with illustrative object IDs. Block 9 checks the actual subjects and their order.\"",
+          "locator": "blocks[9].reason (line 149)"
+        }
+      ],
+      "rationale": "git-commit.adoc supports that `--quiet` suppresses the commit summary message, but neither git-commit.adoc nor the lab proof JSON backs that normal first-commit output shows a `root-commit` label, the commit subject, an object ID, or a change summary with the number of inserted lines."
+    },
+    {
+      "claim_id": "G06-030",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "The `--untracked-files=no` flag or the\n\t`status.showUntrackedFiles=no` config (see above for both):\n\tindicate that `git status` should not report untracked\n\tfiles.",
+        "locator": "UNTRACKED FILES AND PERFORMANCE (lines 484-487)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "Higher-level Git\ntools, such as 'git status' and 'git add',\nuse patterns from the sources specified above.",
+          "locator": "DESCRIPTION (lines 65-67)"
+        }
+      ],
+      "rationale": "git-status.adoc documents that normal mode (the default without `-u`) reports staged, unstaged, and non-ignored untracked paths, that `status.showUntrackedFiles=no` hides untracked files, and (with gitignore.adoc) that ignored files are omitted from `git status` unless `--ignored` is passed even though they still exist."
+    },
+    {
+      "claim_id": "G06-031",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+        "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+        "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes. The new commit is a\ndirect child of HEAD, usually the tip of the current branch, and the\nbranch is updated to point to it",
+        "locator": "DESCRIPTION (lines 22-25)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository",
+          "snapshot_digest": "sha256:fd3c703b0881242346628fd344df661014e900a77f345321eb9c10c74fc9ccb6",
+          "quote": "If the sensitive data is a secret, such as a password, token, or credential, first revoke or rotate the secret.",
+          "locator": "About removing sensitive data from a repository"
+        }
+      ],
+      "rationale": "git-commit.adoc states that a new commit is created as a direct child of HEAD rather than replacing the previous commit, and GitHub's sensitive-data guide confirms that committed secrets/tokens remain in the commits that introduced them in repository history unless history is rewritten."
+    },
+    {
+      "claim_id": "G06-032",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://v1-35.docs.kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+        "snapshot_digest": "sha256:80d80d450eb2d166ca431c09d69cba36086ae46494fd4703d17b1344b1fa308c",
+        "quote": "Labels are intended to be used to specify identifying attributes of objects\nthat are meaningful and relevant to users, but do not directly imply semantics\nto the core system. Labels can be used to organize and to select subsets of\nobjects.",
+        "locator": "Labels and Selectors"
+      },
+      "rationale": "The Kubernetes Labels and Selectors doc states that labels specify identifying attributes to select subsets of objects, are ideal for UIs, CLIs (`kubectl`), tooling and automation, and are used via label selectors by controllers such as ReplicationControllers, ReplicaSets, and Deployments."
+    },
+    {
+      "claim_id": "G06-033",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).  In other\n\twords, the differences are what you _could_ tell Git to\n\tfurther add to the index but you still haven't.",
+        "locator": "DESCRIPTION (lines 28-31)"
+      },
+      "rationale": "git-diff.adoc explicitly states that `git diff [<options>] [--] [<path>...]` shows changes in the working tree relative to the index that have not yet been staged."
+    },
+    {
+      "claim_id": "G06-034",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you have in your\n\tworking tree relative to the named _<commit>_.  You can\n\tuse `HEAD` to compare it with the latest commit, or a\n\tbranch name to compare with the tip of a different\n\tbranch.",
+        "locator": "DESCRIPTION (lines 63-67)"
+      },
+      "rationale": "git-diff.adoc documents that `git diff <commit>` (with `HEAD`) compares the working tree directly against that commit, showing all working-tree changes since the last commit (equivalent to what `git commit -a` would commit) regardless of staging."
+    },
+    {
+      "claim_id": "G06-035",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/diff-generate-patch.adoc",
+        "snapshot_digest": "sha256:d76c159e56adc90cf5010d7425bb07206064c856b201b880c169ef46a697ed08",
+        "quote": "4.   Chunk header format is modified to prevent people from\n     accidentally feeding it to `patch -p1`. Combined diff format\n     was created for review of merge commit changes, and was not\n     meant to be applied. The change is similar to the change in the\n     extended 'index' header:\n\n       @@@ <from-file-range> <from-file-range> <to-file-range> @@@",
+        "locator": "Combined diff format (lines 173-179)"
+      },
+      "rationale": "diff-generate-patch.adoc backs `---`/`+++` headers and `-`/`+`/space line prefixes, but neither candidate source documents the `@@` hunk header giving line ranges for a standard two-file diff (only combined-diff `@@@` headers for merge commits are shown) or states that a regular diff always orders a changed line as a removal followed by an addition."
+    },
+    {
+      "claim_id": "G06-036",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:db40e9d7ba18ddc03a77af031d73db497b294c83fe299f9e3846df6ad296e86f",
+        "quote": "Alternatively, you can edit the Deployment and change .spec.template.spec.containers[0].image from nginx:1.14.2 to nginx:1.16.1:",
+        "locator": "Updating a Deployment (line 156)"
+      },
+      "rationale": "The Kubernetes Deployment doc shows changing the container image tag (e.g., `nginx:1.14.2` to `nginx:1.16.1`, where `nginx:1.16.1 indicates the new image and its tag`) updates the Pods to a different image, and documents that `.spec.replicas` sets desired Pods while `AVAILABLE` and `availableReplicas` depend on the desired replica count."
+    },
+    {
+      "claim_id": "G06-037",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://v1-35.docs.kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+        "snapshot_digest": "sha256:80d80d450eb2d166ca431c09d69cba36086ae46494fd4703d17b1344b1fa308c",
+        "quote": "Equality- or inequality-based requirements allow filtering by label keys and values.\nMatching objects must satisfy all of the specified label constraints, though they may\nhave additional labels as well.",
+        "locator": "Label selectors / Equality-based requirement"
+      },
+      "rationale": "The Kubernetes labels documentation confirms that label selectors filter objects by label keys and values and that matching objects must satisfy all specified label constraints."
+    },
+    {
+      "claim_id": "G06-038",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:db40e9d7ba18ddc03a77af031d73db497b294c83fe299f9e3846df6ad296e86f",
+        "quote": "The Pod template's specification, or .spec field, indicates that\nthe Pods run one container, nginx, which runs the nginx\nDocker Hub image at version 1.14.2.",
+        "locator": "Creating a Deployment"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:db40e9d7ba18ddc03a77af031d73db497b294c83fe299f9e3846df6ad296e86f",
+          "quote": "Your Deployment may get stuck trying to deploy its newest ReplicaSet without ever completing. This can occur\ndue to some of the following factors:\nInsufficient quota\nReadiness probe failures\nImage pull errors\nInsufficient permissions\nLimit ranges\nApplication runtime misconfiguration",
+          "locator": "Failed Deployment"
+        }
+      ],
+      "rationale": "The Deployment documentation shows that the Pod template (.spec.template) specifies the container image (e.g., Docker Hub image) and that updating it triggers a rollout whose outcome depends on rollout progress, image pulls/resolution, and application runtime configuration."
+    },
+    {
+      "claim_id": "G06-039",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).  In other\n\twords, the differences are what you _could_ tell Git to\n\tfurther add to the index but you still haven't.  You can\n\tstage these changes by using linkgit:git-add[1].",
+        "locator": "DESCRIPTION, git diff"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+          "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+          "quote": "Add contents of new or changed files to the index.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-add adds the changed file contents to the index, and plain git diff shows only changes in the working tree relative to the index that have not yet been added, so it produces no output once working files match the index."
+    },
+    {
+      "claim_id": "G06-040",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you staged for the next\n\tcommit relative to the named _<commit>_.  Typically you\n\twould want comparison with the latest commit, so if you\n\tdo not give _<commit>_, it defaults to `HEAD`.\n\tIf `HEAD` does not exist (e.g. unborn branches) and\n\t_<commit>_ is not given, it shows all staged changes.\n\t`--staged` is a synonym of `--cached`.",
+        "locator": "DESCRIPTION, git diff --cached"
+      },
+      "rationale": "git-diff.adoc documents that --staged is a synonym of --cached and that without a commit argument it compares staged changes in the index against HEAD (the latest commit), matching the page example."
+    },
+    {
+      "claim_id": "G06-041",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-restore.adoc",
+        "snapshot_digest": "sha256:1d1ddfabee3ed19290f174e88b10884152b564048a8acd845b00074605e796d8",
+        "quote": "By default, if `--staged` is given, the contents are restored from `HEAD`,\notherwise from the index.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-restore.adoc",
+          "snapshot_digest": "sha256:1d1ddfabee3ed19290f174e88b10884152b564048a8acd845b00074605e796d8",
+          "quote": "If neither option is specified,\n\tby default the working tree is restored. Specifying `--staged`\n\twill only restore the index. Specifying both restores both.",
+          "locator": "OPTIONS, --worktree / --staged"
+        }
+      ],
+      "rationale": "git-restore.adoc confirms that --staged restores only the index from HEAD by default (leaving the working file untouched), while plain git restore restores the working tree from the index."
+    },
+    {
+      "claim_id": "G06-042",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rm.adoc",
+        "snapshot_digest": "sha256:9dfe80c55a2cb899d1a31cb1998f8dc0372134310f635e413079b6578b6c24fd",
+        "quote": "Use this option to unstage and remove paths only from the index.\n\tWorking tree files, whether modified or not, will be\n\tleft alone.",
+        "locator": "OPTIONS, --cached"
+      },
+      "rationale": "git-rm.adoc documents that git rm --cached removes named paths only from the index while leaving the local working-tree files untouched, staging the removal to be committed."
+    },
+    {
+      "claim_id": "G06-043",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
+        "snapshot_digest": "sha256:67e2e76723555409941d7a67d501d44e835a98a657fa71fbba664bda74255305",
+        "quote": "Shows the commit logs.\n\n:git-log: 1\ninclude::rev-list-description.adoc[]",
+        "locator": "DESCRIPTION"
+      },
+      "rationale": "The sole candidate source is raw git-log.adoc with unexpanded AsciiDoc includes (rev-list-description.adoc, rev-list-options.adoc, pretty-formats.adoc); it does not document newest-first default ordering or that default output includes commit identifiers, author information, dates, and messages."
+    },
+    {
+      "claim_id": "G06-044",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitglossary.adoc",
+        "snapshot_digest": "sha256:e39080b0413f539ce87091dd7a1637823d2b7899a2df1d9d03068484ff92c904",
+        "quote": "DESCRIPTION\n-----------\n\ninclude::glossary-content.adoc[]",
+        "locator": "DESCRIPTION"
+      },
+      "rationale": "All three candidate sources (gitglossary.adoc, gitrevisions.adoc, git-log.adoc) are raw AsciiDoc files whose included content files are not expanded in the captured text, so none of them mention SHA-1 object names, long hashes, or shortening to unambiguous prefixes."
+    },
+    {
+      "claim_id": "G06-045",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://git-scm.com/docs/git-log",
+        "snapshot_digest": "sha256:a37748a269d75cac7118019de60e055a2bd0f3008261dc93640eb49663bdc607",
+        "quote": "--oneline \n\nThis is a shorthand for --pretty=oneline --abbrev-commit\nused together.",
+        "locator": "Commit Formatting, --oneline"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://git-scm.com/docs/git-log",
+          "snapshot_digest": "sha256:a37748a269d75cac7118019de60e055a2bd0f3008261dc93640eb49663bdc607",
+          "quote": "Instead of showing the full 40-byte hexadecimal commit object\nname, show a prefix that names the object uniquely.",
+          "locator": "Commit Formatting, --abbrev-commit"
+        },
+        {
+          "retrieval_uri": "https://git-scm.com/docs/git-log",
+          "snapshot_digest": "sha256:a37748a269d75cac7118019de60e055a2bd0f3008261dc93640eb49663bdc607",
+          "quote": "oneline \n\n<hash> <title-line>\n\nThis is designed to be as compact as possible.",
+          "locator": "PRETTY FORMATS, oneline"
+        }
+      ],
+      "rationale": "The rendered git-log documentation states that --oneline is shorthand for --pretty=oneline --abbrev-commit, which outputs each commit's abbreviated hash and title line (subject) on one line."
+    },
+    {
+      "claim_id": "G06-046",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
+        "snapshot_digest": "sha256:67e2e76723555409941d7a67d501d44e835a98a657fa71fbba664bda74255305",
+        "quote": "Without this flag, `git log -p <path>...` shows commits that\n\ttouch the specified paths, and diffs about the same specified\n\tpaths.",
+        "locator": "OPTIONS, --full-diff"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
+          "snapshot_digest": "sha256:67e2e76723555409941d7a67d501d44e835a98a657fa71fbba664bda74255305",
+          "quote": "`git log -p -m --first-parent`::\n\n\tShows the history including change diffs",
+          "locator": "EXAMPLES"
+        }
+      ],
+      "rationale": "git-log.adoc explicitly documents using git log -p to display commits along with their change diffs (patches)."
+    },
+    {
+      "claim_id": "G06-047",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
+        "snapshot_digest": "sha256:67e2e76723555409941d7a67d501d44e835a98a657fa71fbba664bda74255305",
+        "quote": "Note that unless one of `--diff-merges` variants (including short\n`-m`, `-c`, `--cc`, and `--dd` options) is explicitly given, merge commits\nwill not show a diff, even if a diff format like `--patch` is\nselected, nor will they match search options like `-S`. The exception\nis when `--first-parent` is in use, in which case `first-parent` is\nthe default format for merge commits.",
+        "locator": "DIFF FORMATTING"
+      },
+      "rationale": "git-log.adoc explicitly states that merge commits do not show a diff by default even with --patch unless a --diff-merges variant is given or --first-parent is used."
+    },
+    {
+      "claim_id": "G06-048",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-remote.adoc",
+        "snapshot_digest": "sha256:e7077112df35a9d9bcc1bdde63d3b7336de3226bf41af56e58f164b1978320c0",
+        "quote": "Manage the set of repositories (\"remotes\") whose branches you track.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+          "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+          "quote": "Fetch branches and/or tags (collectively, \"refs\") from one or more\nother repositories, along with the objects necessary to complete their\nhistories.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+          "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+          "quote": "Updates one or more branches, tags, or other references in one or more\nremote repositories from your local repository, and sends all necessary\ndata that isn't already on the remote.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+          "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+          "quote": "If the repository is specified as a local path (e.g., `/path/to/repo`),\nthis is the default, and `--local` is essentially a no-op.  If the\nrepository is specified as a URL, then this flag is ignored",
+          "locator": "OPTIONS, --local"
+        }
+      ],
+      "rationale": "The candidate Git manuals define remotes as tracked repositories you can fetch from or push to, and show that a repository can be addressed by a remote URL (such as a hosting service) or a local filesystem path."
+    },
+    {
+      "claim_id": "G06-049",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-remote.adoc",
+        "snapshot_digest": "sha256:e7077112df35a9d9bcc1bdde63d3b7336de3226bf41af56e58f164b1978320c0",
+        "quote": "Add a remote named _<name>_ for the repository at\n_<URL>_.",
+        "locator": "COMMANDS -> add"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+          "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+          "quote": "Instead of using the remote name `origin` to keep track of the upstream\n\trepository, use _<name>_.  Overrides `clone.defaultRemoteName` from the\n\tconfig.",
+          "locator": "OPTIONS -> --origin=<name>"
+        }
+      ],
+      "rationale": "git-remote documents adding a remote under any chosen local <name> for a <URL> (and renaming it locally), while git-clone confirms `origin` is the default remote name for tracking the upstream repository and can be overridden with any local <name>."
+    },
+    {
+      "claim_id": "G06-050",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+        "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+        "quote": "Clones a repository into a newly created directory, creates\nremote-tracking branches for each branch in the cloned repository\n(visible using `git branch --remotes`), and creates and checks out an\ninitial branch that is forked from the cloned repository's\ncurrently active branch.",
+        "locator": "DESCRIPTION, lines 25-29"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+          "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+          "quote": "This default configuration is achieved by creating references to\nthe remote branch heads under `refs/remotes/origin` and\nby initializing `remote.origin.url` and `remote.origin.fetch`\nconfiguration variables.",
+          "locator": "DESCRIPTION, lines 37-40"
+        }
+      ],
+      "rationale": "git-clone documents cloning an existing repository URL, fetching its history (unless truncated by options like --depth), creating and checking out an initial branch from the remote's active branch, and naming the default remote `origin`."
+    },
+    {
+      "claim_id": "G06-051",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+        "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+        "quote": "For every branch that is up to date or successfully pushed, add\n\tupstream (tracking) reference, used by argument-less\n\tlinkgit:git-pull[1] and other commands.",
+        "locator": "OPTIONS -> -u / --set-upstream"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+          "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+          "quote": "Without additional configuration, pushes the current branch to\n\tthe configured upstream (`branch.<name>.merge` configuration\n\tvariable) if it has the same name as the current branch, and\n\terrors out without pushing otherwise.",
+          "locator": "EXAMPLES -> git push origin"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+          "snapshot_digest": "sha256:9663af6bb8c8e9c5a9faba6af5c59a859872abcfbbe9d2da7ccb38e92fb77b7a",
+          "quote": "if you run `git pull`\nwith no arguments this defaults to the <<UPSTREAM-BRANCHES,upstream>>\nfor the current branch.",
+          "locator": "DESCRIPTION, lines 22-24"
+        }
+      ],
+      "rationale": "git-push documents pushing local branches/objects to a remote, `-u`/`--set-upstream` recording the upstream tracking reference, and argument-less push behavior depending on configuration (`push.default` and `remote.<name>.push`), while git-pull confirms argument-less pulls default to the configured upstream."
+    },
+    {
+      "claim_id": "G06-052",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+        "snapshot_digest": "sha256:9663af6bb8c8e9c5a9faba6af5c59a859872abcfbbe9d2da7ccb38e92fb77b7a",
+        "quote": "git-pull - Fetch from and integrate with another repository or a local branch",
+        "locator": "NAME"
+      },
+      "rationale": "git-pull directly defines `git pull` as fetching from and integrating with another repository or local branch."
+    },
+    {
+      "claim_id": "G06-053",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+        "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+        "quote": "The above command copies all branches from the remote `refs/heads/`\nnamespace and stores them to the local `refs/remotes/origin/` namespace,\nunless the `remote.<repository>.fetch` option is used to specify a\nnon-default refspec.",
+        "locator": "EXAMPLES -> git fetch origin"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://git-scm.com/docs/git-fetch",
+          "snapshot_digest": "sha256:dd23d37ce01e2a261ff4df7330d941a354ff36eae86862384b1d6c45757fd072",
+          "quote": "By default git fetch refuses to update the head which\ncorresponds to the current branch.",
+          "locator": "OPTIONS -> --update-head-ok"
+        },
+        {
+          "retrieval_uri": "https://git-scm.com/docs/git-fetch",
+          "snapshot_digest": "sha256:dd23d37ce01e2a261ff4df7330d941a354ff36eae86862384b1d6c45757fd072",
+          "quote": "its new tip will not be a descendant of its previous tip\n(as stored in your remote-tracking branch the last time\nyou fetched).",
+          "locator": "OPTIONS -> <refspec> Note"
+        }
+      ],
+      "rationale": "git-fetch and git-scm's git-fetch docs show that `origin/*` refs are stored locally under `refs/remotes/origin/` as of the last fetch (requiring repeated fetches as the remote moves and retaining stale refs until pruned) and that `git fetch` refreshes them without updating or integrating into the current branch."
+    },
+    {
+      "claim_id": "G06-054",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
+        "snapshot_digest": "sha256:67e2e76723555409941d7a67d501d44e835a98a657fa71fbba664bda74255305",
+        "quote": "`origin..HEAD`\n\tspecifies all the commits reachable from the current commit\n\t(i.e. `HEAD`), but not from `origin`.",
+        "locator": "OPTIONS -> <revision-range>"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge-base.adoc",
+          "snapshot_digest": "sha256:d3cf8078bc9e34dfca1342d1f4d9a5485cc81f0bb624d124ce87725624f60e82",
+          "quote": "A common ancestor\nthat does not have any better common ancestor is a 'best common\nancestor', i.e. a 'merge base'.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+          "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+          "quote": "This form is to view the changes on the branch containing\n\tand up to the second _<commit>_, starting at a common ancestor\n\tof both _<commit>_.  `git diff A...B` is equivalent to\n\t`git diff $(git merge-base A B) B`.",
+          "locator": "DESCRIPTION -> git diff <commit>...<commit>"
+        }
+      ],
+      "rationale": "git-log documents `A..B` as commits reachable from `B` but not `A` (with git-merge-base noting reachability through the parent relationship and defining a merge base as a best common ancestor), and git-diff defines `A...B` as showing changes on the second side since the merge base."
+    },
+    {
+      "claim_id": "G06-055",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Display or do not display detailed ahead/behind counts for the\n\tbranch relative to its upstream branch.  Defaults to `true`.",
+        "locator": "OPTIONS -> --ahead-behind"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+          "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+          "quote": "You often interact with the same remote repository by\nregularly and repeatedly fetching from it.  In order to keep track\nof the progress of such a remote repository, `git fetch` allows you\nto configure `remote.<repository>.fetch` configuration variables.",
+          "locator": "CONFIGURED REMOTE-TRACKING BRANCHES"
+        }
+      ],
+      "rationale": "git-status computes ahead/behind counts relative to the local upstream branch reference (when its commit is present locally), and git-fetch documents that `git fetch` is what updates local remote-tracking branches (`refs/remotes/origin/*`) to track changes on the remote."
+    },
+    {
+      "claim_id": "G06-056",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+        "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+        "quote": "When an update changes a branch (or more in general, a ref) that used to\npoint at commit A to point at another commit B, it is called a\nfast-forward update if and only if B is a descendant of A.",
+        "locator": "NOTE ABOUT FAST-FORWARDS"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+          "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+          "quote": "In this case, a new commit is not needed to store the\ncombined history; instead, the `HEAD` (along with the index) is\nupdated to point at the named commit, without creating an extra\nmerge commit.",
+          "locator": "FAST-FORWARD MERGE"
+        }
+      ],
+      "rationale": "git-push defines a fast-forward strictly as moving a branch to a descendant commit (and illustrates that diverged branches with independent commits cannot fast-forward), while git-merge confirms a fast-forward updates HEAD without creating a merge commit and non-fast-forward merges require a merge commit."
+    },
+    {
+      "claim_id": "G06-057",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+        "snapshot_digest": "sha256:9663af6bb8c8e9c5a9faba6af5c59a859872abcfbbe9d2da7ccb38e92fb77b7a",
+        "quote": "1. `git pull --ff-only` will only do \"fast-forward\" updates: it\n   fails if your local branch has diverged from the remote branch.\n   This is the default.",
+        "locator": "DESCRIPTION, lines 29-31"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+          "snapshot_digest": "sha256:9663af6bb8c8e9c5a9faba6af5c59a859872abcfbbe9d2da7ccb38e92fb77b7a",
+          "quote": "You can also set the configuration options `pull.rebase`, `pull.squash`,\nor `pull.ff` with your preferred behaviour.",
+          "locator": "DESCRIPTION, lines 36-37"
+        }
+      ],
+      "rationale": "git-pull and git-rebase back `--no-rebase`, `--rebase` (replaying commits as new commits and warning against rewriting published history), `--ff-only`, and config options (`pull.rebase`, `pull.squash`, `pull.ff`), but neither candidate source backs the assertion that a plain pull's behavior depends on Git version (git-pull simply states `--ff-only` is the default)."
+    },
+    {
+      "claim_id": "G06-058",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+        "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+        "quote": "Usually, `git push` refuses to update a remote ref that is\n\tnot an ancestor of the local ref used to overwrite it.",
+        "locator": "OPTIONS -> --force-with-lease"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+          "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+          "quote": "If somebody else built on top of your original history while you are\nrebasing, the tip of the branch at the remote may advance with their\ncommit, and blindly pushing with `--force` will lose their work.",
+          "locator": "OPTIONS -> --force-with-lease"
+        }
+      ],
+      "rationale": "git-push explicitly states that a normal push refuses non-ancestor (non-fast-forward) updates and that forcing with `--force` disables that check and can lose another contributor's commits on the remote branch."
+    },
+    {
+      "claim_id": "G06-059",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+        "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+        "quote": "Updates one or more branches, tags, or other references in one or more\nremote repositories from your local repository, and sends all necessary\ndata that isn't already on the remote.",
+        "locator": "DESCRIPTION, lines 21-23"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+          "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+          "quote": "You can make interesting things happen to a repository\nevery time you push into it, by setting up 'hooks' there.",
+          "locator": "DESCRIPTION, lines 59-60"
+        },
+        {
+          "retrieval_uri": "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:db40e9d7ba18ddc03a77af031d73db497b294c83fe299f9e3846df6ad296e86f",
+          "quote": "You describe a desired state in a Deployment, and the Deployment Controller changes the actual state to the desired state at a controlled rate.",
+          "locator": "Deployments overview"
+        }
+      ],
+      "rationale": "git-push documents that pushing only updates remote refs and sends objects (requiring configured hooks for automated actions on push), and the Kubernetes Deployments documentation shows that deploying requires separately applying or updating a Deployment resource (such as with `kubectl apply -f`) for the controller to roll out."
+    },
+    {
+      "claim_id": "G06-060",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+        "quote": "A `gitignore` file specifies intentionally untracked files that\nGit should ignore.\nFiles already tracked by Git are not affected; see the NOTES\nbelow for details.",
+        "locator": "DESCRIPTION, lines 15-18"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "Each line in a `gitignore` file specifies a pattern.",
+          "locator": "DESCRIPTION, line 20"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "Patterns read from a `.gitignore` file in the same directory\n   as the path, or in any parent directory (up to the top-level of the working\n   tree)",
+          "locator": "DESCRIPTION, lines 29-31"
+        }
+      ],
+      "rationale": "gitignore.adoc documents `.gitignore` as a line-oriented text file (checked up to the top-level/root of the working tree, as shown in the root `.gitignore` examples) where each line specifies a pattern for untracked files to ignore."
+    },
+    {
+      "claim_id": "G06-061",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+        "quote": "Files already tracked by Git are not affected; see the NOTES\nbelow for details.",
+        "locator": "DESCRIPTION, lines 17-18"
+      },
+      "rationale": "gitignore.adoc explicitly states that files already tracked by Git are not affected by ignore patterns, so matching tracked files remain tracked."
+    },
+    {
+      "claim_id": "G06-062",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository",
+        "snapshot_digest": "sha256:fd3c703b0881242346628fd344df661014e900a77f345321eb9c10c74fc9ccb6",
+        "quote": "If the sensitive data is a secret, such as a password, token, or credential, first revoke or rotate the secret. Once the secret has been revoked or rotated and can no longer be used for access, you generally don't need to rewrite repository history.",
+        "locator": "About removing sensitive data from a repository, line 29"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository",
+          "snapshot_digest": "sha256:fd3c703b0881242346628fd344df661014e900a77f345321eb9c10c74fc9ccb6",
+          "quote": "There are a few things you can do to avoid committing or pushing things that should not be shared:",
+          "locator": "Avoiding accidental commits in the future, line 156"
+        }
+      ],
+      "rationale": "GitHub's sensitive-data guidance directly backs this operational advice: avoid pushing commits that should not be shared, and when a credential is exposed, first revoke or rotate it so it can no longer be used for access."
+    },
+    {
+      "claim_id": "G06-063",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rm.adoc",
+        "snapshot_digest": "sha256:9dfe80c55a2cb899d1a31cb1998f8dc0372134310f635e413079b6578b6c24fd",
+        "quote": "Use this option to unstage and remove paths only from the index.\n\tWorking tree files, whether modified or not, will be\n\tleft alone.",
+        "locator": "OPTIONS --cached, lines 68-70"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes. The new commit is a\ndirect child of HEAD, usually the tip of the current branch, and the\nbranch is updated to point to it",
+          "locator": "DESCRIPTION, lines 22-25"
+        }
+      ],
+      "rationale": "git-rm --cached removes the path only from the index, and git-commit records the index in a new commit that is a direct child of HEAD rather than rewriting prior commits, leaving earlier commits intact."
+    },
+    {
+      "claim_id": "G06-064",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "`??` is used for untracked paths. Ignored files are\n\tnot listed unless `--ignored` is used; if it is, ignored files are indicated\n\tby `!!`.",
+        "locator": "Short Format, lines 202-204"
+      },
+      "rationale": "git-status.adoc directly documents that ignored untracked files are hidden from status unless --ignored is passed, and that short output marks untracked paths with ?? and ignored paths with !!."
+    },
+    {
+      "claim_id": "G06-065",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+        "quote": "An optional prefix \"`!`\" which negates the pattern; any\n   matching file excluded by a previous pattern will become\n   included again.",
+        "locator": "PATTERN FORMAT, lines 82-84"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "If there is a separator at the beginning or middle (or both) of the\n   pattern, then the pattern is relative to the directory level of the\n   particular `.gitignore` file itself. Otherwise the pattern may also\n   match at any level below the `.gitignore` level.",
+          "locator": "PATTERN FORMAT, lines 94-97"
+        },
+        {
+          "retrieval_uri": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
+          "snapshot_digest": "sha256:3d4648b93097312a16612b05184923c90e7c915b7a0811b82ad2004e84ccce60",
+          "quote": "Standard glob patterns work, and will be applied recursively throughout the entire working tree.",
+          "locator": "Ignoring Files, line 8105"
+        }
+      ],
+      "rationale": "gitignore.adoc and Pro Git document that patterns without a slash (like *.log) match recursively at any depth, a later ! prefix negates an earlier exclusion, and a leading / anchors the pattern to the directory containing that .gitignore file."
+    },
+    {
+      "claim_id": "G06-066",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+        "quote": "If one wants to restrict\n   this only to the directory and not in its subdirectories,\n   one can prepend the pattern with a slash, i.e. `/hello.*`;\n   the pattern now matches `hello.txt`, `hello.c` but not\n   `a/hello.java`.",
+        "locator": "EXAMPLES, lines 171-175"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "An optional prefix \"`!`\" which negates the pattern; any\n   matching file excluded by a previous pattern will become\n   included again.",
+          "locator": "PATTERN FORMAT, lines 82-84"
+        }
+      ],
+      "rationale": "Combining the ! negation prefix with a leading / in a root .gitignore restricts the re-inclusion to the top-level directory while keeping matching files in subdirectories ignored (as also shown in gitignore.adoc EXAMPLES with !/... patterns)."
+    },
+    {
+      "claim_id": "G06-067",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+        "locator": "DESCRIPTION, lines 17-20"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+          "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+          "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).  In other\n\twords, the differences are what you _could_ tell Git to\n\tfurther add to the index but you still haven't.  You can\n\tstage these changes by using linkgit:git-add[1].",
+          "locator": "DESCRIPTION, lines 28-32"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+          "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+          "quote": "For example, if you've edited `file.c` and want\nto commit your changes to that file, you can run:\n\n   git add file.c",
+          "locator": "DESCRIPTION, lines 24-27"
+        }
+      ],
+      "rationale": "This workflow advice relies on the documented mechanisms of git status (listing tracked/untracked state), git diff (reviewing unstaged changes relative to the index), and git add <file> (staging named files)."
+    },
+    {
+      "claim_id": "G06-068",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+        "quote": "A project normally\n   includes such `.gitignore` files in its repository, containing patterns for\n   files generated as part of the project build.",
+        "locator": "DESCRIPTION, lines 33-35"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "Patterns which should be version-controlled and distributed to\n   other repositories via clone (i.e., files that all developers will want\n   to ignore) should go into a `.gitignore` file.",
+          "locator": "DESCRIPTION, lines 45-47"
+        }
+      ],
+      "rationale": "In context of the repository-root .gitignore pattern, gitignore.adoc supports using a committed top-level .gitignore to specify intentionally untracked files—such as generated build files and other files all developers want ignored—shared via clone."
+    },
+    {
+      "claim_id": "G06-069",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+        "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+        "quote": "Also a\n\tleading directory name (e.g. `dir` to add `dir/file1`\n\tand `dir/file2`) can be given to update the index to\n\tmatch the current state of the directory as a whole (e.g.\n\tspecifying `dir` will record not just a file `dir/file1`\n\tmodified in the working tree, a file `dir/file2` added to\n\tthe working tree, but also a file `dir/file3` removed from\n\tthe working tree).",
+        "locator": "OPTIONS <pathspec>, lines 53-60"
+      },
+      "rationale": "In the context of typing git add ., git-add.adoc documents that passing a directory pathspec updates the index to match the entire current state of that directory, adding any unignored new or modified files present there."
+    },
+    {
+      "claim_id": "G06-070",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+        "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+        "quote": "`git pull` and `git merge` will stop without doing anything when\nlocal uncommitted changes overlap with files that `git pull`/`git\nmerge` may need to update.",
+        "locator": "PRE-MERGE CHECKS, lines 147-149"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+          "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+          "quote": "A merge stops if there's a conflict that cannot be resolved\nautomatically or if `--no-commit` was provided when initiating the\nmerge. At that point you can run `git merge --abort` or `git merge\n--continue`.",
+          "locator": "DESCRIPTION, lines 49-52"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+          "snapshot_digest": "sha256:9663af6bb8c8e9c5a9faba6af5c59a859872abcfbbe9d2da7ccb38e92fb77b7a",
+          "quote": "1. `git pull --ff-only` will only do \"fast-forward\" updates: it\n   fails if your local branch has diverged from the remote branch.\n   This is the default.",
+          "locator": "DESCRIPTION, lines 29-31"
+        }
+      ],
+      "rationale": "git-merge.adoc and git-pull.adoc document that integration stops/aborts when local uncommitted or staged changes conflict with updated files or when a fast-forward pull sees divergence, and stops on merge conflicts requiring resolution or abort."
+    },
+    {
+      "claim_id": "G06-071",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+        "locator": "DESCRIPTION, lines 17-20"
+      },
+      "rationale": "git-status.adoc documents that git status reports staged changes (index vs. HEAD), unstaged changes (working tree vs. index), and untracked working-tree paths."
+    },
+    {
+      "claim_id": "G06-072",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).  In other\n\twords, the differences are what you _could_ tell Git to\n\tfurther add to the index but you still haven't.  You can\n\tstage these changes by using linkgit:git-add[1].",
+        "locator": "DESCRIPTION, lines 28-32"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+          "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+          "quote": "When you run `git commit` without any other arguments, it will only\ncommit staged changes. For example, if you've edited `file.c` and want\nto commit your changes to that file, you can run:\n\n   git add file.c",
+          "locator": "DESCRIPTION, lines 23-27"
+        }
+      ],
+      "rationale": "git-diff.adoc documents reviewing unstaged differences relative to the index before staging, and git-add.adoc documents selectively staging specific files into the index."
+    },
+    {
+      "claim_id": "G06-073",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you staged for the next\n\tcommit relative to the named _<commit>_.  Typically you\n\twould want comparison with the latest commit, so if you\n\tdo not give _<commit>_, it defaults to `HEAD`.\n\tIf `HEAD` does not exist (e.g. unborn branches) and\n\t_<commit>_ is not given, it shows all staged changes.\n\t`--staged` is a synonym of `--cached`.",
+        "locator": "DESCRIPTION (git diff --cached / --staged)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-restore.adoc",
+          "snapshot_digest": "sha256:1d1ddfabee3ed19290f174e88b10884152b564048a8acd845b00074605e796d8",
+          "quote": "The command can also be used to restore the content in the index with\n`--staged`, or restore both the working tree and the index with\n`--staged --worktree`.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-diff.adoc documents git diff --staged (synonym of --cached) for inspecting staged changes for the next commit, and git-restore.adoc documents restoring/unstaging index content with --staged."
+    },
+    {
+      "claim_id": "G06-074",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+        "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+        "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "`-m <msg>`::\n`--message=<msg>`::\n\tUse _<msg>_ as the commit message.",
+          "locator": "OPTIONS (-m / --message)"
+        }
+      ],
+      "rationale": "git-commit.adoc documents git commit creating a new commit from the staged index contents with a log message describing the changes, and documents -m <msg> for supplying that commit message."
+    },
+    {
+      "claim_id": "G06-075",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+          "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+          "quote": "$ git fetch origin\n------------------------------------------------\n+\nThe above command copies all branches from the remote `refs/heads/`\nnamespace and stores them to the local `refs/remotes/origin/` namespace",
+          "locator": "EXAMPLES"
+        }
+      ],
+      "rationale": "git-status.adoc documents checking uncommitted staged, unstaged, and untracked work, and git-fetch.adoc documents git fetch origin updating local remote-tracking refs under refs/remotes/origin/ so they can be inspected before integrating."
+    },
+    {
+      "claim_id": "G06-076",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+        "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+        "quote": "The command by default does not allow an update that is not a fast-forward\nto prevent such loss of history.\n\nIf you do not want to lose your work (history from X to B) or the work by\nthe other person (history from X to A), you would need to first fetch the\nhistory from the repository, create a history that contains changes done\nby both parties, and push the result back.",
+        "locator": "NOTE ABOUT FAST-FORWARDS"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github",
+          "snapshot_digest": "sha256:805017d54e86b14a03f8dbf759f0ded6368dbb66996bc17442071521c7261392",
+          "quote": "To push the changes in your local repository to GitHub, run the following command.\ngit push -u origin main",
+          "locator": "Adding a local repository to GitHub using Git"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+          "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+          "quote": "Fetch branches and/or tags (collectively, \"refs\") from one or more\nother repositories, along with the objects necessary to complete their\nhistories.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-push.adoc documents pushing local commits, rejecting non-fast-forward pushes when the remote has commits you lack, and fetching plus integrating before pushing again; the GitHub import guide documents explicit git push -u origin main, and git-fetch.adoc documents fetching remote histories."
+    },
+    {
+      "claim_id": "G06-077",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
+        "snapshot_digest": "sha256:123096436d7d47b718483fdfbc1660446474a77b2a5b33212f5360af89ca2f95",
+        "quote": "This command creates an empty Git repository - basically a `.git`\ndirectory with subdirectories for `objects`, `refs/heads`,\n`refs/tags`, and template files.  An initial branch without any\ncommits will be created",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+          "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+          "quote": "Clones a repository into a newly created directory, creates\nremote-tracking branches for each branch in the cloned repository\n(visible using `git branch --remotes`), and creates and checks out an\ninitial branch that is forked from the cloned repository's\ncurrently active branch.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-init.adoc documents creating a new empty local repository without commits, and git-clone.adoc documents copying an existing repository into a new local directory with remote-tracking branches and an initial branch forked from its existing history."
+    },
+    {
+      "claim_id": "G06-078",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/progit/progit2/a013e3230a1207cfa5ae94d28ba7d2021063c337/book/01-introduction/sections/history.asc",
+        "snapshot_digest": "sha256:22951e4e84e2094b777f44f72c6069a5f5ea3afeea87d1a538f2f4dcdb2f169b",
+        "quote": "In 2005, the relationship between the community that developed the Linux kernel and the commercial company that developed BitKeeper broke down, and the tool's free-of-charge status was revoked.\nThis prompted the Linux development community (and in particular Linus Torvalds, the creator of Linux) to develop their own tool based on some of the lessons they learned while using BitKeeper.(((Linus Torvalds)))",
+        "locator": "A Short History of Git"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://git-scm.com/book/en/v2/Getting-Started-A-Short-History-of-Git",
+          "snapshot_digest": "sha256:c841ebee572675809b507d32ec4a77c8cf99a62d15898d4b3f42836fbedac6ec",
+          "quote": "Fully distributed\n\nAble to handle large projects like the Linux kernel efficiently (speed and data size)\n\nSince its birth in 2005, Git has evolved",
+          "locator": "A Short History of Git"
+        }
+      ],
+      "rationale": "Pro Git's history section states that in 2005 BitKeeper's free-of-charge status for the Linux kernel community was revoked, prompting the community to develop Git as a fully distributed replacement."
+    },
+    {
+      "claim_id": "G06-079",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/README.md",
+        "snapshot_digest": "sha256:da0bd9ed3f4ef6046ba391493911a36284db2515f9ee1771d4f02adeb2de8b05",
+        "quote": "He described the tool as \"the stupid content tracker\"\nand the name as (depending on your mood):\n\n - random three-letter combination that is pronounceable, and not\n   actually used by any common UNIX command.  The fact that it is a\n   mispronunciation of \"get\" may or may not be relevant.\n - stupid. contemptible and despicable. simple. Take your pick from the\n   dictionary of slang.",
+        "locator": "README.md"
+      },
+      "rationale": "Git's README.md records Linus Torvalds's intentionally cheeky, tongue-in-cheek explanations of the name \"git\", including describing the tool as \"the stupid content tracker\" and referencing slang meanings."
+    },
+    {
+      "claim_id": "G06-080",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/object-format-disclaimer.adoc",
+        "snapshot_digest": "sha256:445fdb88d0902d93142eaa0478388a055a8afe6249616126eb60d00a0c26cbc5",
+        "quote": "Note: At present, there is no interoperability between SHA-256\nrepositories and SHA-1 repositories.\n\nHistorically, we warned that SHA-256 repositories may later need\nbackward incompatible changes when we introduce such interoperability\nfeatures. Today, we only expect compatible changes. Furthermore, if such\nchanges prove to be necessary, it can be expected that SHA-256 repositories\ncreated with today's Git will be usable by future versions of Git\nwithout data loss.",
+        "locator": "object-format-disclaimer.adoc"
+      },
+      "rationale": "object-format-disclaimer.adoc explicitly discusses both SHA-1 and SHA-256 repositories and confirms that today's Git creates SHA-256 repositories alongside SHA-1 repositories."
+    },
+    {
+      "claim_id": "G06-081",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/object-format-disclaimer.adoc",
+        "snapshot_digest": "sha256:445fdb88d0902d93142eaa0478388a055a8afe6249616126eb60d00a0c26cbc5",
+        "quote": "Note: At present, there is no interoperability between SHA-256\nrepositories and SHA-1 repositories.",
+        "locator": "object-format-disclaimer.adoc"
+      },
+      "rationale": "object-format-disclaimer.adoc explicitly states that at present there is no interoperability between SHA-256 and SHA-1 repositories."
+    },
+    {
+      "claim_id": "G06-082",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+        "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+        "quote": "\t[--[no-]allow-unrelated-histories]",
+        "locator": "SYNOPSIS"
+      },
+      "rationale": "Neither candidate source (git-merge.adoc or git-clone.adoc) states that histories lack a common ancestor because someone initialized a local repository while a hosting service created a separate first commit; git-merge.adoc only lists --[no-]allow-unrelated-histories in SYNOPSIS without documenting that scenario."
+    },
+    {
+      "claim_id": "G06-083",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+        "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+        "quote": "The command by default does not allow an update that is not a fast-forward\nto prevent such loss of history.\n\nIf you do not want to lose your work (history from X to B) or the work by\nthe other person (history from X to A), you would need to first fetch the\nhistory from the repository, create a history that contains changes done\nby both parties, and push the result back.",
+        "locator": "NOTE ABOUT FAST-FORWARDS"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+          "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+          "quote": "Fetch branches and/or tags (collectively, \"refs\") from one or more\nother repositories, along with the objects necessary to complete their\nhistories.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-push.adoc documents non-fast-forward push rejection when the remote branch has commits the local branch lacks and explains fetching the remote history (supported by git-fetch.adoc), integrating via merge or rebase, and retrying the push."
+    },
+    {
+      "claim_id": "G06-084",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+        "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+        "quote": "When you run `git commit` without any other arguments, it will only\ncommit staged changes.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "The first\nare what you _would_ commit by running `git commit`; the second and\nthird are what you _could_ commit by running `git add` before running\n`git commit`.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "Usually recording a commit that has the exact same tree as its\n\tsole parent commit is a mistake, and the command prevents you\n\tfrom making such a commit.",
+          "locator": "OPTIONS (--allow-empty)"
+        }
+      ],
+      "rationale": "git-add.adoc and git-commit.adoc explain that git commit only commits staged changes and refuses an empty commit when nothing is staged, while git-status.adoc explains inspecting unstaged versus staged changes and staging with git add before committing."
+    },
+    {
+      "claim_id": "G06-085",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rm.adoc",
+        "snapshot_digest": "sha256:9dfe80c55a2cb899d1a31cb1998f8dc0372134310f635e413079b6578b6c24fd",
+        "quote": "Use this option to unstage and remove paths only from the index.\n\tWorking tree files, whether modified or not, will be\n\tleft alone.",
+        "locator": "OPTIONS (--cached), lines 68-70"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "To stop tracking a file that is currently tracked, use\n'git rm --cached' to remove the file from the index. The filename\ncan then be added to the `.gitignore` file to stop the file from\nbeing reintroduced in later commits.",
+          "locator": "NOTES, lines 158-161"
+        },
+        {
+          "retrieval_uri": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository",
+          "snapshot_digest": "sha256:fd3c703b0881242346628fd344df661014e900a77f345321eb9c10c74fc9ccb6",
+          "quote": "Use git diff --cached to review the changes that you have staged for commit.",
+          "locator": "Avoiding accidental commits in the future, line 170"
+        }
+      ],
+      "rationale": "git-rm.adoc confirms --cached removes paths only from the index while leaving working tree files untouched; gitignore.adoc backs adding a .gitignore pattern to prevent reintroduction in later commits; GitHub's doc backs reviewing staged changes and committing the .gitignore update."
+    },
+    {
+      "claim_id": "G06-086",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://git-scm.com/docs/git-log",
+        "snapshot_digest": "sha256:a37748a269d75cac7118019de60e055a2bd0f3008261dc93640eb49663bdc607",
+        "quote": "medium \n\ncommit <hash>\nAuthor: <author>\nDate: <author-date>\n_\n <title-line>\n\n <full-commit-message>_",
+        "locator": "PRETTY FORMATS (medium), lines 5158-5166"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://git-scm.com/docs/git-log",
+          "snapshot_digest": "sha256:a37748a269d75cac7118019de60e055a2bd0f3008261dc93640eb49663bdc607",
+          "quote": "--oneline \n\nThis is a shorthand for --pretty=oneline --abbrev-commit\nused together.",
+          "locator": "Commit Formatting (--oneline), lines 4904-4907"
+        },
+        {
+          "retrieval_uri": "https://git-scm.com/docs/git-log",
+          "snapshot_digest": "sha256:a37748a269d75cac7118019de60e055a2bd0f3008261dc93640eb49663bdc607",
+          "quote": "oneline \n\n<hash> <title-line>\n\nThis is designed to be as compact as possible.",
+          "locator": "PRETTY FORMATS (oneline), lines 5145-5149"
+        }
+      ],
+      "rationale": "git-log defaults to the medium format showing commit hash, author, date, and message, while --oneline is shorthand for --pretty=oneline --abbrev-commit giving a compact <hash> <title-line> entry."
+    },
+    {
+      "claim_id": "G06-087",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+        "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+        "quote": "Displays paths that have differences between the index file and the\ncurrent HEAD commit, paths that have differences between the working\ntree and the index file, and paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+        "locator": "DESCRIPTION, lines 17-20"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+          "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+          "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).",
+          "locator": "DESCRIPTION (git diff [<options>] [--] [<path>...]), lines 28-29"
+        }
+      ],
+      "rationale": "git-status.adoc confirms git status reports working-tree, index, and untracked path state, and git-diff.adoc confirms plain git diff compares working tree changes relative to the index."
+    },
+    {
+      "claim_id": "G06-088",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+        "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+        "quote": "When you run `git commit` without any other arguments, it will only\ncommit staged changes. For example, if you've edited `file.c` and want\nto commit your changes to that file, you can run:\n\n   git add file.c\n   git commit",
+        "locator": "DESCRIPTION, lines 23-28"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "The first\nare what you _would_ commit by running `git commit`; the second and\nthird are what you _could_ commit by running `git add` before running\n`git commit`.",
+          "locator": "DESCRIPTION, lines 20-23"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "1. by using linkgit:git-add[1] to incrementally \"add\" changes to the\n   index before using the `commit` command (Note: even modified files\n   must be \"added\");",
+          "locator": "DESCRIPTION, lines 31-33"
+        }
+      ],
+      "rationale": "git-add.adoc and git-commit.adoc confirm plain git commit only records staged index changes and modified files must be added first; git-status.adoc confirms inspecting working/staged state (including staged textual changes via -v / git diff --cached) before retrying git commit."
+    },
+    {
+      "claim_id": "G06-089",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).  In other\n\twords, the differences are what you _could_ tell Git to\n\tfurther add to the index but you still haven't.",
+        "locator": "DESCRIPTION, lines 28-31"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository",
+          "snapshot_digest": "sha256:fd3c703b0881242346628fd344df661014e900a77f345321eb9c10c74fc9ccb6",
+          "quote": "Preventing contributors from making accidental commits can help you prevent sensitive information from being exposed.",
+          "locator": "Avoiding accidental commits in the future, line 154"
+        }
+      ],
+      "rationale": "git-diff.adoc confirms plain git diff inspects unstaged working-tree changes before staging, and GitHub's doc identifies passwords as secrets and advises preventing accidental commits of sensitive data."
+    },
+    {
+      "claim_id": "G06-090",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup",
+        "snapshot_digest": "sha256:453473e6b06b5627ebaa32cc8eaa5cbf39c1584d0c9d7fc5c254064b4e33574e",
+        "quote": "The first thing you should do when you install Git is to set your user name and email address.\nThis is important because every Git commit uses this information, and it’s immutably baked into the commits you start creating:\n\n$ git config --global user.name \"John Doe\"\n$ git config --global user.email johndoe@example.com",
+        "locator": "Your Identity, lines 7945-7949"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+          "snapshot_digest": "sha256:c6d380ab587776fb850b74fa2bd57d581ea1025ed4a11867d4eddf8dd6cff0d3",
+          "quote": "When you authenticate to GitHub, you supply or confirm credentials that are unique to you to prove that you are exactly who you declare to be.",
+          "locator": "About authentication to GitHub, line 25"
+        },
+        {
+          "retrieval_uri": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+          "snapshot_digest": "sha256:59cd28a3e8a8a6005beb0aafb3d541fa0d926353bd003a0c39b5673dc4adef5c",
+          "quote": "Write: Recommended for contributors who actively push to your project",
+          "locator": "Repository roles for an organization, line 29"
+        }
+      ],
+      "rationale": "Pro Git confirms user.name and user.email supply commit attribution, GitHub's authentication doc confirms remote credentials (PAT/SSH key) authenticate to the host, and GitHub's roles doc confirms the host separately governs push authorization via repository roles."
+    },
+    {
+      "claim_id": "G06-091",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+        "quote": "A `gitignore` file specifies intentionally untracked files that\nGit should ignore.\nFiles already tracked by Git are not affected; see the NOTES\nbelow for details.",
+        "locator": "DESCRIPTION, lines 15-18"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "paths in the working tree that are not\ntracked by Git (and are not ignored by linkgit:gitignore[5]).",
+          "locator": "DESCRIPTION, lines 19-20"
+        }
+      ],
+      "rationale": "gitignore.adoc confirms .gitignore ignores untracked files without affecting already tracked files, and git-status.adoc confirms ignored files are excluded from the untracked files list."
+    },
+    {
+      "claim_id": "G06-092",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git.adoc",
+        "snapshot_digest": "sha256:050c5330f1a231be22bee3db27c7ef90d8ba22bb7bd6c72c8bab462f6f0a1f79",
+        "quote": "When run in a directory that does not have \".git\" repository\n\tdirectory, Git tries to find such a directory in the parent\n\tdirectories to find the top of the working tree, but by default it\n\tdoes not cross filesystem boundaries.",
+        "locator": "ENVIRONMENT VARIABLES (GIT_DISCOVERY_ACROSS_FILESYSTEM), lines 571-574"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git.adoc",
+          "snapshot_digest": "sha256:050c5330f1a231be22bee3db27c7ef90d8ba22bb7bd6c72c8bab462f6f0a1f79",
+          "quote": "The .git directory contains, among other\nthings, a compressed object database representing the complete history\nof the project, an \"index\" file which links that history to the current\ncontents of the working tree, and named pointers into that history such\nas tags and branch heads.",
+          "locator": "Discussion, lines 1078-1082"
+        }
+      ],
+      "rationale": "git.adoc and gitrepository-layout.adoc back parent-directory .git discovery and that .git holds local history and metadata, but neither candidate source states that Git reports that the directory is not a repository when no .git directory is found."
+    },
+    {
+      "claim_id": "G06-093",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+        "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+        "quote": "A merge stops if there's a conflict that cannot be resolved\nautomatically or if `--no-commit` was provided when initiating the\nmerge.",
+        "locator": "DESCRIPTION, lines 49-51"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+          "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+          "quote": "Resolve the conflicts.  Git will mark the conflicts in\n   the working tree.  Edit the files into shape and\n   `git add` them to the index.  Use `git commit` or\n   `git merge --continue` to seal the deal.",
+          "locator": "HOW TO RESOLVE CONFLICTS, lines 328-331"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "When a merge conflict has occurred and has not yet been resolved, `X` and `Y`\n\tshow the state introduced by each head of the merge, relative to the common\n\tancestor. These paths are said to be _unmerged_.",
+          "locator": "OUTPUT (Short Format), lines 198-200"
+        }
+      ],
+      "rationale": "git-merge.adoc documents stopping on conflicts, conflict markers, editing to resolve, staging with git add, and completing with git commit; git-status.adoc documents showing unmerged paths and staged changes before committing."
+    },
+    {
+      "claim_id": "G06-094",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rebase.adoc",
+        "snapshot_digest": "sha256:e71226d6094b71be9f13247fdd203d510073502539a42d2f4ba299f3bbfab17a",
+        "quote": "You can mark the conflict as\n   resolved with  `git add <filename>`. After resolving all of the conflicts,\n   you can continue the rebasing process with\n\n   git rebase --continue",
+        "locator": "DESCRIPTION, lines 51-55"
+      },
+      "rationale": "git-rebase.adoc backs staging resolved files with git add and running git rebase --continue, but it never mentions git status or status instructions emitted during a conflicted rebase."
+    },
+    {
+      "claim_id": "G06-095",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/coreutils.html",
+        "snapshot_digest": "sha256:8fc1770aeea95420f200501549cd6aaef3cc4fd94a92e94b51510c67bbe0bcad",
+        "quote": "Safely create a temporary file or directory based on template,\nand print its name.",
+        "locator": "18.4 mktemp: Create temporary file or directory, lines 14348-14349"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
+          "snapshot_digest": "sha256:655541c20fe58e30c2e45803df422a5a1ed3658bf025ceaed6c1764089edcd27",
+          "quote": "Take the configuration from the given files instead from global or\n\tsystem-level configuration.",
+          "locator": "ENVIRONMENT (GIT_CONFIG_GLOBAL), lines 475-476"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
+          "snapshot_digest": "sha256:4d8e9aca13f6ea6808272eb44e417687a5cca7d23cf1ed311f25e9fdeb148902",
+          "quote": "Show the (by default, absolute) path of the top-level directory\n\tof the working tree.",
+          "locator": "OPTIONS (--show-toplevel), lines 284-285"
+        },
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "Exit immediately if\na pipeline (see Pipelines), which may consist of a single simple command\n(see Simple Commands),\na list (see Lists of Commands),\nor a compound command (see Compound Commands)\nreturns a non-zero status.",
+          "locator": "The Set Builtin (-e), lines 6083-6088"
+        },
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"expect_output\": [\n        \"No commits yet\",\n        \"Practice repository ready:\"\n      ]",
+          "locator": "blocks[1].expect_output (Task 1: Initialization)"
+        }
+      ],
+      "rationale": "Coreutils mktemp -d creates a uniquely named workspace, git-config.adoc backs isolated GIT_CONFIG_GLOBAL/NOSYSTEM and --local settings, git-rev-parse.adoc backs verifying the initialized directory, and bash set -e/trap EXIT plus the lab proof back stopping if setup exits before the ready message."
+    },
+    {
+      "claim_id": "G06-096",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"test \\\"$(git symbolic-ref --short HEAD)\\\" = main\",\n        \"! git rev-parse --verify --quiet HEAD\",",
+        "locator": "blocks[1].verify (Task 1: Initialization)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"expect_output\": [\n        \"No commits yet\",\n        \"Practice repository ready:\"\n      ]",
+          "locator": "blocks[1].expect_output (Task 1: Initialization)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "Show the branch and tracking info even in short-format.",
+          "locator": "OPTIONS (--branch), line 34"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
+          "snapshot_digest": "sha256:123096436d7d47b718483fdfbc1660446474a77b2a5b33212f5360af89ca2f95",
+          "quote": "An initial branch without any\ncommits will be created (see the `--initial-branch` option below\nfor its name).",
+          "locator": "DESCRIPTION, lines 24-26"
+        }
+      ],
+      "rationale": "git-init.adoc confirms --initial-branch creates the named initial branch without commits, git-status.adoc confirms long-format status shows the branch, and the lab proof verifies HEAD is unborn on main and git status outputs 'No commits yet'."
+    },
+    {
+      "claim_id": "G06-097",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"expect_output\": [\n        \"Untracked files:\",\n        \"Changes to be committed:\",\n        \"+# KubeDojo Project\"\n      ]",
+        "locator": "blocks[2] (Task 2: The Initial Commit, line 605)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "paths in the working tree that are not\ntracked by Git",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+          "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+          "quote": "If `HEAD` does not exist (e.g. unborn branches) and\n\t_<commit>_ is not given, it shows all staged changes.\n\t`--staged` is a synonym of `--cached`.",
+          "locator": "DESCRIPTION (git diff --cached)"
+        }
+      ],
+      "rationale": "The lab proof for Task 2 checks that git status first reports Untracked files, then Changes to be committed after staging, and git diff --staged prints the single line +# KubeDojo Project; git-status.adoc and git-diff.adoc document untracked reporting and staged diffs on an unborn branch."
+    },
+    {
+      "claim_id": "G06-098",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"expect_output\": [\n        \"Untracked files:\",\n        \"feat: add web deployment skeleton\"\n      ]",
+        "locator": "blocks[4] (Task 3: Simulating Infrastructure Development, line 637)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "the second and\nthird are what you _could_ commit by running `git add` before running\n`git commit`.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
+          "snapshot_digest": "sha256:42089b80b378a7e9711dde024b7ec94a6863378164ea434a34c6af07632e65db",
+          "quote": "Add contents of new or changed files to the index. The \"index\" (also\nknown as the \"staging area\") is what you use to prepare the contents of\nthe next commit.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-status.adoc and git-add.adoc document checking untracked files and staging new files into the index before committing, and Task 3 block 5 in the lab proof verifies Untracked files output and committing deployment.yaml with the message feat: add web deployment skeleton."
+    },
+    {
+      "claim_id": "G06-099",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"reason\": \"GNU nano needs an interactive terminal. Block 8 applies the same edit for the shell replay.\"",
+        "locator": "blocks[5] (Task 4: Modifying Existing Files, line 656)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"expect_output\": [\n        \"+spec:\",\n        \"+  replicas: 3\",\n        \"fix: set deployment replicas to 3\"\n      ]",
+          "locator": "blocks[7] (Task 4: Modifying Existing Files, line 678)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "1. by using linkgit:git-add[1] to incrementally \"add\" changes to the\n   index before using the `commit` command (Note: even modified files\n   must be \"added\");",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-commit.adoc documents staging modified files with git add before committing (and -m for the message), while the lab proof blocks 6 and 8 confirm the shell-only solution applies the same replicas: 3 edit and commits it with the message fix: set deployment replicas to 3."
+    },
+    {
+      "claim_id": "G06-100",
+      "verdict": "UNSUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"reason\": \"Sample history with illustrative object IDs. Block 9 checks the actual subjects and their order.\"",
+        "locator": "blocks[9] (Task 5: Reviewing the Timeline, line 715)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
+          "snapshot_digest": "sha256:67e2e76723555409941d7a67d501d44e835a98a657fa71fbba664bda74255305",
+          "quote": "include::pretty-formats.adoc[]",
+          "locator": "OPTIONS (unexpanded include)"
+        }
+      ],
+      "rationale": "Although the lab proof confirms the three commit subjects, their order, and that the example object IDs are illustrative, git-log.adoc leaves pretty-formats.adoc unexpanded and never documents --oneline or its single-line abbreviated-hash output format, and block 9 only checks the subject strings."
+    },
+    {
+      "claim_id": "G06-101",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"test \\\"$(git status --porcelain --ignored --untracked-files=all)\\\" = $'?? .gitignore\\n?? audit-trail.log\\n!! app.log\\n!! database.log\\n!! logs/audit-trail.log'\"",
+        "locator": "blocks[10] (Task 6: Bonus Challenge, line 742)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+          "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+          "quote": "An optional prefix \"`!`\" which negates the pattern; any\n   matching file excluded by a previous pattern will become\n   included again.",
+          "locator": "PATTERN FORMAT"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "`??` is used for untracked paths. Ignored files are\n\tnot listed unless `--ignored` is used; if it is, ignored files are indicated\n\tby `!!`.",
+          "locator": "Short Format"
+        }
+      ],
+      "rationale": "gitignore.adoc documents negation with ! and leading-slash anchoring to the .gitignore directory, git-status.adoc documents ?? for untracked and !! for ignored paths, and lab proof block 11 verifies .gitignore and root audit-trail.log are untracked while app.log, database.log, and logs/audit-trail.log are ignored."
+    },
+    {
+      "claim_id": "G06-102",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"verify\": [\n        \"test -z \\\"$(git status --porcelain --untracked-files=all)\\\"\",\n        \"test ! -e logs && test ! -e .gitignore\"\n      ]",
+        "locator": "blocks[11] (Task 6 cleanup, line 762)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "This is similar to the short output, but will remain stable\n\tacross Git versions and regardless of user configuration.",
+          "locator": "OPTIONS (--porcelain)"
+        }
+      ],
+      "rationale": "Lab proof block 12 verifies empty porcelain/short status and removal of logs and .gitignore after Task 6 cleanup, returning the working tree to the same clean state verified before Task 6 in block 8 so Task 7 starts identically either way."
+    },
+    {
+      "claim_id": "G06-103",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"git diff --staged -- deployment.yaml | grep -Fx \\\"+port: 8080\\\"\",\n        \"git diff -- deployment.yaml | grep -Fx \\\"+  # verify container port\\\"\"",
+        "locator": "blocks[12] (Task 7 setup, line 776)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+          "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+          "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).",
+          "locator": "DESCRIPTION (git diff)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
+          "snapshot_digest": "sha256:ec670cfacaf3df8745e9cfe2fa68b74247cb111e4208e1a0095036732cb5e717",
+          "quote": "Create a new commit containing the current contents of the index and\nthe given log message describing the changes.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-diff.adoc distinguishes working-tree changes relative to the index from staged changes relative to HEAD, git-commit.adoc states a commit records the current contents of the index, and lab proof blocks 13-14 verify +port: 8080 in git diff --staged and +  # verify container port in git diff."
+    },
+    {
+      "claim_id": "G06-104",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "snapshot_digest": "sha256:338221577b4f47ea61b10eb6e57e7b0aab71e3f7ff8ce8bc067676aede805e71",
+        "quote": "If there is a separator at the beginning or middle (or both) of the\n   pattern, then the pattern is relative to the directory level of the\n   particular `.gitignore` file itself. Otherwise the pattern may also\n   match at any level below the `.gitignore` level.",
+        "locator": "PATTERN FORMAT"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"test \\\"$(git diff-tree --no-commit-id --name-only -r HEAD)\\\" = .gitignore\"",
+          "locator": "blocks[15] (Task 7 ignore commit, line 818)"
+        }
+      ],
+      "rationale": "gitignore.adoc specifies that a leading slash makes a pattern relative to the directory containing that .gitignore file rather than matching subdirectories, and the lab proof confirms .gitignore is committed at the repository top level."
+    },
+    {
+      "claim_id": "G06-105",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"test -z \\\"$(git status --porcelain --untracked-files=all)\\\"\",\n        \"test \\\"$(git status --porcelain --ignored)\\\" = $'!! incident-token.env\\n!! temp-notes.txt'\"",
+        "locator": "blocks[15] (Task 7 ignore commit, line 818)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "Ignored files are\n\tnot listed unless `--ignored` is used; if it is, ignored files are indicated\n\tby `!!`.",
+          "locator": "Short Format"
+        }
+      ],
+      "rationale": "git-status.adoc states ignored files are omitted from short status unless --ignored is passed, in which case they are marked with !!, and lab proof block 16 verifies empty status without --ignored and !! markers for both dummy files with --ignored."
+    },
+    {
+      "claim_id": "G06-106",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+        "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+        "quote": "Make a 'bare' Git repository.  That is, instead of\n\tcreating _<directory>_ and placing the administrative\n\tfiles in `<directory>/.git`, make the _<directory>_\n\titself the `$GIT_DIR`. This obviously implies the `--no-checkout`\n\tbecause there is nowhere to check out the working tree.",
+        "locator": "OPTIONS (--bare)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+          "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+          "quote": "If the repository is specified as a local path (e.g., `/path/to/repo`),\nthis is the default, and `--local` is essentially a no-op.",
+          "locator": "OPTIONS (--local)"
+        },
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"test \\\"$(git remote get-url origin)\\\" = \\\"$practice_root/shared.git\\\"\",\n        \"test \\\"$(git -C \\\"$practice_root/shared.git\\\" rev-parse --is-bare-repository)\\\" = true\",\n        \"test \\\"$(git -C \\\"$practice_root/teammate\\\" rev-parse HEAD)\\\" = \\\"$(git rev-parse HEAD)\\\"\"",
+          "locator": "blocks[16] (Task 8 setup, line 840)"
+        }
+      ],
+      "rationale": "git-clone.adoc defines a bare repository as having no working tree to check out and documents cloning from local filesystem paths without remote transport, while lab proof block 17 (with block 2) verifies the bare shared remote and both copies reside locally under $practice_root."
+    },
+    {
+      "claim_id": "G06-107",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git.adoc",
+        "snapshot_digest": "sha256:050c5330f1a231be22bee3db27c7ef90d8ba22bb7bd6c72c8bab462f6f0a1f79",
+        "quote": "-C <path>::\n\tRun as if git was started in '<path>' instead of the current working\n\tdirectory.",
+        "locator": "OPTIONS (-C <path>)"
+      },
+      "rationale": "git.adoc explicitly documents that -C <path> runs Git as if it were started in the specified directory instead of the current working directory, so the calling shell remains in the original directory."
+    },
+    {
+      "claim_id": "G06-108",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"test \\\"$(git -C \\\"$practice_root/teammate\\\" rev-parse HEAD)\\\" = \\\"$(git rev-parse HEAD)\\\"\"",
+        "locator": "blocks[16] (Task 8 setup, line 840)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+          "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+          "quote": "`git push origin main` will push the local `main` branch to the `main`\nbranch on the remote named `origin`.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
+          "snapshot_digest": "sha256:3116cc9ee8d1c7bbd12649e7203e813d2e4335b9bc9dd76d20ec87ce5f430123",
+          "quote": "creates and checks out an\ninitial branch that is forked from the cloned repository's\ncurrently active branch.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "git-push.adoc and git-clone.adoc document pushing local main to the remote and cloning its active branch, and lab proof block 17 directly verifies that the teammate clone HEAD equals the local repository HEAD."
+    },
+    {
+      "claim_id": "G06-109",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
+        "snapshot_digest": "sha256:b68851f83be3624cba85e8e620e6271b566c4d5d818d44b4b59eb3335e6ec64c",
+        "quote": "The command by default does not allow an update that is not a fast-forward\nto prevent such loss of history.",
+        "locator": "NOTE ABOUT FAST-FORWARDS"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"output\": [\n            \"[rejected]\",\n            \"fetch first\"\n          ]",
+          "locator": "blocks[18] (n=19, line 867, expect_failures)"
+        }
+      ],
+      "rationale": "git-push.adoc states non-fast-forward pushes are rejected by default and require fetching the remote history first, and lab proof block 19 expects '[rejected]' and 'fetch first' on this push."
+    },
+    {
+      "claim_id": "G06-110",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"verify\": [\n        \"test \\\"$(git log --format=%s HEAD..origin/main)\\\" = \\\"docs: add teammate handoff\\\"\",\n        \"test \\\"$(git log --format=%s origin/main..HEAD)\\\" = \\\"docs: add local release plan\\\"\",\n        \"test \\\"$(git diff --name-only HEAD...origin/main)\\\" = handoff.txt\",\n        \"test ! -e handoff.txt\",",
+        "locator": "blocks[19] (n=20, line 876, verify)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"expect_output\": [\n        \"[ahead 1, behind 1]\",",
+          "locator": "blocks[19] (n=20, line 876, expect_output)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+          "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+          "quote": "Remote-tracking branches are updated",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "Lab proof block 20 verifies both log outputs, the diff reporting handoff.txt, '[ahead 1, behind 1]' from status, and that handoff.txt is absent from the working tree while git-fetch.adoc confirms fetch updates remote-tracking branches."
+    },
+    {
+      "claim_id": "G06-111",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+        "snapshot_digest": "sha256:9663af6bb8c8e9c5a9faba6af5c59a859872abcfbbe9d2da7ccb38e92fb77b7a",
+        "quote": "1. `git pull --ff-only` will only do \"fast-forward\" updates: it\n   fails if your local branch has diverged from the remote branch.",
+        "locator": "DESCRIPTION"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+          "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+          "quote": "non-overlapping ones (that is, you changed an area of the file while the\nother side left that area intact, or vice versa) are incorporated in the\nfinal result verbatim.",
+          "locator": "HOW CONFLICTS ARE PRESENTED"
+        },
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"output\": [\n            \"Not possible to fast-forward\"\n          ]",
+          "locator": "blocks[20] (n=21, line 895, expect_failures)"
+        }
+      ],
+      "rationale": "git-pull.adoc and lab proof block 21 confirm git pull --ff-only fails on divergent branches, while git-merge.adoc (-m <msg> and non-overlapping merges) and proof block 22 confirm merging separate files succeeds cleanly with a commit message."
+    },
+    {
+      "claim_id": "G06-112",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"grep -Fx \\\"Plan the next release.\\\" local-plan.txt\",\n        \"grep -Fx \\\"Record the teammate's handoff.\\\" handoff.txt\",\n        \"test \\\"$(git rev-parse HEAD)\\\" = \\\"$(git -C \\\"$practice_root/shared.git\\\" rev-parse refs/heads/main)\\\"\",\n        \"test \\\"$(git rev-parse HEAD)\\\" = \\\"$(git rev-parse origin/main)\\\"\",\n        \"test -z \\\"$(git status --porcelain --untracked-files=all)\\\"\"",
+        "locator": "blocks[21] (n=22, line 901, verify)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+          "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+          "quote": "A merged version reconciling the changes from all branches to be\nmerged is committed, and your `HEAD`, index, and working tree are\nupdated to it.",
+          "locator": "TRUE MERGE"
+        },
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"expect_output\": [\n        \"docs: add teammate handoff\",\n        \"docs: add local release plan\"\n      ]",
+          "locator": "blocks[21] (n=22, line 901, expect_output)"
+        }
+      ],
+      "rationale": "Lab proof block 22 and git-merge.adoc verify both files exist in the working tree, history contains the merge commit (HEAD^2) and both parent commits, HEAD matches origin/main after push, and git status reports no changed files."
+    },
+    {
+      "claim_id": "G06-113",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+        "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+        "quote": "This form is to view the changes you staged for the next\n\tcommit relative to the named _<commit>_.",
+        "locator": "DESCRIPTION (git diff --cached / --staged)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
+          "snapshot_digest": "sha256:929703cf047c7cfe06f81e397fe77480f7a146e2673dd19208e7b45e65cc8371",
+          "quote": "This form is to view the changes you made relative to\n\tthe index (staging area for the next commit).",
+          "locator": "DESCRIPTION (git diff)"
+        },
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"expect_output\": [\n        \"+  replicas: 2\",\n        \"+Use two replicas for a smaller practice configuration.\"\n      ]",
+          "locator": "blocks[22] (n=23, line 929, expect_output)"
+        }
+      ],
+      "rationale": "git-diff.adoc documents that --staged shows staged changes while plain git diff shows unstaged changes relative to the index, and lab proof block 23 confirms the replica count and README explanation appear in those respective diffs and commits."
+    },
+    {
+      "claim_id": "G06-114",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"verify\": [\n        \"test -z \\\"$(git status --porcelain --untracked-files=all)\\\"\",\n        \"test \\\"$(git status --porcelain --ignored)\\\" = $'!! incident-token.env\\n!! temp-notes.txt'\"\n      ],\n      \"expect_output\": [\n        \"!! temp-notes.txt\",\n        \"README.md\",\n        \"deployment.yaml\"\n      ]",
+        "locator": "blocks[23] (n=24, line 953)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"test \\\"$(git diff-tree --no-commit-id --name-only -r HEAD)\\\" = README.md\",\n        \"test \\\"$(git diff-tree --no-commit-id --name-only -r HEAD^)\\\" = deployment.yaml\",",
+          "locator": "blocks[22] (n=23, line 929, verify)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
+          "snapshot_digest": "sha256:3d4ef22e3c74d417c7ba2fce01f6b1905ee8946a88e8e8610700ab09e9d9aa7f",
+          "quote": "Ignored files are\n\tnot listed unless `--ignored` is used; if it is, ignored files are indicated\n\tby `!!`.",
+          "locator": "Short Format"
+        }
+      ],
+      "rationale": "Lab proof blocks 23 and 24 verify HEAD lists only README.md, HEAD^ lists only deployment.yaml, temp-notes.txt shows '!!' with --ignored (matching git-status.adoc), and normal short status is empty."
+    },
+    {
+      "claim_id": "G06-115",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
+        "snapshot_digest": "sha256:fd225a09cb7bdb687cff4ba161cb1f337f2523eac5f83db5dbbbb1ef216fa41e",
+        "quote": "The above command copies all branches from the remote `refs/heads/`\nnamespace and stores them to the local `refs/remotes/origin/` namespace,",
+        "locator": "EXAMPLES"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
+          "snapshot_digest": "sha256:9663af6bb8c8e9c5a9faba6af5c59a859872abcfbbe9d2da7ccb38e92fb77b7a",
+          "quote": "First, `git pull` runs `git fetch` with the same arguments\n(excluding merge options) to fetch remote branch(es).\nThen it decides which remote branch to integrate: if you run `git pull`\nwith no arguments this defaults to the <<UPSTREAM-BRANCHES,upstream>>\nfor the current branch.\nThen it integrates that branch into the current branch.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
+          "snapshot_digest": "sha256:8ef01610c3356215cd36ed18acf1fa460a7afbd8ac02b23b75d373b9765cece9",
+          "quote": "Before applying outside changes, you should get your own work in\ngood shape and committed locally, so it will not be clobbered if\nthere are conflicts.  See also linkgit:git-stash[1].\n`git pull` and `git merge` will stop without doing anything when\nlocal uncommitted changes overlap with files that `git pull`/`git\nmerge` may need to update.",
+          "locator": "PRE-MERGE CHECKS"
+        }
+      ],
+      "rationale": "git-fetch.adoc and git-pull.adoc show fetch only updates remote-tracking refs without integrating into the current branch or working tree, and git-merge.adoc's PRE-MERGE CHECKS (which precede fast-forward and true merges) advise saving local work and state pull/merge stop when uncommitted edits overlap updated files."
+    },
+    {
+      "claim_id": "G06-116",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
+        "snapshot_digest": "sha256:4d8e9aca13f6ea6808272eb44e417687a5cca7d23cf1ed311f25e9fdeb148902",
+        "quote": "--show-toplevel::\n\tShow the (by default, absolute) path of the top-level directory\n\tof the working tree. If there is no working tree, report an error.",
+        "locator": "OPTIONS (--show-toplevel)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "When the ‘==’ and ‘!=’ operators are used, the string to the\nright of the operator is considered a pattern and matched according\nto the rules described below in Pattern Matching,",
+          "locator": "[[…]]"
+        },
+        {
+          "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+          "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+          "quote": "\"test \\\"$(pwd -P)\\\" = \\\"$practice_root/project\\\"\",\n        \"test \\\"$(git rev-parse --absolute-git-dir)\\\" = \\\"$practice_root/project/.git\\\"\",",
+          "locator": "blocks[1] (n=2, line 557, Task 1 verify)"
+        }
+      ],
+      "rationale": "git-rev-parse.adoc documents --show-toplevel returning the working tree root, bash.html documents [[ == ]] pattern and literal comparisons, and lab proof block 2 confirms Task 1 places the project at $practice_root/project."
+    },
+    {
+      "claim_id": "G06-119",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html",
+        "snapshot_digest": "sha256:2ce751f1b1e842432cb7ac7838b203f7e472b86ee79f99deb9c98f0e71ac20c4",
+        "quote": "Otherwise, if a file is unwritable, standard input is a terminal, and\nthe -f or --force option is not given, or the\n-i or --interactive=always option is given,\nrm prompts the user for whether to remove the file.",
+        "locator": "11.5 rm: Remove files or directories"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/odb/source-loose.c",
+          "snapshot_digest": "sha256:361d08ae0400a2d5b939cca3c52b5efda2ea14b3dd4d8545e11b9edab287ac38",
+          "quote": "fd = git_mkstemp_mode(tmp->buf, 0444);",
+          "locator": "create_tmpfile (line 642)"
+        }
+      ],
+      "rationale": "odb/source-loose.c creates loose object files with read-only mode 0444, and rm-invocation.html confirms rm prompts on unwritable files unless -f/--force is given."
+    },
+    {
+      "claim_id": "G06-117",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://de37b2f456ec12cda277f9b28f04ed2f7630fdc0",
+        "snapshot_digest": "sha256:f588abe9ff754d4c95ef6d45e37bef8ac141ee5cbf0b7f40ca46b5333eb7f6e3",
+        "quote": "\"verify\": [\n        \"test \\\"$(pwd -P)\\\" = \\\"$practice_parent\\\"\",\n        \"test ! -e \\\"$practice_root\\\" && test ! -L \\\"$practice_root\\\"\"\n      ],\n      \"expect_output\": [\n        \"Practice workspace removed.\"\n      ]",
+        "locator": "blocks[24] (n=25, line 985, Cleanup)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.gnu.org/software/bash/manual/bash.html",
+          "snapshot_digest": "sha256:78d0eefbe60cfe7345ffdafede7294f055b04e53bd520360ff699b24f81e2b4b",
+          "quote": "Exit the shell, returning a status of n to the shell’s parent.",
+          "locator": "Bourne Shell Builtins (exit)"
+        }
+      ],
+      "rationale": "Lab proof block 25 verifies the cleanup block prints 'Practice workspace removed.' and leaves the shell in $practice_parent, and bash.html documents exit as leaving the child shell back to its parent."
+    },
+    {
+      "claim_id": "G06-118",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://d2c9a3753e5da79858c3f3015dad21c84ad8ff82",
+        "snapshot_digest": "sha256:c4f72711661657c7e5e3a8418923890b42bfb4cc7a464903d76a8207a5237c55",
+        "quote": "title: \"Module 0.7: What is Networking?\"\nslug: prerequisites/zero-to-terminal/module-0.7-what-is-networking\nsidebar:\n  order: 8",
+        "locator": "frontmatter (lines 2-5)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://5d982343401343e1131d11ff1def64502feaa19e",
+          "snapshot_digest": "sha256:0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3",
+          "quote": "slug: prerequisites/zero-to-terminal/module-0.6-git-basics\nrevision_pending: false\nsidebar:\n  order: 7",
+          "locator": "frontmatter (lines 3-6)"
+        }
+      ],
+      "rationale": "module-0.7-what-is-networking.md has the exact title 'Module 0.7: What is Networking?', sibling slug prerequisites/zero-to-terminal/module-0.7-what-is-networking matching ../module-0.7-what-is-networking/, and sidebar order 8 following module 0.6's order 7."
+    }
+  ]
+}
