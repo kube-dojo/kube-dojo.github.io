@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
   "module_key": "k8s/cka/part2-workloads-scheduling/module-2.2-deployments",
   "page_sha256": "5303e63e6112cb4e925ab4c8dc4676f173683d9c4d1d62f9bc8df2f0dbaa6701",
-  "page_commit": "b048be60a8d3cb84f7bae0c53b59e8b197ebfd29",
+  "page_commit": "ad97fc9b7b71a34aae9306b82fbce270392c4184",
   "page_blob": "7174e2edc35c98086a94d217841c47460a7e5555",
   "author": {
     "identity": "claude-opus-5-5 (claim inventory and repair), dispatched task turn-kd-25-cka22-opus",
