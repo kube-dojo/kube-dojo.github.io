@@ -319,7 +319,7 @@ Restart policy controls what kubelet does after a container terminates, and it s
 | `OnFailure` | Restart only on non-zero exit | Jobs that should retry on failure |
 | `Never` | Never restart | One-time scripts |
 
-Restart policy acts inside one pod: the kubelet's restarts make replacement containers in the same Pod on the same node, and a Pod is never rescheduled to a different node. Replacing a whole Pod is a controller's job: when a node fails, a controller notices that the Pods on it have stopped working and creates a replacement Pod, which the scheduler places on a healthy node.
+Restart policy acts inside one pod: the kubelet's restarts make replacement containers in the same Pod on the same node, and a Pod is never rescheduled to a different node. Replacing a whole Pod is a controller's job. For Pods that a workload resource such as a Deployment manages, when a node fails, a controller notices that the Pods on it have stopped working and creates a replacement Pod, which the scheduler places on a healthy node. A Pod you create directly, like `restart-demo` above, has no such controller: if its node fails, Kubernetes eventually deletes the Pod and does not heal it further.
 
 </details>
 
@@ -903,7 +903,7 @@ Setup checks for an existing run, a supported `kubectl` client, and a Docker dae
 
 The `podlab` function selects the run's kubeconfig, context, namespace, and cache directory. It sets a 30-second limit on each API request. Commands such as `wait` also set an overall operation timeout. The `podlab_must_fail` function passes only when the command fails and the error contains the string the task names. Otherwise it reports `UNEXPECTED:` and returns a non-zero status.
 
-The lab pins two application images by tag and Docker Hub index digest. The nginx image serves files and writes the access log. The BusyBox image, which combines many common UNIX utilities into one executable, runs the init container, the log-reading sidecar, the client pod and the crash drill. The exec blocks use `timeout 20`, and the separate client pod passes `-T 10` to BusyBox `wget`, which sets its network read timeout.
+The lab pins two application images by tag and Docker Hub index digest. The nginx image serves files and writes the access log. The BusyBox image runs the init container, the log-reading sidecar, the client pod and the crash drill. The exec blocks use `timeout 20`, and the separate client pod passes `-T 10` to BusyBox `wget`, which sets its network read timeout.
 
 ```bash
 podlab() {
