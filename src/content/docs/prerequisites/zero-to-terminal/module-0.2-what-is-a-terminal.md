@@ -68,7 +68,7 @@ Choose the terminal for a uniform rename. A shell loop can apply one naming rule
 
 > **Illustration only — do not run this yet**
 >
-> This loop can rename real `.txt` files and overwrite existing `backup_*.txt` files. The naming rule is `"backup_$f"`: each new name is `backup_` followed by the old name. You can skip the rest of the line for now.
+> This loop can rename real `.txt` files and overwrite existing `backup_*.txt` files. The naming rule is `"backup_$f"`, which builds each destination by putting `backup_` before the old name. You can skip the rest of the line for now.
 
 ```text
 for f in *.txt; do mv "$f" "backup_$f"; done
@@ -248,7 +248,7 @@ The diagram shows the roles in three examples. The shell processes spaces, quote
 +----------------------+----------------------+----------------------+
 ```
 
-Compare `Hello World` with `"Hello World"`. The first is two words, so the command receives two arguments. The second groups the text into one argument. `echo` prints its arguments separated by spaces, so both forms look the same on screen. The difference matters when a command expects one filename that contains a space.
+Compare `Hello World` with `"Hello World"`. The first is two words, so the command receives two arguments. The second groups the text into one argument. In Bash, `echo` prints its arguments separated by spaces, so both forms look the same on screen. The difference matters when a command expects one filename that contains a space.
 
 An opening quote without its closing partner leaves a command unfinished. The shell may show a continuation prompt while it waits for the rest of the text. Here is what unfinished input looks like in Bash.
 

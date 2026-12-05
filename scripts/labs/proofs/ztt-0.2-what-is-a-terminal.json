@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
-  "page_sha256": "ad1f09853ea0ff9dd9ce8dc725590c58355c18b1b3215de198e0ab4226516392",
+  "page_sha256": "7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
