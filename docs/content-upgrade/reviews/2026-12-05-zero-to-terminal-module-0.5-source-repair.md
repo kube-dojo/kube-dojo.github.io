@@ -5,6 +5,7 @@ Editing Files prepares terminal beginners to create and verify a text file, writ
 - Baseline blob `332bab4baba8dd1f046508ed933f7a0a93a509b0`, SHA-256 `eb3eb519e647f72af8d7ce04836596d1ab39fe19ef606be8a7c6bac7e489bea4`.
 - Repaired blob `876d8af16f610d0eb372aa506f295b339d7cbfb4`, SHA-256 `9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7`.
 - Author GPT-6.2 Sol (OpenAI, Codex). Baseline verdict Gemini 4 Neon High (Google, AGY), `NEEDS_CHANGES`, 26/40 for the module and 15/25 for the lab. [Baseline review and provenance](2026-12-05-zero-to-terminal-module-0.5-editorial-baseline.md)
+- The final editorial call scored these page bytes 33/40 and 21/25, with zero material findings. [Final review and carried nits](2026-12-05-zero-to-terminal-module-0.5-editorial-final.md)
 
 ## Findings and effect of the repair
 
