@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
+  "page_digest": "sha256:f5a56a9a5f4193235140bea72021694c7740b9c9d2a13a7f322113cb3be767a7",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.1-pods/",
+      "status": 200,
+      "retrieved_at": "2026-12-04T22:51:56.292896+00:00",
+      "html_sha256": "a8abe7afe24c3805e0eb83171547b4b207945008690c088329dfecda044ba78e",
+      "checks": {
+        "reaches the <code dir=\"auto\">Succeeded</code> phase": true,
+        "not deadlock detection; 3 failed reads in a row (default threshold) restart the container": true,
+        "stop Service traffic to the pod": true,
+        "kind kubeconfig helpers, v0.33.0": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "93d1435f11c914b60d3ed58545e00d3c70dc1971",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47440657052"
+      }
+    }
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
+  "page_sha256": "ede5022d25742230f1a251e87c0ff014517924a1a4de25da6b202edaf6708b52",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 909,
+      "lang": "bash",
+      "sha256": "406c2f59b8a80c7312d72267beea979b93196caa18a7d9efb4dae62e52f802ff",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "PODLAB_DIR=/tmp/cka-podlab.",
+        "namespace/pod-lab created",
+        "serviceaccount/default condition met",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $PODLAB_CREATED == true && -f $PODLAB_DIR/kubeconfig && $(<\"$PODLAB_DIR/docker-id\") == \"$PODLAB_DOCKER_ID\" ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$PODLAB_CLUSTER\" <<<\"$clusters\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create the Pod and Prove the Start Order",
+      "line": 971,
+      "lang": "bash",
+      "sha256": "534030e95298e9a4b6ae2c4366c69b31ab7f25fd90b8f25bb741b4ffd1ab6b0f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/webapp created",
+        "pod/webapp condition met",
+        "init init-setup: exit=0 reason=Completed",
+        "app web: started=true ready=false restarts=0"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Create the Pod and Prove the Start Order",
+      "line": 1029,
+      "lang": "bash",
+      "sha256": "4d1d570159ef5f241fa1747e74c9fb144885b94389a89ee53ef8df9f0647a7e9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Order proven: init-setup finished"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Read the Readiness Effect From the Pod's Conditions",
+      "line": 1053,
+      "lang": "bash",
+      "sha256": "5e6050039072da56c177cc9577daeafd6d1a1a590649ef0c56edebc7c9d71fec",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Ready=False ContainersNotReady",
+        "Not ready because of: containers with unready status: [web]",
+        "pod/webapp condition met"
+      ],
+      "verify": [
+        "out=$(podlab get pod webapp -o jsonpath='{.status.containerStatuses[?(@.name==\"web\")].ready} {.status.containerStatuses[?(@.name==\"web\")].restartCount}') && [[ $out == \"true 0\" ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Prove the Sidecar Reads the Web Container's Log",
+      "line": 1077,
+      "lang": "bash",
+      "sha256": "7046563a1bb7e4aca947e67f16b64b2641b8458b4d6b13637102ac7a618a3339",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Init complete",
+        "access.log is a regular file"
+      ],
+      "verify": [
+        "out=$(podlab exec webapp -c log-reader -- timeout 20 grep -c '\"GET / HTTP/1.1\" 200' /logs/access.log) && [[ $out == 2 ]]",
+        "out=$(podlab get pods --field-selector metadata.name=client -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4: Watch the API Server Refuse an Immutable Change",
+      "line": 1098,
+      "lang": "bash",
+      "sha256": "d9b2ffe0c638a77543144873e96c0e66aea4ef9c7e8288ddb06f99d32a5dd86e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Failed as expected: ",
+        "spec: Forbidden: pod updates may not change fields other than",
+        "The refused patch stored nothing.",
+        "pod/webapp labeled"
+      ],
+      "verify": [
+        "out=$(podlab get pod webapp -o jsonpath='{.metadata.labels.tier}|{.spec.containers[0].env}') && [[ $out == \"frontend|\" ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 5: Delete the Pod and Watch the Grace Period",
+      "line": 1123,
+      "lang": "bash",
+      "sha256": "1fa496c4dc944add7fb65a305b3593784ee4b7e4748db3ccd4b6680f57823fbb",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/webapp condition met",
+        "webapp was deleted after"
+      ],
+      "verify": [
+        "out=$(podlab get pods --field-selector metadata.name=webapp -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 6: Troubleshooting Drills on the Same Cluster",
+      "line": 1149,
+      "lang": "bash",
+      "sha256": "9a230c0fa743cde2bab7aba4b32ee20488a81961bc8437a4a07bb18794fce798",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/failing created",
+        "pod/failing condition met",
+        "config file missing",
+        "pod \"failing\" deleted"
+      ],
+      "verify": [
+        "out=$(podlab get pods --field-selector metadata.name=failing -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 6: Troubleshooting Drills on the Same Cluster",
+      "line": 1161,
+      "lang": "bash",
+      "sha256": "290490913afa2825eba6f54d95382f74b960d822849127eb08e4fd0f0dbbea6f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/broken created",
+        "pod/broken image updated",
+        "pod/broken condition met",
+        "pod \"broken\" deleted"
+      ],
+      "verify": [
+        "out=$(podlab get pods --field-selector metadata.name=broken -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 6: Troubleshooting Drills on the Same Cluster",
+      "line": 1175,
+      "lang": "bash",
+      "sha256": "74fb0b0a1890a57644afa83292b6faa8ef8ae91f1472528332ca2888428b17ae",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "restartPolicy: Always",
+        "containerPort: 80",
+        "name: MODE",
+        "pod/quick created",
+        "pod/quick condition met",
+        "app=web,env=test",
+        "pod \"quick\" deleted"
+      ],
+      "verify": [
+        "out=$(podlab get pods --field-selector metadata.name=quick -o name) && [[ -z $out && ! -e $PODLAB_DIR/quick.yaml ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Cleanup",
+      "line": 1204,
+      "lang": "bash",
+      "sha256": "be2eb297ef4420f17c3785c1645872512876724bdfd5642e2cc88681e9207680",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-podlab-"
+      ],
+      "verify": [
+        "[[ -z ${PODLAB_DIR+x} && -z ${PODLAB_CLUSTER+x} && -z ${PODLAB_CREATED+x} ]] && ! declare -F podlab >/dev/null && ! declare -F podlab_must_fail >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-podlab-' <<<\"$clusters\"",
+        "! compgen -G '/tmp/cka-podlab.*' >/dev/null"
+      ]
+    }
+  ]
+}
