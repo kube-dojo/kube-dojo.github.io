@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
-  "page_sha256": "0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3",
+  "page_sha256": "a049d7d31163579bf1902e212f9bd61372fd6ac87cd7d35e4825c57df91b1c68",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -53,7 +53,9 @@
       "expect_output": [
         "Untracked files:",
         "Changes to be committed:",
-        "+# KubeDojo Project"
+        "+# KubeDojo Project",
+        "[main (root-commit) ",
+        "] docs: add initial readme\n 1 file changed, 1 insertion(+)"
       ]
     },
     {
@@ -375,6 +377,8 @@
       ],
       "expect_output": [
         "+  replicas: 2",
+        "--- a/deployment.yaml\n+++ b/deployment.yaml\n@@ -3,4 +3,4 @@",
+        "   name: web\n spec:\n-  replicas: 3\n+  replicas: 2\n",
         "+Use two replicas for a smaller practice configuration."
       ]
     },
