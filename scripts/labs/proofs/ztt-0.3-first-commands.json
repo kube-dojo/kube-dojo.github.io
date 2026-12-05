@@ -243,7 +243,7 @@
       "lang": "bash",
       "sha256": "f4c83d6c3cf335e3d2e2ab0254b554b01104323735663965b218f76ca9153e4f",
       "run": "skip",
-      "reason": "The page's success signal is an empty filter result: grep exits 1 with no output, and the harness cannot express an expected failure without output text. Block 18's verify [[ ! -e restaurant ]] proves the same state."
+      "reason": "The page's success signal is an empty filter result: grep exits 1 with no output, and the harness cannot express an expected failure without output text. Block 19's verify [[ ! -e restaurant ]] proves the same state."
     },
     {
       "n": 21,
