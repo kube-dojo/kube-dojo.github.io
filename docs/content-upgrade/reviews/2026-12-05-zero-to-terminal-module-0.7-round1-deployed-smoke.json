@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.7-what-is-networking.md",
+  "page_digest": "sha256:f92d586a5a4417018396cbb02b320984d67e6d17eefefcad6091d111f12e03e6",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.7-what-is-networking/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T17:47:26.325470+00:00",
+      "html_sha256": "2cc64b467399fb2802e3ff4a4e4e57e5336f2c461e7ca04cec9c6690739cc893",
+      "checks": {
+        "Module 0.7: What is Networking?": true,
+        "What a Network Really Connects": true,
+        "Practice diagnosing network reports": true,
+        "Trace a Kubernetes Service request": true,
+        "Compare the local and public ping observations": true,
+        "module-0.8-servers-and-ssh/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "16dac25b4285e6af28dd2e9581ad57251c569f91",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47547229228"
+      }
+    }
+  }
+}
