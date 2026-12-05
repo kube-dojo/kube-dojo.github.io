@@ -301,7 +301,7 @@ flowchart TD
         S2["Step 2: New scaled to 1. Total 5 = 4 + maxSurge<br/>[v1] [v1] [v1] [v1] [v2-creating]"]
         S3["Step 3: Old scaled to 3 before v2 is ready. 3 available = 4 - maxUnavailable<br/>[v1] [v1] [v1] [v2-creating]"]
         S4["Step 4: New scaled to 2. Total 5 again; old waits for available v2 Pods<br/>[v1] [v1] [v1] [v2-creating] [v2-creating]"]
-        S5["Step 5: Both v2 ready, 5 available. Old scaled to 1, then new scaled to 4<br/>[v1] [v2] [v2] [v2-creating] [v2-creating]"]
+        S5["Step 5: Old 3 and new 2 ready, so 5 available. Old scaled to 1, then new scaled to 4<br/>Wanted after both: [v1] [v2] [v2] [v2-creating] [v2-creating]"]
         S6["Step 6: New Pods ready. Old scaled to 0<br/>[v2] [v2] [v2] [v2]"]
 
         S1 --> S2 --> S3 --> S4 --> S5 --> S6
@@ -432,8 +432,10 @@ Start with the Deployment's conditions, then identify the affected ReplicaSet an
 kubectl get deployment nginx -o 'jsonpath={range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\n"}{end}'
 kubectl get rs -l app=nginx
 kubectl get pods -l app=nginx
-kubectl describe pods -l app=nginx
+kubectl describe pods -l app=nginx --show-events=true
 ```
+
+`kubectl describe` shows events by default for one named object. With a selector that matches several Pods it omits them unless you pass `--show-events=true`.
 
 `spec.progressDeadlineSeconds` defaults to 600 seconds and must be greater than `minReadySeconds`. The deadline measures a lack of controller progress during an active rollout. When the controller sets `Progressing=False` with `ProgressDeadlineExceeded`, `kubectl rollout status` detects that condition and exits nonzero. Kubernetes continues reconciling and leaves the decision to repair or undo to you.
 
@@ -843,7 +845,7 @@ dlab_must_fail 'deployment "webapp" exceeded its progress deadline' \
   printf 'Progressing condition: %s\n' "$condition" &&
   dlab get rs -l app=webapp &&
   dlab get pods -l app=webapp &&
-  dlab describe pods -l app=webapp
+  dlab describe pods -l app=webapp --show-events=true
 ```
 
 Expect kubectl to exit nonzero with the named progress-deadline message. The controller reports its deadline within the client's two-minute wait. The Deployment condition independently confirms the controller reported the deadline. Identify the new ReplicaSet and use the failing Pod's waiting state and events to trace the pull failure. If the client times out before the controller reports the deadline, the helper reports `UNEXPECTED:`.
