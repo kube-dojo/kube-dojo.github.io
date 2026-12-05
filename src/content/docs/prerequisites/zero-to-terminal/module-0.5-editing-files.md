@@ -32,24 +32,24 @@ This lesson starts with `nano`: you can type into a buffer and use the displayed
 
 ## Why Terminal Editing Exists
 
-Graphical editors are excellent when you are working on your own laptop, especially for large projects with many files, search panels, and language-aware helpers. Servers and cloud environments are different. They often run without a graphical interface, and remote access normally gives you a shell prompt rather than a desktop. When the only available interface is text, a terminal editor is the small reliable tool that lets you repair a configuration file, create a script, or inspect a note without installing an entire desktop stack.
+Graphical editors are excellent when you are working on your own laptop, especially for large projects with many files, search panels, and language-aware helpers. When the only available interface is a shell prompt, for example on a remote server, a terminal editor is the small reliable tool that lets you repair a configuration file, create a script, or inspect a note without installing an entire desktop stack.
 
 An editor works on a buffer, the copy it holds open for editing. Pass a filename to `nano` to open it. Nano loads the existing text into the buffer. Writing out the buffer saves those changes to the file.
 
-The same filename can exist in several directories or on several machines. Before you edit, identify which path you are about to change. After you save, check the contents at that path.
+Before you edit, identify which machine and path you are about to change. After you save, check the contents at that path.
 
-Here is the basic editing loop you will practice throughout this module. The loop is intentionally small because a small loop is easier to trust under pressure, and it scales from a three-line training note to a production configuration review. The same structure also appears later when you edit Kubernetes YAML: open, change, save, validate, and only then apply the result to the system.
+Here is the basic editing loop you will practice throughout this module. The loop is intentionally small because a small loop is easier to trust under pressure, and it scales from a three-line training note to a production configuration review.
 
 ```text
 +--------------------+      +--------------------+      +--------------------+
 |  Open the file      | ---> |  Edit the buffer    | ---> |  Save to disk      |
-|  nano hello.txt     |      |  type, move, cut    |      |  Ctrl+O, Enter     |
+|  nano hello.txt     |      |  type, move, cut    |      |  Write Out         |
 +--------------------+      +--------------------+      +--------------------+
            ^                                                       |
            |                                                       v
 +--------------------+      +--------------------+      +--------------------+
 |  Adjust if needed   | <--- |  Verify the file    | <--- |  Exit the editor   |
-|  reopen with nano   |      |  cat hello.txt      |      |  Ctrl+X            |
+|  reopen with nano   |      |  cat hello.txt      |      |  Exit              |
 +--------------------+      +--------------------+      +--------------------+
 ```
 
@@ -58,7 +58,7 @@ Pause and predict: if you open an existing `hello.txt`, type three lines in `nan
 <details>
 <summary>Check your prediction</summary>
 
-The correct answer is the file on disk, because the shell and `cat` know nothing about the editor's unsaved memory. Thinking this through before the first exercise prevents a common surprise when a terminal editor behaves more literally than a modern graphical editor with autosave.
+The correct answer is the file on disk, because the shell and `cat` know nothing about the editor's unsaved memory.
 
 </details>
 
@@ -75,18 +75,9 @@ Choose a tool that fits the task and the environment. This module introduces `na
 
 You will see the same idea when choosing between `nano` and `cat`. `nano` is for changing a file, while `cat` is for printing a file to the terminal. Opening an editor just to look at a file creates unnecessary risk because a stray keystroke can modify the buffer. Printing a file with `cat` when you meant to edit it is harmless but ineffective. The workflow is easier when each command has a clear job in your mind.
 
-What output do you expect from `cat hello.txt` if `hello.txt` does not exist yet? Commit to an answer before revealing the explanation.
-
-<details>
-<summary>Check your prediction</summary>
-
-Expect an error because `cat` needs to open the existing file. Nano can create the file when you write out the new buffer.
-
-</details>
-
 ## Opening, Editing, Saving, and Exiting
 
-Use a regular user account in your terminal or the [plain Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground opens as root and has an ubuntu account, switch with `su -` followed by the account name. If no regular account is available, use another terminal. Keep the walkthrough in a fresh directory you control. The exercise below makes its own directory.
+Use a regular user account in your terminal. If `id -u` prints `0`, you are running as root: switch to an ordinary account with `su -` followed by the account name, or use another terminal if none is available. Keep the walkthrough in a fresh directory you control. The exercise below makes its own directory.
 
 Run these commands **one line at a time**. If `mkdir` or `cd` reports any error, stop before the next command. If the workspace name already exists, leave it untouched and choose an unused name. Use plain `mkdir` here. With `-p`, an existing directory is accepted.
 
@@ -100,7 +91,7 @@ ls -a
 
 Continue only when `pwd` identifies the directory you just created and `ls -a` shows only `.` and `..`. If ownership or contents become uncertain, stop and begin in another fresh workspace. On a repeat run, create a new workspace rather than reopening or removing files from an earlier run.
 
-This lesson assumes **GNU nano**. Check the editor's title banner when it opens: a command named `nano` can launch a different editor, such as Pico, on some machines. If the banner does not identify GNU nano, stop and use a training environment with GNU nano or ask your instructor which command launches it. Do not assume the displayed shortcuts match merely because the command name matches.
+This lesson assumes **GNU nano**. Check the editor's title banner when it opens: Bash looks up a bare command name as a shell function, then a builtin, then an executable file in a `PATH` directory, so the command name alone does not tell you which editor starts. If the banner does not identify GNU nano, stop and use a training environment with GNU nano or ask your instructor which command launches it. Do not assume the displayed shortcuts match merely because the command name matches.
 
 Open `hello.txt` in nano. The file does not exist yet. Write out the buffer when you are ready to create it.
 
@@ -108,7 +99,7 @@ Open `hello.txt` in nano. The file does not exist yet. Write out the buffer when
 nano hello.txt
 ```
 
-Your screen will change completely because the terminal is now controlled by `nano` instead of your shell prompt. This simplified GNU nano screen is illustrative; versions, terminal width, and configuration can change the menu. Confirm the GNU nano banner, the filename at the top, the editing area, and the shortcuts at the bottom before typing.
+Your screen will change completely because the terminal is now controlled by `nano` instead of your shell prompt. This simplified GNU nano screen is illustrative. Options and nanorc settings can change the key bindings and hide the help lines, so check your own screen before typing: the GNU nano banner, the filename at the top, the editing area, and the shortcuts at the bottom.
 
 ```text
   GNU nano 7.2                    hello.txt
@@ -123,13 +114,13 @@ Your screen will change completely because the terminal is now controlled by `na
 ^X Exit  ^R Read File  ^\ Replace   ^U Paste  ^J Justify  ^/ Go To Line
 ```
 
-Use the bottom menu to find Write Out for saving the buffer and Exit for leaving the editor. Read the labels on your own screen when the shortcuts differ from the illustration.
+The two lines at the bottom of the screen show some important commands, and the built-in help (`^G`) lists all of them. Find Write Out, which writes the buffer to disk, and Exit. The steps below name the example screen's keys; when your screen shows different keys for Write Out or Exit, use yours. If the help lines are hidden or the keys differ, you can start nano as `nano -I hello.txt`: `-I` tells nano not to read the system's or your own nanorc file, where settings such as `set nohelp` and key rebindings live.
 
-The `^` symbol in that menu means "hold the Ctrl key," not "type a caret character." When `nano` shows `^O`, press Ctrl and O at the same time. When it shows `^X`, press Ctrl and X at the same time. This notation appears in many terminal programs, logs, and manuals, so learning it here pays off outside `nano` as well.
+The `^` symbol in that menu means "hold the Ctrl key," not "type a caret character." When `nano` shows `^O`, press Ctrl and O at the same time. When it shows `^X`, press Ctrl and X at the same time.
 
 | What You See | What You Press | What It Does |
 |-------------|---------------|-------------|
-| `^O` | Ctrl + O | Save the file |
+| `^O` | Ctrl + O | Write Out, as labeled in the example screen: write the buffer to a file |
 | `^X` | Ctrl + X | Exit nano |
 | `^K` | Ctrl + K | Cut the current line |
 | `^U` | Ctrl + U | Paste a cut line |
@@ -143,7 +134,7 @@ Today's special: Learning to edit files.
 Chef says: You're doing great.
 ```
 
-Now look for the indicator near the top that says the buffer has unsaved changes. Its appearance depends on the display options.
+Nano can mark a buffer that has unsaved changes. The example below shows `Modified` at the top; with the `--stateflags` or `--minibar` option, nano shows a star or an asterisk after the filename instead.
 
 ```text
   GNU nano 7.2                    hello.txt                     Modified
@@ -157,19 +148,21 @@ Chef says: You're doing great.
 ^X Exit  ^R Read File  ^\ Replace   ^U Paste  ^J Justify  ^/ Go To Line
 ```
 
-To save, press Ctrl+O. `nano` will ask you to confirm the destination filename. In this exercise the suggested filename is already correct, so press Enter. The important habit is to read that filename before confirming, especially when you later edit files from different directories or remote machines.
+To save, use Write Out (Ctrl+O in the example screen). Write Out asks for the name of the file to write. Check that the name is `hello.txt`, then press Enter. The important habit is to read that filename before confirming, especially when you later edit files from different directories or remote machines.
 
 ```text
 Ctrl + O
 ```
 
+Illustrative prompt:
+
 ```text
 File Name to Write: hello.txt
 ```
 
-After you press Enter, the modified indicator disappears. You are still inside `nano`, so saving and exiting are separate steps. Verify the saved file after exiting.
+Saving and exiting are separate commands in nano, Write Out and Exit, so leave the editor with Exit when you are done. Verify the saved file after exiting.
 
-To leave `nano`, press Ctrl+X. If you changed something after the last save, read the prompt and choose whether to save your changes, discard them, or return to editing.
+To leave `nano`, use Exit (Ctrl+X in the example screen). If the buffer has changes you have not saved, nano normally asks whether to save them before it exits. Read the question before you answer.
 
 ```text
 Ctrl + X
@@ -213,7 +206,7 @@ Add this line at the bottom of the file:
 PS: The pantry is fully stocked.
 ```
 
-Save with Ctrl+O, press Enter to confirm the filename, and exit with Ctrl+X. Then verify the file again. The result should now include the original three lines and the new fourth line, which proves that you edited the existing file rather than creating a separate note somewhere else.
+Save with Write Out, check the filename, and leave with Exit. Then verify the file again. The result should now include the original three lines and the new fourth line, which proves that you edited the existing file rather than creating a separate note somewhere else.
 
 ```bash
 cat hello.txt
@@ -238,7 +231,7 @@ Small files can be edited by simply typing at the end, but real configuration fi
 
 `nano` also has simple line-oriented cut and paste commands. Move the cursor to a line you want to move, press Ctrl+K to cut that entire line, move to the destination, and press Ctrl+U to paste it. If you press Ctrl+K multiple times in a row, `nano` stacks the cut lines and pastes them together when you press Ctrl+U. This is useful when reorganizing a small script or moving related configuration lines together.
 
-Use the search shortcut in the bottom menu. In the example screen it is labeled Where Is. Type `special` and press Enter to find that word in the practice file.
+Use nano's search command, Where Is (`^W` in the example screen), to search the practice file for `special`: type the word, then press Enter.
 
 You opened a configuration file with several hundred lines and need to find one setting. Would you scroll or search for the full setting name? Decide before opening the explanation.
 
@@ -249,13 +242,13 @@ Search for the full name. Check the surrounding lines when you land on a match s
 
 </details>
 
-The tradeoff with cut and paste is that it is easy to move the wrong line if you do not verify the final arrangement. After rearranging lines, read the surrounding text before saving, then save and verify with `cat` or another viewer. In later modules, this same caution applies to YAML indentation, where moving a line to the wrong level can change the meaning of an entire Kubernetes manifest.
+The tradeoff with cut and paste is that it is easy to move the wrong line if you do not verify the final arrangement. After rearranging lines, read the surrounding text before saving, then save and verify with `cat` or another viewer.
 
 ## Write Your First Script
 
 A script is a text file that contains commands for the computer to run in sequence. You can think of it as a recipe card for the terminal: instead of typing the same commands one at a time, you write them once, save the file, and run the recipe whenever you need it. The first script in this module is intentionally friendly, but it introduces the same mechanics used by serious automation.
 
-Open a new script file with `nano`. The filename labels the file for readers. Direct execution depends on the file's permissions and the interpreter that can run its contents.
+Open a new script file with `nano`. Direct execution depends on the file's permissions and the interpreter that can run its contents.
 
 ```bash
 nano my-first-script.sh
@@ -278,7 +271,7 @@ echo "Great job, chef! Your first script works!"
 
 By default, the `echo` command prints its arguments followed by a newline. Inside double quotes, Bash replaces `$(command)` with the command's output. This is called command substitution. The date, user name and working directory can change each time you run the same saved script. The empty message leaves a blank line.
 
-Save with Ctrl+O, press Enter to confirm the filename, and exit with Ctrl+X. At this point the file exists and contains valid shell commands, but it is not necessarily a program the operating system is allowed to execute directly. New files are often created as readable and writable data, not as runnable programs, and that default is a security feature.
+Save with Write Out, check the filename, and leave with Exit. At this point the file exists and contains valid shell commands, but it is not necessarily a program the operating system is allowed to execute directly.
 
 Predict what will happen if you run the newly saved script before changing its permissions. Then try it and compare the result with your prediction.
 
@@ -325,7 +318,7 @@ Your current directory is: /home/yourname/kubedojo-editing
 Great job, chef! Your first script works!
 ```
 
-The exact date, username, and workspace path will vary. If execute permission is present but "Permission denied" persists, stop and ask your instructor or administrator to check path access or a filesystem mounted with execution disabled (`noexec`); repeating `chmod` does not fix those causes. The [Linux execve error list](https://man7.org/linux/man-pages/man2/execve.2.html) distinguishes these access failures. If Bash reports a syntax error, reopen the file with `nano` and inspect the reported line. For an unterminated quote, Bash can report the end of the file; look upward for a quote without a match. That is a different layer from permission to start the script.
+The exact date, username, and workspace path will vary. If execute permission is present but "Permission denied" persists, stop and ask your instructor or administrator to check path access or a filesystem mounted with execution disabled (`noexec`); repeating `chmod` does not fix those causes. The [Linux execve error list](https://man7.org/linux/man-pages/man2/execve.2.html) distinguishes these access failures. If Bash reports a syntax error, reopen the file with `nano` and inspect the line it names. For an unterminated quote, Bash can report an unexpected EOF (end of file) while looking for the matching quote; look upward from the named line for a quote without a match. That is a different layer from permission to start the script.
 
 This small debugging sequence is the beginning of a useful diagnostic habit. First ask whether the file can be executed at all. Then ask whether the selected interpreter can parse it. Then ask whether the commands inside do what you intended. Those are different layers, and separating them prevents the frustrating habit of changing random lines without knowing which layer failed.
 
@@ -338,12 +331,12 @@ When you pass the script to Bash, Bash needs read access to it. Direct execution
 | Read a short file | `cat` | Print its contents to the terminal. |
 | Read the start or end of a long file | `head` or `tail` | Show just the part you need. |
 | Browse a long file | `less` | Move through the text one screen at a time. |
-| Change a few lines in the terminal | `nano` | Follow the visible save and exit shortcuts. |
+| Change a few lines in the terminal | `nano` | Type into the buffer and use the commands in the help lines. |
 | Make a complex edit with commands you already know | `vim` | Use motions and commands once you know its modes. |
 
 When you are unsure of the file type, pass the filename to `file`. A plain text note might be identified as ASCII text, while a compiled program might be identified as an ELF executable. Edit plain text in this lesson.
 
-After a configuration edit, check the text you saved. For formats such as YAML, a later validation step checks whether the program can read the indentation and other syntax correctly.
+After a configuration edit, check the text you saved. If the program that reads the file provides a configuration check, run that too before relying on the file.
 
 ## Patterns & Anti-Patterns
 
@@ -360,30 +353,30 @@ The matching anti-pattern is treating successful editing as proof of correct beh
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Forgetting to save before exiting | Beginners expect autosave, but `nano` writes only when told to write out | Press Ctrl+O and Enter before Ctrl+X, or answer `Y` carefully when prompted |
+| Forgetting to save before exiting | Typed changes are in nano's buffer; the file changes only when the buffer is written out | Use Write Out before Exit, or read nano's save question at exit before you answer |
 | Typing `^O` literally into the file | The caret notation looks like two printable characters if you have not seen terminal shortcuts before | Hold Ctrl and press O; do not type the caret character |
-| Assuming `.sh` makes a script executable | File extensions are human conventions, while execute permission is a filesystem mode | Check the shebang and `ls -l`; add a missing owner execute bit and investigate access errors that persist |
+| Assuming `.sh` makes a script executable | Running a script directly needs execute permission, and its `#!` line tells the kernel which interpreter to use | Check the shebang and `ls -l`; add a missing owner execute bit and investigate access errors that persist |
 
 ## Quiz
 
 <details>
 <summary>Your teammate says they saved <code>hello.txt</code>, but <code>cat hello.txt</code> still shows the old version. What should you check first, and why?</summary>
 
-Start by checking whether they actually used Ctrl+O and confirmed the filename before exiting. `nano` can hold unsaved changes in its buffer, and closing or discarding that buffer leaves the file on disk unchanged. If they did save, check `pwd` to confirm they edited and viewed the same directory. The key diagnosis is to separate editor memory, saved file content, and current working directory.
+Start by checking whether they actually used Write Out and confirmed the filename before exiting. `nano` can hold unsaved changes in its buffer, and discarding that buffer without saving leaves the file on disk unchanged. If they did save, check `pwd` to confirm they edited and viewed the same directory. The key diagnosis is to separate editor memory, saved file content, and current working directory.
 
 </details>
 
 <details>
 <summary>You are editing a crucial configuration file and the nano menu says <code>^O Write Out</code>. You type the characters <code>^O</code> into the file. What went wrong?</summary>
 
-The caret notation represents the Ctrl key, not text that should be typed literally. The correct action is to hold Ctrl and press O at the same time, then press Enter to confirm the filename. Terminal programs often use this notation because it is compact and works in text interfaces. Typing the characters added content to the buffer, so you should remove those characters before saving.
+The caret notation represents the Ctrl key, not text that should be typed literally. The correct action is to hold Ctrl and press O at the same time, then check the filename before you confirm it. Typing the characters added content to the buffer, so you should remove those characters before saving.
 
 </details>
 
 <details>
 <summary>You wrote <code>backup.sh</code>, ran <code>./backup.sh</code>, and received <code>Permission denied</code>. What layer failed, and what is the focused fix?</summary>
 
-The message identifies an access failure. Inspect the mode with `ls -l`. If this is your practice script and the owner's execute bit is missing, use `chmod u+x` with the script's filename and retry. If permission is already present or the failure persists, check the access restrictions described in [Write Your First Script](#write-your-first-script). If Bash then reports an unmatched quote at the end of the file, work back from the reported line to find the start of the unclosed string.
+The message identifies an access failure. Inspect the mode with `ls -l`. If this is your practice script and the owner's execute bit is missing, use `chmod u+x` with the script's filename and retry. If permission is already present or the failure persists, check the access restrictions described in [Write Your First Script](#write-your-first-script). If Bash then reports an unexpected EOF while looking for a matching quote, work back from the line it names to find the start of the unclosed string.
 
 </details>
 
@@ -397,7 +390,7 @@ Add `#!/bin/bash` as the first line. Running `bash backup.sh` chooses Bash expli
 <details>
 <summary>You need to make a small terminal edit and have not learned Vim's modes. Would you choose nano or Vim for this lesson, and why?</summary>
 
-Choose nano for this lesson: its visible shortcuts guide saving and exiting, and typing enters text. Vim uses modes, so typing can issue commands instead of inserting text.
+Choose nano for this lesson: typing enters text, and the help lines at the bottom show important commands. Vim uses modes, so typing can issue commands instead of inserting text.
 
 </details>
 
@@ -418,7 +411,7 @@ Reopen the script with `nano` and read the surrounding lines in order, not just 
 <details>
 <summary>You are about to edit a practice service configuration on a remote host, but the hostname in your prompt looks unfamiliar. What do you check before editing?</summary>
 
-Run `hostname` to confirm which machine you are connected to, and run `pwd` to confirm the current directory. Those checks are quick and prevent a common remote-work mistake: changing a file successfully, but on the wrong host or in the wrong directory. After editing, verify the saved file with a viewer such as `cat` when the file is short. Safe terminal work depends on confirming context before and after the edit.
+Run `hostname` to confirm which machine you are connected to, and run `pwd` to confirm the current directory. Those checks are quick and help you avoid changing a file successfully, but on the wrong host or in the wrong directory. After editing, verify the saved file with a viewer such as `cat` when the file is short. Safe terminal work depends on confirming context before and after the edit.
 
 </details>
 
@@ -637,7 +630,7 @@ Check whether the script can start before looking for a problem in its contents.
 <details>
 <summary>Hint 2: Bash started and reported a syntax error</summary>
 
-If Bash reaches the end of the file while looking for a matching quote, work back from the reported line. Find the first line where a quoted string begins without a matching closing quote.
+If Bash reports an unexpected EOF while looking for a matching quote, work back from the line it names. Find the first line where a quoted string begins without a matching closing quote.
 
 </details>
 
@@ -652,7 +645,7 @@ chmod u+x broken-report.sh
 ./broken-report.sh
 ```
 
-When you run the script again, Bash can start. The error now names the script and says there was an unexpected end of file. Add the missing closing quote at the end of the first echo line in nano, save and exit.
+When you run the script again, Bash can start. The error now names the script and a line, and reports an unexpected EOF while looking for a matching quote. Add the missing closing quote at the end of the first echo line in nano, save and exit.
 
 <details>
 <summary>Shell replay for the repaired line</summary>
@@ -701,7 +694,7 @@ Use a viewer for the end of the log. Open the configuration in nano only once yo
 
 ### Part 5: Clean up
 
-Cleanup is optional. Remove only the training files you created in this run's exclusive workspace. First run `pwd` and `ls -l`, then stop and check that the path and every named file belong to this lesson. If you changed directories, lost track of ownership, or see unexpected entries, do not run `rm`. Read its filenames carefully: it removes files without sending them to a graphical trash folder. Omit any file you did not create; never substitute a wildcard or a recursive removal command.
+Cleanup is optional. Remove only the training files you created in this run's exclusive workspace. First run `pwd` and `ls -l`, then stop and check that the path and every named file belong to this lesson. If you changed directories, lost track of ownership, or see unexpected entries, do not run `rm`. Read its filenames carefully: `rm` removes each file you name. Omit any file you did not create; never substitute a wildcard or a recursive removal command.
 
 ```bash
 pwd
