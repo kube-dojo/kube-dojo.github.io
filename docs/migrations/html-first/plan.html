@@ -374,7 +374,7 @@
   <h3>ab-discuss outcome</h3>
   <p>Gemini's round-1 objection to HTML PRs was diff noise: raw HTML can be too noisy and token-heavy for cross-family review. That objection is resolved because <code class="inline">/opt/homebrew/bin/lightpanda</code> renders HTML to clean markdown for agent review.</p>
   <p>All three agents have a working path: Claude can inline-read the HTML or rendered markdown, Codex can use the Browser plugin for visual inspection, and Gemini can use lightpanda plus web_fetch. Reviewers should read the semantic markdown, not the raw HTML, unless they are auditing markup itself.</p>
-  <p><b>Canonical command:</b> <code class="inline">lightpanda fetch --dump markdown http://127.0.0.1:8989/&lt;path&gt;</code>. Reference memory: <code class="inline">~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/reference_lightpanda_html_rendering.md</code>.</p>
+  <p><b>Canonical command:</b> <code class="inline">lightpanda fetch --dump markdown http://127.0.0.1:8989/&lt;path&gt;</code>. Reference memory: <code class="inline">~/.claude/projects/[redacted]-projects-kubedojo/memory/reference_lightpanda_html_rendering.md</code>.</p>
   <p>The <code class="inline">.notes.md</code> sidecar invariant from the discussion becomes optional polish, not load-bearing. Use sidecars only when grep/provenance requires them.</p>
 </div>
 
@@ -540,8 +540,8 @@
     <li><b>This plan</b> - <code class="inline">docs/migrations/html-first/plan.html</code>. Update phase status as each one ships.</li>
     <li><b>Design system</b> - <code class="inline">docs/migrations/html-first/_design-system.html</code>. Inline-copy these variables and components for future HTML artifacts.</li>
     <li><b>Archived article</b> - <code class="inline">docs/references/external/2026-05-08-thariq-html-effectiveness.html</code> (the original X article, saved by user 2026-05-09).</li>
-    <li><b>Memory rule</b> - <code class="inline">~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/feedback_html_over_markdown_for_artifacts.md</code> (loads every session).</li>
-    <li><b>Lightpanda memory</b> - <code class="inline">~/.claude/projects/-Users-krisztiankoos-projects-kubedojo/memory/reference_lightpanda_html_rendering.md</code> (canonical HTML to markdown review path).</li>
+    <li><b>Memory rule</b> - <code class="inline">~/.claude/projects/[redacted]-projects-kubedojo/memory/feedback_html_over_markdown_for_artifacts.md</code> (loads every session).</li>
+    <li><b>Lightpanda memory</b> - <code class="inline">~/.claude/projects/[redacted]-projects-kubedojo/memory/reference_lightpanda_html_rendering.md</code> (canonical HTML to markdown review path).</li>
     <li><b>Phase 1 exemplar</b> - <code class="inline">audit/388-cka-part1-batch/index.html</code> (style and structure reference for future reports).</li>
   </ul>
 </div>
