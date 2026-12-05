@@ -7,7 +7,7 @@ revision_pending: false
 ---
 > **Complexity** `[MEDIUM]` · Capstone project
 >
-> **Time to Complete** About 60–90 minutes for the local path. Set aside extra time for the optional VM path.
+> **Time to Complete** Plan 90–120 minutes. If you choose the VM path, set up access with the owner before starting the exercise.
 >
 > **Prerequisites** [Module 0.1](../module-0.1-what-is-a-computer/) through [Module 0.10](../module-0.10-what-is-the-cloud/).
 
@@ -52,13 +52,13 @@ A URL can omit the port and still select one. HTTP defaults to port `80` and HTT
 | What you need | Path | What you own in the exercise |
 | --- | --- | --- |
 | A demo that runs on your own screen | **A. Local Docker.** The exercise publishes the port on IPv4 loopback. Start here if your lab already has Docker. | Your container and local HTML file. No cloud account is needed for this path. |
-| Practice with a different machine and a network boundary | **B. Cloud VM.** Use an instructor-provisioned disposable Ubuntu VM and compare a request from inside it with one from your computer. | Your session and the VM's lab resources. Agree with the owner on the network rules and teardown before starting. |
+| Practice with a different machine and a network boundary | **B. Cloud VM.** Use a prepared disposable Ubuntu VM and compare a request from inside it with one from your computer. | Your session and the VM's lab resources. Agree with the owner on the network rules and teardown before starting. |
 
 On the VM, SSH gives you a remote shell for administration. HTTP goes to nginx through a separate port. A working SSH session confirms that you reached SSH at the tested endpoint. Test HTTP separately. For a public HTTP test, you also need an authorized public endpoint, a listener and access rules that permit your client's traffic.
 
 In both paths nginx reads its document root from configuration. The official nginx container image uses `/usr/share/nginx/html/` for its default site. The Ubuntu package site uses `/var/www/html/` by default. Keep the two paths separate when you copy a file.
 
-For Option B, ask the owner for the assigned public IP, login name, key path, trusted host-key fingerprint and permitted client addresses. Arrange SSH access on port `22` and HTTP test access on port `80` from your approved source address. Use another terminal window for the external test, and keep the page free of personal information or secrets. If you have no authorized VM, use Option A and write down which two endpoints you would test on the VM and what each would tell you.
+Use a VM your instructor prepared or one you already prepared from your provider's guide. For Option B, confirm the assigned public IP, login name, key path, trusted host-key fingerprint and permitted client addresses with the owner. Arrange SSH access on port `22` and HTTP test access on port `80` from your approved source address. Use another terminal window for the external test, and keep the page free of personal information or secrets. If you have no authorized VM, use Option A and write down which two endpoints you would test on the VM and what each would tell you.
 
 ### Cloud documentation snapshot (as of 2026-12)
 
@@ -95,7 +95,7 @@ Check the container configuration and copy destination. The official image uses 
 </details>
 
 <details>
-<summary>3. The VM's HTTP test works inside the server at 127.0.0.1. The socket list shows only 127.0.0.1:80. Would permitting TCP 80 in the provider firewall make the public test work?</summary>
+<summary>3. The VM's HTTP test works inside the server at 127.0.0.1. The socket list shows only 127.0.0.1:80. Would permitting TCP 80 in the provider firewall make a direct request to the VM's public IP work?</summary>
 
 A rule alone does not change the listener. The local request used the loopback address, which is on the VM itself. Inspect the listener configuration with the owner and decide whether an approved external address should be served. Then verify the access rules for that address and client.
 </details>
