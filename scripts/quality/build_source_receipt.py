@@ -53,23 +53,26 @@ REDACTION_NOTE = (" A [redacted:<detector>] marker replaces an example credentia
 # Candidate coverage (procedure section 1): before any verifier batch, every code literal a claim
 # states must occur, whitespace- and case-normalized, in at least one of its candidate sources.
 # Code is a claim's inline code spans and its fenced code lines without shell comments. Each entry
-# is (pattern, literal template); change this table, not the check.
+# is (pattern, literal template, declared-field template or None); change this table, not the check.
 COVERAGE_PROGRAMS = "kubectl|kind|bash"
 LITERAL_PATTERNS = {
     # An option without its value: --to-revision=2 states --to-revision.
-    "flag": (r"(?<![\w-])--[a-z][a-z0-9-]*", r"\g<0>"),
+    "flag": (r"(?<![\w-])--[a-z][a-z0-9-]*", r"\g<0>", None),
     # The first two fields of a leading-dot path or a metadata/spec/status path:
     # .spec.template.spec.containers[0].image states spec.template.
     "field_path": ((r"(?<![\w$/.\]-])(?:\.|(?=(?:metadata|spec|status)\.))(?P<root>[a-z][A-Za-z0-9]*)"
-                    r"\.(?P<field>[a-z][A-Za-z0-9]*)(?![\w(/-])"), r"\g<root>.\g<field>"),
+                    r"\.(?P<field>[a-z][A-Za-z0-9]*)(?![\w(/-])"), r"\g<root>.\g<field>", r"\g<field>"),
     # Two nested JSON object keys, as in a patch: {"metadata":{"annotations":{...}}} states metadata.annotations.
     "json_path": (r'\\?"(?P<parent>[A-Za-z][\w-]*)\\?"\s*:\s*\{\s*(?=\\?"(?P<child>[A-Za-z][\w-]*)\\?"\s*:\s*\{)',
-                  r"\g<parent>.\g<child>"),
+                  r"\g<parent>.\g<child>", r"\g<child>"),
     # A program and its subcommand, plus the next word when a TYPE/NAME argument follows it:
     # kubectl rollout undo deployment/web states kubectl rollout undo.
     "command": ((rf"(?<![\w$/.-])(?P<program>{COVERAGE_PROGRAMS})[ \t]+(?P<words>[a-z][a-z-]*"
-                 r"(?:[ \t]+[a-z][a-z-]*(?=[ \t]+[a-z][\w.-]*/))?)(?![\w./=-])"), r"\g<program> \g<words>"),
+                 r"(?:[ \t]+[a-z][a-z-]*(?=[ \t]+[a-z][\w.-]*/))?)(?![\w./=-])"), r"\g<program> \g<words>", None),
 }
+# Schema sources declare a field rather than spell its dotted path, so a source also covers a path
+# literal when it declares the path's last field: a Go struct JSON tag or an API-reference entry `name (type)`.
+FIELD_DECLARATIONS = (r'json:"{field}[,"]', r"\b{field} \([^\s()]+\)")
 # A shell alias or function the page defines to run a program; its uses count as that program.
 WRAPPER_PATTERN = rf"(?m)^[ \t]*(?:alias[ \t]+(?P<alias>[\w-]+)=['\"]?|(?P<function>[\w-]+)[ \t]*\(\)[ \t]*\{{\s*(?:command[ \t]+)?)(?P<program>{COVERAGE_PROGRAMS})\b"
 
@@ -567,8 +570,9 @@ def coverage_waivers(value: object, claim_ids: set[str]) -> list[dict]:
     return value
 
 
-def code_literals(claim: dict, lines: list[str], fenced: list[bool], wrappers: dict[str, str]) -> list[str]:
-    """The normalized LITERAL_PATTERNS matches in the claim's inline code spans and fenced code lines."""
+def code_literals(claim: dict, lines: list[str], fenced: list[bool], wrappers: dict[str, str]) -> list[tuple[str, str | None]]:
+    """(literal, declared field or None), normalized, for each LITERAL_PATTERNS match in the claim's
+    inline code spans and fenced code lines."""
     span = "\n".join(lines[claim["line_start"] - 1:claim["line_end"]])
     first = claim["line_start"] - 1 + span[:span.index(claim["claim_text"])].count("\n")
     code = []
@@ -578,8 +582,9 @@ def code_literals(claim: dict, lines: list[str], fenced: list[bool], wrappers: d
     for text in code:
         if wrappers:
             text = re.sub(rf"(?<![\w$/.-])(?:{'|'.join(map(re.escape, wrappers))})(?![\w-])", lambda match: wrappers[match.group()], text)
-        for pattern, template in LITERAL_PATTERNS.values():
-            literals += [normalized(match.expand(template)) for match in re.finditer(pattern, text)]
+        for pattern, template, declared in LITERAL_PATTERNS.values():
+            literals += [(normalized(match.expand(template)), declared and normalized(match.expand(declared)))
+                         for match in re.finditer(pattern, text)]
     return list(dict.fromkeys(literals))
 
 
@@ -595,8 +600,11 @@ def coverage_gaps(current: dict) -> list[tuple[str, str]]:
         for ref in claim["candidate_source_refs"]:
             if ref not in texts:
                 texts[ref] = [normalized(stretch) for stretch in unredacted_stretches(current["sources"][ref])]
-        for literal in code_literals(claim, lines, fenced, wrappers):
-            if not any(literal in text for ref in claim["candidate_source_refs"] for text in texts[ref]):
+        candidates = [text for ref in claim["candidate_source_refs"] for text in texts[ref]]
+        for literal, field in code_literals(claim, lines, fenced, wrappers):
+            declarations = [declaration.format(field=re.escape(field)) for declaration in FIELD_DECLARATIONS] if field else []
+            if not (any(literal in text for text in candidates)
+                    or any(re.search(pattern, text) for pattern in declarations for text in candidates)):
                 gaps.append((claim["claim_id"], literal))
     return gaps
 

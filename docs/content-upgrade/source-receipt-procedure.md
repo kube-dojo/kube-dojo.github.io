@@ -161,7 +161,11 @@ table of literal patterns:
 A shell alias or function the page defines to run one of those programs, such
 as `dlab() { command kubectl ... "$@"; }`, counts as that program. Matching
 ignores case and collapses whitespace, in each source's text between
-redaction markers. A source that contains the literal is not evidence of
+redaction markers. Schema sources declare fields instead of spelling dotted
+paths, so a source also covers a `field_path` or `json_path` literal when it
+declares the path's last field (`FIELD_DECLARATIONS`): a Go struct JSON tag
+such as `json:"template,omitempty"` or an API-reference entry such as
+`template (PodTemplateSpec)`. Prose that only names the field does not count. A source that contains the literal is not evidence of
 support; the verifier still judges every claim. A candidate that is the page
 itself contains every literal the claim states, so the check passes that
 claim; the verifier judges whether the citation is circular.

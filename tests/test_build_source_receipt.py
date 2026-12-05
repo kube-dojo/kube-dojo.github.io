@@ -994,12 +994,16 @@ COVERAGE_PAGE = (
     "```\n\n"
     "Here kubectl reads the rollout history.\n"
 )
-# Each literal the page's code states, as the facts file spells it (case and spacing differ on purpose).
+# Each literal the page's code states, as the facts file spells it: case and spacing differ, and two
+# fields are only declared (a Go JSON tag, an API-reference entry) instead of spelled as dotted paths.
 COVERAGE_FACTS = {
     "kubectl rollout undo": "KUBECTL ROLLOUT   UNDO", "--to-revision": "--to-revision",
-    "status.readyreplicas": "Status.ReadyReplicas", "--namespace": "--namespace", "kubectl patch": "kubectl patch",
-    "spec.template": "spec.template", "template.metadata": "template.metadata", "metadata.annotations": "metadata.annotations",
+    "status.readyreplicas": 'ReadyReplicas int32 `json:"readyReplicas,omitempty"`', "--namespace": "--namespace",
+    "kubectl patch": "kubectl patch", "spec.template": "spec.template", "template.metadata": "template.metadata",
+    "metadata.annotations": "annotations (map[string]string)",
 }
+# Prose that names the fields without declaring them covers nothing.
+COVERAGE_DECOY = "Prose mentions readyReplicas and annotations (such as notes) without declaring them."
 COVERAGE_CLAIMS = {"L1": (4, 4), "L2": (5, 5), "L3": (8, 11), "L4": (14, 14)}
 
 
@@ -1007,8 +1011,8 @@ def _coverage_repo(root, missing=()):
     """Commit the page and a facts file lacking the `missing` literals in a new repository; return proposals."""
     root.mkdir()
     builder.git(root, "init", "-q")
-    facts = "\n".join(f"{spelled} is documented here." for literal, spelled in COVERAGE_FACTS.items() if literal not in missing)
-    _commit(root, {PAGE: COVERAGE_PAGE, "docs/facts.md": facts + "\n"})
+    facts = [f"{spelled} is documented here." for literal, spelled in COVERAGE_FACTS.items() if literal not in missing]
+    _commit(root, {PAGE: COVERAGE_PAGE, "docs/facts.md": "\n".join([*facts, COVERAGE_DECOY]) + "\n"})
     lines = COVERAGE_PAGE.splitlines()
     return {"author": {"identity": "gpt-6.1-terra", "family": "openai", "evidence_ref": "work-record/pilot"}, "claims": [
         {"claim_id": cid, "claim_text": "\n".join(lines[start - 1:end]), "line_start": start, "line_end": end,
@@ -1031,8 +1035,9 @@ def _coverage_seed(root, missing=(), waivers=None):
     ("L3", "metadata.annotations"), ("L3", "kubectl patch"),
 ])
 def test_candidate_coverage_gap_is_refused_before_any_verifier_batch(tmp_path, capsys, claim, literal):
-    """Defect class: a claim whose stated flag, field path, patch path or command no candidate contains
-    reaches a verifier batch. Prose words and shell comments are not literals; the complete source passes."""
+    """Defect class: a claim whose stated flag, field path, patch path or command no candidate contains or
+    declares reaches a verifier batch. Prose words and shell comments are not literals, and prose that names
+    a field does not declare it; the complete source passes."""
     root = tmp_path / "gap"
     seed_path = _coverage_seed(root, missing=[literal])
     with pytest.raises(builder.BatchRefusal) as refused:
