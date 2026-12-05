@@ -17,6 +17,10 @@ when a pull request or a push to `main` changes the workflow or
   - Zero to Terminal 0.5, Editing Files (`proofs/ztt-0.5-editing-files.json`, [main run 47537756535](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47537756535/job/145728898319))
   - Zero to Terminal 0.6, Git Basics (`proofs/ztt-0.6-git-basics.json`, [main run 47537756535](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47537756535/job/145728898319))
   - Zero to Terminal 0.7, What Is Networking? (`proofs/ztt-0.7-what-is-networking.json`, [PR #4222 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4222/checks))
+  - Zero to Terminal 0.8, Servers and SSH (`proofs/ztt-0.8-servers-and-ssh.json`, [main run 47556959966](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959966/job/145789328191))
+  - Zero to Terminal 0.9, Software and Packages (`proofs/ztt-0.9-software-and-packages.json`, [main run 47556959966](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959966/job/145789328191))
+  - Zero to Terminal 0.10, What Is the Cloud? (`proofs/ztt-0.10-what-is-the-cloud.json`, [main run 47563346490](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47563346490/job/145809421485))
+  - Zero to Terminal 0.11, Your First Server (`proofs/ztt-0.11-your-first-server.json`, [PR #4230 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4230/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed.
@@ -46,9 +50,19 @@ proof file in your pull request instead:
      `namespace/deploy-lab created`.
    - `verify`: commands that run after the block in a subshell of the lab
      shell and must exit 0. They read state; they do not change it.
+   - `preconditions`: commands that run in a subshell of the lab shell just
+     before the block's first statement and must exit 0; otherwise the block
+     fails without running. They read state; they do not change it. Use them
+     when the block's claim depends on its starting state, such as a package
+     that must be absent before the block that installs it:
+     `"preconditions": ["! dpkg-query -W -f='${db:Status-Status}' htop 2>/dev/null | grep -qx installed"]`.
+     Without one, an install that finds the package already present exits 0,
+     leaves the package installed and passes the proof without installing
+     anything.
 
    Use `expect_output` or `verify` for every critical operation whose status
    a later command could hide inside one statement (see the limits below).
+   These keys are optional, and a skipped block cannot carry any of them.
 4. Check the binding without a cluster:
    `python3 -I scripts/labs/lab_proof.py check scripts/labs/proofs/<name>.json`.
 5. Push. The pull request's **Lab proofs on kind** job runs every proof. Record
@@ -73,6 +87,9 @@ review the blocks that changed, in the same pull request.
   statements at newlines, `;` and `&`, and the harness records each exit
   status. `false && echo unreachable; echo later-pass` fails at its first
   statement, although the block exits 0 and an ERR trap never fires.
+- **Declared starting state.** A block's `preconditions` run before its first
+  statement. One that exits non-zero fails the block before any of its
+  statements runs.
 - **Stop at the first failure.** Later statements and blocks are reported as
   not run, and the job fails (exit 1).
 

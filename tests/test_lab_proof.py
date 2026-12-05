@@ -88,6 +88,53 @@ def test_missing_required_block_fails_before_anything_runs(tmp_path: Path) -> No
     assert not (tmp_path / "run").exists()
 
 
+def test_install_proof_passes_without_installing_anything_unless_a_precondition_holds(
+    tmp_path: Path,
+) -> None:
+    """Defect class: an install proof passes without installing anything.
+
+    An idempotent install exits 0 and the package is there afterwards whether
+    or not the runner image already shipped it, so the block's exit status and
+    a post-install verify cannot tell a real install from a no-op. A declared
+    precondition ("absent before the block") must fail the proof instead.
+    """
+    tool = tmp_path / "opt" / "tool"
+    page = tmp_path / "lab.md"
+    page.write_text(
+        "# Install fixture\n\n## Hands-On Exercise\n\n### Task 1: Install the tool\n\n"
+        f"```bash\nmkdir -p '{tool}' && echo 'Setting up tool'\n```\n",
+        encoding="utf-8",
+    )
+    skeleton = _harness(tmp_path, "--root", str(tmp_path), "inventory", str(page))
+    assert skeleton.returncode == 0, skeleton.stderr
+    proof = json.loads(skeleton.stdout)
+    proof["blocks"][0].update(
+        preconditions=[f"test ! -e '{tool}'"],
+        expect_output=["Setting up tool"],
+        verify=[f"test -d '{tool}'"],
+    )
+    path = tmp_path / "install.json"
+    path.write_text(json.dumps(proof), encoding="utf-8")
+
+    first = _harness(
+        tmp_path, "--root", str(tmp_path), "run", str(path), str(tmp_path / "run1")
+    )
+    assert first.returncode == 0, first.stdout + first.stderr
+    assert "| Result | **PASS** |" in first.stdout
+
+    # The tool is now present, as on a runner image that ships it.
+    second = _harness(
+        tmp_path, "--root", str(tmp_path), "run", str(path), str(tmp_path / "run2")
+    )
+    assert second.returncode == 1, second.stdout + second.stderr
+    assert (
+        f"FAIL: block 1: precondition 1 exited 1, so the block did not run: test ! -e '{tool}'"
+        in second.stdout
+    )
+    assert "| 1 | Task 1: Install the tool | 8 | 0/1 | FAIL |" in second.stdout
+    assert not (tmp_path / "run2" / "out" / "b1s1.out").exists()
+
+
 def test_positive_fixture_passes_with_shell_state_and_expected_failure(
     tmp_path: Path,
 ) -> None:

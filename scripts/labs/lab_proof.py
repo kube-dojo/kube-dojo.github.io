@@ -24,6 +24,13 @@ branch, a `{ ...; }` group or a pipeline reports only its last command. The
 proof covers those critical operations explicitly: `expect_output` texts the
 block must print and `verify` commands that run after the block in a subshell
 of the lab shell and must exit 0.
+
+A block can also declare `preconditions`: commands that run in a subshell of
+the lab shell just BEFORE the block's first statement and must exit 0, or the
+block fails without running. They pin the starting state the block's claim
+depends on, for example that a package is absent before the block that
+installs it, so an idempotent install cannot pass on a machine that already
+has the package.
 """
 
 from __future__ import annotations
@@ -62,8 +69,9 @@ _BLOCK_KEYS = {
     "expect_failures",
     "expect_output",
     "verify",
+    "preconditions",
 }
-_EXPECTATIONS = ("expect_failures", "expect_output", "verify")
+_EXPECTATIONS = ("expect_failures", "expect_output", "verify", "preconditions")
 
 
 class ProofError(Exception):
@@ -257,10 +265,13 @@ def _validate_block(spec: object, n: int) -> dict:
         )
     if "expect_output" in spec:
         _strings(spec["expect_output"], f"block {n}: 'expect_output'")
-    if "verify" in spec:
-        for command in _strings(spec["verify"], f"block {n}: 'verify'"):
-            if not _complete(command):
-                raise ProofError(f"block {n}: verify command does not parse: {command}")
+    for key, label in (("preconditions", "precondition"), ("verify", "verify")):
+        if key in spec:
+            for command in _strings(spec[key], f"block {n}: '{key}'"):
+                if not _complete(command):
+                    raise ProofError(
+                        f"block {n}: {label} command does not parse: {command}"
+                    )
     failures = spec.get("expect_failures", [])
     if "expect_failures" in spec and (not isinstance(failures, list) or not failures):
         raise ProofError(f"block {n}: 'expect_failures' must be a non-empty list")
@@ -459,14 +470,14 @@ __lp_end() {{  # status block statement expected(pass|fail)
   builtin printf 'E\t%s\t%s\t%s\n' "$2" "$3" "$1" >>"$__lp_results"
   if [[ $4 == pass && $1 != 0 || $4 == fail && $1 == 0 ]]; then __lp_stop=1; fi
 }}
-__lp_verify() {{  # block index command
+__lp_check() {{  # row(P|V) file-tag(p|v) label block index command
   if (( __lp_stop )); then return 0; fi
-  builtin printf '::group::Block %s, verify %s\n%s\n--- output\n' "$1" "$2" "$3"
-  ( builtin eval "$3" ) </dev/null >"$__lp_out/b$1v$2.out" 2>&1
-  builtin set -- "$1" "$2" "$?"
-  builtin printf '%s\n--- exit %s\n::endgroup::\n' "$(<"$__lp_out/b$1v$2.out")" "$3"
-  builtin printf 'V\t%s\t%s\t%s\n' "$1" "$2" "$3" >>"$__lp_results"
-  if [[ $3 != 0 ]]; then __lp_stop=1; fi
+  builtin printf '::group::Block %s, %s %s\n%s\n--- output\n' "$4" "$3" "$5" "$6"
+  ( builtin eval "$6" ) </dev/null >"$__lp_out/b$4$2$5.out" 2>&1
+  builtin set -- "$1" "$2" "$4" "$5" "$?"
+  builtin printf '%s\n--- exit %s\n::endgroup::\n' "$(<"$__lp_out/b$3$2$4.out")" "$5"
+  builtin printf '%s\t%s\t%s\t%s\n' "$1" "$3" "$4" "$5" >>"$__lp_results"
+  if [[ $5 != 0 ]]; then __lp_stop=1; fi
 }}
 """
 
@@ -485,6 +496,10 @@ def write_script(proof: Proof, work: Path) -> Path:
         if block.spec["run"] != "required":
             continue
         failing = {f["statement"] for f in block.spec.get("expect_failures", [])}
+        for i, command in enumerate(block.spec.get("preconditions", []), start=1):
+            parts.append(
+                f"__lp_check P p precondition {block.n} {i} {shlex.quote(command)}\n"
+            )
         for s, stmt in enumerate(block.statements, start=1):
             (out / f"b{block.n}s{s}.sh").write_text(stmt, encoding="utf-8")
             expected = "fail" if s in failing else "pass"
@@ -494,7 +509,9 @@ def write_script(proof: Proof, work: Path) -> Path:
                 f'{body}__lp_end "$?" {block.n} {s} {expected}\nfi\n'
             )
         for i, command in enumerate(block.spec.get("verify", []), start=1):
-            parts.append(f"__lp_verify {block.n} {i} {shlex.quote(command)}\n")
+            parts.append(
+                f"__lp_check V v verify {block.n} {i} {shlex.quote(command)}\n"
+            )
     parts.append(
         "if (( ! __lp_stop )); then builtin printf 'D\\n' >>\"$__lp_results\"; fi\n"
     )
@@ -556,6 +573,7 @@ def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult],
     begun: set[tuple[int, int]] = set()
     ended: dict[tuple[int, int], int] = {}
     verified: dict[tuple[int, int], int] = {}
+    held: dict[tuple[int, int], int] = {}
     done = False
     results_file = work / "results.tsv"
     rows = (
@@ -571,6 +589,8 @@ def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult],
             ended[(int(f[1]), int(f[2]))] = int(f[3])
         elif f[0] == "V":
             verified[(int(f[1]), int(f[2]))] = int(f[3])
+        elif f[0] == "P":
+            held[(int(f[1]), int(f[2]))] = int(f[3])
         elif f[0] == "D":
             done = True
     out = work / "out"
@@ -585,7 +605,25 @@ def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult],
         }
         problem = ""
         ran = 0
-        for s in range(1, len(block.statements) + 1):
+        runnable = len(block.statements)  # 0 when a precondition did not hold
+        for i, command in enumerate(block.spec.get("preconditions", []), start=1):
+            rc = held.get((block.n, i))
+            if rc is None:
+                if not failed:
+                    problem = f"precondition {i} has no exit status: " + (
+                        f"the run hit its {proof.timeout}s timeout"
+                        if timed_out
+                        else "the lab shell exited"
+                    )
+                runnable = 0
+                break
+            if rc != 0:
+                problem = (
+                    f"precondition {i} exited {rc}, so the block did not run: {command}"
+                )
+                runnable = 0
+                break
+        for s in range(1, runnable + 1):
             key = (block.n, s)
             where = f"statement {s} (page line {block.line_of(s)})"
             if key not in ended:

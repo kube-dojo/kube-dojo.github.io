@@ -87,6 +87,20 @@ jobs:
             python3 -I scripts/labs/lab_proof.py check "$proof"
           done
 
+      - name: Remove htop and tree before the lab proofs
+        # The hosted image ships htop and tree. The ZTT 0.9 proof installs both
+        # from an absent state; no other proof or the CKA 5.1 pilot runs either.
+        run: |
+          set -euo pipefail
+          sudo apt-get purge -y htop tree
+          for pkg in htop tree; do
+            status=$(dpkg-query -W -f="\${db:Status-Status}" "$pkg" 2>/dev/null || true)
+            if [[ $status == installed ]]; then
+              echo "::error::$pkg is still installed after the purge"
+              exit 1
+            fi
+          done
+
       - name: Install pinned kind and kubectl
         id: install
         run: |

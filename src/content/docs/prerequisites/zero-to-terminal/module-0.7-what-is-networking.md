@@ -26,7 +26,7 @@ After this module, you will be able to:
 
 ## Why This Module Matters
 
-Hypothetical scenario: you have just started helping with a small internal app, and someone says, "The site is down." One teammate can open it from their laptop, another sees a browser error, and a third person pastes a screenshot that only says the page was not found. If every one of those reports goes into the same mental bucket, troubleshooting becomes guessing; if you can separate name lookup, network reachability, service ports, and application responses, the same messy report becomes a sequence of checks.
+Imagine someone tells you a small internal app is down. One teammate can open it from their laptop. Another sees a browser error. A third sends a screenshot that says the page was not found. Which report gives you enough information to choose your first check?
 
 Kubernetes workloads use the same pieces. A Pod has an IP address. An ordinary Kubernetes Service gives clients a stable cluster IP and port for reaching its backends. Cluster DNS can resolve the Service's name, and `kubectl` contacts the API server over HTTPS.
 
@@ -68,7 +68,7 @@ You reached the router on its local address. That result leaves public DNS and t
 
 A **firewall** is a device or program that controls network traffic between hosts or networks. Describe the path in pieces and investigate each part with the appropriate check.
 
-Before you test, write down where the request starts and which endpoint you expect. Two people testing from a VPN and a home network may use different DNS resolvers, routes and firewall rules.
+Before you test, write down where the request starts and which endpoint you expect.
 
 ---
 
@@ -106,7 +106,7 @@ $ ipconfig getifaddr en0
 192.168.1.42
 ```
 
-On Linux, `hostname -I` lists configured interface addresses, omitting loopback and IPv6 link-local addresses. A machine with several active interfaces may show several addresses. Compare any IPv4 result with the private ranges above.
+On Linux, `hostname -I` lists configured interface addresses, omitting loopback and IPv6 link-local addresses. A machine with several active interfaces may show several addresses. Compare any IPv4 result with the private ranges above. The address below is illustrative.
 
 ```text
 $ hostname -I
@@ -191,13 +191,9 @@ DNS returns: 192.0.2.10
 Your computer connects to: 192.0.2.10
 ```
 
-DNS is often described as the phone book of the internet. The analogy works because a name is convenient for a person, while the underlying system needs the numeric destination. It also helps explain a common failure mode: if the phone book entry is missing, stale, or pointing to the wrong place, the server can be perfectly healthy and still unreachable by name.
+Think of a DNS address lookup like looking up a number in a contact list. DNS can return an IP address for a name.
 
-| Without DNS | With DNS |
-|-------------|----------|
-| "Call 192.0.2.10" | "Call the app by name" |
-| You need to memorize numbers | You just remember names |
-| Like the old days of memorizing phone numbers | Like your phone's contact list |
+Before DNS, the Network Information Center maintained host names and their addresses in a file called `HOSTS.TXT`.
 
 A simplified DNS lookup has several steps. Your computer may first check a local cache, then ask a configured resolver. That resolver may have a cached answer or ask other DNS servers. The following example assumes the router forwards DNS queries; other networks use different resolvers.
 
@@ -215,9 +211,9 @@ DNS records carry a time-to-live (TTL) for caching. During a move to a new addre
 
 Cluster DNS can give a normal Kubernetes Service a name that resolves to its cluster IP. A namespace groups Kubernetes objects. For instance, a Service called `web` in namespace `shop` has the full DNS name `web.shop.svc.cluster.local` if the cluster uses `cluster.local` as its DNS suffix. A headless Service can return addresses of the backends directly.
 
-If the client cannot resolve the host it needs for a direct request, it can fail before sending any HTTP request. Record the name, resolver and error. Check the DNS records held by the server responsible for that part of the name tree, called a zone.
+Curl reports “Could not resolve host” when it fails to resolve the remote host. Record the name and error. If you also run a DNS lookup, record which resolver you asked. DNS groups the records for a part of the name tree into a zone. An authoritative DNS server can answer from that zone's records. Check those records for the name you tried.
 
-The reverse mistake is also common: a name resolves successfully, so someone assumes DNS can be ignored. Resolution only tells you that a name produced an address; it does not guarantee the address is current, intended, reachable from every source, or serving the right application. When the result looks suspicious, compare the returned address with deployment notes, load balancer configuration, or the expected public endpoint before moving on.
+A successful lookup gives you an address to check. Compare it with the address you expect from the deployment notes or load balancer configuration. Test the application separately.
 
 ---
 
@@ -237,7 +233,7 @@ Request:    ask for a page over HTTPS
 Response:   read the HTTP status
 ```
 
-The commands in this module give you evidence at different points in that chain. `nslookup` checks whether a name becomes an address. `ping` can show whether a host responds to ICMP probes, though not every host allows them. `curl` tests web protocols and can show response headers, status codes, redirects, and raw content.
+`nslookup` queries a DNS server. `ping` sends ICMP echo requests and reports the replies it receives. `curl` can display HTTP response headers and retrieve response bodies.
 
 `ping` sends echo requests using ICMP (Internet Control Message Protocol) and waits for echo replies. An echo reply tests the echo path. Use an HTTP request to check for a web response. The following outputs are synthetic.
 
@@ -258,7 +254,7 @@ The `-c 4` flag limits the test to four probes. Without a count, `ping` on Linux
 $ curl -sS --max-time 10 https://example.com/
 ```
 
-`-s` hides the progress meter and error messages. Adding `-S` puts error messages back. `--max-time 10` limits the time curl spends on the transfer. With a successful request for an HTML page, you can see the HTML that a browser would render.
+`-s` hides the progress meter and error messages. Adding `-S` puts error messages back. `--max-time 10` limits the time curl spends on the transfer. The excerpt below shows what an HTML response body can look like.
 
 ```html
 <!doctype html>
@@ -268,7 +264,7 @@ $ curl -sS --max-time 10 https://example.com/
 ...
 ```
 
-A plain curl request for a page uses GET to request its content. Use `curl -I` to send HEAD when you only need the status and headers. A redirect such as `302 Found` can include a `Location` header that tells the client which URL to try next. If curl reports a proxy's connection status first, read the later status for the HEAD request.
+A plain curl request for a page uses GET to request its content. Use `curl -I` to send HEAD when you only need the status and headers. A redirect such as `302 Found` can include a `Location` header that tells the client which URL to try next. If curl reports a proxy's connection status first, read the later status for the HEAD request. The status and headers below are illustrative.
 
 ```text
 $ curl -I https://example.com/
@@ -289,7 +285,7 @@ Name:   example.com
 Address: 192.0.2.10
 ```
 
-A careful check usually combines commands rather than relying on one. If DNS fails, use `nslookup` to confirm the name problem. If DNS works but HTTP fails, use `curl -I` to inspect the status or timeout. If ping fails but curl succeeds, remember that ICMP may be blocked while normal web traffic is allowed.
+Use `nslookup` to check the DNS answer and `curl -I` to check for an HTTP response. If ping receives no replies and curl returns a status, record both results.
 
 When you write a handoff note, include both the command and your interpretation. For example, "`nslookup api.example.com` returned `203.0.113.100`, so DNS produced an address from my laptop's resolver; `curl -I` to that name returned `500`, so an HTTP responder reported an unexpected condition." That note lets the next engineer see the evidence and the questions that remain open.
 
@@ -297,18 +293,15 @@ When you write a handoff note, include both the command and your interpretation.
 
 ## When This Doesn't Apply
 
-This beginner model does not replace deeper network engineering. It will not teach you subnet calculations, packet captures, BGP routing, TLS certificate validation, service mesh policy, or Kubernetes Container Network Interface internals. Those topics matter later, but starting with them would hide the more common beginner need: deciding whether a failure belongs to name lookup, address reachability, port selection, or application response.
+This lesson covers name lookup, address reachability, port selection and application responses. Subnet calculations, packet captures, BGP routing, TLS certificate validation, service mesh policy and Kubernetes Container Network Interface internals are outside its scope.
 
-The model also does not mean every tool is authoritative in every environment. Corporate networks, VPNs, proxies, firewalls, and cloud load balancers can deliberately change what a command sees. A proxy may allow browser traffic while direct `curl` requests fail, or a firewall may allow HTTPS while blocking ping. The lesson is to interpret each command according to what it actually tests.
-
-Use the pattern of layered evidence when you are new to a system. Start with the name, then the address, then the port, then the protocol response, and keep notes about where each test ran. Avoid the anti-pattern of changing DNS records, firewall rules, application code, and Kubernetes manifests all at once, because that destroys the evidence trail and makes the next symptom harder to explain.
+An HTTP proxy can forward requests. When you record an HTTP status, note whether you used a proxy.
 
 | Pattern | Use It When | Why It Works |
 |---------|-------------|--------------|
 | Test from the failing location | A report comes from one laptop, Pod, or server | The source network path is part of the bug |
 | Separate name from address | A hostname fails or returns a surprising endpoint | DNS can fail while the destination server is healthy |
 | Name the port explicitly | A service is reachable in one tool but not another | Ports identify the specific program, not just the host |
-| Prefer evidence over labels | Someone says "network issue" or "site down" | The same phrase can describe several unrelated failures |
 
 An anti-pattern worth calling out early is treating a successful ping as proof that the application is healthy. Ping can show that one kind of network probe received a reply, but it does not prove HTTP works, the database accepts connections, DNS points at the intended host, or Kubernetes routed traffic to healthy Pods. It is a useful knock, not a full health check.
 
@@ -320,7 +313,7 @@ Another anti-pattern is treating a `404` as proof of a network outage or an abse
 
 Choose the probe that answers the first open question. Record its output before escalating the issue or changing configuration.
 
-When a probe narrows the problem without explaining it, choose a follow-up that tests the same address, port and path. The table pairs common observations with their next checks.
+Use the table to choose a follow-up for the result you observed.
 
 | Situation | First Tool | What It Can Tell You | Better Follow-Up If Needed |
 |-----------|------------|----------------------|----------------------------|
@@ -345,13 +338,12 @@ An empty DNS answer can mean the name exists without a record of the type you re
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
 | Forgetting `-c` with ping | On Linux and macOS, `ping` often keeps running until interrupted | Use `ping -c 4 host.example` or press **Ctrl+C** to stop a long-running probe |
-| Pinging a site that blocks ICMP | A server or firewall may drop ping traffic while allowing web traffic | Treat ping failure as a clue, then test the real service with `curl -I` |
+| Treating a missing echo reply as an HTTP failure | Ping tests for an ICMP echo reply | Use `curl -I` to test for an HTTP response |
 | Confusing IP address and port | Both appear near each other in connection strings, so beginners merge them mentally | Say the full destination as `address:port`, such as `192.168.1.42:80` |
 | Treating a private IP as publicly reachable | Addresses in the private ranges are outside public routing | Check whether clients have an authorized route or a published entry point |
 | Forgetting the URL scheme with curl | Without a scheme, curl generally assumes HTTP | Include `http://` or `https://` to test the intended protocol |
-| Assuming DNS failure means the server is down | A missing or stale DNS record can fail before traffic reaches the server | Test the known IP when appropriate, then repair the DNS record or cache plan |
+| Assuming DNS failure means the server is down | A DNS lookup can return a name error | Check the name and its authoritative records |
 | Calling every `404` a network problem | A responder answered, but did not find or disclose a representation | Check the URL, endpoint, routing, authorization policy, and application logs |
-| Changing multiple layers at once | Pressure during an outage makes random edits feel productive | Change one thing at a time and rerun the same evidence-gathering command |
 
 ---
 
@@ -409,10 +401,10 @@ Build a short troubleshooting note for a teammate who has only heard that a site
 
 ### Setup
 
-Use one Bash session on Linux, macOS or Windows Subsystem for Linux (WSL). Check for all three tools. Look for an executable path or shell command name for each. If a tool is missing, use the corresponding worked example until you can install it.
+Use one Bash session on Linux, macOS or Windows Subsystem for Linux (WSL). Use `type` to see how Bash would interpret each of the three tool names. If a tool is missing, use the corresponding worked example until you can install it.
 
 ```bash
-command -v curl ping nslookup
+type curl ping nslookup
 ```
 
 The first task uses a known local address to show an echo reply before you try a name over a public network. In an incident, choose the first probe from the reported symptom. Use the synthetic outputs below if your network restricts the public requests.
@@ -495,7 +487,7 @@ curl -sS --max-time 10 https://example.com/
 
 <details><summary>Solution notes</summary>
 
-Expect HTML with a title for Example Domain. If you receive something else, use the next step to inspect the HTTP status. If curl reports a lookup, connection or timeout error, record it separately from any HTTP response. The example domain's web service is best effort.
+Compare the response body with the HTML example above. If you receive something other than HTML, use the next step to inspect the HTTP status. If curl reports a lookup, connection or timeout error, record it separately from any HTTP response. The example domain's web service is best effort.
 
 </details>
 
@@ -523,7 +515,7 @@ A `404` is an HTTP response. The responder may have no representation for the pa
 
 </details>
 
-9. **Save the response.** Create a fresh practice directory before writing the file. `mktemp -d` replaces the Xs with a unique suffix. Keep the path in `network_lab` for cleanup. Stop if setup reports an error. Check that `pwd` identifies the new directory and `ls -a` shows only `.` and `..`.
+9. **Save the response.** Use `mktemp -d` to create a temporary practice directory. The command prints its path. Keep that path in `network_lab` for cleanup. Stop if setup reports an error. Check that `pwd` identifies the new directory and `ls -a` shows only `.` and `..`.
 
 ```bash
 network_lab=$(mktemp -d "$HOME/kubedojo-networking.XXXXXX") && cd -- "$network_lab"
