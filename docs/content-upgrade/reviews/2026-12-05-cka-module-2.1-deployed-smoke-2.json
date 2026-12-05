@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
+  "page_digest": "sha256:ede5022d25742230f1a251e87c0ff014517924a1a4de25da6b202edaf6708b52",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.1-pods/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T03:11:27.117973+00:00",
+      "html_sha256": "a2e2111ff2126f4acc34453895589d5d14eb9d71a021462656640d7cec37df92",
+      "checks": {
+        "One-time scripts": true,
+        "a Pod is never rescheduled to a different node": true,
+        "A Deployment owns and manages ReplicaSets": true,
+        "has no such controller": true,
+        "The BusyBox image runs the init container, the log-reading sidecar, the client pod and the crash drill.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "745784472c28c85013166519a89c8440703ec397",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47469892489"
+      }
+    }
+  }
+}
