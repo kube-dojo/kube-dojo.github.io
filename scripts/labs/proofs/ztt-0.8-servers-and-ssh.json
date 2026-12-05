@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
-  "page_sha256": "bf9081220923664a9a60c72aa1f20aa798a597609037e21331a30508542cbacd",
+  "page_sha256": "b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -33,6 +33,7 @@
       "expect_output": [
         "Your identification has been saved in",
         "-rw-------",
+        "practice_key.pub",
         "256 SHA256:",
         "practice (ED25519)"
       ],
@@ -54,7 +55,10 @@
         "user ops\n",
         "hostname 203.0.113.10\n",
         "port 2200\n",
-        "identityfile "
+        "/practice_key\n"
+      ],
+      "verify": [
+        "ssh -F none -G -p 2200 -i \"$workdir/practice_key\" ops@203.0.113.10 < /dev/null 2>/dev/null | grep -Fx \"identityfile $workdir/practice_key\""
       ]
     },
     {

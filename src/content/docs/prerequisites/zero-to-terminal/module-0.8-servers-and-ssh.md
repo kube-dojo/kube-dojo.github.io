@@ -204,7 +204,7 @@ The server may require another authentication step or reject the login.
 
 A public key file is not sensitive and can be readable by anyone, so you can share it with systems that should accept your login. A private key file must be readable only by you; OpenSSH ignores a private key file that other users can access.
 
-OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. When you create one for real use, name the file with `-f` so that you never overwrite an existing key:
+OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. When you create one for real use, give `-f` a file name that is not in use yet, so that no existing key is replaced; if the file exists, `ssh-keygen` asks before overwriting it:
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/practice_ed25519
@@ -233,7 +233,7 @@ The two methods compare like this:
 |----------|----------|--------------|
 | What proves who you are? | The account password, typed at each login | A signature created with your private key |
 | What travels to the server? | The password itself, inside the encrypted connection | The public key and the signature; the private key stays on your computer |
-| Can a script log in without a person? | Not at a password prompt: `BatchMode` turns password prompts off | Yes: once the public key is authorized, `ssh` logs in without asking for the account password |
+| Can a script log in without a person? | Not at a password prompt: `BatchMode` turns password prompts off | Yes, once the server accepts the public key and requires no further step, and if the private key needs no passphrase at login: `ssh` does not ask for the account password |
 | How is one person's access removed? | Change the password and give the new one to everyone who still needs access | Delete that key's line from `authorized_keys`, or list the key in the server's revoked keys file |
 | What must you protect? | The password | The private key file, ideally encrypted with a passphrase |
 
@@ -255,7 +255,7 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the presented fingerprint of the same key type. For `localhost`, the server is your own computer, so your own terminal is that console. If the file is missing or the values differ, stop and ask the administrator.
 
-If a server's host key really changed, for example after a planned rebuild, and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from `known_hosts`. Your next connection then shows the new fingerprint and asks again. Never remove a key only to make the warning go away.
+If a server's host key really changed, for example after a planned rebuild, and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from `known_hosts`; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. With default settings, your next connection then shows the new fingerprint and asks again. Never remove a key only to make the warning go away.
 
 Pause and predict: which access design would you choose for team administration, and why: one administrative account password shared by five engineers, or five separate SSH key pairs with five public keys installed on the server?
 
@@ -391,7 +391,7 @@ The same habit carries into Kubernetes. Before you run a command, describe in on
 | Sharing your private key | The private and public key files have almost the same name | Share only the `.pub` file; the private key file never leaves your computer |
 | Forgetting you are on a remote server | The terminal window looks the same after login | Run `hostname`, `whoami`, and `pwd` after connecting and before changing anything |
 | Pasting a password somewhere visible | The password prompt shows nothing as you type, so it looks frozen | Type the password at the SSH prompt and press Enter |
-| Using the wrong remote username | Images and labs choose their own default accounts | Read the lab or provider instructions and put that user before the `@` sign |
+| Using the wrong remote username | Cloud images come with their own default user names | Read the lab or provider instructions and put that user before the `@` sign |
 | Accepting or removing a host key to silence a warning | The warning looks like a nuisance instead of an identity check | Verify the fingerprint through an independent channel first |
 | Overwriting an existing key | Pressing Enter at the file-name prompt without reading it | Pass `-f` with a new file name |
 | Leaving sessions open after the task | The window keeps working after the task ends | Type `exit` or press `Ctrl + D`, then confirm you are back at the local prompt |
@@ -473,7 +473,7 @@ ls -l "$workdir"
 ssh-keygen -lf "$workdir/practice_key.pub"
 ```
 
-Ask `ssh` how it would read a connection command without connecting. `-G` prints the configuration `ssh` would use and exits, and `-F none` reads no configuration files, so only the command line counts. `grep -E` keeps only the lines that start with the four settings named in the pattern.
+Ask `ssh` how it would read a connection command without connecting. `-G` prints the configuration `ssh` would use and exits, and `-F none` reads no configuration files, so only the command line and OpenSSH's built-in defaults count. `grep -E` keeps only the lines that start with the four settings named in the pattern.
 
 ```bash
 ssh -F none -G -p 2200 -i "$workdir/practice_key" ops@203.0.113.10 | grep -E '^(user|hostname|port|identityfile) '
@@ -690,7 +690,7 @@ Your Part 1 notes show your local context, the two key files and which one stays
 
 **Part 1.** `pwd` prints the new workspace path, and outside an SSH session the `SSH_CONNECTION` line normally ends right after the colon. `ls -l` shows `practice_key`, readable only by you (`-rw-------`), and `practice_key.pub`. The fingerprint line ends with `practice (ED25519)`. `practice_key.pub` is the file a server's `authorized_keys` may list; `practice_key` never leaves your computer. `ssh -G` prints `user ops`, `hostname 203.0.113.10`, `port 2200`, and an `identityfile` line with your workspace path.
 
-**Part 2.** Inside the session, `SSH_CONNECTION` shows four values, such as `127.0.0.1 54321 127.0.0.1 2222` in the lab. After `exit` it is empty again, while `hostname` stays the same because `localhost` is the same computer. The remote command you would build for another server follows the same shape as Question 4: options first, then `user@host`.
+**Part 2.** Inside the session, `SSH_CONNECTION` shows four values, such as `127.0.0.1 54321 127.0.0.1 2222` in the lab. After `exit` you are back in your local shell, whose `SSH_CONNECTION` never changed: it is empty unless that shell itself came through SSH. `hostname` stays the same because `localhost` is the same computer. The remote command you would build for another server follows the same shape as Question 4: options first, then `user@host`.
 
 </details>
 
