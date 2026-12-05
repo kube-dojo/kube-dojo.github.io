@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.5-editing-files",
-  "page_sha256": "7a5575a979d58c639da1af70cf84db5baf12bf63f40a60284dc9d0101acc0a98",
-  "page_commit": "2ebfc09e83b6ab7c38103a90f98feb539c68e29e",
-  "page_blob": "3b711cc8ba326aa6ba162632659a2fb199a6d870",
+  "page_sha256": "9ae109122764a5286196ff4ebdcaf8bf1c5cc6bf330b322dd6497d2cf4e81080",
+  "page_commit": "be3553ae7f6adde198647339d39dca6e7da1c331",
+  "page_blob": "ef25212f7c50b591873ce18db0376ec83c678b30",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870"
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30"
       ]
     },
     {
@@ -156,7 +156,7 @@
     },
     {
       "claim_id": "E05-017",
-      "claim_text": "a bare command name runs whichever program Bash's command lookup finds under that name, so the name alone does not tell you which editor starts.",
+      "claim_text": "Bash looks up a bare command name as a shell function, then a builtin, then an executable file in a `PATH` directory, so the command name alone does not tell you which editor starts.",
       "line_start": 94,
       "line_end": 94,
       "kind": "external",
@@ -196,7 +196,7 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
         "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870"
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30"
       ]
     },
     {
@@ -251,19 +251,19 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
         "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870"
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30"
       ]
     },
     {
       "claim_id": "E05-026",
-      "claim_text": "To save, use Write Out: press Ctrl+O, the key the example screen shows for it. Write Out asks for the name of the file to write.",
+      "claim_text": "To save, use Write Out (Ctrl+O in the example screen). Write Out asks for the name of the file to write.",
       "line_start": 151,
       "line_end": 151,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
         "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870"
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30"
       ]
     },
     {
@@ -279,13 +279,14 @@
     },
     {
       "claim_id": "E05-028",
-      "claim_text": "To leave `nano`, press Ctrl+X. If the buffer has changes you have not saved, nano normally asks whether to save them before it exits.",
+      "claim_text": "To leave `nano`, use Exit (Ctrl+X in the example screen). If the buffer has changes you have not saved, nano normally asks whether to save them before it exits.",
       "line_start": 165,
       "line_end": 165,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
-        "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html"
+        "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30"
       ]
     },
     {
@@ -355,14 +356,14 @@
     },
     {
       "claim_id": "E05-035",
-      "claim_text": "Use nano's search command, Where Is (`^W` in the example screen).",
+      "claim_text": "Use nano's search command, Where Is (`^W` in the example screen), to search the practice file for `special`",
       "line_start": 234,
       "line_end": 234,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
         "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html",
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870"
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30"
       ]
     },
     {
@@ -420,7 +421,7 @@
         "https://www.gnu.org/software/coreutils/manual/html_node/date-invocation.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/whoami-invocation.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/pwd-invocation.html",
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870"
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30"
       ]
     },
     {
@@ -482,8 +483,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/bash.html",
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870",
-        "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82"
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30",
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8"
       ]
     },
     {
@@ -530,7 +531,7 @@
     },
     {
       "claim_id": "E05-051",
-      "claim_text": "Direct execution needs execute permission and a runnable format, such as a first line starting with `#!`",
+      "claim_text": "Running a script directly needs execute permission, and its `#!` line tells the kernel which interpreter to use",
       "line_start": 358,
       "line_end": 358,
       "kind": "external",
@@ -605,10 +606,10 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/sed/manual/html_node/Command_002dLine-Options.html",
         "https://www.gnu.org/software/sed/manual/html_node/The-_0022s_0022-Command.html",
-        "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870",
+        "git-object://ef25212f7c50b591873ce18db0376ec83c678b30",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/sed.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap09.html",
-        "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82"
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8"
       ]
     },
     {
@@ -861,7 +862,7 @@
       "line_end": 470,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82"
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8"
       ]
     },
     {
@@ -871,7 +872,7 @@
       "line_end": 488,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82"
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8"
       ]
     },
     {
@@ -881,7 +882,7 @@
       "line_end": 581,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82",
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8",
         "https://www.gnu.org/software/bash/manual/bash.html"
       ]
     },
@@ -892,7 +893,7 @@
       "line_end": 648,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82",
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8",
         "https://www.gnu.org/software/bash/manual/bash.html"
       ]
     },
@@ -903,7 +904,7 @@
       "line_end": 667,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82"
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8"
       ]
     },
     {
@@ -938,12 +939,78 @@
         "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
         "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html"
       ]
+    },
+    {
+      "claim_id": "E05-090",
+      "claim_text": "`nano` can hold unsaved changes in its buffer, and closing or discarding that buffer leaves the file on disk unchanged.",
+      "line_start": 365,
+      "line_end": 365,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html"
+      ]
+    },
+    {
+      "claim_id": "E05-091",
+      "claim_text": "The caret notation represents the Ctrl key, not text that should be typed literally. The correct action is to hold Ctrl and press O at the same time, then check the filename before you confirm it. Typing the characters added content to the buffer, so you should remove those characters before saving.",
+      "line_start": 372,
+      "line_end": 372,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html"
+      ]
+    },
+    {
+      "claim_id": "E05-092",
+      "claim_text": "If Bash then reports an unexpected EOF while looking for a matching quote, work back from the line it names to find the start of the unclosed string.",
+      "line_start": 379,
+      "line_end": 379,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8",
+        "https://www.gnu.org/software/bash/manual/bash.html"
+      ]
+    },
+    {
+      "claim_id": "E05-093",
+      "claim_text": "Choose nano for this lesson: typing enters text, and the help lines at the bottom show important commands.",
+      "line_start": 393,
+      "line_end": 393,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html"
+      ]
+    },
+    {
+      "claim_id": "E05-094",
+      "claim_text": "If Bash reports an unexpected EOF while looking for a matching quote, work back from the line it names.",
+      "line_start": 633,
+      "line_end": 633,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8",
+        "https://www.gnu.org/software/bash/manual/bash.html"
+      ]
+    },
+    {
+      "claim_id": "E05-095",
+      "claim_text": "If the help lines are hidden or the keys differ, you can start nano as `nano -I hello.txt`: `-I` tells nano not to read the system's or your own nanorc file, where settings such as `set nohelp` and key rebindings live.",
+      "line_start": 117,
+      "line_end": 117,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://manpages.debian.org/bookworm/nano/nano.1.en.html",
+        "https://manpages.debian.org/bookworm/nano/nanorc.5.en.html"
+      ]
     }
   ],
   "sources": {
-    "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870": {
-      "retrieval_uri": "git-object://3b711cc8ba326aa6ba162632659a2fb199a6d870",
-      "snapshot_digest": "sha256:7a5575a979d58c639da1af70cf84db5baf12bf63f40a60284dc9d0101acc0a98",
+    "git-object://ef25212f7c50b591873ce18db0376ec83c678b30": {
+      "retrieval_uri": "git-object://ef25212f7c50b591873ce18db0376ec83c678b30",
+      "snapshot_digest": "sha256:9ae109122764a5286196ff4ebdcaf8bf1c5cc6bf330b322dd6497d2cf4e81080",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
@@ -1191,9 +1258,9 @@
       "text": "chmod invocation (GNU Coreutils 9.12)\n\nNext: touch: Change file timestamps, Previous: chgrp: Change group ownership, Up: Changing file attributes   [Contents][Index]\n\n13.3 chmod: Change access permissions ¶\n\nchmod changes the access permissions of the named files. Synopsis:\n\nchmod [option]... {mode | --reference=ref_file} file...\n\nchmod doesn’t change the permissions of symbolic links, since\nthe chmod system call cannot change their permissions on most systems,\nand most systems ignore permissions of symbolic links.\nHowever, for each symbolic link listed on the command\nline, chmod changes the permissions of the pointed-to file.\nIn contrast, chmod ignores symbolic links encountered during\nrecursive directory traversals. Options that modify this behavior\nare described below.\n\nOnly a process whose effective user ID matches the user ID of the file,\nor a process with appropriate privileges, is permitted to change the\nfile mode bits of a file.\n\nA successful use of chmod clears the set-group-ID bit of a\nregular file if the file’s group ID does not match the user’s\neffective group ID or one of the user’s supplementary group IDs,\nunless the user has appropriate privileges. Additional restrictions\nmay cause the set-user-ID and set-group-ID bits of mode or\nref_file to be ignored. This behavior depends on the policy and\nfunctionality of the underlying chmod system call. When in\ndoubt, check the underlying system behavior.\n\nIf used, mode specifies the new file mode bits.\nFor details, see the section on File permissions.\nIf you really want mode to have a leading ‘-’, you should\nuse -- first, e.g., ‘chmod -- -w file’. Typically,\nthough, ‘chmod a-w file’ is preferable, and chmod -w\nfile (without the --) complains if it behaves differently\nfrom what ‘chmod a-w file’ would do.\n\nThe program accepts the following options. Also see Common options.\n\n‘-c’ ¶\n\n‘--changes’\n\nVerbosely describe the action for each file whose permissions\nactually change.\n\n‘--dereference’ ¶\n\nDo not act on symbolic links themselves but rather on what they point to.\nThis is the default for command line arguments, but not for\nsymbolic links encountered when recursing.\n\nCombining this dereferencing option with the --recursive option\nmay create a security risk:\nDuring the traversal of the directory tree, an attacker may be able to\nintroduce a symlink to an arbitrary target; when the tool reaches that,\nthe operation will be performed on the target of that symlink,\npossibly allowing the attacker to escalate privileges.\n\n‘-h’ ¶\n\n‘--no-dereference’\n\nAct on symbolic links themselves instead of what they point to.\nOn systems that do not support this, no diagnostic is issued,\nbut see --verbose.\n\n‘-f’ ¶\n\n‘--silent’\n\n‘--quiet’\n\nDo not print error messages about files whose permissions cannot be\nchanged.\n\n‘--preserve-root’ ¶\n\nFail upon any attempt to recursively change the root directory, /.\nWithout --recursive, this option has no effect.\nSee Treating / specially.\n\n‘--no-preserve-root’ ¶\n\nCancel the effect of any preceding --preserve-root option.\nSee Treating / specially.\n\n‘-v’ ¶\n\n‘--verbose’\n\nVerbosely describe the action or non-action taken for every file.\n\n‘--reference=ref_file’ ¶\n\nChange the mode of each file to be the same as that of ref_file.\nSee File permissions.\nIf ref_file is a symbolic link, do not use the mode\nof the symbolic link, but rather that of the file it refers to.\n\n‘-R’ ¶\n\n‘--recursive’\n\nRecursively change permissions of directories and their contents.\n\n‘-H’ ¶\n\nIf --recursive (-R) is specified and\na command line argument is a symbolic link to a directory, traverse it.\nThis is the default if none of -H, -L,\nor -P is specified.\nSee Traversing symlinks.\n\n‘-L’ ¶\n\nIn a recursive traversal, traverse every symbolic link to a directory\nthat is encountered.\n\nCombining this dereferencing option with the --recursive option\nmay create a security risk:\nDuring the traversal of the directory tree, an attacker may be able to\nintroduce a symlink to an arbitrary target; when the tool reaches that,\nthe operation will be performed on the target of that symlink,\npossibly allowing the attacker to escalate privileges.\n\nSee Traversing symlinks.\n\n‘-P’ ¶\n\nDo not traverse any symbolic links.\nSee Traversing symlinks.\n\nAn exit status of zero indicates success,\nand a nonzero value indicates failure.\n\nExamples:\n\n# Change file permissions of FOO to be world readable\n# and user writable, with no other permissions.\nchmod 644 foo\nchmod a=r,u+w foo\n\n# Add user and group execute permissions to FOO.\nchmod +110 foo\nchmod ug+x foo\n\n# Set file permissions of DIR and subsidiary files to\n# be the umask default, assuming execute permissions for\n# directories and for files already executable.\nchmod -R a=,+rwX dir\n\nNext: touch: Change file timestamps, Previous: chgrp: Change group ownership, Up: Changing file attributes   [Contents][Index]",
       "text_extraction": "full-v1"
     },
-    "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82": {
-      "retrieval_uri": "git-object://4642de6a1f54bebe7d8083c86d57b6b1f1df8d82",
-      "snapshot_digest": "sha256:6e88aa6eafc02713a17ecd57c8e092dec2e02919af9aaf4492d04c65b671f9b1",
+    "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8": {
+      "retrieval_uri": "git-object://8017a446adcf94a361ddfb5c00e1cf29541609c8",
+      "snapshot_digest": "sha256:3ab6111da2d4ae393b6e97b2e70fa303ed9adeca5342641623b6c4c47eede294",
       "path": "scripts/labs/proofs/ztt-0.5-editing-files.json"
     },
     "https://manpages.debian.org/bookworm/file/file.1.en.html": {
