@@ -321,14 +321,14 @@ The file `menu.txt` now has the name `daily-specials.txt`.
 
 ## Delete and Clean Up Safely with `rm` and `clear`
 
-Deletion is where terminal precision becomes most important. A graphical desktop can give you a safety net. On a Mac, for example, the Finder moves a deleted item to the Trash, and emptying the Trash shows a warning before items are permanently deleted unless you turn that warning off. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.
+Deletion is where terminal precision becomes most important. A graphical desktop can give you a safety net. On a Mac, for example, the Finder moves a deleted item to the Trash, and emptying the Trash normally shows a warning before items are permanently deleted, although that warning can be skipped once or turned off. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.
 
 Consider how everyday graphical file deletion contrasts with a terminal command. Pause and predict: when you drag a file to the desktop Trash, where does that item go? What safety net does that graphical workflow provide compared to running `rm`?
 
 <details>
 <summary>Check your prediction</summary>
 
-On a Mac, the Trash is a holding place: items you drag there are not deleted until the Trash is emptied, and you can put an item back before then. How long an item stays depends on where it came from; items moved to the Trash from iCloud Drive are emptied automatically after 30 days. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.
+On a Mac, the Trash is a holding place: items you move there from your Mac remain until you empty the Trash, unless you set the Finder to empty it automatically, and you can put an item back before then. Items moved to the Trash from iCloud Drive are emptied automatically after 30 days. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.
 </details>
 
 `rm` stands for remove. It deletes a file at the path you provide, or in the current directory if you provide only a file name. Before you run it, use `pwd` to confirm where you are and `ls` to confirm the target name. If there is any doubt, stop. A few seconds of checking is cheaper than rebuilding work you removed from the wrong directory.
