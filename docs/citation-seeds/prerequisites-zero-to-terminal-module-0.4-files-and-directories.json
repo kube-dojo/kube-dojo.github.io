@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.4-files-and-directories",
   "page_sha256": "5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
-  "page_commit": "a3884a3d16180f61e18c10de615f0c67ad985447",
+  "page_commit": "7528a0579124dfdbee2a4b308770d8617ea8e113",
   "page_blob": "dcb488241401d7f332aee993be53f1e7b3494660",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -20,7 +20,7 @@
       "candidate_source_refs": [
         "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
         "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
-        "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
+        "git-object://0acd3d610094b5acc72712d709906159cbe1f78b"
       ]
     },
     {
@@ -42,7 +42,7 @@
       "candidate_source_refs": [
         "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
         "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
-        "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
+        "git-object://0acd3d610094b5acc72712d709906159cbe1f78b"
       ]
     },
     {
@@ -643,7 +643,10 @@
       "line_end": 202,
       "kind": "external",
       "candidate_source_refs": [
-        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
+        "https://man7.org/linux/man-pages/man7/inode.7.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html"
       ]
     },
     {
@@ -1898,7 +1901,7 @@
       "line_end": 586,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
+        "git-object://0acd3d610094b5acc72712d709906159cbe1f78b"
       ]
     }
   ],
@@ -1913,9 +1916,9 @@
       "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     },
-    "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4": {
-      "retrieval_uri": "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4",
-      "snapshot_digest": "sha256:9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7",
+    "git-object://0acd3d610094b5acc72712d709906159cbe1f78b": {
+      "retrieval_uri": "git-object://0acd3d610094b5acc72712d709906159cbe1f78b",
+      "snapshot_digest": "sha256:18f5a4fd5010435e3ea311de561e3cc7be88f766ddd8da3cf605f29607676b3d",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md"
     },
     "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc": {
@@ -2331,7 +2334,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:65b86293d25c2918616d0628b1fb8c1151d63160aa287b23cf0686658ef8572a",
-    "page_digest": "sha256:c48737e29d5b068494229cf40eeacf37cb57400d6cd11bd707ed819ae242a746"
+    "seed_digest": "sha256:8696828dde9b4a80fccafd6368f1359eb7c0d88ce6f597950a82072671a3fa9b",
+    "page_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770"
   }
 }
