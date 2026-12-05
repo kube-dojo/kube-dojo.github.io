@@ -18,7 +18,8 @@ Source round `r2z02v2` (seed `sha256:88462d47…`, 150 claims, 13 batches, verif
 | Omission | 415 | A Bash error format was asserted without a source | Quiz 7 now uses the zsh message the zsh manual documents ("command not found: cmd"), added as T02-174. T02-126 gains the zsh manual as a candidate. The Bash source was unavailable: savannah returned HTTP 502 and the GitHub mirror returned 404. |
 | Sources | 638-639 | GUI definition and zsh manual were cited as evidence but not listed | Added both (T02-175, T02-176). |
 | Review F1 (P1) | 39 | The first rewrite, "A GUI can show images and drawings directly", was still not stated by any candidate (review of record `turn-kd-25-ztt02-opus-ror1`, head `570b01b0`) | Fixed with the GUI definition's window-content statement. T02-125 (line 410, "charts") also gets the Grafana capture as a candidate. |
-| Editorial call 2 | - | APPROVE_WITH_NITS, 33/40 and 21/25, no material findings, 8 nits | Nits carried; see [the editorial record](2026-12-05-zero-to-terminal-module-0.2-editorial-call2.md). |
+| Editorial call 2 | - | Blob `7008236d`: APPROVE_WITH_NITS, 33/40 and 21/25, no material findings, 8 nits | Nits carried; see [the call 2 record](2026-12-05-zero-to-terminal-module-0.2-editorial-call2.md). |
+| Editorial call 3 | - | Final blob `8b6cca3f`: APPROVE_WITH_NITS, 34/40 and 21/25, no material findings, 9 nits | Nits carried; see [the call 3 record](2026-12-05-zero-to-terminal-module-0.2-editorial-call3.md). |
 
 ## Material cuts and their effect on the stated outcomes
 
