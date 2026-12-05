@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.6-git-basics",
   "page_sha256": "acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
-  "page_commit": "55e003a17e3d0cbf1f94dfc0cb7dad9631ff9764",
+  "page_commit": "d83f12a839c04cdb9b8038224e52552911edb168",
   "page_blob": "d9d7b88b1bc2222c38358ce0ae58681a503da363",
   "author": {
     "identity": "claude-opus-5-5",
@@ -729,7 +729,8 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rm.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
-        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository",
+        "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
       ]
     },
     {
@@ -848,7 +849,8 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-restore.adoc",
-        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66"
+        "git-object://13e1c711cbfff8cee85f93f1e950fdf1fb7faa66",
+        "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
       ]
     },
     {
