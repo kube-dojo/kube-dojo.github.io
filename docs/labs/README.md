@@ -8,12 +8,15 @@ when a pull request or a push to `main` changes the workflow or
 
 - **The shared harness, for every lab proof.** `scripts/labs/lab_proof.py` runs
   a page's hands-on blocks from one proof file in `scripts/labs/proofs/`.
-  Proved this way: CKA 2.2 (`proofs/cka-2.2-deployments.json`).
+  The shared harness has proved these labs on `main`:
+  - CKA 2.1, Pods (`proofs/cka-2.1-pods.json`)
+  - CKA 2.2, Deployments (`proofs/cka-2.2-deployments.json`)
+  - Zero to Terminal 0.2, What Is a Terminal? (`proofs/ztt-0.2-what-is-a-terminal.json`)
+  - Zero to Terminal 0.3, First Terminal Commands (`proofs/ztt-0.3-first-commands.json`)
+  - Zero to Terminal 0.4, Files and Directories (`proofs/ztt-0.4-files-and-directories.json`)
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed.
-
-No other lab has a proof here yet.
 
 ## Prove a lab
 
