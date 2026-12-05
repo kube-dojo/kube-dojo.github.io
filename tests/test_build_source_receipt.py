@@ -25,6 +25,50 @@ def no_network(monkeypatch):
     monkeypatch.setattr(smoke.urllib.request, "urlopen", refuse)
 
 
+# Stand-in for the pinned TruffleHog CLI: it reports each configured (detector, match, raw) whose
+# match occurs in a scanned file, and refuses to run with verification on.
+FAKE_SCANNER = """
+import json, os, sys
+from pathlib import Path
+args = sys.argv[1:]
+if args == ["--version"]:
+    print(os.environ.get("FAKE_SCANNER_VERSION", "trufflehog 3.99.0"))
+    sys.exit(0)
+if args[0] != "filesystem" or "--no-verification" not in args:
+    sys.exit(9)
+mode = os.environ.get("FAKE_SCANNER_MODE", "")
+files = sorted(Path(args[1]).iterdir())
+if mode == "exit_error":
+    sys.stderr.write("".join(path.read_text() for path in files))
+    sys.exit(1)
+if mode == "unreadable_output":
+    print("scanner banner")
+for path in files:
+    text = path.read_text(encoding="utf-8")
+    for detector, match, raw in json.loads(os.environ.get("FAKE_SCANNER_FINDINGS", "[]")):
+        if match in text:
+            line = text[:text.index(match)].count("\\n") + 1
+            print(json.dumps({"DetectorName": detector, "DecoderName": "PLAIN", "Raw": raw, "RawV2": "",
+                              "SourceMetadata": {"Data": {"Filesystem": {"file": str(path), "line": line}}}}))
+"""
+
+
+@pytest.fixture(autouse=True)
+def fake_scanner(tmp_path_factory, monkeypatch):
+    """Point the seed builder at the stand-in scanner; returns a setter for its findings."""
+    path = tmp_path_factory.mktemp("scanner") / "trufflehog"
+    path.write_text(f"#!{sys.executable} -I\n{FAKE_SCANNER}")
+    path.chmod(0o755)
+    monkeypatch.setenv(builder.SCANNER_SETTING, str(path))
+    monkeypatch.delenv("FAKE_SCANNER_MODE", raising=False)
+    monkeypatch.delenv("FAKE_SCANNER_VERSION", raising=False)
+
+    def report(*findings):
+        monkeypatch.setenv("FAKE_SCANNER_FINDINGS", json.dumps([list(entry) for entry in findings]))
+    report()
+    return report
+
+
 @pytest.fixture
 def bundle(tmp_path):
     def git(*args):
@@ -422,6 +466,165 @@ def test_capture_refuses_non_200_or_truncated_response(monkeypatch, status, trun
     )))
     with pytest.raises(ValueError, match=expected):
         builder.capture("https://kubernetes.io/docs/")
+
+
+# Seed-time redaction of credential-shaped upstream examples (#4169).
+def _example_credentials():
+    """Synthetic credential-shaped values for the census detector families, assembled at runtime."""
+    user, word = "fixture" + "user", "Zq7r" + "Tx9v" + "Lm2K"
+    return {
+        "URI": "http" + "://" + user + ":" + word + "@proxy.example.test:3128",
+        "JDBC": "jdbc" + ":mysql://" + user + ":" + word + "@db.example.test:3306/app",
+        "Docker": base64.b64encode((user + ":" + word).encode()).decode(),
+        "Dockerhub": "dckr" + "_pat_" + "A1b2C3d4E5f6" + "G7h8I9j0K1l2M3n",
+    }
+
+
+def _apply(text, spans):
+    parts, cursor = [], 0
+    for span in spans:
+        parts += [text[cursor:span["offset"]], f"[redacted:{span['detector']}]"]
+        cursor = span["offset"] + span["length"]
+    return "".join(parts) + text[cursor:]
+
+
+def _example_capture(root, proposals, monkeypatch, content_type, url="https://kubernetes.io/docs/"):
+    """Capture one page holding every family on its own line; return the seed command and the values."""
+    values = _example_credentials()
+    lines = ["This hub has one module.", f"Proxy example: {values['URI']} for clients.",
+             f"Database URL {values['JDBC']} in config.", f"Registry auth {values['Docker']} and token {values['Dockerhub']} end here."]
+    raw = ("<html><nav>Site navigation</nav><main>" + "".join(f"<p>{line}</p>" for line in lines) + "</main></html>"
+           if content_type == "text/html" else "\n".join(lines) + "\n").encode()
+    monkeypatch.setattr(builder.fetch_citation, "_fetch_once", MagicMock(return_value=(
+        {"status": 200, "truncated": False, "final_url": url, "content_type": content_type}, raw)))
+    builder.write_json(root / "capture.json", builder.capture(url))
+    proposals["claims"][0].update(kind="external", candidate_sources=[{"capture": str(root / "capture.json")}])
+    (root / "claims.json").write_text(json.dumps(proposals))
+    command = ["--repo-root", str(root), "seed", "--page", PAGE, "--claims", str(root / "claims.json"),
+               "--captures-dir", str(root / "verifier-evidence"), "--output", str(root / "redacted-seed.json")]
+    return command, values
+
+
+def _redacted_seed(bundle, report, monkeypatch, content_type, findings=True):
+    root, _, _, verdicts, proposals = bundle
+    command, values = _example_capture(root, proposals, monkeypatch, content_type)
+    if findings:
+        # Postgres stands for a detector whose reported value is not literal text; the JDBC span covers its match.
+        report(*[(name, value, value) for name, value in values.items()], ("Postgres", values["JDBC"], "postgres" + "://normalized"))
+    assert builder.main(command) == 0
+    seed_path, packet_path = root / "redacted-seed.json", root / "redacted-packet.json"
+    builder.write_json(packet_path, builder.packet(root, seed_path))
+    packet = builder.read_json(packet_path)
+    source = next(iter(packet["sources"].values()))
+    verdicts.update(seed_digest=packet["seed_digest"], packet_digest=builder.digest(packet_path.read_bytes()))
+    verdicts["claims"][0]["source"].update(retrieval_uri=source["retrieval_uri"], snapshot_digest=source["snapshot_digest"])
+    return root, seed_path, packet_path, verdicts, root / "verifier-evidence", builder.read_json(root / "capture.json"), values
+
+
+@pytest.mark.parametrize("content_type", ["text/html", "text/plain"])
+def test_seed_redacts_example_credentials_and_receipt_rederives_them_from_raw_capture(bundle, fake_scanner, monkeypatch, content_type):
+    """Defect class: a credential-shaped upstream example reaching a seed, or redacted seed text that the
+    receipt cannot re-derive from the raw capture, or a verifier quote that crosses a redaction."""
+    root, seed_path, packet_path, verdicts, captures_dir, captured, values = _redacted_seed(bundle, fake_scanner, monkeypatch, content_type)
+    assert not any(value in seed_path.read_text() for value in values.values())
+    original = builder.compact_source(captured)
+    source = next(iter(builder.read_json(seed_path)["sources"].values()))
+    assert source["text_extraction"] == {"text/html": "html-main-v1", "text/plain": "full-v1"}[content_type] + "+redact-v1"
+    spans = source["redactions"]["spans"]
+    assert source["redactions"]["scanner"] == "trufflehog 3.99.0"
+    assert [span["detector"] for span in spans] == ["URI", "JDBC", "Docker", "Dockerhub"]
+    assert [original["text"][span["offset"]:span["offset"] + span["length"]] for span in spans] == [values[span["detector"]] for span in spans]
+    assert source["text"] == _apply(original["text"], spans)
+    receipt = builder.receipt(root, seed_path, packet_path, verdicts, captures_dir)
+    assert builder.check(root, seed_path, receipt, captures_dir)["accepted"] is True
+    with pytest.raises(ValueError, match="pass --captures-dir"):
+        builder.check(root, seed_path, receipt)
+    verdicts["claims"][0]["source"]["quote"] = "Proxy example: [redacted:URI] for"
+    with pytest.raises(builder.BatchRefusal, match="unredacted stretch"):
+        builder.receipt(root, seed_path, packet_path, verdicts, captures_dir)
+
+
+@pytest.mark.parametrize("content_type", ["text/html", "text/plain"])
+@pytest.mark.parametrize("base", ["clean", "redacted"])
+def test_forged_in_bounds_redaction_with_matching_edited_seed_text_is_refused(bundle, fake_scanner, monkeypatch, content_type, base):
+    """Defect class: forged in-bounds redaction over ordinary evidence with matching edited seed text is refused."""
+    root, seed_path, packet_path, verdicts, captures_dir, captured, _ = _redacted_seed(
+        bundle, fake_scanner, monkeypatch, content_type, findings=base == "redacted")
+    data = builder.read_json(seed_path)
+    source = next(iter(data["sources"].values()))
+    original = builder.compact_source(captured)["text"]
+    forged = {"detector": "URI", "offset": original.index("one module"), "length": len("one module")}
+    spans = sorted([*source.get("redactions", {}).get("spans", []), forged], key=lambda span: span["offset"])
+    source.update(text=_apply(original, spans), text_extraction=source["text_extraction"].removesuffix("+redact-v1") + "+redact-v1",
+                  redactions={"scanner": "trufflehog 3.99.0", "spans": spans})
+    seed_path.unlink()
+    builder.write_json(seed_path, data)
+    packet_path.unlink()
+    builder.write_json(packet_path, builder.packet(root, seed_path))
+    verdicts.update(seed_digest=builder.digest(seed_path.read_bytes()), packet_digest=builder.digest(packet_path.read_bytes()))
+    verdicts["claims"][0]["source"]["quote"] = "This hub has"
+    for verify in (lambda: builder.receipt(root, seed_path, packet_path, verdicts, captures_dir),
+                   lambda: builder.check(root, seed_path, verdicts, captures_dir)):
+        with pytest.raises(ValueError, match="seed redactions differ from their re-derivation"):
+            verify()
+
+
+@pytest.mark.parametrize("field", ["claim_text", "url", "evidence_ref"])
+def test_seed_refuses_finding_outside_captured_text_naming_field_not_value(bundle, fake_scanner, monkeypatch, capsys, field):
+    """Defect class: a credential-shaped value in a claim, URL or author record reaching a seed, or a refusal echoing it."""
+    root, _, _, _, proposals = bundle
+    flagged = {"claim_text": "has one module", "url": "rotate-" + "06" + "3f9a2c", "evidence_ref": "ghp" + "_example" + "9Qk2"}[field]
+    if field == "evidence_ref":
+        proposals["author"]["evidence_ref"] = "work-record/" + flagged
+    command, _ = _example_capture(root, proposals, monkeypatch, "text/plain",
+                                  url="https://kubernetes.io/docs/" + (flagged + "/" if field == "url" else ""))
+    if field == "claim_text":
+        proposals["claims"][0].update(kind="internal", candidate_sources=[{"path": PAGE}])
+        (root / "claims.json").write_text(json.dumps(proposals))
+    fake_scanner(("CloudflareApiToken", flagged, flagged))
+    with pytest.raises(SystemExit) as error:
+        builder.main(command)
+    assert error.value.code == 1
+    err = capsys.readouterr().err
+    expected = {"claim_text": "claims[0].claim_text", "url": "sources[0].retrieval_uri", "evidence_ref": "author.evidence_ref"}[field]
+    assert f"CloudflareApiToken in {expected}" in err and flagged not in err
+    assert not (root / "redacted-seed.json").exists()
+
+
+@pytest.mark.parametrize("failure", ["missing", "wrong_version", "exit_error", "unreadable_output", "ambiguous"])
+def test_seed_refuses_on_scanner_failure_or_unredactable_finding(bundle, fake_scanner, monkeypatch, capsys, failure):
+    """Defect class: a seed written although the pinned scanner did not run cleanly, or with a finding it could not redact."""
+    root, _, _, _, proposals = bundle
+    command, values = _example_capture(root, proposals, monkeypatch, "text/html")
+    if failure == "missing":
+        monkeypatch.setenv(builder.SCANNER_SETTING, str(root / "absent-scanner"))
+    elif failure == "wrong_version":
+        monkeypatch.setenv("FAKE_SCANNER_VERSION", "trufflehog 3.100.1")
+    elif failure == "ambiguous":
+        fake_scanner(("Postgres", values["JDBC"], "postgres" + "://normalized"))
+    else:
+        monkeypatch.setenv("FAKE_SCANNER_MODE", failure)
+    with pytest.raises(SystemExit) as error:
+        builder.main(command)
+    assert error.value.code == 1
+    err = capsys.readouterr().err
+    assert {"missing": "secret scanner not found", "wrong_version": "must be trufflehog 3.99.0",
+            "exit_error": "exited 1; its output is withheld", "unreadable_output": "unreadable finding",
+            "ambiguous": "Postgres in sources[0].text"}[failure] in err
+    assert not any(value in err for value in values.values())
+    assert not (root / "redacted-seed.json").exists()
+
+
+def test_unredacted_extraction_labels_stay_readable_without_a_scanner(external_bundle, monkeypatch):
+    """Defect class: a migration break, where seeds with the earlier extraction labels need a reseed or a scanner."""
+    bundle, captures_dir, _ = external_bundle
+    root, seed_path, packet_path, verdicts, _ = bundle
+    monkeypatch.setenv(builder.SCANNER_SETTING, str(root / "absent-scanner"))
+    assert next(iter(builder.read_json(seed_path)["sources"].values()))["text_extraction"] == "html-main-v1"
+    assert builder.packet(root, seed_path) == builder.read_json(packet_path)
+    receipt = builder.receipt(root, seed_path, packet_path, verdicts, captures_dir)
+    assert builder.check(root, seed_path, receipt)["accepted"] is True
+    assert builder.check(root, seed_path, receipt, captures_dir)["raw_byte_verification"].startswith("performed")
 
 
 @pytest.fixture

@@ -220,7 +220,7 @@ cd ~
 mkdir kubedojo-first-commands
 ```
 
-**Continue only if `mkdir` succeeds.** If it reports that the name already exists, or any other error, stop here. Do not reuse or delete that existing path, and do not add `-p` to bypass the error. Choose a different unused workspace name and substitute it consistently below. [The `mkdir` manual](https://manpages.ubuntu.com/manpages/noble/man1/mkdir.1.html) explains why ordinary creation reports a collision while `-p` accepts existing directories.
+**Continue only if `mkdir` succeeds.** If it reports that the name already exists, or any other error, stop here. Do not reuse or delete that existing path, and do not add `-p` to bypass the error. Choose a different unused workspace name and substitute it consistently below. The [POSIX `mkdir` specification](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html) documents the `-p` option, which accepts existing directories.
 
 Run commands one at a time in the fresh workspace. Before changing files, confirm your location and inspect the source and destination. Stop on an unexpected existing name, a symbolic link, or an unexpected error.
 
@@ -351,7 +351,7 @@ rm -r sample-cafe-copy
 
 The `-r` flag means "recursive", which is the same idea you saw with `cp -r`, but now the action is removal rather than copying. Be especially careful with commands copied from the internet that include `rm -rf`, where `-f` asks for forceful removal and suppresses many prompts. You do not need `-f` for this module. The safer beginner habit is to remove known practice directories by explicit name after listing their contents.
 
-A dangerous example is shown below only so you recognize it. Do not run it. GNU `rm`, as used in the Ubuntu lab, normally refuses recursive removal of `/` because `--preserve-root` is the default. [Its manual](https://manpages.ubuntu.com/manpages/noble/man1/rm.1.html) documents this protection. It does not protect every other directory you might accidentally name, so it does not make careless deletion safe.
+A dangerous example is shown below only so you recognize it. Do not run it. GNU `rm`, as used in the Ubuntu lab, normally refuses recursive removal of `/` because `--preserve-root` is the default. The [GNU `rm` manual page](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html) documents this protection. It does not protect every other directory you might accidentally name, so it does not make careless deletion safe.
 
 ```text
 rm -rf /
@@ -492,11 +492,17 @@ Confirm your location with `pwd`. Inspect the duplicate itself with `ls -ld rest
 
 ## Hands-On Exercise: Build a Restaurant File Structure
 
-You are setting up an imaginary restaurant. Use the fresh workspace you created above. Check an existing path with `ls -ld` as shown in the walkthrough before changing it.
+You are setting up an imaginary restaurant. Use the fresh workspace you created in the walkthrough, or create it in Step 1. Check an existing path with `ls -ld` as shown in the walkthrough before changing it.
 
 ### Step 1: Return to your disposable workspace
 
-If you skipped the walkthrough, complete its workspace setup first. Check the entry with `ls -ld` before entering it and confirm the location with `pwd`.
+If you completed the walkthrough, your workspace already exists, so skip the next block. If you chose a different name there, use it in place of `kubedojo-first-commands` in every command below. If you skipped the walkthrough, create the workspace now. The command below is the walkthrough's `cd ~` and `mkdir kubedojo-first-commands` in one step, with the path written from your home directory. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and use it in place of `kubedojo-first-commands` in every command below.
+
+```bash
+mkdir ~/kubedojo-first-commands
+```
+
+Check the entry with `ls -ld` before entering it and confirm the location with `pwd`.
 
 ```bash
 ls -ld ~/kubedojo-first-commands
@@ -729,7 +735,7 @@ If the listing succeeds without errors and the filter prints nothing, it found n
 
 Use this success criteria checklist to confirm that you practiced every aligned skill rather than only copying commands:
 
-- [ ] You created an unused practice workspace and verified its location before changing files.
+- [ ] You verified the practice workspace and its location before the restaurant commands.
 - [ ] You created the nested `restaurant` directory structure with `mkdir -p`.
 - [ ] You created empty practice files with `touch` in the correct subdirectories.
 - [ ] You inspected the structure with `ls` at multiple levels.
@@ -739,7 +745,7 @@ Use this success criteria checklist to confirm that you practiced every aligned 
 - [ ] You removed only the disposable `restaurant` practice directory with `rm -r`.
 - [ ] You used a pipe with `grep` to verify that cleanup produced no remaining restaurant entry.
 
-The walkthrough's other files still live inside `kubedojo-first-commands`. Keep them for more practice, or inspect the workspace from home and remove it only if it is the new directory you created for this session and contains nothing you want to keep:
+If you did the walkthrough, its other files are still inside `kubedojo-first-commands`. Keep them for more practice, or inspect the workspace from home and remove it only if it is the new directory you created for this session and contains nothing you want to keep:
 
 ```bash
 cd ~
@@ -753,14 +759,14 @@ rm -r kubedojo-first-commands
 
 ## Sources
 
-- [Ubuntu Bash manual](https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html) — Shell paths, expansion, prompts, pipelines, history and Readline bindings.
+- [GNU Bash manual page](https://manpages.debian.org/bookworm/bash/bash.1.en.html) — Shell paths, expansion, prompts, pipelines, history and Readline bindings.
 - [ncurses `clear`](https://invisible-island.net/ncurses/man/clear.1.html) — Screen clearing and terminal-dependent scrollback behavior.
 - [KubeDojo lab verifier](https://github.com/kube-dojo/kubedojo-labs/blob/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/step1/verify.sh) — Account home selection for the linked lab's task checks.
 - [POSIX `pwd`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html) — Standard behavior for printing the working directory.
 - [POSIX `ls`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html) — Standard listing utility behavior and options.
 - [POSIX `mkdir`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html) — Standard directory creation utility behavior.
-- [Ubuntu `mkdir`](https://manpages.ubuntu.com/manpages/noble/man1/mkdir.1.html) — Existing-path errors and the different behavior of `-p`.
-- [Ubuntu `rm`](https://manpages.ubuntu.com/manpages/noble/man1/rm.1.html) — GNU recursive-removal options and the root guard.
+- [POSIX `mkdir()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html) — Errors when a directory entry already exists.
+- [GNU `rm` manual page](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html) — Recursive-removal options and the root guard.
 - [POSIX `touch`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html) — Standard timestamp update and file creation utility behavior.
 - [POSIX `cp`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html) — Standard copy utility behavior, including recursive copying.
 - [POSIX `mv`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html) — Standard move and rename utility behavior.

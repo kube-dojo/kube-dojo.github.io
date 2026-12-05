@@ -1,0 +1,270 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md",
+  "page_sha256": "68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Step 1: Return to your disposable workspace",
+      "line": 502,
+      "lang": "bash",
+      "sha256": "2ca8691cdf7de82d18b92299cf8da19b86753029d9afb5402c2789d0faa02f9c",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -d ~/kubedojo-first-commands ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Step 1: Return to your disposable workspace",
+      "line": 508,
+      "lang": "bash",
+      "sha256": "0fc2f8ab26faf30b9185f70793f3610009e1ff506322f5763ab13dd65f8a67a5",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "kubedojo-first-commands"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Step 2: Create the restaurant structure",
+      "line": 527,
+      "lang": "bash",
+      "sha256": "dfc2ed87617a1a40dfcc5d6459bdba892a0d4ac4258da15dee2e1c19cae4db46",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "[[ -d restaurant/kitchen/prep-area && -d restaurant/kitchen/cooking-stations && -d restaurant/dining-room && -d restaurant/storage/pantry && -d restaurant/storage/freezer ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Step 3: Create some files",
+      "line": 540,
+      "lang": "bash",
+      "sha256": "cb9442f87fa21ec402c57ae1076bfc54596053cd016d34c0f8370e4a5049a5e4",
+      "statements": 8,
+      "run": "required",
+      "verify": [
+        "[[ -f restaurant/kitchen/prep-area/chopping-board.txt && -f restaurant/storage/freezer/ice-cream.txt && -f restaurant/storage/pantry/sugar.txt && -f restaurant/dining-room/table-2.txt ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Step 4: Look at what you built",
+      "line": 561,
+      "lang": "bash",
+      "sha256": "176163ae0083dd019408a3f03c366aafbf1f2eb188739cc185377d46bf78536e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "grill.txt",
+        "oven.txt"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Step 4: Look at what you built",
+      "line": 572,
+      "lang": "",
+      "sha256": "b4114ba0c3f70bd904b606cc6259c7107357e4b7cf26866f5c1c3e5a663b7aa0",
+      "run": "skip",
+      "reason": "Untagged fence showing the expected listing for comparison; it is output, not a command. The listing block before it asserts the same names."
+    },
+    {
+      "n": 7,
+      "heading": "Step 5: Move some things around",
+      "line": 584,
+      "lang": "bash",
+      "sha256": "56886db0446a63d5d62e89abad6f79ce622a35382eaa4d8bb0d068f4fe22d5d9",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -f restaurant/kitchen/prep-area/ice-cream.txt && ! -e restaurant/storage/freezer/ice-cream.txt ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Step 5: Move some things around",
+      "line": 591,
+      "lang": "bash",
+      "sha256": "e68c05772b436363193f579d885a0c7c12727537e043c8bacaf20ba8a866fa87",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "chopping-board.txt",
+        "ice-cream.txt"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Step 5: Move some things around",
+      "line": 600,
+      "lang": "",
+      "sha256": "40605ffe91f5149b8be22656fbd92b6c93ed2f362ab76778c5a3fe9c6778925c",
+      "run": "skip",
+      "reason": "Untagged fence showing the expected listing for comparison; it is output, not a command. The listing block before it asserts the same names."
+    },
+    {
+      "n": 10,
+      "heading": "Step 6: Make a backup of the menu",
+      "line": 614,
+      "lang": "bash",
+      "sha256": "129990bba15566b75358c6596ae240be8571c494ff2792a819338993012ae39d",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "practice-menu-backup.txt"
+      ],
+      "verify": [
+        "cmp restaurant/practice-menu.txt restaurant/practice-menu-backup.txt"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Step 7: Diagnostic challenge: locate and relocate a misplaced file",
+      "line": 627,
+      "lang": "bash",
+      "sha256": "fbb61cf15db97f27bbe614373829173c62d2098df6df6466579d8eaff8a9e14f",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "No such file or directory"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Step 7: Diagnostic challenge: locate and relocate a misplaced file",
+      "line": 634,
+      "lang": "bash",
+      "sha256": "e07786b1ed7a11d92a5612bd5946a245635bb8617caf170e3fa0d4a8aedf1b96",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -f olive-oil.txt ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Step 7: Diagnostic challenge: locate and relocate a misplaced file",
+      "line": 663,
+      "lang": "bash",
+      "sha256": "6886ccbc13f5a60d21de0ad04f8a3e75d7d5814c1e704a86dd187e336edd407e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "kubedojo-first-commands/restaurant/kitchen",
+        "olive-oil.txt"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Step 7: Diagnostic challenge: locate and relocate a misplaced file",
+      "line": 674,
+      "lang": "bash",
+      "sha256": "2f75b3fe1dc5cc20fd3a511291f516b90b38f5ad10e084cedfb4761a227d6306",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "flour.txt",
+        "sugar.txt"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Step 7: Diagnostic challenge: locate and relocate a misplaced file",
+      "line": 682,
+      "lang": "bash",
+      "sha256": "4de2d7e874071af9b742c7169c9615a1961033d78dd604a99a24f0a1ffdd7ceb",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ -f storage/pantry/olive-oil.txt && ! -e kitchen/olive-oil.txt ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Step 7: Diagnostic challenge: locate and relocate a misplaced file",
+      "line": 690,
+      "lang": "bash",
+      "sha256": "a9ceab6978489f3a5f7c0b13698301ce0e682cdb0e19a15d78923294c2daea04",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "olive-oil.txt"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Step 7: Diagnostic challenge: locate and relocate a misplaced file",
+      "line": 703,
+      "lang": "bash",
+      "sha256": "075a105a7ef4dfbc0db1066a45a1c626ab89e9496565a4cb91d193d1eca6809a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "../storage/pantry/sugar.txt"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Step 8: Clean up",
+      "line": 717,
+      "lang": "bash",
+      "sha256": "ac8b449bf16215b14a0d56b266fbb5222a583783622296d8a62877f72ee907e5",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 19,
+      "heading": "Step 8: Clean up",
+      "line": 725,
+      "lang": "bash",
+      "sha256": "3fe356aed60d931a4719be6ea658f8543a2bc4c8d5ac1dd42e9d8f7c17cff4e6",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ ! -e restaurant ]]"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Step 8: Clean up",
+      "line": 731,
+      "lang": "bash",
+      "sha256": "f4c83d6c3cf335e3d2e2ab0254b554b01104323735663965b218f76ca9153e4f",
+      "run": "skip",
+      "reason": "The page's success signal is an empty filter result: grep exits 1 with no output, and the harness cannot express an expected failure without output text. Block 19's verify [[ ! -e restaurant ]] proves the same state."
+    },
+    {
+      "n": 21,
+      "heading": "Step 8: Clean up",
+      "line": 751,
+      "lang": "bash",
+      "sha256": "14bdd943f28d62916fc807ed75ee7959e4cd978c61d9b9a874ae8a0b0d55d353",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 22,
+      "heading": "Step 8: Clean up",
+      "line": 757,
+      "lang": "bash",
+      "sha256": "4487148dc08a1784b01b5875d60163e83d9682f496f059fe3e31856dc330010b",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ ! -e kubedojo-first-commands ]]"
+      ]
+    }
+  ]
+}
