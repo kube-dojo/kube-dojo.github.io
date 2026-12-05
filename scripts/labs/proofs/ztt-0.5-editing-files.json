@@ -1,0 +1,296 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md",
+  "page_sha256": "9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 432,
+      "lang": "bash",
+      "sha256": "a9970569de3d39963be72c88882f078c24384a70a263e711ea3c1ca0dfd8399d",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test \"${PWD##*/}\" = kubedojo-memo-board",
+        "test \"$(ls -a | wc -l)\" -eq 2"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Part 1: Create and edit a memo",
+      "line": 443,
+      "lang": "bash",
+      "sha256": "b82bc7c57730d27f4508014e2da7328eb28e5ed0c687ad6a1ab86543443ccc74",
+      "run": "skip",
+      "reason": "The GNU nano session needs a terminal. Block 4 writes the same memo for the shell-only replay."
+    },
+    {
+      "n": 3,
+      "heading": "Part 1: Create and edit a memo",
+      "line": 449,
+      "lang": "text",
+      "sha256": "8f652fad4abe473f6385a54a40b78fca9495ccdf8f081b9fd088a4b25a9fa56d",
+      "run": "skip",
+      "reason": "Text entered inside nano. Block 4 supplies the same file bytes."
+    },
+    {
+      "n": 4,
+      "heading": "Part 1: Create and edit a memo",
+      "line": 460,
+      "lang": "bash",
+      "sha256": "e373d8aa39c2b9e26bbb2e486932c4bea8d0dfd12bf43de649476415162c20b6",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test -f kitchen-memo.txt"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Part 1: Create and edit a memo",
+      "line": 474,
+      "lang": "bash",
+      "sha256": "deb709069a8131e16b85eb6551be6e91122852ecc3696bead4a984ea6091a9e4",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(wc -l < kitchen-memo.txt)\" -eq 5"
+      ],
+      "expect_output": [
+        "=== KITCHEN MEMO BOARD ===\n1. Morning prep starts at 6 AM\n2. New menu items arriving Thursday\n3. Remember: clean as you go\n4. Staff meeting at 3 PM Friday"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Part 1: Create and edit a memo",
+      "line": 480,
+      "lang": "text",
+      "sha256": "8f652fad4abe473f6385a54a40b78fca9495ccdf8f081b9fd088a4b25a9fa56d",
+      "run": "skip",
+      "reason": "The expected memo output checked in block 5."
+    },
+    {
+      "n": 7,
+      "heading": "Part 2: Edit the memo",
+      "line": 492,
+      "lang": "text",
+      "sha256": "b67e07dba6461f6d9e9781c86d0d88df9a8c44fd595cfbee8a251e8f5be64cef",
+      "run": "skip",
+      "reason": "The note to type and move in nano. Block 8 writes the memo with the note in its new position."
+    },
+    {
+      "n": 8,
+      "heading": "Part 2: Edit the memo",
+      "line": 503,
+      "lang": "bash",
+      "sha256": "c3d88dd7398491f236a6122ba8682fe45c85d3278112d5f582eb6f513b8c9bad",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"$(wc -l < kitchen-memo.txt)\" -eq 6"
+      ],
+      "expect_output": [
+        "3. Remember: clean as you go\n4. Staff meeting at 3 PM Friday"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Part 2: Edit the memo",
+      "line": 517,
+      "lang": "bash",
+      "sha256": "deb709069a8131e16b85eb6551be6e91122852ecc3696bead4a984ea6091a9e4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "=== KITCHEN MEMO BOARD ===\nChef says: great work today, team!\n1. Morning prep starts at 6 AM\n2. New menu items arriving Thursday\n3. Remember: clean as you go\n4. Staff meeting at 3 PM Friday"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Part 3: Write a report script",
+      "line": 525,
+      "lang": "bash",
+      "sha256": "955f36acc277596aba7545a640dd6d00a5d5782f71d02487a3a52b4c864a68fc",
+      "run": "skip",
+      "reason": "The GNU nano session needs a terminal. Block 12 writes the sample report for the shell-only replay."
+    },
+    {
+      "n": 11,
+      "heading": "Part 3: Write a report script",
+      "line": 534,
+      "lang": "text",
+      "sha256": "9aea08d6531e9bb420d271147179fc0692fa220e0990d5e2b4a89d8d4b0b78ac",
+      "run": "skip",
+      "reason": "The sample code to place in the editor. Block 12 writes the same code to disk."
+    },
+    {
+      "n": 12,
+      "heading": "Part 3: Write a report script",
+      "line": 555,
+      "lang": "bash",
+      "sha256": "50e714c0a0f2be21351d74b9561d8d400509655d2423c8c86a99e6b024cf1872",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(head -n 1 kitchen-report.sh)\" = \"#!/bin/bash\"",
+        "test ! -x kitchen-report.sh"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Part 3: Write a report script",
+      "line": 577,
+      "lang": "bash",
+      "sha256": "e163173a0fcad2d457e7ef4a25bd48952bdb728d4782c6f7f096fab3fcb901ab",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test -x kitchen-report.sh"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Part 3: Write a report script",
+      "line": 585,
+      "lang": "bash",
+      "sha256": "1bb32088f45ec78aef22d224b8bb80392d6e18bb6f3551fff54a4c980b9518bf",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "=== Kitchen Status Report ===\nDate: ",
+        "Chef on duty: ",
+        "--- Memo Board Contents ---\n=== KITCHEN MEMO BOARD ===\nChef says: great work today, team!\n1. Morning prep starts at 6 AM\n2. New menu items arriving Thursday\n3. Remember: clean as you go\n4. Staff meeting at 3 PM Friday\n\n--- Files in current directory ---",
+        "kitchen-memo.txt\nkitchen-report.sh",
+        "Report complete. Kitchen is running smoothly!"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Part 3: Write a report script",
+      "line": 591,
+      "lang": "text",
+      "sha256": "77a4e815d840c525e28997b262e528210269832a517a38e0f7097c809a4c1a7c",
+      "run": "skip",
+      "reason": "Illustrative report output. Block 14 checks the stable report text. Date and user name vary."
+    },
+    {
+      "n": 16,
+      "heading": "Part 4: Diagnose and fix a broken script",
+      "line": 614,
+      "lang": "bash",
+      "sha256": "c3d9a5f8dd53fd99dc543044d0dad12179db6b90dd0141e8c67b420ccab0678f",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test -f broken-report.sh",
+        "test ! -x broken-report.sh"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Part 4: Diagnose and fix a broken script",
+      "line": 627,
+      "lang": "bash",
+      "sha256": "51930223f3f4d179dad3f357214fe28d4d9678c6ab8d907fa91062d15bb93537",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Permission denied"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Part 4: Diagnose and fix a broken script",
+      "line": 650,
+      "lang": "bash",
+      "sha256": "e82c9225c521885577b003ba120be526c3b775b56b38d0b68a059d18e91cbaef",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test -x broken-report.sh"
+      ],
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "unexpected EOF"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Part 4: Diagnose and fix a broken script",
+      "line": 663,
+      "lang": "bash",
+      "sha256": "d97c0f271fd89b11947cbf7f47e67a17f351637505bc4798d1ea85d109e89ea6",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "bash -n broken-report.sh"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Part 4: Diagnose and fix a broken script",
+      "line": 671,
+      "lang": "bash",
+      "sha256": "155a19c0d6db27af7258d4e739bfe23d8756ab379339442a77b5faa4c78bf33a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "echo \"=== Broken Kitchen Report ===\""
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Part 4: Diagnose and fix a broken script",
+      "line": 677,
+      "lang": "bash",
+      "sha256": "51930223f3f4d179dad3f357214fe28d4d9678c6ab8d907fa91062d15bb93537",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "=== Broken Kitchen Report ===\nDate: ",
+        "Memo follows:\n=== KITCHEN MEMO BOARD ===\nChef says: great work today, team!\n1. Morning prep starts at 6 AM\n2. New menu items arriving Thursday\n3. Remember: clean as you go\n4. Staff meeting at 3 PM Friday"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Part 5: Clean up",
+      "line": 707,
+      "lang": "bash",
+      "sha256": "6fe53e3e04284e5e2e1769724b76c2181ec65f8ae7310f5137bc20bad63d5f0c",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"${PWD##*/}\" = kubedojo-memo-board"
+      ],
+      "expect_output": [
+        "kitchen-memo.txt",
+        "kitchen-report.sh",
+        "broken-report.sh"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Part 5: Clean up",
+      "line": 714,
+      "lang": "bash",
+      "sha256": "2c8c5c534801011120a004ba1473ef612968a2508c0e5c711dff30623814a3ca",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(ls -a | wc -l)\" -eq 2"
+      ]
+    }
+  ]
+}
