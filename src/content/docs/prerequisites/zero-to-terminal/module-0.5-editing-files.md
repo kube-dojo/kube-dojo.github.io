@@ -43,13 +43,13 @@ Here is the basic editing loop you will practice throughout this module. The loo
 ```text
 +--------------------+      +--------------------+      +--------------------+
 |  Open the file      | ---> |  Edit the buffer    | ---> |  Save to disk      |
-|  nano hello.txt     |      |  type, move, cut    |      |  Ctrl+O, Enter     |
+|  nano hello.txt     |      |  type, move, cut    |      |  Write Out         |
 +--------------------+      +--------------------+      +--------------------+
            ^                                                       |
            |                                                       v
 +--------------------+      +--------------------+      +--------------------+
 |  Adjust if needed   | <--- |  Verify the file    | <--- |  Exit the editor   |
-|  reopen with nano   |      |  cat hello.txt      |      |  Ctrl+X            |
+|  reopen with nano   |      |  cat hello.txt      |      |  Exit              |
 +--------------------+      +--------------------+      +--------------------+
 ```
 
@@ -91,7 +91,7 @@ ls -a
 
 Continue only when `pwd` identifies the directory you just created and `ls -a` shows only `.` and `..`. If ownership or contents become uncertain, stop and begin in another fresh workspace. On a repeat run, create a new workspace rather than reopening or removing files from an earlier run.
 
-This lesson assumes **GNU nano**. Check the editor's title banner when it opens: a bare command name runs whichever program Bash's command lookup finds under that name, so the name alone does not tell you which editor starts. If the banner does not identify GNU nano, stop and use a training environment with GNU nano or ask your instructor which command launches it. Do not assume the displayed shortcuts match merely because the command name matches.
+This lesson assumes **GNU nano**. Check the editor's title banner when it opens: Bash looks up a bare command name as a shell function, then a builtin, then an executable file in a `PATH` directory, so the command name alone does not tell you which editor starts. If the banner does not identify GNU nano, stop and use a training environment with GNU nano or ask your instructor which command launches it. Do not assume the displayed shortcuts match merely because the command name matches.
 
 Open `hello.txt` in nano. The file does not exist yet. Write out the buffer when you are ready to create it.
 
@@ -114,7 +114,7 @@ Your screen will change completely because the terminal is now controlled by `na
 ^X Exit  ^R Read File  ^\ Replace   ^U Paste  ^J Justify  ^/ Go To Line
 ```
 
-The two lines at the bottom of the screen show some important commands, and the built-in help (`^G`) lists all of them. Find Write Out, which writes the buffer to disk, and Exit. Read the labels on your own screen when the shortcuts differ from the illustration.
+The two lines at the bottom of the screen show some important commands, and the built-in help (`^G`) lists all of them. Find Write Out, which writes the buffer to disk, and Exit. The steps below name the example screen's keys; when your screen shows different keys for Write Out or Exit, use yours. If the help lines are hidden or the keys differ, you can start nano as `nano -I hello.txt`: `-I` tells nano not to read the system's or your own nanorc file, where settings such as `set nohelp` and key rebindings live.
 
 The `^` symbol in that menu means "hold the Ctrl key," not "type a caret character." When `nano` shows `^O`, press Ctrl and O at the same time. When it shows `^X`, press Ctrl and X at the same time.
 
@@ -148,7 +148,7 @@ Chef says: You're doing great.
 ^X Exit  ^R Read File  ^\ Replace   ^U Paste  ^J Justify  ^/ Go To Line
 ```
 
-To save, use Write Out: press Ctrl+O, the key the example screen shows for it. Write Out asks for the name of the file to write. In this exercise the suggested filename is already correct, so press Enter. The important habit is to read that filename before confirming, especially when you later edit files from different directories or remote machines.
+To save, use Write Out (Ctrl+O in the example screen). Write Out asks for the name of the file to write. Check that the name is `hello.txt`, then press Enter. The important habit is to read that filename before confirming, especially when you later edit files from different directories or remote machines.
 
 ```text
 Ctrl + O
@@ -162,7 +162,7 @@ File Name to Write: hello.txt
 
 Saving and exiting are separate commands in nano, Write Out and Exit, so leave the editor with Exit when you are done. Verify the saved file after exiting.
 
-To leave `nano`, press Ctrl+X. If the buffer has changes you have not saved, nano normally asks whether to save them before it exits. Read the question before you answer.
+To leave `nano`, use Exit (Ctrl+X in the example screen). If the buffer has changes you have not saved, nano normally asks whether to save them before it exits. Read the question before you answer.
 
 ```text
 Ctrl + X
@@ -206,7 +206,7 @@ Add this line at the bottom of the file:
 PS: The pantry is fully stocked.
 ```
 
-Save with Ctrl+O, press Enter to confirm the filename, and exit with Ctrl+X. Then verify the file again. The result should now include the original three lines and the new fourth line, which proves that you edited the existing file rather than creating a separate note somewhere else.
+Save with Write Out, check the filename, and leave with Exit. Then verify the file again. The result should now include the original three lines and the new fourth line, which proves that you edited the existing file rather than creating a separate note somewhere else.
 
 ```bash
 cat hello.txt
@@ -231,7 +231,7 @@ Small files can be edited by simply typing at the end, but real configuration fi
 
 `nano` also has simple line-oriented cut and paste commands. Move the cursor to a line you want to move, press Ctrl+K to cut that entire line, move to the destination, and press Ctrl+U to paste it. If you press Ctrl+K multiple times in a row, `nano` stacks the cut lines and pastes them together when you press Ctrl+U. This is useful when reorganizing a small script or moving related configuration lines together.
 
-Use nano's search command, Where Is (`^W` in the example screen). Type `special` and press Enter to find that word in the practice file.
+Use nano's search command, Where Is (`^W` in the example screen), to search the practice file for `special`: type the word, then press Enter.
 
 You opened a configuration file with several hundred lines and need to find one setting. Would you scroll or search for the full setting name? Decide before opening the explanation.
 
@@ -271,7 +271,7 @@ echo "Great job, chef! Your first script works!"
 
 By default, the `echo` command prints its arguments followed by a newline. Inside double quotes, Bash replaces `$(command)` with the command's output. This is called command substitution. The date, user name and working directory can change each time you run the same saved script. The empty message leaves a blank line.
 
-Save with Ctrl+O, press Enter to confirm the filename, and exit with Ctrl+X. At this point the file exists and contains valid shell commands, but it is not necessarily a program the operating system is allowed to execute directly.
+Save with Write Out, check the filename, and leave with Exit. At this point the file exists and contains valid shell commands, but it is not necessarily a program the operating system is allowed to execute directly.
 
 Predict what will happen if you run the newly saved script before changing its permissions. Then try it and compare the result with your prediction.
 
@@ -355,21 +355,21 @@ The matching anti-pattern is treating successful editing as proof of correct beh
 |---------|----------------|---------------|
 | Forgetting to save before exiting | Typed changes are in nano's buffer; the file changes only when the buffer is written out | Use Write Out before Exit, or read nano's save question at exit before you answer |
 | Typing `^O` literally into the file | The caret notation looks like two printable characters if you have not seen terminal shortcuts before | Hold Ctrl and press O; do not type the caret character |
-| Assuming `.sh` makes a script executable | Direct execution needs execute permission and a runnable format, such as a first line starting with `#!` | Check the shebang and `ls -l`; add a missing owner execute bit and investigate access errors that persist |
+| Assuming `.sh` makes a script executable | Running a script directly needs execute permission, and its `#!` line tells the kernel which interpreter to use | Check the shebang and `ls -l`; add a missing owner execute bit and investigate access errors that persist |
 
 ## Quiz
 
 <details>
 <summary>Your teammate says they saved <code>hello.txt</code>, but <code>cat hello.txt</code> still shows the old version. What should you check first, and why?</summary>
 
-Start by checking whether they actually used Ctrl+O and confirmed the filename before exiting. `nano` can hold unsaved changes in its buffer, and closing or discarding that buffer leaves the file on disk unchanged. If they did save, check `pwd` to confirm they edited and viewed the same directory. The key diagnosis is to separate editor memory, saved file content, and current working directory.
+Start by checking whether they actually used Write Out and confirmed the filename before exiting. `nano` can hold unsaved changes in its buffer, and closing or discarding that buffer leaves the file on disk unchanged. If they did save, check `pwd` to confirm they edited and viewed the same directory. The key diagnosis is to separate editor memory, saved file content, and current working directory.
 
 </details>
 
 <details>
 <summary>You are editing a crucial configuration file and the nano menu says <code>^O Write Out</code>. You type the characters <code>^O</code> into the file. What went wrong?</summary>
 
-The caret notation represents the Ctrl key, not text that should be typed literally. The correct action is to hold Ctrl and press O at the same time, then press Enter to confirm the filename. Typing the characters added content to the buffer, so you should remove those characters before saving.
+The caret notation represents the Ctrl key, not text that should be typed literally. The correct action is to hold Ctrl and press O at the same time, then check the filename before you confirm it. Typing the characters added content to the buffer, so you should remove those characters before saving.
 
 </details>
 
@@ -630,7 +630,7 @@ Check whether the script can start before looking for a problem in its contents.
 <details>
 <summary>Hint 2: Bash started and reported a syntax error</summary>
 
-If Bash reaches the end of the file while looking for a matching quote, work back from the reported line. Find the first line where a quoted string begins without a matching closing quote.
+If Bash reports an unexpected EOF while looking for a matching quote, work back from the line it names. Find the first line where a quoted string begins without a matching closing quote.
 
 </details>
 
