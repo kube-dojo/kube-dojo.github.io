@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.4-files-and-directories",
   "page_sha256": "86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
-  "page_commit": "7fc4d9420420ab2cea2af6abbd030f60f5fd8183",
+  "page_commit": "0d18e41052307dcdffd860f6d115e2628cb77e91",
   "page_blob": "0466d72c23dc614fcf816446f7a16fd71ff03fb4",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -19,7 +19,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
-        "git-object://bb8ec8b9954245fa462a847b6b95d451dadffd60",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0"
       ]
     },
@@ -41,7 +41,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
-        "git-object://bb8ec8b9954245fa462a847b6b95d451dadffd60",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0"
       ]
     },
@@ -63,7 +63,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289",
-        "git-object://bb8ec8b9954245fa462a847b6b95d451dadffd60"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1507,7 +1507,7 @@
       "line_end": 554,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bb8ec8b9954245fa462a847b6b95d451dadffd60"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1657,9 +1657,9 @@
       "snapshot_digest": "sha256:86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md"
     },
-    "git-object://bb8ec8b9954245fa462a847b6b95d451dadffd60": {
-      "retrieval_uri": "git-object://bb8ec8b9954245fa462a847b6b95d451dadffd60",
-      "snapshot_digest": "sha256:b0b266185dc7566f24e4291cb25047828c15523e1e82de855a027ae218f1dfa0",
+    "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d": {
+      "retrieval_uri": "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+      "snapshot_digest": "sha256:68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     },
     "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0": {

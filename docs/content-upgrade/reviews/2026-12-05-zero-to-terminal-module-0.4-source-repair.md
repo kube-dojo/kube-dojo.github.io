@@ -60,4 +60,6 @@ The census compared the original page, the inherited repair, and the final autho
 
 The canonical seed has 144 proposed claims and 36 source snapshots, for 12 verifier batches. The earlier attempts are diagnostic. The full source round uses the merged page digest and the final seed.
 
+The seed was regenerated after the First Commands repair and the citation-scanner update landed. TruffleHog 3.99.0 passed the seed and captured-text scans. No source text required redaction. The page and lab proof hashes stayed at their reviewed values.
+
 The local run of `scripts/labs/lab_proof.py` from an isolated home passed 40 of 40 statements across all 11 Bash blocks. The proof SHA-256 is `dce3907939c07ed69f2f84581a5fd1eca3d95a92593026471018189e6ec92d3e`. The permission comparison involving Sam is a hypothetical reasoning task. Hosted lab evidence comes from the repair PR's Lab proofs on kind run.
