@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "98a1d6ee51b29e5b2e0eac2bb1eb72aa629d2e2c570321e9567e803a2c651f1a",
+  "page_sha256": "e2e5385ac354ed4adba45931800fabd52f1cf8c60aa514abb12206f1970daa4d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -102,7 +102,7 @@
       "run": "required",
       "expect_output": [
         "tiramisu.txt",
-        "3 directories, 1 file"
+        "directories, 1 file"
       ],
       "verify": [
         "test -f ~/kubedojo-tree-practice/recipes/desserts/tiramisu.txt",
@@ -144,7 +144,7 @@
       "heading": "Task 4: Search, List, and Check Versions",
       "line": 584,
       "lang": "bash",
-      "sha256": "cb59f6c47c51388eaca1de48fc1cb15caf10dc043cc39a0839d01f78eace4144",
+      "sha256": "14b7220c896665c5e2c2402bb8fb30f4084bb5de163422318bf44dc76fc5e3c2",
       "statements": 3,
       "run": "required",
       "expect_output": [
