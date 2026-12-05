@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.4-files-and-directories",
-  "page_sha256": "c48737e29d5b068494229cf40eeacf37cb57400d6cd11bd707ed819ae242a746",
-  "page_commit": "2b94e22a445ee49f2607aff955e2e2bf20da443d",
-  "page_blob": "0dd82f111f919dce8aa1172af1728acc48ca2224",
+  "page_sha256": "e26254cd40cb98ed196b1ed0099957554edf9f39342ff58487a9b5efc8fe5678",
+  "page_commit": "341934a3a381932b8a231ce7cd6791cab76067c1",
+  "page_blob": "b609605f06be46062ccbee5360306a31551b5abe",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,9 +18,9 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
-        "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0"
+        "git-object://b609605f06be46062ccbee5360306a31551b5abe",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+        "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
       ]
     },
     {
@@ -30,7 +30,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224"
+        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
       ]
     },
     {
@@ -40,9 +40,9 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
-        "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0"
+        "git-object://b609605f06be46062ccbee5360306a31551b5abe",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+        "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
       ]
     },
     {
@@ -52,7 +52,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224"
+        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
       ]
     },
     {
@@ -62,8 +62,8 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -73,7 +73,7 @@
       "line_end": 23,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224"
+        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
       ]
     },
     {
@@ -151,7 +151,7 @@
       "line_end": 46,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224"
+        "git-object://b609605f06be46062ccbee5360306a31551b5abe"
       ]
     },
     {
@@ -247,7 +247,7 @@
       "line_end": 68,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
@@ -1141,7 +1141,8 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "https://man7.org/linux/man-pages/man2/open.2.html"
+        "https://man7.org/linux/man-pages/man2/open.2.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html"
       ]
     },
     {
@@ -1177,18 +1178,19 @@
     },
     {
       "claim_id": "ZTT04-R-350",
-      "claim_text": "Use Bash as an ordinary user in a Linux terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground opens as root, try `su - ubuntu` to switch to the Ubuntu account. If the switch fails, use a Linux terminal where Bash already runs as an ordinary user. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.",
+      "claim_text": "Use Bash as an ordinary user in a Linux terminal. To check, run `id -u`: it prints the user ID your shell runs as, and `0` means root. If it prints `0`, switch to an ordinary account with `su -` followed by the account name, or use another terminal where Bash runs as an ordinary user. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.",
       "line_start": 347,
       "line_end": 347,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/su.1.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/id.html",
+        "https://man7.org/linux/man-pages/man7/capabilities.7.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://man7.org/linux/man-pages/man7/symlink.7.html",
         "git-object://7e427c5c8c70c0cb51db35a2a0ee56355ebca05d",
-        "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0"
+        "https://man7.org/linux/man-pages/man1/bash.1.html"
       ]
     },
     {
@@ -1664,7 +1666,7 @@
       "line_end": 557,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1894,29 +1896,29 @@
       "line_end": 586,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0"
+        "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4"
       ]
     }
   ],
   "sources": {
-    "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224": {
-      "retrieval_uri": "git-object://0dd82f111f919dce8aa1172af1728acc48ca2224",
-      "snapshot_digest": "sha256:c48737e29d5b068494229cf40eeacf37cb57400d6cd11bd707ed819ae242a746",
+    "git-object://b609605f06be46062ccbee5360306a31551b5abe": {
+      "retrieval_uri": "git-object://b609605f06be46062ccbee5360306a31551b5abe",
+      "snapshot_digest": "sha256:e26254cd40cb98ed196b1ed0099957554edf9f39342ff58487a9b5efc8fe5678",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md"
     },
-    "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d": {
-      "retrieval_uri": "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
-      "snapshot_digest": "sha256:68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
+    "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3": {
+      "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+      "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     },
-    "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0": {
-      "retrieval_uri": "git-object://332bab4baba8dd1f046508ed933f7a0a93a509b0",
-      "snapshot_digest": "sha256:eb3eb519e647f72af8d7ce04836596d1ab39fe19ef606be8a7c6bac7e489bea4",
+    "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4": {
+      "retrieval_uri": "git-object://876d8af16f610d0eb372aa506f295b339d7cbfb4",
+      "snapshot_digest": "sha256:9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md"
     },
-    "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0": {
-      "retrieval_uri": "git-object://f2f3c2fa1f3edf48891f51d223aea3da28f7adf0",
-      "snapshot_digest": "sha256:7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
+    "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc": {
+      "retrieval_uri": "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
+      "snapshot_digest": "sha256:f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md"
     },
     "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html": {
@@ -2327,7 +2329,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:5afffd7edecb5de744f05ca245facda44ff9466c3b2c89c42f374c0ef49ff7de",
-    "page_digest": "sha256:86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b"
+    "seed_digest": "sha256:65b86293d25c2918616d0628b1fb8c1151d63160aa287b23cf0686658ef8572a",
+    "page_digest": "sha256:c48737e29d5b068494229cf40eeacf37cb57400d6cd11bd707ed819ae242a746"
   }
 }
