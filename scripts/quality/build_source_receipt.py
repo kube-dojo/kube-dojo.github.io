@@ -18,10 +18,19 @@ import subprocess
 import tempfile
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
+from html import unescape
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from scripts import fetch_citation
+from scripts.check_site_health import (
+    DOCS_EXTENSIONS,
+    HTML_HREF_RE,
+    INLINE_CODE_RE,
+    MARKDOWN_ESCAPE_RE,
+    docs_entry_id,
+    fenced_lines,
+)
 from scripts.quality.source_acceptance import (
     SCHEMA,
     bind_page,
@@ -51,8 +60,8 @@ EXTRACTIONS = ("html-main-v1", "full-v1")
 REDACTED = "+redact-v1"
 REDACTION_NOTE = (" A [redacted:<detector>] marker replaces an example credential the secret scanner reported;"
                   " it is not upstream text, so quote only text between markers.")
-# Candidate coverage (procedure section 1): before any verifier batch, every code literal a claim
-# states must occur, whitespace- and case-normalized, in at least one of its candidate sources.
+# Candidate coverage (procedure section 1): check source identities for cited links and source text
+# for code literals before any verifier batch.
 # Code is a claim's inline code spans and its fenced code lines without shell comments. Pattern
 # literals are (pattern, literal template, declared-field template or None); change these tables, not the check.
 LITERAL_PATTERNS = {
@@ -81,6 +90,19 @@ FIELD_DECLARATIONS = (r'json:"{field}[,"]', r"\b{field} \([^\s()]+\)")
 # A shell alias or function the page defines to run a program; its uses count as that program.
 WRAPPER_PATTERN = (r"(?m)^[ \t]*(?:alias[ \t]+(?P<alias>[\w-]+)=['\"]?|(?P<function>[\w-]+)[ \t]*\(\)[ \t]*\{\s*(?:command[ \t]+)?)"
                    rf"(?P<program>{'|'.join(COVERAGE_PROGRAMS)})\b")
+# Consume explicit links and images before looking for bare targets, so a link label is not a
+# second citation. Angle-delimited and parenthesized destinations can contain literal punctuation.
+LINK_DESTINATION = r"(?:\\[^\s]|[^\\()<>\s]|\([^()\s]*\))+"
+LINK_TARGET = re.compile(
+    rf"(?<!\\)(?P<image>!)?\[(?:[^\[\]\\]|\\.|\[[^\[\]]*\])*\]"
+    rf"\(\s*(?:<(?P<angle>[^<>\n]+)>|(?P<destination>{LINK_DESTINATION}))"
+    r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)"
+    r"|<(?P<autolink>https?://[^<>\s]+)>"
+    r"|(?P<tag></?[a-z][\w-]*(?=[\s/>])[^>]*>)"
+    rf"|(?<![\w/])(?P<bare>(?:https?://|//|(?:\.{{1,2}})?/){LINK_DESTINATION})",
+    re.IGNORECASE,
+)
+DOCS_PREFIX = "src/content/docs/"
 
 
 class MainTextExtractor(fetch_citation._TextExtractor):
@@ -565,15 +587,24 @@ def normalized(text: str) -> str:
 
 
 def coverage_waivers(value: object, claim_ids: set[str]) -> list[dict]:
-    """Validate the author's coverage waivers: each names a claim, one of its literals and the reason."""
+    """Validate the author's waivers for a claim's code literal or cited link."""
     require(isinstance(value, list) and bool(value) and all(
-        isinstance(entry, dict) and set(entry) == {"claim_id", "literal", "reason"}
-        and all(isinstance(entry[key], str) and bool(entry[key].strip()) for key in entry) for entry in value),
-        "invalid coverage_waivers; omit it when nothing is waived, else give each waiver a claim_id, literal and reason")
-    keys = [(entry["claim_id"], normalized(entry["literal"])) for entry in value]
-    require(len(set(keys)) == len(keys) and all(cid in claim_ids for cid, _ in keys),
-            "coverage waiver names an unknown claim or repeats a literal")
+        isinstance(entry, dict) and (set(entry) == {"claim_id", "literal", "reason"}
+                                     or (set(entry) == {"claim_id", "literal", "reason", "kind"}
+                                         and entry["kind"] == "link"))
+        and all(isinstance(entry[key], str) and bool(entry[key].strip()) for key in ("claim_id", "literal", "reason"))
+        for entry in value),
+        "invalid coverage_waivers; give each waiver a claim_id, literal and reason, with kind 'link' for a cited link")
+    keys = {coverage_waiver_key(entry) for entry in value}
+    require(len(keys) == len(value) and all(cid in claim_ids for cid, _, _ in keys),
+            "coverage waiver names an unknown claim or repeats a literal or link")
     return value
+
+
+def coverage_waiver_key(entry: dict) -> tuple[str, str, str]:
+    kind = entry.get("kind", "literal")
+    literal = entry["literal"]
+    return entry["claim_id"], kind, literal if kind == "link" else normalized(literal)
 
 
 def shell_substitutions(line: str) -> list[str]:
@@ -702,14 +733,70 @@ def code_literals(claim: dict, lines: list[str], fenced: list[bool], heredoc: se
     return list(dict.fromkeys((normalized(literal), field and normalized(field)) for literal, field in literals))
 
 
-def coverage_gaps(current: dict) -> list[tuple[str, str]]:
-    """(claim ID, literal) for each code literal that none of the claim's candidate sources contains."""
+def cited_links(span: str) -> list[str]:
+    targets = []
+    for match in LINK_TARGET.finditer(span):
+        if match["image"]:
+            continue
+        if match["tag"]:
+            href = HTML_HREF_RE.search(match["tag"])
+            if href:
+                targets.append(href[1])
+        elif match["bare"]:
+            target = match["bare"].rstrip("?!.,:*_~;\"'")
+            site_relative = target.startswith(("/", "./", "../")) and not target.startswith("//")
+            # The site's canonical routes end in a slash. A bare /etc/hosts is prose.
+            if site_relative and not urlsplit(target).path.endswith("/"):
+                continue
+            targets.append(target)
+        else:
+            targets.append(match["angle"] or match["destination"] or match["autolink"])
+    return list(dict.fromkeys(targets))
+
+
+def link_prose(lines: list[str]) -> list[str]:
+    """Mask examples and comments without shifting claim line spans."""
+    prose = "\n".join("" if code else INLINE_CODE_RE.sub(" ", line) for line, code in zip(lines, fenced_lines(lines)))
+    return re.sub(r"<!--.*?(?:-->|\Z)|<code\b[^>]*>.*?</code\s*>",
+                  lambda match: re.sub(r"[^\n]", " ", match[0]), prose, flags=re.DOTALL | re.IGNORECASE).split("\n")
+
+
+def link_identity(target: str, page_route: str) -> str:
+    """Identify a captured HTTP resource or a site document independently of its fragment."""
+    if target.startswith("//"):
+        target = "https:" + target
+    try:
+        parts = urlsplit(target)
+    except ValueError:
+        return target  # Report a gap for a URL that cannot identify a captured source.
+    if parts.scheme in ("http", "https"):
+        return parts._replace(netloc=parts.netloc.lower(), path=parts.path or "/", fragment="").geturl()
+    if not parts.scheme and parts.path:
+        return unquote(urlsplit(urljoin(page_route, target)).path).rstrip("/") or "/"
+    return ""
+
+
+def source_link_identities(source: dict) -> set[str]:
+    if "path" not in source:
+        return {link_identity(source[field], "") for field in ("retrieval_uri", "final_url")}
+    path = source["path"]
+    if path.startswith(DOCS_PREFIX) and path.endswith(DOCS_EXTENSIONS):
+        return {"/" + docs_entry_id(path.removeprefix(DOCS_PREFIX), source["text"])}
+    return set()
+
+
+def coverage_gaps(current: dict) -> list[tuple[str, str, str]]:
+    """Return (claim ID, kind, value) for each code literal or cited link without a matching candidate."""
     page = current["page_text"]
     lines = page.splitlines()
     fenced = _page_structure(lines)[2]
     heredoc = heredoc_bodies(lines, fenced)
+    prose = link_prose(lines)
+    page_id = docs_entry_id(current["page"].removeprefix(DOCS_PREFIX), page)
+    page_route = f"/{page_id}/" if page_id else "/"
     programs = {**{program: program for program in COVERAGE_PROGRAMS},
                 **{match["alias"] or match["function"]: match["program"] for match in re.finditer(WRAPPER_PATTERN, page)}}
+    source_links = {ref: source_link_identities(source) for ref, source in current["sources"].items()}
     texts: dict[str, list[str]] = {}
     gaps = []
     for claim in current["claims"]:
@@ -721,28 +808,34 @@ def coverage_gaps(current: dict) -> list[tuple[str, str]]:
             declarations = [declaration.format(field=re.escape(field)) for declaration in FIELD_DECLARATIONS] if field else []
             if not (any(literal in text for text in candidates)
                     or any(re.search(pattern, text) for pattern in declarations for text in candidates)):
-                gaps.append((claim["claim_id"], literal))
+                gaps.append((claim["claim_id"], "literal", literal))
+        candidate_links = set().union(*(source_links[ref] for ref in claim["candidate_source_refs"]))
+        span = "\n".join(prose[claim["line_start"] - 1:claim["line_end"]])
+        for target in cited_links(span):
+            key = link_identity(MARKDOWN_ESCAPE_RE.sub(r"\1", unescape(target)), page_route)
+            if key and key not in candidate_links:
+                gaps.append((claim["claim_id"], "link", target))
     return gaps
 
 
 def refuse_coverage_gaps(current: dict) -> None:
-    """Refuse when a claim bound for a verifier batch states a literal no candidate contains, unless waived."""
+    """Refuse unwaived coverage gaps for claims bound for a verifier batch."""
     gaps = coverage_gaps(current)
-    waived = {(entry["claim_id"], normalized(entry["literal"])) for entry in current.get("coverage_waivers", [])}
+    waived = {coverage_waiver_key(entry) for entry in current.get("coverage_waivers", [])}
     stale = sorted(waived - set(gaps))
     require(not stale, f"coverage waivers {stale} name no coverage gap; correct or remove them")
     batched = {claim["claim_id"] for batch in _batch_plan(current) for claim in batch}
     missing: dict[str, list[str]] = {}
-    for cid, literal in gaps:
-        if cid in batched and (cid, literal) not in waived:
-            missing.setdefault(cid, []).append(literal)
+    for cid, kind, value in gaps:
+        if cid in batched and (cid, kind, value) not in waived:
+            missing.setdefault(cid, []).append(f"link {value!r}" if kind == "link" else repr(value))
     if missing:
         refs = {claim["claim_id"]: claim["candidate_source_refs"] for claim in current["claims"]}
         raise BatchRefusal("candidate_coverage_gap", "; ".join(
-            f"claim {cid}: no candidate contains {', '.join(map(repr, literals))} (candidates: "
+            f"claim {cid}: no candidate contains {', '.join(items)} (candidates: "
             + ", ".join(current["sources"][ref].get("path", ref) for ref in refs[cid]) + ")"
-            for cid, literals in missing.items()
-        ) + ". Add a candidate source that contains each literal and reseed, or record a coverage waiver with its reason",
+            for cid, items in missing.items()
+        ) + ". Add each cited source or a source containing the literal and reseed, or record a coverage waiver with its reason",
             retryable=False)
 
 
@@ -1377,8 +1470,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sub.add_argument("--attempt", required=True, action="append", type=Path)
     for name, help_text in (("packet", ("Emit full page, claim spans and captured source text for independent review; refuses "
-                                        "with candidate_coverage_gap a claim stating a code literal none of its candidates "
-                                        "contains, unless the seed's coverage_waivers waive it")), ("receipt","Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
+                                        "with candidate_coverage_gap a claim with a cited link or code literal missing "
+                                        "from its candidates, unless the seed's coverage_waivers waive it")), ("receipt","Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument("--seed", type=Path, required=True)
         if name in ("packet", "receipt"):
