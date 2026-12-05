@@ -145,10 +145,11 @@ writing. New captures record both; non-200 or truncated captures are refused.
 
 ### Candidate coverage check
 
-Before any verifier batch is spent, `packet` checks that every code literal a
-claim states occurs in at least one of its candidate sources. Code is the
-claim's inline code spans and its fenced code lines; prose words are never
-literals. The literals and the builder settings that define them:
+Before any verifier batch is spent, `packet` checks both the links in each
+claim's page span and the code literals the claim states. A cited link must
+identify one of that claim's candidate sources. A code literal must occur in
+at least one of those sources. The literal check reads inline code spans and
+fenced code lines. The table shows what it extracts.
 
 | Literal | Example in the claim | Literal checked |
 | --- | --- | --- |
@@ -183,12 +184,20 @@ still judges every claim. A candidate that is the page itself contains every
 literal the claim states, so the check passes that claim; the verifier judges
 whether the citation is circular.
 
+The link check reads Markdown destinations, bare HTTP(S) URLs and site-relative
+paths outside code. For a captured source, it compares the requested and final
+URLs, ignoring fragments and comparing the host without regard to case. The URL
+path and query still have to match. For a Git candidate under `src/content/docs/`,
+it compares the site's route for the committed candidate, including its `slug`
+when set. Relative paths resolve from the citing page's route. A fragment-only
+link stays on the citing page. The check compares recorded identities without
+opening the links.
+
 A gap refuses the packet with `candidate_coverage_gap` (not retryable). Its
-`detail` names each claim, the literals no candidate contains and the
-candidates. Add a candidate source that contains the literal and reseed, or,
-when the literal is right but no source can spell it (a page-defined name, a
-path composed from several schema pages), record a waiver in the proposals
-file:
+`detail` names each claim, its missing literals or link targets, and its
+candidates. Add the cited source or a source containing the literal and
+reseed. When the evidence needs an exception, record a waiver in the proposals
+file. For a code literal, use the existing fields.
 
 ```json
 "coverage_waivers": [{
@@ -198,10 +207,14 @@ file:
 }]
 ```
 
+For a cited link, set `"kind": "link"` and put the target as printed in the
+refusal in `literal`. Give the reason that the listed candidates suffice for
+the claim.
+
 `seed` copies the waivers into the seed and `packet` into the packet record;
-verifier batches never see them. Each waiver needs a claim ID, the literal as
-the refusal names it and a reason. A waiver that names no current gap, an
-unknown claim or a repeated literal is refused; omit `coverage_waivers` when
+verifier batches never see them. Each waiver needs a claim ID, the literal or
+target as the refusal names it, and a reason. A waiver that names no current
+gap, an unknown claim, or a repeated entry is refused. Omit `coverage_waivers` when
 nothing is waived. In a fix round (section 3) only claims bound for a new
 batch are refused; a carried claim keeps its prior verdict. Run `packet` right
 after `seed`, before committing the seed: the seed need not be committed for
@@ -303,7 +316,7 @@ stays in its own attempt file.
 
 | Class | Codes | Next step |
 | --- | --- | --- |
-| Seed (at `packet`) | `candidate_coverage_gap` | add a candidate that contains the literal or a waiver, reseed (section 1) |
+| Seed (at `packet`) | `candidate_coverage_gap` | add the cited source, a candidate containing the literal, or a waiver, then reseed (section 1) |
 | Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
 | Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
 | Verdict | `claim_verdict` (`UNREADABLE` is retryable), `material_omissions`, `verdict_flip`, `invalid_adjudication` | editorial or source work, or adjudication (section 3) |
