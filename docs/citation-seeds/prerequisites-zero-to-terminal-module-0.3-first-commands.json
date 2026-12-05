@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.3-first-commands",
-  "page_sha256": "68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
-  "page_commit": "1966ef6180757920cc25aade4680c7ee0a1c87cc",
-  "page_blob": "f18a0239ef4aaf98c454444369d996bafaa5884d",
+  "page_sha256": "4afc5cfecde7c9341697554a5c961bb93ea2c2d40b5535d1847f9117f61a377b",
+  "page_commit": "2bed6bd1a798c9a7bf0acdf8a6b80dd73c660fe8",
+  "page_blob": "c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -29,9 +29,9 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289",
-        "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc",
+        "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
         "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16",
         "https://raw.githubusercontent.com/withastro/starlight/main/docs/src/content/docs/guides/sidebar.mdx"
       ]
@@ -46,7 +46,7 @@
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/intro.md",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/README.md",
         "https://raw.githubusercontent.com/killercoda/scenario-examples/master/README.md",
         "git-object://ad80e430fe2575eb3c685e3ebb5a4675d2250db0"
@@ -60,7 +60,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json"
       ]
     },
@@ -536,7 +536,7 @@
       "line_end": 163,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html"
       ]
@@ -731,7 +731,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -776,7 +776,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -799,7 +799,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
       ]
     },
@@ -841,7 +841,7 @@
       "line_end": 269,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
@@ -907,7 +907,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -990,7 +990,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -1000,7 +1000,7 @@
       "line_end": 314,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html"
       ]
     },
@@ -1022,12 +1022,12 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
       "claim_id": "FC3-089",
-      "claim_text": "Deletion is where terminal precision becomes most important. A graphical desktop usually gives you a trash or recycle bin, and it may ask for confirmation before permanent removal. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.",
+      "claim_text": "Deletion is where terminal precision becomes most important. A graphical desktop can give you a safety net. On a Mac, for example, the Finder moves a deleted item to the Trash, and emptying the Trash shows a warning before items are permanently deleted unless you turn that warning off. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.",
       "line_start": 324,
       "line_end": 324,
       "kind": "external",
@@ -1039,7 +1039,7 @@
     },
     {
       "claim_id": "FC3-090",
-      "claim_text": "A desktop's Trash or Recycle Bin may provide a holding place for deleted files, but behavior depends on the application and location. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.",
+      "claim_text": "On a Mac, the Trash is a holding place: items you drag there are not deleted until the Trash is emptied, and you can put an item back before then. How long an item stays depends on where it came from; items moved to the Trash from iCloud Drive are emptied automatically after 30 days. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.",
       "line_start": 331,
       "line_end": 331,
       "kind": "external",
@@ -1120,11 +1120,12 @@
     },
     {
       "claim_id": "FC3-098",
-      "claim_text": "A dangerous example is shown below only so you recognize it. Do not run it. GNU `rm`, as used in the Ubuntu lab, normally refuses recursive removal of `/` because `--preserve-root` is the default. The [GNU `rm` manual page](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html) documents this protection. It does not protect every other directory you might accidentally name, so it does not make careless deletion safe.",
+      "claim_text": "A dangerous example is shown below only so you recognize it. Do not run it. The [POSIX `rm` specification](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html) requires `rm` to refuse an operand that resolves to the root directory, and GNU `rm` normally refuses recursive removal of `/` because `--preserve-root` is the default, as the [GNU `rm` manual page](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html) documents. This protection does not cover every other directory you might accidentally name, so it does not make careless deletion safe.",
       "line_start": 354,
       "line_end": 354,
       "kind": "external",
       "candidate_source_refs": [
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
         "https://manpages.debian.org/bookworm/coreutils/rm.1.en.html"
       ]
     },
@@ -1667,7 +1668,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://manpages.debian.org/bookworm/coreutils/cp.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
       ]
     },
@@ -1678,7 +1679,7 @@
       "line_end": 510,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
@@ -1695,7 +1696,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -1727,7 +1728,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -1761,7 +1762,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -1783,7 +1784,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -1795,7 +1796,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1817,7 +1818,7 @@
       "line_end": 591,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1831,7 +1832,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -1890,7 +1891,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
       ]
     },
@@ -1915,7 +1916,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -1936,7 +1937,7 @@
       "line_end": 648,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -1948,7 +1949,7 @@
       "line_end": 654,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html"
       ]
@@ -1960,7 +1961,7 @@
       "line_end": 664,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -2057,20 +2058,22 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
-        "git-object://b88ca7c769595cbaa535b4b299df0d7893c7ed79"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html"
       ]
     },
     {
       "claim_id": "FC3-203",
-      "claim_text": "The `..` takes you to `restaurant`, where `storage` exists. The original `touch` would reach the pantry from `restaurant` and update `olive-oil.txt` now that it exists. You can answer this by tracing the path.",
+      "claim_text": "The `..` takes you to `restaurant`, where `storage` exists. No, the original `touch` would not report the same error from `restaurant`. From there, `storage` is a child directory, so `storage/pantry/olive-oil.txt` reaches the pantry file. Because that file now exists, `touch` updates its timestamps instead of reporting a missing path.",
       "line_start": 707,
       "line_end": 707,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
       ]
     },
     {
@@ -2094,7 +2097,7 @@
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -2139,7 +2142,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html"
       ]
@@ -2165,7 +2168,7 @@
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
       ]
     },
     {
@@ -2312,12 +2315,12 @@
       "line_end": 777,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc"
+        "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4"
       ]
     },
     {
       "claim_id": "FC3-204",
-      "claim_text": "If you completed the walkthrough, your workspace already exists, so skip the next block. If you chose a different name there, use it in place of `kubedojo-first-commands` in every command below. If you skipped the walkthrough, create the workspace now. The command below is the walkthrough's `cd ~` and `mkdir kubedojo-first-commands` in one step, with the path written from your home directory. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and use it in place of `kubedojo-first-commands` in every command below.",
+      "claim_text": "If you completed the walkthrough, your workspace already exists, so skip the next block. If you chose a different name there, use it in place of `kubedojo-first-commands` in every command below. If you skipped the walkthrough, create the workspace now. The command below creates the walkthrough's `kubedojo-first-commands` directory in your home directory, because the shell replaces the leading `~` with your home directory. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and use it in place of `kubedojo-first-commands` in every command below.",
       "line_start": 499,
       "line_end": 499,
       "kind": "mixed",
@@ -2325,7 +2328,9 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html",
-        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
+        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html"
       ]
     },
     {
@@ -2347,9 +2352,9 @@
       "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
       "path": "src/content/docs/prerequisites/zero-to-terminal/index.md"
     },
-    "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d": {
-      "retrieval_uri": "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
-      "snapshot_digest": "sha256:68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
+    "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f": {
+      "retrieval_uri": "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+      "snapshot_digest": "sha256:4afc5cfecde7c9341697554a5c961bb93ea2c2d40b5535d1847f9117f61a377b",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     },
     "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289": {
@@ -2357,9 +2362,9 @@
       "snapshot_digest": "sha256:3007a6fb480abac6f3ff84adf36bd2246a66bee012f7e5e2b314ecb72d449785",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md"
     },
-    "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc": {
-      "retrieval_uri": "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc",
-      "snapshot_digest": "sha256:37db6e4c696f5697d04b46f98bb9e6eebcd6bad3cf8faf57011a0547b20c1bfc",
+    "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4": {
+      "retrieval_uri": "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
+      "snapshot_digest": "sha256:86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md"
     },
     "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16": {
@@ -2921,16 +2926,11 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "cat\n\n<<<\nPrevious\nHome\nNext >>>\n\nThe Open Group Base Specifications Issue 8\n\nIEEE Std 1003.1-2024\n\nCopyright © 2001-2024 The IEEE and The Open Group\n\n \n\nNAME\ncat — concatenate and print files\n\nSYNOPSIS\n\ncat [-u] [file...]\n\nDESCRIPTION\n\nThe cat utility shall read files in sequence and shall write their contents to the standard output in the same\nsequence.\n\nOPTIONS\n\nThe cat utility shall conform to XBD 12.2 Utility Syntax\nGuidelines.\n\nThe following option shall be supported:\n\n-u\nWrite bytes from the input file to the standard output without delay as each is read.\n\nOPERANDS\n\nThe following operand shall be supported:\n\nfile\nA pathname of an input file. If no file operands are specified, the standard input shall be used. If a file is\n'-', the cat utility shall read from the standard input at that point in the sequence. The cat utility shall\nnot close and reopen standard input when it is referenced in this way, but shall accept multiple occurrences of '-' as a\nfile operand.\n\nSTDIN\n\nThe standard input shall be used only if no file operands are specified, or if a file operand is '-'. See\nthe INPUT FILES section.\n\nINPUT FILES\n\nThe input files can be any file type.\n\nENVIRONMENT VARIABLES\n\nThe following environment variables shall affect the execution of cat:\n\nLANG\nProvide a default value for the internationalization variables that are unset or null. (See XBD 8.2 Internationalization Variables for the precedence of internationalization\nvariables used to determine the values of locale categories.)\nLC_ALL\nIf set to a non-empty string value, override the values of all the other internationalization variables.\nLC_CTYPE\nDetermine the locale for the interpretation of sequences of bytes of text data as characters (for example, single-byte as\nopposed to multi-byte characters in arguments).\nLC_MESSAGES\n\nDetermine the locale that should be used to affect the format and contents of diagnostic messages written to standard error.\nNLSPATH\n[XSI] \nDetermine the location of messages objects and message catalogs. \n\nASYNCHRONOUS EVENTS\n\nDefault.\n\nSTDOUT\n\nThe standard output shall contain the sequence of bytes read from the input files. Nothing else shall be written to the standard\noutput. If the standard output is a regular file, and is the same file as any of the input file operands, the implementation may\ntreat this as an error.\n\nSTDERR\n\nThe standard error shall be used only for diagnostic messages.\n\nOUTPUT FILES\n\nNone.\n\nEXTENDED DESCRIPTION\n\nNone.\n\nEXIT STATUS\n\nThe following exit values shall be returned:\n\n 0\nAll input files were output successfully.\n>0\nAn error occurred.\n\nCONSEQUENCES OF ERRORS\n\nDefault.\n\nThe following sections are informative.\n\nAPPLICATION USAGE\n\nThe -u option has value in prototyping non-blocking reads from FIFOs. The intent is to support the following\nsequence:\n\nmkfifo foo\ncat -u foo > /dev/tty13 &\ncat -u > foo\n\nIt is unspecified whether standard output is or is not buffered in the default case. This is sometimes of interest when standard\noutput is associated with a terminal, since buffering may delay the output. The presence of the -u option guarantees that\nunbuffered I/O is available. It is implementation-defined whether the cat utility buffers output if the -u option is\nnot specified. Traditionally, the -u option is implemented using the equivalent of the setvbuf() function defined in the System Interfaces volume of POSIX.1-2024.\n\nEXAMPLES\n\nThe following command:\n\ncat myfile\n\nwrites the contents of the file myfile to standard output.\n\nThe following command:\n\ncat doc1 doc2 > doc.all\n\nconcatenates the files doc1 and doc2 and writes the result to doc.all.\n\nBecause of the shell language mechanism used to perform output redirection, a command such as this:\n\ncat doc doc.end > doc\n\ncauses the original data in doc to be lost before cat even begins execution. This is true whether the cat\ncommand fails with an error or silently succeeds (the specification allows both behaviors). In order to append the contents of\ndoc.end without losing the original contents of doc, this command should be used instead:\n\ncat doc.end >> doc\n\nThe command:\n\ncat start - middle - end > file\n\nwhen standard input is a terminal, gets two arbitrary pieces of input from the terminal with a single invocation of cat.\nNote, however, that if standard input is a regular file, this would be equivalent to the command:\n\ncat start - middle /dev/null end > file\n\nbecause the entire contents of the file would be consumed by cat the first time '-' was used as a file\noperand and an end-of-file condition would be detected immediately when '-' was referenced the second time.\n\nRATIONALE\n\nHistorical versions of the cat utility include the -e, -t, and -v, options which permit the ends of\nlines, <tab> characters, and invisible characters, respectively, to be rendered visible in the output. The standard\ndevelopers omitted these options because they provide too fine a degree of control over what is made visible, and similar output\ncan be obtained using a command such as:\n\nsed -n l pathname\n\nThe latter also has the advantage that its output is unambiguous, whereas the output of historical cat -etv is\nnot.\n\nThe -s option was omitted because it corresponds to different functions in BSD and System V-based systems. The BSD\n-s option to squeeze blank lines can be accomplished by the shell script shown in the following example:\n\nsed -n '\n# Write non-empty lines.\n/./ {\n p\n d\n }\n# Write a single empty line, then look for more empty lines.\n/^$/ p\n# Get next line, discard the held <newline> (empty line),\n# and look for more empty lines.\n:Empty\n/^$/ {\n N\n s/.//\n b Empty\n }\n# Write the non-empty line before going back to search\n# for the first in a set of empty lines.\n p\n'\n\nThe System V -s option to silence error messages can be accomplished by redirecting the standard error. Note that the BSD\ndocumentation for cat uses the term \"blank line\" to mean the same as the POSIX \"empty line\": a line consisting only of a\n<newline>.\n\nThe BSD -n option was omitted because similar functionality can be obtained from the -n option of the pr utility.\n\nFUTURE DIRECTIONS\n\nNone.\n\nSEE ALSO\n\nmore\n\nXBD 8. Environment Variables, 12.2 Utility Syntax Guidelines\n\nXSH setvbuf()\n\nCHANGE HISTORY\n\nFirst released in Issue 2.\n\nIssue 7\n\nSD5-XCU-ERN-97 is applied, updating the SYNOPSIS.\n\nSD5-XCU-ERN-174 is applied, changing the RATIONALE.\n\nPOSIX.1-2008, Technical Corrigendum 2, XCU/TC2-2008/0073 [876] is applied.\n\nIssue 8\n\nAustin Group Defect 1122 is applied, changing the description of NLSPATH .\n\nEnd of informative text.\n\n \nreturn to top of page\n\nUNIX® is a registered Trademark of The Open Group.\n\nPOSIX™ is a Trademark of The IEEE.\n\nCopyright © 2001-2024 The IEEE and The Open Group, All Rights Reserved\n\n[ Main Index | XBD | XSH | XCU | XRAT\n]\n\n<<<\nPrevious\nHome\nNext >>>",
       "text_extraction": "full-v1"
-    },
-    "git-object://b88ca7c769595cbaa535b4b299df0d7893c7ed79": {
-      "retrieval_uri": "git-object://b88ca7c769595cbaa535b4b299df0d7893c7ed79",
-      "snapshot_digest": "sha256:e31ecc30e2b1c858ed0ad668ac12f91ce51d84de7a16bbf4e655d8ca520492e6",
-      "path": "docs/content-upgrade/reviews/2026-12-04-zero-to-terminal-module-0.3-lab-execution-source-repair.md"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:ced29189d20bd03f200189db88b7cbf109bd02c443afb0401723c26fb693f893",
-    "page_digest": "sha256:c3e6fc2b07a5762d667757f4bad5f5690974f3c5b51a33ef2454d0b4dcc1de83"
+    "seed_digest": "sha256:8540a8f3a5fd00b8cd9d9ea9f199ee3544f173adcf3a1595eece51447cc594bc",
+    "page_digest": "sha256:68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b"
   }
 }
