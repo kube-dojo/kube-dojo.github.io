@@ -317,9 +317,9 @@ Restart policy controls what kubelet does after a container terminates, and it s
 |--------|----------|----------|
 | `Always` (default) | Restart on any termination | Long-running services |
 | `OnFailure` | Restart only on non-zero exit | Jobs that should retry on failure |
-| `Never` | Never restart | One-time scripts, debugging |
+| `Never` | Never restart | One-time scripts |
 
-For managed workloads, remember that controllers may create replacement pods even when an individual pod has a policy that does not restart a completed container.
+Restart policy acts inside one pod: the kubelet's restarts make replacement containers in the same Pod on the same node, and a Pod is never rescheduled to a different node. Replacing a whole Pod is a controller's job: when a node fails, a controller notices that the Pods on it have stopped working and creates a replacement Pod, which the scheduler places on a healthy node.
 
 </details>
 
@@ -903,7 +903,7 @@ Setup checks for an existing run, a supported `kubectl` client, and a Docker dae
 
 The `podlab` function selects the run's kubeconfig, context, namespace, and cache directory. It sets a 30-second limit on each API request. Commands such as `wait` also set an overall operation timeout. The `podlab_must_fail` function passes only when the command fails and the error contains the string the task names. Otherwise it reports `UNEXPECTED:` and returns a non-zero status.
 
-The lab pins two application images by tag and Docker Hub index digest. The nginx image serves files and writes the access log. The BusyBox image supplies the shell and tools the lab invokes. The exec blocks use `timeout 20`, and the separate client pod's `wget` uses its own timeout.
+The lab pins two application images by tag and Docker Hub index digest. The nginx image serves files and writes the access log. The BusyBox image, which combines many common UNIX utilities into one executable, runs the init container, the log-reading sidecar, the client pod and the crash drill. The exec blocks use `timeout 20`, and the separate client pod passes `-T 10` to BusyBox `wget`, which sets its network read timeout.
 
 ```bash
 podlab() {
