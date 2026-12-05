@@ -41,3 +41,24 @@ Baseline nits N1, N2, N3, N4 and N6 are addressed through documentation addresse
 ## Lab proof on the repaired lesson
 
 The [proof](../../../scripts/labs/proofs/ztt-0.7-what-is-networking.json) checks tool availability, loopback echo replies, Linux addresses, DNS output, HTTPS content, root and missing-path HEAD responses, the saved body and workspace removal. It binds 16 blocks. Ten are required and six are skipped. The skips cover public ICMP, macOS address discovery, the optional address echo and the three synthetic incident transcripts. Site responses can vary in a learner environment. The lesson explains what to record in that case.
+
+The local run passed all 12 required statements. The page has blob `9d1b97a833c4fa0c006e1b7e61e445ccdf4ce094` and SHA-256 `5d004fcfd71440d5cb86f6b65b35aa3a999374a5cd5daee0a0538fe7f85f35bb`. The proof SHA-256 is `21836618314e0a1ca2ed76a0b198b6d67cb00edc872700445f20b6f9f046677f`. Two cleanup controls exited 1 and preserved the fixture in the wrong directory and the unrelated file in a nonempty practice directory. The four existing harness tests passed.
+
+## Candidate-source checks and omission census
+
+The [canonical seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.7-what-is-networking.json), SHA-256 `f3a71cbea5d11ca849c3923f34493b029416f33bfae71292a20a91f83ffb767a`, covers 184 author proposals using 51 retained captures and seven Git objects. The unchanged main builder at `c2e1568bd978061a9c4884d1ee3d0a05bde74a2d` produced a 3,742,923-byte packet, SHA-256 `74b0ef1d7d0518ae06caac92db3267bb3c34abd5b55763c9cb9c550437a8ccfc`. This yields 16 planned batches, at most 12 claims each.
+
+| Candidate literal check | Matching evidence |
+| --- | --- |
+| Seven occurrences of `--max-time` in candidate excerpts | curl manual, maximum transfer time. The packet builder found zero gaps. |
+| Short ping options and echo fields | Linux and macOS ping manuals, ICMP and IPv4 specifications, and the loopback output in the proof. |
+| Bash, directory and file behavior | Bash and POSIX shell manuals, the GNU utility manuals, the lab proof and its cleanup controls. |
+| Address and DNS commands and the curl short options | Apple ipconfig source manual, Debian hostname and nslookup manuals, ipify upstream and curl manuals. |
+
+| Link check | Matching evidence |
+| --- | --- |
+| Four predecessor and successor links | Matching Git objects with the lesson routes. |
+| Twenty-seven reference links | Exact request or final URL of the retained capture. RFC 9110 uses the plaintext edition after the HTML capture exceeded the fetch limit. The two Apple manuals link to the raw sources used for capture. |
+| Total | Thirty-one targets, zero uncovered, zero waivers. |
+
+The author census records every line and its complete text, including table cells, disclosure text and headings outside the fences. It found zero uncovered material statements across 729 lines after binding the first-use terms, diagnostic distinctions, expected outputs and shell behavior. The remaining lines are formatting, instructions, hypothetical inputs, illustrative outputs or already-supported assessment prompts. The full census, author proposals, exact packet, and raw captures go to the independent source round. Candidate coverage establishes that the proposed evidence is available. The next round judges factual support and searches independently for omissions.
