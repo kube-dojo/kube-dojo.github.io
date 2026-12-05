@@ -5,15 +5,15 @@ This record covers the repair of Zero to Terminal 0.8 "Servers and SSH" before i
 ## Binding
 
 - Baseline: page on `main` at `c2e1568bd978061a9c4884d1ee3d0a05bde74a2d`, blob `b26f3afd23ce4c6e58988cb038aabc20ddfa6ff2`, SHA-256 `abbe25925d4adbdc5e665475db39bafb0ba2296886e2208f79039a7994788b56`.
-- Repaired page: blob `3e4a9d382c03d06a74a3ec04daf83664a7ba64ec`, SHA-256 `bf9081220923664a9a60c72aa1f20aa798a597609037e21331a30508542cbacd`, 715 lines (716 before).
-- Lab proof `scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` (new): blob `16d5a1ab24577f3930e6e7676ccd828b95211bb4`, SHA-256 `fadc5aa3a1284f7f76997f41e42e434dd9b85a259af8ad4a6facdb3b8495d8d1`.
-- Canonical seed (replaces the 8-claim seed that described an older page): SHA-256 `0c2389a43ec73aa6900ade7a618df3cb30ac7615ce79e31e6acd658656086a22`.
-  - 140 claims: 112 external, 18 mixed, 10 internal. 57 sources: 50 retained captures and 7 Git objects (this page, the lab proof, the track index and the 0.5, 0.6, 0.7 and 0.9 pages).
+- Repaired page: blob `912bc5e2add6593ee73515ac0270bcc3fd0b9265`, SHA-256 `b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb`, 715 lines (716 before).
+- Lab proof `scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` (new): blob `11121730f2dee3b16efbcca97caabe17da696c6a`, SHA-256 `bab73bf782126d4d088363a87344af168ba4391a09e2e9ec2667498fc0ad7932`.
+- Canonical seed (replaces the 8-claim seed that described an older page): SHA-256 `b9317c385a130d06109504a278525180b2aceb1f7b756e7fdbefbccc4677c27f`.
+  - 140 claims: 112 external, 20 mixed, 8 internal. 60 sources: 53 retained captures and 7 Git objects (this page, the lab proof, the track index and the 0.5, 0.6, 0.7 and 0.9 pages).
   - No parent seed: the old seed's claims do not describe the current page, so the round verifies the whole page.
   - TruffleHog 3.99.0 (release archive SHA-256 `e35ae3fd1e4b7a0c1699d0fda1814282bf906d03379bd4337b092b3a84c6740b`, the Fleet workflow pin) scanned the seed and found nothing to redact.
   - One coverage waiver, for the frontmatter lab link (below).
-- Scratch packet built with `main`'s builder (literal check of #4177, link check of #4205): SHA-256 `4d3e21f8ce1a99edde0b742c35d44b85af2112875c12ef5041478b7f35a6c888`, exit 0, no `candidate_coverage_gap`, no verifier called.
-- Planned round: 12 batches of at most 12 claims (eleven of 12, one of 8). The batch packets measure 0.34 to 1.11 MB. The four largest (batches 6, 7, 9 and 10) all carry POSIX XCU chapter 2; batches 7, 9 and 10 also carry RFC 9293 and the Linux netfilter extensions page, and batch 6 carries OpenSSH's `ssh-keygen.c`.
+- Scratch packet built with `main`'s builder (literal check of #4177, link check of #4205): SHA-256 `01b04b3919f101653ac7f78d31a5eeb14531d2ea1a457dce4ed91a00ff19fb2d`, exit 0, no `candidate_coverage_gap`, no verifier called.
+- Planned round: 12 batches of at most 12 claims (eleven of 12, one of 8). The batch packets measure 0.34 to 1.11 MB. Batches 6, 7, 8, 9, 10 and 11 exceed 0.9 MB; each carries POSIX XCU chapter 2, and batches 7, 9 and 10 also carry RFC 9293 and the Linux netfilter extensions page.
 
 Rebuild the packet from the repository root:
 
@@ -63,6 +63,21 @@ Each repaired sentence was checked against its candidate text before the seed wa
 - "`Ctrl + D` also works." POSIX `set -o ignoreeof` prevents that exit, so the page says so.
 - The first-connection prompt appears with the default `StrictHostKeyChecking` setting only; the sentence now says "with its default settings".
 
+## Review of record, round 1
+
+`gemini-4-neon-high` (google, native AGY) at `8a836a9451dc4875ef2259c19239df05a1287fcf`: CHANGES_REQUESTED, seven P2 findings and one P3. It rebuilt the packet byte for byte and confirmed the digests, counts, line numbers and the omission census. Six of the seven P2 findings concerned sentences or checks this repair wrote.
+
+| Finding | Disposition |
+| --- | --- |
+| F1 (P2), line 207: `-f` does not by itself prevent an overwrite | Fixed. The sentence asks for an unused file name and says `ssh-keygen` asks before overwriting an existing file (`ssh-keygen.c`: `Overwrite (y/n)?`). S08-048 gains that source. |
+| F2 (P2), line 236: unattended key login ignored passphrases and server policy | Fixed. The cell now holds only when the server accepts the key and needs no further step and the key needs no passphrase at login. S08-058 gains RFC 4252, `sshd_config` and `ssh-keygen`. |
+| F3 (P2), line 258: `ssh-keygen -R hostname` misses a non-default port; the re-prompt is a default-settings behavior | Fixed. The sentence gives the `'[hostname]:port'` form (`'[localhost]:2222'`) and says "With default settings". S08-070 gains `ssh_config`. |
+| F4 (P2), line 476: `-F none` still leaves the built-in defaults | Fixed: "only the command line and OpenSSH's built-in defaults count". |
+| F5 (P2), line 693: `SSH_CONNECTION` is not always empty after `exit` | Fixed: the local shell's value never changed and is empty unless that shell came through SSH. S08-128 gains `environ(7)`, `hostname(1)` and POSIX XCU chapter 2. |
+| F6 (P2), proof block 3: `identityfile ` matched the default identity lines | Fixed. Block 3 expects a line ending in `/practice_key` and its `verify` requires the exact line `identityfile $workdir/practice_key`; both checks fail when altered. S08-127 gains `ssh(1)`. |
+| F7 (P2), six claims whose candidates did not state every part | Fixed. S08-086 and S08-100 gain `environ(7)` and POSIX XCU chapter 2 (and `hostname(1)` for S08-100); S08-068 gains `sshkey.c` and `digest-openssl.c`, which build the `SHA256:` prefix; S08-095's cell now reads "Cloud images come with their own default user names", which the AWS page states; S08-125 gains `pwd`, `mktemp`, `ls`, `ssh-keygen`, `ssh-keygen.c`, `authfile.c` (private keys are saved under `umask(077)`), `ssh(1)`, `environ(7)` and POSIX XCU chapter 2, and block 2 now also expects `practice_key.pub`; S08-136 gains POSIX `touch`. |
+| F8 (P3), block 1 fails when the harness itself runs inside an SSH session | Carried, ticket pending (claude-cto). The hosted runner has no `SSH_CONNECTION`; the harness passes the caller's environment through. |
+
 ## Material cuts and their effect on the outcomes
 
 | Cut | Effect on the outcomes |
@@ -88,16 +103,16 @@ The proof binds the repaired page. Section "## Hands-On Exercise": 7 blocks, 4 r
 | Block | Page line | Decision and checks |
 | --- | ---: | --- |
 | 1 | 460 | Required. Prints `SSH_CONNECTION is: ` followed by a newline; `verify` checks that the workspace exists, is the current directory and is empty. |
-| 2 | 471 | Required. Prints `Your identification has been saved in`, `-rw-------`, `256 SHA256:` and `practice (ED25519)`; `verify` checks mode 600 on the private key and an `ssh-ed25519 … practice` public key. |
-| 3 | 479 | Required. Prints `user ops`, `hostname 203.0.113.10`, `port 2200` and an `identityfile` line. |
+| 2 | 471 | Required. Prints `Your identification has been saved in`, `-rw-------`, `practice_key.pub`, `256 SHA256:` and `practice (ED25519)`; `verify` checks mode 600 on the private key and an `ssh-ed25519 … practice` public key. |
+| 3 | 479 | Required. Prints `user ops`, `hostname 203.0.113.10`, `port 2200` and a line ending in `/practice_key`; `verify` reruns the command and requires the exact line `identityfile $workdir/practice_key`. |
 | 4 | 485 | Required. `verify` checks that the workspace is gone and the shell is back in `$HOME`. |
 | 5–7 | 511, 570, 630 | Skip. Synthetic Incident A, B and C transcripts. |
 
-A local `lab_proof.py run` with a scratch `HOME` passed 12 of 12 statements (GNU Bash 5.3.9, OpenSSH 10.2p1), and the scratch `HOME` had no `.ssh` directory afterwards. A copy with `port 2201` and `practice (RSA)` failed blocks 3 and 2 ("the block did not print …"), so those expectations are live. The hosted "Lab proofs on kind" run on the pull request is the lab evidence of record.
+A local `lab_proof.py run` with a scratch `HOME` passed 12 of 12 statements (GNU Bash 5.3.9, OpenSSH 10.2p1), and the scratch `HOME` had no `.ssh` directory afterwards. Altered copies failed where they should: `port 2201` and `practice (RSA)` failed blocks 3 and 2 ("the block did not print …"), `/practice_kez` failed block 3's output check, and `identityfile $workdir/practice_kez` failed its `verify`. The hosted "Lab proofs on kind" run on the pull request is the lab evidence of record; on the first head (`8a836a945`) it was run 47543973344, PASS, 12 of 12 statements.
 
 ## Candidate coverage
 
-**Literals (#4177).** No claim states a literal of the kinds the builder checks: no `--` flag, no field path or JSON key pair, and no `kubectl`, `kind` or `bash` command. The check found zero literals and zero gaps. A broader manual pass searched every inline code span of every claim in its own candidates: 135 matched. The 29 that did not match are example values and placeholders (`10.0.0.5`, `ip-address`, `chef`, `BLANK 1`), whole example commands whose parts the candidates state separately (`ssh -p 2222 chef@server.example.com`, `ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`, `workdir="$(mktemp -d)"`), synthetic output (`127.0.0.1 54321 127.0.0.1 2222`, `256 SHA256:AbCdEf123456... root@server (ED25519)`), key spellings the candidates write differently (`Ctrl + D` against `<control>-D`, `-F none` against "If set to “none”"), the format-string message `Permission denied (publickey)` against `Permission denied (%s).`, and the exercise's own file names. A shadow census reran the builder's check with every repository candidate removed and found zero literal gaps.
+**Literals (#4177).** No claim states a literal of the kinds the builder checks: no `--` flag, no field path or JSON key pair, and no `kubectl`, `kind` or `bash` command. The check found zero literals and zero gaps. A broader manual pass searched every inline code span of every claim in its own candidates: 139 matched. The 29 that did not match are example values and placeholders (`10.0.0.5`, `ip-address`, `chef`, `BLANK 1`), whole example commands whose parts the candidates state separately (`ssh -p 2222 chef@server.example.com`, `ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`, `workdir="$(mktemp -d)"`), synthetic output (`127.0.0.1 54321 127.0.0.1 2222`, `256 SHA256:AbCdEf123456... root@server (ED25519)`), key spellings the candidates write differently (`Ctrl + D` against `<control>-D`, `'[localhost]:2222'` and `'[hostname]:port'` against the unquoted `[hostname]:port`), the format-string message `Permission denied (publickey)` against `Permission denied (%s).`, and the exercise's own file names. A shadow census reran the builder's check with every repository candidate removed and found zero literal gaps.
 
 **Links (#4205).**
 
