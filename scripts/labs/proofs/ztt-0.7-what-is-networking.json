@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.7-what-is-networking.md",
-  "page_sha256": "f92d586a5a4417018396cbb02b320984d67e6d17eefefcad6091d111f12e03e6",
+  "page_sha256": "ee7d00c64859aa9d9ba61beaf5fb034699f9b6431908f026d7ee522e3e123ef0",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 415,
+      "line": 407,
       "lang": "bash",
-      "sha256": "a20b6241f3bdc7cc5cfee4814a1c9630a24566cffbb471fc1db00df95e7bda5d",
+      "sha256": "5e30bab7c40f290fe9f204f45bb167032900133ef0857dd5cfcc164ed1c2cfc0",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -20,7 +20,7 @@
     {
       "n": 2,
       "heading": "Tasks",
-      "line": 425,
+      "line": 417,
       "lang": "bash",
       "sha256": "e33c8accad9f4eb065bb9bdac850faecaaf25dd1df387c0aec0696a6fda651c1",
       "statements": 1,
@@ -34,7 +34,7 @@
     {
       "n": 3,
       "heading": "Tasks",
-      "line": 437,
+      "line": 429,
       "lang": "bash",
       "sha256": "f4dcb7e9fe159ce975522d054dea8c55d84a6dd5cd959d78208c226e6425bf1c",
       "run": "skip",
@@ -43,7 +43,7 @@
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 451,
+      "line": 443,
       "lang": "bash",
       "sha256": "8612702b01efd06f9505f4b1788e94b22c0eadb81b17d8a5f13054b0e136d1ff",
       "run": "skip",
@@ -52,7 +52,7 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 457,
+      "line": 449,
       "lang": "bash",
       "sha256": "3158e25f9a6bc31f51dc0695e11a304f4ce3978b13b070fa786710916be55824",
       "statements": 1,
@@ -64,7 +64,7 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 469,
+      "line": 461,
       "lang": "bash",
       "sha256": "9f0beaeb2985efa9cf15a5bf26ffeb81cbced5f6efb7ae2abd7a722be619d460",
       "run": "skip",
@@ -73,7 +73,7 @@
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 481,
+      "line": 473,
       "lang": "bash",
       "sha256": "61d02e8a3f546ec3fea310a121c373efa283b77dbfb4648eb37275b571854fc3",
       "statements": 1,
@@ -88,7 +88,7 @@
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 493,
+      "line": 485,
       "lang": "bash",
       "sha256": "79f16bb0917b6016e3e0ca8a4133c4c9331f02877a2e3222d2ab8b380134215b",
       "statements": 1,
@@ -100,7 +100,7 @@
     {
       "n": 9,
       "heading": "Tasks",
-      "line": 505,
+      "line": 497,
       "lang": "bash",
       "sha256": "5ef6f890791ec85ff56fa0d047e76818afb300239ddcbb35b208d5602d5eab54",
       "statements": 1,
@@ -113,7 +113,7 @@
     {
       "n": 10,
       "heading": "Tasks",
-      "line": 517,
+      "line": 509,
       "lang": "bash",
       "sha256": "7ff990596cd6af4d78335edb25d00e95ddbb59727fb24d547877bbc2f501506e",
       "statements": 1,
@@ -126,7 +126,7 @@
     {
       "n": 11,
       "heading": "Tasks",
-      "line": 529,
+      "line": 521,
       "lang": "bash",
       "sha256": "c5797097be6e33dcdad03fd798aaae5c1a158c6f192c23487465b6699cd5e8f6",
       "statements": 3,
@@ -139,7 +139,7 @@
     {
       "n": 12,
       "heading": "Tasks",
-      "line": 537,
+      "line": 529,
       "lang": "bash",
       "sha256": "f91180aae4076aa1243025a7f19f355e5f9f50cba96a154044b23c6ee1615d2b",
       "statements": 1,
@@ -154,7 +154,7 @@
     {
       "n": 13,
       "heading": "Tasks",
-      "line": 550,
+      "line": 542,
       "lang": "bash",
       "sha256": "207cd31e987b096e76acb6e7c3f17f4100cd48864a96a195bf7c3d12a28c6529",
       "statements": 1,
@@ -166,7 +166,7 @@
     {
       "n": 14,
       "heading": "Practice diagnosing network reports",
-      "line": 563,
+      "line": 555,
       "lang": "text",
       "sha256": "915469e8085b7f8a912400c8aa36708282e08e61183584587feb562d487455b2",
       "run": "skip",
@@ -175,7 +175,7 @@
     {
       "n": 15,
       "heading": "Practice diagnosing network reports",
-      "line": 600,
+      "line": 592,
       "lang": "text",
       "sha256": "404ad7bab1e030fab576cf266792448ab3103d621e1d0a9f0edb68222fa08f80",
       "run": "skip",
@@ -184,7 +184,7 @@
     {
       "n": 16,
       "heading": "Practice diagnosing network reports",
-      "line": 640,
+      "line": 632,
       "lang": "text",
       "sha256": "35c69962032aad06049a89470bf83fad99eec01e88a327e0e5208316e275488d",
       "run": "skip",
