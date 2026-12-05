@@ -138,7 +138,7 @@ const units: readonly DailyUnit[] = [
     workedExample: {
       title: 'Diagnose the failed path, then fix it',
       language: 'text',
-      code: 'pwd\n  -> .../kubedojo-first-commands/restaurant/kitchen\ntouch storage/pantry/olive-oil.txt\n  -> No such file or directory\nmv olive-oil.txt ../storage/pantry/\n  -> the file moves to restaurant/storage/pantry/',
+      code: 'pwd\n  -> .../kubedojo-first-commands/restaurant/kitchen\ntouch storage/pantry/olive-oil.txt\n  -> No such file or directory\ntouch olive-oil.txt\n  -> the file is created in kitchen\nmv olive-oil.txt ../storage/pantry/\n  -> the file moves to restaurant/storage/pantry/',
       takeaway:
         'The first path failed because it searched below kitchen. Starting with .. climbs to restaurant, where storage exists, so the move reaches the pantry.',
     },
