@@ -322,8 +322,13 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'docs.cilium.io': ['/en/'],
   'git-scm.com': ['/docs/', '/book/'],
   'pubs.opengroup.org': ['/onlinepubs/'],
-  'www.gnu.org': ['/software/bash/manual/'],
+  'www.gnu.org': [
+    '/software/bash/manual/',
+    '/software/coreutils/manual/html_node/cat-invocation.html',
+    '/software/coreutils/manual/html_node/pwd-invocation.html',
+  ],
   'man7.org': ['/linux/man-pages/'],
+  'manpages.debian.org': ['/bookworm/nano/nano.1.en.html', '/bookworm/nano/nanorc.5.en.html'],
   'learn.microsoft.com': ['/en-us/powershell/'],
 };
 
