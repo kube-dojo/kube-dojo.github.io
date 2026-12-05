@@ -8,6 +8,8 @@ The reviewer scored the module 33/40 and the lab 21/25, with every dimension at 
 
 The reply below is verbatim, with SHA-256 `a7033adc2303ec46f006ac90dd8379d88540f39ec0e78d0e0e1aad7c0590efe6`, equal to the dispatcher's `result_sha256`. It contains no local host path, so nothing is redacted. The four optional nits are carried with this record so that the reviewed bytes stay unchanged. Two of them carry over from call 5.
 
+A rendering note on the reply follows. Section 5's "Raw Markdown" example wraps the page's double-backtick span in another pair of double backticks. Rendered, it shows empty code spans around plain text instead of the literal delimiters. The page's own span on line 648 is ``./broken-report.sh: line 5: unexpected EOF while looking for matching `"'``, and it renders correctly, as the reply's `markdown-it` output in the same section shows. The reply stays verbatim.
+
 ## Sealed reviewer reply
 
 # Editorial Review: Module 0.5 — Editing Files (Fix-Round-1 Repair)

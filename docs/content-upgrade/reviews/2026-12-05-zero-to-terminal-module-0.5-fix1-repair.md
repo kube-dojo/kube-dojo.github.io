@@ -77,7 +77,7 @@ All three were SUPPORTED. Each now re-verifies with its old candidates plus the 
   - 18 are `affected` and 2 are `touched`. E05-044 and E05-052 share the edited lines 321 and 379.
   - The census scope is `changed`, with ranges 247-326, 360-417 and 602-674. E05-092 and E05-094 are removed.
   - A shadow census found 0 gaps across the 40 re-verified claims. It strips the page, the proof and the observation record from each claim's candidates. No verifier was called.
-- The editorial review at these final bytes is recorded in [2026-12-05-zero-to-terminal-module-0.5-fix1-editorial.md](2026-12-05-zero-to-terminal-module-0.5-fix1-editorial.md): `gemini-4-neon-high`, APPROVE_WITH_NITS, 33/40 and 21/25. It replaces editorial call 5 (`fa0af336`), whose bytes are superseded.
+- The editorial review at these final bytes is recorded in [2026-12-05-zero-to-terminal-module-0.5-fix1-editorial.md](2026-12-05-zero-to-terminal-module-0.5-fix1-editorial.md): `gemini-4-neon-high`, APPROVE_WITH_NITS, 33/40 and 21/25. It replaces editorial call 5, which reviewed head `9673f481` of #4198 (those page bytes landed on `main` at `fa0af336`) and whose bytes are superseded.
 
 ## Owner follow-up
 
