@@ -108,7 +108,7 @@ Pause and predict: you initialized an empty folder with `main` as its first bran
 <details>
 <summary>Read the empty repository status</summary>
 
-In a brand-new repository with no tracked files and no commits, `git status` reports that you are on branch `main`, that there are "No commits yet", and that there is "nothing to commit (create/copy files and use \"git add\" to track)". That prediction habit is more valuable than it sounds, because every later Git recovery task starts by comparing expected state with observed state.
+In the empty folder you initialized on `main`, with no files and no commits yet, `git status` reports that you are on branch `main`, that there are "No commits yet", and that there is "nothing to commit (create/copy files and use \"git add\" to track)". That prediction habit is more valuable than it sounds, because every later Git recovery task starts by comparing expected state with observed state.
 
 </details>
 
@@ -473,7 +473,7 @@ The decision framework also helps you avoid destructive commands early in your G
 | Mistake | Why It Happens | How to Fix It |
 | :--- | :--- | :--- |
 | Accidentally committing a password or secret | The learner stages broadly without reading `git status` and `git diff`, so a local `.env` or credential file enters the commit. | If pushed, revoke or rotate it and follow the incident process. For local-only history, stop before pushing and follow the [credential response steps](#credential-response); an ignore rule does not remove history. |
-| Histories have no common ancestor | The two histories started independently. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises. |
+| Histories have no common ancestor | The two histories started independently. | Start from a clone of the shared repository. Ask the owner before trying to combine unrelated histories. To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as [GitHub's import guide](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) advises. |
 | Getting "updates were rejected" during push | The remote branch may have commits the local branch lacks. | Inspect the error, fetch and compare histories, then choose how to integrate before retrying. |
 | Writing vague commit messages | A subject names an action such as "update" and leaves the reason hidden. | Write the reason for the change so a teammate can recognize it in the log. |
 | Forgetting to stage files before committing | The changes are only in the working directory, and `git commit` without other arguments commits only staged changes. | Run `git status`, stage the intended files with `git add`, and retry the commit. |
