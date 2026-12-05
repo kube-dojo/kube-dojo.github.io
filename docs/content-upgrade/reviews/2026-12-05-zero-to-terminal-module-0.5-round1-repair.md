@@ -6,11 +6,11 @@ Source round 1 ([record](2026-12-05-zero-to-terminal-module-0.5-round1-source-ro
 
 | | Before | After |
 | --- | --- | --- |
-| Page blob | `876d8af16f610d0eb372aa506f295b339d7cbfb4` | `ef25212f7c50b591873ce18db0376ec83c678b30` |
-| Page SHA-256 | `9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7` | `9ae109122764a5286196ff4ebdcaf8bf1c5cc6bf330b322dd6497d2cf4e81080` |
-| Seed SHA-256 | `fde77967b3c16cb886a4e711e5a9af4a449dbb7965957df413430b624f83f48a` | `4cc1bb7f92e8b9420d852d7e910ff4cd6d088bd5cfbeff001f684b7f70e5afcc` |
+| Page blob | `876d8af16f610d0eb372aa506f295b339d7cbfb4` | `9234d3afb8ee06cfe4c11268f5751c2cc14d0f19` |
+| Page SHA-256 | `9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7` | `39a05eee326be74386eba54eaf002d740cd63cec518677de242ba57b2b5dabf2` |
+| Seed SHA-256 | `fde77967b3c16cb886a4e711e5a9af4a449dbb7965957df413430b624f83f48a` | `2cdb08cf68a874bda3275e27f0a965ff08bf4fa555aa10d9ab8efb3f51470459` |
 | Claims, sources | 83, 37 | 90, 40 |
-| Lab proof SHA-256 | `61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378` | `3ab6111da2d4ae393b6e97b2e70fa303ed9adeca5342641623b6c4c47eede294` |
+| Lab proof SHA-256 | `61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378` | `46cc657c224efbb277def555af920f6580d8fd92411538a3c9fa366a55501372` |
 
 The new seed names the round-1 seed as its parent. The page edits and the fix-round claim proposals are by Claude Opus 5.5 (Anthropic). The rest of the page and its original proposals are by GPT-6.2 Sol (OpenAI), and the seed keeps that page author, as the 0.2 fix seeds do. Verifiers, adjudicators and editorial reviewers for this page must therefore come from outside both the OpenAI and the Anthropic families.
 
@@ -50,7 +50,7 @@ The manuals already admitted, Debian bookworm nano 7.2 `nano(1)` and `nanorc(5)`
 | 234 | E05-035 | Search shortcut labeled Where Is | Narrowed and extended: use nano's search command, Where Is (`^W` in the example screen), to search the practice file for `special` (`nanorc(5)` `whereis`, page). "type the word, then press Enter" stays as a step instruction (review F2). |
 | 334 | E05-078 | Visible save and exit shortcuts | Narrowed: type into the buffer and use the commands in the help lines (`nano(1)`). |
 | 356 | E05-089 (new) | Omission: nano writes only when told to; `Y` saves | Narrowed and claimed: typed changes stay in the buffer, and the file changes only when the buffer is written out. The fix cell names Write Out and the save question. |
-| 365 | E05-090 (new) | Quiz: "used Ctrl+O and confirmed the filename"; unsaved changes stay in the buffer | "Write Out" replaces "Ctrl+O" (review F1). The buffer sentence is claimed with `nano(1)` and `nanorc(5)` (`writeout`, `discardbuffer`) (review F2). |
+| 365 | E05-090 (new) | Quiz: "used Ctrl+O and confirmed the filename"; unsaved changes stay in the buffer | "Write Out" replaces "Ctrl+O" (review F1). The buffer sentence is claimed with `nano(1)` and `nanorc(5)` (`writeout`, `discardbuffer`) (review F2). It is narrowed to "discarding that buffer without saving", because a save-on-exit setting writes the file when nano closes (review F6). |
 | 372 | E05-091 (new) | Quiz: caret notation and "press Enter to confirm the filename" | Claimed (review F2). The answer premise shows `^O Write Out`, and "check the filename before you confirm it" replaces the Enter assertion. |
 | 393 | E05-093 (new) | Quiz: "visible shortcuts guide saving and exiting" | Narrowed in the same way as E05-078 and claimed with `nano(1)` (review F2). |
 
@@ -126,9 +126,9 @@ All four outcomes keep their teaching, practice and assessment: create and edit 
 ## Lab proof and checks
 
 - `lab_proof.py check` binds the new page bytes, and every block decision is unchanged. Block 18 now asserts the script name and line plus `unexpected EOF while looking for matching`.
-- A local `lab_proof.py run` on GNU Bash 5.3.9 passed 25 of 25 statements at the final bytes. On the first review head, Lab proofs on kind run 47505272350 (GNU Bash 5.2.21) passed 25 of 25 at the previous bytes (page `7a5575a9...`, proof `6e88aa6e...`). The run on the final head is cited on the PR.
+- A local `lab_proof.py run` on GNU Bash 5.3.9 passed 25 of 25 statements at the final bytes. Earlier Lab proofs on kind runs (GNU Bash 5.2.21) each passed 25 of 25: run 47505272350 at page `7a5575a9...` and proof `6e88aa6e...`, and run 47506851279 at page `9ae10912...` and proof `3ab6111d...`. The run on the final head is cited on the PR.
 
-## Review round 1 and its class census
+## Review rounds and their class census
 
 The review of record at the first head (`gpt-6.2-sol`, OpenAI, Codex; task `turn-kd-26-ztt05fix-rv1`) requested changes. It found four P2 findings and one P3 finding. Each was fixed together with the other members of its class. The census rows above say which lines changed.
 
@@ -139,6 +139,12 @@ The review of record at the first head (`gpt-6.2-sol`, OpenAI, Codex; task `turn
 | F3 | Bash command lookup described as running a program | E05-017 (94). E05-043 (304) already names function, builtin and `PATH`. |
 | F4 | Kernel format rules presented as rules for running a script from Bash | E05-051 (358). E05-037, E05-038, E05-046, E05-053 and E05-087 already allow for Bash's fallback or state only permission and interpreter. |
 | F5 (P3) | Repair-record statements not backed by the evidence they cite | The Bash 5.2 sentence is corrected to the hosted log. The record's other evidence statements were rechecked against their logs and captures, including the XBD 9.3.8 section number. |
+
+Review round 2 (`grok-4.7-high`, xAI, Cursor; task `turn-kd-26-ztt05fix-rv2`) confirmed that F1-F5 are resolved and reproduced the packet. It found one P2:
+
+| Finding | Class | Members fixed |
+| --- | --- | --- |
+| F6 | Statements that closing or exiting nano leaves the file unchanged, although `saveonexit` writes it on exit | E05-090 (365) is narrowed to discarding without saving. Lines 61 (E05-009), 165 (E05-028, "normally asks") and 356 (E05-089, "written out") already hold with `saveonexit`. No other line makes the claim. |
 - `verify_module` reports T1 with only `structure_order_correct` failing (no "Did You Know?" section). Main's bytes fail the same way. The editorial review earlier attributed this to the #3744 migration.
 - `check_site_health.py` reports no errors.
 
