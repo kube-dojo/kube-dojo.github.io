@@ -8,7 +8,7 @@ The scratch-HOME `lab_proof.py inventory` on the baseline found two exercise blo
 
 ## Editorial diagnosis
 
-The baseline call was `NEEDS_CHANGES` at `e2790eb0f130d29cbd6b76cde2f9b6198d6cffe1`, with the page byte-identical to main. Claude Opus 5.5 ran at high effort on native Claude Code, account a, Anthropic family. The task was `turn-kd-28-ztt11fix-ed1`, run nonce `ce362a97243d4171b209e053b120062f`. The reply returned at 18:49:31 UTC on 2026-12-05. Its SHA-256 is `d39a460c5be1a9c135cc0787293a6f3594efcc915ed9abaf699f13f2eac4427b`. The evidence archive retains the verbatim reply and dispatch record. Scores were D1–D8 `4, 3, 4, 4, 3, 3, 3, 4` (28/40) and L1–L5 `4, 3, 4, 3, 3` (17/25). The reviewer verified the baseline revision against the local tracking ref. Live fetch and the prior November delta commit were unavailable in that sandbox.
+The baseline call was `NEEDS_CHANGES` at `e2790eb0f130d29cbd6b76cde2f9b6198d6cffe1`, with the page byte-identical to main. Claude Opus 5.5 ran at high effort on native Claude Code, Anthropic family. The reply returned at 18:49:31 UTC on 2026-12-05. Its SHA-256 is `d39a460c5be1a9c135cc0787293a6f3594efcc915ed9abaf699f13f2eac4427b`. The evidence archive retains the verbatim reply and dispatch record. Scores were D1–D8 `4, 3, 4, 4, 3, 3, 3, 4` (28/40) and L1–L5 `4, 3, 4, 3, 3` (17/25). The reviewer verified the baseline revision against the local tracking ref. Live fetch and the prior November delta commit were unavailable in that sandbox.
 
 | Finding | Disposition and learning outcome |
 | --- | --- |
@@ -42,3 +42,45 @@ The baseline default-section inventory is supplemented by scratch-HOME inventori
 | B 270, 278, 284 | The URL and HTML are examples. The edit is live only. Record the local and external status and matching distinctive text. |
 | B 334 | Live only. End SSH and verify the lab VM teardown and resource inventory with its owner. |
 | Exercise 484, 520 | The HTML is example content. The live rename now moves a specifically requested file and repairs it in the same session. Record the missing-path status followed by restored content. |
+
+## Repaired bindings
+
+The page's Git blob is `c28dcd0c51292da6a7b5f11028f25ce5f535dd83` and its SHA-256 is `857d62b558471a4f59cf71d70f65f5d3027b1c5399f2ae192ba48d31422c128c`. The lab proof SHA-256 is `df839ff143788a4a1bd30b48ed2c3868b4f4c29b1840e02abfe8a584dbc5b099`. The proof binds 9 local blocks with 20 statements. The checks inspect the Docker endpoint and version, require a cold image cache and free host port, confirm creation and the mapping, compare the copied and served file, observe connection refusal while stopped, recheck HTTP and file bytes after restart, then verify removal and retained local files. The 6 cloud blocks require an authorized disposable VM. Their skip reasons give the observations to record on that route.
+
+The canonical seed SHA-256 is `8618e0834d2c8dd31159113c1336eb87d43133c1eeea39cc94136c4e728bf37d`. Main's `build_source_receipt seed` and `packet` exited 0 with 108 claims and 50 source snapshots (43 external and 7 Git). The scratch packet SHA-256 is `10d44589d919ed9b6d29f0376717db1e9cf0ed8add64e37f3aa8beccfd7011bd`. It plans 9 batches of 12. The round runner owns the independent source judgments.
+
+### Candidate literals
+
+| Literal | Checked occurrences | Stating candidate |
+| --- | ---: | --- |
+| `--context` | 12 | Docker CLI reference |
+| `--version` | 1 | Docker version reference |
+| `--max-time` | 7 | curl command-line manual |
+| `--noproxy` | 7 | curl command-line manual |
+| `--retry` | 2 | curl command-line manual |
+| `--retry-connrefused` | 2 | curl command-line manual |
+
+### Candidate links
+
+| Page lines | Links | Captured or committed candidates |
+| --- | ---: | --- |
+| 12 | 2 | Zero to Terminal 0.1 and 0.10 Git objects. The track index supports the sequence. |
+| 69 | 2 | EC2 getting started and stop/start cost documentation. |
+| 70 | 2 | Compute Engine create and delete documentation. |
+| 123 | 1 | Docker Engine installation guide. |
+| 289–294 | 6 | RFC 9110, nginx beginner guide, Docker port publishing, official image overview, OpenSSH and curl manuals. |
+| 298 | 3 | Cloud Native 101, Kubernetes Basics and Linux entry-link Git objects. The track index supports the route. |
+
+There are zero literal gaps, zero link gaps and zero waivers. The archive has the per-claim literal and link tables, the exact proposal quotes, source excerpts and snapshot bindings.
+
+### Omission census
+
+The final page was read line by line, including prose in tables, quiz summaries, feedback, and both routes. The census marks the exact claim substrings and retains the remaining text. Zero uncovered material statements remain in this author census. An independent census is due in batch 1.
+
+| Remaining text | Disposition |
+| --- | --- |
+| Frontmatter delimiters, section and row labels, Markdown and disclosure punctuation | Structural markup. The frontmatter values themselves are direct Git observations in S11-001. |
+| Outcomes, hypothetical setup, predictions, quiz premises and the transfer prompt | Learner tasks or stated scenario conditions. Claims cover the behaviors that explain their feedback. The quiz's fresh curl result is part of the premise. |
+| Choosing or preparing an environment, confirming ownership, recording observations and rechecking before changing state | Instructions. The ledger covers the endpoint, listener, access, installation, and teardown behavior behind those instructions. |
+| Port, path, status and process diagnostic suggestions | Advice based on the stated request handoffs and command behavior. Claims include the symptom comparisons and separate default roots. |
+| File customization, restoration, optional second-file challenge and success criteria | Lab tasks. Claims cover shell, copy, request, comparison and configuration semantics. The proof checks the known local example. |
