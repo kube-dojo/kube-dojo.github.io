@@ -19,7 +19,7 @@ This repair uses the eight unsupported judgments and five omissions in the [roun
 
 | Original finding | Repair and evidence |
 | --- | --- |
-| N07-023, 71 | Keep the instruction to record the test source and endpoint. Drop the VPN/home comparison. The supported diagnostic example at line 50 ties the result to the path from the machine that ran the test. |
+| N07-023, 71 | Cut the comparative claim. The instruction remains: “Before you test, write down where the request starts and which endpoint you expect.” The diagnostic example at line 50 ties the result to the path from the machine that ran the test. |
 | N07-060, 194 | Invite the learner to use the analogy without claiming anyone else uses it. RFC 1034 §2.2 says “We should be able to use names to retrieve host addresses”. |
 | N07-061, 198–200 | Replace the comparison with the earlier host table. RFC 1034 §2.1 identifies “a single file (HOSTS.TXT)” maintained by the Network Information Center. |
 | N07-067, 218 | State the documented lookup error. The curl error documentation says “Could not resolve host. The given remote host was not resolved.” RFC 9499 §7 says authoritative information is “organized into units called ZONEs”. |
@@ -32,3 +32,26 @@ This repair uses the eight unsupported judgments and five omissions in the [roun
 | Omission, 304 | Remove the uncovered causal claim and universal troubleshooting order. The decision table retains the symptom-based choice of probe. |
 | Omission, 311 | Remove the duplicated broad-report row. The opening incident demonstrates the distinction between several kinds of evidence. |
 | Omission, 354 | Remove the uncovered explanation and advice row. The guidance before the decision table still asks learners to record their probe output before changing configuration. |
+
+## Fix-round packet
+
+- The page moved from blob `216d50023bd4e6982a730dc19c7671248f2d9716`, SHA-256 `f92d586a5a4417018396cbb02b320984d67e6d17eefefcad6091d111f12e03e6`, to blob `ea9e8d117a742249fb3b29298af1fab52762eac5`, SHA-256 `9798ac644a1a36ea65c9915203b3ed2ef0c162dbd42fd2e227d81cace77df77c`.
+- The [new seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.7-what-is-networking.json), SHA-256 `c9d355ce8e156b24841a6c3e129d68f4384a0ce5d9a2ec1be2097b4ba5c105dd`, records parent seed `124e9a15ca3b5bb4082bfececed0acaf2bb1f2b03ebdf4a22a0fd8ec7ac6e6b9`. The packet used committed prior verdicts `10edc5fc8c4825f38215aa4fcfa4e2add5b917f7bd233390baefdd8690992f7d`.
+- The builder at main `9508b51eb88cb028f31e2b3bf1d140617688b38a` exited 0 with `--full-census`. The packet has 185 claims, 54 retained web captures and 8 Git sources. The packet SHA-256 is `d28ed322ef703e971623e24064f1984cb3c882631f7cb54f335ea970492b5cd6` (4,225,657 bytes). The candidate-coverage check found zero literal gaps, zero link gaps and zero waivers. Zero prior negative judgments carry.
+- The author census checked each character of 721 lines, including table cells, frontmatter, and disclosure and fenced text. It identified 209 lines with claim coverage and zero uncovered material statements. The next independent census covers the whole page.
+
+The packet plans 11 batches for 122 claims. Sixty-three supported judgments carry. All shorthand IDs below use the `N07-` prefix.
+
+| Reason | Count | Claims |
+| --- | ---: | --- |
+| Added | 2 | 185–186 |
+| Changed candidate source or snapshot | 26 | 001–005, 007–010, 060–061, 068, 072, 079, 084, 086, 100, 104, 114, 133, 139–140, 142, 144–145, 184 |
+| Changed wording | 5 | 033, 067, 078, 080, 113 |
+| Affected by surrounding edits with unchanged claim digest | 89 | 011–022, 024–032, 034–040, 058–059, 062–066, 069–071, 073–077, 081–083, 085, 087–097, 099, 101–103, 105, 115–132, 134–138, 141, 143, 146 |
+| Removed | 1 | 023 |
+
+Any polarity change among the 89 affected claims requires a blind adjudicator outside OpenAI and Anthropic if Claude Opus supplies the new judgment. The four learning outcomes are unchanged in wording and re-verify because their page snapshot changed.
+
+## Renewed evidence
+
+The [lab proof](../../../scripts/labs/proofs/ztt-0.7-what-is-networking.json), SHA-256 `4c945da4c9707666acf0f486583ccb3b690b7b113d7f18ced44fc6ba1907d582`, binds the repaired page. The setup uses Bash's multi-name `type`. The other 15 block bodies are byte-identical. Local execution with a disposable home passed 12 of 12 required statements. The proof covers ten required blocks and records six skips. The structural module verifier returned T0 with live source fetches omitted because the packet uses retained captures. The hosted lab proof and the independent editorial verdict belong to the final PR head and are recorded on the PR once available. The next source round and deployed smoke remain page acceptance work.
