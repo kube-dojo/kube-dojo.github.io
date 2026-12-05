@@ -77,7 +77,7 @@ Remote: A kitchen in another city. You call them on the phone to give orders.
 
 When you open a terminal and type `ls`, your local shell lists its current directory. After an SSH login, `ls` asks the remote shell to list its current directory.
 
-Check context before acting. A shell prompt can be customized to show almost anything, so treat it as a clue. `hostname`, `whoami`, and `pwd` ask the system directly.
+Check context before acting. A shell prompt can be customized to show almost anything, so treat it as a clue. `hostname`, `whoami`, and `pwd` print the actual values instead.
 
 ```bash
 hostname
@@ -174,7 +174,7 @@ The SSH client connects to port 22 unless you tell it otherwise, and an administ
 | `-i` | Read the private key for public key authentication from a specific file | `ssh -i ~/.ssh/mykey chef@server.example.com` |
 | `-v` | Verbose mode: print debugging messages about the connection's progress | `ssh -v chef@server.example.com` |
 
-Options go before the destination. Anything after the destination is a command to run on the remote host instead of a login shell. Combine options when the server uses a non-default port and you must use a specific key:
+The synopsis in the ssh manual lists the options first, then the destination, then an optional command that runs on the remote host instead of a login shell. Keep to that order. Combine options when the server uses a non-default port and you must use a specific key:
 
 ```bash
 ssh -p 2222 -i ~/.ssh/work_key admin@10.0.0.5
@@ -182,7 +182,7 @@ ssh -p 2222 -i ~/.ssh/work_key admin@10.0.0.5
 
 ## Passwords, SSH Keys, and Host Trust
 
-Authentication is the step where the server decides whether you may log in as the requested remote user. With password authentication, the server asks for that account's password. This prompt is illustrative:
+Authentication is the step where the server decides whether you may log in as the requested remote user. With password authentication, the `ssh` client asks you for that account's password. This prompt is illustrative:
 
 ```text
 $ ssh chef@kitchen.example.com
@@ -239,7 +239,7 @@ The two methods compare like this:
 
 Host trust is separate from user authentication: it is your client checking the server. Each SSH server has a host key, a key pair that identifies that server. A fingerprint is a short hash of a public key that is easier to compare than the whole key. OpenSSH records the host keys of the servers you have accepted in `~/.ssh/known_hosts` and checks them on every later connection. If a host's key ever changes, `ssh` warns about it and disables password authentication to prevent server spoofing or man-in-the-middle attacks.
 
-The first time you connect to a server, OpenSSH shows the fingerprint of the server's public host key and asks whether to continue. The following prompt is synthetic, in the wording current OpenSSH versions use:
+The first time you connect to a server, OpenSSH with its default settings shows the fingerprint of the server's public host key and asks whether to continue. The following prompt is synthetic, in the wording current OpenSSH versions use:
 
 ```text
 The authenticity of host 'localhost (127.0.0.1)' can't be established.
@@ -290,7 +290,7 @@ Pause and predict: what does the remote server send back at `BLANK 1`, and what 
 <details>
 <summary>Check your prediction</summary>
 
-`BLANK 1` is the output of your remote commands, which your local terminal displays. `BLANK 2` is the shell's `exit` command. `Ctrl + D` also works: it sends end-of-file, and an interactive shell treats end-of-file as the end of its input. The SSH session ends when the remote shell exits and any forwarded connections have closed, so check that your prompt is local again.
+`BLANK 1` is the output of your remote commands, which your local terminal displays. `BLANK 2` is the shell's `exit` command. `Ctrl + D` usually works too: it is typically the end-of-file character, and an interactive shell exits on end-of-file unless its `ignoreeof` option is set. The SSH session ends when the remote shell exits and any forwarded connections have closed, so check that your prompt is local again.
 
 </details>
 
@@ -356,7 +356,7 @@ exit
 
 Paths deserve the same care as prompts. The path `/home/admin/app` on your laptop and `/home/admin/app` on a server can have identical spelling and entirely different contents. You need the host context and the current session context before the path becomes meaningful.
 
-Output can also hint at privilege. If `whoami` prints `root`, the shell runs as the superuser: on Linux, a process whose effective user ID is 0 bypasses all kernel permission checks, so caution should increase. If it prints a regular account such as `ubuntu`, some commands need `sudo`, which runs a command as the superuser or another user when the security policy permits, and some files are unavailable to you. Neither result is good or bad; it tells you what kind of power the current shell has.
+Output can also hint at privilege. If `whoami` prints `root`, the shell runs as the superuser, the user with ID 0, which traditionally bypasses all kernel permission checks, so caution should increase. If it prints a regular account such as `ubuntu`, some commands need `sudo`, which runs a command as the superuser or another user when the security policy permits, and some files are unavailable to you. Neither result is good or bad; it tells you what kind of power the current shell has.
 
 Read SSH's authentication messages literally. `Permission denied (publickey)` lists, in parentheses, the authentication methods the server will still accept, here only `publickey`, so typing a password will not help. `Permission denied, please try again.` is printed before the password prompt repeats. If authentication never starts, investigate the connection first.
 
@@ -423,7 +423,7 @@ The public key belongs on the database server, usually in the target account's `
 <details>
 <summary>Question 4: A runbook gives you the account <code>deploy</code>, the host <code>198.51.100.7</code>, SSH port <code>2022</code>, and the key file <code>~/.ssh/deploy_ed25519</code>. What command do you type, and how do you confirm afterwards that you are back on your own computer?</summary>
 
-`ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`. The options come before the destination, because anything after the destination is a command to run remotely, and without `-p` the client would try port 22. After `exit`, your local prompt returns; `hostname` should show your own computer, and `echo "$SSH_CONNECTION"` should be empty again unless your local shell itself came through SSH.
+`ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`. The options come before the destination, in the order the ssh manual uses, and without `-p` the client would try port 22. After `exit`, your local prompt returns; `hostname` should show your own computer, and `echo "$SSH_CONNECTION"` should be empty again unless your local shell itself came through SSH.
 
 </details>
 
@@ -450,7 +450,7 @@ Stop and verify the host identity through a trusted, independent channel before 
 
 ## Hands-On Exercise
 
-The exercise has three parts. Part 1 runs in any Bash terminal that has the OpenSSH client, and it changes nothing outside a temporary directory. Part 2 needs an SSH server you are allowed to use; the linked KubeDojo lab provides one on port `2222`. The Diagnostic Challenge then practices diagnosis with three synthetic transcripts.
+The exercise has three parts. Part 1 runs in a Bash terminal that has the OpenSSH client, and it changes nothing outside a temporary directory. Part 2 needs an SSH server you are allowed to use; the linked KubeDojo lab provides one on port `2222`. The Diagnostic Challenge then practices diagnosis with three synthetic transcripts.
 
 ### Part 1: Practice Without a Server
 
@@ -610,7 +610,7 @@ Separate changes that the output reports from changes that nothing confirmed.
 No error is shown, but the transcript includes no exit-status check and no remote file listing. Success is plausible, not verified: an `echo $?` right after `touch` and a remote `ls -l maintenance.flag` would supply the missing evidence.
 
 **Which machine holds `maintenance.flag`?**
-If `touch` succeeded, it created `/var/www/site/maintenance.flag` on the remote server `worker-prod-04`. The local listing failed on the workstation and says nothing about the remote path; confirm the remote file through an authorized read-only check before claiming success.
+If `touch` succeeded, `/var/www/site/maintenance.flag` exists on the remote server `worker-prod-04`, either newly created or with an updated timestamp. The local listing failed on the workstation and says nothing about the remote path; confirm the remote file through an authorized read-only check before claiming success.
 
 **Transcript evidence for session boundaries:**
 - `ssh deployer@worker-prod-04` at the `laptop-user@workstation` prompt started a remote session.
@@ -668,7 +668,7 @@ The client compares the host key the server presents with the key recorded in `~
 The mismatch may mean interception or a legitimate change. Removing the stored record before verification discards the comparison that produced the warning, and blindly accepting a replacement can expose the session to an impostor.
 
 **Benign causes and attack scenarios:**
-A rebuild or a different machine at the same address may explain the change. The warning establishes neither explanation; verify the expected key independently.
+A legitimate key change, for example after a rebuild, may explain the mismatch, and so may interception. The warning establishes neither explanation; verify the expected key independently.
 
 **Required verification procedure:**
 1. Stop connection attempts; do not remove line 42 from `~/.ssh/known_hosts` yet.
