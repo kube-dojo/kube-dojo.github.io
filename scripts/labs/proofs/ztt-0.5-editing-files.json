@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md",
-  "page_sha256": "18f5a4fd5010435e3ea311de561e3cc7be88f766ddd8da3cf605f29607676b3d",
+  "page_sha256": "03ce7a8673c8144a0043bf24e08e72c3e0b6431657605fd1b035a99b18e62dac",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -221,8 +221,7 @@
         {
           "statement": 3,
           "output": [
-            "broken-report.sh: line",
-            "unexpected EOF while looking for matching"
+            "./broken-report.sh: line 5: unexpected EOF while looking for matching `\"'"
           ]
         }
       ]
