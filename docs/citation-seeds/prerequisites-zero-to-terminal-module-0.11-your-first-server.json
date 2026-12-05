@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.11-your-first-server",
-  "page_sha256": "f1768f0fac206965a0b8e7e6963f9b98344953e95d7956800a5da7f683409e0d",
-  "page_commit": "c4e081ab1af7edaaa997f2a1dead7d0c0ddb2b29",
-  "page_blob": "1b0062343ae4d57a6317334232dde6fea7dc2ee0",
+  "page_sha256": "9248b30874fff9d0d42b09298bd8007e38d3a0cc89ac58046af4fbb8cb794501",
+  "page_commit": "27898ce76290b5d7111f3987eb3fd17f858bb8f0",
+  "page_blob": "cc28a1f48513ed136e92461fad820f3a4f9adf44",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://1b0062343ae4d57a6317334232dde6fea7dc2ee0"
+        "git-object://cc28a1f48513ed136e92461fad820f3a4f9adf44"
       ]
     },
     {
@@ -1238,12 +1238,24 @@
       "candidate_source_refs": [
         "https://curl.se/docs/manpage.html"
       ]
+    },
+    {
+      "claim_id": "S11-110",
+      "claim_text": "A refusal or reset message can appear before a final `200` when a retry succeeds.",
+      "line_start": 217,
+      "line_end": 217,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://curl.se/docs/manpage.html",
+        "https://curl.se/libcurl/c/libcurl-errors.html",
+        "https://www.rfc-editor.org/rfc/rfc9110.html"
+      ]
     }
   ],
   "sources": {
-    "git-object://1b0062343ae4d57a6317334232dde6fea7dc2ee0": {
-      "retrieval_uri": "git-object://1b0062343ae4d57a6317334232dde6fea7dc2ee0",
-      "snapshot_digest": "sha256:f1768f0fac206965a0b8e7e6963f9b98344953e95d7956800a5da7f683409e0d",
+    "git-object://cc28a1f48513ed136e92461fad820f3a4f9adf44": {
+      "retrieval_uri": "git-object://cc28a1f48513ed136e92461fad820f3a4f9adf44",
+      "snapshot_digest": "sha256:9248b30874fff9d0d42b09298bd8007e38d3a0cc89ac58046af4fbb8cb794501",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
