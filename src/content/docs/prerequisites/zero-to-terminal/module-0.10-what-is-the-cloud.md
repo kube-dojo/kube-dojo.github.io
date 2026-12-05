@@ -264,7 +264,7 @@ Pause and predict: your new app gets ten times more traffic on weekends than on 
 <details>
 <summary>Check your prediction</summary>
 
-Compute is one candidate: run more copies of the application, or more machines, to share the extra work. Autoscaling can follow a schedule or measured utilization, such as CPU or memory use. A schedule alone can add capacity when the traffic does not arrive, or remove it while users are still waiting, so base the decision to scale back down on measurements rather than on the clock alone.
+Compute is one candidate: run more copies of the application, or more machines, to share the extra work. Autoscaling can follow a schedule or measured utilization, such as CPU or memory use. Utilization-based autoscaling creates copies in response to load and removes them once the load decreases, so falling utilization is the signal to scale back down.
 </details>
 
 ## Where Kubernetes Fits
