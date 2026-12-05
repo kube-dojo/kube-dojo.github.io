@@ -58,7 +58,7 @@ Every batch settled `done` on its first launch, and each reply's SHA-256 equals 
 The probe also found one evidence error:
 - **S08-035** (SUPPORTED, batch 3) quotes `https://man.openbsd.org/ssh`, which is not one of that claim's candidates. The builder refuses it as `invalid_claim_evidence` ("verifier selected an uncaptured source").
 - Because the claim is SUPPORTED in this set, the next fix round would carry it and the receipt would refuse it.
-- If S08-035 would otherwise carry unchanged into that round, pass `--reverify S08-035` when building the packet. If the repair changes the claim's text, span or candidates, the builder re-verifies it without the flag. If the repair removes the claim, the flag would make `packet` fail.
+- If S08-035 would otherwise carry unchanged into that round, pass `--reverify S08-035` when building the packet. The builder re-verifies the claim without the flag only when its claim digest changes: wording, span text, heading scope or candidates. A line-number shift alone keeps the digest, so the flag is still needed then. If the repair removes the claim, the flag would make `packet` fail.
 
 ### Negatives
 
@@ -167,7 +167,7 @@ This task does no repair. The negatives, the omissions and S08-035 go to the lan
 
 Two class-level notes for the repair, both about wording rather than sources:
 - Classes C, D and F hold 39 of the 52 negatives. In most of them the verifier accepted the stated facts and refused the added inference, advice or interpretation.
-- The census reported 30 statements it considered missing from the claim inventory, among them advice, scenario premises and operational guidance. 16 of them share a line with an existing claim (lines 35, 192, 256, 258, 265, 293, 297, 308, 314-317, 321, 325, 337 and 361). There the omitted statement is a separate sentence or cell, so fixing that line's claim does not cover it. Each omission needs a claim with a source, or narrower wording.
+- The census reported 30 statements it considered missing from the claim inventory, among them advice, scenario premises and operational guidance. 16 of them share a line with an existing claim (lines 35, 192, 256, 258, 265, 293, 297, 308, 314-317, 321, 325, 337 and 361). The existing claims, as written, leave those statements uncovered. For example, on line 293, S08-074 covers a sentence's first clause and the census flags the advice in its closing clause. As the evidence permits, the repair can extend an existing claim, add a claim, or narrow the page wording.
 
 No LEAD ACCEPT request and no Daily Dojo pack follow from this round.
 
