@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.6-git-basics",
-  "page_sha256": "ccc87fee8487b6c274a571eee811bc33bc86df1ca1907f783bf57d3a2b6a11b5",
-  "page_commit": "fdc4bab2bbf042fc4de4aa533ecbaf19f087091f",
-  "page_blob": "047af21c0c82d7e1e4159991d84a03fd831bfb02",
+  "page_sha256": "6b07d5c25e7c0bada0567be00d501e304a99192fc5b422f69e30b8634da07a19",
+  "page_commit": "04f6cb02dcbf9ee29130f2c3c2c91c10f7b885f5",
+  "page_blob": "2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02"
+        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02"
+        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02"
+        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "line_end": 13,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02",
+        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c"
       ]
     },
@@ -247,14 +247,14 @@
     },
     {
       "claim_id": "G06-022",
-      "claim_text": "In a brand-new repository with no tracked files and no commits, `git status` reports that you are on branch `main`, that there are \"No commits yet\", and that there is \"nothing to commit (create/copy files and use \\\"git add\\\" to track)\"",
+      "claim_text": "In the empty folder you initialized on `main`, with no files and no commits yet, `git status` reports that you are on branch `main`, that there are \"No commits yet\", and that there is \"nothing to commit (create/copy files and use \\\"git add\\\" to track)\"",
       "line_start": 111,
       "line_end": 111,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/wt-status.c"
       ]
     },
@@ -324,7 +324,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -335,7 +335,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/sequencer.c",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
         "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc"
@@ -404,7 +404,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/diff-generate-patch.adoc",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html",
         "https://www.gnu.org/software/diffutils/manual/html_node/Detailed-Unified.html",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -456,7 +456,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -614,7 +614,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge-base.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/revisions.adoc",
         "https://git-scm.com/docs/git-merge-base"
       ]
@@ -733,7 +733,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://git-scm.com/docs/gitignore"
       ]
     },
@@ -745,7 +745,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
         "https://git-scm.com/docs/gitignore"
       ]
@@ -833,7 +833,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-restore.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -866,7 +866,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github"
       ]
     },
@@ -931,7 +931,8 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
-        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/merge-options.adoc"
+        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/merge-options.adoc",
+        "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github"
       ]
     },
     {
@@ -1087,7 +1088,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1099,7 +1100,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/wt-status.c"
       ]
     },
@@ -1113,7 +1114,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1125,7 +1126,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1138,7 +1139,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1149,7 +1150,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/pretty-options.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/pretty-formats.adoc"
       ]
@@ -1163,7 +1164,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1174,7 +1175,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1187,7 +1188,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1198,7 +1199,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1209,7 +1210,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1221,7 +1222,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/glossary-content.adoc"
       ]
     },
@@ -1244,7 +1245,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1255,7 +1256,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1269,7 +1270,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1281,7 +1282,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1295,7 +1296,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1306,7 +1307,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1319,7 +1320,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1344,7 +1345,7 @@
         "https://www.gnu.org/software/bash/manual/bash.html",
         "https://www.gnu.org/software/coreutils/manual/coreutils.html",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1367,7 +1368,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/bash.html",
         "https://www.gnu.org/software/coreutils/manual/coreutils.html",
-        "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f"
+        "git-object://857b6f28c674291b645de2b4900050805e52c9e0"
       ]
     },
     {
@@ -1377,7 +1378,7 @@
       "line_end": 1011,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02",
+        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
         "git-object://d2c9a3753e5da79858c3f3015dad21c84ad8ff82"
       ]
     },
@@ -1435,7 +1436,7 @@
       "line_end": 263,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02",
+        "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html",
         "https://www.gnu.org/software/diffutils/manual/html_node/Detailed-Unified.html",
         "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -1531,7 +1532,7 @@
     },
     {
       "claim_id": "G06-134",
-      "claim_text": "To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises.",
+      "claim_text": "To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as [GitHub's import guide](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) advises.",
       "line_start": 476,
       "line_end": 476,
       "kind": "external",
@@ -1574,18 +1575,6 @@
       ]
     },
     {
-      "claim_id": "G06-137",
-      "claim_text": "Here nothing is staged, so it also reflects the edit since the last commit",
-      "line_start": 225,
-      "line_end": 225,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
-      ]
-    },
-    {
       "claim_id": "G06-138",
       "claim_text": "The output should classify the new file as untracked because it exists on disk but is not part of the next snapshot.",
       "line_start": 138,
@@ -1608,21 +1597,21 @@
       ]
     },
     {
-      "claim_id": "G06-140",
-      "claim_text": "Fetch and inspect both histories before choosing how to combine them.",
-      "line_start": 390,
-      "line_end": 390,
+      "claim_id": "G06-141",
+      "claim_text": "Shared ignore policy prevents common local noise from appearing for every contributor.",
+      "line_start": 443,
+      "line_end": 443,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
-        "https://git-scm.com/docs/git-push"
+        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
+        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc"
       ]
     }
   ],
   "sources": {
-    "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02": {
-      "retrieval_uri": "git-object://047af21c0c82d7e1e4159991d84a03fd831bfb02",
-      "snapshot_digest": "sha256:ccc87fee8487b6c274a571eee811bc33bc86df1ca1907f783bf57d3a2b6a11b5",
+    "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4": {
+      "retrieval_uri": "git-object://2f0f21b6b67b2bb125de64669ed2f36d03193aa4",
+      "snapshot_digest": "sha256:6b07d5c25e7c0bada0567be00d501e304a99192fc5b422f69e30b8634da07a19",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md"
     },
     "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c": {
@@ -1840,9 +1829,9 @@
       "text": "git-init(1)\n===========\n\nNAME\n----\ngit-init - Create an empty Git repository or reinitialize an existing one\n\n\nSYNOPSIS\n--------\n[synopsis]\ngit init [-q | --quiet] [--bare] [--template=<template-directory>]\n\t [--separate-git-dir <git-dir>] [--object-format=<format>]\n\t [--ref-format=<format>]\n\t [-b <branch-name> | --initial-branch=<branch-name>]\n\t [--shared[=<permissions>]] [<directory>]\n\n\nDESCRIPTION\n-----------\n\nThis command creates an empty Git repository - basically a `.git`\ndirectory with subdirectories for `objects`, `refs/heads`,\n`refs/tags`, and template files.  An initial branch without any\ncommits will be created (see the `--initial-branch` option below\nfor its name).\n\nIf the `GIT_DIR` environment variable is set then it specifies a path\nto use instead of `./.git` for the base of the repository.\n\nIf the object storage directory is specified via the\n`GIT_OBJECT_DIRECTORY` environment variable then the sha1 directories\nare created underneath; otherwise, the default `$GIT_DIR/objects`\ndirectory is used.\n\nRunning `git init` in an existing repository is safe. It will not\noverwrite things that are already there. The primary reason for\nrerunning `git init` is to pick up newly added templates (or to move\nthe repository to another place if `--separate-git-dir` is given).\n\nOPTIONS\n-------\n\n`-q`::\n`--quiet`::\n\nOnly print error and warning messages; all other output will be suppressed.\n\n`--bare`::\n\nCreate a bare repository. If `GIT_DIR` environment is not set, it is set to the\ncurrent working directory.\n\n`--object-format=<format>`::\nSpecify the given object _<format>_ (hash algorithm) for the repository.  The valid\nvalues are `sha1` and (if enabled) `sha256`.  `sha1` is the default.\n+\ninclude::object-format-disclaimer.adoc[]\n\n`--ref-format=<format>`::\nSpecify the given ref storage _<format>_ for the repository. The valid values are:\n+\ninclude::ref-storage-format.adoc[]\n\n`--template=<template-directory>`::\nSpecify the directory from which templates will be used.  (See the \"TEMPLATE\nDIRECTORY\" section below.)\n\n`--separate-git-dir=<git-dir>`::\nInstead of initializing the repository as a directory to either `$GIT_DIR` or\n`./.git/`, create a text file there containing the path to the actual\nrepository.  This file acts as a filesystem-agnostic Git symbolic link to the\nrepository.\n+\nIf this is a reinitialization, the repository will be moved to the specified path.\n\n`-b <branch-name>`::\n`--initial-branch=<branch-name>`::\nUse _<branch-name>_ for the initial branch in the newly created\nrepository.  If not specified, fall back to the default name\nifndef::with-breaking-changes[]\n(currently `master`, but this will change to `main` when Git 3.0 is released).\nendif::with-breaking-changes[]\nifdef::with-breaking-changes[]\n`main`.\nendif::with-breaking-changes[]\nThe default name can be customized via the `init.defaultBranch` configuration\nvariable.\n\n`--shared[=(false|true|umask|group|all|world|everybody|<perm>)]`::\n\nSpecify that the Git repository is to be shared amongst several users.  This\nallows users belonging to the same group to push into that\nrepository.  When specified, the config variable `core.sharedRepository` is\nset so that files and directories under `$GIT_DIR` are created with the\nrequested permissions.  When not specified, Git will use permissions reported\nby `umask`(2).\n+\nThe option can have the following values, defaulting to `group` if no value\nis given:\n+\n--\n`umask`::\n`false`::\n\nUse permissions reported by `umask`(2). The default, when `--shared` is not\nspecified.\n\n`group`::\n`true`::\n\nMake the repository group-writable, (and `g+sx`, since the git group may not be\nthe primary group of all users). This is used to loosen the permissions of an\notherwise safe `umask`(2) value. Note that the umask still applies to the other\npermission bits (e.g. if umask is `0022`, using `group` will not remove read\nprivileges from other (non-group) users). See `0xxx` for how to exactly specify\nthe repository permissions.\n\n`all`::\n`world`::\n`everybody`::\n\nSame as `group`, but make the repository readable by all users.\n\n_<perm>_::\n\n_<perm>_ is a 3-digit octal number prefixed with `0` and each file\nwill have mode _<perm>_. _<perm>_ will override users' `umask`(2)\nvalue (and not only loosen permissions as `group` and `all`\ndo). `0640` will create a repository which is group-readable, but\nnot group-writable or accessible to others. `0660` will create a repo\nthat is readable and writable to the current user and group, but\ninaccessible to others (directories and executable files get their\n`x` bit from the `r` bit for corresponding classes of users).\n--\n\nBy default, the configuration flag `receive.denyNonFastForwards` is enabled\nin shared repositories, so that you cannot force a non fast-forwarding push\ninto it.\n\nIf you provide a _<directory>_, the command is run inside it. If this directory\ndoes not exist, it will be created.\n\nTEMPLATE DIRECTORY\n------------------\n\nFiles and directories in the template directory whose name do not start with a\ndot will be copied to the `$GIT_DIR` after it is created.\n\nThe template directory will be one of the following (in order):\n\n - the argument given with the `--template` option;\n\n - the contents of the `$GIT_TEMPLATE_DIR` environment variable;\n\n - the `init.templateDir` configuration variable; or\n\n - the default template directory: `/usr/share/git-core/templates`.\n\nThe default template directory includes some directory structure, suggested\n\"exclude patterns\" (see linkgit:gitignore[5]), and sample hook files.\n\nThe sample hooks are all disabled by default. To enable one of the\nsample hooks rename it by removing its `.sample` suffix.\n\nSee linkgit:githooks[5] for more general info on hook execution.\n\nEXAMPLES\n--------\n\nStart a new Git repository for an existing code base::\n+\n----------------\n$ cd /path/to/my/codebase\n$ git init      <1>\n$ git add .     <2>\n$ git commit    <3>\n----------------\n+\n<1> Create a `/path/to/my/codebase/.git` directory.\n<2> Add all existing files to the index.\n<3> Record the pristine state as the first commit in the history.\n\nCONFIGURATION\n-------------\n\ninclude::includes/cmd-config-section-all.adoc[]\n\n:git-init:\n\ninclude::config/init.adoc[]\n\nGIT\n---\nPart of the linkgit:git[1] suite\n",
       "text_extraction": "full-v1"
     },
-    "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f": {
-      "retrieval_uri": "git-object://87ef9a3cea36f83047769d25fff2e3a36424b04f",
-      "snapshot_digest": "sha256:4159eda93e159871ce6d83abad925ae7cfdd4856bd57c9b392a1713988365479",
+    "git-object://857b6f28c674291b645de2b4900050805e52c9e0": {
+      "retrieval_uri": "git-object://857b6f28c674291b645de2b4900050805e52c9e0",
+      "snapshot_digest": "sha256:77e2c1c3f5d530ed6d09009a7e7bd14e9588839dc579f97b4bbd5948abe9301d",
       "path": "scripts/labs/proofs/ztt-0.6-git-basics.json"
     },
     "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/wt-status.c": {

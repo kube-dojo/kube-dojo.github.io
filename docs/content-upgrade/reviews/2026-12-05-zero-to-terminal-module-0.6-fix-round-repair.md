@@ -5,12 +5,12 @@ This repair answers the refused fix round 1 of Zero to Terminal 0.6 "Git Basics"
 ## Binding
 
 - Parent: seed SHA-256 `20153a209c86359d5337c59c2556e6fc8934ccf5ed9ae9e625a65f101619556a` (134 claims, 73 sources) at page blob `be28311245a0d0ca5c705a06bf4907de5cf02758` (SHA-256 `a049d7d31163579bf1902e212f9bd61372fd6ac87cd7d35e4825c57df91b1c68`). Its complete verdict set is SHA-256 `283ab9b5d8b1de1bef39e22df0f85eab75ee5cffdce13138e2d20d00ed120efc` (131 SUPPORTED, 3 UNSUPPORTED, 3 omissions).
-- Page: blob `047af21c0c82d7e1e4159991d84a03fd831bfb02`, SHA-256 `ccc87fee8487b6c274a571eee811bc33bc86df1ca1907f783bf57d3a2b6a11b5`. Two lines changed (479 and 724); the line count is unchanged.
-- Lab proof `scripts/labs/proofs/ztt-0.6-git-basics.json`: blob `87ef9a3cea36f83047769d25fff2e3a36424b04f`, SHA-256 `4159eda93e159871ce6d83abad925ae7cfdd4856bd57c9b392a1713988365479` (was `8212da6a651fe8a7c23bd24fe7bd8ee792ecc4f7d4f4c4b56fadcd4b477defd9`). It binds the new page digest, and block 2 also expects `On branch main` and `nothing to commit (create/copy files and use "git add" to track)`.
-- Seed: SHA-256 `d263a5ec3798c572e7764a83f737d524db959954a441e0f8c3bc6a5ff0223b1c`, 140 claims, 74 sources (70 external), parent `20153a20`.
-- Scratch packet, built with main's builder (literal check of #4177, link check of #4205) and `--prior-verdicts` set to the fix-round-1 verdicts: SHA-256 `e702627fd2257f7abbb8a36169fb74a20b141208b357d337edbeb83cb7ee3bd0`, exit 0, no verifier called.
-  - Census scope `page`; changed ranges lines 471-482 and 722-770. No claim removed or requested; no coverage waiver.
-  - 91 carried. 49 re-verified in 5 batches (12, 12, 12, 12, 1): 6 `added` (G06-135 to G06-140), 4 `affected` (G06-082, G06-083, G06-085, G06-134, all SUPPORTED, so they are the round's only possible verdict flips), 39 `source_changed` (the page self-citations G06-001 to G06-004, G06-118 and G06-124; the 31 claims citing the lab proof; G06-055 and G06-084). G06-004 also cites the 0.5 page, which changed on main.
+- Page: blob `2f0f21b6b67b2bb125de64669ed2f36d03193aa4`, SHA-256 `6b07d5c25e7c0bada0567be00d501e304a99192fc5b422f69e30b8634da07a19`. Four lines changed (111, 476, 479, 724); the line count is unchanged.
+- Lab proof `scripts/labs/proofs/ztt-0.6-git-basics.json`: blob `857b6f28c674291b645de2b4900050805e52c9e0`, SHA-256 `77e2c1c3f5d530ed6d09009a7e7bd14e9588839dc579f97b4bbd5948abe9301d` (was `8212da6a651fe8a7c23bd24fe7bd8ee792ecc4f7d4f4c4b56fadcd4b477defd9`). It binds the new page digest, and block 2 also expects `On branch main` and `nothing to commit (create/copy files and use "git add" to track)`.
+- Seed: SHA-256 `7b4bcd29cf58d1ae15aa56f5c63211ed5e0344dfb064c2da3ac05d68df443de3`, 139 claims, 74 sources (70 external), parent `20153a20`.
+- Scratch packet, built with main's builder (literal check of #4177, link check of #4205) and `--prior-verdicts` set to the fix-round-1 verdicts: SHA-256 `7a427a33cce3cda15353ccf7ec18d353af4e3208c659944978647f928efd7ad1`, exit 0, no verifier called.
+  - Census scope `page`; changed ranges lines 70-114, 471-482 and 722-770. No claim removed or requested; no coverage waiver.
+  - 78 carried. 61 re-verified in 6 batches (five of 12, one of 1): 5 `added` (G06-135, G06-136, G06-138, G06-139, G06-141); 15 `affected`, all SUPPORTED, so they are the round's only possible verdict flips (G06-014 to G06-021, G06-120, G06-121, G06-122, G06-129 and G06-130 in the edited Configure section; G06-083 and G06-085 in Common Mistakes); 40 `source_changed` (the page self-citations G06-001 to G06-004, G06-118 and G06-124; the 31 claims citing the lab proof; G06-055, G06-082 and G06-084); 1 `touched` (G06-134). G06-004 also cites the 0.5 page, which changed on main.
   - Zero `candidate_coverage_gap` on batched claims. The only gaps are 13 link rows on the 11 carried claims named in fix round 1 (G06-010, 011, 025, 041, 042, 066, 070, 078, 079, 080, 081); none is batched.
   - Shadow census (the literal check rerun with the page, the lab proof and sibling pages stripped from every candidate list): 0 literal gaps.
 
@@ -29,33 +29,37 @@ python3 -B -m scripts.quality.build_source_receipt packet \
 
 | Item | Line | Class | Disposition |
 |---|---:|---|---|
-| G06-022 | 111 | A | Candidate repair, page unchanged. The claim now covers the whole sentence, including the "nothing to commit" hint (the line 111 omission). Added candidate: the pinned `wt-status.c`. The lab proof's block 2 now checks both strings on every run. |
-| Omission | 111 | A, C | Covered by the extended G06-022. |
+| G06-022 | 111 | A | Page edit 3 (review F1) and candidate repair. The claim covers the whole sentence, including the "nothing to commit" hint (the line 111 omission). Added candidate: the pinned `wt-status.c`. The lab proof's block 2 checks both strings on every run. |
+| Omission | 111 | A, C | Covered by G06-022. |
 | G06-055 | 384 | B | Candidate repair, page unchanged. Added candidate: Pro Git, "Git Branching - Remote Branches" (new capture). |
-| G06-084 | 479 | D | Page edit (below). The adjudicated cause was false for any repository that has commits, so no candidate could support it. Added candidate: `wt-status.c`. |
+| G06-084 | 479 | D | Page edit 1. The adjudicated cause was false for any repository that has commits, so no candidate could support it. Added candidate: `wt-status.c`. |
 | Omission | 469 | C | New claim G06-135 with Pro Git "What is Git?", `glossary-content.adoc` and the github.com page the line links. |
-| Omission | 724 | C | Page edit: the clause is removed (below). |
+| Omission | 724 | C | Page edit 2: the clause is removed. |
 
 **Page edit 1 (G06-084, line 479).** Before: "The working directory contains changes, but the staging area is empty when `git commit` runs. \| Run `git status`, stage the intended files with `git add`, inspect again, and retry the commit." After: "The changes are only in the working directory, and `git commit` without other arguments commits only staged changes. \| Run `git status`, stage the intended files with `git add`, and retry the commit." The cause now says what `git-add.adoc` says and also holds for a first commit. "Inspect again" is dropped because the adjudicator found no candidate that asks for it.
 
-**Page edit 2 (omission, line 724).** Before: "Create and test the ignore rules; an exception permits staging that file but does not add or commit it automatically." After: "Create and test the ignore rules." The page changes anyway for G06-084, and the Task 6 block's claims (G06-101, G06-102) cite the lab proof, so they re-verify anyway: the removal re-opens no further claim and carries no verification risk. The checklist at line 728 still has the learner see the root `audit-trail.log` as untracked.
+**Page edit 2 (omission, line 724).** Before: "Create and test the ignore rules; an exception permits staging that file but does not add or commit it automatically." After: "Create and test the ignore rules." The Task 6 block's claims (G06-101, G06-102) cite the lab proof and re-verify anyway, so the removal re-opens no further claim. The checklist at line 728 still has the learner see the root `audit-trail.log` as untracked.
+
+**Page edit 3 (G06-022, line 111, review F1).** Before: "In a brand-new repository with no tracked files and no commits, `git status` reports …". After: "In the empty folder you initialized on `main`, with no files and no commits yet, `git status` reports …". `wt-status.c` prints the "nothing to commit (create/copy files …)" hint only when there are no untracked files either; with an untracked file it prints "nothing added to commit but untracked files present". The sentence now names the state the line 106 prompt sets up and lab block 2 checks (`test -z "$(git status --porcelain --untracked-files=all)"`). This edit makes the Configure section (lines 70-114) changed context, so its 13 other claims re-verify as `affected`.
+
+**Page edit 4 (line 476, editorial nit ED-N1).** "GitHub's import guide" is now an inline link to the captured GitHub page, as the fix-round-1 editorial suggested. G06-134's text follows the page, and G06-082, on the same line, gains that page as a candidate for the link check.
 
 ## Stating text for every new or changed claim
 
-Each quote is literal text of a retained capture (whitespace as captured).
+Each quote is a literal excerpt of a retained capture. Where a passage spans lines, line breaks are shown as spaces; `/` separates non-adjacent excerpts.
 
 | Claim | Line | Claim text (shortened) | Stating text |
 |---|---:|---|---|
-| G06-022 | 111 | `git status` reports branch `main`, "No commits yet" and "nothing to commit (create/copy files and use \"git add\" to track)" | `wt-status.c`: `_("On branch ")`; `: _("No commits yet"));`; in the `s->is_initial` branch `_("nothing to commit (create/"` `"copy files and use \"git "` `"add\" to track)\n"`. `git-init.adoc`: `--initial-branch=<branch-name>`. Lab proof block 2: `"On branch main"`, `"No commits yet"`, `"nothing to commit (create/copy files and use \"git add\" to track)"`. |
+| G06-022 | 111 | In the empty folder you initialized on `main`, with no files and no commits yet, `git status` reports branch `main`, "No commits yet" and "nothing to commit (create/copy files and use \"git add\" to track)" | `wt-status.c`: `_("On branch ")` / `: _("No commits yet"));` / in the `s->is_initial` branch `_("nothing to commit (create/"` `"copy files and use \"git "` `"add\" to track)\n"`, reached only after the `s->untracked.nr` branch. `git-init.adoc`: `--initial-branch=<branch-name>`. Lab proof block 2: `"On branch main"`, `"No commits yet"`, `"nothing to commit (create/copy files and use \"git add\" to track)"`, and `test -z "$(git status --porcelain --untracked-files=all)"`. |
 | G06-096 | 582 | Status should show `main` and "No commits yet." | As G06-022 (`wt-status.c` added; the proof's block 2 checks both). |
 | G06-055 | 384 | Ahead and behind counts use your local record of the remote, so fetch before relying on them. | Pro Git "Remote Branches": "It’s important to note that these numbers are only since the last time you fetched from each server. This command does not reach out to the servers, it’s telling you about what it has cached from these servers locally. If you want totally up to date ahead and behind numbers, you’ll need to fetch from all your remotes right before running this." |
 | G06-084 | 479 | `git commit` without other arguments commits only staged changes; stage with `git add` and retry | `git-add.adoc`: "When you run `git commit` without any other arguments, it will only commit staged changes." `git-status.adoc`: "the second and third are what you _could_ commit by running `git add` before running `git commit`." `wt-status.c`: `_("no changes added to commit "` `"(use \"git add\" and/or "`. |
-| G06-135 | 469 | Object identifiers are part of Git's integrity model. | Pro Git "What is Git?": "Git Has Integrity" / "Everything in Git is checksummed before it is stored and is then referred to by that checksum." `glossary-content.adoc`: "object identifier, object ID, oid:: Synonyms for <<def_object_name,object name>>." and "hash:: In Git's context, synonym for <<def_object_name,object name>>." |
+| G06-082, G06-134 | 476 | the row's cause; GitHub's import advice, now linked | Unchanged statements (fix-round-1 quotes: `merge-options.adoc`, "projects that started their lives independently"; GitHub: "To avoid errors, do not initialize the new repository with README, license, or gitignore files."). The GitHub page is the link's target. |
+| G06-135 | 469 | Object identifiers are part of Git's integrity model. | Pro Git "What is Git?": "Git Has Integrity" / "Everything in Git is checksummed before it is stored and is then referred to by that checksum." `glossary-content.adoc`: "object identifier, object ID, oid:: Synonyms for <<def_object_name,object name>>." / "hash:: In Git's context, synonym for <<def_object_name,object name>>." |
 | G06-136 | 323 | The long hexadecimal strings are commit identifiers. | `glossary-content.adoc`: "object name:: The unique identifier of an <<def_object,object>>.  The object name is usually represented by a 40 character hexadecimal string." `pretty-formats.adoc` (the default `medium` format): `commit <hash>`. |
-| G06-137 | 225 | Here nothing is staged, so it also reflects the edit since the last commit | `git-diff.adoc` EXAMPLES: "<1> Changes in the working tree not yet staged for the next commit." "<2> Changes between the index and your last commit" "<3> Changes in the working tree since your last commit". With nothing staged, <2> is empty and <1> shows the same changes as <3>. |
 | G06-138 | 138 | untracked because it exists on disk but is not part of the next snapshot | Pro Git "Recording Changes": "Untracked basically means that Git sees a file you didn’t have in the previous snapshot (commit), and which hasn’t yet been staged; Git won’t start including it in your commit snapshots until you explicitly tell it to do so." |
 | G06-139 | 164 | under changes to be committed, which means it is staged | Pro Git "Recording Changes": "You can tell that it’s staged because it’s under the “Changes to be committed” heading." |
-| G06-140 | 390 | Fetch and inspect both histories before choosing how to combine them. | `git-push.adoc`: "you would need to first fetch the history from the repository, create a history that contains changes done by both parties, and push the result back." The rendered `git-scm.com/docs/git-push` page is a candidate for the line's link. |
+| G06-141 | 443 | Shared ignore policy prevents common local noise from appearing for every contributor. | `gitignore.adoc`: "Patterns which should be version-controlled and distributed to other repositories via clone (i.e., files that all developers will want to ignore) should go into a `.gitignore` file." / "A `gitignore` file specifies intentionally untracked files that Git should ignore." `git-status.adoc`: "paths in the working tree that are not tracked by Git (and are not ignored by linkgit:gitignore[5])". |
 
 ## Class census
 
@@ -72,6 +76,8 @@ Members: every statement that gives Git's output wording.
 | Illustrative outputs (fenced lines 141-149, 167-173, 199-200) | Unclaimed examples. Each line's text is in the pinned `wt-status.c`: `On branch `, `No commits yet`, `Untracked files`, `to include in what will be committed`, `nothing added to commit but` / `untracked files present (use`, `Changes to be committed`, `to unstage`, `new file:`, `nothing to commit, working tree`. G06-029 covers the commit output at 185-187. |
 | Quiz 2 question (493): "Git said nothing was added to commit" | A paraphrase inside a question; `wt-status.c` prints "no changes added to commit". |
 
+**Review F1 class** (an output claim whose stated condition admits a state in which Git prints something else): G06-022 was the only member and is fixed. The others state a condition that matches what Git checks: G06-096 ("No commits yet" depends only on there being no commit), G06-138 (the new, unignored `namespace.yaml`), G06-139 (after `git add`), G06-030 (its own conditions on untracked-file reporting), G06-125 (the reveal's stated ignore rules) and the lab claims, whose states the proof's `verify` lines pin.
+
 ### B. Mechanism or advice about the local record of a remote that no candidate states
 
 Members: every statement about remote-tracking refs, ahead and behind counts, or fetching before acting (page search for `fetch`, `record of the remote`, `remote-tracking`, `ahead`, `behind`).
@@ -80,7 +86,7 @@ Members: every statement about remote-tracking refs, ahead and behind counts, or
 |---:|---|---|
 | 373 | G06-053 | Carried SUPPORTED; quotes `glossary-content.adoc` (remote-tracking ref) and `git-fetch.adoc`. "First inspect your working state and the remote history" is advice restating G06-075. |
 | 384 | G06-055 | Fixed (Pro Git). |
-| 390 | "Fetch and inspect both histories …" | New claim G06-140 (`git-push.adoc`). |
+| 390 | "Fetch and inspect both histories before choosing how to combine them." | Advice, not claimed (review F3: `git-push.adoc` states the fetch-first half, not the inspection step). |
 | 458, 459 | G06-075 (carried), G06-076 (re-verifies) | SUPPORTED; quotes `git-fetch.adoc` (stores to the local `refs/remotes/origin/` namespace) and `git-push.adoc` (first fetch). |
 | 477 | G06-083 | `affected` (flip candidate); its fix-round quote is `git-push.adoc`'s first-fetch sentence. |
 | 864, 883, 908 | G06-109, G06-110, G06-112 | Re-verify (proof). G06-110 keeps `git-fetch.adoc`, which states the local `refs/remotes/origin/` copy. |
@@ -93,11 +99,12 @@ Method: a character census marked every page character that some claim's text co
 
 | Kind | Lines | Disposition |
 |---|---|---|
-| Git behaviour no claim stated | 111, 138, 164, 225, 323, 390, 469 | Claimed (G06-022, G06-138, G06-139, G06-137, G06-136, G06-140, G06-135). |
+| Git behaviour no claim stated | 111, 138, 164, 323, 443, 469 | Claimed (G06-022, G06-138, G06-139, G06-136, G06-141, G06-135). |
 | Statement the round reported as omitted | 724 | Removed (page edit 2). |
-| Restates a neighbouring claim | 55 (editor writes the folder), 59 (exercise branch `main`; G06-122), 72 (output may differ; G06-015), 84 (G06-016, G06-017), 86 second clause (lab block 2; G06-095), 158 last sentence (G06-028), 176 (G06-009, G06-011), 190, 196 (G06-030), 231, 274 (G06-033, G06-040), 307 (G06-043), 331 (G06-045), 357 (G06-049; G06-134's GitHub guide gives the Quick Setup URL), 390 first two sentences (G06-093), 398 last clause, 475 fix and 481 (G06-061, G06-063), 467 and 468 link sentences (G06-078 and G06-079 cite those sources), 523 second clause (G06-092), 530 last sentence (G06-093 "may"), 892 (G06-110, G06-111) | No new fact. |
-| Advice and recommendations | 57, 96, 104, 117, 208, 248, 263, 295, 366, 373, 388, 392, 402, 461, 476 second fix sentence, 488, 502, 516, 523, 530, 898, 958 | Not factual claims. |
-| Framing and pedagogy | 19-31, 35, 119, 212, 299, 301, 325, 338, 396, 404, 437, 441-446 rationale cells, 450, 463, 475/478/480 cause cells (scenarios) | Not factual claims. |
+| Restates a neighbouring claim | 55 (editor writes the folder), 59 (exercise branch `main`; G06-122), 72 (output may differ; G06-015), 84 (G06-016, G06-017), 86 second clause (lab block 2; G06-095), 158 last sentence (G06-028), 176 (G06-009, G06-011), 190, 196 (G06-030), 225 "Here nothing is staged …" (G06-033 and G06-034 on the same line; review F2), 231, 274 (G06-033, G06-040), 307 (G06-043), 331 (G06-045), 357 (G06-049; G06-134's GitHub guide gives the Quick Setup URL), 390 first two sentences (G06-093), 398 last clause, 475 fix and 481 (G06-061, G06-063), 467 and 468 link sentences (G06-078 and G06-079 cite those sources), 523 second clause (G06-092), 530 last sentence (G06-093 "may"), 892 (G06-110, G06-111) | No new fact. |
+| Advice and recommendations | 57, 96, 104, 117, 208, 248, 263, 295, 366, 373, 388, 390 last sentence, 392, 402, 461, 476 second fix sentence, 488, 502, 516, 523, 530, 898, 958 | Not factual claims. |
+| Practice rationale (patterns table) | 441 ("You catch accidental edits …"), 442 ("Reviewers can understand and revert one logical change …"), 445 ("Incident review becomes slower …") | Benefits of a working habit, not Git behaviour. The table's Git-behaviour cells are claimed: 443 (G06-141, review F4), 444 (G06-069), 446 (G06-070). |
+| Framing and pedagogy | 19-31, 35, 119, 212, 299, 301, 325, 338, 396, 404, 437, 450, 463, 475/478/480 cause cells (scenarios) | Not factual claims. |
 | Instructions, prompts, checklists, summaries and "See …" link sentences | Hands-On Exercise prose (536-999), Pause-and-predict prompts, `<summary>` lines, 1003-1011 | Not factual claims; lab statements are checked by the proof. |
 
 ### D. Cause or advice that the candidates do not state
@@ -107,18 +114,30 @@ Members: the Common Mistakes cause and fix cells (475-481) and every claimed adv
 | Member | Disposition |
 |---|---|
 | G06-084 (479) | Fixed (page edit 1). |
-| G06-082, G06-134 (476), G06-083 (477), G06-085 (480) | `affected`; each fix-round quote states its text (`merge-options.adoc` "started their lives independently"; GitHub's import guide; `git-push.adoc` first-fetch; `git-rm.adoc` `--cached` leaves working tree files alone). |
+| G06-082, G06-134 (476), G06-083 (477), G06-085 (480) | Re-verify; each fix-round quote states its text (`merge-options.adoc` "started their lives independently"; GitHub's import guide; `git-push.adoc` first-fetch; `git-rm.adoc` `--cached` leaves working tree files alone). |
 | G06-067, G06-072, G06-075, G06-076, G06-089, G06-109 | SUPPORTED; each quote names the command whose documented behaviour the step uses. |
 | G06-088 (495 "Inspect the staged patch and retry the commit"), G06-133 (530 "then verify the result before retrying the push") | The same advice shape as the dropped "inspect again". Both are SUPPORTED with recorded rationales (G06-088: `git status -v` or `git diff --cached` shows the staged patch; G06-133: `git-merge.adoc` and `git-commit.adoc`). Carried, not re-opened: an edit in the Quiz block would make its 13 claims flip candidates. A later re-verification could judge them as G06-084 was. |
 | Unclaimed cells 475, 478, 480, 481 | Scenario premises and advice; their facts restate G06-061, G06-062, G06-063, G06-074 and G06-085. |
 
+## Review of record, round 1
+
+`gpt-6.2-sol` (openai, Codex) at `7968c4c975f071a72c016f5396fe9b1701bd56a9`: CHANGES_REQUESTED. It rebuilt the packet byte for byte and confirmed the counts, the coverage result and the lab binding.
+
+| Finding | Disposition |
+|---|---|
+| F1 (P2), G06-022: the hint also needs no untracked files | Fixed: page edit 3 and the class census above. |
+| F2 (P2), G06-137 (line 225) was derived from three documented comparisons, not stated | Fixed: G06-137 removed. The clause stays on the page as a consequence of G06-033 and G06-034 on the same line, as the finding's fix text notes; an edit to line 225 would re-open lines 115-296 and make its 17 carried claims flip candidates. |
+| F3 (P2), G06-140 (line 390): no candidate states the inspection step | Fixed: G06-140 removed; the sentence is recorded as advice (class B). |
+| F4 (P2), line 443's sharing rationale was unclaimed | Fixed: new claim G06-141 (`gitignore.adoc`); the table's other rationale cells are censused above. |
+| F5 (P3), the stating-text table promised captured whitespace | Fixed: the table now says line breaks are shown as spaces. |
+
 ## Carried residuals
 
-- **`git config --get` (lines 90, 93, 573, 574; lab block 2 `verify`).** Kept. The pinned `git-config.adoc` lists `--get` under DEPRECATED MODES ("Replaced by `git config get [--value=<pattern>] <name>`"), so Git 2.56 still documents and accepts it, and the lab passes. The pinned `Documentation/RelNotes/2.46.0.adoc` says: "The operation mode options (like "--get") the "git config" command uses have been deprecated and replaced with subcommands (like "git config get")." Git before 2.46 has no `git config get`, and lines 72 and 78 tell learners their installed version may differ, so `--get` is the form that runs on both. Owner follow-up: at the next content pass of the Configure section, add that Git 2.46 and later also accept `git config get` (that edit re-opens the section's claims). G06-130 stays carried SUPPORTED.
+- **`git config --get` (lines 90, 93, 573, 574; lab block 2 `verify`).** Kept. The pinned `git-config.adoc` lists `--get` under DEPRECATED MODES ("Replaced by `git config get [--value=<pattern>] <name>`"), so Git 2.56 still documents and accepts it, and the lab passes. The pinned `Documentation/RelNotes/2.46.0.adoc` says: "The operation mode options (like "--get") the "git config" command uses have been deprecated and replaced with subcommands (like "git config get")." Git before 2.46 has no `git config get`, and lines 72 and 78 tell learners their installed version may differ, so `--get` is the form that runs on both. Owner follow-up: at a later content pass of the Configure section, add that Git 2.46 and later also accept `git config get`. G06-130 re-verifies unchanged (`affected`).
 - **11 carried link gaps** (G06-010, 011, 025, 041, 042, 066, 070, 078, 079, 080, 081). None re-verifies in fix round 2, so the packet does not refuse them. Fix each when its claim next re-verifies.
 
 ## Lab and evidence
 
-- Local: `lab_proof.py check` binds the proof; `lab_proof.py run` passed all 25 blocks (82 statements, 20 required blocks) on Git 2.53.0 with a scratch HOME. A copy with the two new expectations altered failed block 2 ("the block did not print …"), so both checks are live.
+- Local: `lab_proof.py check` binds the proof; `lab_proof.py run` passed all 25 blocks (82 statements, 20 required blocks) on Git 2.53.0 with a scratch HOME. A copy with the two new block 2 expectations altered failed block 2 ("the block did not print …"), so both checks are live.
 - The hosted run, the editorial call and the review of record are recorded on the PR.
 - The evidence archive holds the 70 retained captures (pass as `--captures-dir` for the receipt), the proposals, the scratch packet, the census output and the tools.
