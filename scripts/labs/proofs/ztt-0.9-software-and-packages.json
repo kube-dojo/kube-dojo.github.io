@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "389e32018f6631a6ee9bf7ce440a7a21996ee94d99303efdd3e3aa4c1be3888d",
+  "page_sha256": "26deeeb9ba8fafa5f748574025b283b692ed21f1cde0c0aef25fd7e9a35609cf",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Task 1: Refresh the Package Catalog",
       "line": 476,
       "lang": "bash",
-      "sha256": "cf54167f7dde68277bcb97b78d8089722e5bda4f59a16c3a19925870d4d14cec",
+      "sha256": "fe1deab9a1a8d1a1cc3d4da9660de8abbe98790511d434e078843faa377c96a2",
       "statements": 1,
       "run": "required"
     },
@@ -133,11 +133,16 @@
       "heading": "Task 3: Install and Use `tree`",
       "line": 556,
       "lang": "bash",
-      "sha256": "c955f44a19603b8c20dd4145a03b179a5f9e13e1115cd7bfa20403db2a21aded",
+      "sha256": "afb0350ecc8c260921ac7e9da1ae58e91531245e15e29f0487919b0fcddca6ae",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "kubedojo-tree-practice"
+        "notes",
+        "recipes",
+        "directories, 0 files"
+      ],
+      "verify": [
+        "! tree -L 1 ~/kubedojo-tree-practice | grep -q -e desserts -e tiramisu"
       ]
     },
     {
@@ -159,7 +164,7 @@
       "heading": "Task 4: Search, List, and Check Versions",
       "line": 592,
       "lang": "bash",
-      "sha256": "25fdd092c83074d5edc8cc72eb2368d3efe850e9e2d13ac696a8e107f6ff8f13",
+      "sha256": "d43e626020f96eac4c1f6eb318a5af04eeb8e5ecce3da63e1ece451542eb5425",
       "run": "skip",
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
@@ -173,6 +178,7 @@
       "run": "required",
       "expect_output": [
         "Depends:",
+        "Suggests:",
         "Installed:",
         "Candidate:"
       ]

@@ -285,10 +285,10 @@ On macOS, list outdated Homebrew packages with:
 brew outdated
 ```
 
-`apt upgrade` installs the available upgrades. It installs new packages when an upgrade needs them, but it never removes an installed package: if upgrading a package would require removing another one, that upgrade is not performed. You will often see the refresh and the upgrade joined with `&&`, which means "run the second command only if the first command succeeds." Upgrading after a failed metadata refresh would act on stale information.
+`apt upgrade` installs the available upgrades. It installs new packages when an upgrade needs them, but it never removes an installed package: if upgrading a package would require removing another one, that upgrade is not performed. You will often see the refresh and the upgrade joined with `&&`, which means "run the second command only if the first command succeeds." By default, though, `apt update` can still exit successfully after a transient error while refreshing one of your sources, so `&&` alone could start an upgrade from stale information. The `--error-on=any` option makes any refresh error fail the command, which stops the chain:
 
 ```bash
-sudo apt update && sudo apt upgrade
+sudo apt update --error-on=any && sudo apt upgrade
 ```
 
 Homebrew uses a similar two-step shape with different verbs. `brew update` refreshes Homebrew's metadata, while `brew upgrade` upgrades outdated, unpinned packages.
@@ -373,7 +373,7 @@ Version checks are a practical habit because bug reports and setup guides often 
 htop --version
 ```
 
-For deeper dependency inspection on Debian-based systems, `apt-cache depends` lists each dependency of a package and the packages that can satisfy it. You do not need to memorize every line, but you should recognize that package metadata is queryable evidence.
+For deeper dependency inspection on Debian-based systems, `apt-cache depends` lists a package's relationships by type, such as `Depends:` and `Suggests:`, with the packages that can satisfy each one. The `Depends:` lines name the packages it needs; `Suggests:` lines are optional extras. You do not need to memorize every line, but you should recognize that package metadata is queryable evidence.
 
 ```bash
 apt-cache depends htop
@@ -470,10 +470,10 @@ On Windows, use an authorized Ubuntu WSL shell or an appropriate Ubuntu lab shel
 
 ### Task 1: Refresh the Package Catalog
 
-On Ubuntu or Debian, refresh the package list before installing anything. Read the output and notice that this command downloads metadata rather than installing any update.
+On Ubuntu or Debian, refresh the package list before installing anything. The `--error-on=any` option makes the command fail if any source could not be refreshed, so a successful finish means the refresh worked. Read the output and notice that this command downloads metadata rather than installing any update.
 
 ```bash
-sudo apt update
+sudo apt update --error-on=any
 ```
 
 On macOS, refresh Homebrew's metadata. If Homebrew is not installed on your machine, use the official Homebrew installation documentation before continuing rather than copying installer commands from an unrelated page.
@@ -484,7 +484,7 @@ brew update
 
 <details><summary>Solution notes for Task 1</summary>
 
-The successful result is not a particular package count. The important sign is that the command completes without authentication, network, or repository errors. If Linux asks for your password after `sudo`, type it even though the terminal normally does not display characters.
+The successful result is not a particular package count. The important sign is that the command completes without authentication, network, or repository errors; with `--error-on=any`, any such error also makes it exit with a failure status. If Linux asks for your password after `sudo`, type it even though the terminal normally does not display characters.
 
 </details>
 
@@ -550,10 +550,10 @@ Now predict what `tree` prints for a folder that does not exist, then check:
 tree ~/kubedojo-no-such-folder
 ```
 
-Finally, limit the depth of a larger listing. The `-L 1` option means "show only one level deep."
+Finally, limit the depth. The `-L 1` option means "show only one level deep," so this listing shows `notes` and `recipes` but not `desserts` or `tiramisu.txt`:
 
 ```bash
-tree ~ -L 1
+tree -L 1 ~/kubedojo-tree-practice
 ```
 
 <details><summary>Solution notes for Task 3</summary>
@@ -589,7 +589,7 @@ htop --version
 On macOS:
 
 ```bash
-brew list
+brew list | head -n 20
 brew search "monitor"
 htop --version
 ```
@@ -604,11 +604,11 @@ The installed list, the search results and a version string answer the three que
 
 ### Task 5: Inspect Dependencies
 
-Now explain `htop` to your study group: what it depends on, and whether the version on your machine is the newest one your repositories offer. Decide which metadata commands answer each part before you open the hints.
+Now explain `htop` to your study group: what it depends on, and whether the version on your machine is the candidate, the version `apt` would install from your current sources. Decide which metadata commands answer each part before you open the hints.
 
 <details><summary>Hint 1: where the answers live</summary>
 
-The package manager's metadata answers both parts. One command shows a package's full description, another lists only its dependencies, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows the summary.
+The package manager's metadata answers both parts. One command shows a package's full description, another lists its relationships to other packages by type, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows the summary.
 
 </details>
 
@@ -632,7 +632,7 @@ brew info htop
 
 <details><summary>Solution notes for Task 5</summary>
 
-You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description, and `apt-cache depends` lists each dependency with the packages that can satisfy it. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version `apt` would install. On macOS, look for the same kinds of detail in the `brew info` summary. That explanation is the bridge between running commands and diagnosing package behavior.
+You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` labels each relationship: the `Depends:` lines are what `htop` needs, while `Suggests:` lines are optional. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version `apt` would install. On macOS, look for the same kinds of detail in the `brew info` summary. That explanation is the bridge between running commands and diagnosing package behavior.
 
 </details>
 
