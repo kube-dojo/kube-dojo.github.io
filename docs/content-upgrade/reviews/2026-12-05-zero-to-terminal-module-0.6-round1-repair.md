@@ -5,18 +5,19 @@ This repair answers the refused first source round of Zero to Terminal 0.6 "Git 
 ## Binding
 
 - Parent seed SHA-256 `b2d9c1bfad3957af3868dd214a1539e57106529ce65be3679afbbba92378485a` (119 claims, 50 sources), round-1 verdicts SHA-256 `fe68cefa80d85ee98a5b3f3f34730004ded3019ec4bbfec71b80439595bc83ea` (105 SUPPORTED, 14 UNSUPPORTED, 3 omissions).
-- Page before: blob `5d982343401343e1131d11ff1def64502feaa19e`, SHA-256 `0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3`. Page after: blob `bc3d352d86a55723e5ea811d54edd80782a00fbc`, SHA-256 `cbcbb1066d0993276397e6324dd0a1c3d302d7d8b18a4e5a9add4a3f8c4d9c9c`.
-- Lab proof `scripts/labs/proofs/ztt-0.6-git-basics.json`: blob `35e691fb9fddc172c5e51033360b75b017fb46eb`, SHA-256 `4571df7554df41318f923f757dea263857d6c3ff96c051ed8c5d38f0e890cccd`.
-- New seed SHA-256 `f5d1663624793306644833bdbed96872880d70ef31d08e91bb1d52f0275dc988`: 133 claims, 75 sources (71 external, none redacted), parent `b2d9c1bf`. Author `claude-opus-5-5` (anthropic). It was built after main `334c99bdb` (#4205, the link-coverage check) was combined into the branch, with the pinned scanner `trufflehog 3.99.0`.
-- Scratch packet (not committed) SHA-256 `f1ec41eb91fe154d68b684f632768b58d4fd70286056d78e6668633972b11f4c`, built with `--prior-seed` (the parent) and `--prior-verdicts` (round 1). No verifier was called.
+- Page before: blob `5d982343401343e1131d11ff1def64502feaa19e`, SHA-256 `0a4a814a194b52de1f40126dabfce0fa8cb133193aad846126cb5745d250f1d3`. Page after: blob `be28311245a0d0ca5c705a06bf4907de5cf02758`, SHA-256 `a049d7d31163579bf1902e212f9bd61372fd6ac87cd7d35e4825c57df91b1c68`.
+- Lab proof `scripts/labs/proofs/ztt-0.6-git-basics.json`: blob `23f19b28a953a702a1ee48337361558c856e54a3`, SHA-256 `8212da6a651fe8a7c23bd24fe7bd8ee792ecc4f7d4f4c4b56fadcd4b477defd9`.
+- New seed SHA-256 `20153a209c86359d5337c59c2556e6fc8934ccf5ed9ae9e625a65f101619556a`: 134 claims, 73 sources (69 external, none redacted), parent `b2d9c1bf`. Author `claude-opus-5-5` (anthropic). It was built after main `334c99bdb` (#4205, the link-coverage check) was combined into the branch, with the pinned scanner `trufflehog 3.99.0`.
+- Scratch packet (not committed) SHA-256 `5206c97727051b1a0416587d05c44f04db700ecc07e94b913d80328e5d91040f`, built with `--prior-seed` (the parent) and `--prior-verdicts` (round 1). No verifier was called.
 
 ## What changed
 
 | File | Change |
 |---|---|
-| Page, line 388 (G06-057) | "A plain pull's behavior depends on Git version and configuration." became "In Git 2.56, a plain pull is fast-forward only by default unless configuration such as `pull.rebase` or `pull.ff` chooses another method." The pinned `git-pull.adoc` says `git pull --ff-only` "is the default" and that `pull.rebase`, `pull.squash` or `pull.ff` set another behaviour. The v2.56.0 tag object names commit `a018953688f1b10bddf91bff8747068f5f4746a4`, which the manuals are pinned to. This is the only page edit. |
+| Page, line 388 (G06-057) | "A plain pull's behavior depends on Git version and configuration." became "In Git 2.56, a plain pull is fast-forward only by default unless configuration such as `pull.rebase` or `pull.ff` chooses another method." The pinned `git-pull.adoc` says `git pull --ff-only` "is the default" and that `pull.rebase`, `pull.squash` or `pull.ff` set another behaviour. The v2.56.0 tag object names commit `a018953688f1b10bddf91bff8747068f5f4746a4`, which the manuals are pinned to. This is the planned page edit. |
+| Page, line 476 (G06-082, review F1) | The Common Mistakes cause "Someone initialized a local repository and a hosting service created a separate first commit." became "The two histories started independently." (`merge-options.adoc`: `git merge` "refuses to merge histories that do not share a common ancestor" of "two projects that started their lives independently"). The fix cell gained "To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises." (GitHub "Adding locally hosted code": "To avoid errors, do not initialize the new repository with README, license, or gitignore files."), claimed as G06-134. Round 1 of the review of record found that no candidate states the old cause. |
 | Lab proof | The page SHA-256 binding moved to the new bytes; no block changed. Block 3 now also expects `[main (root-commit) ` and `] docs: add initial readme\n 1 file changed, 1 insertion(+)`. Block 23 now also expects the file headers and hunk header `--- a/deployment.yaml\n+++ b/deployment.yaml\n@@ -3,4 +3,4 @@` and the changed replica line as `-  replicas: 3\n+  replicas: 2\n`. `lab_proof.py check` binds all 25 blocks. A local `lab_proof.py run` passed every required block; mutating either new expectation failed the run at its block. |
-| Seed | 22 parent claims changed candidates (one also follows the new page text) and 14 claims were added. 63 claims carry their round-1 verdicts. |
+| Seed | 22 parent claims changed candidates (G06-057 and G06-082 also follow the new page text) and 15 claims were added. 60 claims carry their round-1 verdicts. |
 
 ## Class census
 
@@ -51,7 +52,7 @@ Census method: the regex `^include::` over the retained text of every external s
 
 `gitglossary.adoc` and `gitrevisions.adoc` are pure stubs: their only content is the include. The other 18 carry their own option text, and the includes add shared sections (options, formats, configuration).
 
-85 claims have at least one of these files as a candidate. Each row gives the round-1 verdict, the stub candidates, the sources the round-1 judgment cited, and the disposition. Totals: 14 negatives repaired; 41 SUPPORTED claims carried; 24 SUPPORTED claims re-verified this round for another reason with candidates kept; 4 SUPPORTED claims re-verified with a pure stub replaced; 2 SUPPORTED claims re-verified with the cited page added for the link gate. No SUPPORTED judgment quotes an `include::` line; every one of its quotes is captured text, so no carried claim rests on uncaptured content. A SUPPORTED claim's candidates changed only when it re-verifies anyway (page context, lab proof or page self-citation), either to replace a pure stub or to add a page its line links (the link gate below).
+85 claims have at least one of these files as a candidate. Each row gives the round-1 verdict, the stub candidates, the sources the round-1 judgment cited, and the disposition. Totals: 14 negatives repaired; 39 SUPPORTED claims carried; 26 SUPPORTED claims re-verified this round for another reason with candidates kept; 4 SUPPORTED claims re-verified with a pure stub replaced; 2 SUPPORTED claims re-verified with the cited page added for the link gate. No SUPPORTED judgment quotes an `include::` line; every one of its quotes is captured text, so no carried claim rests on uncaptured content. A SUPPORTED claim's candidates changed only when it re-verifies anyway (page context, lab proof or page self-citation), either to replace a pure stub or to add a page its line links (the link gate below).
 
 | Claim | Line | Round 1 | Stub candidates | Round-1 judgment cited | Disposition |
 |---|---:|---|---|---|---|
@@ -111,9 +112,9 @@ Census method: the regex `^include::` over the retained text of every external s
 | G06-075 | 458 | SUPPORTED | git-fetch.adoc | git-fetch.adoc, git-status.adoc | carried; round-1 quotes are captured text, candidates kept |
 | G06-076 | 459 | SUPPORTED | git-fetch.adoc, git-push.adoc | GitHub: adding locally hosted code, git-fetch.adoc, git-push.adoc | re-verified (source_changed); round-1 quotes are captured text, candidates kept |
 | G06-077 | 461 | SUPPORTED | git-clone.adoc, git-init.adoc | git-clone.adoc, git-init.adoc | carried; round-1 quotes are captured text, candidates kept |
-| G06-082 | 476 | UNSUPPORTED | git-clone.adoc, git-merge.adoc | git-merge.adoc | negative: added GitHub: adding locally hosted code, GitHub: creating a new repository, GitHub: quickstart for repositories, merge-options.adoc |
-| G06-083 | 477 | SUPPORTED | git-fetch.adoc, git-push.adoc | git-fetch.adoc, git-push.adoc | carried; round-1 quotes are captured text, candidates kept |
-| G06-084 | 479 | SUPPORTED | git-add.adoc, git-commit.adoc | git-add.adoc, git-commit.adoc, git-status.adoc | carried; round-1 quotes are captured text, candidates kept |
+| G06-082 | 476 | UNSUPPORTED | git-clone.adoc, git-merge.adoc | git-merge.adoc | negative: added merge-options.adoc |
+| G06-083 | 477 | SUPPORTED | git-fetch.adoc, git-push.adoc | git-fetch.adoc, git-push.adoc | re-verified (affected); round-1 quotes are captured text, candidates kept |
+| G06-084 | 479 | SUPPORTED | git-add.adoc, git-commit.adoc | git-add.adoc, git-commit.adoc, git-status.adoc | re-verified (affected); round-1 quotes are captured text, candidates kept |
 | G06-086 | 488 | SUPPORTED | git-log.adoc | git-scm.com/docs/git-log | carried; round-1 quotes are captured text, candidates kept |
 | G06-087 | 488 | SUPPORTED | git-diff.adoc | git-diff.adoc, git-status.adoc | carried; round-1 quotes are captured text, candidates kept |
 | G06-088 | 495 | SUPPORTED | git-add.adoc, git-commit.adoc | git-add.adoc, git-commit.adoc, git-status.adoc | carried; round-1 quotes are captured text, candidates kept |
@@ -151,11 +152,38 @@ Six negatives belong to class A proper (the verifier named an uncaptured include
 | G06-028 | 158 | long-format status headings | Pro Git "Recording Changes": "You can tell that it's staged because it's under the "Changes to be committed" heading. If you commit at this point, the version of the file at the time you ran git add is what will be in the subsequent historical snapshot." The lab proof's block 3 expects `Untracked files:` and `Changes to be committed:`. |
 | G06-029 | 182 | first-commit output | `sequencer.c` at the pinned commit prints `" (root-commit)"` for an initial commit; Pro Git "Recording Changes" explains the branch, checksum, files changed and line statistics in commit output; lab proof block 3 now expects `[main (root-commit) ` and `1 file changed, 1 insertion(+)`. The github.com page the line links is added for the link gate. |
 | G06-035 | 246 | two-file `@@` header; removal before addition | POSIX `diff` unified format: `"@@ -%s +%s @@"` ranges, deleted lines `"-%s"`, added lines `"+%s"`, and "A deleted line shall never be written immediately after an added line." GNU diffutils "Detailed Unified Format": `@@ from-file-line-numbers to-file-line-numbers @@`, space for common lines, `+` added, `-` removed. Lab proof block 23 now expects Git's own headers, hunk header and `-`/`+` order. |
-| G06-082 | 476 | cause of unrelated histories | `merge-options.adoc`: `git merge` "refuses to merge histories that do not share a common ancestor" of "two projects that started their lives independently"; GitHub "Creating a new repository": when importing, choosing README or other initial files "may introduce a merge conflict"; GitHub "Quickstart for repositories": a new repository is "initialized … with a README file" and a commit is a snapshot; GitHub "Adding locally hosted code": "To avoid errors, do not initialize the new repository with README, license, or gitignore files." |
+| G06-082 | 476 | cause of unrelated histories | No source states the old cause (a hosting service's separate first commit), so the page now gives the cause `merge-options.adoc` states: `git merge` "refuses to merge histories that do not share a common ancestor" of "two projects that started their lives independently". An earlier head of this PR offered three GitHub pages instead; review F1 showed they only imply the old cause. GitHub's import advice is kept as its own claim, G06-134. |
 | G06-092 | 523 | "not a git repository" report | `setup.c` at the pinned commit: `not a git repository (or any of the parent directories): %s`. |
 | G06-094 | 530 | status during a rebase | `wt-status.c` at the pinned commit: "You are currently rebasing" with hints such as `(fix conflicts and then run "git rebase --continue")`. |
 
 Sibling check: every round-1 negative is in class A, B or C, and the 105 SUPPORTED judgments each quote captured text that the verifier found sufficient. The census of uncovered statements below found no further behaviour claim without a stating candidate.
+
+**Review F1 census (a candidate that implies the claim instead of stating it).** After F1, every repaired negative and every new claim was checked against the seed text for a sentence that states it:
+
+| Claims | Stating text |
+|---|---|
+| G06-006 | Pro Git "What is Git?": "you can commit happily (to your local copy" and "it simply reads it directly from your local database". |
+| G06-007, G06-012 | `glossary-content.adoc`: the working tree is "The tree of actual checked out files"; a branch's most recent commit "is referred to as the tip of that branch"; `HEAD` is defined as the current branch, a reference to one of the heads except when detached. Pro Git "What is Git?" on the working tree placed on disk. |
+| G06-016 | `config/user.adoc`: `user.name` and `user.email` "determine what ends up in the `author` and `committer` fields of commit objects"; Pro Git: "every Git commit uses this information". |
+| G06-028 | Pro Git "Recording Changes" on the "Changes to be committed" heading and the version staged by `git add`. |
+| G06-029 | `sequencer.c` prints `" (root-commit)"` for an initial commit; Pro Git on branch, checksum and line statistics; `git-commit.adoc`: "Suppress commit summary message". |
+| G06-035 | POSIX `diff` and GNU diffutils unified format, and the lab proof's Git output. |
+| G06-043, G06-044, G06-100 | `rev-list-description.adoc` ("reverse chronological order by default"), `pretty-options.adoc` (`medium` default; `--oneline`; `--abbrev-commit` "show a prefix that names the object uniquely"), `pretty-formats.adoc` (`medium` and `oneline` layouts), `glossary-content.adoc` (object name, "colloquially called SHA-1"), `revisions.adoc` ("a leading substring that is unique within the repository"). |
+| G06-057 | `git-pull.adoc`: `--ff-only` "This is the default"; "set the configuration options `pull.rebase`, `pull.squash`, or `pull.ff`". |
+| G06-082 | `merge-options.adoc`, quoted above (page narrowed). |
+| G06-092, G06-094 | `setup.c`: `not a git repository (or any of the parent directories)`; `wt-status.c`: "You are currently rebasing" and its `git rebase --continue` hints. |
+| G06-120, G06-121, G06-123, G06-126 | Tag object `"tag": "v2.56.0"` for commit `a018953688f1b10bddf91bff8747068f5f4746a4`; `GIT-VERSION-GEN`: `DEF_VER=v2.56.0`; `help.c`: `git version %s`. |
+| G06-122, G06-129 | `git-init.adoc`: `--initial-branch=<branch-name>`; `git.adoc`: `--version` "Prints the Git suite version". |
+| G06-124 | The page's own diff and POSIX: deleted lines `-`, added lines `+`. |
+| G06-125 | `gitignore.adoc`: "An asterisk "`*`" matches anything except a slash" and "specifies intentionally untracked files that Git should ignore"; `git-status.adoc` shows untracked files. |
+| G06-127 | `git-log.adoc`: "Shows the commit logs"; `rev-list-description.adoc`: commits "reachable by following the `parent` links". |
+| G06-128, G06-132 | `git-push.adoc`: "Usually, `git push` will refuse to update a branch that is not an ancestor of the commit being pushed"; GitHub roles: "Read" to view, "Write" for "contributors who actively push". |
+| G06-130 | `git-config.adoc`: `--get <name>` (listed as replaced by `git config get`); `config/user.adoc`. |
+| G06-131 | Bash manual: `--noprofile`, `--norc`, and "A command invoked in this separate environment cannot affect the shell's execution environment." |
+| G06-133 | `git-merge.adoc`: "Use `git commit` or `git merge --continue` to seal the deal". |
+| G06-134 | GitHub "Adding locally hosted code": "To avoid errors, do not initialize the new repository with README, license, or gitignore files." |
+
+No other member relied on an implication.
 
 ### Class C: page wording beyond its source
 
@@ -209,11 +237,11 @@ The packet now refuses a batched claim when a link in its page span names no can
 
 ## Material cuts and outcome effect
 
-No page text was removed. The G06-057 reword drops the unsourced statement that a plain pull depends on the Git version and states the Git 2.56 default and the settings that change it. Outcome 4 (choose when to pull, fetch or pause) keeps its teaching: the paragraph still names `--no-rebase`, `--rebase` and `--ff-only`, and Task 8 still tries `git pull --ff-only` before merging.
+Two sentences were replaced. The G06-057 reword drops the unsourced statement that a plain pull depends on the Git version and states the Git 2.56 default and the settings that change it. Outcome 4 (choose when to pull, fetch or pause) keeps its teaching: the paragraph still names `--no-rebase`, `--rebase` and `--ff-only`, and Task 8 still tries `git pull --ff-only` before merging. The G06-082 change cuts the hosting-service example from the Common Mistakes cause. Its practical lesson stays, now as GitHub's own advice in the same row's fix cell, and outcome 3 (a safe local setup) is unaffected.
 
 ## Packet result (scratch, no verifier call)
 
-`build_source_receipt packet` on main's builder passed: the literal and link checks found no gap on any batched claim, and no coverage waiver was used. Census scope `page` (round 1 had omissions), changed range lines 340-393. 63 claims carried; 70 re-verified in 6 batches of 12, 12, 12, 12, 12 and 10: 14 added, 6 `affected` by the line-388 context (G06-048 to G06-052, G06-059, all SUPPORTED in round 1), and 50 `source_changed` (the page self-citations, every claim that cites the lab proof, and the candidate repairs above). A shadow census, rerunning the literal check with the page, the lab proof and sibling pages stripped from every candidate list, found no literal that only our own files contain.
+`build_source_receipt packet` on main's builder passed: the literal and link checks found no gap on any batched claim, and no coverage waiver was used. Census scope `page` (round 1 had omissions), changed ranges lines 340-393 and 471-482. 60 claims carried; 74 re-verified in 7 batches (six of 12 and one of 2): 15 added, 9 `affected` by the edited sections (G06-048 to G06-052, G06-059, G06-083 to G06-085, all SUPPORTED in round 1), and 50 `source_changed` (the page self-citations, every claim that cites the lab proof, and the candidate repairs above). A shadow census, rerunning the literal check with the page, the lab proof and sibling pages stripped from every candidate list, found no literal that only our own files contain.
 
 ## Evidence after this commit
 
@@ -223,4 +251,4 @@ The lab run, review of record, editorial call and deployed smoke bind the final 
 
 - The page teaches `git config --get user.name` (lines 90, 93, 573, 574). The pinned `git-config.adoc` lists `--get` among modes "Replaced by `git config get`". G06-130 claims the walkthrough lines as written; changing the command is a page and lab edit outside this repair.
 - The 11 carried link gaps above.
-- The six `affected` claims can flip in the fix round; flips need a second-family adjudication in the same task.
+- The nine `affected` claims can flip in the fix round; flips need a second-family adjudication in the same task.

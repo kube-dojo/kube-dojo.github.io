@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.6-git-basics",
-  "page_sha256": "cbcbb1066d0993276397e6324dd0a1c3d302d7d8b18a4e5a9add4a3f8c4d9c9c",
-  "page_commit": "547c919e1580096007e85d02447bfe69b2249592",
-  "page_blob": "bc3d352d86a55723e5ea811d54edd80782a00fbc",
+  "page_sha256": "a049d7d31163579bf1902e212f9bd61372fd6ac87cd7d35e4825c57df91b1c68",
+  "page_commit": "4bd9b33bf5a3cee7f6be9a667122768b857bec26",
+  "page_blob": "be28311245a0d0ca5c705a06bf4907de5cf02758",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc"
+        "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc"
+        "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc"
+        "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "line_end": 13,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc",
+        "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758",
         "git-object://0acd3d610094b5acc72712d709906159cbe1f78b"
       ]
     },
@@ -254,7 +254,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -323,7 +323,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -334,7 +334,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/sequencer.c",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
         "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc"
@@ -403,7 +403,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/diff-generate-patch.adoc",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html",
         "https://www.gnu.org/software/diffutils/manual/html_node/Detailed-Unified.html",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -455,7 +455,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -613,7 +613,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge-base.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/revisions.adoc",
         "https://git-scm.com/docs/git-merge-base"
       ]
@@ -731,7 +731,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
         "https://git-scm.com/docs/gitignore"
       ]
     },
@@ -743,7 +743,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
         "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
         "https://git-scm.com/docs/gitignore"
       ]
@@ -831,7 +831,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-restore.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -864,7 +864,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-fetch.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
         "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github"
       ]
     },
@@ -922,17 +922,14 @@
     },
     {
       "claim_id": "G06-082",
-      "claim_text": "Someone initialized a local repository and a hosting service created a separate first commit.",
+      "claim_text": "The two histories started independently.",
       "line_start": 476,
       "line_end": 476,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
-        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/merge-options.adoc",
-        "https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository",
-        "https://docs.github.com/en/repositories/creating-and-managing-repositories/quickstart-for-repositories",
-        "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github"
+        "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/merge-options.adoc"
       ]
     },
     {
@@ -1087,7 +1084,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-config.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1099,7 +1096,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1112,7 +1109,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1124,7 +1121,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1137,7 +1134,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1148,7 +1145,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/pretty-options.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/pretty-formats.adoc"
       ]
@@ -1162,7 +1159,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1173,7 +1170,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1186,7 +1183,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-commit.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1197,7 +1194,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1208,7 +1205,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1220,7 +1217,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-init.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/glossary-content.adoc"
       ]
     },
@@ -1243,7 +1240,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-clone.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1254,7 +1251,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1268,7 +1265,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1280,7 +1277,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-pull.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-merge.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1294,7 +1291,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1305,7 +1302,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1318,7 +1315,7 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1343,7 +1340,7 @@
         "https://www.gnu.org/software/bash/manual/bash.html",
         "https://www.gnu.org/software/coreutils/manual/coreutils.html",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-rev-parse.adoc",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1366,7 +1363,7 @@
       "candidate_source_refs": [
         "https://www.gnu.org/software/bash/manual/bash.html",
         "https://www.gnu.org/software/coreutils/manual/coreutils.html",
-        "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb"
+        "git-object://23f19b28a953a702a1ee48337361558c856e54a3"
       ]
     },
     {
@@ -1376,7 +1373,7 @@
       "line_end": 1011,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc",
+        "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758",
         "git-object://d2c9a3753e5da79858c3f3015dad21c84ad8ff82"
       ]
     },
@@ -1434,7 +1431,7 @@
       "line_end": 263,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc",
+        "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html",
         "https://www.gnu.org/software/diffutils/manual/html_node/Detailed-Unified.html",
         "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -1529,6 +1526,16 @@
       ]
     },
     {
+      "claim_id": "G06-134",
+      "claim_text": "To add an existing local project to GitHub, create the new repository without a README, license or `.gitignore` file, as GitHub's import guide advises.",
+      "line_start": 476,
+      "line_end": 476,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github"
+      ]
+    },
+    {
       "claim_id": "G06-131",
       "claim_text": "Start a child Bash so the practice settings stay there. Run this command by itself and wait for its prompt.\n\n```bash\nbash --noprofile --norc",
       "line_start": 540,
@@ -1540,9 +1547,9 @@
     }
   ],
   "sources": {
-    "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc": {
-      "retrieval_uri": "git-object://bc3d352d86a55723e5ea811d54edd80782a00fbc",
-      "snapshot_digest": "sha256:cbcbb1066d0993276397e6324dd0a1c3d302d7d8b18a4e5a9add4a3f8c4d9c9c",
+    "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758": {
+      "retrieval_uri": "git-object://be28311245a0d0ca5c705a06bf4907de5cf02758",
+      "snapshot_digest": "sha256:a049d7d31163579bf1902e212f9bd61372fd6ac87cd7d35e4825c57df91b1c68",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md"
     },
     "git-object://0acd3d610094b5acc72712d709906159cbe1f78b": {
@@ -1760,9 +1767,9 @@
       "text": "git-init(1)\n===========\n\nNAME\n----\ngit-init - Create an empty Git repository or reinitialize an existing one\n\n\nSYNOPSIS\n--------\n[synopsis]\ngit init [-q | --quiet] [--bare] [--template=<template-directory>]\n\t [--separate-git-dir <git-dir>] [--object-format=<format>]\n\t [--ref-format=<format>]\n\t [-b <branch-name> | --initial-branch=<branch-name>]\n\t [--shared[=<permissions>]] [<directory>]\n\n\nDESCRIPTION\n-----------\n\nThis command creates an empty Git repository - basically a `.git`\ndirectory with subdirectories for `objects`, `refs/heads`,\n`refs/tags`, and template files.  An initial branch without any\ncommits will be created (see the `--initial-branch` option below\nfor its name).\n\nIf the `GIT_DIR` environment variable is set then it specifies a path\nto use instead of `./.git` for the base of the repository.\n\nIf the object storage directory is specified via the\n`GIT_OBJECT_DIRECTORY` environment variable then the sha1 directories\nare created underneath; otherwise, the default `$GIT_DIR/objects`\ndirectory is used.\n\nRunning `git init` in an existing repository is safe. It will not\noverwrite things that are already there. The primary reason for\nrerunning `git init` is to pick up newly added templates (or to move\nthe repository to another place if `--separate-git-dir` is given).\n\nOPTIONS\n-------\n\n`-q`::\n`--quiet`::\n\nOnly print error and warning messages; all other output will be suppressed.\n\n`--bare`::\n\nCreate a bare repository. If `GIT_DIR` environment is not set, it is set to the\ncurrent working directory.\n\n`--object-format=<format>`::\nSpecify the given object _<format>_ (hash algorithm) for the repository.  The valid\nvalues are `sha1` and (if enabled) `sha256`.  `sha1` is the default.\n+\ninclude::object-format-disclaimer.adoc[]\n\n`--ref-format=<format>`::\nSpecify the given ref storage _<format>_ for the repository. The valid values are:\n+\ninclude::ref-storage-format.adoc[]\n\n`--template=<template-directory>`::\nSpecify the directory from which templates will be used.  (See the \"TEMPLATE\nDIRECTORY\" section below.)\n\n`--separate-git-dir=<git-dir>`::\nInstead of initializing the repository as a directory to either `$GIT_DIR` or\n`./.git/`, create a text file there containing the path to the actual\nrepository.  This file acts as a filesystem-agnostic Git symbolic link to the\nrepository.\n+\nIf this is a reinitialization, the repository will be moved to the specified path.\n\n`-b <branch-name>`::\n`--initial-branch=<branch-name>`::\nUse _<branch-name>_ for the initial branch in the newly created\nrepository.  If not specified, fall back to the default name\nifndef::with-breaking-changes[]\n(currently `master`, but this will change to `main` when Git 3.0 is released).\nendif::with-breaking-changes[]\nifdef::with-breaking-changes[]\n`main`.\nendif::with-breaking-changes[]\nThe default name can be customized via the `init.defaultBranch` configuration\nvariable.\n\n`--shared[=(false|true|umask|group|all|world|everybody|<perm>)]`::\n\nSpecify that the Git repository is to be shared amongst several users.  This\nallows users belonging to the same group to push into that\nrepository.  When specified, the config variable `core.sharedRepository` is\nset so that files and directories under `$GIT_DIR` are created with the\nrequested permissions.  When not specified, Git will use permissions reported\nby `umask`(2).\n+\nThe option can have the following values, defaulting to `group` if no value\nis given:\n+\n--\n`umask`::\n`false`::\n\nUse permissions reported by `umask`(2). The default, when `--shared` is not\nspecified.\n\n`group`::\n`true`::\n\nMake the repository group-writable, (and `g+sx`, since the git group may not be\nthe primary group of all users). This is used to loosen the permissions of an\notherwise safe `umask`(2) value. Note that the umask still applies to the other\npermission bits (e.g. if umask is `0022`, using `group` will not remove read\nprivileges from other (non-group) users). See `0xxx` for how to exactly specify\nthe repository permissions.\n\n`all`::\n`world`::\n`everybody`::\n\nSame as `group`, but make the repository readable by all users.\n\n_<perm>_::\n\n_<perm>_ is a 3-digit octal number prefixed with `0` and each file\nwill have mode _<perm>_. _<perm>_ will override users' `umask`(2)\nvalue (and not only loosen permissions as `group` and `all`\ndo). `0640` will create a repository which is group-readable, but\nnot group-writable or accessible to others. `0660` will create a repo\nthat is readable and writable to the current user and group, but\ninaccessible to others (directories and executable files get their\n`x` bit from the `r` bit for corresponding classes of users).\n--\n\nBy default, the configuration flag `receive.denyNonFastForwards` is enabled\nin shared repositories, so that you cannot force a non fast-forwarding push\ninto it.\n\nIf you provide a _<directory>_, the command is run inside it. If this directory\ndoes not exist, it will be created.\n\nTEMPLATE DIRECTORY\n------------------\n\nFiles and directories in the template directory whose name do not start with a\ndot will be copied to the `$GIT_DIR` after it is created.\n\nThe template directory will be one of the following (in order):\n\n - the argument given with the `--template` option;\n\n - the contents of the `$GIT_TEMPLATE_DIR` environment variable;\n\n - the `init.templateDir` configuration variable; or\n\n - the default template directory: `/usr/share/git-core/templates`.\n\nThe default template directory includes some directory structure, suggested\n\"exclude patterns\" (see linkgit:gitignore[5]), and sample hook files.\n\nThe sample hooks are all disabled by default. To enable one of the\nsample hooks rename it by removing its `.sample` suffix.\n\nSee linkgit:githooks[5] for more general info on hook execution.\n\nEXAMPLES\n--------\n\nStart a new Git repository for an existing code base::\n+\n----------------\n$ cd /path/to/my/codebase\n$ git init      <1>\n$ git add .     <2>\n$ git commit    <3>\n----------------\n+\n<1> Create a `/path/to/my/codebase/.git` directory.\n<2> Add all existing files to the index.\n<3> Record the pristine state as the first commit in the history.\n\nCONFIGURATION\n-------------\n\ninclude::includes/cmd-config-section-all.adoc[]\n\n:git-init:\n\ninclude::config/init.adoc[]\n\nGIT\n---\nPart of the linkgit:git[1] suite\n",
       "text_extraction": "full-v1"
     },
-    "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb": {
-      "retrieval_uri": "git-object://35e691fb9fddc172c5e51033360b75b017fb46eb",
-      "snapshot_digest": "sha256:4571df7554df41318f923f757dea263857d6c3ff96c051ed8c5d38f0e890cccd",
+    "git-object://23f19b28a953a702a1ee48337361558c856e54a3": {
+      "retrieval_uri": "git-object://23f19b28a953a702a1ee48337361558c856e54a3",
+      "snapshot_digest": "sha256:8212da6a651fe8a7c23bd24fe7bd8ee792ecc4f7d4f4c4b56fadcd4b477defd9",
       "path": "scripts/labs/proofs/ztt-0.6-git-basics.json"
     },
     "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc": {
@@ -2144,26 +2151,6 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "`--commit`::\n`--no-commit`::\n\tPerform the merge and commit the result. This option can\n\tbe used to override `--no-commit`.\nifdef::git-pull[]\n\tOnly useful when merging.\nendif::git-pull[]\n+\nWith `--no-commit` perform the merge and stop just before creating\na merge commit, to give the user a chance to inspect and further\ntweak the merge result before committing.\n+\nNote that fast-forward updates do not create a merge commit and\ntherefore there is no way to stop those merges with `--no-commit`.\nThus, if you want to ensure your branch is not changed or updated\nby the merge command, use `--no-ff` with `--no-commit`.\n\n`--edit`::\n`-e`::\n`--no-edit`::\n\tInvoke an editor before committing successful mechanical merge to\n\tfurther edit the auto-generated merge message, so that the user\n\tcan explain and justify the merge. The `--no-edit` option can be\n\tused to accept the auto-generated message (this is generally\n\tdiscouraged).\nifndef::git-pull[]\nThe `--edit` (or `-e`) option is still useful if you are\ngiving a draft message with the `-m` option from the command line\nand want to edit it in the editor.\nendif::git-pull[]\n+\nOlder scripts may depend on the historical behaviour of not allowing the\nuser to edit the merge log message. They will see an editor opened when\nthey run `git merge`. To make it easier to adjust such scripts to the\nupdated behaviour, the environment variable `GIT_MERGE_AUTOEDIT` can be\nset to `no` at the beginning of them.\n\n`--cleanup=<mode>`::\n\tThis option determines how the merge message will be cleaned up before\n\tcommitting. See linkgit:git-commit[1] for more details. In addition, if\n\tthe _<mode>_ is given a value of `scissors`, scissors will be appended\n\tto `MERGE_MSG` before being passed on to the commit machinery in the\n\tcase of a merge conflict.\n\nifdef::git-merge[]\n`--ff`::\n`--no-ff`::\n`--ff-only`::\n\tSpecifies how a merge is handled when the merged-in history is\n\talready a descendant of the current history.  `--ff` is the\n\tdefault unless merging an annotated (and possibly signed) tag\n\tthat is not stored in its natural place in the `refs/tags/`\n\thierarchy, in which case `--no-ff` is assumed.\nendif::git-merge[]\nifdef::git-pull[]\n`--ff-only`::\n\tOnly update to the new history if there is no divergent local\n\thistory.  This is the default when no method for reconciling\n\tdivergent histories is provided (via the `--rebase` flags).\n\n`--ff`::\n`--no-ff`::\n\tWhen merging rather than rebasing, specifies how a merge is\n\thandled when the merged-in history is already a descendant of\n\tthe current history.  If merging is requested, `--ff` is the\n\tdefault unless merging an annotated (and possibly signed) tag\n\tthat is not stored in its natural place in the `refs/tags/`\n\thierarchy, in which case `--no-ff` is assumed.\nendif::git-pull[]\n+\nWith `--ff`, when possible resolve the merge as a fast-forward (only\nupdate the branch pointer to match the merged branch; do not create a\nmerge commit).  When not possible (when the merged-in history is not a\ndescendant of the current history), create a merge commit.\n+\nWith `--no-ff`, create a merge commit in all cases, even when the merge\ncould instead be resolved as a fast-forward.\nifdef::git-merge[]\n+\nWith `--ff-only`, resolve the merge as a fast-forward when possible.\nWhen not possible, refuse to merge and exit with a non-zero status.\nendif::git-merge[]\n\n`-S[<key-id>]`::\n`--gpg-sign[=<key-id>]`::\n`--no-gpg-sign`::\n\tGPG-sign the resulting merge commit. The _<key-id>_ argument is\n\toptional and defaults to the committer identity; if specified,\n\tit must be stuck to the option without a space. `--no-gpg-sign`\n\tis useful to countermand both `commit.gpgSign` configuration variable,\n\tand earlier `--gpg-sign`.\n\n`--log[=<n>]`::\n`--no-log`::\n\tIn addition to branch names, populate the log message with\n\tone-line descriptions from at most _<n>_ actual commits that are being\n\tmerged. See also linkgit:git-fmt-merge-msg[1].\nifdef::git-pull[]\n\tOnly useful when merging.\nendif::git-pull[]\n+\nWith `--no-log` do not list one-line descriptions from the\nactual commits being merged.\n\ninclude::signoff-option.adoc[]\n\n`--stat`::\n`-n`::\n`--no-stat`::\n\tShow a diffstat at the end of the merge. The diffstat is also\n\tcontrolled by the configuration option merge.stat.\n+\nWith `-n` or `--no-stat` do not show a diffstat at the end of the\nmerge.\n\n`--compact-summary`::\n\tShow a compact-summary at the end of the merge.\n\n`--squash`::\n`--no-squash`::\n\tProduce the working tree and index state as if a real merge\n\thappened (except for the merge information), but do not actually\n\tmake a commit, move the `HEAD`, or record `$GIT_DIR/MERGE_HEAD`\n\t(to cause the next `git commit` command to create a merge\n\tcommit).  This allows you to create a single commit on top of\n\tthe current branch whose effect is the same as merging another\n\tbranch (or more in case of an octopus).\n+\nWith `--no-squash` perform the merge and commit the result. This\noption can be used to override `--squash`.\n+\nWith `--squash`, `--commit` is not allowed, and will fail.\nifdef::git-pull[]\n+\nOnly useful when merging.\nendif::git-pull[]\n\n`--verify`::\n`--no-verify`::\n\tBy default, the pre-merge and commit-msg hooks are run.\n\tWhen `--no-verify` is given, these are bypassed.\n\tSee also linkgit:githooks[5].\nifdef::git-pull[]\n\tOnly useful when merging.\nendif::git-pull[]\n\n`-s <strategy>`::\n`--strategy=<strategy>`::\n\tUse the given merge strategy; can be supplied more than\n\tonce to specify them in the order they should be tried.\n\tIf there is no `-s` option, a built-in list of strategies\n\tis used instead (`ort` when merging a single head,\n\t`octopus` otherwise).\n\n`-X <option>`::\n`--strategy-option=<option>`::\n\tPass merge strategy specific option through to the merge\n\tstrategy.\n\n`--verify-signatures`::\n`--no-verify-signatures`::\n\tVerify that the tip commit of the side branch being merged is\n\tsigned with a valid key, i.e. a key that has a valid uid: in the\n\tdefault trust model, this means the signing key has been signed by\n\ta trusted key.  If the tip commit of the side branch is not signed\n\twith a valid key, the merge is aborted.\nifdef::git-pull[]\n+\nOnly useful when merging.\nendif::git-pull[]\n\n`--summary`::\n`--no-summary`::\n\tSynonyms to `--stat` and `--no-stat`; these are deprecated and will be\n\tremoved in the future.\n\nifndef::git-pull[]\n`-q`::\n`--quiet`::\n\tOperate quietly. Implies `--no-progress`.\n\n`-v`::\n`--verbose`::\n\tBe verbose.\n\n`--progress`::\n`--no-progress`::\n\tTurn progress on/off explicitly. If neither is specified,\n\tprogress is shown if standard error is connected to a terminal.\n\tNote that not all merge strategies may support progress\n\treporting.\n\nendif::git-pull[]\n\n`--autostash`::\n`--no-autostash`::\n\tAutomatically create a temporary stash entry before the operation\n\tbegins, record it in the ref `MERGE_AUTOSTASH`\n\tand apply it after the operation ends.  This means\n\tthat you can run the operation on a dirty worktree.  However, use\n\twith care: the final stash application after a successful\n\tmerge might result in non-trivial conflicts.\n\n`--allow-unrelated-histories`::\n\tBy default, `git merge` command refuses to merge histories\n\tthat do not share a common ancestor.  This option can be\n\tused to override this safety when merging histories of two\n\tprojects that started their lives independently. As that is\n\ta very rare occasion, no configuration variable to enable\n\tthis by default exists or will be added.\nifdef::git-pull[]\n+\nOnly useful when merging.\nendif::git-pull[]\n",
       "text_extraction": "full-v1"
-    },
-    "https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository": {
-      "retrieval_uri": "https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository",
-      "final_url": "https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository",
-      "retrieved_at": "2026-12-05T11:18:47.097708+00:00",
-      "content_type": "text/html; charset=utf-8",
-      "snapshot_digest": "sha256:f34a11be067af3a3a307b6abebf3503baa2b531fdf04b813c7b60a917de19a14",
-      "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "In this article\n\nCreating a new repository\n\nYou can create a new repository on your personal account or any organization where you have sufficient permissions.\n\nCopy markdown\n\nIn this article\n\nCreating a new repository from the web UI\n\nCreating a new repository from a URL query\n\nCreating a new repository from Copilot Chat\n\nFurther reading\n\nTip\n\nOwners can restrict repository creation permissions in an organization. For more information, see Restricting repository creation in your organization.\n\nTip\n\nYou can also create a repository using the GitHub CLI. For more information, see gh repo create in the GitHub CLI documentation.\n\nCreating a new repository from the web UI\n\nIf you're importing an existing Git repository, check its hash algorithm before creating the new repository by running git rev-parse --show-object-format in your local repository. If you plan to use SHA-256, make sure you're using Git 2.30 or later and compatible tools. You can't change a repository's hash algorithm after you create it.\n\nIn the upper-right corner of any page, select , then click New repository.\n\nOptionally, to create a repository with the directory structure and files of an existing repository, select the Choose a template dropdown menu and click a template repository. You'll see template repositories that are owned by you and organizations you're a member of or that you've used before. For more information, see Creating a repository from a template.\n\nOptionally, if you chose to use a template, to include the directory structure and files from all branches in the template, and not just the default branch, select Include all branches.\n\nUse the Owner dropdown menu to select the account you want to own the repository.\n\nType a name for your repository and an optional description. The repository name must not exceed 100 characters, and can only contain ASCII letters, digits, and the characters ., -, and _.\n\nChoose a repository visibility. For more information, see About repositories.\n\nIf you're not using a template, there are a number of optional items you can pre-populate your repository with. If you're importing an existing repository to GitHub, don't choose any of these options, as you may introduce a merge conflict. You can add or create new files using the user interface or choose to add new files using the command line later. For more information, see Importing an external Git repository using the command line, Adding a file to a repository, and Merge and close pull requests.\n\nYou can create a README, which is a document describing your project. For more information, see About the repository README file.\n\nYou can create a .gitignore file, which is a set of ignore rules. For more information, see Ignoring files.\n\nYou can choose to add a software license for your project. For more information, see Licensing a repository.\n\nChoose a hash algorithm. If you're importing a Git repository, select the same algorithm as the source repository. For a new project, use the default SHA-1 or select SHA-256. For more information, see About repositories.\n\nOptionally, if the personal account or organization in which you're creating uses any GitHub Apps from GitHub Marketplace, select any apps you'd like to use in the repository.\n\nOptionally, if you have access to Copilot cloud agent, enter a prompt for Copilot to use to populate your repository. After the repository is created, Copilot will open a draft pull request, write the code requested, then request review from you. For more information, see GitHub Copilot on GitHub.com and GitHub Mobile.\n\nClick Create repository.\n\nAt the bottom of the resulting Quick Setup page, under \"Import code from an old repository\", you can choose to import a project to your new repository. To do so, click Import code.\n\nCreating a new repository from a URL query\n\nYou can use query parameters to pre-fill form fields when creating a new repository. Query parameters are optional parts of a URL you can customize to share a specific web page view, such as search filter results or an issue template on GitHub. To specify values for the predefined query parameters, you must match the key and value pair.\n\nPre-filling form fields with a URL query may be useful if you often want to create repositories with the same default settings. For example, a teacher may want each student in a class to create a repository in their personal account with the same name, description and visibility. Using a URL query, the teacher can create a link that pre-fills the repository name, description and visibility fields and share it with the whole class.\n\nYou must have the proper permissions for any action to use the equivalent query parameter. For example, you must have permission to create a repository in an organization to specify the organization as the repository owner in a query parameter. For more information, see Repository roles for an organization.\n\nIf you create an invalid URL using query parameters, or if you don’t have the proper permissions, the invalid query parameters will be ignored and the rest of the URL will function as normal. If you create a URL that exceeds the server limit, the URL will return a 414 URI Too Long error page.\n\nQuery parameterExampleValid values\nnamehttps://github.com/new?name=test-repo&owner=avocado-corp creates a repository called \"test-repo\" owned by the \"avocado-corp\" organization.Any valid repository name. Spaces must be replaced with + or %20.\ndescriptionhttps://github.com/new?description=An+exciting+repository&visibility=private&owner=octocat creates a repo with the description \"An exciting repository\" with private visibility owned by @octocat.Any string. Spaces must be replaced with + or %20.\nvisibilityhttps://github.com/new?visibility=private creates a repository with private visibility.public\n private\n\nownerhttps://github.com/new?owner=avocado-corp&visibility=public creates a public repository owned by the \"avocado-corp\" organization.Any valid organization name or username. Alternatively, while signed in use @me to specify your user account as the owner.\ntemplate_owner and template_namehttps://github.com/new?owner=avocado-corp&template_owner=avocado-corp&template_name=octo-repo creates a repository owned by the \"avocado-corp\" using the avocado-corp's template \"octo-repo\".The username of the template owner and the name of the repository template.\n\nCreating a new repository from Copilot Chat\n\nYou can create a new repository from Copilot Chat in Visual Studio Code with the Model Context Protocol (MCP). For more information, see Extending GitHub Copilot Chat with Model Context Protocol (MCP) servers.\n\nFurther reading\n\nQuickstart for securing your repository\n\nManaging user access to your organization's repositories\n\nOpen Source Guides\n\nGitHub Skills",
-      "text_extraction": "html-main-v1"
-    },
-    "https://docs.github.com/en/repositories/creating-and-managing-repositories/quickstart-for-repositories": {
-      "retrieval_uri": "https://docs.github.com/en/repositories/creating-and-managing-repositories/quickstart-for-repositories",
-      "final_url": "https://docs.github.com/en/repositories/creating-and-managing-repositories/quickstart-for-repositories",
-      "retrieved_at": "2026-12-05T11:18:47.607266+00:00",
-      "content_type": "text/html; charset=utf-8",
-      "snapshot_digest": "sha256:3717b069bafc3bca0bafaf306efd8e50ac660859be656fc7c31df9072b13d466",
-      "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "In this article\n\nQuickstart for repositories\n\nLearn how to create a new repository and commit your first change in 5 minutes.\n\nCopy markdown\n\nGitHub CLI\nWeb browser\n\nGitHub CLI\nWeb browser\nMore\n\nIn this article\n\nCreate a repository\n\nCommit your first change\n\nNext steps\n\nCreate a repository\n\nGitHub repositories store a variety of projects. In this guide, you'll create a repository and commit your first change.\n\nIn the upper-right corner of any page, select , then click New repository.\n\nType a short, memorable name for your repository. For example, \"hello-world\".\n\nOptionally, add a description of your repository. For example, \"My first repository on GitHub.\"\n\nChoose a repository visibility. For more information, see About repositories.\n\nToggle Add README to On.\n\nClick Create repository.\n\nCongratulations! You've successfully created your first repository, and initialized it with a README file.\n\nNote\n\nTo learn more about GitHub CLI, see About GitHub CLI.\n\nIn the command line, navigate to the directory where you would like to create a local clone of your new project.\n\nTo create a repository for your project, use the gh repo create subcommand. When prompted, select Create a new repository on GitHub from scratch and enter the name of your new project. If you want your project to belong to an organization instead of to your personal account, specify the organization name and project name with organization-name/project-name.\n\nFollow the interactive prompts. To clone the repository locally, confirm yes when asked if you would like to clone the remote project directory.\n\nAlternatively, to skip the prompts supply the repository name and a visibility flag (--public, --private, or --internal). For example, gh repo create project-name --public. To clone the repository locally, pass the --clone flag. For more information about possible arguments, see the GitHub CLI manual.\n\nCommit your first change\n\nA commit is like a snapshot of all the files in your project at a particular point in time.\n\nWhen you created your new repository, you initialized it with a README file. README files are a great place to describe your project in more detail, or add some documentation such as how to install or use your project. The contents of your README file are automatically shown on the front page of your repository.\n\nLet's commit a change to the README file.\n\nIn your repository's list of files, select README.md.\n\nIn the upper right corner of the file view, click to open the file editor.\n\nIn the text box, type some information about yourself.\n\nAbove the new content, click Preview.\n\nReview the changes you made to the file. If you select Show diff, you will see the new content in green.\n\nClick Commit changes...\n\nIn the \"Commit message\" field, type a short, meaningful commit message that describes the change you made to the file. You can attribute the commit to more than one author in the commit message. For more information, see Creating a commit with multiple authors or on behalf of an organization.\n\nBelow the commit message fields, decide whether to add your commit to the current branch or to a new branch. If your current branch is the default branch, you should choose to create a new branch for your commit and then create a pull request. For more information, see Creating a pull request.\n\nClick Commit changes or Propose changes.\n\nNow that you have created a project, you can start committing changes.\n\nREADME files are a great place to describe your project in more detail, or add some documentation such as how to install or use your project. The contents of your README file are automatically shown on the front page of your repository. Follow these steps to add a README file.\n\nIn the command line, navigate to the root directory of your new project. (This directory was created when you ran the gh repo create command.)\n\nCreate a README file with some information about the project.\necho \"info about this project\" >> README.md\n\nEnter git status. You will see that you have an untracked README.md file.\n$ git status\n\nUntracked files:\n (use \"git add <file>...\" to include in what will be committed)\n README.md\n\nnothing added to commit but untracked files present (use \"git add\" to track)\n\nStage and commit the file.\ngit add README.md && git commit -m \"Add README\"\n\nPush the changes to your branch.\ngit push --set-upstream origin HEAD\n\nNext steps\n\nYou have now created a repository, including a README file, and created your first commit on GitHub.\n\nYou can now clone a GitHub repository to create a local copy on your computer. From your local repository you can commit, and create a pull request to update the changes in the upstream repository. For more information, see Cloning a repository and Set up Git.\n\nSecure your repository using GitHub's available security features. For more information, see Quickstart for securing your repository.\n\nYou can find interesting projects and repositories on GitHub and make changes to them by creating a fork of the repository. Forking a repository will allow you to make changes to another repository without affecting the original. For more information, see Fork a repository.\n\nEach repository on GitHub is owned by a person or an organization. You can interact with the people, repositories, and organizations by connecting and following them on GitHub. For more information, see Discovering projects on GitHub.\n\nGitHub has a great support community where you can ask for help and talk to people from around the world. Join the conversation on GitHub Community.",
-      "text_extraction": "html-main-v1"
     },
     "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/setup.c": {
       "retrieval_uri": "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/setup.c",
