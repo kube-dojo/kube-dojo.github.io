@@ -145,7 +145,7 @@ apt install htop
 sudo apt install htop
 ```
 
-On Ubuntu or Debian, the first command runs as your ordinary user, so `apt` stops with a permission error. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. You will see the first command's error yourself in Task 2 of the exercise.
+On Ubuntu or Debian, the first command run as an ordinary user stops with a permission error. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. Task 2 of the exercise shows the first command's error; if your lab shell is already root, read the recorded error in the Task 2 notes instead.
 
 When `sudo` asks for a password, it normally turns off echo while you type, so the screen shows nothing. Type carefully and press Enter; the keyboard is still working. The `sudo` configuration can change this behavior.
 
@@ -409,7 +409,7 @@ Your setup instructions should name the operating system, package manager, comma
 | Forgetting `sudo` with `apt install` on Linux | In the Ubuntu lab, `apt install` run as an ordinary user stops with `Could not open lock file` and `are you root?`. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
 | Using `sudo` with normal Homebrew installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
-| Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Read the install plan: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. By default, `apt` asks for confirmation when the plan adds packages you did not name or removes packages. |
+| Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, which simulates the install without changing the system, and read it: in the Ubuntu lab the plan lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
 | Typing a package name from memory | When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
 | Deleting installed files by hand | `dpkg --verify` reports each deleted file from the package's recorded file list as `missing`. | Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`. |
 | Treating updates as harmless on servers | An upgrade can install new packages, and a full upgrade can remove installed ones. | Read the proposed changes, test the updated software's compatibility where you can, and verify the installed versions afterward. |
@@ -444,7 +444,7 @@ Automatic upgrades download and install new versions without anyone reading the 
 
 <details><summary>Question 5: You install a small weather CLI and the package manager plans to install several dependencies, including a networking library. Should you cancel just because extra packages appear?</summary>
 
-Not automatically. Extra packages may be packages the program depends on, which it requires, or packages it recommends, which are found together with it in all but unusual installations. Read the list, and inspect any unfamiliar package with `apt show` before you answer the prompt; answering no aborts the install.
+Not automatically. Extra packages may be packages the program depends on, which it requires, or packages it recommends, which are found together with it in all but unusual installations. Preview the plan with `apt-get install -s`, read the list, and inspect any unfamiliar package with `apt show` before you install; if `apt` asks for confirmation, answering no aborts the install.
 
 </details>
 
@@ -490,7 +490,13 @@ On Ubuntu or Debian, first predict what happens when you ask `apt` to install `h
 apt install htop
 ```
 
-Now install `htop` with `sudo` and read the plan `apt` prints. By default, `apt` asks for confirmation when the plan installs packages you did not name or removes packages, and it can proceed without asking when the plan installs only what you named; if it asks, type `y` only if the plan matches your expectations. The `-y` option answers yes to prompts automatically, which skips that review, so this exercise leaves it out.
+Before you install, preview the plan. The `-s` option of `apt-get` simulates the install without changing the system, and an ordinary user can run it:
+
+```bash
+apt-get install -s htop
+```
+
+Now install `htop` with `sudo` and read the plan `apt` prints. `apt` can install without asking for confirmation, so the preview is your chance to review the plan; if it does ask, type `y` only if the plan matches your expectations. The `-y` option answers yes to prompts automatically, so this exercise leaves it out.
 
 ```bash
 sudo apt install htop
@@ -682,7 +688,7 @@ For each transcript, write one sentence about what the output shows and one abou
 
 <details><summary>Solution notes for Task 6</summary>
 
-Transcript A: APT prints `Unable to locate package nginx` when its package information has no entry for that name; that information comes from the configured sources through `apt update`. The transcript does not show whether the name, the configured sources or the refresh is the problem. Check the spelling with `apt search nginx`. On an authorized practice machine, run `sudo apt-get update --error-on=any` so that any refresh error fails the command, then check that `apt-cache policy nginx` shows a version on its `Candidate:` line before you try the install again.
+Transcript A: APT prints `Unable to locate package nginx` when its package information has no entry for that name; that information comes from the configured sources through `apt update`. The transcript does not show whether the name, the configured sources or the refresh is the problem. Check the spelling with `apt search nginx`. On an authorized practice machine, run `sudo apt-get update --error-on=any`; if it fails, stop and diagnose the errors it prints. Only after a successful refresh, check that `apt-cache policy nginx` shows a version on its `Candidate:` line before you try the install again.
 
 Transcript B: The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space. `apt-cache depends net-speed-check` lists the tool's dependencies by relationship type, and `apt show` displays each package's details. Answer `n` to abort, then inspect those details before deciding whether this tool belongs on the server.
 

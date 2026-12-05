@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "27678da7b065e021809ca5c0ea7fbcc5a00619e02af14af3b5a0ab2c875d86fb",
+  "page_sha256": "58ce844cfccd56becddd6420f41eaee8d3ef6bcf70838ca9a71048a001226c00",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -51,6 +51,22 @@
       "heading": "Task 2: Install and Run `htop`",
       "line": 496,
       "lang": "bash",
+      "sha256": "d87aa71d4fe6cf8fdf7a8da4d6505a87db10c4da6de083512dd82b9edd95f9a9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "NOTE: This is only a simulation!",
+        "Inst htop"
+      ],
+      "verify": [
+        "test \"$(dpkg-query -W -f='${db:Status-Status}' htop 2>/dev/null)\" != installed"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Install and Run `htop`",
+      "line": 502,
+      "lang": "bash",
       "sha256": "4c355bb3be1eca461e096d2d844ff5e5ea9250f0a64180fe357d70dc91c18280",
       "statements": 1,
       "run": "required",
@@ -68,27 +84,27 @@
       ]
     },
     {
-      "n": 5,
+      "n": 6,
       "heading": "Task 2: Install and Run `htop`",
-      "line": 502,
+      "line": 508,
       "lang": "bash",
       "sha256": "834d121b7dd5687bb88390f1c734d39b6cc835cd4d63ecda1dac17d72c62f31f",
       "run": "skip",
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 6,
+      "n": 7,
       "heading": "Task 2: Install and Run `htop`",
-      "line": 508,
+      "line": 514,
       "lang": "bash",
       "sha256": "436241c8cae625d734e5913f75dc97a3c673745c38dfdfbf08c30d8de9868c75",
       "run": "skip",
-      "reason": "Interactive full-screen program that the learner quits with q; the harness closes stdin and has no terminal. Block 12 runs htop --version to prove the installed executable starts."
+      "reason": "Interactive full-screen program that the learner quits with q; the harness closes stdin and has no terminal. Block 13 runs htop --version to prove the installed executable starts."
     },
     {
-      "n": 7,
+      "n": 8,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 522,
+      "line": 528,
       "lang": "bash",
       "sha256": "a2b8780c04ee4dde87633aa292dd68bd6a36cca129db6230d5c775642f18d464",
       "statements": 1,
@@ -102,18 +118,18 @@
       ]
     },
     {
-      "n": 8,
+      "n": 9,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 528,
+      "line": 534,
       "lang": "bash",
       "sha256": "cea51cad879565ea26b72254f048f3733aa13160b16e591afb37c84ae7c6644e",
       "run": "skip",
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 9,
+      "n": 10,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 534,
+      "line": 540,
       "lang": "bash",
       "sha256": "611552e9f25bb713b201f249ef71d86b8839bca984b9c766a98fc6605066d2f5",
       "statements": 3,
@@ -131,9 +147,9 @@
       ]
     },
     {
-      "n": 10,
+      "n": 11,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 544,
+      "line": 550,
       "lang": "bash",
       "sha256": "38501f2390acfc52bb13e8ff99e12457009f556f585bb43c1bf57adc989d66d2",
       "statements": 1,
@@ -149,9 +165,9 @@
       ]
     },
     {
-      "n": 11,
+      "n": 12,
       "heading": "Task 3: Install and Use `tree`",
-      "line": 550,
+      "line": 556,
       "lang": "bash",
       "sha256": "afb0350ecc8c260921ac7e9da1ae58e91531245e15e29f0487919b0fcddca6ae",
       "statements": 1,
@@ -166,9 +182,9 @@
       ]
     },
     {
-      "n": 12,
+      "n": 13,
       "heading": "Task 4: Search, List, and Check Versions",
-      "line": 578,
+      "line": 584,
       "lang": "bash",
       "sha256": "14b7220c896665c5e2c2402bb8fb30f4084bb5de163422318bf44dc76fc5e3c2",
       "statements": 3,
@@ -184,18 +200,18 @@
       ]
     },
     {
-      "n": 13,
+      "n": 14,
       "heading": "Task 4: Search, List, and Check Versions",
-      "line": 586,
+      "line": 592,
       "lang": "bash",
       "sha256": "d43e626020f96eac4c1f6eb318a5af04eeb8e5ecce3da63e1ece451542eb5425",
       "run": "skip",
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 14,
+      "n": 15,
       "heading": "Task 5: Inspect Dependencies",
-      "line": 614,
+      "line": 620,
       "lang": "bash",
       "sha256": "06fce7d4f91cd031926f03c8e8671828c1475f4aa21445a22b9b06c966dd2b7d",
       "statements": 3,
@@ -218,45 +234,45 @@
       ]
     },
     {
-      "n": 15,
+      "n": 16,
       "heading": "Task 5: Inspect Dependencies",
-      "line": 622,
+      "line": 628,
       "lang": "bash",
       "sha256": "0bdd8f2fd87ff0e49f75b60d905f0ad6ff7f3efb494928b11c5cf829a5d3c06a",
       "run": "skip",
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 16,
+      "n": 17,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 641,
+      "line": 647,
       "lang": "text",
       "sha256": "540d891fea317a1c56c774c5ff9eb68542a69d8b7fe9396ba7e8f2e97324f2e6",
       "run": "skip",
       "reason": "Synthetic transcript A for the Task 6 diagnosis; text to read, not a command."
     },
     {
-      "n": 17,
+      "n": 18,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 652,
+      "line": 658,
       "lang": "text",
       "sha256": "2b1f10577ca4fab5244e25bcb0911f8f894f8d81628ec3c5eff4ae77a7988841",
       "run": "skip",
       "reason": "Synthetic transcript B for the Task 6 diagnosis; text to read, not a command."
     },
     {
-      "n": 18,
+      "n": 19,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 668,
+      "line": 674,
       "lang": "text",
       "sha256": "9d1531556da6047ba7e4ccaeb1140e3e90d6e6569b6634e67c1f1f30c4902921",
       "run": "skip",
       "reason": "Synthetic transcript C for the Task 6 diagnosis; text to read, not a command."
     },
     {
-      "n": 19,
+      "n": 20,
       "heading": "Cleanup",
-      "line": 709,
+      "line": 715,
       "lang": "bash",
       "sha256": "80347c64e743ce4cadc76f0ef72290cff7f34b546f39d59c7b83cbf4fd2709e2",
       "statements": 3,
