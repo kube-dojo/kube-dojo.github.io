@@ -137,25 +137,21 @@ function isTimelineDb(db: unknown): db is TimelineDb {
   return typeof candidate?.getTasks === 'function' && typeof candidate.getCommonDb === 'function';
 }
 
-// Mermaid keeps one shared timeline store, so parse and read one source at a time.
-let timelineQueue: Promise<unknown> = Promise.resolve();
-
-function parseTimeline(source: string): Promise<Timeline> {
-  const parsed = timelineQueue.then(async () => {
-    const { db } = await mermaid.mermaidAPI.getDiagramFromText(source);
-    if (!isTimelineDb(db)) {
-      throw new TypeError('Mermaid timeline parser no longer exposes getTasks and getCommonDb');
-    }
-    const tasks = db.getTasks().map(({ section, task, events }) => ({
-      section: section.trim(),
-      task: task.trim(),
-      events: events.map((event) => event.trim()),
-    }));
-    if (!tasks.length) throw new Error('Timeline has no periods');
-    return { title: db.getCommonDb().getDiagramTitle().trim(), tasks };
-  });
-  timelineQueue = parsed.catch(() => undefined);
-  return parsed;
+// Mermaid keeps one shared diagram title and one timeline store, and this parse
+// runs outside mermaid.render's own queue: callers must not render any other
+// diagram while it runs (refresh renders one diagram at a time).
+async function parseTimeline(source: string): Promise<Timeline> {
+  const { db } = await mermaid.mermaidAPI.getDiagramFromText(source);
+  if (!isTimelineDb(db)) {
+    throw new TypeError('Mermaid timeline parser no longer exposes getTasks and getCommonDb');
+  }
+  const tasks = db.getTasks().map(({ section, task, events }) => ({
+    section: section.trim(),
+    task: task.trim(),
+    events: events.map((event) => event.trim()),
+  }));
+  if (!tasks.length) throw new Error('Timeline has no periods');
+  return { title: db.getCommonDb().getDiagramTitle().trim(), tasks };
 }
 
 function textElement(tag: string, className: string, text: string): HTMLElement {
@@ -295,19 +291,20 @@ function attachZoomHandler(host: HTMLElement): void {
 async function refresh(root: ParentNode = document): Promise<void> {
   document.documentElement.classList.add('js-mermaid');
   const hosts = getMermaidBlocks(root).map(prepareHost).filter(Boolean) as HTMLElement[];
-  const theme = currentTheme();
+  // Recorded before rendering, so the theme observer queues another pass only
+  // when the theme really changes (Starlight re-sets the same theme on load).
+  state.lastTheme = currentTheme();
 
-  if (!hosts.length) {
-    state.lastTheme = theme;
-    return;
-  }
-
-  await Promise.all(hosts.map((host) => renderHost(host)));
-  state.lastTheme = theme;
+  // One diagram at a time: a timeline parse touches Mermaid's shared diagram
+  // title, which another diagram's render reads after awaiting its layout (#4142).
+  for (const host of hosts) await renderHost(host);
 }
 
+// A refresh triggered while one runs (a theme change mid-render) waits its turn.
+let refreshQueue: Promise<void> = Promise.resolve();
+
 function runRefresh(): void {
-  refresh().catch((error) => {
+  refreshQueue = refreshQueue.then(() => refresh()).catch((error) => {
     console.error('Mermaid initialization failed:', error);
     document.querySelectorAll<HTMLElement>('.kd-mermaid-host').forEach((host) => {
       host.dataset.mermaidState = 'error';

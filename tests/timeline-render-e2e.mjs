@@ -14,7 +14,9 @@
  *    themes, every timeline text node renders at 14 px or more (computed size
  *    times the on-screen scale), stays inside its figure and the viewport, and
  *    has a contrast ratio of 4.5:1 or more against its background. Each
- *    timeline must render as the HTML list, not as an SVG.
+ *    timeline must render as the HTML list, not as an SVG, show only text from
+ *    its own source, and its title must not appear in another diagram (Mermaid
+ *    keeps one shared diagram title).
  */
 
 import assert from 'node:assert/strict';
@@ -269,8 +271,10 @@ const MEASURE = `(() => {
     return null;
   };
   const report = [];
-  const hosts = [...document.querySelectorAll('.kd-mermaid-host')]
-    .filter((host) => /^\\s*timeline\\b/i.test(host.dataset.mermaidSource || ''));
+  const allHosts = [...document.querySelectorAll('.kd-mermaid-host')];
+  const isTimeline = (host) => /^\\s*timeline\\b/i.test(host.dataset.mermaidSource || '');
+  const hosts = allHosts.filter(isTimeline);
+  const others = allHosts.filter((host) => !isTimeline(host));
   for (const [index, host] of hosts.entries()) {
     const failures = [];
     const mount = host.querySelector('.kd-mermaid__mount');
@@ -337,6 +341,14 @@ const MEASURE = `(() => {
     for (const item of mount.querySelectorAll('.kd-timeline__title, .kd-timeline__period, .kd-timeline__events li')) {
       const text = item.textContent.replace(/\\s+/g, ' ').trim();
       if (!source.includes(text)) failures.push(JSON.stringify(text.slice(0, 40)) + ' is not in the source of this figure');
+    }
+    // Mermaid keeps one shared diagram title: no other diagram may show this timeline's title.
+    const title = mount.querySelector('.kd-timeline__title')?.textContent.replace(/\\s+/g, ' ').trim();
+    for (const other of title ? others : []) {
+      const shown = (other.querySelector('.kd-mermaid__mount')?.textContent || '').replace(/\\s+/g, ' ');
+      if (shown.includes(title) && !(other.dataset.mermaidSource || '').replace(/\\s+/g, ' ').includes(title)) {
+        failures.push('title ' + JSON.stringify(title.slice(0, 40)) + ' also shows in a ' + (other.dataset.mermaidSource || '').trim().split(/\\s/)[0] + ' diagram');
+      }
     }
     report.push({
       index,
