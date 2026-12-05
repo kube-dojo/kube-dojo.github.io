@@ -118,7 +118,7 @@ Give your demo a distinctive title so you can recognize the response. In your la
 
 ### Option A. Check the Docker endpoint
 
-Use a Bash shell with `curl` and a preconfigured local Docker Engine on a machine you are authorized to use. Check the context's endpoint and the **Server** version. `docker --version` prints the client version. Save the selected context in `lesson_context`. A context identifies the Docker endpoint. The later commands pass `--context` to keep using that checked endpoint. Keep the same terminal for the whole exercise.
+Use a Bash shell with curl 7.71 or later and a preconfigured local Docker Engine on a machine you are authorized to use. Check the context's endpoint and the **Server** version. `docker --version` prints the client version. Save the selected context in `lesson_context`. A context identifies the Docker endpoint. The later commands pass `--context` to keep using that checked endpoint. Keep the same terminal for the whole exercise.
 
 If you are preparing your own machine, use the [Docker Engine installation guide](https://docs.docker.com/engine/install/) for your operating system before starting the exercise.
 
@@ -170,10 +170,10 @@ The `&&` runs `cat` only if `mktemp` succeeds. The quoted `HTML` marker tells Ba
 docker --context "$lesson_context" cp "$lesson_dir/index.html" "$lesson_container:/usr/share/nginx/html/index.html"
 ```
 
-Ask for the file over HTTP. `curl` saves the response body with `-o` and prints the HTTP status with `-w`. `--noproxy 127.0.0.1` keeps this loopback request direct. The retry options allow a short startup delay. `cmp` compares the saved body with the source file byte for byte and is quiet when they match.
+Ask for the file over HTTP. `curl` saves the response body with `-o` and prints the HTTP status with `-w`. `--noproxy 127.0.0.1` keeps this loopback request direct. The retry options repeat this GET up to four times if startup causes an error such as a refusal or a reset. `cmp` compares the saved body with the source file byte for byte and is quiet when they match.
 
 ```bash
-curl --noproxy 127.0.0.1 --retry 4 --retry-connrefused --max-time 5 -sS -o "$lesson_dir/served.html" -w '%{http_code}\n' http://127.0.0.1:8080/index.html
+curl --noproxy 127.0.0.1 --retry 4 --retry-all-errors --max-time 5 -sS -o "$lesson_dir/served.html" -w '%{http_code}\n' http://127.0.0.1:8080/index.html
 cmp "$lesson_dir/index.html" "$lesson_dir/served.html"
 ```
 
@@ -210,7 +210,7 @@ Start the captured container with `docker start`, then rerun the request and com
 
 ```bash
 docker --context "$lesson_context" start "$lesson_container"
-curl --noproxy 127.0.0.1 --retry 4 --retry-connrefused --max-time 5 -sS -o "$lesson_dir/served.html" -w '%{http_code}\n' http://127.0.0.1:8080/index.html
+curl --noproxy 127.0.0.1 --retry 4 --retry-all-errors --max-time 5 -sS -o "$lesson_dir/served.html" -w '%{http_code}\n' http://127.0.0.1:8080/index.html
 cmp "$lesson_dir/index.html" "$lesson_dir/served.html"
 ```
 

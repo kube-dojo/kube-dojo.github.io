@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
-  "page_sha256": "857d62b558471a4f59cf71d70f65f5d3027b1c5399f2ae192ba48d31422c128c",
+  "page_sha256": "f1768f0fac206965a0b8e7e6963f9b98344953e95d7956800a5da7f683409e0d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -86,7 +86,7 @@
       "heading": "Option A. Create, start and verify",
       "line": 176,
       "lang": "bash",
-      "sha256": "2469e631a18e8b73d754f3f9e55a577878130ac19a448cd8cba2df199216f6cf",
+      "sha256": "5e088d2f9d006b4413e7e5073c87583ebc4015c5827adf52bcf28d47077e15a4",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -121,7 +121,7 @@
       "heading": "Option A. Break the listener, explain the result and restore it",
       "line": 212,
       "lang": "bash",
-      "sha256": "2c954942b2693ff567cbc8d5cdb346ad1e1ba61eaa8e19f888f316a9808f9d98",
+      "sha256": "83c630e861b3dba5be7c309a7dba77dc00074fb5ec369ac718c72a25d3be8332",
       "statements": 3,
       "run": "required",
       "expect_output": [
