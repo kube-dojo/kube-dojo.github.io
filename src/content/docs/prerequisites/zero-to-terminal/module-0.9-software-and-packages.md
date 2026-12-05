@@ -109,7 +109,7 @@ A package manager can install a package and the packages it depends on, but each
 
 A package is a bundle of files plus metadata such as its name, version, maintainer, the packages it depends on, and a description. It can also carry scripts that run during installation or removal. Signed repository metadata lets the package manager check that the files came from the repository you configured.
 
-A package manager finds packages in the sources you have configured, installs them, and later upgrades or removes them. Those checks show where a package came from, not that the software is safe to run. APT reads its package sources from `sources.list`, whose manual calls such a source a repository; in Homebrew, a third-party repository is called a tap.
+A package manager finds packages in the sources you have configured, installs them, and later upgrades or removes them. Those checks show where a package came from, not that the software is safe to run. APT reads its package sources from `/etc/apt/sources.list` and the files in `/etc/apt/sources.list.d/`, and its manual calls such a source a repository; in Homebrew, a third-party repository is called a tap.
 
 Homebrew has its own vocabulary. A formula is a package definition that builds from upstream sources, a cask installs software that upstream has already built, the Cellar is the directory that holds installed formula versions, and a bottle is a prebuilt package that saves building from source. See the [Homebrew terminology](https://github.com/Homebrew/brew/blob/7.0.19/docs/Formula-Cookbook.md#homebrew-terminology).
 
@@ -118,14 +118,14 @@ sudo apt install htop
 brew install htop
 ```
 
-Those two commands express the same goal on different platforms. In this module's Ubuntu lab, `apt install` run as an ordinary user stops with a permission error, while `sudo apt install` proceeds (Task 2). On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package retrieves and installs it together with the packages it requires, and `dpkg` keeps the record of installed packages.
+Those two commands express the same goal on different platforms. In this module's Ubuntu lab, `apt install` run as an ordinary user stops with a permission error, while `sudo apt install` proceeds (Task 2). On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package can also install packages it requires, and `dpkg` keeps the record of installed packages.
 
 | Package Manager | Operating System | Install Command |
 |-----------------|------------------|-----------------|
 | **apt** | Ubuntu, Debian (Linux) | `sudo apt install package-name` |
 | **dnf** | Fedora, Red Hat Enterprise Linux (Linux) | `sudo dnf install package-name` |
 | **brew** (Homebrew) | macOS (and Linux) | `brew install package-name` |
-| **pacman** | Arch Linux | `pacman -S package-name` |
+| **pacman** | Arch Linux | `sudo pacman -S package-name` |
 | **winget** | Windows | `winget install package-name` |
 
 This module's examples use `apt` for Ubuntu and Debian and `brew` for macOS. That does not make the other tools unimportant. Fedora's `dnf`, Arch's `pacman`, and Windows' `winget` solve the same family of problems with different commands and repositories. Once you recognize the concepts, learning a new package manager becomes a translation exercise instead of a new discipline.
@@ -173,7 +173,7 @@ flowchart TD
     style A fill:#dfd,stroke:#333,stroke-width:2px,color:#111
 ```
 
-A Debian package lists the packages it needs in its `Depends` field and the packages normally installed alongside it in its `Recommends` field. When you ask `apt` to install one program, it also installs the packages that program requires.
+A Debian package lists the packages it needs in its `Depends` field and the packages normally installed alongside it in its `Recommends` field. When you ask `apt` to install one program, it can also install packages that program requires.
 
 ```bash
 sudo apt install some-program
@@ -295,7 +295,7 @@ brew update && brew upgrade
 
 Review the list of available upgrades before you run either upgrade.
 
-Removing software should also go through the package manager when possible. If you installed a package with `apt`, remove it with `apt`. If you delete a package's files by hand instead, `dpkg --verify` compares the files the package installed with the information stored in the `dpkg` database and reports each absent file as `missing`.
+Removing software should also go through the package manager when possible. If you installed a package with `apt`, remove it with `apt`. If you delete a package's files by hand instead, `dpkg --verify` checks the files listed for the package in the `dpkg` database and reports each listed file that is no longer present as `missing`.
 
 ```bash
 sudo apt remove package-name
@@ -375,8 +375,6 @@ For deeper dependency inspection on Debian-based systems, `apt-cache depends` gr
 apt-cache depends htop
 ```
 
-Metadata reading becomes more important as the tools become more powerful. Installing `tree` is low risk, but installing a database, container runtime, cloud CLI, or Kubernetes tool can bring in many more dependencies and change how your machine behaves. The inspection habit you practice here scales into real operational caution later.
-
 Exercise scenario: A teammate says their `htop` screen looks different from yours, and both of you insist the tool is installed correctly. Before reinstalling anything, compare package metadata and version output on both machines. If the package version, repository source, or build differs, you have a concrete explanation to investigate instead of arguing from screenshots.
 
 Your setup instructions should name the operating system, package manager, command, expected version when it matters, and verification command, because the same package name can bring a different version on another release. Good setup instructions are specific enough to reproduce, but not so brittle that they pretend every platform is identical.
@@ -385,7 +383,7 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Pattern | Use It When | Why It Works |
 |---------|-------------|--------------|
-| Prefer the platform package manager | Your distribution packages the tool, as Debian packages `htop` and `tree` | The package manager records what it installed, so upgrades and removals stay manageable. |
+| Prefer the platform package manager | Your distribution packages the tool, as Ubuntu packages `htop` and `tree` in this module's lab | The package manager records what it installed, so upgrades and removals stay manageable. |
 | Inspect package metadata first | Before you install an unfamiliar package | Metadata shows a package's version, dependencies, source and description before the install changes your machine. |
 | Update metadata before install or upgrade | Before you install or upgrade from the configured sources | Refreshing downloads current package information from every configured source. |
 
@@ -408,12 +406,12 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Mistake | What Happens | How to Fix It |
 |---------|--------------|---------------|
-| Forgetting `sudo` with `apt install` on Linux | In the Ubuntu lab, `apt install` run as an ordinary user stops with `Could not open lock file` and `are you root?`. | Re-run the install as `sudo apt install package-name`, then read the prompt and package plan before confirming. |
+| Forgetting `sudo` with `apt install` on Linux | In the Ubuntu lab, `apt install` run as an ordinary user stops with `Could not open lock file` and `are you root?`. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
 | Using `sudo` with normal Homebrew installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
-| Ignoring the dependency list | Every package the named package requires is retrieved and installed with it. | Read the install plan before accepting: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
-| Typing a package name from memory | When no package has the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
-| Deleting installed files by hand | `dpkg --verify` reports each deleted file of the package as `missing`. | Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`. |
+| Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Read the install plan: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. By default, `apt` asks for confirmation when the plan adds packages you did not name or removes packages. |
+| Typing a package name from memory | When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
+| Deleting installed files by hand | `dpkg --verify` reports each deleted file from the package's recorded file list as `missing`. | Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`. |
 | Treating updates as harmless on servers | An upgrade can install new packages, and a full upgrade can remove installed ones. | Read the proposed changes, test the updated software's compatibility where you can, and verify the installed versions afterward. |
 
 ## Quiz
@@ -452,7 +450,7 @@ Not automatically. Extra packages may be packages the program depends on, which 
 
 <details><summary>Question 6: A teammate's laptop runs a different <code>htop</code> than yours. Which commands would you compare on Ubuntu and macOS before reinstalling anything, and what would each tell you?</summary>
 
-On Ubuntu, compare `command -v htop` (which file the shell runs), `htop --version` (what that file reports), and `apt-cache policy htop` (the installed and candidate versions and where each version comes from). On macOS, compare `command -v htop`, `htop --version`, and `brew info htop`.
+On Ubuntu, compare `command -v htop` (which file the shell runs), `htop --version` (what that file reports), and `apt-cache policy htop` (the installed and candidate versions, and the priority and package lists APT shows for each version). On macOS, compare `command -v htop`, `htop --version`, and `brew info htop`.
 
 </details>
 
@@ -486,13 +484,13 @@ The successful result is not a particular package count. The important sign is t
 
 ### Task 2: Install and Run `htop`
 
-On Ubuntu or Debian, first predict what happens when you ask `apt` to install `htop` without `sudo`, then run it as your ordinary user, not in a root shell, and read the error.
+On Ubuntu or Debian, first predict what happens when you ask `apt` to install `htop` without `sudo`, then run it as your ordinary user and read the error. If your lab shell is already root, skip this command and read the recorded error in the solution notes for this task instead.
 
 ```bash
 apt install htop
 ```
 
-Now install `htop` with `sudo`. When prompted, read the proposed package and dependency plan, then type `y` only if it matches your expectations. The `-y` option answers yes to prompts automatically, which skips that review, so this exercise leaves it out.
+Now install `htop` with `sudo` and read the plan `apt` prints. By default, `apt` asks for confirmation when the plan installs packages you did not name or removes packages, and it can proceed without asking when the plan installs only what you named; if it asks, type `y` only if the plan matches your expectations. The `-y` option answers yes to prompts automatically, which skips that review, so this exercise leaves it out.
 
 ```bash
 sudo apt install htop
@@ -518,7 +516,7 @@ Without `sudo`, an ordinary user's `apt install` stops with lock-file errors suc
 
 ### Task 3: Install and Use `tree`
 
-On Ubuntu or Debian, install `tree` through `apt`. Read the dependency plan when prompted, then confirm with `y` only if it looks right. This utility is small, but it teaches the same install pattern you will later use for more important tools.
+On Ubuntu or Debian, install `tree` through `apt`. Read the plan it prints, and if it asks for confirmation, answer `y` only if the plan looks right. This utility is small, but it teaches the same install pattern you will later use for more important tools.
 
 ```bash
 sudo apt install tree
@@ -629,7 +627,7 @@ brew outdated htop
 
 <details><summary>Solution notes for Task 5</summary>
 
-You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` labels each relationship: the `Depends:` lines are what `htop` needs, while `Suggests:` lines are optional. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version and where it comes from. On macOS, look for the same kinds of detail in the `brew info` summary; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
+You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` labels each relationship: the `Depends:` lines are what `htop` needs, while `Suggests:` lines are optional. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from. On macOS, look for the same kinds of detail in the `brew info` summary; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
 
 </details>
 
@@ -684,11 +682,11 @@ For each transcript, write one sentence about what the output shows and one abou
 
 <details><summary>Solution notes for Task 6</summary>
 
-Transcript A: APT prints `Unable to locate package nginx` when no package has that name in its package information, which `apt update` downloads from the configured sources. The transcript does not show whether the name, the configured sources or the refresh is the problem. Check the spelling with `apt search nginx`; on an authorized practice machine, run `sudo apt update`, read its output for errors, and then try the install again.
+Transcript A: APT prints `Unable to locate package nginx` when its package information has no entry for that name; that information comes from the configured sources through `apt update`. The transcript does not show whether the name, the configured sources or the refresh is the problem. Check the spelling with `apt search nginx`. On an authorized practice machine, run `sudo apt-get update --error-on=any` so that any refresh error fails the command, then check that `apt-cache policy nginx` shows a version on its `Candidate:` line before you try the install again.
 
 Transcript B: The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space. `apt-cache depends net-speed-check` lists the tool's dependencies by relationship type, and `apt show` displays each package's details. Answer `n` to abort, then inspect those details before deciding whether this tool belongs on the server.
 
-Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop 3.3.0` on workstation B. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect the selected executable, the package's details, the installed and candidate versions, and where each version comes from before reinstalling anything.
+Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop 3.3.0` on workstation B. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect the selected executable, the package's details, the installed and candidate versions, and the priority and package lists APT shows for each version, before reinstalling anything.
 
 </details>
 
