@@ -29,6 +29,7 @@ The old-byte round judged 72 of 223 claims across six of 19 batches (68 supporte
 | ZTT04-030 | 86 | Removed the bundled shell-configuration claim and concept table. The precise tilde rule and default kubeconfig example still support path reasoning and dotfile recognition. |
 | ZTT04-033 | 93 | Removed the unsupported acronym attribution. The recap keeps what `pwd` prints, and the lab asks learners to predict and inspect the result. |
 | ZTT04-038 | 118–124 | Replaced the purported complete long listing with labelled excerpts and a note about the possible total line. Learners still interpret the file type, owner, group, and permission columns. |
+| F1-seed-proposal-gaps | 147, 169 (repaired page) | The review of record identified two seed gaps. Restored ZTT04-069 with the POSIX tail evidence, and replaced ZTT04-139's command fragment with the full statement and evidence for the metadata read, kubeconfig data, and log sensitivity. The learner page stayed at the approved editorial digest. |
 
 ## Material cuts
 
@@ -55,10 +56,11 @@ The census compared the original page, the inherited repair, and the final autho
 | Repeated command tours and competing analogies | Original root/kitchen mapping, repeated creation examples and syslog tours, multiple command and directory tables | Retain one tree diagram, one focused reader table, and one runnable exercise. Remove competing mappings and extra command tours. |
 | Mistaking a hidden name for access control | Call 2 task 2, quiz 3 and the success criterion, checked against the hidden-name explanation and permission lessons | Final task 2 (375–388), quiz 3 (312–314) and the existing success criterion cover the same skill in practice and assessment. |
 | Implicit working directory through a scenario | Call 2 symptom 1 reveal, symptom 2 and transfer, checked across all location changes and relative paths in the exercise | Final challenge intro (474) and symptom 1 (493) establish the context without requiring a directory change. The next check (503) and transfer (532) use that context explicitly. |
+| Missing material command behavior or subsection of a seed quotation | Review of record located lines 147 and 169. The sweep compared all 42 matches for defaults, tail, long listing and sensitive-file terminology against the seed spans. It checked the remaining uncovered lines as scenario prompts, output examples, instructions or statements already supported by nearby claim text. | Tail's default line count and the entire kubeconfig metadata example are now proposed explicitly. |
 
 ## Citation and lab binding
 
-The canonical seed has 144 proposed claims and 36 source snapshots, for 12 verifier batches. The earlier attempts are diagnostic. The full source round uses the merged page digest and the final seed.
+The canonical seed has 145 proposed claims and 37 source snapshots, for 13 verifier batches. The earlier attempts are diagnostic. The full source round uses the merged page digest and the final seed.
 
 The seed was regenerated after the First Commands repair and the citation-scanner update landed. TruffleHog 3.99.0 passed the seed and captured-text scans. No source text required redaction. The page and lab proof hashes stayed at their reviewed values.
 
