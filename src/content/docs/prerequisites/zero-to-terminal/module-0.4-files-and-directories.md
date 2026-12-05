@@ -226,7 +226,7 @@ Use `id -Gn` to see the names of the groups you belong to. Suppose its output fo
 | `x` | Execute | Permits execution if the file is a runnable program | Permits finding a known name and traversing the directory |
 | `-` | Bit absent | The corresponding mode bit grants no permission | The corresponding mode bit grants no permission |
 
-Directory `r` lets you list names. Directory `x` lets you enter the directory or look up a name inside it. Reading a file requires `x` on every parent directory and `r` on the file for the ordinary permission check. Adding or removing names normally needs `w` and `x` on their containing directory.
+Directory `r` lets you list names. Directory `x`, called search permission, lets you enter the directory or look up a name inside it. Reading a file requires `x` on every parent directory and `r` on the file for the ordinary permission check. Adding or removing names normally needs `w` and `x` on their containing directory.
 
 Here are just the mode and name from a file entry:
 
@@ -334,7 +334,7 @@ Use `head -n 2` with the report's path. It reads the requested lines from the be
 <details>
 <summary>Question 6: You belong to a directory's group and another account owns it. The group has read permission only. Under the ordinary permission check, can you list the entry names and open a known file inside?</summary>
 
-Group read permission lets you list names. Looking up a file inside requires search permission on the directory. Inspect the mode on the directory entry itself to check those bits.
+You can list the entry names. Opening a known file inside fails because the directory lookup requires search permission (`x`), which this group lacks. Use `ls -ld` to check the mode on the directory entry itself.
 
 </details>
 
@@ -344,7 +344,7 @@ You are preparing a small recipe directory to share. Build it in a fresh workspa
 
 ### Setup
 
-Use Bash as an ordinary user in a Linux terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground starts as root, switch to an ordinary user account before continuing. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.
+Use Bash as an ordinary user in a Linux terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground opens as root, try `su - ubuntu` to switch to the Ubuntu account. If the switch fails, use a Linux terminal where Bash already runs as an ordinary user. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.
 
 ```bash
 cd ~
@@ -522,7 +522,7 @@ First compare the account and group names. Suppose the long listing names Amina 
 <details>
 <summary>Solution for symptom 3</summary>
 
-Sam uses the others bits, which grant no read access here. Inspect the containing directory's own mode to check its search bits too. Ask the owner or an administrator authorized to change the relevant permissions to arrange access.
+Sam uses the others bits, which grant no read access here. Use `ls -ld` on the containing directory to check its search (`x`) bit for Sam's class too. Ask the owner or an administrator authorized to change the relevant permissions to arrange access.
 
 </details>
 

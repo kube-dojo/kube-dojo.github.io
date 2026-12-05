@@ -4,7 +4,7 @@ The shared lab harness executed the 41 statements below in order across all
 11 blocks, from an empty home as an ordinary Linux user. Each returned zero,
 as did all 26 follow-up checks. See the [lab proof](../../../scripts/labs/proofs/ztt-0.4-files-and-directories.json)
 for the assertions. The tested page SHA-256 is
-`33ab0138fb33f95c145a029dd1cea06058dbe00c6a1d510077827ea563f7b30b`.
+`c48737e29d5b068494229cf40eeacf37cb57400d6cd11bd707ed819ae242a746`.
 This record witnesses the concrete course fixtures and outputs. The upstream
 manual candidates support the general utility and filesystem behavior.
 
