@@ -36,7 +36,7 @@ Hypothetical scenario: you are following a Kubernetes setup guide, and the first
 
 A GUI, or Graphical User Interface, gives you icons, windows, buttons, menus, and other visual indicators. You act on these controls with a pointing device, such as a mouse, instead of typing command names.
 
-A GUI can show images and drawings directly, and a dashboard can show data as a chart. Menus and dialogs can also show available choices without requiring you to remember command names. These features can be useful for visual work and exploring an unfamiliar application.
+A GUI window can hold content such as a web page, an email message, or a drawing, and a dashboard can show data over time as a graph. Menus and dialogs can also show available choices without requiring you to remember command names. These features can be useful for visual work and exploring an unfamiliar application.
 
 In a terminal session, type a command and press Enter to submit it to the shell. A command might print a response, change a file, or start a program.
 
