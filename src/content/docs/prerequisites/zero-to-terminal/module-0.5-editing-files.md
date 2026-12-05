@@ -362,7 +362,7 @@ The matching anti-pattern is treating successful editing as proof of correct beh
 <details>
 <summary>Your teammate says they saved <code>hello.txt</code>, but <code>cat hello.txt</code> still shows the old version. What should you check first, and why?</summary>
 
-Start by checking whether they actually used Write Out and confirmed the filename before exiting. `nano` can hold unsaved changes in its buffer, and closing or discarding that buffer leaves the file on disk unchanged. If they did save, check `pwd` to confirm they edited and viewed the same directory. The key diagnosis is to separate editor memory, saved file content, and current working directory.
+Start by checking whether they actually used Write Out and confirmed the filename before exiting. `nano` can hold unsaved changes in its buffer, and discarding that buffer without saving leaves the file on disk unchanged. If they did save, check `pwd` to confirm they edited and viewed the same directory. The key diagnosis is to separate editor memory, saved file content, and current working directory.
 
 </details>
 
