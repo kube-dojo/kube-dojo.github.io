@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
-  "page_sha256": "ca3d34438920d49bb5a4f574da582f953e8b012813e508907c601ae29fdc6184",
+  "page_sha256": "86045a1a462dc4c7690425d8786fca2d318bbec06792c5fa451f8af0ca134b1b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 353,
+      "line": 348,
       "lang": "bash",
       "sha256": "63628c9c924bc5b74e76c06c2cccecf12a3ab37bd65729567472601097fa8d8f",
       "statements": 5,
@@ -21,7 +21,7 @@
     {
       "n": 2,
       "heading": "Tasks",
-      "line": 370,
+      "line": 365,
       "lang": "bash",
       "sha256": "790a09de21f028e5a85f206c41b2df51ccdd5abd41c6aff18a7fe3c51f3a110c",
       "statements": 4,
@@ -33,21 +33,23 @@
     {
       "n": 3,
       "heading": "Tasks",
-      "line": 386,
+      "line": 381,
       "lang": "bash",
-      "sha256": "cf5e492f0e646922bf8c791e0b58912a23622b582f465ffd89e86e7b03450f6b",
-      "statements": 4,
+      "sha256": "bfcb190201a587aaa2a0f56a33e4a88ca52d3d478807aec6838e960a2d7748b4",
+      "statements": 5,
       "run": "required",
       "verify": [
         "test -f .draft-menu",
         "test \"$(ls)\" = recipes",
-        "ls -a | grep -Fx .draft-menu"
+        "ls -a | grep -Fx .draft-menu",
+        "test -O .draft-menu",
+        "ls -l .draft-menu | grep \"^-\""
       ]
     },
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 402,
+      "line": 398,
       "lang": "bash",
       "sha256": "32cf99793648a3207a280e92c82539178092100e910201f0861f35a17a390554",
       "statements": 3,
@@ -59,7 +61,7 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 417,
+      "line": 413,
       "lang": "bash",
       "sha256": "cb8ea01fda3e71d67c2aaaa891503522f2d18743b0ccab639fb41cf30d494149",
       "statements": 3,
@@ -73,7 +75,7 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 432,
+      "line": 428,
       "lang": "bash",
       "sha256": "cd390a37a1a54640c514a2420c1e3aca69992141366b0a6feb9109c89adefa08",
       "statements": 5,
@@ -92,7 +94,7 @@
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 449,
+      "line": 445,
       "lang": "bash",
       "sha256": "bbd6311dc28395a6040ec6f3db8c01d8bf8617f8403810a41436f6523fff67ed",
       "statements": 3,
@@ -106,7 +108,7 @@
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 464,
+      "line": 460,
       "lang": "bash",
       "sha256": "b899ce71b75cc4e55f964943401485893357e91583b7ce686974b230246ec1bd",
       "statements": 6,
@@ -118,19 +120,23 @@
     {
       "n": 9,
       "heading": "Diagnostic Challenge: Three Failures, No Recipe",
-      "line": 493,
+      "line": 489,
       "lang": "bash",
       "sha256": "6886ccbc13f5a60d21de0ad04f8a3e75d7d5814c1e704a86dd187e336edd407e",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "tiramisu.txt"
+      ],
+      "verify": [
+        "test \"$(cat ../appetizers/bruschetta.txt)\" = \"Ingredients: bread, tomatoes, basil, olive oil\"",
+        "test \"$PWD\" = \"$HOME/kubedojo-recipes/recipes/desserts\""
       ]
     },
     {
       "n": 10,
       "heading": "Diagnostic Challenge: Three Failures, No Recipe",
-      "line": 507,
+      "line": 503,
       "lang": "bash",
       "sha256": "8d8d0b7f0d21e64a55d304a7971085060d5a0cf1d9d0363b0542675144aab026",
       "statements": 1,
@@ -146,7 +152,7 @@
     {
       "n": 11,
       "heading": "Diagnostic Challenge: Three Failures, No Recipe",
-      "line": 536,
+      "line": 532,
       "lang": "bash",
       "sha256": "627e43717faa65c0345dd0289a7c4cbeb32f9066a65aa53ba6fd8dcca36d5239",
       "statements": 3,

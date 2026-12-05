@@ -34,9 +34,7 @@ Use the worked examples to reason about paths and files. Run the Bash blocks in 
 
 A **file** is a named container for information stored on your computer. It can hold a grocery list, a shell script, a Kubernetes manifest, a photo, a database page, or a log entry written by a running service. The important beginner idea is that the name is not the whole identity of the file; a file also has contents, a location, ownership, permissions, and timestamps that tell the operating system how the file may be used.
 
-If two directories contain a file named `sauce.txt`, the path tells you which one a command will use.
-
-You will practise on small text files that you create in the exercise.
+If two directories contain a file named `sauce.txt`, the path tells you which one a command will use. A **directory**, often called a folder, contains entries for files and other directories. The tree below shows how several Linux paths branch from the same starting directory.
 
 ```text
 /                          <-- Root directory
@@ -51,8 +49,6 @@ You will practise on small text files that you create in the exercise.
 ├── tmp/                   <-- Temporary files
 └── usr/                   <-- User programs and utilities
 ```
-
-A **directory** contains entries for files and other directories. A graphical interface often calls it a folder; paths express the relationships between those entries.
 
 The tree starts at `/`, called the root directory. Every absolute path begins there, even if the directory you use every day is much lower in the tree. Home directories commonly live under `/home/` on Linux and `/Users/` on macOS. System configuration often lives under `/etc/`, logs under `/var/log/`, and temporary files under `/tmp/`. For a Kubernetes example, kubeadm writes static Pod manifests under `/etc/kubernetes/manifests/`; `kubectl` uses `~/.kube/config` by default. These are illustrative locations, not directories you need to create for this lesson.
 
@@ -69,7 +65,7 @@ They usually read different files, because `~` expands separately for each user'
 
 ## Navigating Without Getting Lost
 
-Recall the [Module 0.3 navigation commands](../module-0.3-first-commands/). `pwd` prints your working directory, `ls` lists its contents, and `cd` changes your location. `cd ..` goes to the parent. `cd -` returns to the previous working directory and prints that destination.
+Recall the [Module 0.3 navigation commands](../module-0.3-first-commands/). `pwd` prints your working directory, `ls` lists its contents, and `cd` changes your location. `cd ..` goes to the parent. To return to the last directory you visited, use `cd -`. It also prints the destination.
 
 ## Absolute and Relative Paths
 
@@ -100,18 +96,18 @@ The `.` symbol identifies the current directory. `./script.sh` names a script in
 
 If you are in `/home/user/projects/app/src` and need `/home/user/projects/app/README.md`, the relative path `../README.md` goes to the parent directory and names `README.md`.
 
-Example relative path (run only when your current directory is a child of the folder that contains `README.md`):
+Example command from the `src` directory:
 
 ```text
 cat ../README.md
 ```
 
-Which approach would you choose here and why: an absolute path to `/home/user/projects/app/README.md`, or the relative path `../README.md`? Commit to an answer before opening the reveal.
+You're moving this command into a script that a teammate can start from any directory on your shared machine. Which path should the script use for this particular file, and why?
 
 <details>
 <summary>Check your prediction</summary>
 
-In an interactive project session, the relative path is usually faster and clearer. In an automation script that might run from several directories, the absolute path or a path derived from the script's own location is usually safer. The deciding question is whether the starting directory is stable and known, not which form looks shorter on the screen.
+Use `/home/user/projects/app/README.md`. The absolute path identifies the same file regardless of where the teammate starts the script. Use `../README.md` when you know your working directory is `src`.
 
 </details>
 
@@ -119,9 +115,8 @@ In an interactive project session, the relative path is usually faster and clear
 |-----------|--------|-----|
 | Reading a known system log | Absolute path | The file has a stable machine-wide location |
 | Moving inside one project tree | Relative path | Shorter commands reduce noise while context is clear |
-| Writing a script for other users | Absolute or derived path | The script should not depend on the caller's current directory |
+| Writing a script to read a fixed file from any directory | Absolute path | The lookup begins at `/` regardless of the caller's current directory |
 | Referring to personal configuration | `~` path | The path adapts to each user's home directory |
-| Explaining a filesystem concept | Both forms | Comparing them builds the learner's mental map |
 
 ## Reading Files Without Flooding Your Terminal
 
@@ -129,7 +124,7 @@ Once you can point to a file, the next skill is choosing how to read it. The beg
 
 `cat` prints the contents of a file. Give it several paths and it prints their contents in order. Use it when you need the whole contents of a small file, such as a short note.
 
-Example (create `notes.txt` first, or use any small file you already have):
+For example, if `notes.txt` contains a two-line note, `cat notes.txt` displays both lines.
 
 ```text
 cat notes.txt
@@ -202,14 +197,14 @@ Yes, if the file exists and you have access: the leading dot affects the default
 
 ## Reading Permission Strings from `ls -l`
 
-Find the entry type, the owner and the group before deciding what your account can do. The two example rows below are entries from a longer `ls -l` listing, which can begin with a `total` line. In each entry, the account name after the link count is the owner, and the next name is the group.
+Find the entry type, owner, and group before deciding what your account can do. The two rows below are excerpts from a long listing, which can begin with a `total` line. After the mode, `ls -l` displays the number of hard links, then the owner and group.
 
 ```text
 drwxr-x---  2 amina recipe-team 4096 Mar 23 10:00 recipes
 -rw-r-----  1 amina recipe-team  220 Mar 23 08:30 notes.txt
 ```
 
-The first character tells you the type. `d` means directory, `-` means regular file, and `l` means symbolic link. The next nine characters give three permission sets in order: owner, group, and others. For the ordinary permission check, use a single set. If you own the entry, use the owner bits. Otherwise, use the group bits if you belong to the entry's group. All other accounts use the others bits.
+The first character tells you the type. `d` means directory, `-` means regular file, and `l` means symbolic link. The next nine characters give three permission sets in order: owner, group, and others. When access for an ordinary account is decided by these mode bits, use a single set. If you own the entry, use the owner bits. Otherwise, use the group bits if you belong to the entry's group. All other accounts use the others bits.
 
 For example, `id` might print `uid=1001(sam) gid=1001(sam) groups=1001(sam),1200(recipe-team)`. Sam belongs to `recipe-team` and Amina owns both entries. Sam uses the middle three bits. Those bits allow Sam to enter `recipes` and read `notes.txt` when the path's parent directories are also traversable. They do not allow Sam to write to the file.
 
@@ -229,7 +224,7 @@ For example, `id` might print `uid=1001(sam) gid=1001(sam) groups=1001(sam),1200
 | `x` | Execute | Permits execution if the file is a runnable program | Permits finding a known name and traversing the directory |
 | `-` | No permission | Cannot do that action | Cannot do that action |
 
-Directory `r` lets you list names. Directory `x` lets you enter the directory or look up a name inside it. Opening a file requires `x` on every parent directory and `r` on the file for the ordinary permission check. Adding or removing names normally needs `w` and `x` on their containing directory.
+Directory `r` lets you list names. Directory `x` lets you enter the directory or look up a name inside it. Reading a file requires `x` on every parent directory and `r` on the file for the ordinary permission check. Adding or removing names normally needs `w` and `x` on their containing directory.
 
 Here are just the mode and name from a file entry:
 
@@ -293,7 +288,7 @@ Some Linux paths expose system interfaces. `/dev/null` is a device special file 
 | Using backslashes `\` between directory names | Bash treats an unquoted backslash as an escape | Use forward slashes, as in `/home/you/Documents` |
 | Creating a file when a program expects a directory | `touch` and `mkdir` both create names, but the resulting object type differs | Use `mkdir` for containers and `touch` for empty files, then confirm with `ls -l` |
 | Getting lost in nested directories | Relative paths stop matching the learner's mental model | Run `pwd`, list nearby files with `ls`, or return home with `cd ~` before continuing |
-| Missing a hidden configuration file | Plain `ls` intentionally hides names that start with a dot | Run `ls -a` or address the file directly, such as `cat ~/.bashrc` |
+| Missing a hidden configuration file | Plain `ls` hides names that start with a dot | Run `ls -a` or inspect the named entry with `ls -l ~/.bashrc` |
 | Printing a huge log with `cat` | `cat` is remembered as the file-reading command, so it gets used for every file size | Use `tail -n 20` for recent log entries or `head -n 20` for the beginning |
 | Misreading directory execute permission | The letter `x` sounds like "run," which is confusing for directories | Remember that `x` on a directory means you can enter or traverse it |
 
@@ -314,9 +309,9 @@ From either project, `ls config` can succeed because both have that name. Check 
 </details>
 
 <details>
-<summary>Question 3: Your teammate needs to confirm whether a known <code>.env</code> file exists and who owns it during a screen share. Which command would you use to show just those details?</summary>
+<summary>Question 3: A teammate suggests renaming <code>env.txt</code> to <code>.env</code> to keep its contents private. Would that change who can read it? Which command can show its owner and permission bits during a screen share?</summary>
 
-From the project directory, `ls -ld .env` reports the owner of the named entry without displaying its contents. A leading dot only affects default name listings.
+A leading dot keeps the name out of plain `ls`. It grants no protection against reading. Use `ls -ld .env` from the project directory to show the entry's owner and permission bits without printing the contents.
 
 </details>
 
@@ -377,7 +372,7 @@ The first command also creates `recipes`. All three categories should appear whe
 
 </details>
 
-2. **Check a hidden draft.** In your workspace, create an empty file called `.draft-menu`. Predict which of `ls` and `ls -a` will show its name.
+2. **Check a hidden draft.** In your workspace, create an empty file called `.draft-menu`. Predict which of `ls` and `ls -a` will show its name. Does the dot change who can read the file? Find the ownership and permission fields that help you answer.
 
 <details>
 <summary>Solution notes for task 2</summary>
@@ -387,9 +382,10 @@ pwd
 touch .draft-menu
 ls
 ls -a
+ls -l .draft-menu
 ```
 
-The `pwd` output should identify your workspace before you create the draft. Plain `ls` shows `recipes`. The `-a` listing also shows `.draft-menu` because it includes names that start with a dot.
+The `pwd` output should identify your workspace before you create the draft. Plain `ls` shows `recipes`. The `-a` listing also shows `.draft-menu`. To explain who can read the draft, use the mode, owner, and group displayed by `ls -l .draft-menu`. The dot affects the default listing. Access depends on the file and directory permissions.
 
 </details>
 
@@ -423,7 +419,7 @@ With `>`, the shell directs `echo` output to the named file. Without the redirec
 
 </details>
 
-5. **Check the handoff note.** Create `recipe-summary.txt` with the appetizer, main course, and dessert lines in that order. Choose one command to show all three lines and two commands to check just the first and last lines. If the note grew to thousands of lines and you needed only the newest entry at the end, which command would keep the output to one line? From your workspace, use `ls -a` before creating the summary. If that filename already exists, stop before writing.
+5. **Check the handoff note.** From your workspace, use `ls -a` to check whether `recipe-summary.txt` already exists. If it does, stop before writing. Otherwise, create it with the appetizer, main course, and dessert lines in that order. Choose one command to show all three lines and two commands to check just the first and last lines.
 
 <details>
 <summary>Solution notes for task 5</summary>
@@ -436,7 +432,7 @@ head -n 1 recipe-summary.txt
 tail -n 1 recipe-summary.txt
 ```
 
-The first `cat` combines the files in the given order. The second displays all three lines. `head -n 1` displays the bread line and `tail -n 1` displays the coffee line. As new lines accumulate, `tail -n 1` still prints a single line from the end.
+The first `cat` combines the files in the given order. The second displays all three lines. `head -n 1` displays the appetizer line and `tail -n 1` displays the dessert line.
 
 </details>
 
@@ -475,7 +471,7 @@ The first `pwd` prints the path to `recipes/desserts`. The second prints its par
 
 ### Diagnostic Challenge: Three Failures, No Recipe
 
-Use the path and permission checks to locate each failure. Write down what you would inspect and what result would explain each symptom before opening its solution.
+Stay in `recipes/desserts` for the diagnostic checks and the transfer that follows. Write down what you would inspect and what result would explain each symptom before opening its solution.
 
 **Symptom 1.** After task 7, `cat recipes/appetizers/bruschetta.txt` reports `No such file or directory`. Which directory did the command look for first, and where?
 
@@ -494,7 +490,7 @@ pwd
 ls
 ```
 
-You are in `recipes/desserts`, where there is no subdirectory named `recipes`. To reach the appetizer file from here, first go up to `recipes` with `..`, then name `appetizers/bruschetta.txt`.
+You are in `recipes/desserts`, where there is no subdirectory named `recipes`. From here, `cat ../appetizers/bruschetta.txt` reads the appetizer file. The `..` component reaches the parent directory as part of lookup. Your working directory stays in `recipes/desserts`.
 
 </details>
 
@@ -538,7 +534,7 @@ cd ~
 pwd
 ```
 
-The first `..` reaches `recipes` and the second reaches the workspace. The output is the coffee ingredient line. From `recipes`, two `..` components would take you up to your home directory instead. The last two commands return you home and show your location.
+The first `..` reaches `recipes` and the second reaches the workspace. The output is the dessert ingredient line. From `recipes`, two `..` components would take you up to your home directory instead. The last two commands return you home and show your location.
 
 </details>
 
