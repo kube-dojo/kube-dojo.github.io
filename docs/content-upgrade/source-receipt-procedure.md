@@ -185,8 +185,10 @@ literal the claim states, so the check passes that claim; the verifier judges
 whether the citation is circular.
 
 The link check reads Markdown destinations, bare HTTP(S) URLs and site-relative
-paths outside code. For a captured source, it compares the requested and final
-URLs, ignoring fragments and comparing the host without regard to case. The URL
+paths outside code. A bare site-relative path uses the site's trailing slash,
+as in `/prerequisites/`. Inside a Markdown link, either form works. For a captured
+source, the check compares the requested and final URLs. It ignores fragments
+and compares the host without regard to case. The URL
 path and query still have to match. For a Git candidate under `src/content/docs/`,
 it compares the site's route for the committed candidate, including its `slug`
 when set. Relative paths resolve from the citing page's route. A fragment-only

@@ -1117,13 +1117,13 @@ def test_cited_link_target_missing_from_candidate_sources_reaches_the_verifier(e
     (root, seed_path, packet_path, _, proposals), captures_dir, _ = external_bundle
     requested = "https://kubernetes.io/docs/Guide"
     final = "https://kubernetes.io/docs/Guide/?edition=1"
-    site = "../handbook/#setup"
+    site = " ../handbook/#setup "
     bare_site = "/prerequisites/handbook/"
     handbook = "src/content/docs/prerequisites/handbook-file.md"
     _commit(root, {
         PAGE: f"---\ntitle: Pilot\n---\nRead the [guide](<{requested}#intro>).\n"
-              f"See {final}, [the handbook]({site}) and `https://example.test/command`.\n"
-              f"The handbook is also listed at {bare_site}.\n",
+              f"See {final}, [the handbook](<{site}>) and `https://example.test/command`.\n"
+              f"The handbook is also listed at {bare_site}. A host file lives at /etc/hosts.\n",
         handbook: "---\ntitle: Handbook\nslug: prerequisites/handbook\n---\nSetup instructions.\n",
     })
     monkeypatch.setattr(builder.fetch_citation, "_fetch_once", MagicMock(return_value=(

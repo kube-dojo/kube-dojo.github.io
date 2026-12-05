@@ -604,7 +604,7 @@ def coverage_waivers(value: object, claim_ids: set[str]) -> list[dict]:
 def coverage_waiver_key(entry: dict) -> tuple[str, str, str]:
     kind = entry.get("kind", "literal")
     literal = entry["literal"]
-    return entry["claim_id"], kind, literal.strip() if kind == "link" else normalized(literal)
+    return entry["claim_id"], kind, literal if kind == "link" else normalized(literal)
 
 
 def shell_substitutions(line: str) -> list[str]:
@@ -743,7 +743,12 @@ def cited_links(span: str) -> list[str]:
             if href:
                 targets.append(href[1])
         elif match["bare"]:
-            targets.append(match["bare"].rstrip("?!.,:*_~;\"'"))
+            target = match["bare"].rstrip("?!.,:*_~;\"'")
+            site_relative = target.startswith(("/", "./", "../")) and not target.startswith("//")
+            # The site's canonical routes end in a slash. A bare /etc/hosts is prose.
+            if site_relative and not urlsplit(target).path.endswith("/"):
+                continue
+            targets.append(target)
         else:
             targets.append(match["angle"] or match["destination"] or match["autolink"])
     return list(dict.fromkeys(targets))
