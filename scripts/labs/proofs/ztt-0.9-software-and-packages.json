@@ -35,7 +35,8 @@
         {
           "statement": 1,
           "output": [
-            "Permission denied",
+            "Could not open lock file",
+            "(13: Permission denied)",
             "are you root?"
           ]
         }
