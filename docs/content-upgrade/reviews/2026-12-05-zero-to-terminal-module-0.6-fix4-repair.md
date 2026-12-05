@@ -84,7 +84,7 @@ All seven were taken with the builder's `capture()` (`scripts.fetch_citation._fe
 | 444 | G06-069 "Git may stage files the learner forgot existed, including generated files or local configuration." | Carried SUPPORTED (`affected` in fix round 2, re-verified then); its candidate is `git-add.adoc`. |
 | 480 | G06-085 (fix cell: `git rm --cached`, then "add a suitable `.gitignore` pattern") | Carried SUPPORTED (`affected` in fix round 2). The row's cause cell, "Build outputs and logs sit beside source files …", is an unclaimed scenario premise, as the fix-round-1 repair recorded. |
 | 398, 424, 431 | G06-060, G06-061, G06-064, G06-065, G06-125 | Carried SUPPORTED; they state ignore-rule behaviour, not file categories. G06-065's `*.log` example cites Pro Git "Recording Changes" and `gitignore.adoc`. |
-| 396 | "Build directories, logs, local cache files, operating system metadata, editor swap files, downloaded dependencies, Terraform state, and private environment files can appear beside source files." | Unclaimed framing. The character census of the previous repair (#4220) listed it as an uncovered run, and that repair's class tables did not name it. Three whole-page verifier censuses (round 1, fix rounds 1 and 2) reported no omission on this line. This repair adds no claim here: a claim would need captures for every category in the list, and none of the categories is a negative. |
+| 396 | "Build directories, logs, local cache files, operating system metadata, editor swap files, downloaded dependencies, Terraform state, and private environment files can appear beside source files." | Unclaimed framing. The character census of the previous repair (#4220) listed it as an uncovered run, and that repair's class C table put it under "Framing and pedagogy" ("Not factual claims"). Three whole-page verifier censuses (round 1, fix rounds 1 and 2) reported no omission on this line. This repair adds no claim here: a claim would need captures for every category in the list, and none of the categories is a negative. |
 | 406-422 | The example ignore file, its comments and patterns | Code example, not claimed. |
 | 437, 461 | "keep generated or sensitive files out of the repository"; "Use `.gitignore` before local files pile up …" | Framing and advice, not claimed. |
 
@@ -94,6 +94,10 @@ The page bytes are unchanged (SHA-256 `acbc83f0…`), so this repair renews no p
 - Editorial: [`2026-12-05-zero-to-terminal-module-0.6-editorial-call4.md`](2026-12-05-zero-to-terminal-module-0.6-editorial-call4.md), Neon `APPROVE`, 33/40 for the module and 21/25 for the lab, at page SHA-256 `acbc83f0…`.
 - Lab: **Lab proofs on kind** run 47536927814, PASS with 82 of 82 statements. The unchanged proof (`f3f3b051…`) binds `page_sha256` `acbc83f0…`.
 - Deployed smoke: [`2026-12-05-zero-to-terminal-module-0.6-fix2-deployed-smoke.json`](2026-12-05-zero-to-terminal-module-0.6-fix2-deployed-smoke.json), from Pages run 47537756608 at main `c2e1568bd978061a9c4884d1ee3d0a05bde74a2d`, page digest `acbc83f0…`, HTTP 200 and 7 of 7 checks.
+
+## Review of record
+
+Round 1: `gemini-4-neon-high` (google, AGY), a low-tier red-team pass at `a9b9f929ad3dca77b0a6619448927ae8f78cb39f`, returned APPROVED. It checked every quote in this record against the seed text and rebuilt the packet byte for byte. It also confirmed zero coverage gaps and the counts. Its one finding, F1 (P3), said the line 396 row misstated #4220's class C table. The records-only commit after the approval fixes it.
 
 ## Evidence archive
 
