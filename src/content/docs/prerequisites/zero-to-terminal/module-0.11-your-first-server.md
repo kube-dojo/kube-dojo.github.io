@@ -205,7 +205,7 @@ Check the ID from creation. The stopped container still holds the copied HTML. S
 <details>
 <summary>Hint 3: Confirm the repair</summary>
 
-Start the captured container with `docker start`, then rerun the request and compare the saved response with `index.html`. If `curl` prints a status but the comparison differs, check the copy destination. If it reports a connection error, check the start result and the mapping before copying again.
+Start the captured container with `docker start`, then rerun the request and compare the saved response with `index.html`. If the final status is `200` but the bytes differ, check the copy destination. If the retries end without an HTTP response, check the start result and the mapping before copying again. For `404`, compare the URL and document root.
 </details>
 
 ```bash
@@ -214,7 +214,7 @@ curl --noproxy 127.0.0.1 --retry 4 --retry-all-errors --max-time 5 -sS -o "$less
 cmp "$lesson_dir/index.html" "$lesson_dir/served.html"
 ```
 
-Record the new status and comparison. For an optional extension, make a second HTML file named `notes.html` with a different title. Predict its URL, copy the file to the same web root and verify both pages at their own URLs. Leave the port mapping and the original file alone.
+A refusal or reset message can appear before a final `200` when a retry succeeds. Record the diagnostic, if any, the final status and the comparison. The repair passes when `curl` succeeds with `200` and `cmp` finds identical bytes. For an optional extension, make a second HTML file named `notes.html` with a different title. Predict its URL, copy the file to the same web root and verify both pages at their own URLs. Leave the port mapping and the original file alone.
 
 When you are finished, stop and remove the container you created. Your demo files remain in the temporary directory.
 

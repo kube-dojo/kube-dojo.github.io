@@ -19,7 +19,7 @@ when a pull request or a push to `main` changes the workflow or
   - Zero to Terminal 0.7, What Is Networking? (`proofs/ztt-0.7-what-is-networking.json`, [PR #4222 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4222/checks))
   - Zero to Terminal 0.8, Servers and SSH (`proofs/ztt-0.8-servers-and-ssh.json`, [main run 47556959966](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959966/job/145789328191))
   - Zero to Terminal 0.9, Software and Packages (`proofs/ztt-0.9-software-and-packages.json`, [main run 47556959966](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959966/job/145789328191))
-  - Zero to Terminal 0.11, Your First Server (`proofs/ztt-0.11-your-first-server.json`, [PR run 47557989899](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47557989899/job/145792531920))
+  - Zero to Terminal 0.11, Your First Server (`proofs/ztt-0.11-your-first-server.json`, [PR #4230 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4230/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed.
