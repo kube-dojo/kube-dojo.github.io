@@ -385,7 +385,7 @@ The first log lists commits found by following parents from the fetched tip that
 
 A fast-forward moves a branch to a descendant commit without creating a merge commit. Histories diverge when each branch has commits missing from the other; integrating them cannot be a fast-forward of either branch. See the [Git glossary](https://git-scm.com/docs/gitglossary).
 
-Choose an integration method with your team. In a pull, `--no-rebase` selects a merge. The `--rebase` option replays your local commits on top of the fetched branch, creating new commit IDs. Keep that option for unshared local work. Use `--ff-only` when you want Git to stop on divergence. A plain pull's behavior depends on Git version and configuration. See the [Git pull documentation](https://git-scm.com/docs/git-pull).
+Choose an integration method with your team. In a pull, `--no-rebase` selects a merge. The `--rebase` option replays your local commits on top of the fetched branch, creating new commit IDs. Keep that option for unshared local work. Use `--ff-only` when you want Git to stop on divergence. In Git 2.56, a plain pull is fast-forward only by default unless configuration such as `pull.rebase` or `pull.ff` chooses another method. See the [Git pull documentation](https://git-scm.com/docs/git-pull).
 
 Git can flag conflicting edits. Your team decides what the result should say. A normal push refuses to replace a shared branch when its tip contains commits missing from the proposed update. Forcing the update can remove a teammate's commit from that branch. Fetch and inspect both histories before choosing how to combine them. See the [Git push documentation](https://git-scm.com/docs/git-push).
 
