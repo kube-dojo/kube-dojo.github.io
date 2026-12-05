@@ -5,7 +5,7 @@
 set -e
 
 # learn-ukrainian checkout: LEARN_UKR if set, else a sibling of this repository.
-LEARN_UKR="${LEARN_UKR:-$(cd "$(dirname "$0")/../.." && pwd)/learn-ukrainian}"
+LEARN_UKR="${LEARN_UKR:-$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)/learn-ukrainian}"
 FILE="$1"
 
 if [ -z "$FILE" ]; then
