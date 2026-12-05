@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "26deeeb9ba8fafa5f748574025b283b692ed21f1cde0c0aef25fd7e9a35609cf",
+  "page_sha256": "aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -157,6 +157,10 @@
         "does not have a stable CLI interface",
         "[installed",
         "htop 3."
+      ],
+      "verify": [
+        "apt list --installed 2>/dev/null | head -n 20 | grep -q '\\[installed'",
+        "htop --version | grep -Eq '^htop 3\\.'"
       ]
     },
     {
@@ -181,6 +185,12 @@
         "Suggests:",
         "Installed:",
         "Candidate:"
+      ],
+      "verify": [
+        "apt-cache depends htop | grep -Eq '^ +Depends:'",
+        "apt-cache depends htop | grep -Eq '^ +Suggests:'",
+        "apt-cache policy htop | grep -Eq '^ +Installed:'",
+        "apt-cache policy htop | grep -Eq '^ +Candidate:'"
       ]
     },
     {
@@ -188,14 +198,14 @@
       "heading": "Task 5: Inspect Dependencies",
       "line": 628,
       "lang": "bash",
-      "sha256": "0da294da0dcee25e3e4e3803248394765ca1921924280d82768f5a5eef14ca15",
+      "sha256": "0bdd8f2fd87ff0e49f75b60d905f0ad6ff7f3efb494928b11c5cf829a5d3c06a",
       "run": "skip",
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
       "n": 16,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 646,
+      "line": 647,
       "lang": "text",
       "sha256": "540d891fea317a1c56c774c5ff9eb68542a69d8b7fe9396ba7e8f2e97324f2e6",
       "run": "skip",
@@ -204,7 +214,7 @@
     {
       "n": 17,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 657,
+      "line": 658,
       "lang": "text",
       "sha256": "2b1f10577ca4fab5244e25bcb0911f8f894f8d81628ec3c5eff4ae77a7988841",
       "run": "skip",
@@ -213,7 +223,7 @@
     {
       "n": 18,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 673,
+      "line": 674,
       "lang": "text",
       "sha256": "9d1531556da6047ba7e4ccaeb1140e3e90d6e6569b6634e67c1f1f30c4902921",
       "run": "skip",
@@ -222,7 +232,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 714,
+      "line": 715,
       "lang": "bash",
       "sha256": "80347c64e743ce4cadc76f0ef72290cff7f34b546f39d59c7b83cbf4fd2709e2",
       "statements": 3,

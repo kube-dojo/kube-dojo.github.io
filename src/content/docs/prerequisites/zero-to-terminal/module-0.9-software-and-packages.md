@@ -373,7 +373,7 @@ Version checks are a practical habit because bug reports and setup guides often 
 htop --version
 ```
 
-For deeper dependency inspection on Debian-based systems, `apt-cache depends` lists a package's relationships by type, such as `Depends:` and `Suggests:`, with the packages that can satisfy each one. The `Depends:` lines name the packages it needs; `Suggests:` lines are optional extras. You do not need to memorize every line, but you should recognize that package metadata is queryable evidence.
+For deeper dependency inspection on Debian-based systems, `apt-cache depends` groups the packages related to a package by relationship type, such as `Depends:`, `Suggests:` or `Conflicts:`. The `Depends:` lines name the packages it needs, `Suggests:` lines are optional extras, and `Conflicts:` lines name packages that cannot be installed alongside it. You do not need to memorize every line, but you should recognize that package metadata is queryable evidence.
 
 ```bash
 apt-cache depends htop
@@ -456,7 +456,7 @@ Not automatically. Extra packages may be required dependencies, such as librarie
 
 <details><summary>Question 6: A teammate's laptop runs a different <code>htop</code> than yours. Which commands would you compare on Ubuntu and macOS before reinstalling anything, and what would each tell you?</summary>
 
-On Ubuntu, compare `command -v htop` (which file the shell runs), `htop --version` (what that file reports), and `apt-cache policy htop` (the installed and candidate versions and their repositories). On macOS, compare `command -v htop`, `htop --version`, and `brew info htop`. Differences in path, version, or repository explain the behavior better than a reinstall, which would hide the evidence.
+On Ubuntu, compare `command -v htop` (which file the shell runs), `htop --version` (what that file reports), and `apt-cache policy htop` (the installed and candidate versions and where each version comes from). On macOS, compare `command -v htop`, `htop --version`, and `brew info htop`. Differences in path, version, or repository explain the behavior better than a reinstall, which would hide the evidence.
 
 </details>
 
@@ -604,11 +604,11 @@ The installed list, the search results and a version string answer the three que
 
 ### Task 5: Inspect Dependencies
 
-Now explain `htop` to your study group: what it depends on, and whether the version on your machine is the candidate, the version `apt` would install from your current sources. Decide which metadata commands answer each part before you open the hints.
+Now explain `htop` to your study group: what it depends on and, on Ubuntu or Debian, whether the installed version matches the candidate, the version APT's policy selects for installation. On macOS, ask instead whether Homebrew lists `htop` as outdated. Decide which metadata commands answer each part before you open the hints.
 
 <details><summary>Hint 1: where the answers live</summary>
 
-The package manager's metadata answers both parts. One command shows a package's full description, another lists its relationships to other packages by type, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows the summary.
+The package manager's metadata answers both parts. One command shows a package's full description, another lists its relationships to other packages by type, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows the summary and another lists outdated packages.
 
 </details>
 
@@ -626,13 +626,14 @@ On macOS:
 
 ```bash
 brew info htop
+brew outdated htop
 ```
 
 </details>
 
 <details><summary>Solution notes for Task 5</summary>
 
-You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` labels each relationship: the `Depends:` lines are what `htop` needs, while `Suggests:` lines are optional. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version `apt` would install. On macOS, look for the same kinds of detail in the `brew info` summary. That explanation is the bridge between running commands and diagnosing package behavior.
+You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` labels each relationship: the `Depends:` lines are what `htop` needs, while `Suggests:` lines are optional. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version and where it comes from. On macOS, look for the same kinds of detail in the `brew info` summary; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
 
 </details>
 
@@ -691,7 +692,7 @@ Transcript A: APT cannot locate `nginx` in the package information currently ava
 
 Transcript B: The plan lists additional packages and projected disk use; it does not establish which are required dependencies, why they were selected, or whether they will run. Cancel with `n` and inspect the package metadata and proposed dependencies before deciding whether this tool is appropriate for the server.
 
-Transcript C: These simulated outputs show different `htop` versions on two workstations; they are not a verified package-version matrix for those Ubuntu releases. Different release repositories, enabled sources, updates, or installation methods could explain the difference. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect the selected executable, installed package, candidate version, and repository origins before attributing the behavior to an OS release or reinstalling anything.
+Transcript C: These simulated outputs show different `htop` versions on two workstations; they are not a verified package-version matrix for those Ubuntu releases. Different release repositories, enabled sources, updates, or installation methods could explain the difference. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect the selected executable, installed package, candidate version, and where each version comes from before attributing the behavior to an OS release or reinstalling anything.
 
 </details>
 
