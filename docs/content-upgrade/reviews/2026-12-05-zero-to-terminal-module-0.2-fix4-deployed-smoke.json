@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
+  "page_digest": "sha256:f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T09:04:58.473481+00:00",
+      "html_sha256": "6834f7f2e6294efbe10b6f264e4df2821bcf2676529b2fc8bedd7d2c644cfbbb",
+      "checks": {
+        "Module 0.2: What is a Terminal?": true,
+        "Repeating many exact steps, scripting": true,
+        "First-time exploration, tasks where pictures carry the meaning": true,
+        "read the whole message before you clear the screen or type another command": true,
+        "You have an expectation to compare with the output": true,
+        "module-0.3-first-commands/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "a2d6c313bb423a7e5c857946b2ec53dfb0781f84",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47501719184"
+      }
+    }
+  }
+}
