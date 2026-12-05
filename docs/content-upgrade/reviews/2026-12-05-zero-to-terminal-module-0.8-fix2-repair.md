@@ -7,13 +7,13 @@ The rule used throughout: state what the captured sources state. Where no captur
 ## Binding
 
 - Page before: blob `912bc5e2add6593ee73515ac0270bcc3fd0b9265`, SHA-256 `b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb` (715 lines).
-- Page after: blob `a8794ac3208572b16c404a17bb2e09814d4d9dc8`, SHA-256 `837670fbfddd9aac401ed3b767be388713f98b0fc9c7bd628ca309f16539608c` (709 lines).
-- Seed: SHA-256 `485420033eaf78700807b4d828fbefff15e8011696efc5fa5e0fe702a247b91d`. It holds 155 claims and 65 sources, and keeps one link waiver (S08-003, the frontmatter lab link).
+- Page after: blob `0ce89eafb9bfde08068ae4818091f5b7c2c7f042`, SHA-256 `3a7b94739a19cc887f39d72c6843414fe0aae38abfa911a318a3b0e586c1bb0d` (708 lines). The capped head of #4242 had blob `a8794ac3208572b16c404a17bb2e09814d4d9dc8`, SHA-256 `837670fbfddd9aac401ed3b767be388713f98b0fc9c7bd628ca309f16539608c` (709 lines); the replacement section below lists the changes since.
+- Seed: SHA-256 `7134be99fa87b44ebdd961c97c024569a8f2e397640da66dbbf274eb7b495c80`. It holds 155 claims and 64 sources, and keeps one link waiver (S08-003, the frontmatter lab link).
   - Parent seed (main): `b9317c385a130d06109504a278525180b2aceb1f7b756e7fdbefbccc4677c27f`.
   - Prior verdict set: [`2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json`](2026-12-05-zero-to-terminal-module-0.8-round1-source-verdicts.json), SHA-256 `f995f7f3e3a18ba8012f70d82cd839e0d68d82766c6062d6a04beed8563feeb0`.
-  - The seed was built after main `f46d94c6b263eaa1ed699a3dbdd029cd7a5f305c` was brought into this branch, so the sibling pages it cites (0.5, 0.6, 0.7, 0.9 and the track index) are bound at main's bytes. Main has since gained only review records (#4241, #4240, #4243), none of which the seed cites. The seed's `page_commit` is that branch commit. No tool reads that field.
+  - The seed was rebuilt on the replacement branch, which starts from main `0233c3b04f08f8e06a0c4870c58033741496bed7`, so the sibling pages it cites (0.5, 0.6, 0.7, 0.9 and the track index) are bound at main's bytes. The seed's `page_commit` is the replacement's page commit. No tool reads that field.
   - Seed author: `claude-opus-5-5` (anthropic). TruffleHog 3.99.0 ran on the seed (archive checked against the pinned SHA-256), with no finding and no redaction.
-- Scratch packet: main's builder (`build_source_receipt packet --seed <seed> --prior-seed <parent> --prior-verdicts <prior set>`) exited 0. Packet SHA-256: `c1beec539ae11ea192c53592eea949f7d0fc7fe4e0cc30ca98f3d58f5ee791e6`.
+- Scratch packet: main's builder (`build_source_receipt packet --seed <seed> --prior-seed <parent> --prior-verdicts <prior set>`) exited 0. Packet SHA-256: `dda50ac89bce23abe83619cd01ccd246693fe9f3963ce1f72d99ae67ff9a1738`.
   - Literal gaps: 0. Link gaps: 0 apart from the waived S08-003 frontmatter link.
   - A shadow census reran `coverage_gaps` with every repository path removed from each claim's candidates. It found 0 literal gaps.
 - The lab proof `scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` was regenerated from a fresh inventory with the same expectations. Only `page_sha256` and block line numbers changed, because no code block changed. `lab_proof.py check` binds it to the new page. Execution evidence is the PR's "Lab proofs on kind" run. This task runs no SSH client or server on the host.
@@ -31,7 +31,7 @@ The edit reaches the first block (frontmatter and metadata) and almost every sec
 
 Removed claims (their text is off the page): S08-006, S08-059, S08-060, S08-069, S08-071, S08-100, S08-122, S08-130, S08-140, S08-141.
 
-Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets range from 437 KB to 1.05 MB; batches 10 and 12 are the largest.
+Batch plan: 13 batches, 12 claims each and 11 in the last. Probe batch packets range from 437 KB to 985 KB; batches 10 and 12 are the largest.
 
 **Affected claims (could flip).** These 45 claims kept their claim digest and were SUPPORTED in round 1. A negative verdict on any of them is a verdict flip, and its adjudicator must come from outside openai (page author), anthropic (this repairer) and xai (round-1 verifier): S08-007, S08-008, S08-016, S08-017, S08-018, S08-019, S08-023, S08-027, S08-028, S08-029, S08-030, S08-036, S08-037, S08-038, S08-039, S08-040, S08-042, S08-043, S08-044, S08-045, S08-046, S08-047, S08-048, S08-049, S08-050, S08-051, S08-052, S08-053, S08-054, S08-055, S08-057, S08-058, S08-076, S08-092, S08-093, S08-094, S08-095, S08-110, S08-114, S08-116, S08-118, S08-119, S08-121, S08-123, S08-139. Claims under `source_changed`, `touched` or `added` have new digests, so a negative on them is not a flip.
 
@@ -48,14 +48,14 @@ Six new allowlisted captures, each with the builder's fetcher:
 
 | Slug | URI | Used by |
 |---|---|---|
-| aws-troubleshoot | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html | S08-082, S08-112, S08-115, S08-124, S08-147, S08-149, S08-150, S08-151, S08-161 |
-| gh-test-ssh | https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection | S08-066, S08-103, S08-124, S08-145 |
+| aws-troubleshoot | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html | S08-082, S08-112, S08-115, S08-147, S08-149, S08-150, S08-151, S08-161 |
+| gh-test-ssh | https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection | S08-066, S08-145 |
 | ansible-adhoc | https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html (final URL under `/projects/ansible/`) | S08-152, S08-153, S08-156 |
 | posix-cat | https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cat.html | S08-075 |
 | ms-ssh-trouble | https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection | S08-082, S08-101, S08-148, S08-162 |
-| gcp-ssh-trouble | https://cloud.google.com/compute/docs/troubleshooting/troubleshooting-ssh-errors | S08-103, S08-124 |
+| gcp-ssh-trouble | https://cloud.google.com/compute/docs/troubleshooting/troubleshooting-ssh-errors | none (dropped in the replacement) |
 
-Google Cloud's SSH troubleshooting page was set aside at first: for a host key mismatch it tells readers to delete the host key and retry the connection, with no verification step. Review round 3 asked for a source that states that remove-then-reconnect order, so S08-103 and S08-124 now cite it for the order only. The out-of-band verification before it comes from RFC 4251, AWS and the warning itself. Two captures failed: a NIST interagency report (a PDF the fetcher could not decode) and another vendor's OpenSSH guide (HTTP 403).
+Google Cloud's SSH troubleshooting page was set aside at first: for a host key mismatch it tells readers to delete the host key and retry the connection, with no verification step. Review round 3 asked for a source that states that remove-then-reconnect order, so S08-103 and S08-124 cited it for the order only. The replacement removed that procedure, its Sources link and the capture from the seed (F10, below). Two captures failed: a NIST interagency report (a PDF the fetcher could not decode) and another vendor's OpenSSH guide (HTTP 403).
 
 ## Disposition
 
@@ -101,7 +101,7 @@ Counts. Negatives (52): narrow 32, narrow + source 10, cut 10. By class: A 4, B 
 | S08-100 | C | cut | S08-155 | kdl-step3: "Compare with `/tmp/kd-ssh/local-context.txt` from step 1." |
 | S08-101 | C | narrow + source | S08-101 | man7-connect: "found no one listening on the remote address"<br>ms-ssh-trouble: "Check that SSH service is running"<br>osh-sshconnect2: "Permission denied (%s)." |
 | S08-102 | F | narrow | S08-102 | osh-sshconnect: "It is also possible that a host key has just been changed."<br>rfc4251: "verifying this association before any session is initiated" |
-| S08-103 | D | narrow + source | S08-103 | rfc4251: "Server administrators are encouraged to make host key fingerprints available for checking by some means whose security does not rely on the integrity of the actual host keys"<br>gcp-ssh-trouble: "delete the host key from the ~/.ssh/known_hosts file, then retry the connection"<br>gh-test-ssh: "If it does, then type yes" |
+| S08-103 | D | narrow + source | S08-103 | rfc4251: "Server administrators are encouraged to make host key fingerprints available for checking by some means whose security does not rely on the integrity of the actual host keys"<br>osh-sshconnect: "Add correct host key in %.100s to get rid"<br>obsd-sshd: "Each line in these files contains the following fields: marker (optional), hostnames, keytype, base64-encoded key, comment."<br>osh-ssh-keygen-c: "Don't remove CA and revocation lines" |
 | S08-104 | A | narrow | S08-104 | man7-mktemp: "Create a temporary file or directory, safely, and print its name." |
 | S08-105 | C | narrow | S08-105 | posix-xcu2: "Command substitution allows the output of one or more commands to be substituted in place of the commands themselves." |
 | S08-107 | C | narrow | S08-107 | obsd-ssh-keygen: "-f filename Specifies the filename of the key file." |
@@ -111,7 +111,7 @@ Counts. Negatives (52): narrow 32, narrow + source 10, cut 10. By class: A 4, B 
 | S08-113 | C | narrow | S08-113 | man7-connect: "found no one listening on the remote address"<br>man7-iptables-ext: "this causes a TCP RST packet to be sent back" |
 | S08-115 | C | narrow + source | S08-115 | obsd-ssh: "This is helpful in debugging connection, authentication, and configuration problems."<br>aws-troubleshoot: "verify that you are connecting with the appropriate username for your AMI and that you have specified the proper private key (.pem) file for your instance" |
 | S08-122 | F | cut | S08-158 | osh-sshconnect: "Someone could be eavesdropping on you right now (man-in-the-middle attack)!" |
-| S08-124 | D | narrow + source | S08-124 | obsd-ssh-keygen: "Removes all keys belonging to the specified hostname (with optional port number) from a known_hosts file."<br>gcp-ssh-trouble: "delete the host key from the ~/.ssh/known_hosts file, then retry the connection"<br>gh-test-ssh: "If it does, then type yes" |
+| S08-124 | D | narrow + source | S08-124 | obsd-ssh-keygen: "Removes all keys belonging to the specified hostname (with optional port number) from a known_hosts file."<br>osh-sshconnect: "Add correct host key in %.100s to get rid"<br>obsd-sshd: "Each line in these files contains the following fields: marker (optional), hostnames, keytype, base64-encoded key, comment."<br>osh-ssh-keygen-c: "Don't remove CA and revocation lines" |
 | S08-126 | C | narrow | S08-126 | obsd-ssh: "should be readable by the user but not accessible by others" |
 | S08-128 | C | narrow | S08-128 | kdl-setup: "/usr/sbin/sshd -p 2222"<br>kdl-step3: "`localhost` *is* this machine" |
 | S08-130 | B | cut | none | none |
@@ -217,6 +217,18 @@ The page also takes the two editorial nits carried from the final editorial call
 | F10 | The captures did not state the combined match, remove and retry procedure, and `-R` removes every key for the host | Question 7 (S08-103) and Incident C step 4 (S08-124) give the condition ("If the fingerprints match"), then attribute each part to the text that states it. The warning itself asks for the correct host key ("Add correct host key"). `ssh-keygen -R` removes all keys belonging to the host. AWS's EC2 guide confirms the expected change, suggests verifying the fingerprint before connecting and says the old key can be removed after connecting. Google Cloud's Compute Engine guide deletes the host key and then retries the connection |
 | F11 | The round-3 note said AWS was no longer a candidate of S08-124, but the AWS prerequisites capture remained | The note above is corrected. S08-124 now has both AWS captures again |
 
+## Review of record, round 5, and the replacement
+
+`gpt-6.2-sol` reviewed head `7656cb44c94a5ddd1a7d44b33dfd385322269efd` (task `turn-kd-28-ztt08fix2-r5`) and returned CHANGES_REQUESTED. It confirmed F4 and F11 resolved, contested F9 and F10 and added F12. That was the fifth and last review head of #4242. The CTO's cap disposition on #2278 (https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7447562626) authorized one replacement PR. The replacement carries #4242's diff at `7656cb44` byte for byte and then fixes the three open findings:
+
+| ID | Round-5 point | Fix |
+|---|---|---|
+| F10 (security) | Both recovery answers left the check of the retried key conditional on a prompt, which `accept-new` can skip, and the Google Cloud procedure retries after deletion with no verification | Question 7 (S08-103) and Incident C step 4 (S08-124) now make the verified key a prerequisite. The learner gets the server's public host key from the administrator and confirms that its fingerprint is the verified one (step 4 uses `ssh-keygen -lf`, as shown earlier on the page). The key then goes in place of the old record, before any new connection, in the file that the warning's own line names. osh-sshconnect: "Add correct host key in %.100s to get rid". obsd-sshd gives the line's fields: "Each line in these files contains the following fields: marker (optional), hostnames, keytype, base64-encoded key, comment." The "if a connection asks you to confirm" sentences, the AWS after-connect sentence and the Google Cloud procedure are cut, with the Google Cloud Sources link and capture |
+| F9 | A `ProxyJump` client can request a shell with `localhost` as the destination and get one on the jump host | S08-014 is scoped to a login "that connects directly to your own loopback address, with no jump host or proxy in between" |
+| F12 | `ssh-keygen -R` keeps matching `@cert-authority` and `@revoked` lines | S08-070, S08-103, S08-124 and S08-157 say it removes the host's ordinary host-key lines, "those without a marker"; S08-070 and S08-124 add that it keeps `@cert-authority` and `@revoked` lines. osh-ssh-keygen-c: "Don't remove CA and revocation lines". The ssh-keygen.c capture is a candidate of all four, and obsd-sshd is a candidate of S08-070 |
+
+The fixes change only those five claims' text and candidates. The fix-round plan is unchanged: 155 claims re-verified, 0 carried (source_changed 54, touched 31, added 25, affected 45), 13 batches. The character census has no uncovered run on the five changed lines, and the shadow census finds 0 literal gaps. The lab proof is rebound to the new page bytes; its block lines did not change.
+
 ## Evidence still to come
 
 - The review of record, the final editorial call at the approved head and the "Lab proofs on kind" run are recorded in the PR body and in the task's evidence archive. They are not committed here, so the approved head does not move.
@@ -228,7 +240,7 @@ The page also takes the two editorial nits carried from the final editorial call
 - `ansible-adhoc`: https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html
 - `aws-ec2-users`: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html
 - `aws-troubleshoot`: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html
-- `gcp-ssh-trouble`: https://cloud.google.com/compute/docs/troubleshooting/troubleshooting-ssh-errors
+- `gcp-ssh-trouble`: https://cloud.google.com/compute/docs/troubleshooting/troubleshooting-ssh-errors (no longer a candidate)
 - `gh-test-ssh`: https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection
 - `kdl-intro`: https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md
 - `kdl-setup`: https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh
@@ -246,6 +258,7 @@ The page also takes the two editorial nits carried from the final editorial call
 - `obsd-ssh_config`: https://man.openbsd.org/ssh_config.5
 - `obsd-sshd`: https://man.openbsd.org/sshd
 - `obsd-sshd_config`: https://man.openbsd.org/sshd_config
+- `osh-ssh-keygen-c`: https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/ssh-keygen.c
 - `osh-sshconnect`: https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c
 - `osh-sshconnect2`: https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect2.c
 - `posix-cat`: https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cat.html
