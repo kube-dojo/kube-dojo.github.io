@@ -979,3 +979,183 @@ def test_card_seeded_defects_are_refused_in_a_fix_round(lineage_repo, seeded):
     with pytest.raises(builder.BatchRefusal) as error:
         builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
     assert (error.value.code, error.value.retryable) == ("claim_verdict", False)
+
+
+# Candidate coverage (#4177): a claim's code literals must occur in at least one candidate source.
+COVERAGE_PAGE = (
+    "---\ntitle: Pilot\n---\n"
+    "Roll back with `kubectl rollout undo deployment/web --to-revision=2`.\n"
+    "Watch `.status.readyReplicas` until it matches.\n"
+    "\n```bash\n"
+    "web() {\n"
+    "  command kubectl --namespace demo \"$@\"\n"
+    "}\n"
+    "web patch deployment web -p '{\"spec\":{\"strategy\":{\"type\":\"RollingUpdate\",\"rollingUpdate\":{\"maxSurge\":1}},"
+    "\"template\":{\"metadata\":{\"annotations\":{\"note\":\"now\"}}}}}'  # restart\n"
+    "echo \"web needs kind delete cluster (kubectl status); see | kind\" && unset -f web\n"
+    "kubectl rollout \\\n"
+    "  history deployment/web\n"
+    "cat <<'EOF' > notes.txt\n"
+    "kind delete cluster\n"
+    "EOF\n"
+    "```\n\n"
+    "kubectl reads the rollout history from ReplicaSets.\n"
+)
+# Each literal the page's code states, as the facts file spells it: case and spacing differ, and two
+# fields are only declared (a Go JSON tag, an API-reference entry) instead of spelled as dotted paths.
+COVERAGE_FACTS = {
+    "kubectl rollout undo": "KUBECTL ROLLOUT   UNDO", "--to-revision": "--to-revision",
+    "status.readyreplicas": 'ReadyReplicas int32 `json:"readyReplicas,omitempty"`', "--namespace": "--namespace",
+    "kubectl patch": "kubectl patch", "spec.strategy": "spec.strategy", "strategy.rollingupdate": "strategy.rollingUpdate",
+    "spec.template": "spec.template", "template.metadata": "template.metadata",
+    "metadata.annotations": "annotations (map[string]string)", "kubectl rollout history": "kubectl rollout history",
+}
+# Prose that names the fields without declaring them covers nothing.
+COVERAGE_DECOY = "Prose mentions readyReplicas and annotations (such as notes) without declaring them."
+COVERAGE_CLAIMS = {"L1": (4, 4), "L2": (5, 5), "L3": (8, 17), "L4": (20, 20)}
+# Held-out shell probes (CTO order for #4177): command literals a code line states, page wrappers lab/lk/k included.
+COVERAGE_PROGRAMS = {"kubectl": "kubectl", "kind": "kind", "bash": "bash", "lab": "kubectl", "lk": "kubectl", "k": "kubectl"}
+COMMAND_PROBES = [
+    ('echo "Docker reported no daemon ID; this lab needs it (kubectl status)"', []),
+    ("echo 'see (kubectl get pods); then | kind delete cluster'", []),
+    ("printf '%s\\n' \"a | kubectl get pods; b\"", []),
+    ('printf "(kind create cluster)\\n"', []),
+    ("find . -print0 | xargs -0 -I{} kubectl get -f {}", ["kubectl get"]),
+    ("xargs -I {} kubectl delete pod {}", ["kubectl delete"]),
+    ("watch -n 5 kubectl get pods", ["kubectl get"]),
+    ("sudo -u x kubectl get nodes", ["kubectl get"]),
+    ("env A=b kubectl get pods", ["kubectl get"]),
+    ("timeout 10s kubectl wait --for=condition=Ready pod/web", ["kubectl wait"]),
+    ("time kubectl apply -f web.yaml", ["kubectl apply"]),
+    ("sudo apt-get install -y kubectl kubeadm", []),
+    ("out=$(kubectl get pods -o name)", ["kubectl get"]),
+    ('echo "pods: $(kubectl get pods)"', ["kubectl get"]),
+    ('echo "client `kubectl version`"', ["kubectl version"]),
+    ("echo '$(kubectl get pods) and `kind get clusters`'", []),
+    ('echo "unterminated (kubectl get pods', []),
+    ("kubectl get pods -o 'jsonpath={.items", []),
+    ("kubectl get pods  # then kind delete cluster", ["kubectl get"]),
+    ("# kubectl delete namespace demo", []),
+    ("echo 'this lab needs jq'", []),
+    ("unset -f lk lh web_check", []),
+    ('raise ValueError("k must be positive")', []),
+    ("lab rollout status deployment/web", ["kubectl rollout status"]),
+    ("k get pods -A", ["kubectl get"]),
+    ("if ! kubectl get ns demo; then kubectl create ns demo; fi", ["kubectl get", "kubectl create"]),
+    ("kubectl get pods 2>&1 | grep Running && kind get clusters", ["kubectl get", "kind get"]),
+]
+# Held-out JSON probes: every parent and object or array child, whatever the key order, arrays of objects included.
+JSON_PROBES = [
+    ('{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":1}},"template":{"spec":{}}}}',
+     [("spec", "strategy"), ("strategy", "rollingUpdate"), ("spec", "template"), ("template", "spec")]),
+    (('{"spec":{"containers":[{"name":"web","resources":{"limits":{"cpu":"1"}}},'
+      '{"name":"side","env":[{"name":"A","valueFrom":{"fieldRef":{}}}]}]}}'),
+     [("spec", "containers"), ("containers", "resources"), ("resources", "limits"),
+      ("containers", "env"), ("env", "valueFrom"), ("valueFrom", "fieldRef")]),
+    ('"{\\"metadata\\":{\\"annotations\\":{\\"a\\":\\"b\\"}},\\"spec\\":{\\"template\\":{\\"spec\\":{}}}}"',
+     [("metadata", "annotations"), ("spec", "template"), ("template", "spec")]),
+    ('{"spec":{"progressDeadlineSeconds":600}}', []),
+]
+
+
+def _coverage_repo(root, missing=()):
+    """Commit the page and a facts file lacking the `missing` literals in a new repository; return proposals."""
+    root.mkdir()
+    builder.git(root, "init", "-q")
+    facts = [f"{spelled} is documented here." for literal, spelled in COVERAGE_FACTS.items() if literal not in missing]
+    _commit(root, {PAGE: COVERAGE_PAGE, "docs/facts.md": "\n".join([*facts, COVERAGE_DECOY]) + "\n"})
+    lines = COVERAGE_PAGE.splitlines()
+    return {"author": {"identity": "gpt-6.1-terra", "family": "openai", "evidence_ref": "work-record/pilot"}, "claims": [
+        {"claim_id": cid, "claim_text": "\n".join(lines[start - 1:end]), "line_start": start, "line_end": end,
+         "kind": "internal", "candidate_sources": [{"path": "docs/facts.md"}]}
+        for cid, (start, end) in COVERAGE_CLAIMS.items()
+    ]}
+
+
+def _coverage_seed(root, missing=(), waivers=None):
+    proposals = _coverage_repo(root, missing)
+    if waivers is not None:
+        proposals["coverage_waivers"] = waivers
+    seed_path = root / "seed.json"
+    builder.write_json(seed_path, builder.seed(root, PAGE, proposals))
+    return seed_path
+
+
+@pytest.mark.parametrize("claim,literal", [
+    ("L1", "--to-revision"), ("L1", "kubectl rollout undo"), ("L2", "status.readyreplicas"),
+    ("L3", "metadata.annotations"), ("L3", "kubectl patch"), ("L3", "strategy.rollingupdate"),
+    ("L3", "spec.template"), ("L3", "kubectl rollout history"),
+])
+def test_candidate_coverage_gap_is_refused_before_any_verifier_batch(tmp_path, capsys, claim, literal):
+    """Defect class: a claim whose stated flag, field path, patch path or command no candidate contains or
+    declares reaches a verifier batch. Prose words, shell comments, here-document bodies and program names in
+    a string or an argument are not literals; a continued line, a JSON key after its siblings and a command
+    behind a runner are; prose that names a field does not declare it; the complete source passes. The
+    held-out probes pin the shell and JSON readers."""
+    for line, expected in COMMAND_PROBES:
+        assert builder.shell_commands(line, COVERAGE_PROGRAMS) == expected, line
+    for text, expected in JSON_PROBES:
+        assert builder.json_pairs(text) == expected, text
+    root = tmp_path / "gap"
+    seed_path = _coverage_seed(root, missing=[literal])
+    with pytest.raises(builder.BatchRefusal) as refused:
+        builder.packet(root, seed_path)
+    assert (refused.value.code, refused.value.retryable) == ("candidate_coverage_gap", False)
+    assert f"claim {claim}: no candidate contains {literal!r} (candidates: docs/facts.md)" in str(refused.value)
+    assert str(refused.value).count("claim ") == 1
+    output = root / "packet.json"
+    with pytest.raises(SystemExit):
+        builder.main(["--repo-root", str(root), "packet", "--seed", str(seed_path), "--output", str(output)])
+    assert json.loads(capsys.readouterr().err)["status"] == "candidate_coverage_gap" and not output.exists()
+    complete = tmp_path / "complete"
+    seed_path = _coverage_seed(complete)
+    assert builder.main(["--repo-root", str(complete), "packet", "--seed", str(seed_path), "--output", str(complete / "packet.json")]) == 0
+    assert "coverage_waivers" not in builder.read_json(complete / "packet.json")
+
+
+def test_coverage_waiver_is_recorded_in_seed_and_packet_but_not_in_verifier_batches(tmp_path):
+    """Defect classes: an unrecorded waiver, a waiver shown to the verifier, and a stale or malformed waiver."""
+    waiver = {"claim_id": "L1", "literal": "--TO-REVISION", "reason": "Fixture: the flag is documented in a source not captured here."}
+    seed_path = _coverage_seed(tmp_path / "waived", missing=["--to-revision"], waivers=[waiver])
+    assert builder.read_json(seed_path)["coverage_waivers"] == [waiver]
+    current = builder.packet(tmp_path / "waived", seed_path)
+    assert current["coverage_waivers"] == [waiver]
+    packet_path = tmp_path / "packet.json"
+    builder.write_json(packet_path, current)
+    assert "coverage_waivers" not in builder.batch_packet(packet_path, PARENT, 1)
+    for index, stale in enumerate(([{**waiver, "literal": "kubectl patch", "claim_id": "L3"}], [waiver, {**waiver, "claim_id": "L4"}])):
+        root = tmp_path / f"stale-{index}"
+        with pytest.raises(ValueError, match="name no coverage gap"):
+            builder.packet(root, _coverage_seed(root, missing=["--to-revision"], waivers=stale))
+    proposals = _coverage_repo(tmp_path / "malformed", missing=["--to-revision"])
+    for malformed in ([], [{**waiver, "reason": " "}], [{**waiver, "claim_id": "L9"}], [waiver, {**waiver, "literal": "--to-revision"}]):
+        with pytest.raises(ValueError, match="coverage"):
+            builder.seed(tmp_path / "malformed", PAGE, {**proposals, "coverage_waivers": malformed})
+
+
+def test_receipt_accepts_a_packet_built_before_the_coverage_check(tmp_path):
+    """Defect class: the packet-time check invalidates an in-flight round whose packet predates it."""
+    root = tmp_path / "round"
+    seed_path = _coverage_seed(root, missing=["--to-revision"])
+    packet_path = root / "packet.json"
+    builder.write_json(packet_path, builder.packet(root, seed_path, check_coverage=False))
+    current = builder.read_json(packet_path)
+    verdicts = {
+        "schema": builder.VERIFIER_SCHEMA, "page_digest": current["page_digest"], "seed_digest": current["seed_digest"],
+        "packet_digest": builder.digest(packet_path.read_bytes()), "coverage_complete": True,
+        "verifier": {"identity": "claude-independent-run", "family": "anthropic"},
+        "run": {"identity": "fixture-verification", "status": "complete"},
+        "claims": [_row(current, claim, "SUPPORTED") for claim in current["claims"]],
+    }
+    assert [row["claim_id"] for row in builder.receipt(root, seed_path, packet_path, verdicts)["claims"]] == list(COVERAGE_CLAIMS)
+
+
+def test_fix_round_refuses_only_claims_bound_for_a_verifier_batch(tmp_path):
+    """Defect class: a fix round refuses a carried claim that no verifier batch will judge."""
+    root = tmp_path / "fix"
+    current = builder.packet(root, _coverage_seed(root, missing=["--to-revision"]), check_coverage=False)
+    current["lineage"] = {"reverified": [{"claim_id": "L2", "reason": "touched"}]}
+    builder.refuse_coverage_gaps(current)
+    current["lineage"]["reverified"].append({"claim_id": "L1", "reason": "source_changed"})
+    with pytest.raises(builder.BatchRefusal, match="claim L1"):
+        builder.refuse_coverage_gaps(current)

@@ -143,6 +143,71 @@ writing. New captures record both; non-200 or truncated captures are refused.
   --output docs/content-upgrade/reviews/kb-packet.json
 ```
 
+### Candidate coverage check
+
+Before any verifier batch is spent, `packet` checks that every code literal a
+claim states occurs in at least one of its candidate sources. Code is the
+claim's inline code spans and its fenced code lines; prose words are never
+literals. The literals and the builder settings that define them:
+
+| Literal | Example in the claim | Literal checked |
+| --- | --- | --- |
+| flag (`LITERAL_PATTERNS`) | `--to-revision=2` | `--to-revision` |
+| field path (`LITERAL_PATTERNS`) | `.spec.template.spec.containers[0].image` | `spec.template` (first two fields of a leading-dot or `metadata`/`spec`/`status` path) |
+| JSON key pair (`JSON_KEY`) | `{"spec":{"strategy":{"type":"Recreate"},"template":{...}}}` | `spec.strategy`, `spec.template` (every key whose object or array value sits under another key, whatever the key order; an object in an array belongs to the array's key) |
+| command (`COVERAGE_PROGRAMS`) | `kubectl rollout undo deployment/web` | `kubectl rollout undo` (`kubectl`, `kind` or `bash` and its subcommand, plus the next word when a TYPE/NAME argument follows) |
+
+Commands are read with the standard library's shell lexer (`shlex`), so a
+quoted string is one token: a program named inside a string or an argument,
+or after `#`, runs nothing. A command starts at the beginning of a line or code
+span and after `;`, `&`, `|`, `(` or `)`, behind a `$ ` prompt, `SHELL_KEYWORDS`
+(such as `if`, `!`, `do`) and variable assignments. After a `COMMAND_RUNNERS`
+word (such as `sudo`, `watch`, `xargs`, `env`, `timeout`, `time`), its options,
+one operand per option, numbers and `{}` are skipped up to the command it runs.
+`$(...)` and backtick substitutions are read as commands unless they sit in
+single quotes. A backslash continues a line. A here-document body is data, not
+commands. A line the lexer cannot split, such as an open quote continued on the
+next line, states no command literal: the check then misses a literal rather
+than refuse one that is not there. A shell alias or function the page defines
+to run one of those programs, such as `dlab() { command kubectl ... "$@"; }`,
+counts as that program (`WRAPPER_PATTERN`).
+
+Matching ignores case and collapses whitespace, in each source's text between
+redaction markers. Schema sources declare fields instead of spelling dotted
+paths, so a source also covers a field path or JSON key pair when it declares
+the last field (`FIELD_DECLARATIONS`): a Go struct JSON tag such as
+`json:"template,omitempty"` or an API-reference entry such as
+`template (PodTemplateSpec)`. Prose that only names the field does not count.
+A source that contains the literal is not evidence of support; the verifier
+still judges every claim. A candidate that is the page itself contains every
+literal the claim states, so the check passes that claim; the verifier judges
+whether the citation is circular.
+
+A gap refuses the packet with `candidate_coverage_gap` (not retryable). Its
+`detail` names each claim, the literals no candidate contains and the
+candidates. Add a candidate source that contains the literal and reseed, or,
+when the literal is right but no source can spell it (a page-defined name, a
+path composed from several schema pages), record a waiver in the proposals
+file:
+
+```json
+"coverage_waivers": [{
+  "claim_id": "C035",
+  "literal": "status.readyreplicas",
+  "reason": "readyReplicas is a DeploymentStatus field in the deployment-v1 reference, which lists fields without dotted paths."
+}]
+```
+
+`seed` copies the waivers into the seed and `packet` into the packet record;
+verifier batches never see them. Each waiver needs a claim ID, the literal as
+the refusal names it and a reason. A waiver that names no current gap, an
+unknown claim or a repeated literal is refused; omit `coverage_waivers` when
+nothing is waived. In a fix round (section 3) only claims bound for a new
+batch are refused; a carried claim keeps its prior verdict. Run `packet` right
+after `seed`, before committing the seed: the seed need not be committed for
+`packet`, only the page. `receipt` rebuilds the packet without this check, so
+a packet built before the check stays receivable.
+
 Outputs must be new files. Keep earlier attempts and negative verdicts. After a
 page or seed change, prepare a new packet and obtain a new recorded verdict;
 a fix round may carry unchanged verdicts forward only through section 3.
@@ -238,6 +303,7 @@ stays in its own attempt file.
 
 | Class | Codes | Next step |
 | --- | --- | --- |
+| Seed (at `packet`) | `candidate_coverage_gap` | add a candidate that contains the literal or a waiver, reseed (section 1) |
 | Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
 | Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
 | Verdict | `claim_verdict` (`UNREADABLE` is retryable), `material_omissions`, `verdict_flip`, `invalid_adjudication` | editorial or source work, or adjudication (section 3) |
