@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.9-software-and-packages",
   "page_sha256": "aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
-  "page_commit": "b36f7d41c01fccdb72a09ea193f306801b371ebc",
+  "page_commit": "c1250e733250629091fd2eea2f71bf76760ed193",
   "page_blob": "30fe75ff2d036f929007e995b850013141cf09e8",
   "author": {
     "identity": "claude-opus-5-5",
@@ -325,7 +325,7 @@
       "line_end": 123,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "https://man7.org/linux/man-pages/man7/hier.7.html",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
@@ -471,7 +471,7 @@
       "line_end": 152,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
@@ -683,7 +683,7 @@
       "line_end": 262,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
     },
@@ -835,7 +835,7 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "https://manpages.debian.org/trixie/bash/bash.1.en.html"
       ]
     },
@@ -868,7 +868,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -900,7 +900,7 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -993,7 +993,7 @@
       "line_end": 415,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
     },
@@ -1107,7 +1107,7 @@
         "https://manpages.debian.org/trixie/htop/htop.1.en.html",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     },
@@ -1138,7 +1138,7 @@
       "line_end": 493,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
@@ -1160,7 +1160,7 @@
       "line_end": 519,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
     },
@@ -1192,7 +1192,7 @@
       "line_end": 545,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -1203,7 +1203,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/tree/tree.1.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
     },
@@ -1214,7 +1214,7 @@
       "line_end": 561,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106"
       ]
     },
@@ -1225,7 +1225,7 @@
       "line_end": 601,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
       ]
     },
@@ -1251,7 +1251,7 @@
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
         "https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -1276,7 +1276,7 @@
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -1286,7 +1286,7 @@
       "line_end": 720,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
       ]
     },
@@ -1309,7 +1309,7 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -1321,7 +1321,7 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
         "https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -1344,7 +1344,7 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -1355,7 +1355,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
-        "git-object://cd96705d8e60c944381a2c78a9ea58869846501f"
+        "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff"
       ]
     },
     {
@@ -1626,9 +1626,9 @@
       "text": "Homebrew\nbrew\n\nRepository navigation\n\nCode\nIssues1 (1)\nPull requests10 (10)\nActions\nSecurity and quality19 (19)\nInsights\n\nMore items\n\n \n\n \n\n \n\n \n \n \n\n \n \n \n \n\n \n\nFilesExpand file tree\n\n7.0.19\n\nBreadcrumbs\nbrew\n/docs\n/\nTaps.mdCopy path\n\nBlame\nMore file actions\n\nBlame\nMore file actions\n\n \n\nLatest commit\n \n\nHistoryHistory\n\nHistory\n\n79 lines (54 loc) · 2.84 KB\n\n7.0.19\n\nBreadcrumbs\nbrew\n/docs\n/\nTaps.mdCopy pathTop\n\nFile metadata and controls\n\nPreview\n\nCode\n\nBlame\n\n79 lines (54 loc) · 2.84 KB\n\nRaw\nCopy raw file\nDownload raw fileOutline\nEdit and raw actions\n\n \n \n\n last_review_date\n 2026-10-25\n \n \n\nTaps (Third-Party Repositories)\n\nThe brew tap command adds repositories that Homebrew can use for formulae, casks and external commands.\nThe one-argument form assumes a repository on GitHub, while the two-argument form accepts any URL supported by Git.\n\nCode in a tap can run with your user's privileges.\nRead Tap Trust before using a non-official tap.\n\nFor distributing internal software at work, see private taps in a managed fleet and package source policies.\n\nThe brew tap command\n\nbrew tap without arguments lists the currently tapped repositories.\nIt prints nothing when no taps are installed.\n\n$ brew tap\npetere/postgresql\n\nbrew tap <user>/<repository> clones https://github.com/<user>/homebrew-<repository> into Homebrew's tap directory.\nHomebrew updates the repository during brew update.\n\nTapping a repository does not grant whole-tap trust.\nInstall a fully qualified item to trust only that item:\n\nbrew tap user/repository\nbrew install user/repository/formula\n\nAlternatively, use brew trust first to access an item by its short name:\n\nbrew trust --formula user/repository/formula\nbrew install formula\n\nSee Tap Trust for formula, cask, command and whole-tap trust options.\n\nbrew tap <user>/<repository> <URL> clones a repository from the specified Git URL without assuming GitHub or a particular transport.\n\nbrew tap --repair adds missing tap manpage and shell-completion symlinks.\nIt also corrects remote references for taps whose upstream default branch has been renamed.\n\nbrew untap <user>/<repository> [...] removes one or more taps.\nHomebrew deletes the local repositories and no longer loads their contents.\n\nRepository naming conventions\n\nOn GitHub, a repository must be named homebrew-<repository> to use the one-argument form of brew tap.\nThe homebrew- prefix can be omitted from the command:\n\nbrew tap username/foobar\n\nThis command maps to https://github.com/username/homebrew-foobar.\nThe two-argument form does not impose this naming convention because the full URL is explicit.\n\nDuplicate names\n\nA tap may contain a formula with the same name as one in homebrew/core.\nUse the fully qualified name to select the formula from a particular tap:\n\nbrew install vim\nbrew install username/repository/vim\n\nThe first command installs vim from homebrew/core.\nThe second installs the formula from username/repository and trusts that individual formula.\n\nGive customised formulae distinct names when users should be able to select them without qualification.\nDependencies of homebrew/core formulae cannot be replaced with formulae from other taps.",
       "text_extraction": "html-main-v1"
     },
-    "git-object://cd96705d8e60c944381a2c78a9ea58869846501f": {
-      "retrieval_uri": "git-object://cd96705d8e60c944381a2c78a9ea58869846501f",
-      "snapshot_digest": "sha256:11a7447dd15026051a815b3a78ab80cab5d41de25cd84e289531ea15f0461526",
+    "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff": {
+      "retrieval_uri": "git-object://af6acab0f494dd62b97e443100f9fdb5c3c6c7ff",
+      "snapshot_digest": "sha256:88b716e6662a8089fa6ea5563878cc89bd69a5df5857cd54f48884e96d4258d2",
       "path": "scripts/labs/proofs/ztt-0.9-software-and-packages.json"
     },
     "git-object://0a54b16474280f9d60836c6619f8a8f3f806e106": {
