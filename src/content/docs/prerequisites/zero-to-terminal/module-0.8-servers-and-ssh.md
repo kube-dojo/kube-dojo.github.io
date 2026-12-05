@@ -61,7 +61,7 @@ Over the network. Many servers run without a monitor or input device and are con
 
 In this module, local means the computer your terminal runs on. Remote means a machine you reach with `ssh`, which the OpenSSH manual describes as a program for logging into a remote machine and for executing commands on a remote machine.
 
-One special name always points back to your own computer: `localhost`. It resolves to a loopback address, such as `127.0.0.1`, and loopback traffic never leaves the machine. When an SSH server listens on your computer, an SSH connection to `localhost` opens a new login session on the same computer, which makes it a practice target that needs no second machine.
+One special name always points back to your own computer: `localhost`. It resolves to a loopback address, such as `127.0.0.1`, and loopback traffic never leaves the machine. When an SSH server listens on loopback at the port you use and you prove who you are, an SSH login to `localhost` gives you a shell on the same computer, which makes it a practice target that needs no second machine.
 
 ```text
 Local:  Your kitchen. You're standing in it.
@@ -155,7 +155,7 @@ Pause and predict: after `ssh chef@192.168.1.100`, what does `echo $USER` print,
 <details>
 <summary>Check your prediction</summary>
 
-It prints `chef`: OpenSSH sets `USER` to the name of the user logging in, and `chef@` names that user. `USER` is still an environment variable, and shell initialization scripts may include commands that add variables to the shell's environment. `whoami` instead prints the user name associated with the current effective user ID.
+OpenSSH sets `USER` to the name of the user logging in, and `chef@` names that user, so `echo $USER` prints `chef` unless the shell's startup changed it. `USER` is still an environment variable, and shell initialization scripts may include commands that add variables to the shell's environment. `whoami` instead prints the user name associated with the current effective user ID.
 
 </details>
 
@@ -230,7 +230,7 @@ The two methods compare like this:
 
 Host trust is separate from user authentication: it is your client checking the server. Each SSH server has a host key, a key pair that identifies that server. A fingerprint is a hash of a public key; RFC 4251 notes that such fingerprints can easily be verified by telephone or another external communication channel. OpenSSH records the host keys of the servers you have accepted in `~/.ssh/known_hosts` and checks them on every later connection. If a host's key ever changes, `ssh` warns about it and disables password authentication to prevent server spoofing or man-in-the-middle attacks.
 
-The first time you connect to a server, OpenSSH with its default settings shows the fingerprint of the server's public host key and asks whether to continue. The following prompt is synthetic. Its fixed words follow the format strings in OpenSSH 10.2's `sshconnect.c`; the key type and the fingerprint change from server to server:
+The first time you connect to a server whose key is in neither your `~/.ssh/known_hosts` nor the system-wide `/etc/ssh/ssh_known_hosts`, OpenSSH with its default settings shows the fingerprint of the server's public host key and asks whether to continue. The following prompt is synthetic. Its fixed words follow the format strings in OpenSSH 10.2's `sshconnect.c`; the key type and the fingerprint change from server to server:
 
 ```text
 The authenticity of host 'localhost (127.0.0.1)' can't be established.
@@ -238,7 +238,7 @@ ED25519 key fingerprint is: SHA256:AbCdEf123456...
 Are you sure you want to continue connecting (yes/no/[fingerprint])?
 ```
 
-Before you answer, verify that the fingerprint in the message matches one you obtained through another channel, such as from the server's administrator or from the server's own console output. This module calls that an out-of-band check. On the server's console, print the fingerprint of its Ed25519 public host key:
+Before you answer, verify that the fingerprint in the message matches one you obtained by a means whose security does not rely on this connection, such as a telephone call with the server's administrator, a secured web page or the server's own console output. This module calls that an out-of-band check. On the server's console, print the fingerprint of its Ed25519 public host key:
 
 ```bash
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
@@ -246,12 +246,14 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the fingerprint the prompt displays for the same key type. Amazon's EC2 guide states the rule for this comparison: if the fingerprints don't match, someone might be attempting a man-in-the-middle attack; if they match, you can confidently connect.
 
-If a server's host key really changed and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from `known_hosts`; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. With default settings, your next connection then shows the new fingerprint and asks again.
+If a server's host key really changed and you have verified the new fingerprint independently, `ssh-keygen -R hostname` removes the old keys for that host from your `~/.ssh/known_hosts`; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. `ssh` also checks the system-wide `/etc/ssh/ssh_known_hosts`. If that file holds no key for the host either, your next connection is handled like a first connection: with default settings, OpenSSH shows the new fingerprint and asks whether to continue.
 
-Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. In the key design, how could the server refuse one engineer's key?
+Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. For each design, what reaches the server at login, and which one can a script use with no person present? In the key design, how could the server refuse one engineer's key?
 
 <details>
 <summary>Check your prediction</summary>
+
+With the shared password, each login sends the password itself to the server, inside the encrypted connection, and a password prompt needs a person: `BatchMode` turns password prompts off for scripts. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login.
 
 Each engineer's public key is its own line in `authorized_keys`, which holds one key per line. If the server's `sshd` has a `RevokedKeys` file, keys listed in it are refused for public key authentication, so that engineer's key can be listed there.
 
@@ -302,12 +304,12 @@ Connection failures are part of the lifecycle too, and each message points at a 
 
 | Message | Stage that failed | First check |
 |---------|-------------------|-------------|
-| `Connection timed out` | Connecting: the attempt timed out before a connection was set up | Firewall rules for port 22, the route to the host, and the server's load |
+| `Connection timed out` | Connecting: the attempt timed out before a connection was set up | Firewall rules for the port you tried, the route to the host, and the server's load |
 | `Connection refused` | Connecting: the attempt was refused, for example because nothing listens on that port | Whether an SSH server listens on that host and port |
-| `Permission denied` | An SSH server answered and authentication failed | The username and the private key file |
+| `Permission denied` | An SSH server answered and authentication failed | The username, and for a key login, the private key file |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED!` | The server's host key differs from the one recorded in `known_hosts` | Whether the host key was expected to change, and the host fingerprint, before you connect |
 
-The first checks for `Connection timed out`, `Permission denied` and the host-key warning follow Amazon's EC2 troubleshooting guide; the check for `Connection refused` follows the `connect(2)` manual. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.
+The first checks for `Connection timed out`, `Permission denied` and the host-key warning follow Amazon's EC2 troubleshooting guide; for `Connection refused`, the `connect(2)` manual states the cause the check looks for: no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.
 
 Exercise scenario: you are told to connect as `ubuntu` but you try `admin` three times and get `Permission denied`. Cloud images come with their own default user names, such as `ubuntu` for Ubuntu and `admin` for Debian images on AWS. For `Permission denied`, Amazon's EC2 troubleshooting guide says to verify that you are connecting with the appropriate username for the image and the proper private key file.
 
@@ -345,13 +347,13 @@ exit
 
 ## Reading Privileges and Output Carefully
 
-Output can hint at privilege. If `whoami` prints `root`, the shell runs as the superuser, the user with ID 0, which traditionally bypasses all kernel permission checks, so caution should increase. If it prints a regular account, whose user ID is not 0, the shell is an unprivileged process, subject to full permission checking, and `sudo` can run a command as the superuser or another user when the security policy permits. Neither result is good or bad; it tells you what kind of power the current shell has.
+Output can hint at privilege. If `whoami` prints `root`, the shell runs as the superuser, the user with ID 0, which traditionally bypasses all kernel permission checks, so caution should increase. If it prints a regular account, whose user ID is not 0, the shell is not running as the superuser, and `sudo` can run a command as the superuser or another user when the security policy permits. On Linux, the privileges traditionally associated with the superuser are divided into capabilities, which can be independently enabled and disabled per thread. Neither result is good or bad; it tells you which account the shell runs as.
 
 Read SSH's authentication messages literally. `Permission denied (publickey)` lists, in parentheses, the authentication methods the server will still accept, here only `publickey`, so typing a password will not help. `Permission denied, please try again.` is printed before the password prompt repeats.
 
 Treat copied commands as drafts, not as truth. Before pressing Enter, read the username, host, port, key path, and current shell context as separate pieces of information.
 
-That habit matters most for commands that change access. On the machine where `sshd` runs, `~/.ssh/authorized_keys` lists the public keys that can be used for logging in as that user.
+That habit matters most for commands that change access. On the server, each line of an account's authorized keys file, by default `~/.ssh/authorized_keys`, holds one public key that can be used for logging in as that account.
 
 ## Choosing Between SSH and Automation
 
@@ -396,14 +398,14 @@ Check whether you are in an SSH session at all. Run `echo "$SSH_CONNECTION"`: in
 <details>
 <summary>Question 2: Your teammate asks you to send your private key so they can log in quickly. What should you do instead?</summary>
 
-Keep your private key to yourself: private key files contain sensitive data and should not be accessible by others. The teammate can generate their own key pair with `ssh-keygen`, and their public key, not yours, is what gets copied to `~/.ssh/authorized_keys` on the remote machine.
+Keep your private key to yourself: private key files contain sensitive data and should not be accessible by others. The teammate can generate their own key pair with `ssh-keygen` and, as the ssh manual describes, copy their own public key to `~/.ssh/authorized_keys` in their own home directory on the remote machine. A key listed in an account's authorized keys can be used for logging in as that account.
 
 </details>
 
 <details>
 <summary>Question 3: A deployment server must connect to a database server without a human typing a password. Which part of the key pair belongs on the database server?</summary>
 
-The public key belongs on the database server, usually in the target account's `authorized_keys` file. The private key stays on the deployment server and must be protected as a secret. During authentication, the deployment server sends a signature created with the private key, and the database server checks it with the public key without ever receiving the private key. Placing the private key on the database server would spread the sensitive material to the wrong side of the trust boundary.
+The public key belongs on the database server, usually in the target account's `authorized_keys` file. The private key stays on the deployment server and must be protected as a secret. During authentication, the deployment server sends a signature created with the private key, and the database server checks it with the public key without ever receiving the private key.
 
 </details>
 
@@ -417,7 +419,7 @@ The public key belongs on the database server, usually in the target account's `
 <details>
 <summary>Question 5: Your SSH command returns "Connection refused" immediately, but the host name is correct. What do you investigate first?</summary>
 
-Investigate connection establishment: confirm the intended port and whether the SSH server is listening there, then check firewall rules that reject connections, with the host's owner. `connect()` reports "Connection refused" when it finds no one listening on the remote address. "Permission denied" is a different stage: an SSH server answered and authentication failed.
+Investigate connection establishment: whether an SSH server listens on the port you tried, and whether a firewall rule rejects the connection. `connect()` reports "Connection refused" when it finds no one listening on the remote address. "Permission denied" is a different stage: an SSH server answered and authentication failed.
 
 </details>
 
@@ -431,7 +433,7 @@ With manual SSH you log in to each server and type the commands on each one. An 
 <details>
 <summary>Question 7: While connecting to a production host, SSH warns that the host key changed. What is the careful response?</summary>
 
-Stop and verify the host key before any session is initiated. OpenSSH's warning names two possibilities: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. Get the expected fingerprint from the server's administrator through another channel. If it matches, `ssh-keygen -R` removes the old key from `known_hosts`, and with default settings your next connection shows the new fingerprint and asks again.
+Stop and verify the host key before any session is initiated. OpenSSH's warning names two possibilities: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, `ssh-keygen -R` removes the old key from your `~/.ssh/known_hosts`; when the system-wide `/etc/ssh/ssh_known_hosts` holds no key for the host either, your next connection shows the new fingerprint and asks whether to continue.
 
 </details>
 
@@ -452,7 +454,7 @@ pwd
 echo "SSH_CONNECTION is: $SSH_CONNECTION"
 ```
 
-Generate a throwaway key pair inside the workspace. `-N ""` sets an empty passphrase, which is acceptable only for this practice key, `-C practice` sets the key's comment, and `-f` names the key file, here inside the workspace. Then list the two files and print the public key's fingerprint.
+Generate a throwaway key pair inside the workspace. `-N ""` sets an empty passphrase, which means this throwaway key has no passphrase, `-C practice` sets the key's comment, and `-f` names the key file, here inside the workspace. Then list the two files and print the public key's fingerprint.
 
 ```bash
 ssh-keygen -t ed25519 -N "" -C practice -f "$workdir/practice_key"
@@ -474,7 +476,7 @@ rm -r "$workdir"
 ```
 
 - [ ] Record the output of `hostname`, `whoami`, `pwd`, and the `SSH_CONNECTION` line before any SSH command.
-- [ ] Name the file you could add to a server's `authorized_keys` and the file that must stay private.
+- [ ] Name the file whose contents a server's authorized keys file could list, and the file that must stay private.
 - [ ] Read the `ssh -G` output and name the four facts it confirms before any connection: user, host, port, and key file.
 - [ ] Remove the workspace.
 
@@ -537,17 +539,17 @@ For session 3, consider whether `-i` proves which key the server received; verbo
 **Session 1 (`198.51.100.24` - `Connection timed out`):**
 - **Observed stage:** Connecting: the attempt timed out before a connection was set up.
 - **Evidence and hypotheses:** `connect()` reports `ETIMEDOUT`, a timeout while attempting the connection, and its manual notes that the server may be too busy to accept new connections. For this message, Amazon's EC2 troubleshooting guide checks security group rules, the subnet's route table, network ACLs, firewalls, and the instance's CPU load.
-- **First check:** With the owner, check the firewall or network access rules for TCP port 22 from your network, the route from your network, and whether the host is running.
+- **First check:** The firewall or network access rules for TCP port 22 from your network, the route from your network, and the server's load, which Amazon's EC2 troubleshooting guide checks for this message.
 
 **Session 2 (`198.51.100.25` - `Connection refused`):**
 - **Observed stage:** Connecting: the attempt to port 22 was refused.
 - **Evidence and hypotheses:** `connect()` reports "Connection refused" when it finds no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.
-- **First check:** Confirm the intended host and port with the owner, then check through an authorized management path whether the SSH server listens there and which rules reject connections.
+- **First check:** Whether an SSH server listens on port 22 of that host, and whether a firewall rule rejects the connection.
 
 **Session 3 (`198.51.100.26` - `Permission denied (publickey).`):**
 - **Observed stage:** An SSH server answered, and authentication failed.
 - **Evidence and hypotheses:** The server listed `publickey` as the only method that can continue. `-i` selects an identity file, but the transcript does not show whether that key was offered or accepted, and it says nothing about the server's `authorized_keys` contents.
-- **First check:** Run the same command with `-v`, which prints debugging messages that help with authentication problems, verify the username, and ask the administrator to check the account's authorized keys. Treat debug output as potentially sensitive, and do not append keys or change server files from this error alone.
+- **First check:** Run the same command with `-v`, which prints debugging messages that help with authentication problems, and verify that you are connecting with the appropriate username and the proper private key file, as Amazon's EC2 troubleshooting guide advises for this message.
 
 </details>
 
@@ -607,7 +609,7 @@ If `touch` succeeded, `/var/www/site/maintenance.flag` exists on the remote serv
 - The final `ls -la maintenance.flag` ran in the local workstation directory.
 
 **Operational risk:**
-The `git pull` output reports a fast-forward that changed `app.js` on the production host. The engineer then ran the intended local test against a production path. If `touch` succeeded and the application treats that flag as maintenance mode, its behavior could change. The transcript proves neither the flag's creation nor an outage, and assuming failure from the later local listing could lead to repeated writes before anyone checks the remote state.
+The `git pull` output reports a fast-forward that changed `app.js` on the production host. The engineer then ran the intended local test against a production path. The transcript proves neither the flag's creation nor an outage.
 
 </details>
 
@@ -652,16 +654,16 @@ Ask how you could obtain the expected fingerprint without trusting this connecti
 The client compares the host key the server presents with the key recorded in `~/.ssh/known_hosts`. In this synthetic example the keys differ, so host key verification fails. The warning does not establish why the key changed.
 
 **Hazard of immediate removal:**
-`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes it. With default settings, the next connection then shows the new fingerprint and asks again. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
+`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes it. When no system-wide entry remains either, the next connection is handled like a first connection: with default settings, it asks whether to continue. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
 
 **Benign causes and attack scenarios:**
 The warning names both and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. RFC 4251 encourages users to understand the importance of verifying the association between the server's host key and its host name before any session is initiated.
 
 **Required verification procedure:**
 1. Stop connection attempts; do not remove line 42 from `~/.ssh/known_hosts` yet.
-2. Obtain the expected host key fingerprint from the administrator through an authenticated, independent channel.
+2. Obtain the expected host key fingerprint from the administrator by a means whose security does not rely on this connection.
 3. Compare it with the fingerprint in the warning (`SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8`).
-4. If the fingerprints match and the change is authorized, remove the old record with `ssh-keygen -R prod-api.example.com`. With default settings, the next connection shows the new fingerprint and asks again; compare it before typing `yes`. If they do not match, stop and escalate the mismatch.
+4. If the fingerprints match and the change is authorized, remove the old record with `ssh-keygen -R prod-api.example.com`. When the system-wide `/etc/ssh/ssh_known_hosts` holds no key for the host either, the next connection shows the new fingerprint and asks whether to continue; compare it before typing `yes`. If they do not match, stop and escalate the mismatch.
 
 </details>
 
@@ -675,7 +677,7 @@ Your Part 1 notes show your local context, the two key files and which one stays
 <details>
 <summary>Solution guidance</summary>
 
-**Part 1.** `pwd` prints the new workspace path, and outside an SSH session the `SSH_CONNECTION` line normally ends right after the colon. `ls -l` shows `practice_key`, readable only by you (`-rw-------`), and `practice_key.pub`. The fingerprint line ends with `practice (ED25519)`. `practice_key.pub` is the file a server's `authorized_keys` may list; `practice_key` is the private key, which should be readable by you but not accessible by others. `ssh -G` prints `user ops`, `hostname 203.0.113.10`, `port 2200`, and an `identityfile` line with your workspace path.
+**Part 1.** `pwd` prints the new workspace path, and outside an SSH session the `SSH_CONNECTION` line normally ends right after the colon. `ls -l` shows `practice_key`, readable only by you (`-rw-------`), and `practice_key.pub`. The fingerprint line ends with `practice (ED25519)`. `practice_key.pub` holds the public key line that a server's authorized keys file may list; `practice_key` is the private key, which should be readable by you but not accessible by others. `ssh -G` prints `user ops`, `hostname 203.0.113.10`, `port 2200`, and an `identityfile` line with your workspace path.
 
 **Part 2.** Inside the session, `SSH_CONNECTION` shows four values: the client address and port, then the server address and port, with server port `2222` in the lab. `hostname` prints the same name inside and outside the session because `localhost` is the same machine. The remote command you would build for another server follows the same shape as Question 4: options first, then `user@host`.
 
