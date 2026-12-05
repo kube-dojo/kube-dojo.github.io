@@ -67,7 +67,56 @@ final URL, retrieval date, content type, raw-byte snapshot digest, capture metho
 and extracted `text`. HTML with a `<main>` region keeps that entire region's
 text, excluding site navigation. Other inputs keep the full extracted text.
 There is no character cutoff. `text_extraction` records `html-main-v1` or
-`full-v1`. The verifier reads and quotes this retained text.
+`full-v1`, with `+redact-v1` when example credentials were redacted (below).
+The verifier reads and quotes this retained text.
+
+### Example credentials in captured text
+
+Upstream pages often show example credentials, such as a proxy URL with a user
+and password or a registry token. The Fleet secret scan rejects them in any
+committed file. So `seed` scans every captured text with TruffleHog
+`SCANNER_VERSION` (3.99.0), the version the Fleet scan pins, with the Fleet
+scan's detectors and result classes. Verification stays off, so no candidate
+value leaves the machine. Set `KUBEDOJO_TRUFFLEHOG` to that binary (default:
+`trufflehog` on `PATH`); any other version is refused. Download the release
+archive and check it against `TRUFFLEHOG_LINUX_AMD64_SHA256` in the Fleet
+workflow that `.github/workflows/security.yml` pins. When that pin moves to
+another TruffleHog version, change `SCANNER_VERSION` to match.
+
+```sh
+v=3.99.0
+curl -fsSL -o "$LU_TASK_SCRATCH/trufflehog.tar.gz" \
+  "https://github.com/trufflesecurity/trufflehog/releases/download/v$v/trufflehog_${v}_linux_amd64.tar.gz"
+# compare sha256sum against the Fleet workflow, then:
+tar -xzf "$LU_TASK_SCRATCH/trufflehog.tar.gz" -C "$LU_TASK_SCRATCH" trufflehog
+export KUBEDOJO_TRUFFLEHOG="$LU_TASK_SCRATCH/trufflehog"
+```
+
+Every literal occurrence of a reported value in that text becomes
+`[redacted:<detector>]`; overlapping spans merge into one marker naming each
+detector. The source records `redactions`: the scanner, and one span per
+marker (`detector`, `offset`, `length`, in Unicode code points of the extracted
+text). Its `text_extraction` becomes `html-main-v1+redact-v1` or
+`full-v1+redact-v1`. Sources without findings keep the earlier labels, so
+existing seeds stay valid and need no scanner.
+
+Before writing, `seed` scans the exact bytes it is about to write, and each
+redacted text on its own. Any remaining finding refuses the seed. The refusal
+names the detector and the field, such as `sources[3].retrieval_uri` or
+`claims[12].claim_text`, never the value. A missing or different scanner, a
+scanner error or unreadable scanner output also refuses. Only captured text is
+redacted: for a finding in a URL, claim or author record, choose another source
+or URL, or reword. A reported value that is not literal text, and that no
+other span removes, is refused too.
+
+A marker is not upstream text: a verifier quote must lie within one unredacted
+stretch, never across a marker. `receipt`, and `check` with `--captures-dir`,
+re-extract the text from the retained raw capture, rerun the pinned scanner and
+require exactly the recorded spans and text. A recorded redaction the scanner
+does not report, such as an edited span over ordinary evidence, is refused;
+seed offsets alone never authorize an edit. A redaction changes neither the
+snapshot digest nor any claim digest, so it sends no claim back to
+verification.
 
 The Kubernetes Basics pilot measured 243,426 seed bytes, down from 7,791,841,
 and 827,533 packet bytes for 29 claims and 19 sources, including ten external
@@ -220,8 +269,8 @@ Every shown field is required. Digests, identities, claim IDs, quotes, locators
 and rationales are nonempty strings; `coverage_complete` is boolean and `claims`
 is a nonempty array with exactly one entry per seed claim ID. Verdict is one of
 `SUPPORTED`, `UNSUPPORTED`, `CONTRADICTED`, `UNREADABLE`. A positive source must
-be one of that claim's captured candidates, with matching digest and literal
-quote. Supported canonical families are `openai`, `anthropic`, `google`, `xai`,
+be one of that claim's captured candidates, with matching digest and a literal
+quote within one unredacted stretch. Supported canonical families are `openai`, `anthropic`, `google`, `xai`,
 `meta`, `deepseek`; known harness aliases normalize to their family. Unknown or
 equal author/verifier families block. The run must be complete and its identity
 must refer to the retained verifier run; a family label alone is not attestation.
@@ -237,7 +286,8 @@ uses the same shape and binding checks as `source`.
   --output docs/content-upgrade/reviews/kb-source-acceptance.json
 .venv/bin/python -m scripts.quality.build_source_receipt check \
   --seed docs/citation-seeds/prerequisites-kubernetes-basics-index.json \
-  --receipt docs/content-upgrade/reviews/kb-source-acceptance.json
+  --receipt docs/content-upgrade/reviews/kb-source-acceptance.json \
+  --captures-dir evidence/kb-captures
 ```
 
 Missing claims, omissions, negative/unreadable judgments, incomplete runs or stale
@@ -247,9 +297,11 @@ overlays the candidate on a temporary copy of the live ledger, runs `bind_page`,
 and reports acceptance/reasons plus the ledger digest without editing it.
 It also checks claim spans, source references and digests, independent family,
 positive judgments and literal quotes against retained seed text or exact Git
-blob bytes. It needs no capture directory. Its output explicitly says that it
+blob bytes. Without a capture directory its output explicitly says that it
 does **not** reverify external raw bytes; that requires the retained captures
-and a receipt rebuild. Neither a digest nor a matching quote establishes
+and a receipt rebuild. A seed with redacted text needs `--captures-dir`: `check`
+then rebuilds every external source from its raw capture and re-derives the
+redactions, as `receipt` does. Neither a digest nor a matching quote establishes
 semantic support without the independent verifier's recorded judgment.
 
 ## 3. Fix round: re-verify only what changed
@@ -407,7 +459,10 @@ Reuse the prior round's retained capture files in `claims.json` and keep the
 same captures directory; the receipt rechecks every external source. Recapture
 only a source the fix needs to change. A new capture whose raw bytes differ,
 which dynamic pages often produce, is a new snapshot and sends every claim that
-cites it back to verification.
+cites it back to verification. A reseed can redact text that a parent verdict
+quoted (section 1); the receipt then refuses that carried verdict with
+`invalid_claim_evidence` naming the claim. Pass `--reverify` for each such
+claim when building the packet.
 
 ## 4. Lead records live deployed smoke, then adopts the evidence
 

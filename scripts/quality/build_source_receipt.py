@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 from datetime import UTC, datetime
@@ -36,6 +37,19 @@ ADJUDICATION_PACKET_SCHEMA = "kubedojo.source_adjudication_packet.v1"
 EXTERNAL_FIELDS = ("retrieval_uri", "final_url", "retrieved_at", "content_type", "snapshot_digest", "capture_method")
 # Verdict polarity for flip detection; UNREADABLE is not a judgment and never flips.
 POLARITY = {"SUPPORTED": True, "UNSUPPORTED": False, "CONTRADICTED": False}
+# Seed secret scan: the Fleet scan's pinned TruffleHog version, detector set and result classes,
+# with verification always off so no candidate value leaves the machine. The binary comes from
+# the KUBEDOJO_TRUFFLEHOG setting (default: `trufflehog` on PATH); any other version is refused.
+SCANNER_VERSION = "3.99.0"
+SCANNER = f"trufflehog {SCANNER_VERSION}"
+SCANNER_SETTING = "KUBEDOJO_TRUFFLEHOG"
+SCANNER_ARGS = ("--no-verification", "--no-update", "--json", "--no-ignore-tag",
+                "--results=verified,unknown,unverified", "--exclude-detectors=Lob", "--fail-on-scan-errors")
+SCANNER_TIMEOUT = 900
+EXTRACTIONS = ("html-main-v1", "full-v1")
+REDACTED = "+redact-v1"
+REDACTION_NOTE = (" A [redacted:<detector>] marker replaces an example credential the secret scanner reported;"
+                  " it is not upstream text, so quote only text between markers.")
 
 
 class MainTextExtractor(fetch_citation._TextExtractor):
@@ -65,6 +79,7 @@ class MainTextExtractor(fetch_citation._TextExtractor):
 
 
 def compact_source(source: dict) -> dict:
+    """Validated, unredacted seed form of a capture; redact_sources applies the secret-scan redactions."""
     validate_capture(source)
     text, extraction = source["text"], "full-v1"
     if "html" in source["content_type"]:
@@ -79,14 +94,176 @@ def compact_source(source: dict) -> dict:
 
 def validate_compact_source(source: dict) -> None:
     require("body_base64" not in source, "legacy seed contains body_base64; regenerate seed and packet from retained captures")
-    require(set(source) == {*EXTERNAL_FIELDS, "text", "text_extraction"}, "invalid compact source fields; regenerate seed and packet")
+    redacted = isinstance(source.get("text_extraction"), str) and source["text_extraction"].endswith(REDACTED)
+    fields = {*EXTERNAL_FIELDS, "text", "text_extraction", *(("redactions",) if redacted else ())}
+    require(set(source) == fields, "invalid compact source fields; regenerate seed and packet")
     for key in ("retrieval_uri", "final_url"):
         require(urlsplit(source[key]).scheme == "https" and fetch_citation.allowlist_tier(source[key]) is not None, "domain grant request required")
     require(datetime.fromisoformat(source["retrieved_at"]).tzinfo is not None, "source capture date lacks timezone")
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", source["snapshot_digest"]) is not None, "invalid snapshot digest")
     require(source["capture_method"] == "scripts.fetch_citation._fetch_once", "source must use the existing fetcher")
-    require(source["text_extraction"] in {"html-main-v1", "full-v1"}, "unknown source text extraction")
+    require(isinstance(source["text_extraction"], str) and source["text_extraction"].removesuffix(REDACTED) in EXTRACTIONS,
+            "unknown source text extraction")
     require(isinstance(source["text"], str) and bool(source["text"].strip()), "source is unreadable")
+    if redacted:
+        record = source["redactions"]
+        require(isinstance(record, dict) and set(record) == {"scanner", "spans"} and isinstance(record["scanner"], str)
+                and re.fullmatch(r"trufflehog \d+\.\d+\.\d+", record["scanner"]) is not None
+                and isinstance(record["spans"], list) and bool(record["spans"]), "invalid redaction record")
+        end = 0
+        for span in record["spans"]:
+            require(isinstance(span, dict) and set(span) == {"detector", "offset", "length"}
+                    and isinstance(span["detector"], str) and re.fullmatch(r"[A-Za-z0-9]+(\+[A-Za-z0-9]+)*", span["detector"]) is not None
+                    and type(span["offset"]) is int and type(span["length"]) is int
+                    and span["offset"] >= end and span["length"] > 0, "invalid redaction span")
+            end = span["offset"] + span["length"]
+        unredacted_stretches(source)
+
+
+def marker(detector: str) -> str:
+    return f"[redacted:{detector}]"
+
+
+def unredacted_stretches(source: dict) -> list[str]:
+    """Split seed text into the verbatim upstream stretches between redaction markers."""
+    text = source["text"]
+    if "redactions" not in source:
+        return [text]
+    stretches, cursor, previous = [], 0, 0
+    for span in source["redactions"]["spans"]:
+        size = span["offset"] - previous
+        stretch = text[cursor:cursor + size]
+        require(len(stretch) == size and text.startswith(marker(span["detector"]), cursor + size), "redacted text does not match its redaction record")
+        stretches.append(stretch)
+        cursor += size + len(marker(span["detector"]))
+        previous = span["offset"] + span["length"]
+    stretches.append(text[cursor:])
+    return stretches
+
+
+def scanner() -> str:
+    """Resolve the pinned seed scanner; a missing or different binary refuses."""
+    command = os.environ.get(SCANNER_SETTING) or "trufflehog"
+    path = shutil.which(command)
+    require(path is not None, f"secret scanner not found; set {SCANNER_SETTING} to {SCANNER} (the Fleet scan pin)")
+    try:
+        version = subprocess.run([path, "--version"], check=False, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(f"secret scanner failed to start: {type(exc).__name__}") from None
+    reported = (version.stdout + version.stderr).strip()
+    require(version.returncode == 0 and reported == SCANNER, f"secret scanner must be {SCANNER} (the Fleet scan pin); {SCANNER_SETTING} gives {reported[:80]!r}")
+    return path
+
+
+def scan(files: dict[str, bytes]) -> list[tuple[str, dict]]:
+    """Scan named byte blobs in one pinned-scanner run; return (file name, finding). Fails closed."""
+    path = scanner()
+    with tempfile.TemporaryDirectory(prefix="kubedojo-seed-scan-") as tmp:
+        for name, data in files.items():
+            (Path(tmp) / name).write_bytes(data)
+        try:
+            run = subprocess.run([path, "filesystem", tmp, *SCANNER_ARGS], check=False, capture_output=True, timeout=SCANNER_TIMEOUT)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(f"secret scanner failed: {type(exc).__name__}") from None
+        # Scanner output can quote the scanned text, so a failure never echoes it.
+        require(run.returncode == 0, f"secret scanner exited {run.returncode}; its output is withheld because it can quote scanned text")
+        findings = []
+        for line in run.stdout.decode("utf-8", "replace").splitlines():
+            if not line.strip():
+                continue
+            try:
+                finding = json.loads(line)
+                name = Path(finding["SourceMetadata"]["Data"]["Filesystem"]["file"]).name
+                detector = finding["DetectorName"]
+            except (ValueError, KeyError, TypeError):
+                raise ValueError("secret scanner wrote an unreadable finding") from None
+            require(name in files and isinstance(detector, str) and re.fullmatch(r"[A-Za-z0-9]+", detector) is not None,
+                    "secret scanner reported an unknown file or detector")
+            findings.append((name, finding))
+    return findings
+
+
+def reported_values(finding: dict) -> set[str]:
+    return {value for value in (finding.get("Raw"), finding.get("RawV2")) if isinstance(value, str) and value}
+
+
+def redact_sources(sources: dict[str, dict]) -> dict[str, dict]:
+    """Replace each scanner-reported value in external source text with a marker and record its span.
+
+    One scanner run covers every external text. Every literal occurrence of a reported value is a
+    span, in Unicode code points of the extracted text; overlapping spans merge. A finding whose value
+    is not literal in the text marks nothing here, so the seed's final scan refuses it if it remains.
+    Receipt and check call this again on the retained raw capture to re-derive the record.
+    """
+    external = [key for key, source in sources.items() if "text_extraction" in source]
+    names = {f"{index}.txt": key for index, key in enumerate(external)}
+    found: dict[str, list[tuple[int, int, str]]] = {key: [] for key in external}
+    if external:
+        for name, finding in scan({name: sources[key]["text"].encode() for name, key in names.items()}):
+            text = sources[names[name]]["text"]
+            for value in reported_values(finding):
+                start = text.find(value)
+                while start != -1:
+                    found[names[name]].append((start, start + len(value), finding["DetectorName"]))
+                    start = text.find(value, start + len(value))
+    result = dict(sources)
+    for key, spans in found.items():
+        merged: list[list] = []
+        for start, end, detector in sorted(spans):
+            if merged and start < merged[-1][1]:
+                merged[-1][1:] = [max(end, merged[-1][1]), merged[-1][2] | {detector}]
+            else:
+                merged.append([start, end, {detector}])
+        if not merged:
+            continue
+        text, parts, cursor = sources[key]["text"], [], 0
+        for start, end, detectors in merged:
+            parts += [text[cursor:start], marker("+".join(sorted(detectors)))]
+            cursor = end
+        result[key] = {
+            **sources[key], "text": "".join(parts) + text[cursor:],
+            "text_extraction": sources[key]["text_extraction"] + REDACTED,
+            "redactions": {"scanner": SCANNER, "spans": [
+                {"detector": "+".join(sorted(detectors)), "offset": start, "length": end - start}
+                for start, end, detectors in merged
+            ]},
+        }
+    return result
+
+
+def _fields(value, path: str = ""):
+    """Yield (field path, JSON-encoded text) for every key and string; paths never contain values."""
+    def encoded(text: str) -> str:
+        return json.dumps(text, ensure_ascii=False)[1:-1]
+    if isinstance(value, dict):
+        for index, (key, item) in enumerate(value.items()):
+            name = f"{path}.{key}" if re.fullmatch(r"[a-z][a-z0-9_]{0,39}", key) and path != ".sources" else f"{path}[{index}]"
+            yield name.lstrip("."), encoded(key)
+            yield from _fields(item, name)
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from _fields(item, f"{path}[{index}]")
+    elif isinstance(value, str):
+        yield path.lstrip("."), encoded(value)
+
+
+def scan_seed(data: bytes, value: dict) -> None:
+    """Refuse seed bytes in which the pinned scanner still reports anything, naming field and detector only."""
+    files = {"seed.json": data, **{
+        f"{index}.txt": source["text"].encode()
+        for index, source in enumerate(value["sources"].values()) if "text_extraction" in source
+    }}
+    reasons = set()
+    for name, finding in scan(files):
+        detector = finding["DetectorName"]
+        if name != "seed.json":
+            reasons.add(f"{detector} in sources[{int(name.removesuffix('.txt'))}].text, scanned on its own")
+            continue
+        fields = {path for path, text in _fields(value) for found in reported_values(finding) if found in text}
+        line = finding["SourceMetadata"]["Data"]["Filesystem"].get("line")
+        reasons.update(f"{detector} in {field}" for field in fields or [f"seed line {line}"])
+    require(not reasons, f"seed not written: {SCANNER} still reports " + "; ".join(sorted(reasons))
+            + ". Only captured source text is redacted; choose another source or URL, or reword the claim or note")
 
 
 def capture_path(directory: Path, source: dict) -> Path:
@@ -109,9 +286,14 @@ def read_json(path: Path) -> dict:
     return value
 
 
-def write_json(path: Path, value: dict) -> None:
-    """Validate before calling; exclusive creation preserves prior attempt evidence."""
+def write_json(path: Path, value: dict, *, scan_secrets: bool = False) -> None:
+    """Validate before calling; exclusive creation preserves prior attempt evidence.
+
+    With scan_secrets (seeds), the exact bytes written are scanned first and any finding refuses.
+    """
     data = (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
+    if scan_secrets:
+        scan_seed(data, value)
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".source-record-", delete=False) as stream:
         temporary = Path(stream.name)
         try:
@@ -262,6 +444,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         claims.append({"claim_id": cid, "claim_text": quote, "line_start": start, "line_end": end, "kind": proposal["kind"], "candidate_source_refs": refs})
     ids = [c["claim_id"] for c in claims]
     require(bool(ids) and len(ids) == len(set(ids)), "empty or duplicate claim ids")
+    sources = redact_sources(sources)
     result = {
         "schema_version": 2, "module_path": page,
         "module_key": page.removeprefix("src/content/docs/").rsplit(".", 1)[0],
@@ -316,7 +499,8 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
         "page_digest": digest(raw), "seed_digest": digest(seed_raw),
         "author": identity(data["author"]), "page_text": raw.decode(),
         "claims": claims, "sources": sources,
-        "instructions": "Inspect full page for omitted material claims. Record every claim verdict with exact source, quote, locator and rationale. Set coverage_complete false for omissions. Never infer support from digest or matching text. Write kubedojo.source_verdicts.v1 JSON as documented in source-receipt-procedure.md.",
+        "instructions": "Inspect full page for omitted material claims. Record every claim verdict with exact source, quote, locator and rationale. Set coverage_complete false for omissions. Never infer support from digest or matching text. Write kubedojo.source_verdicts.v1 JSON as documented in source-receipt-procedure.md."
+        + (REDACTION_NOTE if any("redactions" in source for source in sources.values()) else ""),
     }, data, raw
 
 
@@ -823,10 +1007,33 @@ def validate_judgments(current: dict, judgments: list) -> None:
                 require(uri in wanted[judgment["claim_id"]]["candidate_source_refs"], "verifier selected an uncaptured source")
                 captured = current["sources"][uri]
                 require(supplied["snapshot_digest"] == captured["snapshot_digest"], "verifier source digest mismatch")
-                require(isinstance(supplied.get("quote"), str) and bool(supplied["quote"].strip()) and supplied["quote"] in captured["text"], "verifier quote absent from source snapshot")
+                quote = supplied.get("quote")
+                require(isinstance(quote, str) and bool(quote.strip()) and any(quote in stretch for stretch in unredacted_stretches(captured)),
+                        "verifier quote absent from source snapshot or not within one unredacted stretch")
                 require(isinstance(supplied.get("locator"), str) and bool(supplied["locator"].strip()), "verifier locator missing")
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             raise BatchRefusal("invalid_claim_evidence", f"claim {judgment['claim_id']}: {exc}") from exc
+
+
+def verify_retained(sources: dict, captures_dir: Path | None) -> None:
+    """Rebuild every external source from its retained raw capture; re-derive recorded redactions.
+
+    The redaction record is trusted only after the pinned scanner, run on the text extracted from
+    the raw bytes, reports exactly the recorded spans; seed offsets alone never authorize an edit.
+    """
+    external = {uri: source for uri, source in sources.items() if not uri.startswith("git-object://")}
+    if not external:
+        return
+    require(captures_dir is not None, "raw-byte verification requires retained capture --captures-dir")
+    rebuilt = {uri: compact_source(read_json(capture_path(captures_dir, source))) for uri, source in external.items()}
+    redacted = [uri for uri, source in external.items() if "redactions" in source]
+    for uri in redacted:
+        recorded = external[uri]["redactions"]["scanner"]
+        require(recorded == SCANNER, f"seed redactions were derived with {recorded}; re-derivation uses {SCANNER}, so reseed with it")
+    rebuilt.update(redact_sources({uri: rebuilt[uri] for uri in redacted}))
+    for uri, source in external.items():
+        require(rebuilt[uri] == source, "seed redactions differ from their re-derivation from the retained raw capture"
+                if uri in redacted else "retained capture differs from seed")
 
 
 def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, captures_dir: Path | None = None,
@@ -855,10 +1062,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     else:
         require("lineage" not in verdicts, "verdicts carry a lineage record but the packet has none")
     validate_judgments(current, judgments)
-    for uri, source in current["sources"].items():
-        if not uri.startswith("git-object://"):
-            require(captures_dir is not None, "raw-byte verification requires retained capture --captures-dir")
-            require(compact_source(read_json(capture_path(captures_dir, source))) == source, "retained capture differs from seed")
+    verify_retained(current["sources"], captures_dir)
     result = {
         "schema": SCHEMA, "schema_version": 1, "disposition": "applicable",
         "page_digest": current["page_digest"], "seed_digest": current["seed_digest"],
@@ -872,10 +1076,18 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     return result
 
 
-def check(root: Path, seed_path: Path, candidate: dict) -> dict:
-    """Overlay candidate in a temporary copy of live ledger bytes; never edit it."""
+def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | None = None) -> dict:
+    """Overlay candidate in a temporary copy of live ledger bytes; never edit it.
+
+    Redacted source text is accepted only after re-derivation from the retained raw captures.
+    """
     data = read_json(seed_path)
     current = _inventory(root, seed_path)[0]
+    redacted = any("redactions" in source for source in current["sources"].values())
+    require(captures_dir is not None or not redacted,
+            "seed has redacted source text; pass --captures-dir so check re-derives the redactions from the retained raw captures")
+    if captures_dir is not None:
+        verify_retained(current["sources"], captures_dir)
     validate_judgments(current, candidate["claims"])
     require(identity(candidate["author"]) == current["author"], "receipt author differs from seed")
     require(identity(candidate["verifier"])["family"] != current["author"]["family"], "verifier family equals author family")
@@ -897,7 +1109,10 @@ def check(root: Path, seed_path: Path, candidate: dict) -> dict:
         (overlay / "docs/citation-seeds" / name).write_bytes(seed_path.read_bytes())
         result = bind_page(overlay, relative, raw)
     result["live_ledger_digest"] = digest(ledger_raw)
-    result["raw_byte_verification"] = "not performed; requires retained capture files and receipt rebuild with --captures-dir"
+    result["raw_byte_verification"] = (
+        "performed against the retained captures, including redaction re-derivation" if captures_dir is not None
+        else "not performed; requires retained capture files and receipt rebuild with --captures-dir"
+    )
     return result
 
 
@@ -908,7 +1123,9 @@ def main(argv: list[str] | None = None) -> int:
     cap = commands.add_parser("capture", help="Capture an allowlisted https source with the existing fetcher")
     cap.add_argument("url")
     cap.add_argument("--output", required=True, type=Path)
-    make_seed = commands.add_parser("seed", help="Bind author claim proposals and candidate snapshots to committed page bytes")
+    make_seed = commands.add_parser("seed", help=(
+        "Bind author claim proposals and candidate snapshots to committed page bytes. Captured text "
+        f"is redacted where {SCANNER} (set {SCANNER_SETTING}) reports a value; any other finding refuses the seed"))
     make_seed.add_argument("--page", required=True)
     make_seed.add_argument("--claims", type=Path, required=True)
     make_seed.add_argument("--output", type=Path, required=True)
@@ -943,13 +1160,14 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument("--parent-task", help="Required when ingesting batch attempts")
         if name == "check":
             sub.add_argument("--receipt", type=Path, required=True)
+            sub.add_argument("--captures-dir", type=Path, help="Retained raw capture evidence; required when the seed has redacted source text")
         else:
             sub.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         root = args.repo_root.resolve()
         if args.command == "check":
-            result = check(root, args.seed, read_json(args.receipt))
+            result = check(root, args.seed, read_json(args.receipt), args.captures_dir)
             print(json.dumps(result))
             return 0 if result["accepted"] else 1
         if args.command == "capture":
@@ -971,7 +1189,7 @@ def main(argv: list[str] | None = None) -> int:
                 require(args.parent_task is None, "--parent-task requires --attempt")
                 verdicts = read_json(args.verdicts)
             result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts)
-        write_json(args.output, result)
+        write_json(args.output, result, scan_secrets=args.command == "seed")
         print(json.dumps({"command": args.command, "claims": len(result.get("claims", [])), "sources": len(result.get("sources", {})), "output": args.output.as_posix()}))
         return 0
     except BatchRefusal as exc:
