@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud",
-  "page_sha256": "7f68a34f94b5afab2c64b3efc906452303468fa75a4c7e405fe090b9a2d1ae54",
-  "page_commit": "36a5f95836d69f5107c998bb68ac0b1e2629cfdb",
-  "page_blob": "3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
+  "page_sha256": "24fddae8319a6527686f05ea4a7baae94928ebf987d9b99eb3f53d1286457963",
+  "page_commit": "f9c8b5913df676b96a998bf135f278d57db9c2df",
+  "page_blob": "af5034c74ef8d398462baa6654de01d86fafa446",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64"
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
         "git-object://46f4f922886127b039ebea079050d7c582b1ad5d",
         "git-object://2ed4cb103c6744c180108fec5e59000353b24b93"
       ]
@@ -40,7 +40,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64"
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
       ]
     },
     {
@@ -186,7 +186,7 @@
       "line_end": 63,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
         "https://cloud.google.com/learn/what-is-cloud-computing",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/types-of-cloud-computing.html"
@@ -222,7 +222,7 @@
       "line_end": 85,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
         "https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing",
         "https://docs.cloud.google.com/compute/docs/instances/stop-start-instance"
@@ -257,7 +257,7 @@
       "line_end": 105,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64"
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
       ]
     },
     {
@@ -345,7 +345,7 @@
       "line_end": 133,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
         "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
@@ -560,7 +560,7 @@
       "line_end": 249,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64"
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
       ]
     },
     {
@@ -635,7 +635,7 @@
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://b26f3afd23ce4c6e58988cb038aabc20ddfa6ff2",
         "git-object://46f4f922886127b039ebea079050d7c582b1ad5d",
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
         "https://kubernetes.io/docs/concepts/overview/"
       ]
     },
@@ -748,7 +748,7 @@
         "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://b26f3afd23ce4c6e58988cb038aabc20ddfa6ff2",
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
         "git-object://2ed4cb103c6744c180108fec5e59000353b24b93",
         "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8"
       ]
@@ -917,7 +917,7 @@
       "line_end": 433,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f703ee60ec35d5fd8d7e647a5c3a97649d6882f9",
+        "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1",
         "https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html",
         "https://manpages.debian.org/bookworm/coreutils/ls.1.en.html",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html"
@@ -1000,8 +1000,8 @@
       "line_end": 515,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
-        "git-object://f703ee60ec35d5fd8d7e647a5c3a97649d6882f9"
+        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+        "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1"
       ]
     },
     {
@@ -1040,7 +1040,7 @@
     },
     {
       "claim_id": "Z10-089",
-      "claim_text": "Compute is one candidate: run more copies of the application, or more machines, to share the extra work. Autoscaling can follow a schedule or measured utilization, such as CPU or memory use. A schedule alone can add capacity when the traffic does not arrive, or remove it while users are still waiting, so base the decision to scale back down on measurements rather than on the clock alone.",
+      "claim_text": "Compute is one candidate: run more copies of the application, or more machines, to share the extra work. Autoscaling can follow a schedule or measured utilization, such as CPU or memory use. Utilization-based autoscaling creates copies in response to load and removes them once the load decreases, so falling utilization is the signal to scale back down.",
       "line_start": 267,
       "line_end": 267,
       "kind": "external",
@@ -1052,9 +1052,9 @@
     }
   ],
   "sources": {
-    "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64": {
-      "retrieval_uri": "git-object://3d1c9f6e7d9514cd63f8bc917db7e8a7b107ea64",
-      "snapshot_digest": "sha256:7f68a34f94b5afab2c64b3efc906452303468fa75a4c7e405fe090b9a2d1ae54",
+    "git-object://af5034c74ef8d398462baa6654de01d86fafa446": {
+      "retrieval_uri": "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+      "snapshot_digest": "sha256:24fddae8319a6527686f05ea4a7baae94928ebf987d9b99eb3f53d1286457963",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md"
     },
     "git-object://46f4f922886127b039ebea079050d7c582b1ad5d": {
@@ -1757,9 +1757,9 @@
       "text": "mkdir(1) — coreutils — Debian bookworm — Debian Manpages\n\n \n\n \n\n \n \n \nMANPAGES\n \n\n \n \n \n \n \n \n \n \n \n \n\nSkip Quicknav\n\n \nIndex\n \nAbout Manpages\n \nFAQ\n \nService Information\n\n \n \n \n / bookworm\n \n \n \n / coreutils\n \n \n \n / mkdir(1)\n \n \n\nlinks\n\nlanguage-indep link\n\npackage tracker\n\nraw man page\n\ntable of contents\n\n NAME\n\n SYNOPSIS\n\n DESCRIPTION\n\n AUTHOR\n\n REPORTING BUGS\n\n COPYRIGHT\n\n SEE ALSO\n\nother versions\n\nbookworm 9.1-1\n\ntesting 9.7-3\n\nunstable 9.7-3\n\nother languages\n\nčeština\n\ndansk\n\nDeutsch\n\nEnglish\n\nespañol\n\nsuomi\n\nfrançais\n\nmagyar\n\nIndonesia\n\n日本語\n\nnorsk bokmål\n\nNederlands\n\npolski\n\nportuguês (pt-BR)\n\nromână\n\nсрпски\n\nsvenska\n\nTürkçe\n\nукраїнська\n\nTiếng Việt\n\n中文 (zh-CN)\n\n繁體中文 (zh-TW)\n\nother sections\n\n1 (progs)\n\n1plan9 (progs)\n\n2 (syscalls)\n\n2freebsd (syscalls)\n\nScroll to navigation\n\n \n\n MKDIR(1)\n User Commands\n MKDIR(1)\n \n\nNAME¶\n\nmkdir - make directories\n\nSYNOPSIS¶\n\nmkdir [OPTION]... DIRECTORY...\n\nDESCRIPTION¶\n\nCreate the DIRECTORY(ies), if they do not already exist.\n\nMandatory arguments to long options are mandatory for short\n options too.\n\n -m,\n --mode=MODE\n set file mode (as in chmod), not a=rwx - umask\n -p, --parents\n no error if existing, make parent directories as needed, with their file\n modes unaffected by any -m option.\n -v, --verbose\n print a message for each created directory\n -Z\n set SELinux security context of each created directory to the default\n type\n --context[=CTX]\n like -Z, or if CTX is specified then set the SELinux or SMACK\n security context to CTX\n --help\n display this help and exit\n --version\n output version information and exit\n\nAUTHOR¶\n\nWritten by David MacKenzie.\n\nREPORTING BUGS¶\n\nGNU coreutils online help:\n <https://www.gnu.org/software/coreutils/>\n \n\n Report any translation bugs to\n <https://translationproject.org/team/>\n\nCOPYRIGHT¶\n\nCopyright © 2022 Free Software Foundation, Inc. License\n GPLv3+: GNU GPL version 3 or later\n <https://gnu.org/licenses/gpl.html>.\n \n\n This is free software: you are free to change and redistribute it. There is NO\n WARRANTY, to the extent permitted by law.\n\nSEE ALSO¶\n\nmkdir(2)\n\nFull documentation\n <https://www.gnu.org/software/coreutils/mkdir>\n \n\n or available locally via: info '(coreutils) mkdir invocation'\n\n \n\n September 2022\n GNU coreutils 9.1\n \n\nSource file:\n\nmkdir.1.en.gz (from coreutils 9.1-1)\n\nSource last updated:\n\n2022-09-20T15:27:27Z\n\nConverted to HTML:\n\n2025-06-28T02:49:42Z\n\ndebiman HEAD, see github.com/Debian/debiman.\nFound a problem? See the FAQ.",
       "text_extraction": "full-v1"
     },
-    "git-object://f703ee60ec35d5fd8d7e647a5c3a97649d6882f9": {
-      "retrieval_uri": "git-object://f703ee60ec35d5fd8d7e647a5c3a97649d6882f9",
-      "snapshot_digest": "sha256:a66677311e69012fe0d3163fd25f49811396092ee1c65c2f4c42242c0ec09b9d",
+    "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1": {
+      "retrieval_uri": "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1",
+      "snapshot_digest": "sha256:ee3fa84f53116aa98b47ee6327acdfbd44aca6e5047cb7e2978f60d4e75d2173",
       "path": "scripts/labs/proofs/ztt-0.10-what-is-the-cloud.json"
     },
     "https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html": {
