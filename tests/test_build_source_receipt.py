@@ -1113,6 +1113,67 @@ def test_candidate_coverage_gap_is_refused_before_any_verifier_batch(tmp_path, c
     assert "coverage_waivers" not in builder.read_json(complete / "packet.json")
 
 
+def test_cited_link_target_missing_from_candidate_sources_reaches_the_verifier(external_bundle, monkeypatch, capsys):
+    (root, seed_path, packet_path, _, proposals), captures_dir, _ = external_bundle
+    requested = "https://kubernetes.io/docs/Guide"
+    final = "https://kubernetes.io/docs/Guide/?edition=1"
+    site = " ../handbook/#setup "
+    bare_site = "/prerequisites/handbook/"
+    relative_site = "../handbook/"
+    handbook = "src/content/docs/prerequisites/handbook-file.md"
+    _commit(root, {
+        PAGE: f"---\ntitle: Pilot\n---\nRead the [guide](<{requested}#intro>).\n"
+              f"See {final}, [the handbook](<{site}>) and `https://example.test/command`.\n"
+              f"See {bare_site} or {relative_site}. A host file lives at /etc/hosts.\n",
+        handbook: "---\ntitle: Handbook\nslug: prerequisites/handbook\n---\nSetup instructions.\n",
+    })
+    monkeypatch.setattr(builder.fetch_citation, "_fetch_once", MagicMock(return_value=(
+        {"status": 200, "truncated": False, "final_url": final, "content_type": "text/plain"}, b"Guide text",
+    )))
+    capture = root / "guide.json"
+    builder.write_json(capture, builder.capture(requested))
+    covered = [{"path": handbook}, {"capture": str(capture)}]
+    proposals["claims"] = [
+        {"claim_id": "C001", "claim_text": "Read the", "line_start": 4, "line_end": 6,
+         "kind": "mixed", "candidate_sources": [{"path": PAGE}, {"capture": str(root / "capture.json")}]},
+        {"claim_id": "C002", "claim_text": "A host file lives", "line_start": 6, "line_end": 6,
+         "kind": "mixed", "candidate_sources": covered},
+    ]
+    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    packet_path.unlink()
+    argv = ["--repo-root", str(root), "packet", "--seed", str(seed_path), "--output", str(packet_path)]
+    with pytest.raises(SystemExit) as refused:
+        builder.main(argv)
+    assert refused.value.code == 1
+    result = json.loads(capsys.readouterr().err)
+    assert (result["status"], result["retryable"]) == ("candidate_coverage_gap", False)
+    assert "claim C001" in result["detail"] and "claim C002" not in result["detail"]
+    targets = (f"{requested}#intro", final, site, bare_site, relative_site)
+    for target in targets:
+        assert f"link {target!r}" in result["detail"]
+    assert f"candidates: {PAGE}, https://kubernetes.io/docs/" in result["detail"]
+    assert not packet_path.exists()
+
+    waivers = [{"claim_id": "C001", "kind": "link", "literal": target, "reason": "Fixture exception."}
+               for target in targets]
+    proposals["coverage_waivers"] = waivers
+    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    assert builder.read_json(seed_path)["coverage_waivers"] == waivers
+    assert builder.main(argv) == 0
+    assert builder.read_json(packet_path)["coverage_waivers"] == waivers
+    assert "coverage_waivers" not in builder.batch_packet(packet_path, PARENT, 1)
+
+    proposals["claims"][0]["candidate_sources"] = covered
+    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    with pytest.raises(ValueError, match="name no coverage gap"):
+        builder.packet(root, seed_path)
+    del proposals["coverage_waivers"]
+    packet_path.unlink()
+    seed_path.write_text(json.dumps(builder.seed(root, PAGE, proposals, captures_dir)))
+    assert builder.main(argv) == 0
+    assert "coverage_waivers" not in builder.read_json(packet_path)
+
+
 def test_coverage_waiver_is_recorded_in_seed_and_packet_but_not_in_verifier_batches(tmp_path):
     """Defect classes: an unrecorded waiver, a waiver shown to the verifier, and a stale or malformed waiver."""
     waiver = {"claim_id": "L1", "literal": "--TO-REVISION", "reason": "Fixture: the flag is documented in a source not captured here."}
