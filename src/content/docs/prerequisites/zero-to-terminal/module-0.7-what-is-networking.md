@@ -718,4 +718,4 @@ You have completed this exercise when you can explain the evidence from each com
 
 ## Next Module
 
-**Next Module**: [Module 0.8: Servers and SSH](../module-0.8-servers-and-ssh/) - Learn what a server is, where servers live, and how to connect to them remotely.
+**Next Module**: [Module 0.8: Servers and SSH](../module-0.8-servers-and-ssh/) - Learn what a server is and how to connect to one remotely with SSH.
