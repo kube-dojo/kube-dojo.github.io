@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
+  "page_digest": "sha256:a049d7d31163579bf1902e212f9bd61372fd6ac87cd7d35e4825c57df91b1c68",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.6-git-basics/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T12:19:30.597885+00:00",
+      "html_sha256": "2884f0c715f5a94c9dd650e6e2efd2f612c09015affa6a48c17f59c55119cbe4",
+      "checks": {
+        "Git Basics": true,
+        "In Git 2.56, a plain pull is fast-forward only by default unless configuration such as": true,
+        "The two histories started independently.": true,
+        "import guide advises": true,
+        "Practice workspace removed.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "19caf5820f2ca1b74a0125e0a98bb4fb9250b0e7",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47518579474"
+      }
+    }
+  }
+}
