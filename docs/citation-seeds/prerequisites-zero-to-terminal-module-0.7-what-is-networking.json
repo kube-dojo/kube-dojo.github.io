@@ -2,13 +2,13 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.7-what-is-networking.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.7-what-is-networking",
-  "page_sha256": "ee7d00c64859aa9d9ba61beaf5fb034699f9b6431908f026d7ee522e3e123ef0",
-  "page_commit": "34043fb5f82ea92580cd390487964700e8e7b238",
-  "page_blob": "6c5af883901f537358939f8c2c8e68fbe1ebd8c9",
+  "page_sha256": "0f893d2c49113a00f0056b6475fbf37308eb07c2e71a028d85bd16bdd1c0acaa",
+  "page_commit": "914db80d8f7d34b98867a052c22b9b1480a6e6b3",
+  "page_blob": "a71b904b0b4e766e299c2dce00a81dc18a600434",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-05-zero-to-terminal-module-0.7-fix-round1-repair.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-05-zero-to-terminal-module-0.7-fix-round2-repair.md"
   },
   "claims": [
     {
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9",
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
         "git-object://6e5b15f7844a67880cb3d2fecab40599315d6bc8"
       ]
     },
@@ -59,7 +59,7 @@
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -69,7 +69,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -91,7 +91,7 @@
       "line_end": 20,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -101,7 +101,7 @@
       "line_end": 21,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9",
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
         "https://www.rfc-editor.org/rfc/rfc3022"
       ]
     },
@@ -112,7 +112,7 @@
       "line_end": 22,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9",
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
         "https://man7.org/linux/man-pages/man8/ping.8.html",
         "https://curl.se/docs/manpage.html",
         "https://manpages.debian.org/bookworm/bind9-dnsutils/nslookup.1.en.html"
@@ -125,7 +125,7 @@
       "line_end": 23,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -903,8 +903,8 @@
       "line_end": 263,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0",
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301",
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -985,7 +985,7 @@
       "line_end": 296,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9"
+        "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
     },
     {
@@ -1596,7 +1596,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
-        "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0",
+        "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
       ]
     },
@@ -1610,7 +1610,7 @@
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0"
+        "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301"
       ]
     },
     {
@@ -1636,7 +1636,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "https://www.iana.org/help/example-domains",
-        "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0"
+        "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301"
       ]
     },
     {
@@ -1662,7 +1662,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/rm.1.html",
         "https://man7.org/linux/man-pages/man1/rmdir.1.html",
-        "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0"
+        "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301"
       ]
     },
     {
@@ -1676,7 +1676,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "https://man7.org/linux/man-pages/man1/rm.1.html",
         "https://man7.org/linux/man-pages/man1/rmdir.1.html",
-        "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0"
+        "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301"
       ]
     },
     {
@@ -2082,7 +2082,7 @@
     },
     {
       "claim_id": "N07-184",
-      "claim_text": "**Next Module**: [Module 0.8: Servers and SSH](../module-0.8-servers-and-ssh/) - Learn what a server is, where servers live, and how to connect to them remotely.",
+      "claim_text": "**Next Module**: [Module 0.8: Servers and SSH](../module-0.8-servers-and-ssh/) - Learn what a server is and how to connect to one remotely with SSH.",
       "line_start": 721,
       "line_end": 721,
       "kind": "internal",
@@ -2092,9 +2092,9 @@
     }
   ],
   "sources": {
-    "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9": {
-      "retrieval_uri": "git-object://6c5af883901f537358939f8c2c8e68fbe1ebd8c9",
-      "snapshot_digest": "sha256:ee7d00c64859aa9d9ba61beaf5fb034699f9b6431908f026d7ee522e3e123ef0",
+    "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434": {
+      "retrieval_uri": "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
+      "snapshot_digest": "sha256:0f893d2c49113a00f0056b6475fbf37308eb07c2e71a028d85bd16bdd1c0acaa",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.7-what-is-networking.md"
     },
     "git-object://6e5b15f7844a67880cb3d2fecab40599315d6bc8": {
@@ -2587,9 +2587,9 @@
       "text": "/*\n * Copyright (c) 1989 The Regents of the University of California.\n * All rights reserved.\n *\n * This code is derived from software contributed to Berkeley by\n * Mike Muuss.\n *\n * Redistribution and use in source and binary forms, with or without\n * modification, are permitted provided that the following conditions\n * are met:\n * 1. Redistributions of source code must retain the above copyright\n *    notice, this list of conditions and the following disclaimer.\n * 2. Redistributions in binary form must reproduce the above copyright\n *    notice, this list of conditions and the following disclaimer in the\n *    documentation and/or other materials provided with the distribution.\n * 3. Neither the name of the University nor the names of its contributors\n *    may be used to endorse or promote products derived from this software\n *    without specific prior written permission.\n *\n * THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND\n * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n * ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE\n * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\n * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS\n * OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)\n * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT\n * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY\n * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF\n * SUCH DAMAGE.\n */\n\n#define _GNU_SOURCE\n\n#include \"iputils_common.h\"\n#include \"ping.h\"\n\n#ifndef HZ\n#define HZ sysconf(_SC_CLK_TCK)\n#endif\n\n#ifndef HAVE_LIBCAP\nstatic uid_t euid;\n#endif\n\nvoid usage(void)\n{\n\tfprintf(stderr, _(\n\t\t\"\\nUsage\\n\"\n\t\t\"  ping [options] <destination>\\n\"\n\t\t\"\\nOptions:\\n\"\n\t\t\"  <destination>      DNS name or IP address\\n\"\n\t\t\"  -3                 RTT precision (do not round up the result time)\\n\"\n\t\t\"  -a                 use audible ping\\n\"\n\t\t\"  -A                 use adaptive ping\\n\"\n\t\t\"  -B                 sticky source address\\n\"\n\t\t\"  -c <count>         stop after <count> replies\\n\"\n\t\t\"  -C                 call connect() syscall on socket creation\\n\"\n\t\t\"  -D                 print timestamps\\n\"\n\t\t\"  -d                 use SO_DEBUG socket option\\n\"\n\t\t\"  -e <identifier>    define identifier for ping session, default is random for\\n\"\n\t\t\"                     SOCK_RAW and kernel defined for SOCK_DGRAM\\n\"\n\t\t\"                     Imply using SOCK_RAW (for IPv4 only for identifier 0)\\n\"\n\t\t\"  -f                 flood ping\\n\"\n\t\t\"  -h                 print help and exit\\n\"\n\t\t\"  -H                 force reverse DNS name resolution (useful for numeric\\n\"\n\t\t\"                     destinations or for -f), override -n\\n\"\n\t\t\"  -I <interface>     either interface name or address\\n\"\n\t\t\"  -i <interval>      seconds between sending each packet\\n\"\n\t\t\"  -j                 JSON output (experimental)\\n\"\n\t\t\"  -L                 suppress loopback of multicast packets\\n\"\n\t\t\"  -l <preload>       send <preload> number of packages while waiting replies\\n\"\n\t\t\"  -m <mark>          tag the packets going out\\n\"\n\t\t\"  -M <pmtud opt>     define path MTU discovery, can be one of <do|dont|want|probe>\\n\"\n\t\t\"  -n                 no reverse DNS name resolution, override -H\\n\"\n\t\t\"  -O                 report outstanding replies\\n\"\n\t\t\"  -p <pattern>       contents of padding byte\\n\"\n\t\t\"  -q                 quiet output\\n\"\n\t\t\"  -Q <tclass>        use quality of service <tclass> bits\\n\"\n\t\t\"  -s <size>          use <size> as number of data bytes to be sent\\n\"\n\t\t\"  -S <size>          use <size> as SO_SNDBUF socket option value\\n\"\n\t\t\"  -t <ttl>           define time to live\\n\"\n\t\t\"  -U                 print user-to-user latency\\n\"\n\t\t\"  -v                 verbose output\\n\"\n\t\t\"  -V                 print version and exit\\n\"\n\t\t\"  -w <deadline>      reply wait <deadline> in seconds\\n\"\n\t\t\"  -W <timeout>       time to wait for response\\n\"\n\t\t\"\\nIPv4 options:\\n\"\n\t\t\"  -4                 use IPv4\\n\"\n\t\t\"  -b                 allow pinging broadcast\\n\"\n\t\t\"  -R                 record route\\n\"\n\t\t\"  -T <timestamp>     define timestamp, can be one of <tsonly|tsandaddr|tsprespec>\\n\"\n\t\t\"\\nIPv6 options:\\n\"\n\t\t\"  -6                 use IPv6\\n\"\n\t\t\"  -F <flowlabel>     define flow label, default is random\\n\"\n\t\t\"  -N <nodeinfo opt>  use IPv6 node info query, try <help> as argument\\n\"\n\t\t\"\\nFor more details see ping(8).\\n\"\n\t));\n\texit(2);\n}\n\nvoid limit_capabilities(struct ping_rts *rts)\n{\n#ifdef HAVE_LIBCAP\n\tcap_t cap_cur_p;\n\tcap_t cap_p;\n\tcap_flag_value_t cap_ok;\n\n\tcap_cur_p = cap_get_proc();\n\tif (!cap_cur_p)\n\t\tping_error(rts, -1, errno, \"cap_get_proc\");\n\tcap_p = cap_init();\n\tif (!cap_p)\n\t\tping_error(rts, -1, errno, \"cap_init\");\n\tcap_ok = CAP_CLEAR;\n\tcap_get_flag(cap_cur_p, CAP_NET_ADMIN, CAP_PERMITTED, &cap_ok);\n\tif (cap_ok != CAP_CLEAR)\n\t\tcap_set_flag(cap_p, CAP_PERMITTED, 1, &rts->cap_admin, CAP_SET);\n\tcap_ok = CAP_CLEAR;\n\tcap_get_flag(cap_cur_p, CAP_NET_RAW, CAP_PERMITTED, &cap_ok);\n\tif (cap_ok != CAP_CLEAR)\n\t\tcap_set_flag(cap_p, CAP_PERMITTED, 1, &rts->cap_raw, CAP_SET);\n\tif (cap_set_proc(cap_p) < 0)\n\t\tping_error(rts, -1, errno, \"cap_set_proc\");\n\tif (prctl(PR_SET_KEEPCAPS, 1) < 0)\n\t\tping_error(rts, -1, errno, \"prctl\");\n\tif (setuid(getuid()) < 0)\n\t\tping_error(rts, -1, errno, \"setuid\");\n\tif (prctl(PR_SET_KEEPCAPS, 0) < 0)\n\t\tping_error(rts, -1, errno, \"prctl\");\n\tcap_free(cap_p);\n\tcap_free(cap_cur_p);\n#else\n\teuid = geteuid();\n#endif\n\trts->uid = getuid();\n#ifndef HAVE_LIBCAP\n\tif (seteuid(rts->uid))\n\t\tping_error(rts, -1, errno, \"setuid\");\n#endif\n}\n\n#ifdef HAVE_LIBCAP\nint modify_capability(cap_value_t cap, cap_flag_value_t on)\n{\n\tcap_t cap_p = cap_get_proc();\n\tcap_flag_value_t cap_ok;\n\tint rc = -1;\n\n\tif (!cap_p) {\n\t\terror(0, errno, \"cap_get_proc\");\n\t\tgoto out;\n\t}\n\n\tcap_ok = CAP_CLEAR;\n\tcap_get_flag(cap_p, cap, CAP_PERMITTED, &cap_ok);\n\tif (cap_ok == CAP_CLEAR) {\n\t\trc = on ? -1 : 0;\n\t\tgoto out;\n\t}\n\n\tcap_set_flag(cap_p, CAP_EFFECTIVE, 1, &cap, on);\n\n\tif (cap_set_proc(cap_p) < 0) {\n\t\terror(0, errno, \"cap_set_proc\");\n\t\tgoto out;\n\t}\n\n\tcap_free(cap_p);\n\tcap_p = NULL;\n\n\trc = 0;\nout:\n\tif (cap_p)\n\t\tcap_free(cap_p);\n\treturn rc;\n}\n#else\nint modify_capability(int on)\n{\n\tif (seteuid(on ? euid : getuid())) {\n\t\terror(0, errno, \"seteuid\");\n\t\treturn -1;\n\t}\n\n\treturn 0;\n}\n#endif\n\nvoid drop_capabilities(void)\n{\n#ifdef HAVE_LIBCAP\n\tcap_t cap = cap_init();\n\tif (cap_set_proc(cap) < 0)\n\t\terror(-1, errno, \"cap_set_proc\");\n\tcap_free(cap);\n#else\n\tif (setuid(getuid()))\n\t\terror(-1, errno, \"setuid\");\n#endif\n}\n\n/* Fills all the outpack, excluding ICMP header, but _including_\n * timestamp area with supplied pattern.\n */\nvoid fill(struct ping_rts *rts, char *patp, unsigned char *packet, unsigned packet_size)\n{\n\tint ii, jj;\n\tunsigned int pat[16];\n\tchar *cp;\n\tunsigned char *bp = packet + 8;\n\n#ifdef USE_IDN\n\tsetlocale(LC_ALL, \"C\");\n#endif\n\n\tfor (cp = patp; *cp; cp++) {\n\t\tif (!isxdigit(*cp))\n\t\t\tping_error(rts, 2, 0, _(\"patterns must be specified as hex digits: %s\"), cp);\n\t}\n\tii = sscanf(patp,\n\t\t    \"%2x%2x%2x%2x%2x%2x%2x%2x%2x%2x%2x%2x%2x%2x%2x%2x\",\n\t\t    &pat[0], &pat[1], &pat[2], &pat[3], &pat[4], &pat[5],\n\t\t    &pat[6], &pat[7], &pat[8], &pat[9], &pat[10], &pat[11],\n\t\t    &pat[12], &pat[13], &pat[14], &pat[15]);\n\n\tif (ii > 0) {\n\t\tunsigned kk;\n\t\tfor (kk = 0; kk <= packet_size - (8 + ii); kk += ii)\n\t\t\tfor (jj = 0; jj < ii; ++jj)\n\t\t\t\tbp[jj + kk] = pat[jj];\n\t}\n\tif (!rts->opt_quiet) {\n\t\tprintf(_(\"PATTERN: 0x\"));\n\t\tfor (jj = 0; jj < ii; ++jj)\n\t\t\tprintf(\"%02x\", bp[jj] & 0xFF);\n\t\tprintf(\"\\n\");\n\t}\n\n#ifdef USE_IDN\n\tsetlocale(LC_ALL, \"\");\n#endif\n}\n\nstatic void sigexit(int signo __attribute__((__unused__)))\n{\n\tglobal_rts->exiting = 1;\n\tif (global_rts->in_pr_addr)\n\t\tlongjmp(global_rts->pr_addr_jmp, 0);\n}\n\nstatic void sigstatus(int signo __attribute__((__unused__)))\n{\n\tglobal_rts->status_snapshot = 1;\n}\n\nint __schedule_exit(int next)\n{\n\tstatic unsigned long waittime;\n\tstruct itimerval it;\n\n\tif (waittime)\n\t\treturn next;\n\n\tif (global_rts->nreceived) {\n\t\twaittime = 2 * global_rts->tmax;\n\t\tif (waittime < 1000 * (unsigned long)global_rts->interval)\n\t\t\twaittime = 1000 * global_rts->interval;\n\t} else {\n\t\twaittime = global_rts->lingertime;\n\t}\n\n\tif (next < 0 || (unsigned long)next < waittime / 1000)\n\t\tnext = waittime / 1000;\n\n\tit.it_interval.tv_sec = 0;\n\tit.it_interval.tv_usec = 0;\n\tit.it_value.tv_sec = waittime / 1000000;\n\tit.it_value.tv_usec = waittime % 1000000;\n\tsetitimer(ITIMER_REAL, &it, NULL);\n\treturn next;\n}\n\nstatic inline void update_interval(struct ping_rts *rts)\n{\n\tint est = rts->rtt ? (int)(rts->rtt / 8) : rts->interval * 1000;\n\n\trts->interval = (est + rts->rtt_addend + 500) / 1000;\n\tif (rts->uid && rts->interval < MIN_USER_INTERVAL_MS)\n\t\trts->interval = MIN_USER_INTERVAL_MS;\n}\n\n/*\n * Print timestamp\n */\nvoid print_timestamp(struct ping_rts *rts)\n{\n\tif (rts->opt_ptimeofday) {\n\t\tstruct timeval tv;\n\t\tgettimeofday(&tv, NULL);\n\t\tprintf(\"[%lu.%06lu] \",\n\t\t       (unsigned long)tv.tv_sec, (unsigned long)tv.tv_usec);\n\t}\n}\n\n/*\n * pinger --\n * \tCompose and transmit an ICMP ECHO REQUEST packet.  The IP packet\n * will be added on by the kernel.  The ID field is our UNIX process ID,\n * and the sequence number is an ascending integer.  The first several bytes\n * of the data portion are used to hold a UNIX \"timeval\" struct in VAX\n * byte-order, to compute the round-trip time.\n */\nint pinger(struct ping_rts *rts, ping_func_set_st *fset, socket_st *sock)\n{\n\tstatic int oom_count;\n\tstatic int tokens;\n\tint i;\n\n\t/* Have we already sent enough? If we have, return an arbitrary positive value. */\n\tif (rts->exiting || (rts->npackets && rts->ntransmitted >= rts->npackets && !rts->deadline))\n\t\treturn 1000;\n\n\t/* Check that packets < rate*time + preload */\n\tif (rts->cur_time.tv_sec == 0 && rts->cur_time.tv_nsec == 0) {\n\t\tclock_gettime(CLOCK_MONOTONIC_RAW, &rts->cur_time);\n\t\ttokens = rts->interval * (rts->preload - 1);\n\t} else {\n\t\tlong ntokens, tmp;\n\t\tstruct timespec tv;\n\n\t\tclock_gettime(CLOCK_MONOTONIC_RAW, &tv);\n\t\tntokens = (tv.tv_sec - rts->cur_time.tv_sec) * 1000 +\n\t\t\t  (tv.tv_nsec - rts->cur_time.tv_nsec) / 1000000;\n\t\tif (!rts->interval) {\n\t\t\t/* Case of unlimited flood is special;\n\t\t\t * if we see no reply, they are limited to 100pps */\n\t\t\tif (ntokens < MIN_INTERVAL_MS && in_flight(rts) >= rts->preload)\n\t\t\t\treturn MIN_INTERVAL_MS - ntokens;\n\t\t}\n\t\tntokens += tokens;\n\t\ttmp = (long)rts->interval * (long)rts->preload;\n\t\tif (tmp < ntokens)\n\t\t\tntokens = tmp;\n\t\tif (ntokens < rts->interval)\n\t\t\treturn rts->interval - ntokens;\n\n\t\trts->cur_time = tv;\n\t\ttokens = ntokens - rts->interval;\n\t}\n\n\tif (rts->opt_outstanding) {\n\t\tif (rts->ntransmitted > 0 && !rcvd_test(rts, rts->ntransmitted)) {\n\t\t\tprint_timestamp(rts);\n\t\t\tprintf(_(\"no answer yet for icmp_seq=%lu\\n\"), (rts->ntransmitted % MAX_DUP_CHK));\n\t\t\tfflush(stdout);\n\t\t}\n\t}\n\nresend:\n\ti = fset->send_probe(rts, sock, rts->outpack, sizeof(rts->outpack));\n\n\tif (i == 0) {\n\t\toom_count = 0;\n\t\tadvance_ntransmitted(rts);\n\t\tif (!rts->opt_quiet && rts->opt_flood) {\n\t\t\t/* Very silly, but without this output with\n\t\t\t * high preload or pipe size is very confusing. */\n\t\t\tif ((rts->preload < rts->screen_width && rts->pipesize < rts->screen_width) ||\n\t\t\t    in_flight(rts) < rts->screen_width)\n\t\t\t\twrite_stdout(\".\", 1);\n\t\t}\n\t\treturn rts->interval - tokens;\n\t}\n\n\t/* And handle various errors... */\n\tif (i > 0) {\n\t\t/* Apparently, it is some fatal bug. */\n\t\tabort();\n\t} else if (errno == ENOBUFS || errno == ENOMEM) {\n\t\tint nores_interval;\n\n\t\t/* Device queue overflow or OOM. Packet is not sent. */\n\t\ttokens = 0;\n\t\t/* Slowdown. This works only in adaptive mode (option -A) */\n\t\trts->rtt_addend += (rts->rtt < 8 * 50000 ? rts->rtt / 8 : 50000);\n\t\tif (rts->opt_adaptive)\n\t\t\tupdate_interval(rts);\n\t\tnores_interval = SCHINT(rts->interval / 2);\n\t\tif (nores_interval > 500)\n\t\t\tnores_interval = 500;\n\t\toom_count++;\n\t\tif ((uint32_t)(oom_count * nores_interval) < rts->lingertime/1000)\n\t\t\treturn nores_interval;\n\t\ti = 0;\n\t\t/* Fall to hard error. It is to avoid complete deadlock\n\t\t * on stuck output device even when dealine was not requested.\n\t\t * Expected timings are screwed up in any case, but we will\n\t\t * exit some day. :-) */\n\t} else if (errno == EAGAIN) {\n\t\t/* Socket buffer is full. */\n\t\ttokens += rts->interval;\n\t\treturn MIN_INTERVAL_MS;\n\t} else if (errno == EMSGSIZE) {\n\t\t/* For example, sendto with len > 65527 on SOCK_DGRAM fails with this errno. */\n\t\trts->nerrors++;\n\t\ti = 0;\n\t} else {\n\t\tif ((i = fset->receive_error_msg(rts, sock)) > 0) {\n\t\t\t/* An ICMP error arrived. In this case, we've received\n\t\t\t * an error from sendto(), but we've also received an\n\t\t\t * ICMP message, which means the packet did in fact\n\t\t\t * send in some capacity. So, in this odd case, report\n\t\t\t * the more specific errno as the error, and treat this\n\t\t\t * as a hard local error. */\n\t\t\ti = 0;\n\t\t\tgoto hard_local_error;\n\t\t}\n\t\t/* Compatibility with old linuces. */\n\t\tif (i == 0 && rts->confirm_flag && errno == EINVAL) {\n\t\t\trts->confirm_flag = 0;\n\t\t\terrno = 0;\n\t\t}\n\t\tif (!errno)\n\t\t\tgoto resend;\n\t}\n\nhard_local_error:\n\t/* Hard local error. Pretend we sent packet. */\n\tadvance_ntransmitted(rts);\n\n\tif (i == 0 && !rts->opt_quiet) {\n\t\tif (rts->opt_flood)\n\t\t\twrite_stdout(\"E\", 1);\n\t\telse\n\t\t\tping_error(rts, 0, errno, \"sendmsg\");\n\t}\n\ttokens = 0;\n\treturn SCHINT(rts->interval);\n}\n\n/* Set socket buffers, \"alloc\" is an estimate of memory taken by single packet. */\n\nvoid sock_setbufs(struct ping_rts *rts, socket_st *sock, int alloc)\n{\n\tint rcvbuf, hold;\n\tsocklen_t tmplen = sizeof(hold);\n\n\tif (!rts->sndbuf)\n\t\trts->sndbuf = alloc;\n\tsetsockopt(sock->fd, SOL_SOCKET, SO_SNDBUF, (char *)&rts->sndbuf, sizeof(rts->sndbuf));\n\n\tif (alloc > INT_MAX / rts->preload) {\n\t\terror(0, 0, _(\"WARNING: buffer size overflow, reduce packet size or preload\"));\n\t\thold = INT_MAX;\n\t} else {\n\t\thold = alloc * rts->preload;\n\t}\n\n\trcvbuf = hold;\n\n\tif (hold < 65536)\n\t\thold = 65536;\n\n\tsetsockopt(sock->fd, SOL_SOCKET, SO_RCVBUF, (char *)&hold, sizeof(hold));\n\tif (getsockopt(sock->fd, SOL_SOCKET, SO_RCVBUF, (char *)&hold, &tmplen) == 0) {\n\t\tif (hold < rcvbuf)\n\t\t\tping_error(rts, 0, 0, _(\"WARNING: probably, rcvbuf is not enough to hold preload\"));\n\t}\n}\n\nvoid sock_setmark(struct ping_rts *rts, int fd)\n{\n#ifdef SO_MARK\n\tint ret;\n\tint errno_save;\n\n\tif (!rts->opt_mark)\n\t\treturn;\n\n\tenable_capability_admin();\n\tret = setsockopt(fd, SOL_SOCKET, SO_MARK, &(rts->mark), sizeof(rts->mark));\n\terrno_save = errno;\n\tdisable_capability_admin();\n\n\tif (ret == -1) {\n\t\tping_error(rts, 0, errno_save, _(\"WARNING: failed to set mark: %u\"), rts->mark);\n\n\t\tif (errno_save == EPERM)\n\t\t\tping_error(rts, 0, 0, _(\"=> missing cap_net_admin+p or cap_net_raw+p (since Linux 5.17) capability?\"));\n\n\t\trts->opt_mark = 0;\n\t}\n#else\n\t\tping_error(rts, 0, errno_save, _(\"WARNING: SO_MARK not supported\"));\n#endif\n}\n\n/* Protocol independent setup and parameter checks. */\n\nvoid setup(struct ping_rts *rts, socket_st *sock)\n{\n\tint hold;\n\tstruct timeval tv;\n\tsigset_t sset;\n\n\tif (rts->opt_flood && !rts->opt_interval)\n\t\trts->interval = 0;\n\n\tif (rts->uid && rts->interval < MIN_USER_INTERVAL_MS)\n\t\tping_error(rts, 2, 0, _(\"cannot flood, minimal interval for user must be >= %d ms, use -i %s (or higher)\"),\n\t\t\t  MIN_USER_INTERVAL_MS, str_interval(MIN_USER_INTERVAL_MS));\n\n\tif (rts->interval >= INT_MAX / rts->preload)\n\t\tping_error(rts, 2, 0, _(\"illegal preload and/or interval: %d\"), rts->interval);\n\n\thold = 1;\n\tif (rts->opt_so_debug)\n\t\tsetsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, (char *)&hold, sizeof(hold));\n\tif (rts->opt_so_dontroute)\n\t\tsetsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, (char *)&hold, sizeof(hold));\n\n#ifdef SO_TIMESTAMP\n\tif (!rts->opt_latency) {\n\t\tint on = 1;\n\t\tif (setsockopt(sock->fd, SOL_SOCKET, SO_TIMESTAMP, &on, sizeof(on)))\n\t\t\tping_error(rts, 0, 0, _(\"Warning: no SO_TIMESTAMP support, falling back to SIOCGSTAMP\"));\n\t}\n#endif\n\n\tsock_setmark(rts, sock->fd);\n\n\t/* Set some SNDTIMEO to prevent blocking forever\n\t * on sends, when device is too slow or stalls. Just put limit\n\t * of one second, or \"interval\", if it is less.\n\t */\n\ttv.tv_sec = 1;\n\ttv.tv_usec = 0;\n\tif (rts->interval < 1000) {\n\t\ttv.tv_sec = 0;\n\t\ttv.tv_usec = 1000 * SCHINT(rts->interval);\n\t}\n\tsetsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, (char *)&tv, sizeof(tv));\n\n\t/* Set RCVTIMEO to \"interval\". Note, it is just an optimization\n\t * allowing to avoid redundant poll(). */\n\ttv.tv_sec = SCHINT(rts->interval) / 1000;\n\ttv.tv_usec = 1000 * (SCHINT(rts->interval) % 1000);\n\tif (setsockopt(sock->fd, SOL_SOCKET, SO_RCVTIMEO, (char *)&tv, sizeof(tv)))\n\t\trts->opt_flood_poll = 1;\n\n\tif (!rts->opt_pingfilled) {\n\t\tint i;\n\t\tunsigned char *p = rts->outpack + 8;\n\n\t\t/* Do not forget about case of small datalen, fill timestamp area too! */\n\t\tfor (i = 0; i < rts->datalen; ++i)\n\t\t\t*p++ = i;\n\t}\n\n\tif (sock->socktype == SOCK_RAW && rts->ident == -1)\n\t\trts->ident = htons(getpid() & 0xFFFF);\n\n\tset_signal(SIGINT, sigexit);\n\tset_signal(SIGALRM, sigexit);\n\tset_signal(SIGQUIT, sigstatus);\n\n\tsigemptyset(&sset);\n\tsigprocmask(SIG_SETMASK, &sset, NULL);\n\n\tclock_gettime(CLOCK_MONOTONIC_RAW, &rts->start_time);\n\n\tif (rts->deadline) {\n\t\tstruct itimerval it;\n\n\t\tit.it_interval.tv_sec = 0;\n\t\tit.it_interval.tv_usec = 0;\n\t\tit.it_value.tv_sec = rts->deadline;\n\t\tit.it_value.tv_usec = 0;\n\t\tsetitimer(ITIMER_REAL, &it, NULL);\n\t}\n\n\tif (isatty(STDOUT_FILENO)) {\n\t\tstruct winsize w;\n\n\t\tif (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) != -1) {\n\t\t\tif (w.ws_col > 0)\n\t\t\t\trts->screen_width = w.ws_col;\n\t\t}\n\t}\n}\n\nint main_loop(struct ping_rts *rts, ping_func_set_st *fset, socket_st *sock,\n\t      uint8_t *packet, int packlen)\n{\n\tchar addrbuf[128];\n\tchar ans_data[4096];\n\tstruct iovec iov;\n\tstruct msghdr msg;\n\tint cc;\n\tint next;\n\tint polling;\n\tint recv_error;\n\n\tiov.iov_base = (char *)packet;\n\n\tfor (;;) {\n\t\t/* Check exit conditions. */\n\t\tif (rts->exiting)\n\t\t\tbreak;\n\t\tif (rts->npackets && rts->nreceived + rts->nerrors >= rts->npackets)\n\t\t\tbreak;\n\t\tif (rts->deadline && rts->nerrors)\n\t\t\tbreak;\n\t\t/* Check for and do special actions. */\n\t\tif (rts->status_snapshot)\n\t\t\tstatus(rts);\n\n\t\t/* Send probes scheduled to this time. */\n\t\tdo {\n\t\t\tnext = pinger(rts, fset, sock);\n\t\t\tnext = schedule_exit(rts, next);\n\t\t} while (next <= 0);\n\n\t\t/* \"next\" is time to send next probe, if positive.\n\t\t * If next<=0 send now or as soon as possible. */\n\n\t\t/* Technical part. Looks wicked. Could be dropped,\n\t\t * if everyone used the newest kernel. :-)\n\t\t * Its purpose is:\n\t\t * 1. Provide intervals less than resolution of scheduler.\n\t\t *    Solution: spinning.\n\t\t * 2. Avoid use of poll(), when recvmsg() can provide\n\t\t *    timed waiting (SO_RCVTIMEO). */\n\t\tpolling = 0;\n\t\trecv_error = 0;\n\t\tif (rts->opt_adaptive || rts->opt_flood_poll || next < SCHINT(rts->interval)) {\n\t\t\tint recv_expected = in_flight(rts);\n\n\t\t\t/* If we are here, recvmsg() is unable to wait for\n\t\t\t * required timeout. */\n\t\t\tif (1000 % HZ == 0 ? next <= 1000 / HZ : (next < INT_MAX / HZ && next * HZ <= 1000)) {\n\t\t\t\t/* Very short timeout... So, if we wait for\n\t\t\t\t * something, we sleep for MIN_INTERVAL_MS.\n\t\t\t\t * Otherwise, spin! */\n\t\t\t\tif (recv_expected) {\n\t\t\t\t\tnext = MIN_INTERVAL_MS;\n\t\t\t\t} else {\n\t\t\t\t\tnext = 0;\n\t\t\t\t\t/* When spinning, no reasons to poll.\n\t\t\t\t\t * Use nonblocking recvmsg() instead. */\n\t\t\t\t\tpolling = MSG_DONTWAIT;\n\t\t\t\t\t/* But yield yet. */\n\t\t\t\t\tsched_yield();\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tif (!polling &&\n\t\t\t    (rts->opt_adaptive || rts->opt_flood_poll || rts->interval)) {\n\t\t\t\tstruct pollfd pset;\n\t\t\t\tpset.fd = sock->fd;\n\t\t\t\tpset.events = POLLIN;\n\t\t\t\tpset.revents = 0;\n\t\t\t\tif (poll(&pset, 1, next) < 1 ||\n\t\t\t\t    !(pset.revents & (POLLIN | POLLERR)))\n\t\t\t\t\tcontinue;\n\t\t\t\tpolling = MSG_DONTWAIT;\n\t\t\t\trecv_error = pset.revents & POLLERR;\n\t\t\t}\n\t\t}\n\n\t\tfor (;;) {\n\t\t\tstruct timeval *recv_timep = NULL;\n\t\t\tstruct timeval recv_time;\n\t\t\tint not_ours = 0; /* Raw socket can receive messages\n\t\t\t\t\t   * destined to other running pings. */\n\n\t\t\tiov.iov_len = packlen;\n\t\t\tmemset(&msg, 0, sizeof(msg));\n\t\t\tmsg.msg_name = addrbuf;\n\t\t\tmsg.msg_namelen = sizeof(addrbuf);\n\t\t\tmsg.msg_iov = &iov;\n\t\t\tmsg.msg_iovlen = 1;\n\t\t\tmsg.msg_control = ans_data;\n\t\t\tmsg.msg_controllen = sizeof(ans_data);\n\n\t\t\tcc = recvmsg(sock->fd, &msg, polling);\n\t\t\tpolling = MSG_DONTWAIT;\n\n\t\t\tif (cc < 0) {\n\t\t\t\t/* If there was a POLLERR and there is no packet\n\t\t\t\t * on the socket, try to read the error queue.\n\t\t\t\t * Otherwise, give up.\n\t\t\t\t */\n\t\t\t\tif ((errno == EAGAIN && !recv_error) ||\n\t\t\t\t    errno == EINTR)\n\t\t\t\t\tbreak;\n\t\t\t\trecv_error = 0;\n\t\t\t\tif (!fset->receive_error_msg(rts, sock)) {\n\t\t\t\t\tif (errno) {\n\t\t\t\t\t\tping_error(rts, 0, errno, \"recvmsg\");\n\t\t\t\t\t\tbreak;\n\t\t\t\t\t}\n\t\t\t\t\tnot_ours = 1;\n\t\t\t\t}\n\t\t\t} else {\n\n#ifdef SO_TIMESTAMP\n\t\t\t\tstruct cmsghdr *c;\n\n\t\t\t\tfor (c = CMSG_FIRSTHDR(&msg); c; c = CMSG_NXTHDR(&msg, c)) {\n\t\t\t\t\tif (c->cmsg_level != SOL_SOCKET ||\n\t\t\t\t\t    c->cmsg_type != SO_TIMESTAMP)\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\tif (c->cmsg_len < CMSG_LEN(sizeof(struct timeval)))\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\trecv_timep = (struct timeval *)CMSG_DATA(c);\n\t\t\t\t}\n#endif\n\n\t\t\t\tif (rts->opt_latency || recv_timep == NULL) {\n\t\t\t\t\tif (rts->opt_latency ||\n\t\t\t\t\t    ioctl(sock->fd, SIOCGSTAMP, &recv_time))\n\t\t\t\t\t\tgettimeofday(&recv_time, NULL);\n\t\t\t\t\trecv_timep = &recv_time;\n\t\t\t\t}\n\n\t\t\t\tnot_ours = fset->parse_reply(rts, sock, &msg, cc, addrbuf, recv_timep);\n\t\t\t\tprint_json_packet(rts);\n\t\t\t}\n\n\t\t\t/* See? ... someone runs another ping on this host. */\n\t\t\tif (not_ours && sock->socktype == SOCK_RAW)\n\t\t\t\tfset->install_filter(rts, sock);\n\n\t\t\t/* If nothing is in flight, \"break\" returns us to pinger. */\n\t\t\tif (in_flight(rts) == 0)\n\t\t\t\tbreak;\n\n\t\t\t/* Otherwise, try to recvmsg() again. recvmsg()\n\t\t\t * is nonblocking after the first iteration, so that\n\t\t\t * if nothing is queued, it will receive EAGAIN\n\t\t\t * and return to pinger. */\n\t\t}\n\t}\n\treturn finish(rts);\n}\n\nint gather_statistics(struct ping_rts *rts, uint8_t *icmph, int icmplen,\n\t\t      int cc, uint16_t seq, int hops,\n\t\t      int csfailed, struct timeval *tv, char *from,\n\t\t      void (*pr_reply)(struct ping_rts *rts, uint8_t *icmph, int cc), int multicast,\n\t\t      int wrong_source)\n{\n\tint dupflag = 0;\n\tlong triptime = 0;\n\tuint8_t *ptr = icmph + icmplen;\n\n\t++rts->nreceived;\n\tif (!csfailed)\n\t\tacknowledge(rts, seq);\n\n\tif (rts->timing && cc >= (int)(8 + sizeof(struct timeval))) {\n\t\tstruct timeval tmp_tv;\n\t\tmemcpy(&tmp_tv, ptr, sizeof(tmp_tv));\n\nrestamp:\n\t\ttvsub(tv, &tmp_tv);\n\n\t\tif (tv->tv_usec >= 1000000) {\n\t\t\terror(0, 0, _(\"Warning: invalid tv_usec %ld us\"), tv->tv_usec);\n\t\t\ttv->tv_usec = 999999;\n\t\t}\n\n\t\tif (tv->tv_usec < 0) {\n\t\t\terror(0, 0, _(\"Warning: invalid tv_usec %ld us\"), tv->tv_usec);\n\t\t\ttv->tv_usec = 0;\n\t\t}\n\n\t\tif (tv->tv_sec > TV_SEC_MAX_VAL) {\n\t\t\terror(0, 0, _(\"Warning: invalid tv_sec %ld s\"), tv->tv_sec);\n\t\t\ttriptime = 0;\n\t\t} else if (tv->tv_sec < 0) {\n\t\t\tping_error(rts, 0, 0, _(\"Warning: time of day goes back (%ld s), taking countermeasures\"), tv->tv_sec);\n\t\t\ttriptime = 0;\n\t\t\tif (!rts->opt_latency) {\n\t\t\t\tgettimeofday(tv, NULL);\n\t\t\t\trts->opt_latency = 1;\n\t\t\t\tgoto restamp;\n\t\t\t}\n\t\t} else {\n\t\t\ttriptime = tv->tv_sec * 1000000 + tv->tv_usec;\n\t\t}\n\n\t\tif (!csfailed) {\n\t\t\trts->tsum += triptime;\n\t\t\trts->tsum2 += (double)((long long)triptime * (long long)triptime);\n\t\t\tif (triptime < rts->tmin)\n\t\t\t\trts->tmin = triptime;\n\t\t\tif (triptime > rts->tmax)\n\t\t\t\trts->tmax = triptime;\n\t\t\tif (!rts->rtt)\n\t\t\t\trts->rtt = ((uint64_t)triptime) * 8;\n\t\t\telse\n\t\t\t\trts->rtt += triptime - rts->rtt / 8;\n\t\t\tif (rts->opt_adaptive)\n\t\t\t\tupdate_interval(rts);\n\t\t}\n\t}\n\n\tif (csfailed) {\n\t\t++rts->nchecksum;\n\t\t--rts->nreceived;\n\t} else if (rcvd_test(rts, seq)) {\n\t\t++rts->nrepeats;\n\t\t--rts->nreceived;\n\t\tdupflag = 1;\n\t} else {\n\t\trcvd_set(rts, seq);\n\t\tdupflag = 0;\n\t}\n\trts->confirm = rts->confirm_flag;\n\n\tif (rts->opt_quiet)\n\t\treturn 1;\n\n\tif (rts->opt_flood) {\n\t\tif (!csfailed)\n\t\t\twrite_stdout(\"\\b \\b\", 3);\n\t\telse\n\t\t\twrite_stdout(\"\\bC\", 2);\n\t} else {\n\t\tint i;\n\t\tuint8_t *cp, *dp;\n\n\t\tprint_timestamp(rts);\n\t\tping_print_int(rts, _(\"%d bytes \"), \"bytes\", cc);\n\t\t// TODO: split host IP address and name into separate attributes in JSON?\n\t\tping_print_str(rts, _(\"from %s:\"), \"host\", from);\n\n\t\tif (pr_reply)\n\t\t\tpr_reply(rts, icmph, cc);\n\n\t\tif (rts->opt_verbose && rts->ident != -1)\n\t\t\tping_print_int(rts, _(\" ident=%d\"), \"ident\", ntohs(rts->ident));\n\n\t\tif (hops >= 0)\n\t\t\tping_print_int(rts, _(\" ttl=%d\"), \"ttl\", hops);\n\n\t\tif (cc < rts->datalen + 8) {\n\t\t\tping_print_truncated(rts);\n\t\t\treturn 1;\n\t\t}\n\t\tif (rts->timing) {\n\t\t\tchar *fmt;\n\t\t\tlong int num, dec = 0;\n\t\t\tchar outtime[30];\n\n\t\t\tif (rts->opt_rtt_precision) {\n\t\t\t\tfmt = \"%ld.%03ld\";\n\t\t\t\tnum = triptime / 1000;\n\t\t\t\tdec = triptime % 1000;\n\t\t\t} else if (triptime >= 100000 - 50) {\n\t\t\t\tfmt = \"%ld\";\n\t\t\t\tnum = (triptime + 500) / 1000;\n\t\t\t} else if (triptime >= 10000 - 5) {\n\t\t\t\tfmt = \"%ld.%01ld\";\n\t\t\t\tnum = (triptime + 50) / 1000;\n\t\t\t\tdec = ((triptime + 50) % 1000) / 100;\n\t\t\t} else if (triptime >= 1000) {\n\t\t\t\tfmt = \"%ld.%02ld\";\n\t\t\t\tnum = (triptime + 5) / 1000;\n\t\t\t\tdec = ((triptime + 5) % 1000) / 10;\n\t\t\t} else {\n\t\t\t\tfmt = \"%ld.%03ld\";\n\t\t\t\tnum = triptime / 1000;\n\t\t\t\tdec = triptime % 1000;\n\t\t\t}\n\t\t\tsnprintf(outtime, sizeof(outtime), fmt, num, dec);\n\t\t\tping_print_str(rts, _(\" time=%s ms\"), \"time\", outtime);\n\t\t}\n\n\t\tif (dupflag && (!multicast || rts->opt_verbose))\n\t\t\tprintf(_(\" (DUP!)\"));\n\t\tif (csfailed)\n\t\t\tprintf(_(\" (BAD CHECKSUM!)\"));\n\t\tif (wrong_source)\n\t\t\tprintf(_(\" (DIFFERENT ADDRESS!)\"));\n\n\t\t/* check the data */\n\t\tcp = ((unsigned char *)ptr) + sizeof(struct timeval);\n\t\tdp = &rts->outpack[8 + sizeof(struct timeval)];\n\t\tfor (i = sizeof(struct timeval); i < rts->datalen; ++i, ++cp, ++dp) {\n\t\t\tif (*cp != *dp) {\n\t\t\t\tprintf(_(\"\\nwrong data byte #%d should be 0x%x but was 0x%x\"),\n\t\t\t\t       i, *dp, *cp);\n\t\t\t\tcp = (unsigned char *)ptr + sizeof(struct timeval);\n\t\t\t\tfor (i = sizeof(struct timeval); i < rts->datalen; ++i, ++cp) {\n\t\t\t\t\tif ((i % 32) == sizeof(struct timeval))\n\t\t\t\t\t\tprintf(\"\\n#%d\\t\", i);\n\t\t\t\t\tprintf(\"%x \", *cp);\n\t\t\t\t}\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n\n/*\n * finish --\n *\tPrint out statistics, and give up.\n */\nint finish(struct ping_rts *rts)\n{\n\tping_print_finish(rts);\n\n\treturn (!rts->nreceived || (rts->deadline && rts->nreceived < rts->npackets));\n}\n\nvoid status(struct ping_rts *rts)\n{\n\tint loss = 0;\n\tlong tavg = 0;\n\n\trts->status_snapshot = 0;\n\n\tif (rts->ntransmitted)\n\t\tloss = (((long long)(rts->ntransmitted - rts->nreceived)) * 100) / rts->ntransmitted;\n\n\tfprintf(stderr, \"\\r\");\n\tfprintf(stderr, _(\"%ld/%ld packets, %d%% loss\"), rts->nreceived, rts->ntransmitted, loss);\n\n\tif (rts->nreceived && rts->timing) {\n\t\ttavg = rts->tsum / (rts->nreceived + rts->nrepeats);\n\n\t\tfprintf(stderr, _(\", min/avg/ewma/max = %ld.%03ld/%lu.%03ld/%d.%03d/%ld.%03ld ms\"),\n\t\t\t(long)rts->tmin / 1000, (long)rts->tmin % 1000,\n\t\t\ttavg / 1000, tavg % 1000,\n\t\t\t(int)(rts->rtt / 8000), (int)((rts->rtt / 8) % 1000), (long)rts->tmax / 1000, (long)rts->tmax % 1000);\n\t}\n\tfprintf(stderr, \"\\n\");\n}\n\ninline int is_ours(struct ping_rts *rts, socket_st * sock, uint16_t id)\n{\n\treturn sock->socktype == SOCK_DGRAM || id == rts->ident;\n}\n\nchar *str_interval(int interval)\n{\n\tstatic char buf[14];\n\n\t/*\n\t * Avoid messing with locales and floating point due the different decimal\n\t * point depending on locales.\n\t */\n\tif (interval % 1000)\n\t\tsnprintf(buf, sizeof(buf), \"%1i.%03i\", interval/1000, interval%1000);\n\telse\n\t\tsnprintf(buf, sizeof(buf), \"%i\", interval/1000);\n\n\treturn buf;\n}\n",
       "text_extraction": "full-v1"
     },
-    "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0": {
-      "retrieval_uri": "git-object://47ed206c2605de81058a05ff9ea40c77757bb0b0",
-      "snapshot_digest": "sha256:6b8bfc7e2ab2eb0a4603db6347a322d0bf8213bee17c86e4b61f10a0281d0b45",
+    "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301": {
+      "retrieval_uri": "git-object://ada5cbf13a8d0a3890ef428e11d2773a08196301",
+      "snapshot_digest": "sha256:5e74d9e4da4ae143e921b3ded25ed2bdea70b462e56a3e14b8f97f0538812df0",
       "path": "scripts/labs/proofs/ztt-0.7-what-is-networking.json"
     },
     "https://raw.githubusercontent.com/isc-projects/bind9/main/bin/dig/nslookup.c": {
@@ -2675,7 +2675,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:124e9a15ca3b5bb4082bfececed0acaf2bb1f2b03ebdf4a22a0fd8ec7ac6e6b9",
-    "page_digest": "sha256:f92d586a5a4417018396cbb02b320984d67e6d17eefefcad6091d111f12e03e6"
+    "seed_digest": "sha256:14fa7ad54b14d5152f4c352c897b75770a6bf30372114b105516a30828d95938",
+    "page_digest": "sha256:ee7d00c64859aa9d9ba61beaf5fb034699f9b6431908f026d7ee522e3e123ef0"
   }
 }
