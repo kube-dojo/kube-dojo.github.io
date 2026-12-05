@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
+  "page_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.9-software-and-packages/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T19:11:47.143253+00:00",
+      "html_sha256": "62440c8812330765e1d29f821087d69e7fd422970eaa24b4844fa1cfcfe1ba35",
+      "checks": {
+        "Module 0.9: Software and Packages": true,
+        "Software, Source Code, and Executables": true,
+        "Hands-On Exercise: Your First Software Installations": true,
+        "Package Diagnostics (Unguided)": true,
+        "prereq-0.9-packages": true,
+        "module-0.10-what-is-the-cloud/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "7c52518a167a61b41f0f86822e993edf7c233cf7",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959914"
+      }
+    }
+  }
+}
