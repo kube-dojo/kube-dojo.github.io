@@ -13,7 +13,7 @@ lab:
 ---
 > **Complexity**: `[MEDIUM]` - Core exam topic
 >
-> **Time to Complete**: 45-55 minutes for the reading; allow about 40 minutes more for the hands-on exercise. Both are unmeasured planning estimates; lab cluster creation and image pulls are excluded.
+> **Time to Complete**: 45-55 minutes for the reading; allow about 40 minutes more for the hands-on exercise.
 >
 > **Prerequisites**: Module 2.1 (Pods)
 
@@ -503,7 +503,7 @@ Start with the symptom
 - `kubectl rollout status` watches the latest rollout by default. If a later revision starts while it is watching, it follows that revision. Use `--revision=N` to pin the watch to a specific Deployment revision.
 - A Deployment can satisfy its `Available` condition while an update is stuck. Check the rollout and the replica counts for the new template before declaring a release complete.
 
-**Version and image snapshot, checked 2026-12-02.** Recheck upstream release notes and image manifests before reusing these version-specific details.
+**Version and image snapshot.** Recheck upstream release notes and image manifests before reusing these version-specific details.
 
 | Item | Verification |
 |------|--------------|
@@ -933,7 +933,7 @@ dlab rollout status deployment/webapp --timeout=2m --request-timeout=130s &&
   printf 'One rollout applied the image and environment changes.\n'
 ```
 
-Expect one extra ReplicaSet after the resume and a completed rollout with both template changes. While the Deployment was paused, the controller recorded the edits but created no ReplicaSet for them. If the check counts two extra ReplicaSets, the Deployment was not paused when the edits landed. If the wait times out with no new replicas updated, resume the Deployment and run the check again.
+Expect one extra ReplicaSet after the resume and a completed rollout with both template changes. While the Deployment was paused, the API server stored both edits in its Pod template, and the controller created no ReplicaSet for them. If the check counts two extra ReplicaSets, the Deployment was not paused when the edits landed. If the wait times out with no new replicas updated, resume the Deployment and run the check again.
 
 ### Task 7: Target a specific revision
 
@@ -1193,8 +1193,6 @@ Check the stored output with `grep -qx -- "$DLAB_CLUSTER" <<<"$dlab_clusters"`. 
 - [ ] Remove the private cluster and run directory.
 
 ## Sources
-
-Checked 2026-12-02.
 
 - [Linux Foundation CKA FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) documents the exam environment version.
 - [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) and [Deployment API reference](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/) cover update strategies, conditions, revision retention, and availability. [ReplicaSet](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/) covers ownership, selectors, and adoption.
