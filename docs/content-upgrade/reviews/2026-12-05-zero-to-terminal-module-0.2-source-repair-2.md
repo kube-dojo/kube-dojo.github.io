@@ -48,7 +48,7 @@ Line numbers are those of the repaired page.
 | Sources label that does not match the captured page title | 641 (VT100, the reported member); 640 "Grafana: Read changes over time" (title "Read change over time"); 623 "Windows Subsystem for Linux: Supported tasks" (title "What is the Windows Subsystem for Linux?"); 637 "Windows user interface controls" (title "User interface overview"); 622 "Windows Terminal documentation" (title "What is Windows Terminal?"); 629 "Linux hostname manual page" (Debian trixie page) | 6 relabelled to the captured titles. The other labels name the captured title or its section (for example "Bash manual page: Quoting"). |
 | Sources link whose URL differs from its capture | 619, 620 (unversioned PowerShell links; captures are `?view=powershell-7.5`); 614, 615 (sourceforge, no capture) | 619 and 620 pinned to the captured view; 614 and 615 moved to the captured GitHub sources. GitHub `blob` links (610, 624, 639) keep their human-readable URL; their captures are the same files from `raw.githubusercontent.com`, as T02-176 was verified in round 2. |
 | In-body name of the VT100 guide | 353 | 1 fixed ("Digital") |
-| Workflow claims naming an outcome the cited dashboard source does not show | 349 (fixed); 333 "A time-series chart shows when traffic rises and falls" and Question 4 (chart peaks) are SUPPORTED in round 2 | 1 fixed |
+| Workflow claims naming an outcome the cited dashboard source does not show | 349 (fixed); 336 "A time-series chart shows when traffic rises and falls" and Question 5 (chart peaks) are SUPPORTED in round 2 | 1 fixed |
 | Anti-pattern consequences without a source | 327 (removed); 324, 325, 326 (SUPPORTED in round 2) | 1 removed |
 
 ## Inventory and fix-round diff
