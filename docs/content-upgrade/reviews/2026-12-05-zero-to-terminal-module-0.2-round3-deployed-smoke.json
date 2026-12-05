@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
+  "page_digest": "sha256:7930d30a4abc5827e84ec0a4962dfcabed0209a7c030c7bff1a3951133990638",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T06:35:58.215718+00:00",
+      "html_sha256": "3db60c12b9f33f76a5ba0fc5e926834128508928152190994668c050731ce189",
+      "checks": {
+        "Module 0.2: What is a Terminal?": true,
+        "Digital VT100 User Guide: Operator Information": true,
+        "which builds each destination by putting": true,
+        "Grafana: Read change over time": true,
+        "module-0.3-first-commands/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "b919000ae013c7f889485a8b3d6449c5270c5f3b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47488847904"
+      }
+    }
+  }
+}
