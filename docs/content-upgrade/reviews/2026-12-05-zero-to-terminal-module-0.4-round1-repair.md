@@ -84,10 +84,10 @@ The final-byte editorial reply is kept [beside this record](2026-12-05-zero-to-t
 
 ## Frozen inventory
 
-- Repaired page blob `9b64e01b8731ab892baebc4502bb2a9fb9cfb08c`, SHA-256 `42158a3f16439ae2d30df8a326197ee7c73e189c088eedceb4236640640a0a18`.
-- Canonical seed SHA-256 `5f2a71e24e9dc6ce0a51861291a5a12ba257e87328fcd1f71726c2eded2cc2a6` binds 154 claims and 44 sources (39 raw captures and five Git objects) to those bytes, with the round-1 seed as its parent. TruffleHog 3.99.0 scanned the seed and source text. The builder re-derived the source text from all retained raw captures.
-- Read-only calculation using the section-3 builder gave 5 carried and 149 claims to re-verify in 13 batches, with a whole-page omission census. All 20 unsupported claims enter re-verification and all six bibliography omissions have new IDs. ZTT04-147, the literal syslog example, was removed. ZTT04-007 preserves the bounded-read lesson. The carry calculation consumed no independent verifier calls.
-- Local proof SHA-256 `74815515c488624918f8ed361de852b7dbb8b3eb5d6c119e038fce4e3752b081`.
+- Repaired page blob `2a3d235da88062da9e4a714750d16b0006f1617b`, SHA-256 `33ab0138fb33f95c145a029dd1cea06058dbe00c6a1d510077827ea563f7b30b`.
+- Canonical seed SHA-256 `2cf21fecc9448e084115acf9787104a0ac066401d15a6f5994dfe575eb086e20` binds 154 claims and 45 sources (40 raw captures and 5 Git objects) to those bytes, with the round-1 seed as its parent. TruffleHog 3.99.0 scanned the seed and source text. The builder re-derived the source text from all retained raw captures.
+- The section-3 builder calculated 5 carried and 149 claims to re-verify in 13 batches, with a whole-page omission census. All 20 unsupported claims enter re-verification and all six bibliography omissions have new IDs. ZTT04-147, the literal syslog example, was removed. ZTT04-007 preserves the bounded-read lesson. The calculation consumed no independent verifier calls.
+- Local proof SHA-256 `156363c048b46a0b26ab3a3ca997004d1d435b31a8aff1dccde8fa18aa951561`. The module verifier reported T0 and HTTP 200 on all 22 Sources links. POSIX opendir is the reader-facing directory-read citation. The GNU mode manual remains a technical candidate in the seed.
 
 ## Candidate literal check
 
@@ -298,8 +298,8 @@ The check reads inline Markdown and HTML code, long flags, dotted fields, and co
 | --- | --- |
 | S01 | `src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md` at `f2f3c2fa1f3edf48891f51d223aea3da28f7adf0` |
 | S02 | `src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md` at `f18a0239ef4aaf98c454444369d996bafaa5884d` |
-| S03 | `src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md` at `9b64e01b8731ab892baebc4502bb2a9fb9cfb08c` |
-| S04 | `docs/content-upgrade/reviews/2026-12-05-zero-to-terminal-module-0.4-example-observations.md` at `5692dc4006132ffd43ba87650b86b8bc9ed3c16f` |
+| S03 | `src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md` at `2a3d235da88062da9e4a714750d16b0006f1617b` |
+| S04 | `docs/content-upgrade/reviews/2026-12-05-zero-to-terminal-module-0.4-example-observations.md` at `4fc0671e7faa8444399cb78211efeec77fd21f8d` |
 | S05 | [Retained upstream capture](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html) |
 | S06 | [Retained upstream capture](https://man7.org/linux/man-pages/man7/hier.7.html) |
 | S07 | [Retained upstream capture](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html) |
