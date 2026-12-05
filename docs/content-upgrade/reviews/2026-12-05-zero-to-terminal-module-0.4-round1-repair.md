@@ -74,7 +74,15 @@ Line numbers in the member column refer to the round-1 page. Wrapped ranges incl
 | Remove illustrative usernames from tilde expansion, omit the extra credential paths, and give the kubeconfig suffix separately. | The same-user/different-user prediction, default kubeconfig location, quoted versus unquoted inference, absolute-path examples, and hidden-name exercise remain. |
 | Drop the permission table's inferred normal, private, sensitive and executable contents and the “common shape” assertion. | The five concrete shapes still give mode-decoding practice. The lesson teaches what each bit grants and how to inspect entry fields. |
 | Replace the two exact optionless id examples with tool commands and explicit scenario premises. State Q4 and Q6's permission facts in words. | The learner continues to decode real mode strings in the body and task 6, decide owner precedence in Q4, diagnose search access in Q6 and identify the applicable class for Sam. Q4 and Q6 now focus on reasoning from the bits rather than transcribing a mode. |
-| Replace the account-specific playground switch command with the ordinary-user precondition. | The Linux and optional playground routes remain. Learners retain the authority and new-workspace checks. Changing users is outside the four outcomes. |
+
+## Editorial findings and repairs
+
+The branch-bound editorial call scored the candidate 33/40 and 21/25 and returned NEEDS_CHANGES with two material findings. The exact reply, its page binding, and reviewer provenance are preserved in the [findings record](2026-12-05-zero-to-terminal-module-0.4-round1-repair-editorial-findings.json).
+
+| Finding | Disposition |
+| --- | --- |
+| M1. Search permission was unnamed in the lesson and the Q6 feedback did not state whether the file opens. | Teach search permission as directory `x` before the quiz. Q6 now states the listing and opening outcomes and gives the directory-mode check. The shared-project diagnosis names the same bit and uses the same check. |
+| M2. The playground setup required a user switch without showing how. | Give the switch command if the playground opens as root and an ordinary-user Linux fallback if the switch fails. The Module 0.5 Git candidate documents the identical playground and command. Linux su(1) supports the command behavior. |
 
 ## Lab and editorial bindings
 
@@ -84,14 +92,14 @@ The final-byte editorial reply is kept [beside this record](2026-12-05-zero-to-t
 
 ## Frozen inventory
 
-- Repaired page blob `2a3d235da88062da9e4a714750d16b0006f1617b`, SHA-256 `33ab0138fb33f95c145a029dd1cea06058dbe00c6a1d510077827ea563f7b30b`.
-- Canonical seed SHA-256 `2cf21fecc9448e084115acf9787104a0ac066401d15a6f5994dfe575eb086e20` binds 154 claims and 45 sources (40 raw captures and 5 Git objects) to those bytes, with the round-1 seed as its parent. TruffleHog 3.99.0 scanned the seed and source text. The builder re-derived the source text from all retained raw captures.
+- Repaired page blob `0dd82f111f919dce8aa1172af1728acc48ca2224`, SHA-256 `c48737e29d5b068494229cf40eeacf37cb57400d6cd11bd707ed819ae242a746`.
+- Canonical seed SHA-256 `65b86293d25c2918616d0628b1fb8c1151d63160aa287b23cf0686658ef8572a` binds 154 claims and 45 sources (40 raw captures and 5 Git objects) to those bytes, with the round-1 seed as its parent. TruffleHog 3.99.0 scanned the seed and source text. The builder re-derived the source text from all retained raw captures.
 - The section-3 builder calculated 5 carried and 149 claims to re-verify in 13 batches, with a whole-page omission census. All 20 unsupported claims enter re-verification and all six bibliography omissions have new IDs. ZTT04-147, the literal syslog example, was removed. ZTT04-007 preserves the bounded-read lesson. The calculation consumed no independent verifier calls.
-- Local proof SHA-256 `156363c048b46a0b26ab3a3ca997004d1d435b31a8aff1dccde8fa18aa951561`. The module verifier reported T0 and HTTP 200 on all 22 Sources links. POSIX opendir is the reader-facing directory-read citation. The GNU mode manual remains a technical candidate in the seed.
+- Local proof SHA-256 `2897b4fd96fc844db82c67396da1fc3a8a5d449b019ce317c0bfc45ce91fc2d5`. The module verifier reported T0 and HTTP 200 on all 22 Sources links. POSIX opendir is the reader-facing directory-read citation. The GNU mode manual remains a technical candidate in the seed.
 
 ## Candidate literal check
 
-Checked 438 claim/literal pairs across 106 of 154 claims, with zero misses and zero waivers. The same check returned 224 misses in 78 parent claims. The repair adds relevant candidates and execution evidence for the concrete examples, or narrows the claim. Each row lists one candidate whose retained text contains every literal shown.
+Checked 450 claim/literal pairs across 108 of 154 claims, with zero misses and zero waivers. The same check returned 224 misses in 78 parent claims. The repair adds relevant candidates and execution evidence for the concrete examples, or narrows the claim. Each row lists one candidate whose retained text contains every literal shown.
 
 The check reads inline Markdown and HTML code, long flags, dotted fields, and command lines and their words in fenced examples. Git candidates are read from their bound blobs. External candidates are read from the seed's retained text. Matching literals checks evidence coverage. The independent fix round judges semantic support.
 
@@ -212,7 +220,11 @@ The check reads inline Markdown and HTML code, long flags, dotted fields, and co
 | ZTT04-ED3-314 | <code>ls</code> | S17 |
 | ZTT04-R-431 | <code>head -n 2</code>, <code>tail -n 2</code> | S04 |
 | ZTT04-R-431 | <code>cat</code>, <code>head</code>, <code>-n</code>, <code>2</code>, <code>tail</code> | S15 |
+| ZTT04-R-438 | <code>x</code>, <code>ls</code> | S17 |
+| ZTT04-R-438 | <code>ls -ld</code>, <code>-ld</code> | S04 |
+| ZTT04-R-350 | <code>su - ubuntu</code>, <code>ubuntu</code> | S27 |
 | ZTT04-R-350 | <code>kubedojo-recipes</code> | S04 |
+| ZTT04-R-350 | <code>su</code>, <code>-</code> | S28 |
 | ZTT04-R-451 | <code>cd ~</code>, <code>mkdir kubedojo-recipes</code>, <code>kubedojo-recipes</code>, <code>cd kubedojo-recipes</code>, <code>ls -a</code> | S04 |
 | ZTT04-R-451 | <code>cd</code>, <code>pwd</code> | S11 |
 | ZTT04-R-451 | <code>~</code>, <code>ls</code> | S10 |
@@ -244,10 +256,10 @@ The check reads inline Markdown and HTML code, long flags, dotted fields, and co
 | ZTT04-186 | <code>recipes/</code>, <code>/home/...</code>, <code>ls recipes</code>, <code>recipes</code> | S04 |
 | ZTT04-186 | <code>ls</code> | S25 |
 | ZTT04-R-515 | <code>echo &#x27;Ingredients: bread, tomatoes, basil, olive oil&#x27; &gt; recipes/appetizers/bruschetta.txt</code>, <code>&#x27;Ingredients: bread, tomatoes, basil, olive oil&#x27;</code>, <code>recipes/appetizers/bruschetta.txt</code>, <code>echo &#x27;Ingredients: pasta, eggs, pancetta, parmesan&#x27; &gt; recipes/main-courses/pasta-carbonara.txt</code>, <code>&#x27;Ingredients: pasta, eggs, pancetta, parmesan&#x27;</code>, <code>recipes/main-courses/pasta-carbonara.txt</code>, <code>echo &#x27;Ingredients: coffee, mascarpone, ladyfingers, cocoa&#x27; &gt; recipes/desserts/tiramisu.txt</code>, <code>&#x27;Ingredients: coffee, mascarpone, ladyfingers, cocoa&#x27;</code>, <code>recipes/desserts/tiramisu.txt</code> | S04 |
-| ZTT04-R-515 | <code>echo</code> | S27 |
+| ZTT04-R-515 | <code>echo</code> | S29 |
 | ZTT04-130 | <code>echo &#x27;Ingredients: coffee, mascarpone, ladyfingers, cocoa&#x27; &gt; recipes/desserts/tiramisu.txt</code>, <code>&#x27;Ingredients: coffee, mascarpone, ladyfingers, cocoa&#x27;</code>, <code>recipes/desserts/tiramisu.txt</code> | S04 |
-| ZTT04-130 | <code>echo</code> | S27 |
-| ZTT04-R-520 | <code>&gt;</code>, <code>echo</code> | S27 |
+| ZTT04-130 | <code>echo</code> | S29 |
+| ZTT04-R-520 | <code>&gt;</code>, <code>echo</code> | S29 |
 | ZTT04-ED3-422 | <code>ls -a</code>, <code>recipe-summary.txt</code> | S04 |
 | ZTT04-ED3-422 | <code>ls</code>, <code>-a</code> | S17 |
 | ZTT04-R-530 | <code>ls -a</code>, <code>cat recipes/appetizers/bruschetta.txt recipes/main-courses/pasta-carbonara.txt recipes/desserts/tiramisu.txt &gt; recipe-summary.txt</code>, <code>recipes/appetizers/bruschetta.txt</code>, <code>recipes/main-courses/pasta-carbonara.txt</code>, <code>recipes/desserts/tiramisu.txt</code>, <code>recipe-summary.txt</code>, <code>cat recipe-summary.txt</code>, <code>head -n 1 recipe-summary.txt</code>, <code>tail -n 1 recipe-summary.txt</code> | S04 |
@@ -283,6 +295,8 @@ The check reads inline Markdown and HTML code, long flags, dotted fields, and co
 | ZTT04-R-608 | <code>cd</code> | S11 |
 | ZTT04-R-514 | <code>cat recipes/bread.txt</code>, <code>Permission denied</code>, <code>recipes/bread.txt</code> | S04 |
 | ZTT04-R-514 | <code>cat</code> | S22 |
+| ZTT04-R-624 | <code>ls -ld</code>, <code>-ld</code> | S04 |
+| ZTT04-R-624 | <code>x</code>, <code>ls</code> | S30 |
 | ZTT04-R-634 | <code>tail -n 1 ../../recipe-summary.txt</code>, <code>../../recipe-summary.txt</code>, <code>cd ~</code> | S04 |
 | ZTT04-R-634 | <code>tail</code>, <code>-n</code>, <code>1</code> | S16 |
 | ZTT04-R-634 | <code>cd</code>, <code>pwd</code> | S11 |
@@ -298,8 +312,8 @@ The check reads inline Markdown and HTML code, long flags, dotted fields, and co
 | --- | --- |
 | S01 | `src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md` at `f2f3c2fa1f3edf48891f51d223aea3da28f7adf0` |
 | S02 | `src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md` at `f18a0239ef4aaf98c454444369d996bafaa5884d` |
-| S03 | `src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md` at `2a3d235da88062da9e4a714750d16b0006f1617b` |
-| S04 | `docs/content-upgrade/reviews/2026-12-05-zero-to-terminal-module-0.4-example-observations.md` at `4fc0671e7faa8444399cb78211efeec77fd21f8d` |
+| S03 | `src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md` at `0dd82f111f919dce8aa1172af1728acc48ca2224` |
+| S04 | `docs/content-upgrade/reviews/2026-12-05-zero-to-terminal-module-0.4-example-observations.md` at `7e427c5c8c70c0cb51db35a2a0ee56355ebca05d` |
 | S05 | [Retained upstream capture](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html) |
 | S06 | [Retained upstream capture](https://man7.org/linux/man-pages/man7/hier.7.html) |
 | S07 | [Retained upstream capture](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html) |
@@ -322,4 +336,7 @@ The check reads inline Markdown and HTML code, long flags, dotted fields, and co
 | S24 | [Retained upstream capture](https://man7.org/linux/man-pages/man5/proc.5.html) |
 | S25 | [Retained upstream capture](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html) |
 | S26 | [Retained upstream capture](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html) |
-| S27 | [Retained upstream capture](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/echo.html) |
+| S27 | `src/content/docs/prerequisites/zero-to-terminal/module-0.5-editing-files.md` at `332bab4baba8dd1f046508ed933f7a0a93a509b0` |
+| S28 | [Retained upstream capture](https://man7.org/linux/man-pages/man1/su.1.html) |
+| S29 | [Retained upstream capture](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/echo.html) |
+| S30 | [Retained upstream capture](https://man7.org/linux/man-pages/man1/id.1.html) |
