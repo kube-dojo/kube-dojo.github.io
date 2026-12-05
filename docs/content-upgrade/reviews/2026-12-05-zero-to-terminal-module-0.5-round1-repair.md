@@ -6,11 +6,11 @@ Source round 1 ([record](2026-12-05-zero-to-terminal-module-0.5-round1-source-ro
 
 | | Before | After |
 | --- | --- | --- |
-| Page blob | `876d8af16f610d0eb372aa506f295b339d7cbfb4` | `9234d3afb8ee06cfe4c11268f5751c2cc14d0f19` |
-| Page SHA-256 | `9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7` | `39a05eee326be74386eba54eaf002d740cd63cec518677de242ba57b2b5dabf2` |
-| Seed SHA-256 | `fde77967b3c16cb886a4e711e5a9af4a449dbb7965957df413430b624f83f48a` | `2cdb08cf68a874bda3275e27f0a965ff08bf4fa555aa10d9ab8efb3f51470459` |
+| Page blob | `876d8af16f610d0eb372aa506f295b339d7cbfb4` | `2dd575e871f1d9095e0163c47a12049766ee2cfd` |
+| Page SHA-256 | `9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7` | `e9c130211abc74f563fc5dc0f6ce8ae366011e4a65b12bf9fa5e36733f5a6f75` |
+| Seed SHA-256 | `fde77967b3c16cb886a4e711e5a9af4a449dbb7965957df413430b624f83f48a` | `c4e397ba983b77df72c6452147132032b9d4c9aeb923dc9c691882b90725cf93` |
 | Claims, sources | 83, 37 | 90, 40 |
-| Lab proof SHA-256 | `61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378` | `46cc657c224efbb277def555af920f6580d8fd92411538a3c9fa366a55501372` |
+| Lab proof SHA-256 | `61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378` | `11718a9412b97596b87af0fad21badecb8151a470a912cca74ee50c502f06f3f` |
 
 The new seed names the round-1 seed as its parent. The page edits and the fix-round claim proposals are by Claude Opus 5.5 (Anthropic). The rest of the page and its original proposals are by GPT-6.2 Sol (OpenAI), and the seed keeps that page author, as the 0.2 fix seeds do. Verifiers, adjudicators and editorial reviewers for this page must therefore come from outside both the OpenAI and the Anthropic families.
 
@@ -107,7 +107,7 @@ Siblings: E05-045 and E05-058 cited the page itself for external behavior. They 
 
 | Line | Statement | Disposition |
 | ---: | --- | --- |
-| 80 | Playground link and its description | Claimed in E05-072, extended to the link sentence, kind `mixed`: `su(1)` and module 0.4, which offers the same playground route. The characterization "plain" is dropped. |
+| 80 | Playground link and its description | The link stays as plain navigation with no factual statement about the service, and the characterization "plain" is dropped. The root check is a conditional instruction claimed in E05-072: "If `whoami` prints `root`, switch to an ordinary account with `su -` followed by the account name" (GNU `whoami`, `su(1)`). An earlier head of this PR claimed the link sentence with module 0.4 as a candidate. That was replaced after the lane driver reported that the matching 0.4 claim (ZTT04-R-350) came back UNSUPPORTED, and that the playground site is a lab link, not a factual source. The 0.4 repair uses the same handling. |
 | 102 | The nano menu varies | E05-088 (class A). |
 | old 252 | YAML indentation changes a manifest's meaning | Cut, together with the YAML and Kubernetes pointers at old lines 41 and 346. Line 339 is now a plain recommendation to run the program's own configuration check. |
 | 274 | New files are not executable by default, as a security feature | The "security feature" sentence is cut. The remaining sentence is claimed as E05-087. |
@@ -145,6 +145,8 @@ Review round 2 (`grok-4.7-high`, xAI, Cursor; task `turn-kd-26-ztt05fix-rv2`) co
 | Finding | Class | Members fixed |
 | --- | --- | --- |
 | F6 | Statements that closing or exiting nano leaves the file unchanged, although `saveonexit` writes it on exit | E05-090 (365) is narrowed to discarding without saving. Lines 61 (E05-009), 165 (E05-028, "normally asks") and 356 (E05-089, "written out") already hold with `saveonexit`. No other line makes the claim. |
+
+Review round 3 (`gemini-4-neon-high`, Google, AGY; task `turn-kd-26-ztt05fix-rv3`) approved that head. The playground change above came afterwards and moved the head, so it has its own review round. A search for `killercoda.com/playgrounds` across Zero to Terminal finds only this line and module 0.4's.
 - `verify_module` reports T1 with only `structure_order_correct` failing (no "Did You Know?" section). Main's bytes fail the same way. The editorial review earlier attributed this to the #3744 migration.
 - `check_site_health.py` reports no errors.
 
