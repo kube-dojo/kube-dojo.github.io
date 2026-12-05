@@ -28,21 +28,17 @@ When a command reports a file path, you need to know where it starts, how to ins
 
 Paths identify files and directories. For example, `tail -n 20 /var/log/syslog` asks for the last twenty lines of a file at an absolute path, if that file exists and you can read it.
 
-This module gives you that map-reading skill. You will learn what files and directories are, how Linux arranges them in a tree, how to move with `pwd`, `ls`, and `cd`, how to decide between absolute and relative paths, how to inspect file contents, how to spot hidden dotfiles, and how to read the first permission characters that appear in `ls -l`. The goal is not memorizing commands in isolation. The goal is being able to look at a path during a real troubleshooting task and know what to try next.
+Use the worked examples to reason about paths and files. Run the Bash blocks in the hands-on exercise in order.
 
 ## Files, Directories, and the Tree Under Every Command
 
 A **file** is a named container for information stored on your computer. It can hold a grocery list, a shell script, a Kubernetes manifest, a photo, a database page, or a log entry written by a running service. The important beginner idea is that the name is not the whole identity of the file; a file also has contents, a location, ownership, permissions, and timestamps that tell the operating system how the file may be used.
 
-Think of a file like a recipe card in a working kitchen. The card has a name, such as `grocery-list.txt`; it has contents, such as "eggs, milk, bread"; and it sits in a location, such as a drawer or recipe box. If two drawers both contain a card named `sauce.txt`, the name alone is not enough. You need the location as well, which is why paths matter so much in terminal work.
-
-Files can contain many kinds of data. A text file might contain notes, source code, a YAML manifest, or shell commands. A binary file might contain an image, a compiled program, compressed data, or a database. The commands below use small text files that you create for practice.
-
-Linux also exposes some system interfaces through paths. Entries such as `/dev/null` are device special files; `/proc` is a pseudo-filesystem exposing process and system information. They are not ordinary stored documents. You do not need to manage them here, but recognizing those paths will help you read later troubleshooting examples.
+If two directories contain a file named `sauce.txt`, the path tells you which one a command will use. A **directory**, often called a folder, contains entries for files and other directories. The tree below shows how several Linux paths branch from the same starting directory.
 
 ```text
-/                          <-- The "root" — the very top, the ground floor
-├── home/                  <-- Where user accounts live
+/                          <-- Root directory
+├── home/                  <-- Typical home directories on Linux
 │   └── yourname/          <-- YOUR home directory
 │       ├── Documents/
 │       ├── Downloads/
@@ -54,20 +50,9 @@ Linux also exposes some system interfaces through paths. Entries such as `/dev/n
 └── usr/                   <-- User programs and utilities
 ```
 
-A **directory** contains entries for files and other directories. A graphical interface often calls it a folder; paths express the relationships between those entries.
-
 The tree starts at `/`, called the root directory. Every absolute path begins there, even if the directory you use every day is much lower in the tree. Home directories commonly live under `/home/` on Linux and `/Users/` on macOS. System configuration often lives under `/etc/`, logs under `/var/log/`, and temporary files under `/tmp/`. For a Kubernetes example, kubeadm writes static Pod manifests under `/etc/kubernetes/manifests/`; `kubectl` uses `~/.kube/config` by default. These are illustrative locations, not directories you need to create for this lesson.
 
-| Path | What It Is | Kitchen Analogy |
-|------|-----------|-----------------|
-| `/` | **Root directory** — the very top of the tree | The building itself — everything is inside it |
-| `/home/yourname/` | **Your home directory** — your personal space | Your personal workstation in the kitchen |
-| `~` | **Shorthand for your home directory** | A nickname for your workstation |
-| `/etc/` | System configuration files | The restaurant's policy manual and recipe standards |
-| `/tmp/` | Temporary files that may be cleaned automatically depending on system policy | The prep table — used during cooking, sometimes cleaned up automatically |
-| `/var/log/` | Log files, or records of what happened | The order history book |
-
-The `~` character is a shell shortcut for your home directory, not a directory named tilde that you normally see in `ls`. That distinction matters when you read documentation. A command that points to `~/.kube/config` means "inside the current user's home directory, find a hidden `.kube` directory, then read the `config` file." It does not matter whether the user's actual home path is `/home/amina`, `/home/yourname`, or `/Users/amina` on macOS.
+At the start of an unquoted path, Bash expands `~` to your home directory. For example, `~/.kube/config` can expand to `/home/amina/.kube/config` on Linux or `/Users/amina/.kube/config` on macOS. Inside double quotes, `"~/notes.txt"` keeps the `~` literal.
 
 Pause and predict: if two users on the same Linux machine both read `~/.kube/config`, do they read the same file or different files?
 
@@ -78,120 +63,27 @@ They usually read different files, because `~` expands separately for each user'
 
 </details>
 
-| Concept | Beginner Meaning | Operational Consequence |
-|---------|------------------|--------------------------|
-| File | Named data stored by the system | Logs, manifests, scripts, and notes can all be inspected with terminal tools |
-| Directory | Container for files or directories | Paths work because every item has a parent location |
-| Root `/` | Start of the whole filesystem tree | Absolute paths can locate a file from anywhere |
-| Home `~` | Current user's personal directory | Personal config such as shell settings and kubeconfig stays user-specific |
-| Dotfile | Hidden file or directory whose name starts with `.` | Important configuration may not appear in plain `ls` output |
-
 ## Navigating Without Getting Lost
 
-Your shell has a **working directory**. To navigate, ask where you are, what is there, and where you want to go.
-
-The first question is answered by `pwd`, which stands for **print working directory**. It gives you the full absolute path to your current location. In the kitchen analogy, `pwd` is the answer to "which room am I standing in right now?", and that answer determines whether relative directions such as `Documents/report.txt` make sense.
-
-```bash
-pwd
-```
-
-```text
-/home/yourname
-```
-
-The second question is answered by `ls`, which lists directory contents. With no path, it lists the current directory; with a path, it lists that location instead.
-
-```bash
-ls
-```
-
-Sample output; yours will differ:
-
-```text
-Desktop    Documents    notes.txt
-```
-
-The `-l` option asks for long format, which includes file type, permissions, owner, group, size, timestamp, and name. You do not need to understand every column immediately, but the first column is worth recognizing early because it tells you whether an entry is a file or directory and who can use it. Later in this module, you will decode strings such as `drwxr-xr-x` and `-rw-r--r--`.
-
-```bash
-ls -l
-```
-
-```text
-drwxr-xr-x  2 yourname yourname 4096 Mar 23 10:00 Desktop
-drwxr-xr-x  3 yourname yourname 4096 Mar 23 09:45 Documents
--rw-r--r--  1 yourname yourname  220 Mar 23 08:30 notes.txt
-```
-
-The third navigation command is `cd`, which changes your working directory. You give it a destination, and the shell moves your session there if the destination exists and you have permission to enter it. Unlike opening a folder in a graphical interface, `cd` does not print a success message by default. That silence is normal, which is why many learners pair `cd` with `pwd` while building confidence.
-
-From your home directory (when a `Documents` folder exists there):
-
-```bash
-cd Documents
-pwd
-```
-
-```text
-/home/yourname/Documents
-```
-
-| Command | Where It Takes You | Analogy |
-|---------|-------------------|---------|
-| `cd ~` or just `cd` | Your home directory | "Go back to my workstation" |
-| `cd ..` | One level up, the parent directory | "Go to the room that contains this room" |
-| `cd -` | The last directory you were in | "Go back to where I just was" |
-| `cd /` | The root directory | "Go to the ground floor" |
-
-Use `cd -` to return to the previous directory. The next example ends at `/`; the workspace setup will return you home before creating files.
-
-```bash
-cd /
-pwd
-```
-
-Before running this, predict what the last `pwd` will print after `cd /`, then compare it with the output.
-
-<details>
-<summary>Check your prediction</summary>
-
-The last `pwd` prints `/`, the root directory, because `cd /` moves you to the very top of the filesystem tree. An absolute destination like `/` always lands in the same place, no matter where your session was standing before the command. If your run printed something else, re-check the order of the commands rather than blaming the shell.
-
-</details>
+Recall the [Module 0.3 navigation commands](../module-0.3-first-commands/). `pwd` prints your working directory, `ls` lists its contents, and `cd` changes your location. `cd ..` goes to the parent. To return to the last directory you visited, use `cd -`. It also prints the destination.
 
 ## Absolute and Relative Paths
 
 A **path** is a written route to a file or directory. There are two kinds you will use constantly: absolute paths and relative paths. The difference is not academic; it decides whether a command works from anywhere or only from a particular starting directory.
 
-An **absolute path** starts at the root directory `/` and gives the complete location. It is like a full street address: the address works no matter where you are standing when you read it. If a troubleshooting guide says to inspect `/var/log/syslog`, you can run that command from your home directory, from `/tmp`, or from a project directory, and the path still points to the same file.
+An **absolute path** starts at `/`. If a guide gives you `/var/log/syslog`, the path identifies the same location from your home directory or a project directory. The file still needs to exist and be readable.
 
 ```text
 /home/yourname/Documents/report.txt
 ```
 
-A **relative path** starts from your current working directory. It is like saying "two rooms down, then left"; the directions are shorter, but they depend on where you begin. Relative paths are excellent inside a project because they keep commands concise, but they are risky in scripts when the script might be launched from different places.
+A **relative path** starts from your working directory. Its starting point matters whenever you switch folders or run a command from a different terminal session.
 
 ```text
 Documents/report.txt
 ```
 
-Here is the same destination reached in two different ways. The absolute path names the whole route from `/`, while the relative path works only because the shell is already in `/home/yourname`. If your current working directory were `/tmp`, `cd Documents` would look for `/tmp/Documents`, not `/home/yourname/Documents`.
-
-```bash
-pwd
-```
-
-```text
-/home/yourname
-```
-
-Example paths — adjust `yourname` and directory names to match your machine:
-
-```text
-cd /home/yourname/Documents
-cd Documents
-```
+For a user whose home is `/home/yourname`, `Documents/report.txt` names the first example file when the working directory is their home. From `/tmp`, the same relative path names `/tmp/Documents/report.txt`.
 
 | Symbol | Meaning | Example |
 |--------|---------|---------|
@@ -200,22 +92,22 @@ cd Documents
 | `.` | Current directory, or "here" | `./script.sh` means `script.sh` in this directory |
 | `..` | Parent directory, or "up one level" | `../Downloads` means go up, then into `Downloads` |
 
-The `.` symbol identifies the current directory. `./script.sh` names a script there explicitly. A command name without a slash instead goes through the shell's command-search rules; being in the directory alone does not ensure that the shell will find the program.
+The `.` symbol identifies the current directory. `./script.sh` names a script in that directory explicitly. With a name such as `script.sh`, Bash looks in its configured list of command directories.
 
-The `..` symbol is the cleanest way to move to a sibling location. If you are in `/home/user/projects/app/src` and need `/home/user/projects/app/README.md`, the relative path `../README.md` says "go to the parent directory, then read README." That is shorter than the absolute path and still precise because you know your current location.
+If you are in `/home/user/projects/app/src` and need `/home/user/projects/app/README.md`, the relative path `../README.md` goes to the parent directory and names `README.md`.
 
-Example relative path (run only when your current directory is a child of the folder that contains `README.md`):
+Example command from the `src` directory:
 
 ```text
 cat ../README.md
 ```
 
-Which approach would you choose here and why: an absolute path to `/home/user/projects/app/README.md`, or the relative path `../README.md`? Commit to an answer before opening the reveal.
+You're moving this command into a script that a teammate can start from any directory on your shared machine. Which path should the script use for this particular file, and why?
 
 <details>
 <summary>Check your prediction</summary>
 
-In an interactive project session, the relative path is usually faster and clearer. In an automation script that might run from several directories, the absolute path or a path derived from the script's own location is usually safer. The deciding question is whether the starting directory is stable and known, not which form looks shorter on the screen.
+Use `/home/user/projects/app/README.md`. The absolute path identifies the same file regardless of where the teammate starts the script. Use `../README.md` when you know your working directory is `src`.
 
 </details>
 
@@ -223,17 +115,16 @@ In an interactive project session, the relative path is usually faster and clear
 |-----------|--------|-----|
 | Reading a known system log | Absolute path | The file has a stable machine-wide location |
 | Moving inside one project tree | Relative path | Shorter commands reduce noise while context is clear |
-| Writing a script for other users | Absolute or derived path | The script should not depend on the caller's current directory |
+| Writing a script to read a fixed file from any directory | Absolute path | The lookup begins at `/` regardless of the caller's current directory |
 | Referring to personal configuration | `~` path | The path adapts to each user's home directory |
-| Explaining a filesystem concept | Both forms | Comparing them builds the learner's mental map |
 
 ## Reading Files Without Flooding Your Terminal
 
 Once you can point to a file, the next skill is choosing how to read it. The beginner temptation is to use one command for everything, but file-reading tools are shaped by file size and purpose. A short note, a long generated report, and a constantly growing log file deserve different commands.
 
-`cat` displays the whole file. Its name comes from "concatenate" because it can join files together, but learners usually meet it first as a way to print a file to the terminal. It is excellent for small files where seeing the entire content is useful, such as a short note, a one-screen configuration snippet, or a tiny example manifest.
+`cat` prints the contents of a file. Give it several paths and it prints their contents in order. Use it when you need the whole contents of a small file, such as a short note.
 
-Example (create `notes.txt` first, or use any small file you already have):
+For example, if `notes.txt` contains a two-line note, `cat notes.txt` displays both lines.
 
 ```text
 cat notes.txt
@@ -253,7 +144,7 @@ head long-file.txt
 head -n 5 long-file.txt
 ```
 
-`tail` shows the end of a file, also ten lines by default. This is one of the most important log-reading habits because many logs append new entries at the bottom. If a service crashed recently, the newest error is more likely near the end than near the top.
+`tail` shows the end of a file, also ten lines by default. For logs that append entries in time order, that is where the newest events appear.
 
 ```text
 tail log-file.txt
@@ -275,102 +166,47 @@ Think about it: you need to check the last few lines of a log file that is 10,00
 | `head` | File headers, first records, initial comments | Recent log errors near the bottom | Check the first lines of a CSV or report |
 | `tail` | Recent log events and appended files | Understanding the full structure of a file | Inspect the newest system log lines |
 
-For logs, `tail` can limit output to the latest lines. Configuration and logs may contain sensitive data: use sanitized examples for practice and inspect only what you need, without sharing private output. The kubeconfig metadata example below is illustrative; it is not required for this lesson.
+Configuration and logs can contain sensitive data. Use the practice files below. For a real kubeconfig, `ls -l ~/.kube/config` can show the entry's permissions without printing any file contents.
 
-Illustrative log path — use this only on a machine where that log exists and you may read it:
+## Hidden Names and Configuration
 
-```text
-tail -n 20 /var/log/syslog
-```
-
-```text
-ls -l ~/.kube/config
-```
-
-The second command checks that the file exists and shows its permissions without printing tokens or certificates. Many configuration files contain tokens, certificates, usernames, or cluster endpoints. When the file may include secrets, prefer reading only the part you need, avoid pasting output into chat systems, and consider whether a safer inspection command exists.
-
-## Creating Directories, Files, and Hidden Configuration
-
-Navigation becomes more useful when you can create a small structure of your own. `mkdir` creates directories, and `touch` creates an empty file if it does not already exist. These commands are simple, but the distinction matters: applications that expect a directory cannot write logs into a regular file, and scripts that expect a file cannot read useful content from an empty directory.
-
-### Create Your Disposable Workspace First
-
-The earlier navigation ended at `/`; do not create practice files there. You can use the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu) for the self-checked exercises. If its terminal starts as root, run `su - ubuntu` to use the existing unprivileged account. For every file-changing example below, use a new directory that you create solely for this lesson and keep under your exclusive control. Being inside your home directory alone does not make existing files disposable.
-
-A symbolic link is a file that points to another path. Run these commands **one line at a time**. After any `mkdir` or `cd` error, stop: do not run the next line or any file-writing command. If `mkdir` reports that the name exists (including a file or symbolic link), leave it untouched, choose an unused name such as `kubedojo-practice-2`, and substitute that name in every later project path. Do not use `mkdir -p` for this workspace root: it would accept an existing directory instead of establishing a fresh one.
-
-```bash
-cd ~
-mkdir kubedojo-practice
-cd kubedojo-practice
-pwd
-ls -a
-```
-
-Continue only when `pwd` identifies the directory you just created and `ls -a` shows only `.` and `..`. Keep this terminal in the workspace through the examples and hands-on tasks. If you lose track of its ownership or contents, stop and create a new workspace using the same procedure; do not reuse an unfamiliar directory or delete it to make the instructions work.
-
-```bash
-mkdir recipes
-```
-
-The `mkdir` command creates one directory at the path you provide. If the parent directory exists and you have permission to write there, the command succeeds silently. If the parent path does not exist, plain `mkdir` fails because it does not invent the missing middle of the tree unless you ask it to.
-
-```bash
-mkdir -p recipes/italian/pasta
-```
-
-The `-p` option means "create parent directories as needed." Within this owned workspace, it lets you extend the tree even when part of the structure already exists; it does not prove an existing directory is safe to reuse. Without `-p`, creating `recipes/italian/pasta` would fail if `recipes/` or `recipes/italian/` had not been created first.
-
-```bash
-touch shopping-list.txt
-```
-
-`touch` creates a new empty file, but it also updates the timestamp when the file already exists. That dual behavior is useful, but it can surprise beginners. If you expected `touch` to add content, nothing will appear inside the file; it is more like placing a blank recipe card on the counter than writing the recipe.
-
-Names beginning with a dot do not appear in a plain `ls` listing. In your owned workspace, create a disposable example, then compare the listings:
-
-```bash
-touch .practice-hidden
-ls
-```
+Names beginning with a dot stay out of a plain `ls` listing. In this example a project contains `recipes`, `shopping-list.txt`, and `.draft-menu`. Plain `ls` shows these two entries:
 
 ```text
 recipes    shopping-list.txt
 ```
 
-```bash
-ls -a
-```
+The `-a` option includes names beginning with a dot:
 
 ```text
-.   ..   .practice-hidden   recipes   shopping-list.txt
+.   ..   .draft-menu   recipes   shopping-list.txt
 ```
 
 Some tools use dot-prefixed names for configuration; `kubectl`'s default `~/.kube/config` is one example. You can recognize such paths without opening real credentials for this exercise.
 
 Hidden does not mean secret. A dotfile is hidden from default directory listings, but any user with enough filesystem permission can still read it. This distinction matters for files such as `.env`, `.ssh/config`, or `~/.kube/config`, because naming a file with a leading dot does not protect credentials. Protection comes from permissions, careful sharing, and not printing sensitive content where it does not belong.
 
-Pause and predict: if plain `ls` does not show `.practice-hidden`, can you address it directly when you have permission?
+Pause and predict: if plain `ls` does not show `.draft-menu`, can you address it directly when you have permission?
 
 <details>
 <summary>Check your prediction</summary>
 
 Yes, if the file exists and you have access: the leading dot affects the default listing, not the name used in the path. Addressing the file directly does not depend on whether plain `ls` displayed it.
 
-Try `ls -l .practice-hidden` in your workspace to inspect the entry directly.
-
 </details>
 
 ## Reading Permission Strings from `ls -l`
 
-File permissions are how Unix-like systems express who can do what. At this stage, you only need to read the permission string, not change it. That skill is enough to diagnose many beginner errors: "permission denied" when entering a directory, a script that cannot run, or a sensitive file that is readable by more people than intended.
+Find the entry type, owner, and group before deciding what your account can do. The two rows below are excerpts from a long listing, which can begin with a `total` line. After the mode, `ls -l` displays the number of hard links, then the owner and group.
 
 ```text
-drwxr-xr-x  2 yourname yourname 4096 Mar 23 10:00 Desktop
--rw-r--r--  1 yourname yourname  220 Mar 23 08:30 notes.txt
+drwxr-x---  2 amina recipe-team 4096 Mar 23 10:00 recipes
+-rw-r-----  1 amina recipe-team  220 Mar 23 08:30 notes.txt
 ```
 
-The first character tells you the type of entry. A `d` means directory, while `-` means a regular file. The next nine characters come in three groups of three: permissions for the owner, permissions for the group, and permissions for everyone else. Each group uses `r` for read, `w` for write, `x` for execute or directory entry, and `-` when that permission is absent. Run `id` to see the current process's user and group information, then compare its groups with the group shown by `ls -l`.
+The first character tells you the type. `d` means directory, `-` means regular file, and `l` means symbolic link. The next nine characters give three permission sets in order: owner, group, and others. When access for an ordinary account is decided by these mode bits, use a single set. If you own the entry, use the owner bits. Otherwise, use the group bits if you belong to the entry's group. All other accounts use the others bits.
+
+For example, `id` might print `uid=1001(sam) gid=1001(sam) groups=1001(sam),1200(recipe-team)`. Sam belongs to `recipe-team` and Amina owns both entries. Sam uses the middle three bits. Those bits allow Sam to enter `recipes` and read `notes.txt` when the path's parent directories are also traversable. They do not allow Sam to write to the file.
 
 ```text
 -  rw-  r--  r--
@@ -384,17 +220,21 @@ The first character tells you the type of entry. A `d` means directory, while `-
 | Letter | Permission | For Files | For Directories |
 |--------|-----------|-----------|-----------------|
 | `r` | Read | Can see the contents | Can list what's inside |
-| `w` | Write | Can change the contents | Can add or remove entries when `x` also permits traversal |
-| `x` | Execute | Can run it as a program | Can enter the directory with `cd` |
+| `w` | Write | Permits writing the contents | Works with `x` to permit adding or removing entries |
+| `x` | Execute | Permits execution if the file is a runnable program | Permits finding a known name and traversing the directory |
 | `-` | No permission | Cannot do that action | Cannot do that action |
 
-The directory behavior is the part many beginners miss. Execute on a file means "can run it as a program," but execute on a directory means "can enter or traverse it." A directory may be readable but not enterable, or enterable but not listable, depending on the exact bits. Adding or removing names normally needs both `w` and `x` on the containing directory. Other restrictions can still block an operation; the Linux [file-creation](https://man7.org/linux/man-pages/man2/open.2.html) and [file-removal](https://man7.org/linux/man-pages/man2/unlink.2.html) error lists distinguish these checks.
+Directory `r` lets you list names. Directory `x` lets you enter the directory or look up a name inside it. Reading a file requires `x` on every parent directory and `r` on the file for the ordinary permission check. Adding or removing names normally needs `w` and `x` on their containing directory.
+
+Here are just the mode and name from a file entry:
 
 ```text
 -rw-r--r--  notes.txt
 ```
 
 In this example, the first `-` says `notes.txt` is a regular file. The owner segment `rw-` means the owner can read and write but not execute it as a program. The group segment `r--` means group members can read but not write. The others segment `r--` means everyone else with access to the path can also read it.
+
+Here are the same fields from a directory entry:
 
 ```text
 drwxr-xr-x  Desktop
@@ -410,358 +250,211 @@ In this directory example, `d` says the entry is a directory. The owner has `rwx
 | `drwx------` | Owner alone can list, write, and enter | Private directory such as some key stores |
 | `-rwxr-xr-x` | Owner can run and edit; others can run and read | Executable script or program |
 
-Permissions are like keys in the kitchen. The head chef may have the key to open, edit, and reorganize every drawer. A sous-chef may be allowed to read the recipe cards but not replace them. Visitors may be allowed to see a posted menu but not enter the storage room. The permission string compresses that policy into a short form you can read quickly during troubleshooting.
+These examples assume ordinary permission checks. On a shared machine, an administrator can help explain other controls that affect access.
 
-These examples describe ordinary permission bits, not an absolute privacy guarantee. On Linux, [privileged capabilities](https://man7.org/linux/man-pages/man7/capabilities.7.html) can bypass some access checks. Keep that distinction when reading a private-looking mode: it describes normal file access, not encryption or protection from an authorized administrator. Shared machines can also have additional access rules that need separate inspection.
-
-The appetizer directory is created in the hands-on exercise; this first listing is illustrative until then:
-
-```text
-ls -l recipes/appetizers/
-```
-
-```bash
-ls -ld recipes
-```
-
-The `-d` option in the second command is worth noticing. Without it, `ls -l recipes` lists the contents of the `recipes` directory. With `-d`, it lists the directory entry itself, including permissions on the directory. When diagnosing why you cannot enter or write to a directory, `ls -ld` is often the clearer command.
+Given a directory named `recipes`, `ls -l recipes` lists its contents and `ls -ld recipes` lists the directory entry itself. Use `ls -ld` when you need the permission bits for the directory.
 
 ## Worked Example: Trace the Path Before You Touch the File
 
 Before running a command, identify its starting directory, target, and effect. This matters particularly when it creates or replaces a file.
 
-Exercise scenario: you are inside `~/kubedojo-practice`, and someone asks you to inspect `recipes/appetizers/bruschetta.txt`. The path does not start with `/`, so it is relative to your current working directory. The shell will start where you are standing, look for a directory named `recipes`, then a directory named `appetizers`, then a file named `bruschetta.txt`. If any one of those names is missing or misspelled, the command fails at that step.
+Suppose your working directory is the project root and you plan to write one line with `echo 'Ingredients: coffee' > recipes/desserts/tiramisu.txt`. The shell starts at the project root, finds `recipes` and then `desserts`, and uses the file name at the end of the path. Bash's default redirection behavior creates the target or truncates its existing contents before writing output.
 
-```bash
-pwd
-```
-
-```text
-/home/yourname/kubedojo-practice
-```
-
-Example relative path (run after creating the practice tree in the hands-on exercise, or when that file already exists):
-
-```text
-cat recipes/appetizers/bruschetta.txt
-```
-
-From the workspace, the command reads the appetizer file. From your home directory, the same relative path instead starts at home and points to a different location. Use `pwd` to check the starting point.
-
-Now compare that with the absolute version. An absolute path is longer, but the shell does not need your current working directory to interpret it. The command below points to one concrete location from the root of the filesystem tree, so it can work from your home directory, the project directory, or a log directory, provided the file exists and permissions allow access.
-
-Example absolute path — adjust `yourname` to match your account:
-
-```text
-cat /home/yourname/kubedojo-practice/recipes/appetizers/bruschetta.txt
-```
-
-Choose a relative path when its starting directory is known. An absolute path does not depend on the current directory, but still needs to exist and identify the intended file on the machine where it runs.
-
-The same trace method works for `mkdir -p`. Still inside your newly created workspace, run `pwd` and confirm its path before continuing. When you run `mkdir -p recipes/desserts`, the shell starts there and ensures that each named directory exists in order. If `recipes` exists, it keeps going; if `desserts` is missing, it creates it. Adding `kubedojo-practice/` here would incorrectly create a second project inside the first. Stop on any error before continuing to `touch` or `>`.
-
-```bash
-pwd
-mkdir -p recipes/desserts
-```
-
-This is why `mkdir -p` is common in setup instructions. It avoids forcing learners to create every parent directory manually, and it makes repeated practice less fragile. If you run the same command again, it should still leave the directory structure in the desired state. That property, where a command can be repeated without causing unnecessary change, is valuable in automation even though this module is only introducing the beginner version of the idea.
-
-`touch` deserves the same careful reading because it can be misunderstood. In the lab, `touch recipes/desserts/tiramisu.txt` creates a blank file when the file does not exist. If it already exists, the command does not erase the ingredients; it updates the file's timestamp. That makes `touch` a poor command for adding content but a useful command for creating placeholders before another tool writes to them.
-
-```bash
-touch recipes/desserts/tiramisu.txt
-```
-
-With Bash's default redirection settings, `>` creates the target or replaces its contents; a customized shell may instead refuse an overwrite. Here, `echo 'Ingredients: coffee, mascarpone, ladyfingers, cocoa' > recipes/desserts/tiramisu.txt` replaces only your disposable recipe. On a real configuration file, the same redirect can destroy settings, so check the destination before running it.
-
-```bash
-echo 'Ingredients: coffee, mascarpone, ladyfingers, cocoa' > recipes/desserts/tiramisu.txt
-```
-
-Pause and predict: if `tiramisu.txt` already contains three lines and you run the redirect command above, how many ingredient lines will remain afterward? Commit to a number before opening the reveal.
+Pause and predict: if the file already contains three lines and the planned command succeeds, how many lines will remain?
 
 <details>
 <summary>Check your prediction</summary>
 
-Exactly one line remains, because `>` replaces the file's entire content with the command's output. The three previous lines are gone the moment the redirect runs, no matter how much work went into them. Later terminal modules will introduce append redirection and editors, but the safe habit begins here: know whether a command reads, creates, replaces, or only changes metadata before you press Enter.
+One line remains. `>` truncates the file before `echo` prints its line. Before writing, use `pwd` and `ls` to check your location and target.
 
 </details>
 
-This "read, create, replace, or move" classification also helps with command fear. `pwd` only reads your current location. `ls` reads directory metadata. `cat`, `head`, and `tail` read file contents. `mkdir` creates directories. `touch` may create a file or update a timestamp. `cd` changes your shell's current location but does not move files on disk. Once you classify a command this way, you can decide how cautious you need to be.
+### Check a path one component at a time
 
-| Command | Main Effect | Risk Level for Beginner Practice |
-|---------|-------------|----------------------------------|
-| `pwd` | Reads current working directory | Very low because it changes nothing |
-| `ls` | Reads directory entries | Very low because it changes nothing |
-| `cd` | Changes shell location | Low because it does not edit files |
-| `cat` | Prints file contents | Low, but be careful with secrets |
-| `head` | Prints the beginning of a file | Low, with the same secret caution |
-| `tail` | Prints the end of a file | Low, especially useful for logs |
-| `mkdir -p` | Creates missing directories | Moderate because it changes the tree |
-| `touch` | Creates an empty file or updates timestamp | Moderate because it changes metadata |
-| `>` | Redirects output, replacing existing contents under Bash's default settings | High because it can destroy existing content |
+To diagnose a read of `recipes/desserts/tiramisu.txt`, check the starting directory with `pwd`. List `recipes`, then `recipes/desserts`. Stop at the first missing or inaccessible component.
 
-The secret caution in the table is not theoretical. Kubernetes client configuration may include certificate data, tokens, context names, user names, and cluster addresses. A beginner who runs `cat ~/.kube/config` on a shared screen may reveal more than intended. You still need to know where the file lives, but reading the whole thing into the terminal is not always the right inspection method.
+`No such file or directory` can mean a missing parent or filename. For `Permission denied`, use `ls -ld` on each parent you can reach and `ls -l` on the file when you can reach it. Compare the parent directories' execute bits and the final file's read bit for your permission class.
 
-When paths include hidden directories, trace them exactly the same way. The path `~/.kube/config` starts by expanding `~` to the user's home directory, then enters the hidden `.kube` directory, then names the `config` file. The dot does not make `.kube` harder for the shell to find. It only hides the directory from a default listing, which is why direct commands can work even when plain `ls` did not show the name.
+## Did You Know?
 
-The following Kubernetes and SSH paths are illustrative, not prerequisites; do not inspect real configuration or keys for this exercise.
-
-```text
-ls -a ~
-```
-
-```text
-ls -l ~/.kube
-```
-
-There is another subtle lesson here: a path can be correct while access still fails. If the path exists but permissions do not allow you to read the file or enter the directory, the shell reports a permission error instead of a missing-file error. That difference matters during diagnosis. "No such file or directory" points toward spelling, starting location, or missing parents. "Permission denied" points toward ownership, permission bits, or a directory on the path that cannot be traversed.
-
-```text
-ls -ld ~/.ssh
-```
-
-```text
-ls -l ~/.ssh
-```
-
-The first command asks about the `.ssh` directory itself, while the second asks about what is inside it. If you cannot enter a directory, inspecting the directory entry with `ls -ld` is often more useful than trying to list the contents. This pattern carries into system directories as well, although you should be careful and avoid changing files under `/etc` or `/var` unless a lab or administrator explicitly tells you to.
-
-On a kubeadm control-plane node, static Pod manifests live under `/etc/kubernetes/manifests/`. Kubernetes normally places container logs under `/var/log/pods/`. The exact logging setup matters, so recognize the path in the documentation rather than assuming every log is a plain file in the same directory.
-
-Illustrative node-specific commands; these paths need not exist on your machine:
-
-```text
-ls -l /etc/kubernetes/manifests/
-```
-
-```text
-tail -n 20 /var/log/syslog
-```
-
-Those commands may not work on every personal machine because not every machine is a Kubernetes node, and not every Linux distribution uses the same log filenames. That is fine. The lesson is not that you should memorize every possible production path today. The lesson is that when documentation gives you a path, you can decide whether it is absolute, relative, user-specific, hidden, a file, a directory, or a log-like target.
-
-Before you move on, practice explaining one command out loud: `tail -n 20 /var/log/syslog`. A good translation is "starting from the root directory, go into `var`, then `log`, then read the newest twenty lines from `syslog`." That translation contains the path type, the route, the file target, and the reason `tail` was chosen. If you can make that translation, you are no longer just copying terminal symbols.
-
-There is one more layer to that translation: every path has checkpoints. For `/var/log/syslog`, the shell needs `/` to exist, then `var`, then `log`, then the final file. For `recipes/appetizers/bruschetta.txt`, it needs the current directory to be what you think it is, then `recipes`, then `appetizers`, then the final file. When a command fails, those checkpoints give you a debugging plan instead of leaving you with a vague sense that "the terminal is broken."
-
-The first checkpoint is your starting point, so `pwd` is the first repair command when a relative path fails. If the starting point is wrong, every relative path after it is also wrong. The second checkpoint is each parent directory, which you can inspect with `ls` one level at a time. The final checkpoint is the target itself, where you decide whether it should be a file, a directory, or a hidden name that requires `ls -a` to appear in listings.
-
-The following checkpoint examples assume the appetizer files from the hands-on exercise already exist:
-
-```text
-pwd
-ls
-ls recipes
-ls recipes/appetizers
-```
-
-Those four commands are deliberately plain. They do not fix anything by themselves, but they turn confusion into evidence. If `ls recipes` fails, the problem is near the project root. If `ls recipes/appetizers` works but `cat recipes/appetizers/bruschetta.txt` fails, the parent directories are probably correct and the final filename or permissions deserve attention. Good terminal troubleshooting is often this kind of narrowing.
-
-The same narrowing helps with permission problems. Suppose a path exists, but reading the final file fails with "Permission denied." You can inspect the file with `ls -l` if you can reach it, and you can inspect parent directories with `ls -ld` if entering the path is the problem. A missing read bit on the file is different from a missing execute bit on a parent directory, even though both can stop you from getting useful content.
-
-```text
-ls -ld recipes
-ls -ld recipes/appetizers
-ls -l recipes/appetizers/bruschetta.txt
-```
-
-You can also use checkpoints to avoid accidental writes. Before creating a file with `touch` or replacing content with `>`, run `pwd` and `ls` to confirm the destination. In a beginner lab, the worst mistake is usually a messy practice directory. In professional work, writing to the wrong path can overwrite a configuration file, create a directory structure in the wrong place, or leave a script writing logs where nobody expects to find them.
-
-## Choosing a Command
-
-| Need | First Command to Try | Safer Follow-Up |
-|------|----------------------|-----------------|
-| Confirm your location | `pwd` | Compare the path with the command you planned to run |
-| Inspect a directory | `ls` | Use `ls -la` when hidden files may matter |
-| Enter a known directory | `cd path` | Run `pwd` afterward while learning |
-| Read a tiny file | `cat file` | Use `head` if you are unsure about size |
-| Inspect recent log lines | `tail -n 20 file` | Increase the line count only if needed |
-| Diagnose access | `ls -l file` | Use `ls -ld directory` for the directory itself |
+Some Linux paths expose system interfaces. `/dev/null` is a device special file and `/proc` is a filesystem that presents process and system information. Ordinary file paths use the same path rules, though the entry type and the way you read it can differ.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
 | Trying to `cd` into a regular file | The path exists, so the beginner assumes it can be entered like a folder | Use `cat`, `head`, or `tail` for files; use `cd` only for directories |
-| Forgetting the space between command and path | The command and argument visually blend together while typing quickly | Write commands as verb plus target, such as `cd Documents`. In Bash, Tab attempts to complete the text before the cursor |
-| Using backslashes `\` in Linux or macOS paths | Windows examples use backslashes, so the habit carries over | Use forward slashes, such as `/home/you/Documents`, in Unix-like shells |
+| Forgetting the space between command and path | The shell reads the joined text as one word | Put a space before the argument, as in `cd Documents` |
+| Using backslashes `\` between directory names | Bash treats an unquoted backslash as an escape | Use forward slashes, as in `/home/you/Documents` |
 | Creating a file when a program expects a directory | `touch` and `mkdir` both create names, but the resulting object type differs | Use `mkdir` for containers and `touch` for empty files, then confirm with `ls -l` |
 | Getting lost in nested directories | Relative paths stop matching the learner's mental model | Run `pwd`, list nearby files with `ls`, or return home with `cd ~` before continuing |
-| Missing a hidden configuration file | Plain `ls` intentionally hides names that start with a dot | Run `ls -a` or address the file directly, such as `cat ~/.bashrc` |
+| Missing a hidden configuration file | Plain `ls` hides names that start with a dot | Run `ls -a` or inspect the named entry with `ls -l ~/.bashrc` |
 | Printing a huge log with `cat` | `cat` is remembered as the file-reading command, so it gets used for every file size | Use `tail -n 20` for recent log entries or `head -n 20` for the beginning |
 | Misreading directory execute permission | The letter `x` sounds like "run," which is confusing for directories | Remember that `x` on a directory means you can enter or traverse it |
 
 ## Quiz
 
 <details>
-<summary>Question 1: You are reading documentation that tells you to inspect <code>~/.kube/config</code>, but your terminal is currently in <code>/var/log/pods/</code>. Where does <code>~</code> point, and why is it useful here?</summary>
+<summary>Question 1: From the same directory, <code>ls ~/notes.txt</code> finds your note and <code>ls &quot;~/notes.txt&quot;</code> reports a missing file. What changed?</summary>
 
-`~` points to the current user's home directory, such as `/home/yourname` on many Linux systems or `/Users/yourname` on macOS. The current working directory does not change that expansion, so the shell does not look under `/var/log/pods/`. This shortcut is useful because documentation can refer to a user's personal Kubernetes configuration without knowing the user's exact account name. It also keeps the command portable across machines where home directories have different prefixes.
-
-</details>
-
-<details>
-<summary>Question 2: A deployment script works only when launched from the project root because it uses <code>cd config/</code>. What path problem is the script relying on, and what would make it safer?</summary>
-
-The script relies on a relative path, so `config/` is resolved from whatever directory the caller happens to be in. When the script starts somewhere else, the shell looks for a different `config` directory and the command fails. A safer script would use an absolute path or derive the path from the script's own location before changing directories. The key diagnosis is that relative paths are context-dependent, while absolute paths start from `/`.
+Bash expands the first path to a name under your home directory. The double quotes in the second command keep `~` literal. The second command therefore looks for a directory named `~` in your working directory.
 
 </details>
 
 <details>
-<summary>Question 3: You downloaded a project that includes <code>.env</code>, but plain <code>ls</code> does not show it. What should you run, and what security assumption should you avoid?</summary>
+<summary>Question 2: You have two projects, each with a <code>config</code> directory. You need to inspect only the second project's configuration. Why can <code>ls config</code> appear to work while showing the wrong files? How can the command name the second project regardless of your location?</summary>
 
-Run `ls -a` to include names that start with a dot. The leading dot hides the name from default listings; it does not protect the contents. If `.env` contains credentials, permissions and careful handling matter more than the leading dot.
-
-</details>
-
-<details>
-<summary>Question 4: You are in <code>/home/user/projects/app/src</code> and need to read <code>/home/user/projects/app/README.md</code>. What relative command would work, and why might it be preferable interactively?</summary>
-
-`cat ../README.md` would work because `..` moves from `src` to its parent directory, `app`, and then names the `README.md` file. In an interactive session, the relative path is shorter and easier to type than the full absolute path. It is also clear because you already know your current location inside the project. In a script, you would be more cautious because the starting directory may not be stable.
+From either project, `ls config` can succeed because both have that name. Check your working directory with `pwd`. For a command that should work from either project, give `ls` the absolute path to the second project's `config` directory.
 
 </details>
 
 <details>
-<summary>Question 5: A sensitive file has permissions <code>-rw-r-----</code>, is owned by <code>admin</code>, and belongs to group <code>support</code>. What do the ordinary mode bits grant a non-owner user in <code>support</code>?</summary>
+<summary>Question 3: A teammate suggests renaming <code>env.txt</code> to <code>.env</code> to keep its contents private. Would that change who can read it? Which command can show its owner and permission bits during a screen share?</summary>
 
-The group bits grant read but not write. The owner bits grant `admin` read and write; they do not automatically apply to other group members. Actual access also depends on search permission on parent directories and any additional access rules or privileges.
-
-</details>
-
-<details>
-<summary>Question 6: A node log has grown very large, and you need the newest errors from the bottom. Which command shape should you choose, and why is <code>cat</code> a poor first choice?</summary>
-
-Use a command such as `tail -n 20 /var/log/syslog` so the terminal prints only the newest lines. `cat /var/log/syslog` is a poor first choice because it prints the whole file, which can flood the terminal and bury the recent error you were looking for. `tail` matches the structure of append-style logs, where new entries are written at the end. You can increase the number after `-n` if the first view is too small.
+A leading dot keeps the name out of plain `ls`. It grants no protection against reading. Use `ls -ld .env` from the project directory to show the entry's owner and permission bits without printing the contents.
 
 </details>
 
 <details>
-<summary>Question 7: You run <code>ls -l recipes</code> and see the files inside the directory, but you wanted the permissions on the <code>recipes</code> directory itself. What command should you use, and what does it change?</summary>
+<summary>Question 4: A file is owned by Amina and belongs to <code>recipe-team</code>. Its mode is <code>-r--rw----</code>. Amina also belongs to <code>recipe-team</code>. Under the ordinary permission check, can Amina write the file?</summary>
 
-Use `ls -ld recipes`. The `-l` option asks for long format, while `-d` tells `ls` to show the directory entry itself instead of listing its contents. This matters when diagnosing whether you can enter, list, or write inside the directory. Without `-d`, you may accidentally inspect the children and miss the permission problem on the parent.
+Amina owns the file, so the first triplet `r--` applies. It grants read access only. The middle triplet applies to non-owners who belong to `recipe-team`.
+
+</details>
+
+<details>
+<summary>Question 5: A report has thousands of rows. The instructions describe its columns in the first two lines. Which command displays the column notes with the least output?</summary>
+
+Use `head -n 2` with the report's path. It reads the requested lines from the beginning. `tail -n 2` would show the end, and `cat` would print the whole report.
+
+</details>
+
+<details>
+<summary>Question 6: A directory has mode <code>drwxr-----</code>. You belong to its group and another account owns it. You can list the entry names. Why does opening a known file inside it still fail under the ordinary permission check?</summary>
+
+Your `r--` group bits allow listing names. Looking up the file requires `x` on the directory. Use `ls -ld` on the directory itself to check those bits.
 
 </details>
 
 ## Hands-On Exercise: Building Your First Directory Structure
 
-In this exercise, you will create a small recipe project, navigate through it, compare file-reading commands, inspect permissions, and reveal a controlled dotfile. Predict each command's output before running it, then compare the terminal response with your prediction. The same path and reading decisions apply when you later inspect a manifest or log.
+You are preparing a small recipe directory to share. Build it in a fresh workspace, then use its files to check a handoff note that lists the first and last recipes. Try each task before opening its solution.
 
 ### Setup
 
-Continue in the disposable workspace and complete the file-creating examples above first, including the desserts example. If you are repeating the lesson, create a fresh workspace with an unused name; do not adopt an existing project. Run each command separately and stop on any error, especially a failed `mkdir` or `cd`, before creating or overwriting files.
+Use Bash as an ordinary user in a Linux terminal or the [Ubuntu playground](https://killercoda.com/playgrounds/scenario/ubuntu). If the playground starts as root and has an `ubuntu` account, switch with `su - ubuntu`. Run each line separately and stop on any error before modifying files. If `kubedojo-recipes` already exists, including as a symbolic link, choose an unused workspace name and use it throughout the exercise.
 
 ```bash
+cd ~
+mkdir kubedojo-recipes
+cd kubedojo-recipes
 pwd
 ls -a
 ```
 
-Confirm that `pwd` identifies your owned workspace and its top level contains `recipes`, `shopping-list.txt`, and `.practice-hidden`. Unexpected entries mean stop and establish a fresh workspace. The tasks reuse only the disposable recipe files you create in this lesson.
+Continue after `pwd` shows the directory you just created and `ls -a` shows only `.` and `..`.
 
 ### Tasks
 
-1. **Create the project directories.** Use `mkdir -p` so the command creates every parent directory needed for the nested structure.
-
-```bash
-mkdir -p recipes/appetizers
-mkdir -p recipes/main-courses
-```
+1. **Create the project directories.** Start with the empty workspace. How can you create `recipes/appetizers`, `recipes/main-courses` and `recipes/desserts` when their common parent is missing?
 
 <details>
 <summary>Solution notes for task 1</summary>
 
-The `-p` option allows each command to create parent directories that do not exist yet. After these commands, your workspace should contain a `recipes` directory, and `recipes` should contain three category directories. If a command prints no output, that usually means it succeeded.
+```bash
+mkdir -p recipes/appetizers
+mkdir -p recipes/main-courses
+mkdir -p recipes/desserts
+ls recipes
+```
+
+The first command also creates `recipes`. All three categories should appear when you list `recipes`.
 
 </details>
 
-2. **Confirm your location in the project and list its top level.** You are already inside the workspace; do not enter a second nested project.
-
-```bash
-pwd
-ls
-```
-
-Expected minimum entry (the earlier examples also leave `shopping-list.txt`):
-
-```text
-recipes
-```
+2. **Check a hidden draft.** In your workspace, create an empty file called `.draft-menu`. Predict which of `ls` and `ls -a` will show its name. Does the dot change who can read the file? Find the ownership and permission fields that help you answer.
 
 <details>
 <summary>Solution notes for task 2</summary>
 
-The `pwd` output should identify your workspace, and `ls` should include `recipes`. The earlier examples also created `shopping-list.txt`, so that extra entry is expected when following the whole page. If the location or entries are unfamiliar, stop before writing files and return to the workspace setup instructions.
+```bash
+pwd
+touch .draft-menu
+ls
+ls -a
+ls -l .draft-menu
+```
+
+The `pwd` output should identify your workspace before you create the draft. Plain `ls` shows `recipes`. The `-a` listing also shows `.draft-menu`. To explain who can read the draft, use the mode, owner, and group displayed by `ls -l .draft-menu`. The dot affects the default listing. Access depends on the file and directory permissions.
 
 </details>
 
-3. **Create the remaining recipe files.** The worked example already created `tiramisu.txt`.
+3. **Place one empty recipe file in each category.** Put `bruschetta.txt` in appetizers, `pasta-carbonara.txt` in main courses, and `tiramisu.txt` in desserts. Use paths relative to your workspace.
+
+<details>
+<summary>Solution notes for task 3</summary>
 
 ```bash
 touch recipes/appetizers/bruschetta.txt
 touch recipes/main-courses/pasta-carbonara.txt
+touch recipes/desserts/tiramisu.txt
 ```
-
-<details>
-<summary>Solution notes for task 3</summary>
 
 Each path is relative to your chosen workspace, which is why it starts with `recipes/` instead of `/home/...`. If one command fails with "No such file or directory," inspect the directory names with `ls recipes` and check for a spelling mismatch.
 
 </details>
 
-4. **Write simple content into the files.** The `>` character redirects the output of `echo` into the target file.
-
-```bash
-echo 'Ingredients: bread, tomatoes, basil, olive oil' > recipes/appetizers/bruschetta.txt
-echo 'Ingredients: pasta, eggs, pancetta, parmesan' > recipes/main-courses/pasta-carbonara.txt
-```
+4. **Write one ingredient line in each recipe.** Explain how you will send text to a file. Predict where the text would appear if you omitted the redirect.
 
 <details>
 <summary>Solution notes for task 4</summary>
 
-The `>` redirect replaces the file's contents with the text produced by `echo`. Here you are intentionally writing only your disposable lesson files. In real work, be careful with `>` because it overwrites existing content; later modules will cover safer editing habits.
+```bash
+echo 'Ingredients: bread, tomatoes, basil, olive oil' > recipes/appetizers/bruschetta.txt
+echo 'Ingredients: pasta, eggs, pancetta, parmesan' > recipes/main-courses/pasta-carbonara.txt
+echo 'Ingredients: coffee, mascarpone, ladyfingers, cocoa' > recipes/desserts/tiramisu.txt
+```
+
+With `>`, the shell directs `echo` output to the named file. Without the redirect, `echo` normally prints to your terminal.
 
 </details>
 
-5. **Compare how much each tool displays.** First read the individual files:
+5. **Check the handoff note.** From your workspace, use `ls -a` to check whether `recipe-summary.txt` already exists. If it does, stop before writing. Otherwise, create it with the appetizer, main course, and dessert lines in that order. Choose one command to show all three lines and two commands to check just the first and last lines.
+
+<details>
+<summary>Solution notes for task 5</summary>
 
 ```bash
-cat recipes/appetizers/bruschetta.txt
-head recipes/main-courses/pasta-carbonara.txt
-tail recipes/desserts/tiramisu.txt
-```
-
-All three files have one line, so the outputs alone do not show the difference. From your owned workspace, run `ls -a` and confirm `recipe-summary.txt` is absent before creating it. Stop if that name already exists. Predict which ingredient lines the final three commands will display:
-
-```bash
+ls -a
 cat recipes/appetizers/bruschetta.txt recipes/main-courses/pasta-carbonara.txt recipes/desserts/tiramisu.txt > recipe-summary.txt
 cat recipe-summary.txt
 head -n 1 recipe-summary.txt
 tail -n 1 recipe-summary.txt
 ```
 
-<details>
-<summary>Solution notes for task 5</summary>
-
-The first `cat` combines the files in the given order. The second displays all three lines; `head` displays the bread line and `tail` the coffee line. Choose the command by how much of the file you need to inspect.
+The first `cat` combines the files in the given order. The second displays all three lines. `head -n 1` displays the appetizer line and `tail -n 1` displays the dessert line.
 
 </details>
 
-6. **Inspect permissions on a file and a directory.** Predict the first character before you run each command.
-
-```bash
-ls -l recipes/appetizers/
-ls -ld recipes
-```
+6. **Inspect permissions on a file and a directory.** Find the owner of `bruschetta.txt` and the permission string on `recipes` itself. Which character identifies each entry's type? Use `id` to check which permission class applies to your account.
 
 <details>
 <summary>Solution notes for task 6</summary>
 
-The file entry for `bruschetta.txt` should begin with `-` because it is a regular file. The entry for `recipes` should begin with `d` because it is a directory. The exact read, write, and execute bits may vary by system defaults, but you should be able to split them into owner, group, and others.
+```bash
+ls -l recipes/appetizers/bruschetta.txt
+ls -ld recipes
+id
+```
+
+The file entry begins with `-`. The directory entry begins with `d`. Compare the first account name after the link count with your account in `id`. If the names match, read the first triplet of permission bits. Use the other triplets to explain how access would differ for a non-owner.
 
 </details>
 
-7. **Move around and recover your location.** Use `pwd` after each movement until the mental model feels automatic.
+7. **Recover your location.** From the workspace, enter `recipes/desserts`. Go up one level, then return to the previous directory without typing its name again. Predict what each `pwd` will print.
+
+<details>
+<summary>Solution notes for task 7</summary>
 
 ```bash
 cd recipes/desserts
@@ -770,77 +463,112 @@ cd ..
 pwd
 cd -
 pwd
-cd ~
-pwd
 ```
 
-<details>
-<summary>Solution notes for task 7</summary>
-
-The first `pwd` should identify `recipes/desserts` inside your chosen workspace. After `cd ..`, it should identify that workspace's `recipes` directory. `cd -` returns to `recipes/desserts`; after `cd ~`, `pwd` identifies your home directory. If any prediction is wrong, pause and explain which relative path assumption changed.
+The first `pwd` prints the path to `recipes/desserts`. The second prints its parent, `recipes`. Both `cd -` and the final `pwd` print the path to `recipes/desserts`.
 
 </details>
 
 ### Diagnostic Challenge: Three Failures, No Recipe
 
-The tasks above told you which command to run at each step. This challenge gives you only symptoms. Diagnose all three using nothing but the checkpoint commands from this module — `pwd`, `ls`, `ls -a`, `ls -l`, `ls -ld`, and `id` — and write down your diagnosis for each symptom before opening the reveal. Do not fix anything yet; the goal is to name the exact checkpoint where each failure happens.
+Stay in `recipes/desserts` for the diagnostic checks and the transfer that follows. Write down what you would inspect and what result would explain each symptom before opening its solution.
 
-**Symptom 1: wrong starting point.** You are inside `~/kubedojo-practice/recipes/desserts` and run `cat recipes/appetizers/bruschetta.txt`. The shell answers `No such file or directory`, but you are sure the file exists because you created it in task 3. Where did the relative path actually start, and which directory did the shell go looking in?
-
-**Symptom 2: file treated as a directory.** From inside the project, you run `cd recipes/desserts/tiramisu.txt` and the shell refuses with `Not a directory`. What kind of entry does the path end in, and which character of an `ls -l` permission string would have told you that in advance?
-
-**Symptom 3: access, not spelling.** A shared recipe file exists, but reading it returns `Permission denied`. Suppose `ls -l` shows `-rw-r-----`, your teammate owns it, and its group is absent from your `id` output. What do you inspect, and who can arrange access?
+**Symptom 1.** After task 7, `cat recipes/appetizers/bruschetta.txt` reports `No such file or directory`. Which directory did the command look for first, and where?
 
 <details>
-<summary>Hint: choose a checkpoint</summary>
+<summary>Hint for the missing path</summary>
 
-Start with the current directory for symptom 1, the entry type for symptom 2, and the file and parent permissions for symptom 3.
+Check your starting point before inspecting a filename.
 
 </details>
 
 <details>
-<summary>One possible diagnosis for each symptom</summary>
+<summary>Solution for symptom 1</summary>
 
-Symptom 1 is a relative-path failure. Running `pwd` shows you are in `.../recipes/desserts`, so the shell looked for `.../recipes/desserts/recipes/appetizers/bruschetta.txt`. Walking the checkpoints confirms it: `ls` shows no `recipes` entry here, so the failure happens at the very first checkpoint — the starting point was wrong, not the filename.
+```bash
+pwd
+ls
+```
 
-Symptom 2 is a type mismatch. `tiramisu.txt` is a regular file, and `cd` can only enter directories. Running `ls -l recipes/desserts/` shows the entry's permission string beginning with `-` instead of `d`, which is the advance clue that the target can be read with `cat` but never entered.
-
-Symptom 3 is a permission failure. Inspect the file with `ls -l` and its parent directories with `ls -ld`. Under ordinary mode-bit checks, the others segment `---` prevents your read; additional access rules need separate inspection. Ask the owner or an authorized administrator to arrange access.
+You are in `recipes/desserts`, where there is no subdirectory named `recipes`. From here, `cat ../appetizers/bruschetta.txt` reads the appetizer file. The `..` component reaches the parent directory as part of lookup. Your working directory stays in `recipes/desserts`.
 
 </details>
 
-If you diagnosed all three without opening the reveal, you have the troubleshooting loop this module was building toward: confirm the starting point with `pwd`, walk the path one checkpoint at a time with `ls`, and separate "the path is wrong" from "the path is fine but access is denied" with `ls -l` and `ls -ld`.
+**Symptom 2.** A teammate at the project root ran `cd recipes/desserts/tiramisu.txt` and got `Not a directory`. Find the evidence that explains the failure.
+
+<details>
+<summary>Solution for symptom 2</summary>
+
+```bash
+ls -ld tiramisu.txt
+```
+
+From `desserts`, this checks the same entry. Its mode starts with `-`, so the target is a regular file. Your teammate can run `cd recipes/desserts` to enter the parent directory.
+
+</details>
+
+**Symptom 3.** In a hypothetical shared project, `cat recipes/bread.txt` returns `Permission denied`. What could you compare to decide which bits apply, and who can arrange access?
+
+<details>
+<summary>Hint for the access check</summary>
+
+First compare the account and group names. Suppose `ls -l recipes/bread.txt` shows `-rw-r----- 1 amina recipe-team 46 Mar 23 08:30 recipes/bread.txt` and `id` shows `uid=1001(sam) gid=1001(sam) groups=1001(sam)`. Which permission set applies to Sam?
+
+</details>
+
+<details>
+<summary>Solution for symptom 3</summary>
+
+Sam uses the others bits `---`, which grant no read access. `ls -ld recipes` would also let Sam check the directory's execute bits. Ask the owner or an authorized administrator to arrange access.
+
+</details>
+
+**Transfer.** While still in `recipes/desserts`, read just the last line of `recipe-summary.txt` without changing directories. Write down what would break if you ran that same command from `recipes`. Try it from `desserts` before opening the solution.
+
+<details>
+<summary>Solution to the transfer task</summary>
+
+```bash
+tail -n 1 ../../recipe-summary.txt
+cd ~
+pwd
+```
+
+The first `..` reaches `recipes` and the second reaches the workspace. The output is the dessert ingredient line. From `recipes`, two `..` components would take you up to your home directory instead. The last two commands return you home and show your location.
+
+</details>
 
 ### Success Criteria
 
 You've completed this exercise when you can:
 
-- [ ] Navigate to your home directory with `cd ~`.
-- [ ] Create nested directories with `mkdir -p`.
-- [ ] Create files with `touch`.
-- [ ] Write content to files with `echo "text" > file`.
-- [ ] Explain why `cat`, `head -n 1`, and `tail -n 1` show different amounts of the summary file.
-- [ ] Check file permissions with `ls -l`.
-- [ ] Check directory permissions with `ls -ld`.
-- [ ] View hidden files with `ls -a`.
-- [ ] Navigate with `cd`, `cd ..`, and `cd ~`.
-- [ ] Diagnose a wrong-path, file-vs-directory, or permission failure using `pwd`, `ls`, `ls -l`, and `ls -ld`.
+- [ ] Build the three-category recipe tree in your own workspace and verify its location.
+- [ ] Choose a command for the whole summary, its first line, or its last line, and explain the choice if the summary grows.
+- [ ] Find the hidden draft and explain what controls access to it.
+- [ ] Identify the owner and group for a file and directory, then use `id` to explain whose permission bits apply.
+- [ ] Diagnose a missing path component, a file used as a directory, or missing access by naming the evidence that distinguishes the failure.
+- [ ] Read the last recipe line from `desserts` using a relative path, then return to your home directory.
 
 ### Finish Your Practice
 
-You may keep your recipe files. To remove them, follow the [owned-workspace cleanup in Module 0.3](../module-0.3-first-commands/#step-8-clean-up), using only the disposable workspace you created here. Inspect it first and stop if its contents or ownership are unfamiliar.
+You may keep your recipe files. For optional cleanup, use the workspace inspection at the end of [Module 0.3](../module-0.3-first-commands/#step-8-clean-up), where it describes removing the whole `kubedojo-first-commands` workspace. Substitute the exact name you created for this exercise. Stop if the entry is a symbolic link or you find anything you did not create.
 
 ## Sources
 
 - [Linux open(2): access and file-creation errors](https://man7.org/linux/man-pages/man2/open.2.html)
 - [Linux id(1): user and group information](https://man7.org/linux/man-pages/man1/id.1.html)
 - [Linux symlink(7): symbolic links](https://man7.org/linux/man-pages/man7/symlink.7.html)
-- [Bash manual: completion and redirection](https://man7.org/linux/man-pages/man1/bash.1.html)
+- [Bash manual: tilde expansion, command search and redirection](https://man7.org/linux/man-pages/man1/bash.1.html)
 - [Linux unlink(2): directory access and removal restrictions](https://man7.org/linux/man-pages/man2/unlink.2.html)
 - [Linux capabilities(7): privileged access checks](https://man7.org/linux/man-pages/man7/capabilities.7.html)
 - [Linux proc(5): process and system information](https://man7.org/linux/man-pages/man5/proc.5.html)
 - [POSIX ls: listings, hidden names and permission output](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html)
+- [POSIX head: reading the beginning of a file](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/head.html)
 - [POSIX tail: reading the end of a file](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/tail.html)
+- [POSIX mkdir: directory creation](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html)
+- [POSIX touch: creating files and changing timestamps](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html)
+- [Linux null(4): device special files](https://man7.org/linux/man-pages/man4/null.4.html)
+- [Linux inode(7): entry types and permission bits](https://man7.org/linux/man-pages/man7/inode.7.html)
 - [kubectl config reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config)
 - [kubeadm implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/)
 - [Apple: filesystem and home-directory locations](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html)
