@@ -78,6 +78,15 @@ Each repaired sentence was checked against its candidate text before the seed wa
 | F7 (P2), six claims whose candidates did not state every part | Fixed. S08-086 and S08-100 gain `environ(7)` and POSIX XCU chapter 2 (and `hostname(1)` for S08-100); S08-068 gains `sshkey.c` and `digest-openssl.c`, which build the `SHA256:` prefix; S08-095's cell now reads "Cloud images come with their own default user names", which the AWS page states; S08-125 gains `pwd`, `mktemp`, `ls`, `ssh-keygen`, `ssh-keygen.c`, `authfile.c` (private keys are saved under `umask(077)`), `ssh(1)`, `environ(7)` and POSIX XCU chapter 2, and block 2 now also expects `practice_key.pub`; S08-136 gains POSIX `touch`. |
 | F8 (P3), block 1 fails when the harness itself runs inside an SSH session | Carried, ticket pending (claude-cto). The hosted runner has no `SSH_CONNECTION`; the harness passes the caller's environment through. |
 
+## Review of record, round 2, and the final editorial call
+
+claude-cto's routing order C-9695 (no new Neon checks) arrived after round 1. Under it and the CTO's independence ruling (checker outside the page author family, openai, and the repairer family, anthropic), the resolver (`--subject-family openai`, author `claude-opus-5-5`) seated `grok-4.7-high` on native Cursor (xai).
+
+- Round 2, `grok-4.7-high` at `9da3542bcb8b3e119c8031823b6d0cbfc54a66e7`: APPROVED. It confirmed F1 to F7 fixed, rebuilt the packet byte for byte, reran the proof with a scratch `HOME` (12 of 12), and kept F8 as the only residual.
+- Final editorial call, `grok-4.7-high` at the same head: APPROVE, module 34/40, lab 21/25, no material finding, all 24 baseline findings resolved ([record](2026-12-05-zero-to-terminal-module-0.8-editorial-final.md)). Its two nits, ED2-01 (line 71) and ED2-02 (line 506), are carried to the page's next edit; owner claude-cto (ZTT stream).
+- Hosted "Lab proofs on kind" runs: 47543973344 at `8a836a9451dc4875ef2259c19239df05a1287fcf` (page `bf9081220923664a9a60c72aa1f20aa798a597609037e21331a30508542cbacd`, proof `fadc5aa3a1284f7f76997f41e42e434dd9b85a259af8ad4a6facdb3b8495d8d1`) and 47545648369 at `9da3542bcb8b3e119c8031823b6d0cbfc54a66e7` (page `b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb`, proof `bab73bf782126d4d088363a87344af168ba4391a09e2e9ec2667498fc0ad7932`). Both passed 12 of 12 statements, 4 required blocks and 3 skipped.
+- The records-only commit that adds this section and the final editorial record changes no page, proof or seed byte, so the proof, the seed and the editorial call still bind the final page.
+
 ## Material cuts and their effect on the outcomes
 
 | Cut | Effect on the outcomes |
@@ -108,7 +117,7 @@ The proof binds the repaired page. Section "## Hands-On Exercise": 7 blocks, 4 r
 | 4 | 485 | Required. `verify` checks that the workspace is gone and the shell is back in `$HOME`. |
 | 5–7 | 511, 570, 630 | Skip. Synthetic Incident A, B and C transcripts. |
 
-A local `lab_proof.py run` with a scratch `HOME` passed 12 of 12 statements (GNU Bash 5.3.9, OpenSSH 10.2p1), and the scratch `HOME` had no `.ssh` directory afterwards. Altered copies failed where they should: `port 2201` and `practice (RSA)` failed blocks 3 and 2 ("the block did not print …"), `/practice_kez` failed block 3's output check, and `identityfile $workdir/practice_kez` failed its `verify`. The hosted "Lab proofs on kind" run on the pull request is the lab evidence of record; on the first head (`8a836a945`) it was run 47543973344, PASS, 12 of 12 statements.
+A local `lab_proof.py run` with a scratch `HOME` passed 12 of 12 statements (GNU Bash 5.3.9, OpenSSH 10.2p1), and the scratch `HOME` had no `.ssh` directory afterwards. Altered copies failed where they should: `port 2201` and `practice (RSA)` failed blocks 3 and 2 ("the block did not print …"), `/practice_kez` failed block 3's output check, and `identityfile $workdir/practice_kez` failed its `verify`. The hosted "Lab proofs on kind" run on the pull request is the lab evidence of record: run 47545648369 at the final head passed 12 of 12 statements (see the round 2 section).
 
 ## Candidate coverage
 

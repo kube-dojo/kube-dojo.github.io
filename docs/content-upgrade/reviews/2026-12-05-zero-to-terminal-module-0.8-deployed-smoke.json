@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
+  "page_digest": "sha256:b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T18:20:00.729702+00:00",
+      "html_sha256": "68ae55d14b88af4893fa5a6c9aa759cc4a86880666d3da7d2c2f466cb76ec129",
+      "checks": {
+        "Servers and SSH": true,
+        "Passwords, SSH Keys, and Host Trust": true,
+        "The Lifecycle of a Remote Session": true,
+        "Practice Without a Server": true,
+        "A matching key alone does not guarantee a login.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "3bf33eb5514e17ab806706a1ff1313ab3e724eeb",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47551945314"
+      }
+    }
+  }
+}
