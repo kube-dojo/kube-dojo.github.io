@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
+  "page_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.4-files-and-directories/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T13:24:50.869614+00:00",
+      "html_sha256": "26ba4859bebbe3132e80ba8bc8f705e0b2bb0d268ed7ca078c2362e122ba1ba6",
+      "checks": {
+        "Files and Directories": true,
+        "Absolute and Relative Paths": true,
+        "Worked Example: Trace the Path Before You Touch the File": true,
+        "displays the number of hard links, then the owner and group.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "1fc3d90b9cdeb8deccca40dfe6b087590601e41c",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47524029371"
+      }
+    }
+  }
+}
