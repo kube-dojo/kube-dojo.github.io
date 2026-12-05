@@ -7,19 +7,17 @@ sidebar:
 lab:
   id: cka-2.2-deployments
   url: https://killercoda.com/kubedojo/scenario/cka-2.2-deployments
-  duration: "45 min"
+  duration: "40 min"
   difficulty: intermediate
   environment: kubernetes
 ---
 > **Complexity**: `[MEDIUM]` - Core exam topic
 >
-> **Time to Complete**: 45-55 minutes
+> **Time to Complete**: 45-55 minutes for the reading; allow about 40 minutes more for the hands-on exercise. Both are unmeasured planning estimates; lab cluster creation and image pulls are excluded.
 >
 > **Prerequisites**: Module 2.1 (Pods)
 
 ---
-
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-2.2) (6 units, browser-only progress, no analytics).
 
 ## What You'll Be Able to Do
 
@@ -28,7 +26,7 @@ After this module, you will be able to:
 - **Implement** Kubernetes Deployments with matching selectors, Pod templates, replica counts, resource requests, and rolling update strategy settings.
 - **Diagnose** stuck rollouts by following Deployment conditions, ReplicaSet status, Pod events, readiness failures, and image pull errors.
 - **Perform** scaling, image updates, pause and resume workflows, rollback, and rollout history inspection under CKA time pressure.
-- **Evaluate** when to choose RollingUpdate versus Recreate based on availability needs, version compatibility, shared storage, and resource trade-offs.
+- **Evaluate** when to choose RollingUpdate versus Recreate based on availability needs, version compatibility, and resource trade-offs.
 
 ## Why This Module Matters
 
@@ -68,9 +66,11 @@ The practical consequence is that each layer has a different kind of truth. The 
 |---------|------------|------------|
 | Maintain replica count | Yes | Yes |
 | Rolling updates | No | Yes |
-| Rollback | No | Yes |
-| Update history | No | Yes |
-| Pause/Resume | No | Yes |
+| Rollback with `kubectl rollout undo` | No | Yes |
+| Revision history with `kubectl rollout history` | No | Yes |
+| Pause and resume with `kubectl rollout pause` and `resume` | No | Yes |
+
+`kubectl rollout` accepts Deployments, DaemonSets and StatefulSets, not ReplicaSets, and only Deployments support being paused. The ReplicaSet spec has no strategy, revision history limit or paused field.
 
 For most application workloads, prefer Deployments over direct ReplicaSet management. ReplicaSets are still real controller objects, but directly scaling a ReplicaSet that belongs to a Deployment fights the parent controller. The Deployment will continue reconciling its declared replica count and rollout state, so manual child edits are fragile. Create a ReplicaSet directly only in uncommon cases where you deliberately do not want Deployment rollout behavior.
 
@@ -114,7 +114,7 @@ kubectl create deployment nginx --image=nginx:1.30.8 --port=80
 kubectl create deployment nginx --image=nginx:1.30.8 --replicas=3 --dry-run=client -o yaml > deploy.yaml
 ```
 
-Imperative creation is useful under exam pressure because it gives you a valid object quickly, especially when paired with `--dry-run=client -o yaml`. The command is not a substitute for understanding the YAML; it is a fast way to generate a syntactically correct starting point. In real operational work, you normally store the YAML in version control and let review catch risky changes before they touch the cluster. In the exam, generating YAML lets you add strategy, resources, labels, probes, and annotations without writing every field from memory.
+Imperative creation is useful under exam pressure because it gives you a valid object quickly, especially when paired with `--dry-run=client -o yaml`. The command is not a substitute for understanding the YAML; it is a fast way to generate a syntactically correct starting point. In the exam, generating YAML lets you add strategy, resources, labels, and annotations without writing every field from memory.
 
 ```yaml
 # nginx-deployment.yaml
@@ -224,7 +224,7 @@ kubectl scale deployment nginx --replicas=5
 kubectl scale deployment nginx --replicas=0
 
 # Scale multiple deployments
-kubectl scale deployment nginx webapp --replicas=3
+kubectl scale --replicas=3 deployment/nginx deployment/webapp
 ```
 
 Scaling to zero is a useful maintenance tool, but it is not the same thing as deleting the Deployment. The object, selector, rollout history, annotations, and strategy remain, while the desired replica count becomes zero. That means you can scale back up without recreating the spec. It also means Services and other objects that select the same labels may still exist even though no endpoints are available.
@@ -291,18 +291,18 @@ spec:
         image: nginx:1.30.8
 ```
 
-Percentages follow the desired replica count as it changes. Use explicit counts when you need an exact budget for a small workload. If valid settings resolve to zero for both, the controller resolves unavailability to one so the update can progress. The following diagram illustrates one possible sequence with four desired replicas.
+Percentages follow the desired replica count as it changes. Use explicit counts when you need an exact budget for a small workload. If valid settings resolve to zero for both, the controller resolves unavailability to one so the update can progress. The following diagram shows one possible sequence with four desired replicas, when both new Pods of the first pair become ready together. Each step shows the Pods the ReplicaSets want. Terminating Pods are not drawn; they can still use resources until they exit.
 
 ```mermaid
 flowchart TD
     subgraph RU [Rolling Update: maxSurge=1, maxUnavailable=1, Desired=4]
         direction TB
-        S1["Step 1: Start with old version<br/>[v1] [v1] [v1] [v1]"]
-        S2["Step 2: Create 1 new pod (maxSurge=1)<br/>[v1] [v1] [v1] [v1] [v2-creating]"]
-        S3["Step 3: v2 ready, terminate 1 old (maxUnavailable=1)<br/>[v1] [v1] [v1] [v2] [v1-terminating]"]
-        S4["Step 4: Continue rolling<br/>[v1] [v1] [v2] [v2] [v1-terminating]"]
-        S5["Step 5: Continue rolling<br/>[v1] [v2] [v2] [v2] [v1-terminating]"]
-        S6["Step 6: Complete<br/>[v2] [v2] [v2] [v2]"]
+        S1["Step 1: Old ReplicaSet 4, new 0. Four Pods available<br/>[v1] [v1] [v1] [v1]"]
+        S2["Step 2: New scaled to 1. Total 5 = 4 + maxSurge<br/>[v1] [v1] [v1] [v1] [v2-creating]"]
+        S3["Step 3: Old scaled to 3 before v2 is ready. 3 available = 4 - maxUnavailable<br/>[v1] [v1] [v1] [v2-creating]"]
+        S4["Step 4: New scaled to 2. Total 5 again; old waits for available v2 Pods<br/>[v1] [v1] [v1] [v2-creating] [v2-creating]"]
+        S5["Step 5: Both v2 ready, 5 available. Old scaled to 1, then new scaled to 4<br/>[v1] [v2] [v2] [v2-creating] [v2-creating]"]
+        S6["Step 6: New Pods ready. Old scaled to 0<br/>[v2] [v2] [v2] [v2]"]
 
         S1 --> S2 --> S3 --> S4 --> S5 --> S6
     end
@@ -426,7 +426,7 @@ Start with the Deployment's conditions, then identify the affected ReplicaSet an
 |-----------|----------------|
 | `Available` | `True` means the Deployment meets its minimum availability. This may include Pods from the old ReplicaSet. |
 | `Progressing` | `True` can mean the rollout is making progress or completed with reason `NewReplicaSetAvailable`. `False` with `ProgressDeadlineExceeded` means the controller reported a stall. |
-| `ReplicaFailure` | A ReplicaSet reported a create or delete failure. Quota and admission can cause create failures. Read scheduling failures on Pods that were created. |
+| `ReplicaFailure` | A ReplicaSet reported that it failed to create or delete Pods. Insufficient quota is one cause of create failures. Read scheduling failures on Pods that were created. |
 
 ```bash
 kubectl get deployment nginx -o 'jsonpath={range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\n"}{end}'
@@ -441,7 +441,7 @@ kubectl describe pods -l app=nginx
 kubectl rollout status deployment/nginx --timeout=10s
 ```
 
-The client can stop waiting after ten seconds even while the controller is within its progress deadline. Read the object conditions and the affected Pod status before deciding what failed. `ImagePullBackOff` points to an image pull problem. A running Pod that stays unready points to the readiness probe or application dependencies. A Pod with `PodScheduled=False` and reason `Unschedulable` points to placement.
+The client can stop waiting after ten seconds even while the controller is within its progress deadline. Read the object conditions and the affected Pod status before deciding what failed. `ImagePullBackOff` points to an image pull problem. A running Pod that stays unready points to the readiness probe or application dependencies. A Pod that stays `Pending` while its events carry scheduler messages points to placement.
 
 ## Exam Troubleshooting Playbook
 
@@ -575,7 +575,7 @@ Inspect individual revisions with `kubectl rollout history deployment/NAME --rev
 
 ## Hands-On Exercise
 
-**NOT EXECUTED.** The expected results below come from the cited Kubernetes release source and documentation. Run the exercise in a disposable local kind cluster. Work in order and keep the same Bash session.
+The repository's lab-proof job runs every Bash block below, in page order, on the pinned kind node image. The expected results come from the cited Kubernetes release source and documentation. Run the exercise in a disposable local kind cluster. Work in order and keep the same Bash session.
 
 ### Setup
 
@@ -653,7 +653,12 @@ else
 fi
 ```
 
-Continue when Setup reports `namespace/deploy-lab created` and `dlab version` shows server `v1.37.0`. If kind fails, stop. A name clash leaves the existing cluster alone. Other failures can leave a cluster or a partial kubeconfig. If Setup could not list clusters, keep the directory and use the recovery instructions in Cleanup once the Setup daemon is reachable. If kind succeeded but namespace creation or version inspection failed, run Cleanup before trying Setup again. If Setup's own removal of the empty run directory fails (`rmdir` prints the error), Setup writes the daemon record back and keeps `DLAB_DIR`, `DLAB_CLUSTER` and `DLAB_DOCKER_ID` set, so neither Setup nor Cleanup runs yet. Move out whatever the error names, then finish the removal with `kept_id=$(<"$DLAB_DIR/docker-id"); rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock" "$DLAB_DIR/docker-id" && rmdir -- "$DLAB_DIR" && unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$DLAB_DIR/docker-id"; false; }`, and run Setup again. That command removes only the run directory, never a cluster, so a cluster that clashed by name stays untouched.
+Continue when Setup reports `namespace/deploy-lab created` and `dlab version` shows server `v1.37.0`. If kind fails, stop and find the case that applies:
+
+- A name clash leaves the existing cluster alone.
+- Other failures can leave a cluster or a partial kubeconfig. If Setup could not list clusters, keep the directory and use the recovery instructions in Cleanup once the Setup daemon is reachable.
+- If kind succeeded but namespace creation or version inspection failed, run Cleanup before trying Setup again.
+- If Setup's own removal of the empty run directory fails (`rmdir` prints the error), Setup writes the daemon record back and keeps `DLAB_DIR`, `DLAB_CLUSTER` and `DLAB_DOCKER_ID` set, so neither Setup nor Cleanup runs yet. Move out whatever the error names, then finish the removal with `kept_id=$(<"$DLAB_DIR/docker-id"); rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock" "$DLAB_DIR/docker-id" && rmdir -- "$DLAB_DIR" && unset DLAB_DIR DLAB_CLUSTER DLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$DLAB_DIR/docker-id"; false; }`, and run Setup again. That command removes only the run directory, never a cluster, so a cluster that clashed by name stays untouched.
 
 ### How to work each task
 
@@ -1038,7 +1043,7 @@ Expect the rolling update to finish with the second image, four available replic
 <details>
 <summary>Check your prediction about a full node</summary>
 
-With `maxUnavailable: 0`, the controller must create the surge Pod before it removes any old Pod. The scheduler cannot fit that Pod's requests, so it stays `Pending` with `PodScheduled=False` and reason `Unschedulable`, and its events report insufficient CPU or memory. The four old Pods keep serving, and the rollout makes no progress until the controller reports `ProgressDeadlineExceeded`. Kubernetes does not undo the update for you. Setting `maxSurge: 0` and `maxUnavailable: 1` lets the controller scale an old Pod down first. Once that Pod is gone, its requests no longer count against the node, and the update can proceed one Pod at a time while at least three replicas stay available. Adding capacity or lowering the requests also lets the rollout progress.
+With `maxUnavailable: 0`, the controller must create the surge Pod before it removes any old Pod. The scheduler cannot fit that Pod's requests, so it stays `Pending`, and its events carry the scheduler's message about insufficient CPU or memory. The four old Pods keep serving, and the rollout makes no progress until the controller reports `ProgressDeadlineExceeded`. Kubernetes does not undo the update for you. Setting `maxSurge: 0` and `maxUnavailable: 1` lets the controller scale an old Pod down first. Once that Pod is gone, its requests no longer count against the node, and the update can proceed one Pod at a time while at least three replicas stay available. Adding capacity or lowering the requests also lets the rollout progress.
 
 </details>
 
@@ -1167,7 +1172,13 @@ dlab_cleanup
 
 Expect kind to report deletion of `cka-deploylab-<suffix>`, then the final `Removed kind cluster ...` line. If Cleanup stops, fix the reported cause and run the Cleanup block again. If kind reports `failed to update kubeconfig`, remove only the run kubeconfig and its lock with `rm -f -- "$DLAB_DIR/kubeconfig" "$DLAB_DIR/kubeconfig.lock"` and rerun Cleanup. kind can read a missing kubeconfig as empty. If Docker switched daemons, switch your Docker context or `DOCKER_HOST` back to the recorded daemon before rerunning Cleanup.
 
-If you lose the Bash session, recover `DLAB_DIR` and `DLAB_CLUSTER` from the lines Setup printed. You can list candidate run directories with `ls -d /tmp/cka-deploylab.*`. The cluster name is `cka-deploylab-` plus the directory suffix in lower case. Take the daemon ID from the run's record with `DLAB_DOCKER_ID=$(<"$DLAB_DIR/docker-id")`, never from whatever daemon Docker selects now. Do this only for a directory and cluster you recognize from this run, and leave any name clash or directory without a `docker-id` record alone. First confirm `docker info --format '{{.ID}}'` succeeds and matches that nonempty ID. Then store the cluster listing with `dlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)`. If the listing fails, keep the directory and retry when Docker answers. Check the stored output with `grep -qx -- "$DLAB_CLUSTER" <<<"$dlab_clusters"`. If it lists this run's cluster, set `DLAB_CREATED=true` and rerun the Cleanup block. If the successful listing does not show the name, and you know Setup created the cluster or failed without a name clash, set `DLAB_CREATED=true` and run the same Cleanup block to clear the remaining run files. It confirms absence and uses the run's own kubeconfig even when kind has no nodes to remove.
+If you lose the Bash session, recover `DLAB_DIR` and `DLAB_CLUSTER` from the lines Setup printed. You can list candidate run directories with `ls -d /tmp/cka-deploylab.*`. The cluster name is `cka-deploylab-` plus the directory suffix in lower case.
+
+Take the daemon ID from the run's record with `DLAB_DOCKER_ID=$(<"$DLAB_DIR/docker-id")`, never from whatever daemon Docker selects now. Do this only for a directory and cluster you recognize from this run, and leave any name clash or directory without a `docker-id` record alone.
+
+First confirm `docker info --format '{{.ID}}'` succeeds and matches that nonempty ID. Then store the cluster listing with `dlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)`. If the listing fails, keep the directory and retry when Docker answers.
+
+Check the stored output with `grep -qx -- "$DLAB_CLUSTER" <<<"$dlab_clusters"`. If it lists this run's cluster, set `DLAB_CREATED=true` and rerun the Cleanup block. If the successful listing does not show the name, and you know Setup created the cluster or failed without a name clash, set `DLAB_CREATED=true` and run the same Cleanup block to clear the remaining run files. It confirms absence and uses the run's own kubeconfig even when kind has no nodes to remove.
 
 **Success criteria**
 
@@ -1190,8 +1201,9 @@ Checked 2026-12-02.
 - [kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/) and [its Deployment status handler](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go) document the client watch, success message and progress-deadline error. [Controller progress handling](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/progress.go) shows how the controller sets the condition.
 - [Release notes for 1.35](https://github.com/kubernetes/kubernetes/blob/v1.35.0/CHANGELOG/CHANGELOG-1.35.md), [1.36](https://github.com/kubernetes/kubernetes/blob/v1.36.0/CHANGELOG/CHANGELOG-1.36.md) and [1.37](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md) track changes through the lab release. The [tagged feature gate source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) confirms the default and maturity of terminating-replica tracking. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
 - [kubectl create deployment](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/), [kubectl scale](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/), [kubectl rollout undo](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/), and [kubectl wait](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) document the flags used in the exercise.
+- [kubectl overview](https://kubernetes.io/docs/reference/kubectl/#resource-types) lists resource short names such as `deploy` and `rs`. [kubectl rollout](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/) lists the resource types it manages. [kubectl describe](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/), [kubectl set resources](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_resources/), [kubectl create namespace](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/) and [JSONPath support](https://kubernetes.io/docs/reference/kubectl/jsonpath/) document the other commands and output templates. [Debug Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/) explains Pending Pods and scheduler messages. The [ReplicaSet status code](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/replicaset/replica_set_utils.go) sets `ReplicaFailure` for create and delete failures.
 - [Resource requests and limits](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) and [container probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/) explain scheduling, resource enforcement, and readiness.
-- [kind release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) publish the node image digest, [kind's creation code](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go) documents failed-create handling, and [the deletion code](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go) shows how kind handles kubeconfig errors and node deletion. [Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/#kubectl) defines the client range. [Kubelet defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go) set `failCgroupV1`.
+- [kind release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) publish the node image digest, [kind's creation code](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go) documents failed-create handling, and [the deletion code](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go) shows how kind handles kubeconfig errors and node deletion. [Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/#kubectl) defines the client range. [Kubelet defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go) set `failCgroupV1`. [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/) documents `KIND_EXPERIMENTAL_PROVIDER` and `kind get clusters`, and [kind's kubeconfig lock code](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go) names the `.lock` file. [kubectl version source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go) prints the `Client Version:` line. [docker system info](https://docs.docker.com/reference/cli/docker/system/info/) and [the Engine info type](https://github.com/moby/moby/blob/v28.5.2/api/types/system/info.go) define the `ID` and `CgroupVersion` template fields.
 - [NGINX releases](https://nginx.org/en/download.html), [official image definitions](https://github.com/docker-library/official-images/blob/master/library/nginx), and [the Docker Hub tag manifests](https://hub.docker.com/_/nginx/tags) establish the two image versions and digests. [RFC 2606](https://www.rfc-editor.org/rfc/rfc2606.html#section-2) reserves `.invalid`.
 
 ## Next Module
