@@ -6,11 +6,11 @@ Source round 1 ([record](2026-12-05-zero-to-terminal-module-0.5-round1-source-ro
 
 | | Before | After |
 | --- | --- | --- |
-| Page blob | `876d8af16f610d0eb372aa506f295b339d7cbfb4` | `2dd575e871f1d9095e0163c47a12049766ee2cfd` |
-| Page SHA-256 | `9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7` | `e9c130211abc74f563fc5dc0f6ce8ae366011e4a65b12bf9fa5e36733f5a6f75` |
-| Seed SHA-256 | `fde77967b3c16cb886a4e711e5a9af4a449dbb7965957df413430b624f83f48a` | `c4e397ba983b77df72c6452147132032b9d4c9aeb923dc9c691882b90725cf93` |
-| Claims, sources | 83, 37 | 90, 40 |
-| Lab proof SHA-256 | `61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378` | `11718a9412b97596b87af0fad21badecb8151a470a912cca74ee50c502f06f3f` |
+| Page blob | `876d8af16f610d0eb372aa506f295b339d7cbfb4` | `0acd3d610094b5acc72712d709906159cbe1f78b` |
+| Page SHA-256 | `9eff105a7db5748478e83c9a161170a43c1dc8e7eb2cbf4bc33da42d248404d7` | `18f5a4fd5010435e3ea311de561e3cc7be88f766ddd8da3cf605f29607676b3d` |
+| Seed SHA-256 | `fde77967b3c16cb886a4e711e5a9af4a449dbb7965957df413430b624f83f48a` | `a3f948f5b487373bf26dd574ae87a8c5c9a850f866f2b4bb9ddd463e28c84482` |
+| Claims, sources | 83, 37 | 90, 42 |
+| Lab proof SHA-256 | `61560b8566c35922ec2d21e72963c7193f212a38d93a8b0169f80cd60cd3d378` | `866745344f82e54b07a6bcea55dcb73fb1239980b1452a420db4fcb741da3ed2` |
 
 The new seed names the round-1 seed as its parent. The page edits and the fix-round claim proposals are by Claude Opus 5.5 (Anthropic). The rest of the page and its original proposals are by GPT-6.2 Sol (OpenAI), and the seed keeps that page author, as the 0.2 fix seeds do. Verifiers, adjudicators and editorial reviewers for this page must therefore come from outside both the OpenAI and the Anthropic families.
 
@@ -107,7 +107,7 @@ Siblings: E05-045 and E05-058 cited the page itself for external behavior. They 
 
 | Line | Statement | Disposition |
 | ---: | --- | --- |
-| 80 | Playground link and its description | The link stays as plain navigation with no factual statement about the service, and the characterization "plain" is dropped. The root check is a conditional instruction claimed in E05-072: "If `whoami` prints `root`, switch to an ordinary account with `su -` followed by the account name" (GNU `whoami`, `su(1)`). An earlier head of this PR claimed the link sentence with module 0.4 as a candidate. That was replaced after the lane driver reported that the matching 0.4 claim (ZTT04-R-350) came back UNSUPPORTED, and that the playground site is a lab link, not a factual source. The 0.4 repair uses the same handling. |
+| 80 | Playground link and its description | Cut, together with the playground root-switch sentence, under the lane driver's ruling (option 1, applied to 0.4 and 0.5). 0.4's fix round refused the same evidence for ZTT04-R-350: no admitted external source describes the third-party playground, and a sibling lesson is not evidence for it. The ordinary-user instruction stays. A conditional root check is claimed in E05-072: "If `id -u` prints `0`, you are running as root: switch to an ordinary account with `su -` followed by the account name, or use another terminal if none is available" (POSIX `id`, `capabilities(7)`, `su(1)`). Two earlier heads of this PR kept the link: first with module 0.4 as a candidate, then as plain navigation with a `whoami` check. See cut 6. |
 | 102 | The nano menu varies | E05-088 (class A). |
 | old 252 | YAML indentation changes a manifest's meaning | Cut, together with the YAML and Kubernetes pointers at old lines 41 and 346. Line 339 is now a plain recommendation to run the program's own configuration check. |
 | 274 | New files are not executable by default, as a security feature | The "security feature" sentence is cut. The remaining sentence is claimed as E05-087. |
@@ -120,6 +120,7 @@ Siblings: E05-045 and E05-058 cited the page itself for external behavior. They 
 3. The `rm` trash clause. The cleanup safety steps stay: `pwd` and `ls -l` first, named files only, no wildcard or recursive removal.
 4. The YAML and Kubernetes forward pointers. They lie outside the four stated outcomes.
 5. The exit prompt's three choices and the disappearing modified indicator. Learners are told to read the question, and the illustrative prompt is kept.
+6. The playground link and its root-switch sentence. A learner without a Linux terminal no longer gets a browser alternative on this page. The prerequisite modules and module 0.3's own lab already give the learner a terminal, and the new `id -u` check covers a shell that starts as root.
 
 All four outcomes keep their teaching, practice and assessment: create and edit with nano, implement and verify a script, fix a missing owner execute bit, and choose among nano, Vim, `cat` and viewers.
 
@@ -146,7 +147,7 @@ Review round 2 (`grok-4.7-high`, xAI, Cursor; task `turn-kd-26-ztt05fix-rv2`) co
 | --- | --- | --- |
 | F6 | Statements that closing or exiting nano leaves the file unchanged, although `saveonexit` writes it on exit | E05-090 (365) is narrowed to discarding without saving. Lines 61 (E05-009), 165 (E05-028, "normally asks") and 356 (E05-089, "written out") already hold with `saveonexit`. No other line makes the claim. |
 
-Review round 3 (`gemini-4-neon-high`, Google, AGY; task `turn-kd-26-ztt05fix-rv3`) approved that head. The playground change above came afterwards and moved the head, so it has its own review round. A search for `killercoda.com/playgrounds` across Zero to Terminal finds only this line and module 0.4's.
+Review round 3 (`gemini-4-neon-high`, Google, AGY; task `turn-kd-26-ztt05fix-rv3`) approved that head. Round 4 (`gpt-6.2-sol`; task `turn-kd-26-ztt05fix-rv4`) approved the head that kept the playground link as navigation. The lane driver's ruling to cut the link came afterwards and moved the head again, so the final head has its own review round. Before the cut, a search for `killercoda.com/playgrounds` across Zero to Terminal found only this line and module 0.4's line 347. The 0.4 repair applies the same ruling.
 - `verify_module` reports T1 with only `structure_order_correct` failing (no "Did You Know?" section). Main's bytes fail the same way. The editorial review earlier attributed this to the #3744 migration.
 - `check_site_health.py` reports no errors.
 
