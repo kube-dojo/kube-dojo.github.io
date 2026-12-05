@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.3-first-commands",
-  "page_sha256": "7bfd888f284559bb760836173ad9c9a888e6a4593fedd2f09bb2d78683b67ccd",
-  "page_commit": "1b733600bf722828da3e69e2e96d1dc4def1fe0e",
-  "page_blob": "39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+  "page_sha256": "68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
+  "page_commit": "1966ef6180757920cc25aade4680c7ee0a1c87cc",
+  "page_blob": "f18a0239ef4aaf98c454444369d996bafaa5884d",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -29,7 +29,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289",
         "git-object://f2583a394c8ea8055129a28ee0c873c4335aadcc",
         "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16",
@@ -46,7 +46,7 @@
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/intro.md",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/README.md",
         "https://raw.githubusercontent.com/killercoda/scenario-examples/master/README.md",
         "git-object://ad80e430fe2575eb3c685e3ebb5a4675d2250db0"
@@ -60,7 +60,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json"
       ]
     },
@@ -536,7 +536,7 @@
       "line_end": 163,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html"
       ]
@@ -731,7 +731,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -776,7 +776,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -799,7 +799,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
       ]
     },
@@ -841,7 +841,7 @@
       "line_end": 269,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
@@ -907,7 +907,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -990,7 +990,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1000,7 +1000,7 @@
       "line_end": 314,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html"
       ]
     },
@@ -1022,7 +1022,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1667,7 +1667,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://manpages.debian.org/bookworm/coreutils/cp.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
       ]
     },
@@ -1678,7 +1678,7 @@
       "line_end": 510,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
@@ -1695,7 +1695,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1727,7 +1727,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1761,7 +1761,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1783,7 +1783,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1795,7 +1795,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1817,7 +1817,7 @@
       "line_end": 591,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1831,7 +1831,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1890,7 +1890,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
       ]
     },
@@ -1915,7 +1915,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -1936,7 +1936,7 @@
       "line_end": 648,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -1948,7 +1948,7 @@
       "line_end": 654,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html"
       ]
@@ -1960,7 +1960,7 @@
       "line_end": 664,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -2057,7 +2057,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "git-object://b88ca7c769595cbaa535b4b299df0d7893c7ed79"
       ]
     },
@@ -2070,7 +2070,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -2094,7 +2094,7 @@
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -2139,14 +2139,14 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html"
       ]
     },
     {
       "claim_id": "FC3-176",
-      "claim_text": "The walkthrough's other files still live inside `kubedojo-first-commands`. Keep them for more practice, or inspect the workspace from home and remove it only if it is the new directory you created for this session and contains nothing you want to keep:",
+      "claim_text": "If you did the walkthrough, its other files are still inside `kubedojo-first-commands`. Keep them for more practice, or inspect the workspace from home and remove it only if it is the new directory you created for this session and contains nothing you want to keep:",
       "line_start": 748,
       "line_end": 748,
       "kind": "external",
@@ -2165,7 +2165,7 @@
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -2317,7 +2317,7 @@
     },
     {
       "claim_id": "FC3-204",
-      "claim_text": "If you completed the walkthrough, your workspace already exists, so skip the next block. If you skipped the walkthrough, create the workspace now with the walkthrough's setup command. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and substitute it consistently below.",
+      "claim_text": "If you completed the walkthrough, your workspace already exists, so skip the next block. If you chose a different name there, use it in place of `kubedojo-first-commands` in every command below. If you skipped the walkthrough, create the workspace now. The command below is the walkthrough's `cd ~` and `mkdir kubedojo-first-commands` in one step, with the path written from your home directory. Continue only if `mkdir` succeeds. If it reports that the name already exists, follow the walkthrough's rule: choose a different unused name and use it in place of `kubedojo-first-commands` in every command below.",
       "line_start": 499,
       "line_end": 499,
       "kind": "mixed",
@@ -2325,7 +2325,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html",
-        "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9"
+        "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d"
       ]
     },
     {
@@ -2347,9 +2347,9 @@
       "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
       "path": "src/content/docs/prerequisites/zero-to-terminal/index.md"
     },
-    "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9": {
-      "retrieval_uri": "git-object://39358afa071ba1c6b32bdce61e49e0f5b69a81b9",
-      "snapshot_digest": "sha256:7bfd888f284559bb760836173ad9c9a888e6a4593fedd2f09bb2d78683b67ccd",
+    "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d": {
+      "retrieval_uri": "git-object://f18a0239ef4aaf98c454444369d996bafaa5884d",
+      "snapshot_digest": "sha256:68a605dc6b53ad9b872cb0169907571efb5a243fe92370bebd3be5edaf84ee1b",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     },
     "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289": {
