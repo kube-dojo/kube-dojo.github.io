@@ -1,0 +1,27 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md",
+  "page_digest": "sha256:acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.6-git-basics/",
+      "status": 200,
+      "retrieved_at": "2026-12-05T21:50:20.169370+00:00",
+      "html_sha256": "a7422e3f6a16b0c438e6426b53874fd2b0312778d2d417a9e3e314ef40a3970c",
+      "checks": {
+        "Git Basics": true,
+        "with default settings and English messages": true,
+        "settings or language may change the output you see": true,
+        "shares its rules through every clone": true,
+        "commits only staged changes": true,
+        "adding-locally-hosted-code-to-github": true,
+        "Practice workspace removed.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "e91f9339e263559bfc6fe5c4ca7c326d77757eed",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47572654588"
+      }
+    }
+  }
+}
