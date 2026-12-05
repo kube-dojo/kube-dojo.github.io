@@ -32,7 +32,7 @@ Section-3 fix round for Zero to Terminal 0.3 "First Terminal Commands" at the by
 
 ## Result
 
-202 claims: 197 SUPPORTED (165 new, 32 carried), 5 UNSUPPORTED, no CONTRADICTED; batch 1's whole-page census reported no omissions. The receipt builder refused: `{"status": "claim_verdict", "retryable": false, "detail": "claim FC3-089 is not SUPPORTED (UNSUPPORTED)"}`. None of the five is a verdict flip: each claim's digest changed (`source_changed` or `touched`).
+202 claims: 197 SUPPORTED (165 new, 32 carried), 5 UNSUPPORTED, no CONTRADICTED; batch 1's whole-page census reported no omissions. The receipt builder refused: `{"status": "claim_verdict", "retryable": false, "detail": "claim FC3-089 is not SUPPORTED (UNSUPPORTED)"}`. None of the five is a verdict flip: FC3-089 and FC3-090 are `source_changed`, FC3-098 is `touched`, and FC3-202 and FC3-204 are `added` (new since the round-1 inventory), so none kept an unchanged claim digest.
 
 | Claim | Line | Verifier's gap (summary) | Class |
 |---|---|---|---|
