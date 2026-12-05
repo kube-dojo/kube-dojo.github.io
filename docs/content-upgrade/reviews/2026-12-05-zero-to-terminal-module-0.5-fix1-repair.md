@@ -12,7 +12,7 @@ Fix round 1 ([record](2026-12-05-zero-to-terminal-module-0.5-fix-round-record.md
 
 Bash's unterminated-quote diagnostic has no external source among the candidates. That covers its wording ("unexpected EOF while looking for matching"), the line it names, and where the opening quote sits relative to that line. The GNU Bash manual says only that "Bash does not allow unbalanced quotes". The lab proof is an internal record and checked two substrings.
 
-The behaviour itself is real, and the old advice was sound. GNU Bash 5.2.21 (the hosted lab) and 5.3.9 (this host) both print `./broken-report.sh: line 5: unexpected EOF while looking for matching `"'` for the lesson's broken script, whose missing quote is on line 3. Only the source was missing.
+The behaviour itself is real, and the old advice was sound. GNU Bash 5.2.21 (the hosted lab) and 5.3.9 (this host) both print ``./broken-report.sh: line 5: unexpected EOF while looking for matching `"'`` for the lesson's broken script, whose missing quote is on line 3. Only the source was missing.
 
 **Why not capture Bash's source.** The authoritative text for the message is Bash's parser source at a release tag. Only the GNU project hosts are official, and both refused at 2026-12-05T12:34Z:
 
@@ -44,7 +44,7 @@ Before the repair, a site-wide `git grep -n -i -E 'unexpected EOF|line it names|
 
 ## A second class found while seeding: links missing from line-span candidates
 
-Main's builder checks every link in a re-verified claim's line span against that claim's candidates (#4205). Three claims sit on lines that cite a sibling page their candidates lack. Two of them re-open here: the sibling Module 0.4 blob changed on `main` since the parent seed (`0dd82f11` to `dcb48824`), and the class fix below changes all three. The builder reported E05-003 when it refused the first packet. A census over all 88 claims with `coverage_gaps` found all three:
+Main's builder checks every link in a re-verified claim's line span against that claim's candidates (#4205). Three claims sit on lines that cite a sibling page their candidates lack. Before the class fix, only E05-003 re-opened: it cites Module 0.4, whose blob changed on `main` since the parent seed (`0dd82f11` to `dcb48824`). E05-004 and E05-030 re-open because the class fix below adds a candidate to each. The builder reported E05-003 when it refused the first packet. A census over all 88 claims with `coverage_gaps` found all three:
 
 | Claim | Line | Missing link | Disposition |
 | --- | ---: | --- | --- |
@@ -57,10 +57,11 @@ All three were SUPPORTED. Each now re-verifies with its old candidates plus the 
 ## Lab proof and observation
 
 - The proof `scripts/labs/proofs/ztt-0.5-editing-files.json` rebinds to the new page. Every block SHA-256 and page line is unchanged.
-- Block 18, statement 3 now expects the exact line `./broken-report.sh: line 5: unexpected EOF while looking for matching `"'` instead of the substrings `broken-report.sh: line` and `unexpected EOF while looking for matching`. A later Bash that names another line or rewords the message therefore fails the lab, which flags the page sentence.
+- Block 18, statement 3 now expects the exact line ``./broken-report.sh: line 5: unexpected EOF while looking for matching `"'`` instead of the substrings `broken-report.sh: line` and `unexpected EOF while looking for matching`. A later Bash that names another line or rewords the message therefore fails the lab, which flags the page sentence.
 - `lab_proof.py run` with a scratch `HOME` passed 25 of 25 statements on GNU Bash 5.3.9. Its proof SHA-256 is `cb07bce18b31a920b2d35676941f23f4dce77bc7e45ce09f65480391303e77d7`.
 - The same run with the expectation changed to `line 4` failed block 18 ("failed (exit 2) without the expected text"), so the new check can fail.
 - The observation record cites hosted run 47511107655 (GNU Bash 5.2.21, page `18f5a4fd`, identical blocks) and the local run (GNU Bash 5.3.9, page `03ce7a86`).
+- On #4214's first head `692b2b4b`, hosted "Lab proofs on kind" run 47520567312 (job 145675775577) passed 25 of 25 statements on GNU Bash 5.2.21 at page `03ce7a86`. Block 18, statement 3 printed the exact expected line.
 
 ## Frozen inventory
 
@@ -76,7 +77,7 @@ All three were SUPPORTED. Each now re-verifies with its old candidates plus the 
   - 18 are `affected` and 2 are `touched`. E05-044 and E05-052 share the edited lines 321 and 379.
   - The census scope is `changed`, with ranges 247-326, 360-417 and 602-674. E05-092 and E05-094 are removed.
   - A shadow census found 0 gaps across the 40 re-verified claims. It strips the page, the proof and the observation record from each claim's candidates. No verifier was called.
-- The editorial review at these final bytes is recorded separately once it returns. It replaces editorial call 5 (`fa0af336`), whose bytes are superseded.
+- The editorial review at these final bytes is recorded in [2026-12-05-zero-to-terminal-module-0.5-fix1-editorial.md](2026-12-05-zero-to-terminal-module-0.5-fix1-editorial.md): `gemini-4-neon-high`, APPROVE_WITH_NITS, 33/40 and 21/25. It replaces editorial call 5 (`fa0af336`), whose bytes are superseded.
 
 ## Owner follow-up
 
