@@ -58,7 +58,9 @@ Every batch settled `done` on its first launch, and each reply's SHA-256 equals 
 The probe also found one evidence error:
 - **S08-035** (SUPPORTED, batch 3) quotes `https://man.openbsd.org/ssh`, which is not one of that claim's candidates. The builder refuses it as `invalid_claim_evidence` ("verifier selected an uncaptured source").
 - Because the claim is SUPPORTED in this set, the next fix round would carry it and the receipt would refuse it.
-- If S08-035 would otherwise carry unchanged into that round, pass `--reverify S08-035` when building the packet. The builder re-verifies the claim without the flag only when its claim digest changes: wording, span text, heading scope or candidates. A line-number shift alone keeps the digest, so the flag is still needed then. If the repair removes the claim, the flag would make `packet` fail.
+- After building that round's packet, look for S08-035 in the packet's `lineage.carried`. If it is listed, rebuild with `--reverify S08-035`. If it is listed under `lineage.reverified`, or the repair removed the claim, do not pass the flag; for a removed claim the flag makes `packet` fail.
+  - The builder queues the claim on its own when its claim digest changes (wording, span text, heading scope or candidates). It also queues it as `affected` when an edit changes its surrounding context.
+  - A line-number shift alone keeps the digest and may still leave the claim carried.
 
 ### Negatives
 
