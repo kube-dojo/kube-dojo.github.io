@@ -2,11 +2,11 @@
   "schema_version": 2,
   "module_path": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
   "module_key": "k8s/cka/part2-workloads-scheduling/module-2.2-deployments",
-  "page_sha256": "b8f7c12cb410ff0e8f1ba587bd7741070d2953daa7f6c78dc542a7144b746d5d",
-  "page_commit": "2e33be582458df222309f219d9b672cdf3fb4fb9",
-  "page_blob": "53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+  "page_sha256": "8cec52dab2245acd3b1d31da900b8ae566d6d58409c5075322ab0e1a1c223769",
+  "page_commit": "335f1b0c2f4215735fd73742a49ba153df0dbb3d",
+  "page_blob": "570ff97de6b1887d9535d17e447b9a1800a50d80",
   "author": {
-    "identity": "claude-opus-5-5 (reseed: candidate repair, no page change), dispatched task turn-kd-26-cka22seed",
+    "identity": "claude-opus-5-5 (fix-round-3 repair: C191 and C163 page wording, editorial nit E1, C144 candidate meta/v1 types.go), dispatched task turn-kd-26-cka22fix3",
     "family": "anthropic",
     "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/issues/2280",
     "page_authors": [
@@ -36,6 +36,11 @@
         "identity": "claude/cto-fa49-cka22fix-opus",
         "family": "anthropic",
         "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/issues/2280"
+      },
+      {
+        "identity": "claude/turn-kd-26-cka22fix3",
+        "family": "anthropic",
+        "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/issues/2280"
       }
     ]
   },
@@ -47,7 +52,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5ec6883341ea6eff3ac499ab61d6825517420d56",
         "git-object://80485121f9d7ab8c0b023cbee42c0f5af3b17819",
         "git-object://b9eeaa23700a9cd4d3d5a32d6bbb8a4a14e75133"
@@ -60,7 +65,7 @@
       "line_end": 8,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-2.2-deployments/index.json"
       ]
     },
@@ -71,7 +76,7 @@
       "line_end": 9,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://ad80e430fe2575eb3c685e3ebb5a4675d2250db0",
         "git-object://8d4b698eb7206f64c569e686a555a5f1904ea9d0",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-2.2-deployments/index.json",
@@ -85,7 +90,7 @@
       "line_end": 12,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-2.2-deployments/index.json"
       ]
     },
@@ -96,7 +101,7 @@
       "line_end": 14,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://b46a29ae8a439d997b844857a933c0271df5fb43",
         "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/"
       ]
@@ -108,7 +113,7 @@
       "line_end": 16,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5ec6883341ea6eff3ac499ab61d6825517420d56",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/cka-2.2-deployments/index.json"
       ]
@@ -130,7 +135,7 @@
       "line_end": 26,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
@@ -143,7 +148,7 @@
       "line_end": 27,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
@@ -158,7 +163,7 @@
       "line_end": 28,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_image/",
@@ -175,7 +180,7 @@
       "line_end": 29,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/recreate.go",
@@ -217,7 +222,7 @@
       "candidate_source_refs": [
         "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
         "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/"
       ]
     },
@@ -1512,7 +1517,7 @@
       "line_end": 506,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.31.10"
@@ -1542,7 +1547,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_image.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/record_flags.go",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a"
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80"
       ]
     },
     {
@@ -1556,7 +1561,7 @@
         "https://raw.githubusercontent.com/docker-library/official-images/master/library/nginx",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.31.10",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md"
       ]
     },
@@ -1569,7 +1574,7 @@
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://kubernetes.io/releases/version-skew-policy/",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d"
       ]
     },
@@ -1764,8 +1769,8 @@
       "line_end": 580,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
+        "git-object://1f811ef041f81cb22e50d047208521e7c137a0e5",
         "git-object://7339e429addae11670ebd9f6926f1b050bf133bb",
         "git-object://5354462c3c0353aa33f4c973df4db9033557d077",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
@@ -1778,7 +1783,7 @@
       "line_end": 584,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go",
@@ -1794,7 +1799,7 @@
       "line_end": 586,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -1809,7 +1814,7 @@
       "line_end": 588,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
@@ -1823,7 +1828,7 @@
       "line_end": 593,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/"
       ]
@@ -1835,7 +1840,7 @@
       "line_end": 605,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go"
@@ -1848,7 +1853,7 @@
       "line_end": 612,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://kubernetes.io/releases/version-skew-policy/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go"
@@ -1861,7 +1866,7 @@
       "line_end": 618,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://kubernetes.io/docs/concepts/architecture/cgroups/",
         "https://raw.githubusercontent.com/moby/moby/v28.5.2/api/types/system/info.go"
@@ -1874,7 +1879,7 @@
       "line_end": 627,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
@@ -1891,7 +1896,7 @@
         "https://raw.githubusercontent.com/docker-library/official-images/master/library/nginx",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.31.10",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a"
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80"
       ]
     },
     {
@@ -1901,7 +1906,7 @@
       "line_end": 633,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://www.rfc-editor.org/rfc/rfc2606.html",
         "https://kubernetes.io/docs/concepts/containers/images/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
@@ -1915,7 +1920,7 @@
       "line_end": 640,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go"
       ]
     },
@@ -1926,7 +1931,7 @@
       "line_end": 651,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -1942,14 +1947,14 @@
       "line_end": 663,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/create/create.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://docs.docker.com/engine/manage-resources/contexts/",
-        "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
+        "git-object://1f811ef041f81cb22e50d047208521e7c137a0e5",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/lock.go",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/"
@@ -1962,7 +1967,7 @@
       "line_end": 667,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
@@ -1976,7 +1981,7 @@
         "https://raw.githubusercontent.com/docker-library/docs/master/nginx/README.md",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.31.10",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a"
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80"
       ]
     },
     {
@@ -2196,7 +2201,7 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
         "https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/object-meta/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-template-v1/",
-        "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
+        "git-object://1f811ef041f81cb22e50d047208521e7c137a0e5",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
@@ -2274,7 +2279,7 @@
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc2606.html",
         "https://kubernetes.io/docs/concepts/containers/images/",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a"
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80"
       ]
     },
     {
@@ -2300,12 +2305,13 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go"
       ]
     },
     {
       "claim_id": "C191",
-      "claim_text": "**Check:** the wait must fail with the controller's message, and the condition must confirm it.\n\n```bash\ndlab_must_fail 'deployment \"webapp\" exceeded its progress deadline' \\\n    rollout status deployment/webapp --timeout=2m --request-timeout=130s &&\n  condition=$(dlab get deployment webapp -o \\\n    'jsonpath={range .status.conditions[?(@.type==\"Progressing\")]}{.status}{\"|\"}{.reason}{end}') &&\n  [[ $condition == 'False|ProgressDeadlineExceeded' ]] &&\n  printf 'Progressing condition: %s\\n' \"$condition\" &&\n  dlab get rs -l app=webapp &&\n  dlab get pods -l app=webapp &&\n  dlab describe pods -l app=webapp --show-events=true",
+      "claim_text": "**Check:** the wait must fail with kubectl's progress-deadline message, and the condition must confirm it.\n\n```bash\ndlab_must_fail 'deployment \"webapp\" exceeded its progress deadline' \\\n    rollout status deployment/webapp --timeout=2m --request-timeout=130s &&\n  condition=$(dlab get deployment webapp -o \\\n    'jsonpath={range .status.conditions[?(@.type==\"Progressing\")]}{.status}{\"|\"}{.reason}{end}') &&\n  [[ $condition == 'False|ProgressDeadlineExceeded' ]] &&\n  printf 'Progressing condition: %s\\n' \"$condition\" &&\n  dlab get rs -l app=webapp &&\n  dlab get pods -l app=webapp &&\n  dlab describe pods -l app=webapp --show-events=true",
       "line_start": 837,
       "line_end": 848,
       "kind": "mixed",
@@ -2330,7 +2336,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/progress.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go",
@@ -2377,7 +2383,7 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/",
-        "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
+        "git-object://1f811ef041f81cb22e50d047208521e7c137a0e5",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
@@ -2421,7 +2427,7 @@
       "line_end": 888,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_pause/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_resume/",
@@ -2437,7 +2443,7 @@
       "line_end": 895,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/"
@@ -2466,7 +2472,7 @@
       "line_end": 908,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/util/deployment_util.go"
@@ -2514,13 +2520,13 @@
     },
     {
       "claim_id": "C150",
-      "claim_text": "Expect one extra ReplicaSet after the resume and a completed rollout with both template changes. While the Deployment was paused, the API server stored both edits in its Pod template, and the controller created no ReplicaSet for them. If the check counts two extra ReplicaSets, the Deployment was not paused when the edits landed. If the wait times out with no new replicas updated, resume the Deployment and run the check again.",
+      "claim_text": "Expect one extra ReplicaSet after the resume and a completed rollout with both template changes. While the Deployment was paused, the API server stored both edits in the Deployment's Pod template, and the controller created no ReplicaSet for them. If the check counts two extra ReplicaSets, the Deployment was not paused when the edits landed. If the wait times out with no new replicas updated, resume the Deployment and run the check again.",
       "line_start": 936,
       "line_end": 936,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_pause/",
@@ -2536,7 +2542,7 @@
       "line_end": 940,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/",
@@ -2672,8 +2678,8 @@
       "line_end": 995,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-        "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c"
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
+        "git-object://1f811ef041f81cb22e50d047208521e7c137a0e5"
       ]
     },
     {
@@ -2903,7 +2909,7 @@
       "line_end": 1130,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
@@ -2917,7 +2923,7 @@
       "line_end": 1157,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
@@ -2933,7 +2939,7 @@
       "line_end": 1170,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -2942,12 +2948,12 @@
     },
     {
       "claim_id": "C163",
-      "claim_text": "Expect kind to report deletion of `cka-deploylab-<suffix>`, then the final `Removed kind cluster ...` line. If Cleanup stops, fix the reported cause and run the Cleanup block again. If kind reports `failed to update kubeconfig`, remove only the run kubeconfig and its lock with `rm -f -- \"$DLAB_DIR/kubeconfig\" \"$DLAB_DIR/kubeconfig.lock\"` and rerun Cleanup. kind can read a missing kubeconfig as empty. If Docker switched daemons, switch your Docker context or `DOCKER_HOST` back to the recorded daemon before rerunning Cleanup.",
+      "claim_text": "Expect kind to report deletion of `cka-deploylab-<suffix>`, then Cleanup's own final `Removed kind cluster ...` line. If Cleanup stops, fix the reported cause and run the Cleanup block again. If kind reports `failed to update kubeconfig`, remove only the run kubeconfig and its lock with `rm -f -- \"$DLAB_DIR/kubeconfig\" \"$DLAB_DIR/kubeconfig.lock\"` and rerun Cleanup. kind can read a missing kubeconfig as empty. If Docker switched daemons, switch your Docker context or `DOCKER_HOST` back to the recorded daemon before rerunning Cleanup.",
       "line_start": 1175,
       "line_end": 1175,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
@@ -2966,7 +2972,7 @@
       "line_end": 1183,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/delete/delete.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -2983,7 +2989,7 @@
       "line_end": 1193,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
+        "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
         "git-object://5067ae024347d9028bb2d5ca2036844a1f3754b2"
       ]
     },
@@ -3157,9 +3163,9 @@
     }
   ],
   "sources": {
-    "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a": {
-      "retrieval_uri": "git-object://53e89da72da4bb0f40cb16b26b6d975e14d5435a",
-      "snapshot_digest": "sha256:b8f7c12cb410ff0e8f1ba587bd7741070d2953daa7f6c78dc542a7144b746d5d",
+    "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80": {
+      "retrieval_uri": "git-object://570ff97de6b1887d9535d17e447b9a1800a50d80",
+      "snapshot_digest": "sha256:8cec52dab2245acd3b1d31da900b8ae566d6d58409c5075322ab0e1a1c223769",
       "path": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md"
     },
     "git-object://5ec6883341ea6eff3ac499ab61d6825517420d56": {
@@ -3912,9 +3918,9 @@
       "text": "Kubernetes Documentation\nReference\nCommand line tool (kubectl)\nkubectl reference\nkubectl logs\n\nkubectl logs\nPrint the logs for a container in a pod\nSynopsis\nPrint the logs for a container in a pod or specified resource. If the pod has only one container, the container name is optional.kubectl logs [-f] [-p] (POD | TYPE/NAME) [-c CONTAINER]\n\nExamples # Return snapshot logs from pod nginx with only one container\n kubectl logs nginx\n \n # Return snapshot logs from pod nginx, prefixing each line with the source pod and container name\n kubectl logs nginx --prefix\n \n # Return snapshot logs from pod nginx, limiting output to 500 bytes\n kubectl logs nginx --limit-bytes=500\n \n # Return snapshot logs from pod nginx, waiting up to 20 seconds for it to start running.\n kubectl logs nginx --pod-running-timeout=20s\n \n # Return snapshot logs from pod nginx with multi containers\n kubectl logs nginx --all-containers=true\n \n # Return snapshot logs from all pods in the deployment nginx\n kubectl logs deployment/nginx --all-pods=true\n \n # Return snapshot logs from all containers in pods defined by label app=nginx\n kubectl logs -l app=nginx --all-containers=true\n \n # Return snapshot logs from all pods defined by label app=nginx, limiting concurrent log requests to 10 pods\n kubectl logs -l app=nginx --max-log-requests=10\n \n # Return snapshot of previous terminated ruby container logs from pod web-1\n kubectl logs -p -c ruby web-1\n \n # Begin streaming the logs from pod nginx, continuing even if errors occur\n kubectl logs nginx -f --ignore-errors=true\n \n # Begin streaming the logs of the ruby container in pod web-1\n kubectl logs -f -c ruby web-1\n \n # Begin streaming the logs from all containers in pods defined by label app=nginx\n kubectl logs -f -l app=nginx --all-containers=true\n \n # Display only the most recent 20 lines of output in pod nginx\n kubectl logs --tail=20 nginx\n \n # Show all logs from pod nginx written in the last hour\n kubectl logs --since=1h nginx\n \n # Show all logs with timestamps from pod nginx starting from August 30, 2024, at 06:00:00 UTC\n kubectl logs nginx --since-time=2024-08-30T06:00:00Z --timestamps=true\n \n # Show logs from a kubelet with an expired serving certificate\n kubectl logs --insecure-skip-tls-verify-backend nginx\n \n # Return snapshot logs from first container of a job named hello\n kubectl logs job/hello\n \n # Return snapshot logs from container nginx-1 of a deployment named nginx\n kubectl logs deployment/nginx -c nginx-1\n\nOptions\n--all-containers\n\nGet all containers' logs in the pod(s).\n--all-pods\n\nGet logs from all pod(s). Sets prefix to true.\n-c, --container string\n\nPrint the logs of this container\n-f, --follow\n\nSpecify if the logs should be streamed.\n-h, --help\n\nhelp for logs\n--ignore-errors\n\nIf watching / following pod logs, allow for any errors that occur to be non-fatal\n--insecure-skip-tls-verify-backend\n\nSkip verifying the identity of the kubelet that logs are requested from. In theory, an attacker could provide invalid log content back. You might want to use this if your kubelet serving certificates have expired.\n--limit-bytes int\n\nMaximum bytes of logs to return. Defaults to no limit.\n--max-log-requests int     Default: 5\n\nSpecify maximum number of concurrent logs to follow when using by a selector. Defaults to 5.\n--pod-running-timeout duration     Default: 20s\n\nThe length of time (like 5s, 2m, or 3h, higher than zero) to wait until at least one pod is running\n--prefix\n\nPrefix each log line with the log source (pod name and container name)\n-p, --previous\n\nIf true, print the logs for the previous instance of the container in a pod if it exists.\n-l, --selector string\n\nSelector (label query) to filter on, supports '=', '==', '!=', 'in', 'notin'.(e.g. -l key1=value1,key2=value2,key3 in (value3)). Matching objects must satisfy all of the specified label constraints.\n--since duration\n\nOnly return logs newer than a relative duration like 5s, 2m, or 3h. Defaults to all logs. Only one of since-time / since may be used.\n--since-time string\n\nOnly return logs after a specific date (RFC3339). Defaults to all logs. Only one of since-time / since may be used.\n--tail int     Default: -1\n\nLines of recent log file to display. Defaults to -1 with no selector, showing all log lines otherwise 10, if a selector is provided.\n--timestamps\n\nInclude timestamps on each line in the log output\nParent Options Inherited\n--as string\n\nUsername to impersonate for the operation. User could be a regular user or a service account in a namespace.\n--as-group strings\n\nGroup to impersonate for the operation, this flag can be repeated to specify multiple groups.\n--as-uid string\n\nUID to impersonate for the operation.\n--as-user-extra strings\n\nUser extras to impersonate for the operation, this flag can be repeated to specify multiple values for the same key.\n--cache-dir string     Default: \"$HOME/.kube/cache\"\n\nDefault cache directory\n--certificate-authority string\n\nPath to a cert file for the certificate authority\n--client-certificate string\n\nPath to a client certificate file for TLS\n--client-key string\n\nPath to a client key file for TLS\n--cluster string\n\nThe name of the kubeconfig cluster to use\n--context string\n\nThe name of the kubeconfig context to use\n--disable-compression\n\nIf true, opt-out of response compression for all requests to the server\n--insecure-skip-tls-verify\n\nIf true, the server's certificate will not be checked for validity. This will make your HTTPS connections insecure\n--kubeconfig string\n\nPath to the kubeconfig file to use for CLI requests.\n--kuberc string\n\nPath to the kuberc file to use for preferences. This can be disabled by exporting KUBECTL_KUBERC=false feature gate or turning off the feature KUBERC=off.\n--match-server-version\n\nRequire server version to match client version\n-n, --namespace string\n\nIf present, the namespace scope for this CLI request\n--password string\n\nPassword for basic authentication to the API server\n--profile string     Default: \"none\"\n\nName of profile to capture. One of (none|cpu|heap|goroutine|threadcreate|block|mutex|trace)\n--profile-output string     Default: \"profile.pprof\"\n\nName of the file to write the profile to\n--proxy-url string\n\nProxy URL to use for requests to the API server\n--request-timeout string     Default: \"0\"\n\nThe length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h). A value of zero means don't timeout requests.\n-s, --server string\n\nThe address and port of the Kubernetes API server\n--storage-driver-buffer-duration duration     Default: 1m0s\n\nWrites in the storage driver will be buffered for this duration, and committed to the non memory backends as a single transaction\n--storage-driver-db string     Default: \"cadvisor\"\n\ndatabase name\n--storage-driver-host string     Default: \"localhost:8086\"\n\ndatabase host:port\n--storage-driver-password string     Default: \"root\"\n\ndatabase password\n--storage-driver-secure\n\nuse secure connection with database\n--storage-driver-table string     Default: \"stats\"\n\ntable name\n--storage-driver-user string     Default: \"root\"\n\ndatabase username\n--tls-server-name string\n\nServer name to use for server certificate validation. If it is not provided, the hostname used to contact the server is used\n--token string\n\nBearer token for authentication to the API server\n--user string\n\nThe name of the kubeconfig user to use\n--username string\n\nUsername for basic authentication to the API server\n--version version[=true]\n\n--version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version\n--warnings-as-errors\n\nTreat warnings received from the server as errors and exit with a non-zero exit code\nSee Also\nkubectl - kubectl controls the Kubernetes cluster manager\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified August 26, 2026 at 11:17 PM PST: Update the kubectl reference for v1.37 (43d4354c0d)\n\nThis page is automatically generated.\nIf you plan to report an issue with this page, mention that the page is auto-generated in your issue description. The fix may need to happen elsewhere in the Kubernetes project.",
       "text_extraction": "html-main-v1"
     },
-    "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c": {
-      "retrieval_uri": "git-object://efd167e41fb143c0fcdbaa5d315a61c48b4fec5c",
-      "snapshot_digest": "sha256:ac14f2566fa510461ddf5bbd52d64464d4442f01320f15847910e2eaf5fef941",
+    "git-object://1f811ef041f81cb22e50d047208521e7c137a0e5": {
+      "retrieval_uri": "git-object://1f811ef041f81cb22e50d047208521e7c137a0e5",
+      "snapshot_digest": "sha256:aca0e40083a0ba84b6878da3ef5ba4db96e554fbf7c17650033033bcb67f6e9b",
       "path": "scripts/labs/proofs/cka-2.2-deployments.json"
     },
     "git-object://7339e429addae11670ebd9f6926f1b050bf133bb": {
@@ -4180,7 +4186,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:bab47df06f6a5268b20896be2de501cc1e89c0a19940c2f44a886c8f06dd2d2d",
+    "seed_digest": "sha256:09e384de87adcb59eb1bff079dbb30ecb5f1b423ddbd1a06183c787114c70044",
     "page_digest": "sha256:b8f7c12cb410ff0e8f1ba587bd7741070d2953daa7f6c78dc542a7144b746d5d"
   }
 }
