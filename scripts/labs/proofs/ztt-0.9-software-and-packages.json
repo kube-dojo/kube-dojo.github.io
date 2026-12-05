@@ -1,0 +1,269 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
+  "page_sha256": "aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Task 1: Refresh the Package Catalog",
+      "line": 476,
+      "lang": "bash",
+      "sha256": "fe1deab9a1a8d1a1cc3d4da9660de8abbe98790511d434e078843faa377c96a2",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test \"$(dpkg-query -W -f='${db:Status-Status}' htop 2>/dev/null)\" != installed",
+        "test \"$(dpkg-query -W -f='${db:Status-Status}' tree 2>/dev/null)\" != installed"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Refresh the Package Catalog",
+      "line": 482,
+      "lang": "bash",
+      "sha256": "14afd7eaba8b396ec56852d79318ece8fb8596993e9a2ffe2f72b56d91b27a62",
+      "run": "skip",
+      "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Install and Run `htop`",
+      "line": 496,
+      "lang": "bash",
+      "sha256": "955c306b1db07a7fb275a713f730fc3730ed29dbb6fdc593bbb819d05eb9d9e0",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Could not open lock file",
+            "(13: Permission denied)",
+            "are you root?"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Install and Run `htop`",
+      "line": 502,
+      "lang": "bash",
+      "sha256": "4c355bb3be1eca461e096d2d844ff5e5ea9250f0a64180fe357d70dc91c18280",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Unpacking htop",
+        "Setting up htop"
+      ],
+      "verify": [
+        "dpkg-query -W -f='${db:Status-Status}\\n' htop | grep -qx installed"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Install and Run `htop`",
+      "line": 508,
+      "lang": "bash",
+      "sha256": "834d121b7dd5687bb88390f1c734d39b6cc835cd4d63ecda1dac17d72c62f31f",
+      "run": "skip",
+      "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Install and Run `htop`",
+      "line": 514,
+      "lang": "bash",
+      "sha256": "436241c8cae625d734e5913f75dc97a3c673745c38dfdfbf08c30d8de9868c75",
+      "run": "skip",
+      "reason": "Interactive full-screen program that the learner quits with q; the harness closes stdin and has no terminal. Block 12 runs htop --version to prove the installed executable starts."
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Install and Use `tree`",
+      "line": 528,
+      "lang": "bash",
+      "sha256": "a2b8780c04ee4dde87633aa292dd68bd6a36cca129db6230d5c775642f18d464",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Unpacking tree",
+        "Setting up tree"
+      ],
+      "verify": [
+        "dpkg-query -W -f='${db:Status-Status}\\n' tree | grep -qx installed"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Install and Use `tree`",
+      "line": 534,
+      "lang": "bash",
+      "sha256": "cea51cad879565ea26b72254f048f3733aa13160b16e591afb37c84ae7c6644e",
+      "run": "skip",
+      "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Install and Use `tree`",
+      "line": 540,
+      "lang": "bash",
+      "sha256": "611552e9f25bb713b201f249ef71d86b8839bca984b9c766a98fc6605066d2f5",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "notes",
+        "recipes",
+        "desserts",
+        "tiramisu.txt",
+        "directories, 1 file"
+      ],
+      "verify": [
+        "test -f ~/kubedojo-tree-practice/recipes/desserts/tiramisu.txt",
+        "test -d ~/kubedojo-tree-practice/notes"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Install and Use `tree`",
+      "line": 550,
+      "lang": "bash",
+      "sha256": "38501f2390acfc52bb13e8ff99e12457009f556f585bb43c1bf57adc989d66d2",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "[error opening dir]",
+            "0 directories, 0 files"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Install and Use `tree`",
+      "line": 556,
+      "lang": "bash",
+      "sha256": "afb0350ecc8c260921ac7e9da1ae58e91531245e15e29f0487919b0fcddca6ae",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "notes",
+        "recipes",
+        "directories, 0 files"
+      ],
+      "verify": [
+        "! tree -L 1 ~/kubedojo-tree-practice | grep -q -e desserts -e tiramisu"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Search, List, and Check Versions",
+      "line": 584,
+      "lang": "bash",
+      "sha256": "14b7220c896665c5e2c2402bb8fb30f4084bb5de163422318bf44dc76fc5e3c2",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "does not have a stable CLI interface",
+        "[installed",
+        "htop 3."
+      ],
+      "verify": [
+        "apt list --installed 2>/dev/null | head -n 20 | grep -q '\\[installed'",
+        "htop --version | grep -Eq '^htop 3\\.'"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Search, List, and Check Versions",
+      "line": 592,
+      "lang": "bash",
+      "sha256": "d43e626020f96eac4c1f6eb318a5af04eeb8e5ecce3da63e1ece451542eb5425",
+      "run": "skip",
+      "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Inspect Dependencies",
+      "line": 620,
+      "lang": "bash",
+      "sha256": "06fce7d4f91cd031926f03c8e8671828c1475f4aa21445a22b9b06c966dd2b7d",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Depends:",
+        "Suggests:",
+        "Installed:",
+        "Candidate:",
+        "Version table:"
+      ],
+      "verify": [
+        "apt-cache depends htop | grep -Eq '^ +Depends:'",
+        "apt-cache depends htop | grep -Eq '^ +Suggests:'",
+        "apt-cache policy htop | grep -Eq '^ +Installed:'",
+        "apt-cache policy htop | grep -Eq '^ +Candidate:'",
+        "apt-cache policy htop | grep -Eq '^ +Version table:'",
+        "apt-cache policy htop | grep -Eq '^ +[0-9]+ /var/lib/dpkg/status$'",
+        "apt-cache policy htop | grep -Eq '^ +[0-9]+ .+ Packages$'"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Inspect Dependencies",
+      "line": 628,
+      "lang": "bash",
+      "sha256": "0bdd8f2fd87ff0e49f75b60d905f0ad6ff7f3efb494928b11c5cf829a5d3c06a",
+      "run": "skip",
+      "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
+    },
+    {
+      "n": 16,
+      "heading": "Task 6: Package Diagnostics (Unguided)",
+      "line": 647,
+      "lang": "text",
+      "sha256": "540d891fea317a1c56c774c5ff9eb68542a69d8b7fe9396ba7e8f2e97324f2e6",
+      "run": "skip",
+      "reason": "Synthetic transcript A for the Task 6 diagnosis; text to read, not a command."
+    },
+    {
+      "n": 17,
+      "heading": "Task 6: Package Diagnostics (Unguided)",
+      "line": 658,
+      "lang": "text",
+      "sha256": "2b1f10577ca4fab5244e25bcb0911f8f894f8d81628ec3c5eff4ae77a7988841",
+      "run": "skip",
+      "reason": "Synthetic transcript B for the Task 6 diagnosis; text to read, not a command."
+    },
+    {
+      "n": 18,
+      "heading": "Task 6: Package Diagnostics (Unguided)",
+      "line": 674,
+      "lang": "text",
+      "sha256": "9d1531556da6047ba7e4ccaeb1140e3e90d6e6569b6634e67c1f1f30c4902921",
+      "run": "skip",
+      "reason": "Synthetic transcript C for the Task 6 diagnosis; text to read, not a command."
+    },
+    {
+      "n": 19,
+      "heading": "Cleanup",
+      "line": 715,
+      "lang": "bash",
+      "sha256": "80347c64e743ce4cadc76f0ef72290cff7f34b546f39d59c7b83cbf4fd2709e2",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Listing..."
+      ],
+      "verify": [
+        "test ! -e ~/kubedojo-tree-practice",
+        "! apt list --installed tree 2>/dev/null | grep -q '^tree/'",
+        "! dpkg-query -W -f='${db:Status-Status}\\n' tree 2>/dev/null | grep -qx installed"
+      ]
+    }
+  ]
+}
