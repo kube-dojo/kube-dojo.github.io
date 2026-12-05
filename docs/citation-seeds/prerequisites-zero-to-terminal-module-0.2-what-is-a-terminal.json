@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal",
   "page_sha256": "b80e723ec5a8de2cb719eee85528bda3ca7f29ab8d0e5853ae56999c9839538a",
-  "page_commit": "4e08c323e720f6a3e0a1d7615c5dd752db1a8020",
+  "page_commit": "14c311025bc06481e93b62a79db124997b3fd4c9",
   "page_blob": "7008236dd191f5370949c041e590cacd3fb996a3",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -1453,7 +1453,8 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://7008236dd191f5370949c041e590cacd3fb996a3",
-        "https://manpages.debian.org/stable/bash/bash.1.en.html"
+        "https://manpages.debian.org/stable/bash/bash.1.en.html",
+        "https://raw.githubusercontent.com/zsh-users/zsh/zsh-5.9/Doc/Zsh/exec.yo"
       ]
     },
     {
