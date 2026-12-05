@@ -979,3 +979,120 @@ def test_card_seeded_defects_are_refused_in_a_fix_round(lineage_repo, seeded):
     with pytest.raises(builder.BatchRefusal) as error:
         builder.receipt(root, seed_path, packet_path, verdicts, None, prior_seed, prior_verdicts)
     assert (error.value.code, error.value.retryable) == ("claim_verdict", False)
+
+
+# Candidate coverage (#4177): a claim's code literals must occur in at least one candidate source.
+COVERAGE_PAGE = (
+    "---\ntitle: Pilot\n---\n"
+    "Roll back with `kubectl rollout undo deployment/web --to-revision=2`.\n"
+    "Watch `.status.readyReplicas` until it matches.\n"
+    "\n```bash\n"
+    "web() {\n"
+    "  command kubectl --namespace demo \"$@\"\n"
+    "}\n"
+    "web patch deployment web -p '{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"note\":\"now\"}}}}}'  # restart\n"
+    "```\n\n"
+    "Here kubectl reads the rollout history.\n"
+)
+# Each literal the page's code states, as the facts file spells it (case and spacing differ on purpose).
+COVERAGE_FACTS = {
+    "kubectl rollout undo": "KUBECTL ROLLOUT   UNDO", "--to-revision": "--to-revision",
+    "status.readyreplicas": "Status.ReadyReplicas", "--namespace": "--namespace", "kubectl patch": "kubectl patch",
+    "spec.template": "spec.template", "template.metadata": "template.metadata", "metadata.annotations": "metadata.annotations",
+}
+COVERAGE_CLAIMS = {"L1": (4, 4), "L2": (5, 5), "L3": (8, 11), "L4": (14, 14)}
+
+
+def _coverage_repo(root, missing=()):
+    """Commit the page and a facts file lacking the `missing` literals in a new repository; return proposals."""
+    root.mkdir()
+    builder.git(root, "init", "-q")
+    facts = "\n".join(f"{spelled} is documented here." for literal, spelled in COVERAGE_FACTS.items() if literal not in missing)
+    _commit(root, {PAGE: COVERAGE_PAGE, "docs/facts.md": facts + "\n"})
+    lines = COVERAGE_PAGE.splitlines()
+    return {"author": {"identity": "gpt-6.1-terra", "family": "openai", "evidence_ref": "work-record/pilot"}, "claims": [
+        {"claim_id": cid, "claim_text": "\n".join(lines[start - 1:end]), "line_start": start, "line_end": end,
+         "kind": "internal", "candidate_sources": [{"path": "docs/facts.md"}]}
+        for cid, (start, end) in COVERAGE_CLAIMS.items()
+    ]}
+
+
+def _coverage_seed(root, missing=(), waivers=None):
+    proposals = _coverage_repo(root, missing)
+    if waivers is not None:
+        proposals["coverage_waivers"] = waivers
+    seed_path = root / "seed.json"
+    builder.write_json(seed_path, builder.seed(root, PAGE, proposals))
+    return seed_path
+
+
+@pytest.mark.parametrize("claim,literal", [
+    ("L1", "--to-revision"), ("L1", "kubectl rollout undo"), ("L2", "status.readyreplicas"),
+    ("L3", "metadata.annotations"), ("L3", "kubectl patch"),
+])
+def test_candidate_coverage_gap_is_refused_before_any_verifier_batch(tmp_path, capsys, claim, literal):
+    """Defect class: a claim whose stated flag, field path, patch path or command no candidate contains
+    reaches a verifier batch. Prose words and shell comments are not literals; the complete source passes."""
+    root = tmp_path / "gap"
+    seed_path = _coverage_seed(root, missing=[literal])
+    with pytest.raises(builder.BatchRefusal) as refused:
+        builder.packet(root, seed_path)
+    assert (refused.value.code, refused.value.retryable) == ("candidate_coverage_gap", False)
+    assert f"claim {claim}: no candidate contains {literal!r} (candidates: docs/facts.md)" in str(refused.value)
+    assert str(refused.value).count("claim ") == 1
+    output = root / "packet.json"
+    with pytest.raises(SystemExit):
+        builder.main(["--repo-root", str(root), "packet", "--seed", str(seed_path), "--output", str(output)])
+    assert json.loads(capsys.readouterr().err)["status"] == "candidate_coverage_gap" and not output.exists()
+    complete = tmp_path / "complete"
+    seed_path = _coverage_seed(complete)
+    assert builder.main(["--repo-root", str(complete), "packet", "--seed", str(seed_path), "--output", str(complete / "packet.json")]) == 0
+    assert "coverage_waivers" not in builder.read_json(complete / "packet.json")
+
+
+def test_coverage_waiver_is_recorded_in_seed_and_packet_but_not_in_verifier_batches(tmp_path):
+    """Defect classes: an unrecorded waiver, a waiver shown to the verifier, and a stale or malformed waiver."""
+    waiver = {"claim_id": "L1", "literal": "--TO-REVISION", "reason": "Fixture: the flag is documented in a source not captured here."}
+    seed_path = _coverage_seed(tmp_path / "waived", missing=["--to-revision"], waivers=[waiver])
+    assert builder.read_json(seed_path)["coverage_waivers"] == [waiver]
+    current = builder.packet(tmp_path / "waived", seed_path)
+    assert current["coverage_waivers"] == [waiver]
+    packet_path = tmp_path / "packet.json"
+    builder.write_json(packet_path, current)
+    assert "coverage_waivers" not in builder.batch_packet(packet_path, PARENT, 1)
+    for index, stale in enumerate(([{**waiver, "literal": "kubectl patch", "claim_id": "L3"}], [waiver, {**waiver, "claim_id": "L4"}])):
+        root = tmp_path / f"stale-{index}"
+        with pytest.raises(ValueError, match="name no coverage gap"):
+            builder.packet(root, _coverage_seed(root, missing=["--to-revision"], waivers=stale))
+    proposals = _coverage_repo(tmp_path / "malformed", missing=["--to-revision"])
+    for malformed in ([], [{**waiver, "reason": " "}], [{**waiver, "claim_id": "L9"}], [waiver, {**waiver, "literal": "--to-revision"}]):
+        with pytest.raises(ValueError, match="coverage"):
+            builder.seed(tmp_path / "malformed", PAGE, {**proposals, "coverage_waivers": malformed})
+
+
+def test_receipt_accepts_a_packet_built_before_the_coverage_check(tmp_path):
+    """Defect class: the packet-time check invalidates an in-flight round whose packet predates it."""
+    root = tmp_path / "round"
+    seed_path = _coverage_seed(root, missing=["--to-revision"])
+    packet_path = root / "packet.json"
+    builder.write_json(packet_path, builder.packet(root, seed_path, check_coverage=False))
+    current = builder.read_json(packet_path)
+    verdicts = {
+        "schema": builder.VERIFIER_SCHEMA, "page_digest": current["page_digest"], "seed_digest": current["seed_digest"],
+        "packet_digest": builder.digest(packet_path.read_bytes()), "coverage_complete": True,
+        "verifier": {"identity": "claude-independent-run", "family": "anthropic"},
+        "run": {"identity": "fixture-verification", "status": "complete"},
+        "claims": [_row(current, claim, "SUPPORTED") for claim in current["claims"]],
+    }
+    assert [row["claim_id"] for row in builder.receipt(root, seed_path, packet_path, verdicts)["claims"]] == list(COVERAGE_CLAIMS)
+
+
+def test_fix_round_refuses_only_claims_bound_for_a_verifier_batch(tmp_path):
+    """Defect class: a fix round refuses a carried claim that no verifier batch will judge."""
+    root = tmp_path / "fix"
+    current = builder.packet(root, _coverage_seed(root, missing=["--to-revision"]), check_coverage=False)
+    current["lineage"] = {"reverified": [{"claim_id": "L2", "reason": "touched"}]}
+    builder.refuse_coverage_gaps(current)
+    current["lineage"]["reverified"].append({"claim_id": "L1", "reason": "source_changed"})
+    with pytest.raises(builder.BatchRefusal, match="claim L1"):
+        builder.refuse_coverage_gaps(current)

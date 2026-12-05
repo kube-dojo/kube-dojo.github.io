@@ -143,6 +143,54 @@ writing. New captures record both; non-200 or truncated captures are refused.
   --output docs/content-upgrade/reviews/kb-packet.json
 ```
 
+### Candidate coverage check
+
+Before any verifier batch is spent, `packet` checks that every code literal a
+claim states occurs in at least one of its candidate sources. Code is the
+claim's inline code spans and its fenced code lines, without shell comments;
+prose words are never literals. `LITERAL_PATTERNS` in the builder is the one
+table of literal patterns:
+
+| Literal | Example in the claim | Literal checked |
+| --- | --- | --- |
+| `flag` | `--to-revision=2` | `--to-revision` |
+| `field_path` | `.spec.template.spec.containers[0].image` | `spec.template` (first two fields of a leading-dot or `metadata`/`spec`/`status` path) |
+| `json_path` | `{"metadata":{"annotations":{...}}}` | `metadata.annotations` (each pair of nested object keys) |
+| `command` | `kubectl rollout undo deployment/web` | `kubectl rollout undo` (`kubectl`, `kind` or `bash` and its subcommand, plus the next word when a TYPE/NAME argument follows) |
+
+A shell alias or function the page defines to run one of those programs, such
+as `dlab() { command kubectl ... "$@"; }`, counts as that program. Matching
+ignores case and collapses whitespace, in each source's text between
+redaction markers. A source that contains the literal is not evidence of
+support; the verifier still judges every claim. A candidate that is the page
+itself contains every literal the claim states, so the check passes that
+claim; the verifier judges whether the citation is circular.
+
+A gap refuses the packet with `candidate_coverage_gap` (not retryable). Its
+`detail` names each claim, the literals no candidate contains and the
+candidates. Add a candidate source that contains the literal and reseed, or,
+when the literal is right but no source can spell it (a page-defined name, a
+path composed from several schema pages), record a waiver in the proposals
+file:
+
+```json
+"coverage_waivers": [{
+  "claim_id": "C035",
+  "literal": "status.readyreplicas",
+  "reason": "readyReplicas is a DeploymentStatus field in the deployment-v1 reference, which lists fields without dotted paths."
+}]
+```
+
+`seed` copies the waivers into the seed and `packet` into the packet record;
+verifier batches never see them. Each waiver needs a claim ID, the literal as
+the refusal names it and a reason. A waiver that names no current gap, an
+unknown claim or a repeated literal is refused; omit `coverage_waivers` when
+nothing is waived. In a fix round (section 3) only claims bound for a new
+batch are refused; a carried claim keeps its prior verdict. Run `packet` right
+after `seed`, before committing the seed: the seed need not be committed for
+`packet`, only the page. `receipt` rebuilds the packet without this check, so
+a packet built before the check stays receivable.
+
 Outputs must be new files. Keep earlier attempts and negative verdicts. After a
 page or seed change, prepare a new packet and obtain a new recorded verdict;
 a fix round may carry unchanged verdicts forward only through section 3.
@@ -238,6 +286,7 @@ stays in its own attempt file.
 
 | Class | Codes | Next step |
 | --- | --- | --- |
+| Seed (at `packet`) | `candidate_coverage_gap` | add a candidate that contains the literal or a waiver, reseed (section 1) |
 | Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
 | Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
 | Verdict | `claim_verdict` (`UNREADABLE` is retryable), `material_omissions`, `verdict_flip`, `invalid_adjudication` | editorial or source work, or adjudication (section 3) |

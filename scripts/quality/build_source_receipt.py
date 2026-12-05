@@ -50,6 +50,28 @@ EXTRACTIONS = ("html-main-v1", "full-v1")
 REDACTED = "+redact-v1"
 REDACTION_NOTE = (" A [redacted:<detector>] marker replaces an example credential the secret scanner reported;"
                   " it is not upstream text, so quote only text between markers.")
+# Candidate coverage (procedure section 1): before any verifier batch, every code literal a claim
+# states must occur, whitespace- and case-normalized, in at least one of its candidate sources.
+# Code is a claim's inline code spans and its fenced code lines without shell comments. Each entry
+# is (pattern, literal template); change this table, not the check.
+COVERAGE_PROGRAMS = "kubectl|kind|bash"
+LITERAL_PATTERNS = {
+    # An option without its value: --to-revision=2 states --to-revision.
+    "flag": (r"(?<![\w-])--[a-z][a-z0-9-]*", r"\g<0>"),
+    # The first two fields of a leading-dot path or a metadata/spec/status path:
+    # .spec.template.spec.containers[0].image states spec.template.
+    "field_path": ((r"(?<![\w$/.\]-])(?:\.|(?=(?:metadata|spec|status)\.))(?P<root>[a-z][A-Za-z0-9]*)"
+                    r"\.(?P<field>[a-z][A-Za-z0-9]*)(?![\w(/-])"), r"\g<root>.\g<field>"),
+    # Two nested JSON object keys, as in a patch: {"metadata":{"annotations":{...}}} states metadata.annotations.
+    "json_path": (r'\\?"(?P<parent>[A-Za-z][\w-]*)\\?"\s*:\s*\{\s*(?=\\?"(?P<child>[A-Za-z][\w-]*)\\?"\s*:\s*\{)',
+                  r"\g<parent>.\g<child>"),
+    # A program and its subcommand, plus the next word when a TYPE/NAME argument follows it:
+    # kubectl rollout undo deployment/web states kubectl rollout undo.
+    "command": ((rf"(?<![\w$/.-])(?P<program>{COVERAGE_PROGRAMS})[ \t]+(?P<words>[a-z][a-z-]*"
+                 r"(?:[ \t]+[a-z][a-z-]*(?=[ \t]+[a-z][\w.-]*/))?)(?![\w./=-])"), r"\g<program> \g<words>"),
+}
+# A shell alias or function the page defines to run a program; its uses count as that program.
+WRAPPER_PATTERN = rf"(?m)^[ \t]*(?:alias[ \t]+(?P<alias>[\w-]+)=['\"]?|(?P<function>[\w-]+)[ \t]*\(\)[ \t]*\{{\s*(?:command[ \t]+)?)(?P<program>{COVERAGE_PROGRAMS})\b"
 
 
 class MainTextExtractor(fetch_citation._TextExtractor):
@@ -453,6 +475,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         "author": author, "claims": claims, "sources": sources,
         "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
     }
+    if "coverage_waivers" in proposals:
+        result["coverage_waivers"] = coverage_waivers(proposals["coverage_waivers"], set(ids))
     if parent_seed is not None:
         parent_raw = parent_seed.read_bytes()
         parent = json.loads(parent_raw)
@@ -494,44 +518,129 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
         require(all(ref.startswith(prefixes[claim["kind"]]) for ref in refs), "source kind mismatch")
         if claim["kind"] == "mixed":
             require(any(ref.startswith("git-object://") for ref in refs) and any(ref.startswith("https://") for ref in refs), "mixed claim requires both internal and external sources")
-    return {
+    current = {
         "schema": "kubedojo.source_packet.v1", "page": data["module_path"],
         "page_digest": digest(raw), "seed_digest": digest(seed_raw),
         "author": identity(data["author"]), "page_text": raw.decode(),
         "claims": claims, "sources": sources,
         "instructions": "Inspect full page for omitted material claims. Record every claim verdict with exact source, quote, locator and rationale. Set coverage_complete false for omissions. Never infer support from digest or matching text. Write kubedojo.source_verdicts.v1 JSON as documented in source-receipt-procedure.md."
         + (REDACTION_NOTE if any("redactions" in source for source in sources.values()) else ""),
-    }, data, raw
+    }
+    if "coverage_waivers" in data:
+        current["coverage_waivers"] = coverage_waivers(data["coverage_waivers"], set(ids))
+    return current, data, raw
 
 
 def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
-           prior_verdicts: Path | None = None, requested: list[str] | tuple = (), full_census: bool = False) -> dict:
-    """Build the verifier packet; a seed with a parent inventory also gets its fix-round lineage."""
+           prior_verdicts: Path | None = None, requested: list[str] | tuple = (), full_census: bool = False,
+           check_coverage: bool = True) -> dict:
+    """Build the verifier packet; a seed with a parent inventory also gets its fix-round lineage.
+
+    The candidate-coverage check refuses the packet before any verifier batch is spent; receipt
+    rebuilds without it, so a packet built before the check stays receivable.
+    """
     current, data, raw = _inventory(root, seed_path)
     if "parent" not in data:
         require(prior_seed is None and prior_verdicts is None and not requested and not full_census, "prior inputs require a seed created with --parent-seed")
-        return current
-    require(prior_seed is not None and prior_verdicts is not None,
-            "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
-    current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
+    else:
+        require(prior_seed is not None and prior_verdicts is not None,
+                "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
+        current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
+    if check_coverage:
+        refuse_coverage_gaps(current)
     return current
 
 
-def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[tuple[int, ...]]]:
-    """Per line: its Markdown heading path (scope) and the starts of the blocks forming its context.
+def normalized(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def coverage_waivers(value: object, claim_ids: set[str]) -> list[dict]:
+    """Validate the author's coverage waivers: each names a claim, one of its literals and the reason."""
+    require(isinstance(value, list) and bool(value) and all(
+        isinstance(entry, dict) and set(entry) == {"claim_id", "literal", "reason"}
+        and all(isinstance(entry[key], str) and bool(entry[key].strip()) for key in entry) for entry in value),
+        "invalid coverage_waivers; omit it when nothing is waived, else give each waiver a claim_id, literal and reason")
+    keys = [(entry["claim_id"], normalized(entry["literal"])) for entry in value]
+    require(len(set(keys)) == len(keys) and all(cid in claim_ids for cid, _ in keys),
+            "coverage waiver names an unknown claim or repeats a literal")
+    return value
+
+
+def code_literals(claim: dict, lines: list[str], fenced: list[bool], wrappers: dict[str, str]) -> list[str]:
+    """The normalized LITERAL_PATTERNS matches in the claim's inline code spans and fenced code lines."""
+    span = "\n".join(lines[claim["line_start"] - 1:claim["line_end"]])
+    first = claim["line_start"] - 1 + span[:span.index(claim["claim_text"])].count("\n")
+    code = []
+    for number, line in enumerate(claim["claim_text"].split("\n"), first):
+        code += [re.sub(r"(?:^|\s)#.*", "", line)] if fenced[number] else re.findall(r"(?<!`)`([^`\n]+)`(?!`)", line)
+    literals = []
+    for text in code:
+        if wrappers:
+            text = re.sub(rf"(?<![\w$/.-])(?:{'|'.join(map(re.escape, wrappers))})(?![\w-])", lambda match: wrappers[match.group()], text)
+        for pattern, template in LITERAL_PATTERNS.values():
+            literals += [normalized(match.expand(template)) for match in re.finditer(pattern, text)]
+    return list(dict.fromkeys(literals))
+
+
+def coverage_gaps(current: dict) -> list[tuple[str, str]]:
+    """(claim ID, literal) for each code literal that none of the claim's candidate sources contains."""
+    page = current["page_text"]
+    lines = page.splitlines()
+    fenced = _page_structure(lines)[2]
+    wrappers = {match["alias"] or match["function"]: match["program"] for match in re.finditer(WRAPPER_PATTERN, page)}
+    texts: dict[str, list[str]] = {}
+    gaps = []
+    for claim in current["claims"]:
+        for ref in claim["candidate_source_refs"]:
+            if ref not in texts:
+                texts[ref] = [normalized(stretch) for stretch in unredacted_stretches(current["sources"][ref])]
+        for literal in code_literals(claim, lines, fenced, wrappers):
+            if not any(literal in text for ref in claim["candidate_source_refs"] for text in texts[ref]):
+                gaps.append((claim["claim_id"], literal))
+    return gaps
+
+
+def refuse_coverage_gaps(current: dict) -> None:
+    """Refuse when a claim bound for a verifier batch states a literal no candidate contains, unless waived."""
+    gaps = coverage_gaps(current)
+    waived = {(entry["claim_id"], normalized(entry["literal"])) for entry in current.get("coverage_waivers", [])}
+    stale = sorted(waived - set(gaps))
+    require(not stale, f"coverage waivers {stale} name no coverage gap; correct or remove them")
+    batched = {claim["claim_id"] for batch in _batch_plan(current) for claim in batch}
+    missing: dict[str, list[str]] = {}
+    for cid, literal in gaps:
+        if cid in batched and (cid, literal) not in waived:
+            missing.setdefault(cid, []).append(literal)
+    if missing:
+        refs = {claim["claim_id"]: claim["candidate_source_refs"] for claim in current["claims"]}
+        raise BatchRefusal("candidate_coverage_gap", "; ".join(
+            f"claim {cid}: no candidate contains {', '.join(map(repr, literals))} (candidates: "
+            + ", ".join(current["sources"][ref].get("path", ref) for ref in refs[cid]) + ")"
+            for cid, literals in missing.items()
+        ) + ". Add a candidate source that contains each literal and reseed, or record a coverage waiver with its reason",
+            retryable=False)
+
+
+def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[tuple[int, ...]], list[bool]]:
+    """Per line: its Markdown heading path (scope), the starts of the blocks forming its context, and
+    whether it is code inside a fence.
 
     A block runs from a heading to the next heading of any level, outside code fences; block 0 holds
     the frontmatter and page introduction. A line's context is its own block plus the block of every
     enclosing heading and block 0, because prose that frames a section can change what it asserts.
     """
-    paths, contexts, stack, fence = [], [], [], ""
+    paths, contexts, fenced, stack, fence = [], [], [], [], ""
     front = bool(lines) and lines[0].strip() == "---"
     for index, line in enumerate(lines):
+        code = False
         if front:
             front = not (index and line.strip() == "---")
         elif fence:
             if re.fullmatch(rf"\s*{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
                 fence = ""
+            else:
+                code = True
         elif match := re.match(r"\s*(`{3,}|~{3,})", line):
             fence = match.group(1)
         elif match := re.match(r"(#{1,6})\s", line):
@@ -539,7 +648,8 @@ def _page_structure(lines: list[str]) -> tuple[list[list[str]], list[tuple[int, 
             stack = [entry for entry in stack if entry[0] < level] + [(level, line.strip(), index)]
         paths.append([text for _, text, _ in stack])
         contexts.append((0, *(start for _, _, start in stack)))
-    return paths, contexts
+        fenced.append(code)
+    return paths, contexts, fenced
 
 
 def changed_context(old_lines: list[str], new_lines: list[str]) -> list[bool]:
@@ -746,9 +856,9 @@ def _subpacket(current: dict, packet_digest: str, parent_task: str, selected: li
     require(current.get("schema") == "kubedojo.source_packet.v1", "invalid packet schema")
     require(bool(parent_task.strip()), "parent dispatch task is required")
     refs = {ref for claim in selected for ref in claim["candidate_source_refs"]}
-    # Prior judgments never reach a verifier: the new judgment stays blind to them.
+    # Prior judgments and the author's coverage waivers never reach a verifier: its judgment stays blind to them.
     return {
-        **{key: value for key, value in current.items() if key != "lineage"},
+        **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers")},
         "packet_digest": packet_digest, "parent_task": parent_task, "claims": selected,
         "sources": {key: source for key, source in current["sources"].items() if key in refs},
     }
@@ -1042,7 +1152,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     recorded_packet = json.loads(packet_raw)
     packet_lineage = recorded_packet.get("lineage", {}) if isinstance(recorded_packet, dict) else {}
     current = packet(root, seed_path, prior_seed, prior_verdicts, packet_lineage.get("requested", []),
-                     packet_lineage.get("census_scope") == "page")
+                     packet_lineage.get("census_scope") == "page", check_coverage=False)
     require(recorded_packet == current, "verifier packet is stale")
     require(verdicts.get("schema") == VERIFIER_SCHEMA, "invalid verifier-output schema")
     for field in ("page_digest", "seed_digest"):
@@ -1142,7 +1252,9 @@ def main(argv: list[str] | None = None) -> int:
             selector.add_argument("--adjudicate", metavar="CLAIM_ID", help="Single-claim packet for a second-family adjudication of a verdict flip")
         else:
             sub.add_argument("--attempt", required=True, action="append", type=Path)
-    for name, help_text in (("packet", "Emit full page, claim spans and captured source text for independent review"), ("receipt", "Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
+    for name, help_text in (("packet", ("Emit full page, claim spans and captured source text for independent review; refuses "
+                                        "with candidate_coverage_gap a claim stating a code literal none of its candidates "
+                                        "contains, unless the seed's coverage_waivers waive it")), ("receipt","Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument("--seed", type=Path, required=True)
         if name in ("packet", "receipt"):
