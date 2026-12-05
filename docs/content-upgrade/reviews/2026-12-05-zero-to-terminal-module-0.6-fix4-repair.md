@@ -97,7 +97,7 @@ The page bytes are unchanged (SHA-256 `acbc83f0…`), so this repair renews no p
 
 ## Review of record
 
-Round 1: `gemini-4-neon-high` (google, AGY), a low-tier red-team pass at `a9b9f929ad3dca77b0a6619448927ae8f78cb39f`, returned APPROVED. It checked every quote in this record against the seed text and rebuilt the packet byte for byte. It also confirmed zero coverage gaps and the counts. Its one finding, F1 (P3), said the line 396 row misstated #4220's class C table. The records-only commit after the approval fixes it.
+Round 1: `gemini-4-neon-high` (google, AGY), a low-tier red-team pass at `a9b9f929ad3dca77b0a6619448927ae8f78cb39f`, returned APPROVED. It checked the record's 24 source quotes (16 for G06-068 and 8 for the link-gap captures) against the seed text and rebuilt the packet byte for byte. It also confirmed zero coverage gaps and the counts. Its one finding, F1 (P3), said the line 396 row misstated #4220's class C table. The records-only commit after the approval fixes it.
 
 ## Evidence archive
 
