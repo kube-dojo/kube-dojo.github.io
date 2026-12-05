@@ -9,35 +9,43 @@ parent for the next section 3 fix round.
 
 - Repair author: `claude-opus-5-5` (anthropic), task `cto-fa49-ztt03fix-opus`. Page author of record
   in the seed: `gpt-6.2-sol` (openai), unchanged.
-- Repaired page: blob `c52b94ee36cedf13a24cf9db6125dd83bae0fe2f`, SHA-256
-  `4afc5cfecde7c9341697554a5c961bb93ea2c2d40b5535d1847f9117f61a377b`. Only prose lines 324, 331, 354,
+- Repaired page: blob `5feddb7ca22e906740c59a21a9bdc0282c1e60e3`, SHA-256
+  `758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3`. Only prose lines 324, 331, 354,
   499 and 707 changed; no line was added or removed, and no code block changed.
 - Seed: reseeded with `--parent-seed` (parent SHA-256 `8540a8f3a5fd00b8cd9d9ea9f199ee3544f173adcf3a1595eece51447cc594bc`,
   equal to the parent verdicts' `seed_digest`) through the redacting builder with TruffleHog 3.99.0
   (release archive checked against the Fleet workflow pin). New seed SHA-256
-  `42ebb7e92412c42f075d2b8320e3e5ec19e49086594c6b49b8ccccfc49367ffa`; 202 claims, 61 sources (the stale
+  `64ff064a03e39c73347d7418201dc2bcc46e4240546d6c34af8e3452850a8251`; 202 claims, 61 sources (the stale
   review-record source of FC3-202 is gone).
-- Fix-round packet against the parent: 56 claims re-verified (2 `touched`, 34 `source_changed`,
-  20 `affected`), 146 carried; census scope `changed` over lines 322-367, 497-518 and 622-709.
-  The 34 `source_changed` claims include every claim that cites the page itself, whose blob changed.
+- Fix-round packet against the parent: 57 claims re-verified (2 `touched`, 42 `source_changed`,
+  13 `affected`), 145 carried; census scope `changed` over lines 322-367, 497-518 and 622-709.
+  The `source_changed` claims include every claim that cites the page itself, whose blob changed.
 - Lab proof `scripts/labs/proofs/ztt-0.3-first-commands.json`: only `page_sha256` changed (line
   numbers and block bytes are unchanged). `lab_proof.py check` binds it; a local run of the shared
   harness from an empty scratch home passed 48 of 48 statements (19 required blocks, 3 skipped).
-  Proof SHA-256 `a14d8df9f2c0a8eb7f278eba5898a3fb76b88de18979835b0b455efe98a3f997`. The PR's
+  Proof SHA-256 `66a3fb48c0fc7213f017b486a87da19008c998077404bbe18f2ffd8eb842aafd`. The PR's
   **Lab proofs on kind** run is the lab evidence of record.
 
 ## Dispositions
 
 | Claim | Line | Verdict | Disposition |
 |---|---|---|---|
-| FC3-089 | 324 | UNSUPPORTED (no source for Windows or other desktops) | Narrowed to the macOS Finder Trash and its emptying warning, which the cited Apple guide documents; "A graphical desktop can give you a safety net" is now an example, not a cross-desktop rule. |
-| FC3-090 | 331 | UNSUPPORTED (Recycle Bin, "depends on the application") | Narrowed to the Mac Trash as a holding place, Put Back, and the location-dependent retention (iCloud Drive items emptied after 30 days), all from the Apple guide. The `rm` half is unchanged. |
+| FC3-089 | 324 | UNSUPPORTED (no source for Windows or other desktops) | Narrowed to the macOS Finder Trash, which the cited Apple guide documents: the Finder moves a deleted item to the Trash, and emptying it normally shows a warning that can be skipped once (Option key) or turned off (Finder settings). "A graphical desktop can give you a safety net" is now an example, not a cross-desktop rule. |
+| FC3-090 | 331 | UNSUPPORTED (Recycle Bin, "depends on the application") | Narrowed to the Apple guide's own terms: items moved to the Trash from the Mac remain until the Trash is emptied unless the Finder is set to empty it automatically; Put Back; iCloud Drive items are emptied after 30 days. The `rm` half is unchanged. |
 | FC3-098 | 354 | UNSUPPORTED (nothing shows the Ubuntu lab uses GNU `rm`) | "as used in the Ubuntu lab" removed. The root guard is now attributed to the POSIX `rm` specification (an operand that resolves to the root directory is refused) and to GNU `rm`'s default `--preserve-root`; the POSIX `rm` capture is added as a candidate and linked inline. |
 | FC3-202 | 703-704 | UNSUPPORTED (no tilde-expansion source; stale replay record) | Page unchanged. Candidates: the Bash manual (Tilde Expansion) and the POSIX Shell Command Language chapter added; the replay record of an older page blob removed. |
 | FC3-204 | 499 | UNSUPPORTED (no tilde source; "in one step" overstates `cd ~` plus `mkdir`) | Wording fixed: the command "creates the walkthrough's `kubedojo-first-commands` directory in your home directory, because the shell replaces the leading `~` with your home directory". No equivalence with `cd ~` is claimed. Bash manual and POSIX shell chapter added as candidates. |
 | Editorial call 4 nit 2 | 707 | nit | Taken (same reveal as FC3-202): the reveal now answers "No" first, then explains the path from `restaurant` and that `touch` updates the existing file's timestamps. FC3-203's text follows the line; `path_resolution(7)` added to its candidates. |
 | Editorial call 4 nit 1 | 402-407 | nit | Carried, not on the repaired lines (owner claude-cto). |
 | Editorial call 4 nit 3 | 372-378 | nit | Carried, not on the repaired lines (owner claude-cto). |
+
+### Review of record round 1 (`gpt-6.2-sol`, head `a0fd4134`, CHANGES_REQUESTED)
+
+| Finding | Disposition |
+|---|---|
+| F1 (P2) line 324 presented turning the warning off as the only way to skip it | Fixed: "normally shows a warning …, although that warning can be skipped once or turned off". Class (a rewritten line stating a safety net more strongly than the Apple guide): lines 324 and 331 re-read against the guide; 331 also tightened to the guide's "remain until you empty the Trash" plus automatic emptying. Lines 354, 499 and 707 make no safety-net claim beyond their sources. |
+| F2 (P2) class D census reported no gap while literal misses existed | Fixed: the class D table below lists every re-verified claim with a literal miss and its disposition. Claims FC3-158, 163, 164, 165, 167, 168 and 169 now also cite the page, because their operands are names the page creates (kind `mixed`); FC3-159 gains the POSIX `cd` page. |
+| F3 (P2) class B search missed line 52 (FC3-016) and mixed base and head matches | Fixed: class B now searches every `lab` mention at the head and labels the one base-only match. FC3-016 gains the lab's `setup.sh`, `step1/verify.sh` and `intro.md` as candidates, so the verifier can judge the "root account in the linked lab" attribution against the lab's own files. |
 
 ## Material cuts and their effect on the stated outcomes
 
@@ -52,7 +60,22 @@ parent for the next section 3 fix round.
 
 | Class | Members (search) | Disposition |
 |---|---|---|
-| A. Cross-desktop Trash or Recycle Bin behaviour stated beyond the cited Apple guide | `grep -n -i 'recycle\|trash'` on the page: lines 324, 326, 331, 340, 423, 440, 466. | 324 and 331 fixed. 326 is a prediction question. 340, 423, 440 and 466 state only what `rm` lacks, SUPPORTED in the parent round (FC3-093, FC3-123, FC3-129, FC3-139). |
-| B. An implementation or behaviour attributed to the lab environment without a lab source | `grep -n -i 'ubuntu lab\|in the lab\|lab uses\|lab image'`: lines 39, 41, 43, 134, 182, 354. | 354 fixed. The others cite the lab's own setup and step files and were SUPPORTED (FC3-011, FC3-012, FC3-013, FC3-038, FC3-048). |
+| A. Cross-desktop Trash or Recycle Bin behaviour stated beyond the cited Apple guide | `grep -n -i 'recycle\|trash'` on the page at the head: lines 324, 326, 331, 340, 423, 440, 466. | 324 and 331 fixed. 326 is a prediction question. 340, 423, 440 and 466 state only what `rm` lacks, SUPPORTED in the parent round (FC3-093, FC3-123, FC3-129, FC3-139). |
+| B. Behaviour attributed to the lab environment without a lab source | `grep -n -i 'lab'` on the page at the head: lines 7, 16, 24, 33, 39, 41, 43, 50, 52, 134, 182, 344, 764. Base-only match: 354 (the phrase this PR removes). | 354 fixed (base). 52 (FC3-016): lab files added as candidates. 7 is the frontmatter `lab:` key (no claim of its own; FC3-003 covers the lab metadata from line 8) and 16 is the time estimate (FC3-004). 24, 33 and 344 speak of practice labs in general (24 is the outcomes introduction; 33, FC3-010, is a labelled hypothetical; 344, FC3-094, a general cleanup habit). 39, 41, 43, 50, 134 and 182 cite the lab's setup, step and verifier files (FC3-011, 012, 013, 015, 038, 048, SUPPORTED). 764 is the Sources list. |
 | C. A `~` path without a tilde-expansion candidate (Bash manual or POSIX shell chapter) | Every seed claim whose text contains `~`: FC3-017, 018, 046, 047, 052, 057, 060, 132, 141, 158, 171, 177, 195, 202, 204, 205. | 202 and 204 fixed; the other 14 already had one. |
-| D. Missing candidate for a stated literal (#4177 class) | A scripted check of every claim's backticked literals against its external candidates' text. | Every remaining gap is a name the page itself creates (for example `restaurant`, `menu.txt`), a shortcut written differently in the vendor guide, or a combined flag such as `-ld`; each is covered by the page self-citation or was SUPPORTED in the parent round. No external-literal gap remains in the 56 re-verified claims. |
+| C2. A rewritten line stating a safety net more strongly than its source (review F1) | Lines 324, 331, 354, 499, 707. | 324 and 331 fixed; the rest checked against their sources. |
+
+### Class D: backticked literals that no external candidate contains verbatim (#4177 class)
+
+A scripted check compared every backticked literal of the 57 re-verified claims with the text of
+their external candidates; 31 claims have at least one miss. None is an unresolved gap; the
+independent verifier judges each claim's semantic support in the fix round.
+
+| Disposition | Claims |
+|---|---|
+| D1. Operand names and paths the page itself creates in earlier steps (`restaurant`, `kitchen`, `storage/pantry/`, `olive-oil.txt`, `sugar.txt`, `flour.txt`, `cooking-stations`, `prep-area`, `kubedojo-first-commands`, `sample-cafe`, `menu.txt`, `daily-specials.txt`, `ice-cream.txt`, `my-first-folder`, `restaurant-copy`, and the illustrative project paths at line 258); the page self-citation is the evidence. Added for FC3-158, 163, 164, 165, 167, 168, 169 in this repair. | FC3-065, 068, 085, 087, 143, 144, 146, 150, 152, 158, 161, 163, 164, 165, 167, 168, 169, 171, 175, 177, 194, 195, 200, 201, 202, 203, 204 |
+| D2. Command forms whose command and each option letter are documented separately but never as this exact string (`cp -r`, `rm -rf`, `rm -r`, `mkdir -p`, `ls -ld`, `ls -laR`, `cd ~`, `touch <name>`, `mv <name> <dir>/`, `ls <dir>/`). | FC3-097, 143, 146, 158, 163, 165, 167, 168, 171, 177, 195, 202 |
+| D3. `~/…` paths: Tilde Expansion is in a candidate (Bash manual or POSIX shell chapter). | FC3-158, 171, 195, 202 |
+| D4. Frontmatter lab metadata lines (`id:`, `url:`, `duration:`, `difficulty:`, `environment:`): the page's own frontmatter plus the lab's `index.json`. | FC3-003 |
+| D5. Keyboard notation: the page writes `Ctrl + L`; the readline candidate writes the same key as `C-l`. | FC3-101 |
+| D6. Illustrative output: `No such file or directory` is introduced with "such as"; the missing-component condition is in `path_resolution(7)`. The placeholder path `/home/yourname/…` is example output. | FC3-159, 163 |

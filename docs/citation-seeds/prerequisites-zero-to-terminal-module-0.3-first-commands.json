@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.3-first-commands",
-  "page_sha256": "4afc5cfecde7c9341697554a5c961bb93ea2c2d40b5535d1847f9117f61a377b",
-  "page_commit": "2bed6bd1a798c9a7bf0acdf8a6b80dd73c660fe8",
-  "page_blob": "c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+  "page_sha256": "758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
+  "page_commit": "c187e675e79779a4e8a6a65b0b8f27c67697895e",
+  "page_blob": "5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -29,7 +29,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289",
         "git-object://0466d72c23dc614fcf816446f7a16fd71ff03fb4",
         "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16",
@@ -46,7 +46,7 @@
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/intro.md",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/README.md",
         "https://raw.githubusercontent.com/killercoda/scenario-examples/master/README.md",
         "git-object://ad80e430fe2575eb3c685e3ebb5a4675d2250db0"
@@ -60,7 +60,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/index.json"
       ]
     },
@@ -215,7 +215,10 @@
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "https://manpages.debian.org/bookworm/zsh-common/zshbuiltins.1.en.html"
+        "https://manpages.debian.org/bookworm/zsh-common/zshbuiltins.1.en.html",
+        "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/setup.sh",
+        "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/step1/verify.sh",
+        "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/fe6f47c3888ec1b7bc079781242d44e7f99e25ce/prereq-0.3-first-commands/intro.md"
       ]
     },
     {
@@ -536,7 +539,7 @@
       "line_end": 163,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html"
       ]
@@ -731,7 +734,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -776,7 +779,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -799,7 +802,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
       ]
     },
@@ -841,7 +844,7 @@
       "line_end": 269,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
@@ -907,7 +910,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -990,7 +993,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1000,7 +1003,7 @@
       "line_end": 314,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html"
       ]
     },
@@ -1022,12 +1025,12 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
       "claim_id": "FC3-089",
-      "claim_text": "Deletion is where terminal precision becomes most important. A graphical desktop can give you a safety net. On a Mac, for example, the Finder moves a deleted item to the Trash, and emptying the Trash shows a warning before items are permanently deleted unless you turn that warning off. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.",
+      "claim_text": "Deletion is where terminal precision becomes most important. A graphical desktop can give you a safety net. On a Mac, for example, the Finder moves a deleted item to the Trash, and emptying the Trash normally shows a warning before items are permanently deleted, although that warning can be skipped once or turned off. The terminal's `rm` command is more direct. It removes file names immediately and usually has no built-in undo path for ordinary users. That does not mean you should fear it; it means you should build a confirmation routine before using it.",
       "line_start": 324,
       "line_end": 324,
       "kind": "external",
@@ -1039,7 +1042,7 @@
     },
     {
       "claim_id": "FC3-090",
-      "claim_text": "On a Mac, the Trash is a holding place: items you drag there are not deleted until the Trash is emptied, and you can put an item back before then. How long an item stays depends on where it came from; items moved to the Trash from iCloud Drive are emptied automatically after 30 days. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.",
+      "claim_text": "On a Mac, the Trash is a holding place: items you move there from your Mac remain until you empty the Trash, unless you set the Finder to empty it automatically, and you can put an item back before then. Items moved to the Trash from iCloud Drive are emptied automatically after 30 days. Ordinary `rm` removes the named file without sending it to the desktop Trash; do not rely on an Undo button or confirmation prompt. Check the target before running it.",
       "line_start": 331,
       "line_end": 331,
       "kind": "external",
@@ -1668,7 +1671,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html",
         "https://manpages.debian.org/bookworm/coreutils/cp.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
       ]
     },
@@ -1679,7 +1682,7 @@
       "line_end": 510,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
@@ -1696,7 +1699,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1728,7 +1731,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1762,7 +1765,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1784,7 +1787,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1796,7 +1799,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1818,7 +1821,7 @@
       "line_end": 591,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1832,7 +1835,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1874,12 +1877,13 @@
       "claim_text": "cd ~/kubedojo-first-commands/restaurant/kitchen\ntouch storage/pantry/olive-oil.txt",
       "line_start": 627,
       "line_end": 628,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+        "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1891,8 +1895,9 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
-        "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html",
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html"
       ]
     },
     {
@@ -1916,7 +1921,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1937,7 +1942,7 @@
       "line_end": 648,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -1949,7 +1954,7 @@
       "line_end": 654,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html"
       ]
@@ -1961,7 +1966,7 @@
       "line_end": 664,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
@@ -1971,12 +1976,13 @@
       "claim_text": "`pwd` reports `/home/yourname/kubedojo-first-commands/restaurant/kitchen` (or your platform equivalent), and `ls` displays `cooking-stations`, `olive-oil.txt`, and `prep-area`. This reveals that `touch olive-oil.txt` created the file inside the kitchen, because relative paths always execute against the active directory printed by `pwd`.",
       "line_start": 667,
       "line_end": 667,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
-        "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+        "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1984,10 +1990,11 @@
       "claim_text": "Next, examine why the teammate's relative command failed. Inside the workspace's `restaurant/kitchen/`, the relative path `storage/pantry/` fails because `kitchen` and `storage` are sibling folders inside `restaurant`. The shell searched below `kitchen` instead of beside it.",
       "line_start": 669,
       "line_end": 669,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -1995,12 +2002,13 @@
       "claim_text": "cd ..\npwd\nls storage/pantry/",
       "line_start": 674,
       "line_end": 676,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+        "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2019,10 +2027,11 @@
       "claim_text": "Alternatively, you could have executed the move directly from inside the kitchen directory by using the parent directory reference: `mv olive-oil.txt ../storage/pantry/`. Both commands achieve the exact same relocation.",
       "line_start": 685,
       "line_end": 685,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+        "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2030,10 +2039,11 @@
       "claim_text": "ls storage/pantry/\nls kitchen/",
       "line_start": 690,
       "line_end": 691,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+        "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2041,11 +2051,12 @@
       "claim_text": "The output for `storage/pantry/` now displays `flour.txt`, `olive-oil.txt`, and `sugar.txt`. The output for `kitchen/` displays only `cooking-stations` and `prep-area`. You successfully diagnosed a location-dependent error and corrected the file placement without destroying data.",
       "line_start": 694,
       "line_end": 694,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
-        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
+        "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2058,7 +2069,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html"
       ]
@@ -2072,7 +2083,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
       ]
     },
@@ -2097,7 +2108,7 @@
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2142,7 +2153,7 @@
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html"
       ]
@@ -2168,7 +2179,7 @@
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f"
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3"
       ]
     },
     {
@@ -2328,7 +2339,7 @@
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html",
         "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/mkdir.html",
-        "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
+        "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html"
       ]
@@ -2352,9 +2363,9 @@
       "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
       "path": "src/content/docs/prerequisites/zero-to-terminal/index.md"
     },
-    "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f": {
-      "retrieval_uri": "git-object://c52b94ee36cedf13a24cf9db6125dd83bae0fe2f",
-      "snapshot_digest": "sha256:4afc5cfecde7c9341697554a5c961bb93ea2c2d40b5535d1847f9117f61a377b",
+    "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3": {
+      "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+      "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.3-first-commands.md"
     },
     "git-object://8b6cca3fb3f0585d66c6857ef3a7750d3759d289": {
