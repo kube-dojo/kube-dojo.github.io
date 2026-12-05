@@ -147,32 +147,41 @@ writing. New captures record both; non-200 or truncated captures are refused.
 
 Before any verifier batch is spent, `packet` checks that every code literal a
 claim states occurs in at least one of its candidate sources. Code is the
-claim's inline code spans and its fenced code lines, without shell comments;
-prose words are never literals. `LITERAL_PATTERNS` in the builder is the one
-table of literal patterns:
+claim's inline code spans and its fenced code lines; prose words are never
+literals. The literals and the builder settings that define them:
 
 | Literal | Example in the claim | Literal checked |
 | --- | --- | --- |
-| `flag` | `--to-revision=2` | `--to-revision` |
-| `field_path` | `.spec.template.spec.containers[0].image` | `spec.template` (first two fields of a leading-dot or `metadata`/`spec`/`status` path) |
-| `json_path` | `{"metadata":{"annotations":{...}}}` | `metadata.annotations` (each pair of nested object keys) |
-| `command` | `kubectl rollout undo deployment/web` | `kubectl rollout undo` (`kubectl`, `kind` or `bash` and its subcommand, plus the next word when a TYPE/NAME argument follows) |
+| flag (`LITERAL_PATTERNS`) | `--to-revision=2` | `--to-revision` |
+| field path (`LITERAL_PATTERNS`) | `.spec.template.spec.containers[0].image` | `spec.template` (first two fields of a leading-dot or `metadata`/`spec`/`status` path) |
+| JSON key pair (`JSON_KEY`) | `{"spec":{"strategy":{"type":"Recreate"},"template":{...}}}` | `spec.strategy`, `spec.template` (every key whose object or array value sits under another key, whatever the key order; an object in an array belongs to the array's key) |
+| command (`COVERAGE_PROGRAMS`) | `kubectl rollout undo deployment/web` | `kubectl rollout undo` (`kubectl`, `kind` or `bash` and its subcommand, plus the next word when a TYPE/NAME argument follows) |
 
-A program counts only in shell command position: at the start of a code span or
-line, or after `;`, `&`, `|`, `(`, `{` or `$(`, optionally behind a `$ ` prompt,
-a prefix such as `if`, `!`, `sudo` or `watch`, and variable assignments. Inside a
-string or an argument it is not a command. A shell alias or function the page
-defines to run one of those programs, such as
-`dlab() { command kubectl ... "$@"; }`, counts as that program. Matching
-ignores case and collapses whitespace, in each source's text between
+Commands are read with the standard library's shell lexer (`shlex`), so a
+quoted string is one token: a program named inside a string or an argument,
+or after `#`, runs nothing. A command starts at the beginning of a line or code
+span and after `;`, `&`, `|`, `(` or `)`, behind a `$ ` prompt, `SHELL_KEYWORDS`
+(such as `if`, `!`, `do`) and variable assignments. After a `COMMAND_RUNNERS`
+word (such as `sudo`, `watch`, `xargs`, `env`, `timeout`, `time`), its options,
+one operand per option, numbers and `{}` are skipped up to the command it runs.
+`$(...)` and backtick substitutions are read as commands unless they sit in
+single quotes. A backslash continues a line. A here-document body is data, not
+commands. A line the lexer cannot split, such as an open quote continued on the
+next line, states no command literal: the check then misses a literal rather
+than refuse one that is not there. A shell alias or function the page defines
+to run one of those programs, such as `dlab() { command kubectl ... "$@"; }`,
+counts as that program (`WRAPPER_PATTERN`).
+
+Matching ignores case and collapses whitespace, in each source's text between
 redaction markers. Schema sources declare fields instead of spelling dotted
-paths, so a source also covers a `field_path` or `json_path` literal when it
-declares the path's last field (`FIELD_DECLARATIONS`): a Go struct JSON tag
-such as `json:"template,omitempty"` or an API-reference entry such as
-`template (PodTemplateSpec)`. Prose that only names the field does not count. A source that contains the literal is not evidence of
-support; the verifier still judges every claim. A candidate that is the page
-itself contains every literal the claim states, so the check passes that
-claim; the verifier judges whether the citation is circular.
+paths, so a source also covers a field path or JSON key pair when it declares
+the last field (`FIELD_DECLARATIONS`): a Go struct JSON tag such as
+`json:"template,omitempty"` or an API-reference entry such as
+`template (PodTemplateSpec)`. Prose that only names the field does not count.
+A source that contains the literal is not evidence of support; the verifier
+still judges every claim. A candidate that is the page itself contains every
+literal the claim states, so the check passes that claim; the verifier judges
+whether the citation is circular.
 
 A gap refuses the packet with `candidate_coverage_gap` (not retryable). Its
 `detail` names each claim, the literals no candidate contains and the

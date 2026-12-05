@@ -990,8 +990,14 @@ COVERAGE_PAGE = (
     "web() {\n"
     "  command kubectl --namespace demo \"$@\"\n"
     "}\n"
-    "web patch deployment web -p '{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"note\":\"now\"}}}}}'  # restart\n"
-    "echo \"web needs kind delete cluster\" && unset -f web\n"
+    "web patch deployment web -p '{\"spec\":{\"strategy\":{\"type\":\"RollingUpdate\",\"rollingUpdate\":{\"maxSurge\":1}},"
+    "\"template\":{\"metadata\":{\"annotations\":{\"note\":\"now\"}}}}}'  # restart\n"
+    "echo \"web needs kind delete cluster (kubectl status); see | kind\" && unset -f web\n"
+    "kubectl rollout \\\n"
+    "  history deployment/web\n"
+    "cat <<'EOF' > notes.txt\n"
+    "kind delete cluster\n"
+    "EOF\n"
     "```\n\n"
     "kubectl reads the rollout history from ReplicaSets.\n"
 )
@@ -1000,12 +1006,56 @@ COVERAGE_PAGE = (
 COVERAGE_FACTS = {
     "kubectl rollout undo": "KUBECTL ROLLOUT   UNDO", "--to-revision": "--to-revision",
     "status.readyreplicas": 'ReadyReplicas int32 `json:"readyReplicas,omitempty"`', "--namespace": "--namespace",
-    "kubectl patch": "kubectl patch", "spec.template": "spec.template", "template.metadata": "template.metadata",
-    "metadata.annotations": "annotations (map[string]string)",
+    "kubectl patch": "kubectl patch", "spec.strategy": "spec.strategy", "strategy.rollingupdate": "strategy.rollingUpdate",
+    "spec.template": "spec.template", "template.metadata": "template.metadata",
+    "metadata.annotations": "annotations (map[string]string)", "kubectl rollout history": "kubectl rollout history",
 }
 # Prose that names the fields without declaring them covers nothing.
 COVERAGE_DECOY = "Prose mentions readyReplicas and annotations (such as notes) without declaring them."
-COVERAGE_CLAIMS = {"L1": (4, 4), "L2": (5, 5), "L3": (8, 12), "L4": (15, 15)}
+COVERAGE_CLAIMS = {"L1": (4, 4), "L2": (5, 5), "L3": (8, 17), "L4": (20, 20)}
+# Held-out shell probes (CTO order for #4177): command literals a code line states, page wrappers lab/lk/k included.
+COVERAGE_PROGRAMS = {"kubectl": "kubectl", "kind": "kind", "bash": "bash", "lab": "kubectl", "lk": "kubectl", "k": "kubectl"}
+COMMAND_PROBES = [
+    ('echo "Docker reported no daemon ID; this lab needs it (kubectl status)"', []),
+    ("echo 'see (kubectl get pods); then | kind delete cluster'", []),
+    ("printf '%s\\n' \"a | kubectl get pods; b\"", []),
+    ('printf "(kind create cluster)\\n"', []),
+    ("find . -print0 | xargs -0 -I{} kubectl get -f {}", ["kubectl get"]),
+    ("xargs -I {} kubectl delete pod {}", ["kubectl delete"]),
+    ("watch -n 5 kubectl get pods", ["kubectl get"]),
+    ("sudo -u x kubectl get nodes", ["kubectl get"]),
+    ("env A=b kubectl get pods", ["kubectl get"]),
+    ("timeout 10s kubectl wait --for=condition=Ready pod/web", ["kubectl wait"]),
+    ("time kubectl apply -f web.yaml", ["kubectl apply"]),
+    ("sudo apt-get install -y kubectl kubeadm", []),
+    ("out=$(kubectl get pods -o name)", ["kubectl get"]),
+    ('echo "pods: $(kubectl get pods)"', ["kubectl get"]),
+    ('echo "client `kubectl version`"', ["kubectl version"]),
+    ("echo '$(kubectl get pods) and `kind get clusters`'", []),
+    ('echo "unterminated (kubectl get pods', []),
+    ("kubectl get pods -o 'jsonpath={.items", []),
+    ("kubectl get pods  # then kind delete cluster", ["kubectl get"]),
+    ("# kubectl delete namespace demo", []),
+    ("echo 'this lab needs jq'", []),
+    ("unset -f lk lh web_check", []),
+    ('raise ValueError("k must be positive")', []),
+    ("lab rollout status deployment/web", ["kubectl rollout status"]),
+    ("k get pods -A", ["kubectl get"]),
+    ("if ! kubectl get ns demo; then kubectl create ns demo; fi", ["kubectl get", "kubectl create"]),
+    ("kubectl get pods 2>&1 | grep Running && kind get clusters", ["kubectl get", "kind get"]),
+]
+# Held-out JSON probes: every parent and object or array child, whatever the key order, arrays of objects included.
+JSON_PROBES = [
+    ('{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":1}},"template":{"spec":{}}}}',
+     [("spec", "strategy"), ("strategy", "rollingUpdate"), ("spec", "template"), ("template", "spec")]),
+    (('{"spec":{"containers":[{"name":"web","resources":{"limits":{"cpu":"1"}}},'
+      '{"name":"side","env":[{"name":"A","valueFrom":{"fieldRef":{}}}]}]}}'),
+     [("spec", "containers"), ("containers", "resources"), ("resources", "limits"),
+      ("containers", "env"), ("env", "valueFrom"), ("valueFrom", "fieldRef")]),
+    ('"{\\"metadata\\":{\\"annotations\\":{\\"a\\":\\"b\\"}},\\"spec\\":{\\"template\\":{\\"spec\\":{}}}}"',
+     [("metadata", "annotations"), ("spec", "template"), ("template", "spec")]),
+    ('{"spec":{"progressDeadlineSeconds":600}}', []),
+]
 
 
 def _coverage_repo(root, missing=()):
@@ -1033,13 +1083,19 @@ def _coverage_seed(root, missing=(), waivers=None):
 
 @pytest.mark.parametrize("claim,literal", [
     ("L1", "--to-revision"), ("L1", "kubectl rollout undo"), ("L2", "status.readyreplicas"),
-    ("L3", "metadata.annotations"), ("L3", "kubectl patch"),
+    ("L3", "metadata.annotations"), ("L3", "kubectl patch"), ("L3", "strategy.rollingupdate"),
+    ("L3", "spec.template"), ("L3", "kubectl rollout history"),
 ])
 def test_candidate_coverage_gap_is_refused_before_any_verifier_batch(tmp_path, capsys, claim, literal):
     """Defect class: a claim whose stated flag, field path, patch path or command no candidate contains or
-    declares reaches a verifier batch. Prose words, shell comments and program names outside command position
-    (in a string or an argument) are not literals, and prose that names a field does not declare it;
-    the complete source passes."""
+    declares reaches a verifier batch. Prose words, shell comments, here-document bodies and program names in
+    a string or an argument are not literals; a continued line, a JSON key after its siblings and a command
+    behind a runner are; prose that names a field does not declare it; the complete source passes. The
+    held-out probes pin the shell and JSON readers."""
+    for line, expected in COMMAND_PROBES:
+        assert builder.shell_commands(line, COVERAGE_PROGRAMS) == expected, line
+    for text, expected in JSON_PROBES:
+        assert builder.json_pairs(text) == expected, text
     root = tmp_path / "gap"
     seed_path = _coverage_seed(root, missing=[literal])
     with pytest.raises(builder.BatchRefusal) as refused:
