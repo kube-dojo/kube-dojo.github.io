@@ -4,11 +4,11 @@ This repair prepares Zero to Terminal 0.9 "Software and Packages" for its first 
 
 ## Binding
 
-- Base `main` `8a49f8331` (#4241 landed the round 1 record). Page before: blob `30fe75ff2d036f929007e995b850013141cf09e8`, SHA-256 `aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2`. Page after: blob `1a9bafb7a81c7f8d23873ad8678450b221cedd99`, SHA-256 `27678da7b065e021809ca5c0ea7fbcc5a00619e02af14af3b5a0ab2c875d86fb`, 746 lines (71 insertions, 73 deletions).
-- Lab proof `scripts/labs/proofs/ztt-0.9-software-and-packages.json`: blob `3f0247c08b20b5b536e7f2d8afc602118cc80868`, SHA-256 `98240413471d537d34e7b7e2d4912f343bd71d61d8bbfbb6c6fbd84f164f65a8`; `lab_proof.py check` binds it to the new page bytes. The lab workflow is unchanged.
-- Seed `docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9-software-and-packages.json`: SHA-256 `70f4c18745ffd16f4b753af34598f34de02d6e453a9592d63c3ee2313be7f328`, 169 claims (123 external, 23 internal, 23 mixed) and 62 sources (54 retained captures, 8 Git objects). Its parent is the round 1 seed `c1a2b624b287b6c1a74ba8a55e752c4dafed2ee5773d1e9e71aa9636d01ca662`. Its `page_commit` is this branch's page commit, because the builder records `HEAD` at seed time; no tool reads that field. TruffleHog 3.99.0 redacted the same `sources.list(5)` example URI as in round 1; no claim quotes it.
+- Base `main` `8a49f8331` (#4241 landed the round 1 record). Page before: blob `30fe75ff2d036f929007e995b850013141cf09e8`, SHA-256 `aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2`. Page after: blob `fa1816bf0367f6a67110d6468bce249a67927f70`, SHA-256 `58ce844cfccd56becddd6420f41eaee8d3ef6bcf70838ca9a71048a001226c00`, 752 lines (77 insertions, 73 deletions).
+- Lab proof `scripts/labs/proofs/ztt-0.9-software-and-packages.json`: blob `f0994223d9457b567a2f9c04b52ac414dc764fc9`, SHA-256 `52b267df6fb262caba9f1123522674db1e4edbd1b1263a57cfef61e2af242bfb`; `lab_proof.py check` binds it to the new page bytes. The lab workflow is unchanged.
+- Seed `docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9-software-and-packages.json`: SHA-256 `9f93ccb76333295bdb13cc8b1e89b2b857080f59113ea9382e744b3d5b94e31f`, 170 claims (123 external, 23 internal, 24 mixed) and 62 sources (54 retained captures, 8 Git objects). Its parent is the round 1 seed `c1a2b624b287b6c1a74ba8a55e752c4dafed2ee5773d1e9e71aa9636d01ca662`. Its `page_commit` is this branch's page commit, because the builder records `HEAD` at seed time; no tool reads that field. TruffleHog 3.99.0 redacted the same `sources.list(5)` example URI as in round 1; no claim quotes it.
 - Prior set: [round 1 verdicts](2026-12-05-zero-to-terminal-module-0.9-round1-source-verdicts.json), SHA-256 `952bfb0d9c23204a1a0cbe1cf903ae1a0d3c881d6ff61710f31e3b27b14e4311`.
-- Scratch packet from main's builder (`scripts/quality/build_source_receipt.py` identical to `main`): SHA-256 `c81f02347136aa69ce807723ffb5d05e44600cfcc70127cfc7f6dcada2141424`, exit 0, no `candidate_coverage_gap`. One stated link waiver, below.
+- Scratch packet from main's builder (`scripts/quality/build_source_receipt.py` identical to `main`): SHA-256 `f1ca3aefccfa9152ef09072cbe3a41900317124b81e69699aa7c625284d624b2`, exit 0, no `candidate_coverage_gap`. One stated link waiver, below.
 
 Rebuild the packet from the worktree root (the captures directory is in the hand-off archive):
 
@@ -24,9 +24,9 @@ git show 8a49f8331:docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9
 ## Fix round plan
 
 - `batch` reports 14 batches of up to 12 claims (packets from 0.44 MB to 0.96 MB). The census scope is the whole page.
-- Re-verified: 166 claims. 47 added, 41 `source_changed` (every claim that cites the page blob or the lab proof, plus claims whose candidates changed), 33 `touched` (their own lines changed) and 45 `affected` (unchanged text in a changed section). Carried: 3 (S09-005, S09-006, S09-118). Removed: 3 (S09-023, S09-074, S09-104).
+- Re-verified: 167 claims. 48 added, 41 `source_changed` (every claim that cites the page blob or the lab proof, plus claims whose candidates changed), 33 `touched` (their own lines changed) and 45 `affected` (unchanged text in a changed section). Carried: 3 (S09-005, S09-006, S09-118). Removed: 3 (S09-023, S09-074, S09-104).
 - **Flip exposure.** These 44 `affected` claims carry a round 1 SUPPORTED verdict on an unchanged claim digest; a negative on any of them is a flip that needs an adjudicator outside OpenAI, Anthropic and xAI: S09-007, S09-008, S09-009, S09-010, S09-011, S09-012, S09-013, S09-014, S09-018, S09-019, S09-020, S09-021, S09-024, S09-025, S09-028, S09-033, S09-034, S09-036, S09-038, S09-040, S09-041, S09-043, S09-044, S09-047, S09-053, S09-055, S09-056, S09-057, S09-058, S09-061, S09-063, S09-064, S09-065, S09-068, S09-070, S09-071, S09-072, S09-073, S09-075, S09-080, S09-090, S09-098, S09-103, S09-108. S09-122 is also `affected`, with a round 1 UNSUPPORTED verdict.
-- Why so wide: the page edits fall in three changed ranges (lines 39-456, 465-692 and 716-743), and any page byte change re-opens every claim that cites the page blob or the proof.
+- Why so wide: the page edits fall in three changed ranges (lines 39-456, 465-698 and 722-749), and any page byte change re-opens every claim that cites the page blob or the proof.
 
 ## Dispositions
 
@@ -98,13 +98,13 @@ Fix counts: narrow 24, narrow + source 7, source 5, cut 3, command change 2 (one
 | O09-014, 392 | Operational advice | narrow + claim added | S09-144 | scripts/labs/proofs/ztt-0.9-software-and-packages.json: “Unpacking htop”<br>scripts/labs/proofs/ztt-0.9-software-and-packages.json: “Setting up tree” | Condition cell names the Ubuntu lab's `htop` and `tree` packages, which the proof installs (review F10). |
 | O09-015, 406 | Operational advice | narrow + claim added | S09-150 | manpages.debian.org/trixie/apt/apt.8.en.html: “upgrade is used to install available upgrades of all packages currently installed on the system from the sources configured via sources.list(5).” | Reason cell states what the managers do. |
 | O09-016, 408 | Dependency scope | narrow + claim added | S09-151 | github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst: “each with their own independent set of Python packages installed in” | Reason cell is the venv example. |
-| O09-017, 418 | Operational advice | narrow + claim added | S09-155, S09-156 | raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “The following additional packages will be installed:”<br>raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “if (Cache->InstCount() == verset[MOD_INSTALL].size() && Cache->DelCount() == 0)”<br>raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “After this operation, %sB of additional disk space will be used.\n” | Fix cell names the plan lines the proof now requires and when `apt` asks for confirmation (review F2, F3). |
+| O09-017, 418 | Operational advice | narrow + claim added | S09-155, S09-156 | raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “The following additional packages will be installed:”<br>raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “if (Cache->InstCount() == verset[MOD_INSTALL].size() && Cache->DelCount() == 0)”<br>raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “After this operation, %sB of additional disk space will be used.\n” | Fix cell previews the plan with `apt-get install -s` and names the plan lines the proof requires (review F2; F3, rounds 1 and 2). |
 | O09-018, 421 | Change control | narrow + claim added | S09-159, S09-160 | raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md: “If software developers do not test the compatibility of updated, upgraded, or patched libraries.”<br>csrc.nist.gov/pubs/sp/800/40/r4/final: “installing, and verifying the installation of patches, updates, and upgrades” |  |
 | O09-019, 429 | Trust guidance | claim added | S09-161 | raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md: “Only obtain components from official sources over secure links.” |  |
 | O09-020, 429 | Trust guidance | cut | - | – | Sentence cut. |
 | O09-021, 447 | Change control | narrow + claim added | S09-162, S09-163 | raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md: “If you do not fix or upgrade the underlying platform, frameworks, and dependencies in a risk-based, timely fashion.”<br>raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md: “If software developers do not test the compatibility of updated, upgraded, or patched libraries.”<br>csrc.nist.gov/pubs/sp/800/40/r4/final: “Enterprise patch management is the process of identifying, prioritizing, acquiring, installing, and verifying the installation of patches, updates, and upgrades” | 'Different versions can behave differently' and the closing two sentences cut. |
-| O09-022, 453 | Dependency interpretation | narrow + claim added | S09-100, S09-164 | raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “c2out << _("Abort.") << std::endl;” |  |
-| O09-023, 691 | Diagnostic reasoning | narrow + claim added | S09-115, S09-167, S09-168 | raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-pkg/cacheset.cc: “// canNotFindPkgName - handle the case no package has this name” | The hypothesis sentence is replaced by what the transcript does and does not show; the retry now needs a strict refresh and a `Candidate:` version (review F7). |
+| O09-022, 453 | Dependency interpretation | narrow + claim added | S09-100, S09-164 | raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc: “c2out << _("Abort.") << std::endl;”<br>manpages.debian.org/trixie/apt/apt-get.8.en.html: “No action; perform a simulation of events that would occur based on the current system state but do not actually change the system.” | The answer previews the plan with `apt-get install -s` (review F3, round 2). |
+| O09-023, 691 | Diagnostic reasoning | narrow + claim added | S09-115, S09-167, S09-168 | raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-pkg/cacheset.cc: “// canNotFindPkgName - handle the case no package has this name”<br>manpages.debian.org/trixie/apt/apt-get.8.en.html: “Fail the update command if any error occured, even a transient one.”<br>raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc: “pkgCache::VerIterator V = Plcy->GetCandidateVer(Pkg);” | The hypothesis sentence is replaced by what the transcript does and does not show; the retry now waits for a successful strict refresh and a `Candidate:` version (review F7, rounds 1 and 2). |
 | O09-024, 693 | Diagnostic interpretation | narrow + claim added | S09-169, S09-170 | manpages.debian.org/trixie/apt/apt-cache.8.en.html: “depends shows a listing of each dependency a package has” |  |
 | O09-025, 695 | Simulated evidence | narrow + claim added | S09-171 | – | The release-matrix sentence is cut; the transcript comments already say no release association is asserted. |
 
@@ -124,35 +124,36 @@ S09-128 claims the frontmatter `lab:` block, whose `url` is this page's own Kill
 
 ## Lab proof
 
-The proof binds the new page (SHA-256 `27678da7…`) with the same 19 blocks (10 required, 18 statements; 9 skipped with unchanged reasons). Changes:
+The proof binds the new page (SHA-256 `58ce844c…`) with 20 blocks (11 required, 19 statements; 9 skipped with unchanged reasons, block 7's now pointing at block 13). Changes:
 
 - Block 1 (Task 1) is now `sudo apt-get update --error-on=any`; its two `verify` checks (htop and tree absent) are unchanged.
-- Block 4 (`sudo apt install htop`) also requires the install plan: `The following NEW packages will be installed:`, `upgraded, `, `newly installed`, `to remove` and `of additional disk space will be used`. Run 47556959966 printed all five on the hosted Ubuntu 24.04 runner.
-- Block 12 requires the full warning `WARNING: apt does not have a stable CLI interface. Use with caution in scripts.` instead of its middle fragment.
+- New block 4 (Task 2, review round 2 F3) runs `apt-get install -s htop` as the ordinary runner user and requires `NOTE: This is only a simulation!` and `Inst htop`; its `verify` check requires that `htop` is still not installed.
+- Block 5 (`sudo apt install htop`) also requires the install plan: `The following NEW packages will be installed:`, `upgraded, `, `newly installed`, `to remove` and `of additional disk space will be used`. Run 47556959966 printed all five on the hosted Ubuntu 24.04 runner.
+- Block 13 requires the full warning `WARNING: apt does not have a stable CLI interface. Use with caution in scripts.` instead of its middle fragment.
 
 The page's `apt`, `dpkg` and `sudo` commands were not run on the authoring machine; the PR's "Lab proofs on kind" run is the execution evidence.
 
 ## Omission census
 
-A character census of the final page marked every character that a claim text covers and listed each uncovered run of three or more words outside code fences: 192 runs (after review round 1, which cut the line 378 risk comparison and added two lab instructions). Each is one of these kinds; none states a fact about tools, systems or security that no claim covers.
+A character census of the final page marked every character that a claim text covers and listed each uncovered run of three or more words outside code fences: 193 runs (after review rounds 1 and 2, which cut the line 378 risk comparison and added lab instructions and the Task 2 preview). Each is one of these kinds; none states a fact about tools, systems or security that no claim covers.
 
 | Kind | Lines |
 |---|---|
-| Headings, table header rows and `<summary>` lines | headings 22, 31, 39, 108, 137, 162, 206, 336, 396, 457, 465, 485, 517, 559, 599, 634; header rows 123, 384, 390, 398, 407; summaries 95, 196, 326, 421, 427, 433, 439, 445, 451, 479, 511, 553, 567, 573, 593, 603, 609, 628, 677, 683 |
-| Prerequisite note, block 0 introduction, labelled scenarios and transcript labels | 18, 33, 35, 37, 135, 378, 459, 638, 649, 665 |
+| Headings, table header rows and `<summary>` lines | headings 22, 31, 39, 108, 137, 162, 206, 336, 396, 457, 465, 485, 523, 565, 605, 640; header rows 123, 384, 390, 398, 407; summaries 95, 196, 326, 421, 427, 433, 439, 445, 451, 479, 517, 559, 573, 579, 599, 609, 615, 634, 683, 689 |
+| Prerequisite note, block 0 introduction, labelled scenarios and transcript labels | 18, 33, 35, 37, 135, 378, 459, 644, 655, 671 |
 | Hypothetical examples and the prediction answer's conditional | 164, 190, 198 |
 | Transitions that frame or restate a neighbouring claimed sentence | 43, 49, 51, 63, 79, 91, 114, 121, 131, 152, 158, 214 (first sentence), 216, 222, 234, 246, 252, 290, 298, 306, 318, 338, 354, 366 (first sentence), 372 |
 | Advice and instructions without a product fact | 133, 141, 148, 150, 160, 204, 214 (closing clause), 271, 328, 330, 348, 360, 366 (closing sentence), 380, 429, 435 |
-| Prompts, hints, lab steps, notes framing and success criteria | 93, 97, 194, 324, 419, 461, 463, 467, 473, 481, 487, 493, 499, 505, 513, 519, 525, 531, 541, 547, 561, 563-565, 569, 575, 595, 601, 605, 611, 630, 636, 679, 689, 695-702, 706, 714 |
-| Reading of a lab result whose facts are claimed (S09-111) | 555 |
+| Prompts, hints, lab steps, notes framing and success criteria | 93, 97, 194, 324, 419, 461, 463, 467, 473, 481, 487, 493, 499, 505, 511, 519, 525, 531, 537, 547, 553, 567, 569-571, 575, 581, 601, 607, 611, 617, 636, 642, 685, 695, 701-708, 712, 720 |
+| Reading of a lab result whose facts are claimed (S09-111) | 561 |
 | Table row names and situation or preference cells whose reason cell is claimed | 392-394, 401, 403, 409-415 |
-| Sources list and next-module sentence | 718-742, 746 |
+| Sources list and next-module sentence | 724-748, 752 |
 
 The 25 round 1 omissions are each covered by a claim, narrowed into one, or cut (table above).
 
 ### Literal and link census
 
-Main's `coverage_gaps` finds one gap, the waived Killercoda link. A shadow run with the page, the proof and `lab_proof.py` removed from every claim's candidates finds no further gap. A manual pass over all 213 inline code spans in claim texts found 104 that no external candidate contains verbatim: command forms whose manual documents the subcommand (`apt full-upgrade` under `apt(8)` `full-upgrade`, `dpkg --verify` under `-V, --verify`), placeholders and page examples (`package-name`, `my-program`), lab output that the proof requires (`Could not open lock file`, the full CLI warning, `[error opening dir]`), and transcript text that the page blob holds (`htop 3.0.5`, `libx11-6`).
+Main's `coverage_gaps` finds one gap, the waived Killercoda link. A shadow run with the page, the proof and `lab_proof.py` removed from every claim's candidates finds no further gap. A manual pass over all 216 inline code spans in claim texts found 105 that no external candidate contains verbatim: command forms whose manual documents the subcommand (`apt full-upgrade` under `apt(8)` `full-upgrade`, `dpkg --verify` under `-V, --verify`), placeholders and page examples (`package-name`, `my-program`), lab output that the proof requires (`Could not open lock file`, the full CLI warning, `[error opening dir]`), and transcript text that the page blob holds (`htop 3.0.5`, `libx11-6`).
 
 ## Review of record, round 1
 
@@ -171,9 +172,20 @@ Sol 6.2 (`gpt-6.2-sol`, OpenAI, Codex), task `turn-kd-28-ztt09fix2-rr1`, head `0
 | F9 (P2) the line 378 risk comparison was censused as a transition | Members: uncovered evaluative sentences in changed sections; this was the one left. | Paragraph cut; the census table no longer lists it. |
 | F10 (P2) O09-014 had no quote | Members: disposition rows that add a factual claim relying on an external capture. O09-006 and O09-010 also lacked quotes. | S09-144 now cites the lab proof (`Unpacking htop`, `Setting up tree`); O09-006 and O09-010 gained quotes. |
 
+## Review of record, round 2
+
+Sol 6.2, task `turn-kd-28-ztt09fix2-rr2`, head `0bcc1901d5b15ec9af3c2f2311e42a71a6e53ba1`, recorded `CHANGES_REQUESTED`. F1, F2, F5, F6, F8 and F9 resolved. The reviewer rebuilt packet `c81f0234…` byte for byte, confirmed the 14 batches, the lineage counts and the 44-entry flip list, matched all 70 quotes, and read lab run 47580134269 (18 of 18). Four P2 findings stayed open, each a narrower edge of a round 1 fix.
+
+| Finding | Class census | Disposition |
+|---|---|---|
+| F3 (P2, round 2) "asks for confirmation when the plan installs packages you did not name" still overpromises: APT compares counts, so a named package that is already current can offset an added dependency | Members: S09-172 (Task 2), the S09-156 cell, Quiz 5 (S09-164). Task 3 and S09-152 make the prompt conditional ("if it asks"). | No sentence promises a prompt now. Task 2 adds a preview step, `apt-get install -s htop` (apt-get(8): "No action; perform a simulation … do not actually change the system"; "Simulations can also be executed by non-root users"), required by new proof block 4. S09-172 says `apt` can install without asking, so the preview is the review point; S09-156 and Quiz 5 preview with `apt-get install -s`. |
+| F7 (P2, round 2) a strict refresh can fail after one source succeeded, so `Candidate:` alone does not show a full refresh | Members: S09-168. | The retry now says to stop and diagnose a failed refresh, and to check `Candidate:` only after a successful one. |
+| F4 (P2, round 2) the theory privilege example still promised the error to a root-shell learner | Members: S09-042 and the sentence after it (148); Task 2 already had the branch. | S09-042 is conditional on an ordinary user, and the next sentence points a root-shell learner to the Task 2 notes. |
+| F10 (P2, round 2) O09-023 had no quote for the new retry checks | Members: disposition rows changed in round 1 whose new checks lacked a quote: O09-023, and O09-022 after this round's preview. | O09-023 quotes apt-get(8) `--error-on=any` and `private-show.cc`'s candidate lookup; O09-022 quotes the apt-get(8) simulation option. |
+
 ## Changed English lines for the Ukrainian mirror
 
-`src/content/docs/uk/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md` (owner claude-cto): new lines 49, 85, 91, 104, 112, 121, 133, 148, 152, 158, 160, 176, 182, 190, 192, 198, 204, 228, 234, 240, 246, 284, 287, 296, 298, 312, 330, 334, 348, 354, 366, 380, 386-388, 392-394, 400, 402-403, 407-415, 423, 429, 441, 447, 453, 467, 470, 487, 493, 499, 513, 519, 595, 630, 685, 687, 689, 729 and 731-733; removed paragraphs after lines 109, 136 and 377.
+`src/content/docs/uk/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md` (owner claude-cto): new lines 49, 85, 91, 104, 112, 121, 133, 148, 152, 158, 160, 176, 182, 190, 192, 198, 204, 228, 234, 240, 246, 284, 287, 296, 298, 312, 330, 334, 348, 354, 366, 380, 386-388, 392-394, 400, 402-403, 407-415, 423, 429, 441, 447, 453, 467, 470, 487, 493-499, 505, 519, 525, 601, 636, 691, 693, 695, 735 and 737-739; removed paragraphs after lines 109, 136 and 377.
 
 ## Evidence at the final bytes
 
