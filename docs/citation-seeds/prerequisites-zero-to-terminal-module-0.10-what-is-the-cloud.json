@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud",
-  "page_sha256": "24fddae8319a6527686f05ea4a7baae94928ebf987d9b99eb3f53d1286457963",
-  "page_commit": "f9c8b5913df676b96a998bf135f278d57db9c2df",
-  "page_blob": "af5034c74ef8d398462baa6654de01d86fafa446",
+  "page_sha256": "8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce",
+  "page_commit": "0c4cb374c958ae96b691192a3472d5ff82367248",
+  "page_blob": "74925f76d4986ee73cb31db9ad47f98a278f53ff",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
         "git-object://46f4f922886127b039ebea079050d7c582b1ad5d",
         "git-object://2ed4cb103c6744c180108fec5e59000353b24b93"
       ]
@@ -40,7 +40,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff"
       ]
     },
     {
@@ -186,7 +186,7 @@
       "line_end": 63,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
         "https://cloud.google.com/learn/what-is-cloud-computing",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/types-of-cloud-computing.html"
@@ -222,7 +222,7 @@
       "line_end": 85,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
         "https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing",
         "https://docs.cloud.google.com/compute/docs/instances/stop-start-instance"
@@ -257,7 +257,7 @@
       "line_end": 105,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff"
       ]
     },
     {
@@ -345,7 +345,7 @@
       "line_end": 133,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
         "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
@@ -507,7 +507,7 @@
     },
     {
       "claim_id": "Z10-042",
-      "claim_text": "| Offers for new accounts | [AWS Free Tier](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html): USD 100 in credits for new customers after creating an account, with up to USD 100 more for completing activities; a Free account plan that ends after six months or when the credits are used up; over 30 always-free services with monthly limits | [Azure free account](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services): USD 200 credit for the first 30 days, lost if unused; limited quantities of some services for 12 months; a set of always-free services | [Google Cloud Free Program](https://docs.cloud.google.com/free/docs/free-cloud-features): a USD 300 Welcome credit to spend over 90 days; Free Tier usage of select products up to monthly limits |",
+      "claim_text": "| Offers for new accounts | [AWS Free Tier](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html): USD 100 in credits for new customers after creating an account, with up to USD 100 more for completing activities; a Free account plan that ends after six months or when the credits are used up; over 30 always-free services with monthly limits | [Azure free account](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services): \\$200 credit in the account's billing currency for the first 30 days, lost if unused; limited quantities of some services for 12 months; a set of always-free services | [Google Cloud Free Program](https://docs.cloud.google.com/free/docs/free-cloud-features): a \\$300 Welcome credit to spend over 90 days; Free Tier usage of select products up to monthly limits |",
       "line_start": 202,
       "line_end": 202,
       "kind": "external",
@@ -560,7 +560,7 @@
       "line_end": 249,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446"
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff"
       ]
     },
     {
@@ -635,7 +635,7 @@
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://b26f3afd23ce4c6e58988cb038aabc20ddfa6ff2",
         "git-object://46f4f922886127b039ebea079050d7c582b1ad5d",
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
         "https://kubernetes.io/docs/concepts/overview/"
       ]
     },
@@ -748,7 +748,7 @@
         "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://b26f3afd23ce4c6e58988cb038aabc20ddfa6ff2",
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
         "git-object://2ed4cb103c6744c180108fec5e59000353b24b93",
         "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8"
       ]
@@ -917,7 +917,7 @@
       "line_end": 433,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1",
+        "git-object://bd11cb48f6baaf459da138f13d80bb14b663932c",
         "https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html",
         "https://manpages.debian.org/bookworm/coreutils/ls.1.en.html",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html"
@@ -1000,8 +1000,8 @@
       "line_end": 515,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
-        "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1"
+        "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+        "git-object://bd11cb48f6baaf459da138f13d80bb14b663932c"
       ]
     },
     {
@@ -1052,9 +1052,9 @@
     }
   ],
   "sources": {
-    "git-object://af5034c74ef8d398462baa6654de01d86fafa446": {
-      "retrieval_uri": "git-object://af5034c74ef8d398462baa6654de01d86fafa446",
-      "snapshot_digest": "sha256:24fddae8319a6527686f05ea4a7baae94928ebf987d9b99eb3f53d1286457963",
+    "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff": {
+      "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+      "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md"
     },
     "git-object://46f4f922886127b039ebea079050d7c582b1ad5d": {
@@ -1757,9 +1757,9 @@
       "text": "mkdir(1) — coreutils — Debian bookworm — Debian Manpages\n\n \n\n \n\n \n \n \nMANPAGES\n \n\n \n \n \n \n \n \n \n \n \n \n\nSkip Quicknav\n\n \nIndex\n \nAbout Manpages\n \nFAQ\n \nService Information\n\n \n \n \n / bookworm\n \n \n \n / coreutils\n \n \n \n / mkdir(1)\n \n \n\nlinks\n\nlanguage-indep link\n\npackage tracker\n\nraw man page\n\ntable of contents\n\n NAME\n\n SYNOPSIS\n\n DESCRIPTION\n\n AUTHOR\n\n REPORTING BUGS\n\n COPYRIGHT\n\n SEE ALSO\n\nother versions\n\nbookworm 9.1-1\n\ntesting 9.7-3\n\nunstable 9.7-3\n\nother languages\n\nčeština\n\ndansk\n\nDeutsch\n\nEnglish\n\nespañol\n\nsuomi\n\nfrançais\n\nmagyar\n\nIndonesia\n\n日本語\n\nnorsk bokmål\n\nNederlands\n\npolski\n\nportuguês (pt-BR)\n\nromână\n\nсрпски\n\nsvenska\n\nTürkçe\n\nукраїнська\n\nTiếng Việt\n\n中文 (zh-CN)\n\n繁體中文 (zh-TW)\n\nother sections\n\n1 (progs)\n\n1plan9 (progs)\n\n2 (syscalls)\n\n2freebsd (syscalls)\n\nScroll to navigation\n\n \n\n MKDIR(1)\n User Commands\n MKDIR(1)\n \n\nNAME¶\n\nmkdir - make directories\n\nSYNOPSIS¶\n\nmkdir [OPTION]... DIRECTORY...\n\nDESCRIPTION¶\n\nCreate the DIRECTORY(ies), if they do not already exist.\n\nMandatory arguments to long options are mandatory for short\n options too.\n\n -m,\n --mode=MODE\n set file mode (as in chmod), not a=rwx - umask\n -p, --parents\n no error if existing, make parent directories as needed, with their file\n modes unaffected by any -m option.\n -v, --verbose\n print a message for each created directory\n -Z\n set SELinux security context of each created directory to the default\n type\n --context[=CTX]\n like -Z, or if CTX is specified then set the SELinux or SMACK\n security context to CTX\n --help\n display this help and exit\n --version\n output version information and exit\n\nAUTHOR¶\n\nWritten by David MacKenzie.\n\nREPORTING BUGS¶\n\nGNU coreutils online help:\n <https://www.gnu.org/software/coreutils/>\n \n\n Report any translation bugs to\n <https://translationproject.org/team/>\n\nCOPYRIGHT¶\n\nCopyright © 2022 Free Software Foundation, Inc. License\n GPLv3+: GNU GPL version 3 or later\n <https://gnu.org/licenses/gpl.html>.\n \n\n This is free software: you are free to change and redistribute it. There is NO\n WARRANTY, to the extent permitted by law.\n\nSEE ALSO¶\n\nmkdir(2)\n\nFull documentation\n <https://www.gnu.org/software/coreutils/mkdir>\n \n\n or available locally via: info '(coreutils) mkdir invocation'\n\n \n\n September 2022\n GNU coreutils 9.1\n \n\nSource file:\n\nmkdir.1.en.gz (from coreutils 9.1-1)\n\nSource last updated:\n\n2022-09-20T15:27:27Z\n\nConverted to HTML:\n\n2025-06-28T02:49:42Z\n\ndebiman HEAD, see github.com/Debian/debiman.\nFound a problem? See the FAQ.",
       "text_extraction": "full-v1"
     },
-    "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1": {
-      "retrieval_uri": "git-object://19de1d6a1b92e64dd7f3f0dcb405683f9f48a1a1",
-      "snapshot_digest": "sha256:ee3fa84f53116aa98b47ee6327acdfbd44aca6e5047cb7e2978f60d4e75d2173",
+    "git-object://bd11cb48f6baaf459da138f13d80bb14b663932c": {
+      "retrieval_uri": "git-object://bd11cb48f6baaf459da138f13d80bb14b663932c",
+      "snapshot_digest": "sha256:cc9f406b05f85543ae68516f2d20f705521cff734007781ea64a8f7a2853ab41",
       "path": "scripts/labs/proofs/ztt-0.10-what-is-the-cloud.json"
     },
     "https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html": {

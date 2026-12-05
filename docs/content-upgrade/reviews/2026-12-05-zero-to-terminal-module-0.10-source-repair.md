@@ -1,9 +1,9 @@
 # Source preparation and lab repair for Zero to Terminal 0.10
 
 - Baseline on `main` at `b31f0226fff67c45e6171163bc9c089f14349dfe`: blob `04685f5f969e3c89f594908edda1cc28240ec3c8`, SHA-256 `f3165aa4b56f54cb8a0452b8533af86235dbde453f2e82f5a7f2f98db1cf0b25`.
-- Repaired page: blob `af5034c74ef8d398462baa6654de01d86fafa446`, SHA-256 `24fddae8319a6527686f05ea4a7baae94928ebf987d9b99eb3f53d1286457963`. This includes the fixes from review rounds 1 to 3 on PR #4227.
+- Repaired page: blob `74925f76d4986ee73cb31db9ad47f98a278f53ff`, SHA-256 `8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce`. This includes the fixes from review rounds 1 to 3 on PR #4227 and from the final editorial call.
 - The last content commits on the page are Codex Terra (OpenAI family) work from #3794 and #3821. This repair is by `claude-opus-5-5` (Anthropic family). Editorial calls are selected outside both families.
-- The [baseline review](2026-12-05-zero-to-terminal-module-0.10-editorial-baseline.md) records the independent editorial diagnosis on `main` bytes. This repair follows the approved repair-first order: one scoped PR repairs the page, proves its lab and freezes the canonical seed. The full source round runs after this PR lands.
+- The [baseline review](2026-12-05-zero-to-terminal-module-0.10-editorial-baseline.md) records the independent editorial diagnosis on `main` bytes. The [final editorial record](2026-12-05-zero-to-terminal-module-0.10-editorial-final.md) records the call at the approved head. This repair follows the approved repair-first order: one scoped PR repairs the page, proves its lab and freezes the canonical seed. The full source round runs after this PR lands.
 
 ## Findings and effects on the outcomes
 
@@ -63,6 +63,14 @@ Round 3 is task `turn-kd-27-ztt10fix-r3`, `grok-4.7-high` (xAI, Cursor), at head
 | --- | --- |
 | F4 (open). The reveal's last sentence, that a schedule can add capacity when traffic does not arrive or remove it while users wait, is not in Z10-089's captures. | Fixed. That sentence is cut. The reveal now ends with what the node-autoscaling page states: utilization-based autoscaling creates copies in response to load and removes them once the load decreases, so falling utilization is the signal to scale back down. Z10-089 quotes the new text. Compare keeps the prediction and its scale-down signal. |
 
+### Final editorial call
+
+After the round-4 APPROVE at `9086f7b477fb4e173fdcc714d18b47d1ab3c1ee6`, the final-revision editorial call (task `turn-kd-27-ztt10fix-ed2`, `grok-4.7-high`) read the same head. It found all sixteen baseline findings resolved and scored module 33/40 and lab 21/25, both meeting the numeric bars. It returned `NEEDS_CHANGES` with one material finding.
+
+| Finding | Disposition and learning outcome |
+| --- | --- |
+| ED2-M1. The snapshot labelled the Azure and Google Cloud credits as USD, which their captures do not say. | Fixed. The Azure cell reads "\$200 credit in the account's billing currency" and the Google Cloud cell "a \$300 Welcome credit", as captured; the AWS cell keeps "USD 100". Both dollar signs are escaped because the site renders inline math. Z10-042 quotes the new row. The exercise's comparison with the snapshot now uses the captured currency wording. |
+
 ### Material cuts and their effect on the stated outcomes
 
 | Cut | Outcome effect |
@@ -77,7 +85,7 @@ Round 3 is task `turn-kd-27-ztt10fix-r3`, `grok-4.7-high` (xAI, Cursor), at head
 | Round 1: product-named mapping examples, the identity-service detail in quiz 3, the reversible-or-sticky examples, and the in-prose pricing link | Map keeps its practice through the snapshot. Compare keeps quiz 3, the framework and the transfer step. |
 | Round 2: the bottleneck examples in the weekend-scaling reveal and the asserted identity benefit in quiz 3 | Compare keeps the scaling prediction with a sourced scale-down signal, and quiz 3 keeps the provider-fit decision as a check learners perform. |
 
-The page grew from 7,361 to 8,393 words by `wc -w`. The additions are the NIST service and deployment models, the dated snapshot, two checkpoint items, the Kubernetes capacity prediction and the decision-based exercise with hints. The time estimate stays at 80–100 minutes.
+The page grew from 7,361 to 8,396 words by `wc -w`. The additions are the NIST service and deployment models, the dated snapshot, two checkpoint items, the Kubernetes capacity prediction and the decision-based exercise with hints. The time estimate stays at 80–100 minutes.
 
 ## Lab proof
 
@@ -95,7 +103,7 @@ Steps 1 and 2 read live provider pages in a browser. They need no account but th
 
 ### Repaired exercise
 
-The [proof](../../../scripts/labs/proofs/ztt-0.10-what-is-the-cloud.json) binds the repaired page at SHA-256 `24fddae8319a6527686f05ea4a7baae94928ebf987d9b99eb3f53d1286457963`. Its own SHA-256 is `ee3fa84f53116aa98b47ee6327acdfbd44aca6e5047cb7e2978f60d4e75d2173`. The proof covers four blocks: three are required and one is skipped with a reason.
+The [proof](../../../scripts/labs/proofs/ztt-0.10-what-is-the-cloud.json) binds the repaired page at SHA-256 `8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce`. Its own SHA-256 is `cc9f406b05f85543ae68516f2d20f705521cff734007781ea64a8f7a2853ab41`. The proof covers four blocks: three are required and one is skipped with a reason.
 
 | Block | Line | Decision and checks |
 | --- | ---: | --- |
@@ -110,9 +118,9 @@ Not executed: Steps 2 to 5 read live provider pages and record a learner's own j
 
 ## Candidate-source coverage
 
-The [canonical seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.10-what-is-the-cloud.json) replaces the schema-2 seed of 11 claims, which described an older page. It has SHA-256 `1f96c4a8c63c0f1dd4a980b58d9f2aa9bbbd2dcf68051cc799864a19e3092f5a`. It binds 87 claims and 86 sources: 16 Git objects and 70 retained raw upstream captures, all fetched on 2026-12-05. TruffleHog 3.99.0, the Fleet-pinned scanner, made no redaction. The capture hosts are csrc.nist.gov (13), kubernetes.io (12), docs.aws.amazon.com (12), learn.microsoft.com (8), cloud.google.com (6), aws.amazon.com (4), docs.cloud.google.com (4), manpages.debian.org (4), opentelemetry.io (2), www.cncf.io (2), azure.microsoft.com (2) and www.nano-editor.org (1). The first source round is planned for 8 batches: seven of 12 claims and one of 3.
+The [canonical seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.10-what-is-the-cloud.json) replaces the schema-2 seed of 11 claims, which described an older page. It has SHA-256 `41b56848ac3da3b1d48f9892e378e51f2252b82d64d2a0b64404c31244530ea3`. It binds 87 claims and 86 sources: 16 Git objects and 70 retained raw upstream captures, all fetched on 2026-12-05. TruffleHog 3.99.0, the Fleet-pinned scanner, made no redaction. The capture hosts are csrc.nist.gov (13), kubernetes.io (12), docs.aws.amazon.com (12), learn.microsoft.com (8), cloud.google.com (6), aws.amazon.com (4), docs.cloud.google.com (4), manpages.debian.org (4), opentelemetry.io (2), www.cncf.io (2), azure.microsoft.com (2) and www.nano-editor.org (1). The first source round is planned for 8 batches: seven of 12 claims and one of 3.
 
-`build_source_receipt packet` from this branch, whose builder is identical to MAIN's, exits 0 on the seed with no `candidate_coverage_gap`. The scratch packet has SHA-256 `594edf8e002f73b8adda6a1e317d6b1d83a26c0fb5b4ff8b331aa808584ba100`. No coverage waiver is needed.
+`build_source_receipt packet` from this branch, whose builder is identical to MAIN's, exits 0 on the seed with no `candidate_coverage_gap`. The scratch packet has SHA-256 `45f207a0132843f53b55c17b1038ade759108b2c0c41f9c54da7861201c9b2ff`. No coverage waiver is needed.
 
 ### Literal table
 
@@ -156,7 +164,7 @@ Site-about-itself claims: Z10-001 to Z10-003 (title, slug, sidebar order, comple
 
 ## Omission census
 
-The final page was read line by line, every character outside code fences included. A script then split each prose line into sentences and listed each fenced line whole, giving 591 pieces at the round-3 fix bytes. 225 lie inside a claim quote. Each of the other 366 was given a non-claim category, and each category was checked by reading the pieces again. The rows below sum to 366.
+The final page was read line by line, every character outside code fences included. A script then split each prose line into sentences and listed each fenced line whole, giving 590 pieces at the final bytes. 224 lie inside a claim quote. Each of the other 366 was given a non-claim category, and each category was checked by reading the pieces again. The rows below sum to 366.
 
 | Category | Pieces |
 | --- | ---: |
@@ -175,7 +183,7 @@ The final page was read line by line, every character outside code fences includ
 | Learning outcome | 4 |
 | Dated snapshot label or table header | 3 |
 
-The first census pass found 19 material statements outside every claim. Four were cut or reworded (R3 above). Fourteen claims were extended to cover a statement in the same paragraph: Z10-001, 018, 025, 027, 032, 053, 057, 059, 060, 063, 064, 072, 075 and 083. Z10-087 was added for the paragraph on manual placement. Review round 1 found two more (F4). Z10-089 now covers the weekend-scaling reveal, and the reversible-or-sticky framework became a question to answer. The same round removed Z10-043 and Z10-074 when the product-named mapping examples and the identity-service detail became instructions and vendor-neutral reasoning, and added Z10-088 for the pricing row. Round 2 requoted Z10-083 and Z10-089 to the corrected text, and round 3 requoted Z10-089 again. Every material statement on the page now lies inside a claim. The verifier's batch-1 census remains the independent check.
+The first census pass found 19 material statements outside every claim. Four were cut or reworded (R3 above). Fourteen claims were extended to cover a statement in the same paragraph: Z10-001, 018, 025, 027, 032, 053, 057, 059, 060, 063, 064, 072, 075 and 083. Z10-087 was added for the paragraph on manual placement. Review round 1 found two more (F4). Z10-089 now covers the weekend-scaling reveal, and the reversible-or-sticky framework became a question to answer. The same round removed Z10-043 and Z10-074 when the product-named mapping examples and the identity-service detail became instructions and vendor-neutral reasoning, and added Z10-088 for the pricing row. Round 2 requoted Z10-083 and Z10-089 to the corrected text, round 3 requoted Z10-089 again, and the ED2-M1 fix requoted Z10-042. Every material statement on the page now lies inside a claim. The verifier's batch-1 census remains the independent check.
 
 ## Ukrainian mirror
 
