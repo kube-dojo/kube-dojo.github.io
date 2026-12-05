@@ -201,7 +201,7 @@ Kitchen analogy: A managed filing system for all your recipes,
 | Object storage pricing | [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/) | [Azure Blob Storage pricing](https://azure.microsoft.com/en-us/pricing/details/storage/blobs/) | [Cloud Storage pricing](https://cloud.google.com/storage/pricing) |
 | Offers for new accounts | [AWS Free Tier](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html): USD 100 in credits for new customers after creating an account, with up to USD 100 more for completing activities; a Free account plan that ends after six months or when the credits are used up; over 30 always-free services with monthly limits | [Azure free account](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services): USD 200 credit for the first 30 days, lost if unused; limited quantities of some services for 12 months; a set of always-free services | [Google Cloud Free Program](https://docs.cloud.google.com/free/docs/free-cloud-features): a USD 300 Welcome credit to spend over 90 days; Free Tier usage of select products up to monthly limits |
 
-Before you move on, test the mapping instead of memorizing product names. Pick any product name in the snapshot and, before you read its Job column, say which category it belongs to: compute, storage, networking, or database. Then check your answer against the Job column. If you can perform that mapping, you can learn new cloud services without being overwhelmed by branding.
+Before you move on, test the mapping instead of memorizing product names. Pick any product name from the first four rows of the snapshot and, before you read its Job column, say which category it belongs to: compute, storage, networking, or database. Then check your answer against the Job column. If you can perform that mapping, you can learn new cloud services without being overwhelmed by branding.
 
 There is one more category that beginners often meet early: identity and access management. It does not map neatly to a single laptop part because it answers a different question: who is signed in, and what are they allowed to do with which resources? In the cloud, every person, automation script, virtual machine, managed service, and Kubernetes component may need permissions. Treat identity as the lock-and-key system for the rented building. A powerful server with careless permissions is not a strong architecture; it is an expensive way to create risk.
 
@@ -259,12 +259,12 @@ Cost visibility is a technical practice, not only an accounting practice. Engine
 
 A useful beginner habit is to ask what should happen when nobody is using a resource. A production database may need to stay available, but a practice VM, temporary load test, preview environment, or throwaway storage bucket probably does not. Cloud platforms make it easy to create those resources, so the cleanup rule must be designed before the environment exists. This habit will matter later when Kubernetes creates resources indirectly: deleting an application's storage claim can delete the underlying disk or retain it, depending on the volume's reclaim policy.
 
-Pause and predict: your new app gets ten times more traffic on weekends than on weekdays. Which resources would you consider scaling up for the weekend, which would you leave steady, and what signal would tell you it is safe to scale back down? Commit to an answer in your own words before opening the reveal.
+Pause and predict: your new app gets ten times more traffic on weekends than on weekdays. Which resource would you consider scaling up for the weekend, and what signal would tell you it is safe to scale back down? Commit to an answer in your own words before opening the reveal.
 
 <details>
 <summary>Check your prediction</summary>
 
-Compute is one candidate to scale up, if the application can distribute the extra work; the load balancer and network path may also need capacity. The database may be the bottleneck instead, so measure before choosing. Check utilization, latency, and errors before scaling back down. A timer alone can add capacity when traffic does not arrive or remove it while users are still waiting.
+Compute is one candidate: run more copies of the application, or more machines, to share the extra work. Autoscaling can follow a schedule or measured utilization, such as CPU or memory use. A schedule alone can add capacity when the traffic does not arrive, or remove it while users are still waiting, so base the decision to scale back down on measurements rather than on the clock alone.
 </details>
 
 ## Where Kubernetes Fits
@@ -391,7 +391,7 @@ The cloud usually fits bursty demand because the team can add capacity for the s
 <details>
 <summary>3. Your company already relies heavily on one vendor's identity system and administration tools, and that vendor also sells a public cloud. Does that automatically make that vendor's cloud the correct provider for every new workload?</summary>
 
-That provider should probably receive serious evaluation, because reusing the identity system and administration skills the company already has can reduce friction for accounts, access, and support. It is not automatically correct, because the workload may need regions, managed services, pricing, portability, or operational patterns where another provider fits better. The right decision compares actual requirements rather than choosing by brand familiarity. Integration advantage earns a provider a serious hearing, not an automatic win.
+No. Start by checking how well the company's existing identity system and administration tools work with that cloud, and compare the administration work each candidate provider would need. A good fit can earn the provider a serious hearing, but the workload may still need regions, managed services, pricing, portability, or operational patterns where another provider fits better. The right decision compares actual requirements rather than choosing by brand familiarity.
 </details>
 
 <details>
@@ -499,7 +499,7 @@ Look again at what the pages say about specific machine types and regions, and a
 <details>
 <summary>Check your decision</summary>
 
-A credit that lasts longer than two weeks could cover a small demo, as long as the demo stays within the credit and ends before the credit does. An always-free allowance could also fit, but only if the VM and the storage match the machine types, regions, and monthly limits that the page names. What happens at the end differs by provider and plan. A page may say that a free account closes, or that its resources stop, unless you upgrade; that ends the demo rather than billing for it. On paid billing, usage outside the offer, usage beyond its limits, and resources left running are charged at pay-as-you-go prices. The free-offer pages alone are not enough to choose a provider. They do not tell you which regions your users need, what your team already knows, what support you will get, or what the demo would cost after the free period.
+A credit that lasts longer than two weeks could cover a small demo, as long as the demo stays within the credit and ends before the credit does. An always-free allowance could also fit, but only if the VM and the storage match the machine types, regions, and monthly limits that the page names. What happens at the end differs by provider and plan. A page may say that a free account closes, or that its resources stop, unless you upgrade; that ends the demo rather than billing for it. On a paid account, usage that the applicable free allowances and any remaining credits do not cover, including resources left running, is charged at pay-as-you-go prices. The free-offer pages alone are not enough to choose a provider. They do not tell you which regions your users need, what your team already knows, what support you will get, or what the demo would cost after the free period.
 </details>
 
 ### Step 5: Transfer the reading to a pricing page
