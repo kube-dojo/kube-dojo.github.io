@@ -321,6 +321,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'istio.io': ['/docs/', '/latest/docs/', '/v1.32/docs/'],
   'docs.cilium.io': ['/en/'],
   'git-scm.com': ['/docs/', '/book/'],
+  'pubs.opengroup.org': ['/onlinepubs/'],
 };
 
 function isOfficialDailyDocUrl(raw: string): boolean {
