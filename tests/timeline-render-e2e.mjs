@@ -1,0 +1,461 @@
+#!/usr/bin/env node
+/**
+ * Defect class: timeline text renders below readable size (#4142).
+ *
+ * Mermaid drew each timeline as a 1800-2000 px wide SVG that the prose column
+ * scaled down, so its text rendered at about 6 px on desktop and 4 px on
+ * mobile. This check runs headless Chrome over the built dist/ (Node
+ * built-ins and the Chrome DevTools Protocol, no extra npm dependencies):
+ *
+ * 1. Census: every page whose source in src/content/docs holds Mermaid
+ *    timelines renders exactly that many timeline figures, and module 1.1
+ *    (Why Kubernetes Won) has no Gantt chart.
+ * 2. On every page with a timeline, at 1366 px and 390 px in light and dark
+ *    themes, every timeline text node renders at 14 px or more (computed size
+ *    times the on-screen scale), stays inside its figure and the viewport, and
+ *    has a contrast ratio of 4.5:1 or more against its background. Each
+ *    timeline must render as the HTML list, not as an SVG, show only text from
+ *    its own source, and its title must not appear in another diagram (Mermaid
+ *    keeps one shared diagram title).
+ */
+
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const distDir = path.join(repoRoot, 'dist');
+const docsDir = path.join(repoRoot, 'src', 'content', 'docs');
+const ganttPageRoute = '/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/';
+
+const MIN_FONT_PX = 14;
+const MIN_CONTRAST = 4.5;
+const VIEWPORTS = [
+  { width: 1366, height: 900, mobile: false },
+  { width: 390, height: 844, mobile: true },
+];
+const THEMES = ['light', 'dark'];
+const TIMELINE_SOURCE = /^\s*timeline\b/i;
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+};
+
+function walkFiles(dir, accept) {
+  const found = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...walkFiles(full, accept));
+    else if (accept(entry.name)) found.push(full);
+  }
+  return found;
+}
+
+// The built route of a docs source file: its frontmatter slug, else its path.
+function sourceRoute(file, text) {
+  const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
+  const slug = /^slug:\s*["']?([^"'\n]+?)["']?\s*$/m.exec(front)?.[1];
+  const id = slug ?? path.relative(docsDir, file).replace(/\.mdx?$/, '').split(path.sep).join('/').replace(/(^|\/)index$/, '');
+  return id ? `/${id}/` : '/';
+}
+
+// Every docs page whose source holds a Mermaid timeline, with its timeline count.
+function sourceTimelinePages() {
+  const pages = [];
+  for (const file of walkFiles(docsDir, (name) => /\.mdx?$/.test(name))) {
+    const text = readFileSync(file, 'utf8');
+    const timelines = [...text.matchAll(/^```mermaid[^\n]*\n([\s\S]*?)^```/gm)]
+      .filter(([, body]) => TIMELINE_SOURCE.test(body)).length;
+    if (timelines) pages.push({ route: sourceRoute(file, text), timelines });
+  }
+  return pages.sort((a, b) => a.route.localeCompare(b.route));
+}
+
+function findChromeBinary() {
+  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
+  for (const candidate of ['google-chrome', 'chromium', 'chromium-browser']) {
+    const res = spawnSync('which', [candidate], { encoding: 'utf8' });
+    if (res.status === 0 && res.stdout.trim()) return res.stdout.trim();
+  }
+  throw new Error('No Chrome/Chromium binary found (set CHROME_BIN to override).');
+}
+
+function readStaticFile(urlPath) {
+  const root = path.resolve(distDir);
+  const safeRel = path.normalize(decodeURIComponent(urlPath)).replace(/^(\.\.(\/|\\|$))+/, '').replace(/^[/\\]+/, '');
+  const candidate = path.resolve(root, safeRel);
+  if (candidate !== root && !candidate.startsWith(`${root}${path.sep}`)) return null;
+  for (const target of [candidate, path.join(candidate, 'index.html')]) {
+    try {
+      return { filePath: target, body: readFileSync(target) };
+    } catch (err) {
+      if (err && ['ENOENT', 'EISDIR', 'ENOTDIR'].includes(err.code)) continue;
+      throw err;
+    }
+  }
+  return null;
+}
+
+function startStaticServer() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const file = readStaticFile(new URL(req.url ?? '/', 'http://127.0.0.1').pathname);
+      if (!file) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+        res.end('Not found');
+        return;
+      }
+      const type = MIME_TYPES[path.extname(file.filePath).toLowerCase()] ?? 'application/octet-stream';
+      res.writeHead(200, { 'content-type': type });
+      res.end(file.body);
+    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      if (!addr || typeof addr === 'string') reject(new Error('Failed to bind ephemeral port'));
+      else resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+// A cold CI runner can take well over 15 s to start Chrome; 60 s still fails a hung start.
+function waitForDevToolsUrl(proc, timeoutMs = 60000) {
+  return new Promise((resolve, reject) => {
+    let stderr = '';
+    const timer = setTimeout(() => reject(new Error(`Timed out waiting for Chrome DevTools. stderr:\n${stderr}`)), timeoutMs);
+    const onData = (chunk) => {
+      stderr += chunk.toString('utf8');
+      const match = /DevTools listening on (ws:\/\/\S+)/.exec(stderr);
+      if (match) {
+        clearTimeout(timer);
+        proc.stderr.off('data', onData);
+        resolve(match[1]);
+      }
+    };
+    proc.stderr.on('data', onData);
+    proc.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`Chrome exited early with code ${code}. stderr:\n${stderr}`));
+    });
+  });
+}
+
+class CdpClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.nextId = 1;
+    this.pending = new Map();
+    this.waiters = [];
+    this.ready = new Promise((resolve, reject) => {
+      this.ws.addEventListener('open', () => resolve());
+      this.ws.addEventListener('error', (err) => reject(err));
+    });
+    this.ws.addEventListener('message', (event) => {
+      const msg = JSON.parse(String(event.data));
+      if (msg.id) {
+        const entry = this.pending.get(msg.id);
+        if (!entry) return;
+        this.pending.delete(msg.id);
+        if (msg.error) entry.reject(new Error(`CDP ${entry.method}: ${msg.error.message}`));
+        else entry.resolve(msg.result);
+        return;
+      }
+      this.waiters = this.waiters.filter((waiter) => {
+        if (waiter.method !== msg.method || waiter.sessionId !== msg.sessionId) return true;
+        waiter.resolve(msg.params);
+        return false;
+      });
+    });
+    this.ws.addEventListener('close', () => {
+      for (const entry of this.pending.values()) entry.reject(new Error(`CDP socket closed during ${entry.method}`));
+      this.pending.clear();
+    });
+  }
+
+  async send(method, params = {}, sessionId = undefined) {
+    await this.ready;
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject, method });
+      this.ws.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params }));
+    });
+  }
+
+  once(method, sessionId, timeoutMs, label) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Timed out waiting for ${label}`)), timeoutMs);
+      this.waiters.push({ method, sessionId, resolve: (params) => { clearTimeout(timer); resolve(params); } });
+    });
+  }
+}
+
+async function evaluate(cdp, sessionId, expression) {
+  const res = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
+  if (res.exceptionDetails) {
+    throw new Error(`Page evaluation failed: ${res.exceptionDetails.exception?.description ?? res.exceptionDetails.text}`);
+  }
+  return res.result?.value;
+}
+
+// Resolves once every diagram host on the page has finished rendering (bounded).
+const SETTLE = `new Promise((resolve, reject) => {
+  const settled = () => [...document.querySelectorAll('.kd-mermaid-host')]
+    .every((host) => host.dataset.mermaidState === 'ready' || host.dataset.mermaidState === 'error');
+  const finish = () => {
+    if (!settled()) return false;
+    observer.disconnect();
+    clearTimeout(timer);
+    const animations = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
+    // A cancelled transition rejects its finished promise; it has still stopped.
+    Promise.allSettled(animations.map((a) => a.finished)).then(() => resolve(true));
+    return true;
+  };
+  const observer = new MutationObserver(finish);
+  const timer = setTimeout(() => { observer.disconnect(); reject(new Error('diagrams did not finish rendering')); }, 20000);
+  observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-mermaid-state'] });
+  finish();
+})`;
+
+// Switch the Starlight theme, let the renderer observe it, then wait for the re-render.
+const setTheme = (theme) => `(async () => {
+  document.documentElement.dataset.theme = ${JSON.stringify(theme)};
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  return ${SETTLE};
+})()`;
+
+// Measures every text node of every timeline on the page; returns readable failures.
+const MEASURE = `(() => {
+  const MIN_FONT_PX = ${MIN_FONT_PX};
+  const MIN_CONTRAST = ${MIN_CONTRAST};
+  const parseColor = (value) => {
+    const match = /^rgba?\\(([^)]+)\\)$/.exec(value.trim());
+    if (!match) return null;
+    const parts = match[1].split(/[\\s,/]+/).filter(Boolean).map(Number);
+    if (parts.length < 3 || parts.some((n) => !Number.isFinite(n))) return null;
+    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+  };
+  const luminance = ({ r, g, b }) => {
+    const channel = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  };
+  const over = (top, bottom) => ({
+    r: top.r * top.a + bottom.r * (1 - top.a),
+    g: top.g * top.a + bottom.g * (1 - top.a),
+    b: top.b * top.a + bottom.b * (1 - top.a),
+    a: 1,
+  });
+  // Composite the background layers under an element; null when it cannot be known.
+  const background = (element) => {
+    const layers = [];
+    for (let node = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.backgroundImage !== 'none' || Number(style.opacity) !== 1) return null;
+      const color = parseColor(style.backgroundColor);
+      if (!color) return null;
+      if (color.a > 0) layers.push(color);
+      if (color.a === 1) return layers.reverse().reduce((under, layer) => over(layer, under));
+    }
+    return null;
+  };
+  const report = [];
+  const allHosts = [...document.querySelectorAll('.kd-mermaid-host')];
+  const isTimeline = (host) => /^\\s*timeline\\b/i.test(host.dataset.mermaidSource || '');
+  const hosts = allHosts.filter(isTimeline);
+  const others = allHosts.filter((host) => !isTimeline(host));
+  for (const [index, host] of hosts.entries()) {
+    const failures = [];
+    const mount = host.querySelector('.kd-mermaid__mount');
+    if (host.dataset.mermaidState !== 'ready' || !mount) {
+      report.push({ index, texts: 0, minFont: null, minContrast: null, failures: ['timeline did not render'] });
+      continue;
+    }
+    const mountBox = mount.getBoundingClientRect();
+    if (mount.scrollWidth > mount.clientWidth + 1) failures.push('figure scrolls horizontally (' + mount.scrollWidth + ' > ' + mount.clientWidth + ' px)');
+    if (mountBox.left < -0.5 || mountBox.right > innerWidth + 0.5) failures.push('figure overflows the viewport');
+    // Buttons in the figure (the code block's copy button) draw over the figure.
+    const buttons = [...host.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.height);
+    const walker = document.createTreeWalker(mount, NodeFilter.SHOW_TEXT);
+    const elements = new Set();
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const element = node.parentElement;
+      if (!node.textContent.trim() || !element || element.closest('style, title, desc, defs')) continue;
+      elements.add(element);
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const label = JSON.stringify(node.textContent.trim().slice(0, 40));
+      const lines = [...range.getClientRects()].filter((r) => r.width && r.height);
+      if (!lines.length) failures.push(label + ' is not visible');
+      for (const line of lines) {
+        if (line.left < mountBox.left - 0.5 || line.right > mountBox.right + 0.5) failures.push(label + ' is clipped');
+        if (buttons.some((b) => line.left < b.right && b.left < line.right && line.top < b.bottom && b.top < line.bottom)) {
+          failures.push(label + ' is covered by a button');
+        }
+      }
+    }
+    let minFont = Infinity;
+    let minContrast = Infinity;
+    for (const element of elements) {
+      const label = JSON.stringify(element.textContent.trim().slice(0, 40));
+      const style = getComputedStyle(element);
+      const box = element.getBoundingClientRect();
+      let size = parseFloat(style.fontSize);
+      if (element instanceof SVGGraphicsElement) {
+        const matrix = element.getScreenCTM();
+        size *= matrix ? Math.hypot(matrix.a, matrix.b) : 0;
+      } else if (element.offsetWidth) {
+        size *= box.width / element.offsetWidth;
+      }
+      minFont = Math.min(minFont, size);
+      if (!(size >= MIN_FONT_PX)) failures.push(label + ' renders at ' + size.toFixed(1) + ' px');
+      if (element instanceof SVGElement) continue;
+      const fg = parseColor(style.color);
+      const bg = background(element);
+      if (!fg || !bg) {
+        failures.push(label + ' has no determinable colours (' + style.color + ')');
+        continue;
+      }
+      const L1 = luminance(over(fg, bg));
+      const L2 = luminance(bg);
+      const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+      minContrast = Math.min(minContrast, ratio);
+      if (!(ratio >= MIN_CONTRAST)) failures.push(label + ' contrast ' + ratio.toFixed(2) + ':1');
+    }
+    if (!elements.size) failures.push('timeline has no text');
+    if (mount.querySelector('svg') || !mount.querySelector('.kd-timeline')) failures.push('timeline is not rendered as the HTML list');
+    // Each figure must show its own source, not another timeline's data.
+    const source = (host.dataset.mermaidSource || '').replace(/\\s+/g, ' ');
+    for (const item of mount.querySelectorAll('.kd-timeline__title, .kd-timeline__period, .kd-timeline__events li')) {
+      const text = item.textContent.replace(/\\s+/g, ' ').trim();
+      if (!source.includes(text)) failures.push(JSON.stringify(text.slice(0, 40)) + ' is not in the source of this figure');
+    }
+    // Mermaid keeps one shared diagram title: no other diagram may show this timeline's title.
+    const title = mount.querySelector('.kd-timeline__title')?.textContent.replace(/\\s+/g, ' ').trim();
+    for (const other of title ? others : []) {
+      const shown = (other.querySelector('.kd-mermaid__mount')?.textContent || '').replace(/\\s+/g, ' ');
+      if (shown.includes(title) && !(other.dataset.mermaidSource || '').replace(/\\s+/g, ' ').includes(title)) {
+        failures.push('title ' + JSON.stringify(title.slice(0, 40)) + ' also shows in a ' + (other.dataset.mermaidSource || '').trim().split(/\\s/)[0] + ' diagram');
+      }
+    }
+    report.push({
+      index,
+      texts: elements.size,
+      minFont: Number.isFinite(minFont) ? Number(minFont.toFixed(2)) : null,
+      minContrast: Number.isFinite(minContrast) ? Number(minContrast.toFixed(2)) : null,
+      failures: failures.slice(0, 5),
+    });
+  }
+  return report;
+})()`;
+
+async function loadPage(cdp, sessionId, baseUrl, route) {
+  const loaded = cdp.once('Page.loadEventFired', sessionId, 30000, `${route} load`);
+  await cdp.send('Page.navigate', { url: `${baseUrl}${route}` }, sessionId);
+  await loaded;
+  await evaluate(cdp, sessionId, SETTLE);
+}
+
+async function checkPage(cdp, sessionId, baseUrl, page) {
+  await loadPage(cdp, sessionId, baseUrl, page.route);
+  // Readers open the collapsed "Timeline" details; measure it open.
+  await evaluate(cdp, sessionId, `document.querySelectorAll('details').forEach((d) => {
+    if (d.querySelector('.kd-mermaid-host')) d.open = true;
+  })`);
+
+  const failures = [];
+  const results = [];
+  for (const viewport of VIEWPORTS) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1 }, sessionId);
+    for (const theme of THEMES) {
+      await evaluate(cdp, sessionId, setTheme(theme));
+      const report = await evaluate(cdp, sessionId, MEASURE);
+      const where = `${page.route} at ${viewport.width}px ${theme}`;
+      if (report.length !== page.timelines) {
+        failures.push(`${where}: found ${report.length} timeline hosts, expected ${page.timelines}`);
+      }
+      for (const figure of report) {
+        results.push(figure);
+        for (const failure of figure.failures) failures.push(`${where}, timeline ${figure.index + 1}: ${failure}`);
+      }
+    }
+  }
+  return { failures, results };
+}
+
+async function run() {
+  const pages = sourceTimelinePages();
+  const figures = pages.reduce((sum, page) => sum + page.timelines, 0);
+  assert(figures > 0, 'No Mermaid timelines found in src/content/docs');
+
+  const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'kubedojo-timeline-e2e-'));
+  const { server, baseUrl } = await startStaticServer();
+  const chrome = spawn(findChromeBinary(), [
+    '--headless=new',
+    '--no-sandbox',
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
+    '--hide-scrollbars',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDataDir}`,
+    'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
+
+  let cdp;
+  const failures = [];
+  let minFont = Infinity;
+  let minContrast = Infinity;
+  try {
+    cdp = new CdpClient(await waitForDevToolsUrl(chrome));
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    await cdp.send('Page.enable', {}, sessionId);
+    await cdp.send('Runtime.enable', {}, sessionId);
+    for (const page of pages) {
+      const result = await checkPage(cdp, sessionId, baseUrl, page);
+      failures.push(...result.failures);
+      for (const figure of result.results) {
+        if (figure.minFont !== null) minFont = Math.min(minFont, figure.minFont);
+        if (figure.minContrast !== null) minContrast = Math.min(minContrast, figure.minContrast);
+      }
+    }
+    await loadPage(cdp, sessionId, baseUrl, ganttPageRoute);
+    const gantt = await evaluate(cdp, sessionId, `({
+      heading: document.querySelector('h1')?.textContent ?? '',
+      kinds: [...document.querySelectorAll('.kd-mermaid-host')].map((host) => (host.dataset.mermaidSource || '').trim().split(/\\s/)[0]),
+    })`);
+    assert.match(gantt.heading, /Why Kubernetes Won/, `${ganttPageRoute} did not load`);
+    assert.deepEqual(gantt.kinds.filter((kind) => /^gantt$/i.test(kind)), [], `${ganttPageRoute} must not carry the Gantt milestone chart`);
+  } finally {
+    cdp?.ws.close();
+    try {
+      process.kill(-chrome.pid, 'SIGKILL');
+    } catch {
+      chrome.kill('SIGKILL');
+    }
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(() => resolve()));
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+
+  assert.deepEqual(failures.slice(0, 40), [], `${failures.length} timeline rendering failures`);
+  console.log(`Verified ${figures} timelines on ${pages.length} pages at ${VIEWPORTS.map((v) => `${v.width}px`).join(' and ')}, `
+    + `${THEMES.join(' and ')}: smallest text ${minFont} px, lowest contrast ${minContrast}:1; module 1.1 has no Gantt chart.`);
+}
+
+run().catch((err) => {
+  process.stderr.write(`${err.stack ?? err.message}\n`);
+  process.exit(1);
+});
