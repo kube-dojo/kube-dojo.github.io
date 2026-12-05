@@ -235,7 +235,7 @@ The same package on macOS uses Homebrew's command shape. Notice that the package
 brew install htop
 ```
 
-After installation, launch the program from the terminal. You will see an interactive display with process rows and resource bars. Press `q` to quit when you are done exploring, because terminal programs often have keyboard controls rather than graphical close buttons.
+After installation, launch the program from the terminal. You will see an interactive display with resource meters in its header and a list of processes below. Press `q` to quit when you are done exploring, because terminal programs often have keyboard controls rather than graphical close buttons.
 
 ```bash
 htop
