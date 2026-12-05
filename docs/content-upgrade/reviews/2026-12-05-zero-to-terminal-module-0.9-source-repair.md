@@ -5,11 +5,11 @@ This repair freezes Zero to Terminal 0.9 "Software and Packages" for its first f
 ## Binding
 
 - Baseline on `main` `e21215085a6bb1cbce4199526f84f0ddbd1ba090`: blob `46f4f922886127b039ebea079050d7c582b1ad5d`, SHA-256 `cbf5eaec850273bcf127efb58ea4e86974213542f6a7ad972b3cb7b5c88574ac`, 723 lines.
-- Repaired page: blob `aabc82f0fa1eb2380773be398b9f61c4467b79ff`, SHA-256 `389e32018f6631a6ee9bf7ce440a7a21996ee94d99303efdd3e3aa4c1be3888d`, 747 lines (179 insertions, 155 deletions).
-- Lab proof `scripts/labs/proofs/ztt-0.9-software-and-packages.json` (new): blob `ef44cb076c6189aeb89bdfca1bd398571cd072aa`, SHA-256 `2b3ce622155653fdbe51aa494388f9555975287e63f91e012210d40fff425f72`.
-- Canonical seed `docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9-software-and-packages.json`: SHA-256 `8c254bceeda732c31db88b75e0e4ee830ce07120d95dba8c0b9dc6b448069ce3`, schema version 2, no parent. It replaces the April schema-2 seed, whose 12 claims described an older page. 120 claims (96 external, 13 internal, 11 mixed) and 48 sources: 41 retained upstream captures and 7 Git objects (this page, the 0.4, 0.7, 0.8 and 0.10 pages, the lab proof and `scripts/labs/lab_proof.py`). One capture (`sources.list(5)`) carries a TruffleHog 3.99.0 `URI` redaction of an example credential URL; no claim quotes it.
-- Scratch packet built with main's builder (`scripts/quality/build_source_receipt.py` unchanged from `main`, literal check of #4177 and link check of #4205): SHA-256 `a2a15900a0557a0b64d83fe64e0e0db4bb56d5225c5634ac2c7bb1b8c9ef56fd`, exit 0, no `candidate_coverage_gap`, no coverage waiver. No verifier was called.
-- Planned round: 10 batches of up to 12 claims (`batch` reports `batch_count` 10); batch 1 carries the whole-page omission census.
+- Repaired page: blob `f0d30144487fe3d03bcb4dc2290b95c1f785689c`, SHA-256 `26deeeb9ba8fafa5f748574025b283b692ed21f1cde0c0aef25fd7e9a35609cf`, 747 lines (183 insertions, 159 deletions).
+- Lab proof `scripts/labs/proofs/ztt-0.9-software-and-packages.json` (new): blob `49b2cbc72261a231f1dad6431cefd514939db4df`, SHA-256 `a63da9a29064cc97d5c3014c0ef20dade271e88c0c4f50ad86dab8fd5d2075e8`.
+- Canonical seed `docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9-software-and-packages.json`: SHA-256 `81bc7bf4552e5549377f7c6e4c3929a8c05c78f3154da316f81e93fc21d54c19`, schema version 2, no parent. It replaces the April schema-2 seed, whose 12 claims described an older page. 124 claims (96 external, 13 internal, 15 mixed) and 50 sources: 43 retained upstream captures and 7 Git objects (this page, the 0.4, 0.7, 0.8 and 0.10 pages, the lab proof and `scripts/labs/lab_proof.py`). One capture (`sources.list(5)`) carries a TruffleHog 3.99.0 `URI` redaction of an example credential URL; no claim quotes it.
+- Scratch packet built with main's builder (`scripts/quality/build_source_receipt.py` unchanged from `main`, literal check of #4177 and link check of #4205): SHA-256 `a0dc45f2465a413607817503fcdfdd3de7e1179fb80c5d8fd8d289971a437d9e`, exit 0, no `candidate_coverage_gap`, no coverage waiver. No verifier was called.
+- Planned round: 11 batches of up to 12 claims (`batch` reports `batch_count` 11); batch 1 carries the whole-page omission census.
 - Editorial calls: the [baseline](2026-12-05-zero-to-terminal-module-0.9-editorial-baseline.md) (Grok 4.7 High, `NEEDS_CHANGES`). The final-bytes editorial call runs at the head the review of record approves, with the same family exclusions, and is recorded on the pull request so that the approved head does not move.
 
 Rebuild the packet from the worktree root (the seed binds committed page bytes; the captures directory is in the hand-off archive):
@@ -74,7 +74,9 @@ Page-stated expectations without a runnable check: the no-`sudo` error (164-170)
 
 ### Repaired proof
 
-The proof binds the repaired page (SHA-256 `389e3201…`). It has 19 blocks: 10 required (19 statements) and 9 skipped with reasons (6 macOS Homebrew blocks, the interactive `htop` launch, 3 synthetic transcripts). It requires: the no-`sudo` install to fail with `Could not open lock file`, `(13: Permission denied)` and `are you root?`; `htop` and `tree` installed (`dpkg-query` status `installed`); the practice outline with `tiramisu.txt` and `directories, 1 file`; the missing folder to fail with `[error opening dir]` and `0 directories, 0 files`; the `apt` pipe warning, an `[installed` record and `htop 3.`; `Depends:`, `Installed:` and `Candidate:` from Task 5; and the cleanup to remove the folder and leave `tree` not installed.
+The proof binds the repaired page (SHA-256 `26deeeb9…`). It has 19 blocks: 10 required (18 statements) and 9 skipped with reasons (5 macOS Homebrew blocks, the interactive `htop` launch, 3 synthetic transcripts). It requires: the strict refresh (`sudo apt update --error-on=any`) to exit 0; the no-`sudo` install to fail with `Could not open lock file`, `(13: Permission denied)` and `are you root?`; `htop` and `tree` installed afterwards (`dpkg-query` status `installed`); the practice outline with `tiramisu.txt` and `directories, 1 file`; the missing folder to fail with `[error opening dir]` and `0 directories, 0 files`; the depth-limited listing to show `notes`, `recipes` and `directories, 0 files` and, on a read-only rerun, neither `desserts` nor `tiramisu`; the `apt` pipe warning, an `[installed` record and `htop 3.`; `Depends:`, `Suggests:`, `Installed:` and `Candidate:` from Task 5; and the cleanup to remove the folder and leave `tree` not installed.
+
+**Unproven path (review finding F1, residual).** The GitHub-hosted Ubuntu 24.04 image already ships `htop` and `tree`. On that runner the install blocks show that the commands run and that `apt` answers "already the newest version"; they do not exercise installing from an absent state (download, unpack, configure). The Cleanup block does exercise a real removal of `tree`. Nothing on the page, in this record or in the proof claims more. The driver (turn-kd-28) ruled this a residual of this PR; the root fix, a declared absent-state precondition or a lab-workflow purge step for every apt-install proof, belongs to claude-cto through a tool card.
 
 Hosted runs ("Lab proofs on kind", GitHub-hosted Ubuntu 24.04):
 
@@ -83,20 +85,37 @@ Hosted runs ("Lab proofs on kind", GitHub-hosted Ubuntu 24.04):
 
 The page's install, update and remove commands were not run on the authoring machine (host-change ban); the hosted runner is the execution evidence.
 
+## Review of record, round 1
+
+Sol 6.2 (`gpt-6.2-sol`, OpenAI, Codex), task `turn-kd-27-ztt09fix-rr1`, head `b813618a9737af080abab21aa8de2d04b2ef00ac`, recorded `CHANGES_REQUESTED` (five P2, two P3).
+
+| Finding | Class census | Disposition |
+| --- | --- | --- |
+| F1 (P2) install blocks pass against preinstalled packages | Members: Task 2 and Task 3 install blocks (proof blocks 4 and 7). The removal path (Cleanup, block 19) is exercised for `tree`. | Residual by the driver's ruling: a runner change is outside this PR's paths and needs its own tool PR (owner claude-cto). Stated plainly under Lab proof; nothing claims more. |
+| F2 (P2) a refresh can exit 0 after a transient error | Members: the chained upgrade example and Task 1, the two places where the page or proof relies on the refresh's exit status. The other `apt update` examples are followed by reading output, not by a chained command. | Both use `--error-on=any` (documented in the Debian trixie and Ubuntu noble `apt-get` manuals); the theory explains the default; Task 1's notes say an error now fails the command. Claims S09-067, S09-121, S09-122. |
+| F3 (P2) installed versus candidate described as "newest offered" | Members: page search for `newest`, `candidate` and `Installed:`; only the Task 5 prompt conflated them (Quiz 6, the metadata section, the hints, the notes and Task 6 already say candidate). | Task 5 now asks whether the installed version is the candidate `apt` would install from current sources. Claim S09-123. |
+| F4 (P2) `apt-cache depends` described as listing only dependencies | Members: every statement about `apt-cache depends` (metadata section, Task 5 hint, Task 5 notes, Quiz 6 and Task 6 do not describe its output). | Each now says it lists relationships by type, with `Depends:` as requirements and `Suggests:` as optional; the proof requires both labels. Claims S09-082, S09-114, S09-124. |
+| F5 (P2) depth example's check passes without a depth limit | Members: proof expectations that a weaker state also satisfies. Block 11 was one; blocks 4 and 7 are F1; block 1 is F2; the others check text only the intended outcome prints. | The example lists the lab's own folder; the proof requires `notes`, `recipes` and `directories, 0 files`, and a read-only rerun must not show `desserts` or `tiramisu`. |
+| F6 (P3) macOS list not limited to 20 lines | Members: Task 4's macOS hint. | `brew list \| head -n 20`. |
+| F7 (P3) proof counts in this record | Members: the Lab proof summary. | Corrected to 18 required statements and 5 macOS skips. |
+
 ## Claim ledger
 
-The 120 claims cover every technical assertion on the page, including table cells, quiz answers, lab notes and the site's own metadata (title, sidebar order, time estimate, prerequisite and next-module links). Claim texts are exact page quotes; `scripts/quality/build_source_receipt.py seed` checked every span. Internal claims cite the committed sibling pages; lab-result claims cite the proof file and `scripts/labs/lab_proof.py`, which defines an expected failure as a non-zero exit that prints the stated text.
+The 124 claims cover every technical assertion on the page, including table cells, quiz answers, lab notes and the site's own metadata (title, sidebar order, time estimate, prerequisite and next-module links). Claim texts are exact page quotes; `scripts/quality/build_source_receipt.py seed` checked every span. Internal claims cite the committed sibling pages; lab-result claims cite the proof file and `scripts/labs/lab_proof.py`, which defines an expected failure as a non-zero exit that prints the stated text.
 
 ### Candidate coverage (literal and link check)
 
-Main's coverage function returns zero gaps. Its literal check reads long flags, field paths and `kubectl`/`kind`/`bash` commands; this page states four such literals. A shadow pass then checked all 137 inline-code spans in claim texts against each claim's candidates: the 45 not found verbatim are placeholders (`package-name`, `keyword`), the page's own example names (`my-program`, `fmt.Println`) or command forms whose manual documents the subcommand without the program prefix (`apt show` under `apt(8)`'s `show`). The lock-file error text first missed in the proof was added to the proof's expected output.
+Main's coverage function returns zero gaps. Its literal check reads long flags, field paths and `kubectl`/`kind`/`bash` commands; this page states seven such literals. A shadow pass then checked all 154 inline-code spans in claim texts against each claim's candidates: the 44 not found verbatim are placeholders (`package-name`, `keyword`), the page's own example names (`my-program`, `fmt.Println`) or command forms whose manual documents the subcommand without the program prefix (`apt show` under `apt(8)`'s `show`). The lock-file error text first missed in the proof was added to the proof's expected output.
 
 | Claim | Literal | Candidate containing it |
 | --- | --- | --- |
 | S09-064 | `--upgradeable` | https://manpages.debian.org/trixie/apt/apt.8.en.html |
+| S09-067 | `--error-on` | https://manpages.debian.org/trixie/apt/apt-get.8.en.html (also the Ubuntu noble apt-get manual) |
 | S09-078 | `--installed` | https://manpages.debian.org/trixie/apt/apt.8.en.html |
 | S09-081 | `--version` | https://manpages.debian.org/trixie/htop/htop.1.en.html |
 | S09-101 | `--version` | https://manpages.debian.org/trixie/bash/bash.1.en.html (also in the htop manual, a candidate) |
+| S09-121 | `--error-on` | https://manpages.debian.org/trixie/apt/apt-get.8.en.html |
+| S09-122 | `--error-on` | https://manpages.debian.org/trixie/apt/apt-get.8.en.html |
 
 | Claim | Cited link | Candidate with that identity |
 | --- | --- | --- |
@@ -111,7 +130,7 @@ A negative control (S09-070 given only the Ubuntu apt page) was refused with `ca
 
 ## Omission census
 
-A character census of the final page (scratch `char_census.py`, archived) marked every character a claim text covers and listed each uncovered run of three or more words outside code fences: 225 runs on 169 lines. Each is one of the kinds below; none states a technical fact that no claim covers.
+A character census of the final page (scratch `char_census.py`, archived) marked every character a claim text covers and listed each uncovered run of three or more words outside code fences: 227 runs on 202 lines. Each is one of the kinds below; none states a technical fact that no claim covers.
 
 | Kind | Lines | Disposition |
 | --- | --- | --- |
