@@ -114,6 +114,9 @@
       "statements": 3,
       "run": "required",
       "expect_output": [
+        "notes",
+        "recipes",
+        "desserts",
         "tiramisu.txt",
         "directories, 1 file"
       ],
@@ -196,13 +199,17 @@
         "Depends:",
         "Suggests:",
         "Installed:",
-        "Candidate:"
+        "Candidate:",
+        "Version table:"
       ],
       "verify": [
         "apt-cache depends htop | grep -Eq '^ +Depends:'",
         "apt-cache depends htop | grep -Eq '^ +Suggests:'",
         "apt-cache policy htop | grep -Eq '^ +Installed:'",
-        "apt-cache policy htop | grep -Eq '^ +Candidate:'"
+        "apt-cache policy htop | grep -Eq '^ +Candidate:'",
+        "apt-cache policy htop | grep -Eq '^ +Version table:'",
+        "apt-cache policy htop | grep -Eq '^ +[0-9]+ /var/lib/dpkg/status$'",
+        "apt-cache policy htop | grep -Eq '^ +[0-9]+ .+ Packages$'"
       ]
     },
     {
@@ -254,6 +261,7 @@
       ],
       "verify": [
         "test ! -e ~/kubedojo-tree-practice",
+        "! apt list --installed tree 2>/dev/null | grep -q '^tree/'",
         "! dpkg-query -W -f='${db:Status-Status}\\n' tree 2>/dev/null | grep -qx installed"
       ]
     }
