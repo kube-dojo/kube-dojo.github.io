@@ -66,7 +66,7 @@ Pilot the graduated candidate first for this production control. Its maturity su
 
 Kubernetes manifests are files that describe the objects the cluster should run. Helm packages related Kubernetes resources into a chart and renders templates using values. Kustomize starts with a set of manifests called a base. An overlay applies changes to that base, for example to use different replica counts in development and production. If a dependency already ships a chart, inspect that chart and its values. If you own plain manifests shared by two environments, try one base and two overlays.
 
-Continuous integration (CI) can build the container image and run checks. In a GitOps workflow, Git holds the desired deployment configuration. Argo CD compares that configuration with the live cluster and reports differences. A sync applies the desired configuration to the cluster. An edit made only in the cluster creates drift from Git. By default, automatic sync leaves that drift unchanged. When self-healing is enabled, Argo CD can sync it automatically.
+Continuous integration (CI) can build the container image and run checks. In a GitOps workflow, Git holds the desired deployment configuration. Argo CD compares that configuration with the live cluster and reports differences. A sync applies the desired configuration to the cluster. With automatic sync enabled, Argo CD can apply a changed configuration from Git without someone starting a sync. By default, an edit made only in the cluster does not trigger an automatic sync. When self-healing is enabled, Argo CD can also sync those live-only changes.
 
 ### Connect services and see what they do
 
@@ -122,7 +122,7 @@ Use a request-duration metric to see when durations rose across requests. The tr
 <details>
 <summary>CI can update a workload that Argo CD also manages. An edit made directly in the cluster disappears. Which evidence would you check first?</summary>
 
-Check whether self-healing is enabled and whether an automatic sync followed the live edit. Compare the sync history, the CI run history and the desired configuration in Git before naming the writer. Automatic sync alone leaves live-only drift unchanged by default.
+Check whether self-healing is enabled and whether an automatic sync followed the live edit. Compare the sync history, the CI run history and the desired configuration in Git before naming the writer. By default, an edit made only in the cluster does not trigger an automatic sync.
 
 </details>
 
@@ -137,7 +137,7 @@ Use admission control. Admission can reject the API request before Kubernetes st
 
 ### Scenario
 
-Hypothetical scenario: a ticketing company runs a web API, a worker and a managed database. One engineer owns releases and a second takes support calls. The team's first proposal names a mesh and a new storage system. Revise it to meet three needs: a reviewable release history, enough telemetry to see when customers first saw errors, and proof that a known test booking survives a restore. The team also wants to limit which Pods can reach the API.
+Hypothetical scenario: a ticketing company runs a web API and a worker on managed Kubernetes, with a managed database. One engineer owns releases and a second takes support calls. The team's first proposal names a mesh and a new storage system. Revise it to provide a reviewable release history, enough telemetry to see when customers first saw errors, and proof that a known test booking survives a restore. The team also wants to limit which Pods can reach the API.
 
 ### Tasks
 
@@ -152,13 +152,25 @@ Hypothetical scenario: a ticketing company runs a web API, a worker and a manage
 - If two tools meet a need, write down who will operate each one and what a move to a new provider would change. Pick one resource or deployment step to trace.
 - If the restored database is missing the booking, compare the backup time with when the test wrote that booking. Pick a backup that should contain it before repeating the drill.
 
+### Transfer the network policy to another provider
+
+Apply the portability decision from the candidate check. Another team with the same workloads is moving providers and wants to reuse its NetworkPolicy rules. What evidence would you ask for before treating the move as ready?
+
+<details>
+<summary>Check the portability decision</summary>
+
+Confirm that the new network plugin enforces NetworkPolicy. In the new test cluster, try one connection that should succeed and one that should be denied. Record the observed results before relying on the rules there.
+
+</details>
+
 <details>
 <summary>Compare your reasoning</summary>
 
-- Keep the provided runtime and network plugin. If the plugin enforces NetworkPolicy, test one allowed Pod and one denied Pod against the API.
-- Use a Kustomize base with test and production overlays. Let CI build and scan the image. Pilot Argo CD for delivery in test and rehearse reverting a configuration change. Assign the release owner the sync check and record any provider-specific integration the team would have to replace.
-- Check the maturity of Argo and Prometheus on their CNCF pages. Use request metrics to find the interval with errors and logs to read the error messages. Revisit a service mesh if a requirement calls for service-to-service encryption the current setup cannot provide.
-- The successful backup job leaves recovery unresolved. Repeat the drill using a backup that should contain the test booking. Read that booking before closing the finding.
+- **Networking.** Keep the provided runtime and network plugin. If the plugin enforces NetworkPolicy, test one allowed Pod and one denied Pod against the API. Revisit a service mesh if the team needs service-to-service encryption that the current setup cannot provide.
+- **Delivery.** Use a Kustomize base with test and production overlays. Let CI build the image. Pilot Argo CD in test. Have the release owner revert the deployment configuration in Git and check that Argo CD syncs the test workload back. Record any provider-specific integration the team would have to replace.
+- **Observability.** Use request metrics to find the interval with errors and logs to read the error messages. Record the CNCF maturity of Argo and Prometheus on their project pages.
+- **Security.** Scan the built image in CI. Ask the release owner to show that a failed scan stops promotion.
+- **Storage.** Keep the managed database and defer the new storage system. Repeat the restore drill using a backup that should contain the test booking. Read that booking before closing the finding.
 
 </details>
 
@@ -168,8 +180,6 @@ Hypothetical scenario: a ticketing company runs a web API, a worker and a manage
 - The two maturity lookups include the project link, checked date and either the listed status or the evidence still needed. At least one choice has an owner, compatibility check and portability cost.
 - The proposal names the runtime, packaging method, deployment and revert path, and one specific trigger for reconsidering a deferred tool.
 - The restore response describes the missing record and names the exact evidence needed before signing off.
-
-**Transfer.** Another team has the same workloads and is moving to a second Kubernetes provider. Its current network plugin enforces its NetworkPolicy rules. What would you check on the new provider before reusing those rules? Use the policy support check and the two connection tests from your proposal.
 
 ### Optional: inspect Kubernetes system Pods
 
