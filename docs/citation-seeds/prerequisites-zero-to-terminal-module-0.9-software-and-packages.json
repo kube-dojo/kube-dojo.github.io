@@ -2,13 +2,13 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.9-software-and-packages",
-  "page_sha256": "1977386b238ab4225174a4f134c91ead065581a432d195d0a811d1bf617fb4f2",
-  "page_commit": "1cd969364a540a4049801aed90d1f27724150a88",
-  "page_blob": "9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+  "page_sha256": "55e90269548b411a94aa5564a9ecae9d4ead7afc38ddfffdd64f045af33a611f",
+  "page_commit": "8b61894e68bf66585444b3961774e5e901ce8415",
+  "page_blob": "0d4c95053193370da885811dc9eec12ad119bc70",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-zero-to-terminal-module-0.9-fix2-source-repair.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-zero-to-terminal-module-0.9-fix3-source-repair.md"
   },
   "claims": [
     {
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
@@ -38,8 +38,8 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
+        "git-object://9e6617854efbd35b45afc8f6e502cbc08da563a7",
         "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
     },
@@ -50,7 +50,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "git-object://6e5b15f7844a67880cb3d2fecab40599315d6bc8"
       ]
     },
@@ -61,7 +61,7 @@
       "line_end": 12,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "git-object://6e5b15f7844a67880cb3d2fecab40599315d6bc8",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.9-packages/index.json",
         "git-object://12bc7226d7a2e0037da8ece882b06dc23748c4a0",
@@ -76,7 +76,7 @@
       "line_end": 14,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
@@ -86,7 +86,7 @@
       "line_end": 16,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
@@ -96,7 +96,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
@@ -108,7 +108,7 @@
       "line_end": 24,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
@@ -118,8 +118,8 @@
       "line_end": 26,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900"
       ]
     },
     {
@@ -129,7 +129,7 @@
       "line_end": 27,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
         "https://manpages.ubuntu.com/manpages/noble/man8/dnf.8.html"
@@ -142,7 +142,7 @@
       "line_end": 28,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "https://raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
       ]
@@ -154,9 +154,9 @@
       "line_end": 29,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900"
       ]
     },
     {
@@ -475,8 +475,8 @@
         "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
         "https://en.wikipedia.org/wiki/APT_(software)",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
@@ -533,7 +533,7 @@
       "line_end": 131,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
@@ -688,15 +688,15 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-output.cc",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
       "claim_id": "S09-050",
       "claim_text": "Debian packages can also declare conflicts: packages that conflict, for example by containing files with the same names, cannot be installed at the same time. Separate environments, such as a Python virtual environment for one project's Python packages, let each application keep its own copies.",
-      "line_start": 190,
-      "line_end": 190,
+      "line_start": 189,
+      "line_end": 189,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
@@ -706,8 +706,8 @@
     {
       "claim_id": "S09-051",
       "claim_text": "`dpkg` keeps a database of installed packages, and `apt upgrade` leaves a package at its current version rather than remove another installed package to upgrade it.",
-      "line_start": 192,
-      "line_end": 192,
+      "line_start": 191,
+      "line_end": 191,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
@@ -717,8 +717,8 @@
     {
       "claim_id": "S09-052",
       "claim_text": "If the packages declare the conflict, the package manager will not install both at the same time; the scenario alone does not establish the outcome.",
-      "line_start": 198,
-      "line_end": 198,
+      "line_start": 197,
+      "line_end": 197,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html"
@@ -727,8 +727,8 @@
     {
       "claim_id": "S09-053",
       "claim_text": "Separate environments can give applications different dependency trees, but only within their boundary. A Python virtual environment, for example, has its own installed Python packages while it still runs on top of the base Python installation.",
-      "line_start": 200,
-      "line_end": 200,
+      "line_start": 199,
+      "line_end": 199,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst"
@@ -737,8 +737,8 @@
     {
       "claim_id": "S09-054",
       "claim_text": "A package can install while leaving an old configuration file in place.",
-      "line_start": 204,
-      "line_end": 204,
+      "line_start": 203,
+      "line_end": 203,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html"
@@ -747,8 +747,8 @@
     {
       "claim_id": "S09-055",
       "claim_text": "On Ubuntu and Debian, refreshing metadata is a separate step from installing packages. `apt update` downloads package information from all configured sources, and other commands, such as upgrades and searches, then operate on that information.",
-      "line_start": 208,
-      "line_end": 208,
+      "line_start": 207,
+      "line_end": 207,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -758,8 +758,8 @@
     {
       "claim_id": "S09-056",
       "claim_text": "If Homebrew is not installed yet, follow the [Homebrew installation documentation](https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md). Its installer is a script that you download and run with Bash",
-      "line_start": 214,
-      "line_end": 214,
+      "line_start": 213,
+      "line_end": 213,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md"
@@ -768,8 +768,8 @@
     {
       "claim_id": "S09-057",
       "claim_text": "Once Homebrew is present, `brew update` fetches the newest version of Homebrew and its formula definitions.",
-      "line_start": 216,
-      "line_end": 216,
+      "line_start": 215,
+      "line_end": 215,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -778,8 +778,8 @@
     {
       "claim_id": "S09-058",
       "claim_text": "`htop` is an interactive process viewer: it shows running processes and resource usage in the terminal and lets you interact with the process list.",
-      "line_start": 222,
-      "line_end": 222,
+      "line_start": 221,
+      "line_end": 221,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/htop/htop.1.en.html"
@@ -788,11 +788,11 @@
     {
       "claim_id": "S09-139",
       "claim_text": "On macOS, Homebrew has an `htop` formula, installed with Homebrew's command shape. Compare the two commands: both name `htop`, but the Homebrew form has no `sudo`.",
-      "line_start": 228,
-      "line_end": 228,
+      "line_start": 227,
+      "line_end": 227,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/h/htop.rb",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -801,8 +801,8 @@
     {
       "claim_id": "S09-059",
       "claim_text": "You will see an interactive display with resource meters in its header and a list of processes below. Press `q` to quit when you are done exploring",
-      "line_start": 234,
-      "line_end": 234,
+      "line_start": 233,
+      "line_end": 233,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/htop/htop.1.en.html"
@@ -811,8 +811,8 @@
     {
       "claim_id": "S09-060",
       "claim_text": "The next tool, `tree`, lists the contents of directories as an indented tree.",
-      "line_start": 240,
-      "line_end": 240,
+      "line_start": 239,
+      "line_end": 239,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/tree/tree.1.en.html"
@@ -821,8 +821,8 @@
     {
       "claim_id": "S09-175",
       "claim_text": "Homebrew has a `tree` formula too. On macOS, use the Homebrew form.",
-      "line_start": 246,
-      "line_end": 246,
+      "line_start": 245,
+      "line_end": 245,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/t/tree.rb",
@@ -832,8 +832,8 @@
     {
       "claim_id": "S09-061",
       "claim_text": "If you kept the `kubedojo-recipes` workspace from Module 0.4, run this from the directory that contains it:",
-      "line_start": 252,
-      "line_end": 252,
+      "line_start": 251,
+      "line_end": 251,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://dcb488241401d7f332aee993be53f1e7b3494660"
@@ -842,8 +842,8 @@
     {
       "claim_id": "S09-063",
       "claim_text": "This synthetic example shows a possible outline. The actual files depend on what you created.",
-      "line_start": 258,
-      "line_end": 258,
+      "line_start": 257,
+      "line_end": 257,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://dcb488241401d7f332aee993be53f1e7b3494660"
@@ -852,8 +852,8 @@
     {
       "claim_id": "S09-064",
       "claim_text": "apt list --upgradeable",
-      "line_start": 275,
-      "line_end": 275,
+      "line_start": 274,
+      "line_end": 274,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -862,8 +862,8 @@
     {
       "claim_id": "S09-065",
       "claim_text": "On macOS, list outdated Homebrew packages with:",
-      "line_start": 278,
-      "line_end": 278,
+      "line_start": 277,
+      "line_end": 277,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -872,8 +872,8 @@
     {
       "claim_id": "S09-066",
       "claim_text": "`apt upgrade` installs the available upgrades. It installs new packages when an upgrade needs them, but it never removes an installed package: if upgrading a package would require removing another one, that upgrade is not performed.",
-      "line_start": 284,
-      "line_end": 284,
+      "line_start": 283,
+      "line_end": 283,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -882,8 +882,8 @@
     {
       "claim_id": "S09-067",
       "claim_text": "You can join the refresh and the upgrade with `&&`, which means \"run the second command only if the first command succeeds.\" The `apt-get update` option `--error-on=any` makes the refresh fail if any error occurred, even a transient one, so the chain stops there:",
-      "line_start": 284,
-      "line_end": 284,
+      "line_start": 283,
+      "line_end": 283,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/bash/bash.1.en.html",
@@ -894,8 +894,8 @@
     {
       "claim_id": "S09-068",
       "claim_text": "`brew update` refreshes Homebrew's metadata, while `brew upgrade` upgrades outdated, unpinned packages.",
-      "line_start": 290,
-      "line_end": 290,
+      "line_start": 289,
+      "line_end": 289,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -904,8 +904,8 @@
     {
       "claim_id": "S09-140",
       "claim_text": "Review the list of available upgrades before you run either upgrade.",
-      "line_start": 296,
-      "line_end": 296,
+      "line_start": 295,
+      "line_end": 295,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -915,8 +915,8 @@
     {
       "claim_id": "S09-069",
       "claim_text": "If you installed a package with `apt`, remove it with `apt`. If you delete a package's files by hand instead, `dpkg --verify` compares the files installed by a package with the file information stored in the `dpkg` database, and its report can list a deleted file as `missing`.",
-      "line_start": 298,
-      "line_end": 298,
+      "line_start": 297,
+      "line_end": 297,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -927,8 +927,8 @@
     {
       "claim_id": "S09-070",
       "claim_text": "`apt remove` removes the named package's packaged data but leaves its modified configuration files behind. `apt purge` also removes those leftover configuration files, but not data or configuration in your home directory. Packages that were installed automatically as dependencies stay after removal; `apt autoremove` removes the ones that are no longer needed. Read its proposed list before confirming, since it may include software you still use. See the [apt manual](https://manpages.debian.org/trixie/apt/apt.8.en.html).",
-      "line_start": 304,
-      "line_end": 304,
+      "line_start": 303,
+      "line_end": 303,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -937,8 +937,8 @@
     {
       "claim_id": "S09-071",
       "claim_text": "If you installed a formula with Homebrew, uninstall it with Homebrew. `brew autoremove` then uninstalls formulae that were installed only as dependencies and are no longer needed.",
-      "line_start": 306,
-      "line_end": 306,
+      "line_start": 305,
+      "line_end": 305,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -947,8 +947,8 @@
     {
       "claim_id": "S09-141",
       "claim_text": "If you only remember that you want a system monitor, search for a keyword and read the results instead of guessing a package name. `apt search` looks for your terms in the list of available packages and displays the matches.",
-      "line_start": 312,
-      "line_end": 312,
+      "line_start": 311,
+      "line_end": 311,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -957,8 +957,8 @@
     {
       "claim_id": "S09-072",
       "claim_text": "It searches Homebrew's formula names and cask tokens for your term, then you can use `brew info` to inspect a candidate before installation.",
-      "line_start": 318,
-      "line_end": 318,
+      "line_start": 317,
+      "line_end": 317,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -967,8 +967,8 @@
     {
       "claim_id": "S09-073",
       "claim_text": "`apt show` lists a package's version, dependencies, size, the source it comes from, and its description.",
-      "line_start": 328,
-      "line_end": 328,
+      "line_start": 327,
+      "line_end": 327,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -979,8 +979,8 @@
     {
       "claim_id": "S09-142",
       "claim_text": "Upgrades and removals change installed packages too. `apt upgrade` installs new packages when an upgrade requires them, `apt full-upgrade` removes installed packages when that is needed to upgrade the system as a whole, and `apt autoremove` removes automatically installed dependencies that are no longer needed. Read the plan before you confirm any of them.",
-      "line_start": 334,
-      "line_end": 334,
+      "line_start": 333,
+      "line_end": 333,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -990,8 +990,8 @@
     {
       "claim_id": "S09-075",
       "claim_text": "Package metadata answers questions such as which version is available, which repository provides it, which dependencies it needs, and what description the maintainer published.",
-      "line_start": 338,
-      "line_end": 338,
+      "line_start": 337,
+      "line_end": 337,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1001,8 +1001,8 @@
     {
       "claim_id": "S09-076",
       "claim_text": "With APT, `apt show` displays metadata for a package, such as its version, dependencies and the source it comes from. To compare the version installed on your machine with the candidate, the version `apt` would select for installation, use `apt-cache policy`. `command -v` reports what the shell would use to run a command name, such as the path of an executable file.",
-      "line_start": 340,
-      "line_end": 340,
+      "line_start": 339,
+      "line_end": 339,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1016,8 +1016,8 @@
     {
       "claim_id": "S09-077",
       "claim_text": "On macOS, Homebrew's equivalent inspection command is `brew info`. It shows a summary of information about a formula or cask.",
-      "line_start": 348,
-      "line_end": 348,
+      "line_start": 347,
+      "line_end": 347,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -1026,8 +1026,8 @@
     {
       "claim_id": "S09-078",
       "claim_text": "`apt list --installed` prints installed package records. Piping the output to `head -n 20` shows only the first 20 lines",
-      "line_start": 354,
-      "line_end": 354,
+      "line_start": 353,
+      "line_end": 353,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1037,8 +1037,8 @@
     {
       "claim_id": "S09-079",
       "claim_text": "By default, when its standard output is not a terminal, as in a pipe, `apt` also prints `WARNING: apt does not have a stable CLI interface. Use with caution in scripts.`",
-      "line_start": 354,
-      "line_end": 354,
+      "line_start": 353,
+      "line_end": 353,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/cmdline/apt.cc",
@@ -1049,8 +1049,8 @@
     {
       "claim_id": "S09-143",
       "claim_text": "The `apt` manual explains that `apt` is designed as an end-user tool that may change behavior between versions, and that scripts should prefer `apt-get` and `apt-cache`.",
-      "line_start": 354,
-      "line_end": 354,
+      "line_start": 353,
+      "line_end": 353,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1059,8 +1059,8 @@
     {
       "claim_id": "S09-080",
       "claim_text": "Homebrew's list command shows installed formulae and casks.",
-      "line_start": 360,
-      "line_end": 360,
+      "line_start": 359,
+      "line_end": 359,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -1069,8 +1069,8 @@
     {
       "claim_id": "S09-081",
       "claim_text": "`htop` prints its version with `--version` or `-V`.",
-      "line_start": 366,
-      "line_end": 366,
+      "line_start": 365,
+      "line_end": 365,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/htop/htop.1.en.html"
@@ -1079,8 +1079,8 @@
     {
       "claim_id": "S09-082",
       "claim_text": "For deeper dependency inspection, `apt-cache depends` shows a listing of each dependency a package has. In package metadata, the `Depends` field names the packages a package needs, `Suggests` names related packages that may enhance it but are not needed to install it, and `Conflicts` names packages that cannot be installed at the same time as it.",
-      "line_start": 372,
-      "line_end": 372,
+      "line_start": 371,
+      "line_end": 371,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
@@ -1090,8 +1090,8 @@
     {
       "claim_id": "S09-083",
       "claim_text": "because the same package name can bring a different version on another release",
-      "line_start": 380,
-      "line_end": 380,
+      "line_start": 379,
+      "line_end": 379,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1099,20 +1099,19 @@
     },
     {
       "claim_id": "S09-144",
-      "claim_text": "| Prefer the platform package manager | Your distribution packages the tool, as Ubuntu packages `htop` and `tree` in this module's lab |",
-      "line_start": 386,
-      "line_end": 386,
-      "kind": "internal",
+      "claim_text": "| Prefer the platform package manager | Your distribution packages the tool |",
+      "line_start": 385,
+      "line_end": 385,
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "https://manpages.debian.org/trixie/apt/apt.8.en.html"
       ]
     },
     {
       "claim_id": "S09-084",
       "claim_text": "The package manager records what it installed, so upgrades and removals stay manageable.",
-      "line_start": 386,
-      "line_end": 386,
+      "line_start": 385,
+      "line_end": 385,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
@@ -1122,8 +1121,8 @@
     {
       "claim_id": "S09-145",
       "claim_text": "| Inspect package metadata first | Before you install an unfamiliar package |",
-      "line_start": 387,
-      "line_end": 387,
+      "line_start": 386,
+      "line_end": 386,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1133,8 +1132,8 @@
     {
       "claim_id": "S09-085",
       "claim_text": "Metadata shows a package's version, dependencies, source and description before the install changes your machine.",
-      "line_start": 387,
-      "line_end": 387,
+      "line_start": 386,
+      "line_end": 386,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1143,8 +1142,8 @@
     {
       "claim_id": "S09-146",
       "claim_text": "| Update metadata before install or upgrade | Before you install or upgrade from the configured sources |",
-      "line_start": 388,
-      "line_end": 388,
+      "line_start": 387,
+      "line_end": 387,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1153,8 +1152,8 @@
     {
       "claim_id": "S09-086",
       "claim_text": "Refreshing downloads package information from all configured sources.",
-      "line_start": 388,
-      "line_end": 388,
+      "line_start": 387,
+      "line_end": 387,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1163,8 +1162,8 @@
     {
       "claim_id": "S09-087",
       "claim_text": "Under `sudo`, the copied commands run as the superuser or another user that the security policy permits",
-      "line_start": 392,
-      "line_end": 392,
+      "line_start": 391,
+      "line_end": 391,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html"
@@ -1173,8 +1172,8 @@
     {
       "claim_id": "S09-147",
       "claim_text": "Obtain software only from official sources, as OWASP advises for software components, and inspect package metadata.",
-      "line_start": 392,
-      "line_end": 392,
+      "line_start": 391,
+      "line_end": 391,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md",
@@ -1184,8 +1183,8 @@
     {
       "claim_id": "S09-088",
       "claim_text": "With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search",
-      "line_start": 393,
-      "line_end": 393,
+      "line_start": 392,
+      "line_end": 392,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap08.html",
@@ -1195,8 +1194,8 @@
     {
       "claim_id": "S09-148",
       "claim_text": "Pick one installation method per tool, and check with `command -v` what the shell resolves its name to.",
-      "line_start": 393,
-      "line_end": 393,
+      "line_start": 392,
+      "line_end": 392,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/bash/bash.1.en.html",
@@ -1206,8 +1205,8 @@
     {
       "claim_id": "S09-089",
       "claim_text": "`apt upgrade` can install new packages, and `apt full-upgrade` can remove installed ones",
-      "line_start": 394,
-      "line_end": 394,
+      "line_start": 393,
+      "line_end": 393,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1216,8 +1215,8 @@
     {
       "claim_id": "S09-149",
       "claim_text": "Read the planned changes before confirming and verify versions afterward.",
-      "line_start": 394,
-      "line_end": 394,
+      "line_start": 393,
+      "line_end": 393,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
@@ -1227,8 +1226,8 @@
     {
       "claim_id": "S09-150",
       "claim_text": "| Installing a terminal utility | `apt`, `dnf`, `pacman`, or `brew` | Each of these has commands to install, upgrade and remove packages. |",
-      "line_start": 400,
-      "line_end": 400,
+      "line_start": 399,
+      "line_end": 399,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1240,8 +1239,8 @@
     {
       "claim_id": "S09-090",
       "claim_text": "The vendor documents its supported install methods and versions; for `kubectl`, the Kubernetes documentation also states which cluster versions it supports.",
-      "line_start": 401,
-      "line_end": 401,
+      "line_start": 400,
+      "line_end": 400,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/tools/",
@@ -1251,8 +1250,8 @@
     {
       "claim_id": "S09-151",
       "claim_text": "| Installing libraries for one application | Project-level package manager or isolated environment | A Python virtual environment, for example, has its own installed Python packages, isolated from other environments. |",
-      "line_start": 402,
-      "line_end": 402,
+      "line_start": 401,
+      "line_end": 401,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst"
@@ -1261,8 +1260,8 @@
     {
       "claim_id": "S09-120",
       "claim_text": "In `dpkg-query --list` output, the second status letter shows whether a package is installed (`i`) or only its configuration files remain (`c`).",
-      "line_start": 403,
-      "line_end": 403,
+      "line_start": 402,
+      "line_end": 402,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html",
@@ -1272,8 +1271,8 @@
     {
       "claim_id": "S09-091",
       "claim_text": "The install stops with an error, because installing a system package needs root privileges.",
-      "line_start": 409,
-      "line_end": 409,
+      "line_start": 408,
+      "line_end": 408,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-main.cc",
@@ -1287,8 +1286,8 @@
     {
       "claim_id": "S09-152",
       "claim_text": "Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one.",
-      "line_start": 409,
-      "line_end": 409,
+      "line_start": 408,
+      "line_end": 408,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
@@ -1299,8 +1298,8 @@
     {
       "claim_id": "S09-153",
       "claim_text": "Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root.",
-      "line_start": 410,
-      "line_end": 410,
+      "line_start": 409,
+      "line_end": 409,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/FAQ.md"
@@ -1309,8 +1308,8 @@
     {
       "claim_id": "S09-092",
       "claim_text": "Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case.",
-      "line_start": 410,
-      "line_end": 410,
+      "line_start": 409,
+      "line_end": 409,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
@@ -1320,8 +1319,8 @@
     {
       "claim_id": "S09-154",
       "claim_text": "Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads.",
-      "line_start": 411,
-      "line_end": 411,
+      "line_start": 410,
+      "line_end": 410,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1330,8 +1329,8 @@
     {
       "claim_id": "S09-093",
       "claim_text": "Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information.",
-      "line_start": 411,
-      "line_end": 411,
+      "line_start": 410,
+      "line_end": 410,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1341,8 +1340,8 @@
     {
       "claim_id": "S09-155",
       "claim_text": "The plan can include packages that the named package requires and that you did not name.",
-      "line_start": 412,
-      "line_end": 412,
+      "line_start": 411,
+      "line_end": 411,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
@@ -1352,12 +1351,12 @@
     {
       "claim_id": "S09-156",
       "claim_text": "Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space.",
-      "line_start": 412,
-      "line_end": 412,
+      "line_start": 411,
+      "line_end": 411,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-output.cc",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html"
@@ -1366,8 +1365,8 @@
     {
       "claim_id": "S09-157",
       "claim_text": "When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`.",
-      "line_start": 413,
-      "line_end": 413,
+      "line_start": 412,
+      "line_end": 412,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-pkg/cacheset.cc"
@@ -1376,8 +1375,8 @@
     {
       "claim_id": "S09-094",
       "claim_text": "Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`.",
-      "line_start": 413,
-      "line_end": 413,
+      "line_start": 412,
+      "line_end": 412,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1387,8 +1386,8 @@
     {
       "claim_id": "S09-158",
       "claim_text": "`dpkg --verify` can list a deleted file as `missing`.",
-      "line_start": 414,
-      "line_end": 414,
+      "line_start": 413,
+      "line_end": 413,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
@@ -1398,8 +1397,8 @@
     {
       "claim_id": "S09-095",
       "claim_text": "Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`.",
-      "line_start": 414,
-      "line_end": 414,
+      "line_start": 413,
+      "line_end": 413,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1409,8 +1408,8 @@
     {
       "claim_id": "S09-159",
       "claim_text": "An upgrade can install new packages, and a full upgrade can remove installed ones.",
-      "line_start": 415,
-      "line_end": 415,
+      "line_start": 414,
+      "line_end": 414,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1419,8 +1418,8 @@
     {
       "claim_id": "S09-160",
       "claim_text": "Read the proposed changes, test the updated software's compatibility where you can, and verify the installed versions afterward.",
-      "line_start": 415,
-      "line_end": 415,
+      "line_start": 414,
+      "line_end": 414,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
@@ -1431,8 +1430,8 @@
     {
       "claim_id": "S09-161",
       "claim_text": "Start with the operating system package manager or the official vendor installation instructions, not random search-result binaries: OWASP's guidance is to obtain software components only from official sources over secure links.",
-      "line_start": 423,
-      "line_end": 423,
+      "line_start": 422,
+      "line_end": 422,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md",
@@ -1442,8 +1441,8 @@
     {
       "claim_id": "S09-096",
       "claim_text": "A package manager gives you a repeatable command, dependency handling, version metadata, and a removal or upgrade path. For Kubernetes tooling, follow the official documentation, which states which `kubectl` versions work with your cluster.",
-      "line_start": 423,
-      "line_end": 423,
+      "line_start": 422,
+      "line_end": 422,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1453,8 +1452,8 @@
     {
       "claim_id": "S09-097",
       "claim_text": "The shared concept is that these package managers can search for packages, handle dependencies, install packages, and provide update and removal commands. The command syntax differs, and after its initial installation Homebrew does not need `sudo` to install formulae.",
-      "line_start": 429,
-      "line_end": 429,
+      "line_start": 428,
+      "line_end": 428,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1466,8 +1465,8 @@
     {
       "claim_id": "S09-098",
       "claim_text": "`remove` removes the package but leaves its modified configuration files behind; `purge` also removes those configuration files. `autoremove` targets automatically installed dependencies that are no longer needed.",
-      "line_start": 435,
-      "line_end": 435,
+      "line_start": 434,
+      "line_end": 434,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1476,8 +1475,8 @@
     {
       "claim_id": "S09-099",
       "claim_text": "Automatic upgrades download and install new versions without anyone reading the plan first",
-      "line_start": 441,
-      "line_end": 441,
+      "line_start": 440,
+      "line_end": 440,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/unattended-upgrades/unattended-upgrade.8.en.html"
@@ -1486,8 +1485,8 @@
     {
       "claim_id": "S09-162",
       "claim_text": "OWASP counts both untested compatibility of updated libraries and failure to upgrade in a timely fashion as signs of vulnerable components, and NIST describes patch management as identifying, prioritizing, acquiring, installing and verifying the installation of updates.",
-      "line_start": 441,
-      "line_end": 441,
+      "line_start": 440,
+      "line_end": 440,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md",
@@ -1497,8 +1496,8 @@
     {
       "claim_id": "S09-163",
       "claim_text": "Refresh metadata, review the list of available upgrades, test the update where you can, apply it promptly, and verify the installed version afterward.",
-      "line_start": 441,
-      "line_end": 441,
+      "line_start": 440,
+      "line_end": 440,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1509,8 +1508,8 @@
     {
       "claim_id": "S09-100",
       "claim_text": "Extra packages may be packages the program depends on, which it requires, or packages it recommends, which are found together with it in all but unusual installations.",
-      "line_start": 447,
-      "line_end": 447,
+      "line_start": 446,
+      "line_end": 446,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html",
@@ -1521,8 +1520,8 @@
     {
       "claim_id": "S09-164",
       "claim_text": "Preview the plan with `apt-get install -s` followed by the CLI's package name, an estimate that changes nothing, then read the list and inspect any unfamiliar package with `apt show` before you install; if `apt` asks for confirmation, answering no aborts the install.",
-      "line_start": 447,
-      "line_end": 447,
+      "line_start": 446,
+      "line_end": 446,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1533,23 +1532,23 @@
     {
       "claim_id": "S09-101",
       "claim_text": "On Ubuntu, compare `command -v htop` (what the shell resolves `htop` to), `htop --version` (the version that `htop` reports), and `apt-cache policy htop` (the installed and candidate versions, and the priority and package lists APT shows for each version). On macOS, compare `command -v htop`, `htop --version`, and `brew info htop`.",
-      "line_start": 453,
-      "line_end": 453,
+      "line_start": 452,
+      "line_end": 452,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/bash/bash.1.en.html",
         "https://manpages.debian.org/trixie/htop/htop.1.en.html",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     },
     {
       "claim_id": "S09-176",
       "claim_text": "On Windows, follow the Ubuntu path in the [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install), which installs Ubuntu by default, or in the [linked Killercoda scenario](https://killercoda.com/kubedojo/scenario/prereq-0.9-packages), which runs this lab on Ubuntu.",
-      "line_start": 463,
-      "line_end": 463,
+      "line_start": 462,
+      "line_end": 462,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/wsl/install",
@@ -1557,14 +1556,14 @@
         "git-object://12bc7226d7a2e0037da8ece882b06dc23748c4a0",
         "git-object://ad80e430fe2575eb3c685e3ebb5a4675d2250db0",
         "git-object://8d4b698eb7206f64c569e686a555a5f1904ea9d0",
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
       "claim_id": "S09-165",
       "claim_text": "This task uses `apt-get update`, the scripting counterpart of `apt update`.",
-      "line_start": 467,
-      "line_end": 467,
+      "line_start": 466,
+      "line_end": 466,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
@@ -1573,20 +1572,20 @@
     {
       "claim_id": "S09-121",
       "claim_text": "The `--error-on=any` option makes the command fail if any source could not be refreshed, so a successful finish means the refresh worked.",
-      "line_start": 467,
-      "line_end": 467,
+      "line_start": 466,
+      "line_end": 466,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
         "https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900"
       ]
     },
     {
       "claim_id": "S09-102",
       "claim_text": "Read the output and notice that this command downloads metadata rather than installing any update.",
-      "line_start": 467,
-      "line_end": 467,
+      "line_start": 466,
+      "line_end": 466,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1596,8 +1595,8 @@
     {
       "claim_id": "S09-122",
       "claim_text": "with `--error-on=any`, any such error also makes it exit with a failure status.",
-      "line_start": 481,
-      "line_end": 481,
+      "line_start": 480,
+      "line_end": 480,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
@@ -1607,8 +1606,8 @@
     {
       "claim_id": "S09-103",
       "claim_text": "If Linux asks for your password after `sudo`, type it even though the terminal normally does not display characters.",
-      "line_start": 481,
-      "line_end": 481,
+      "line_start": 480,
+      "line_end": 480,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/sudo/sudoers.5.en.html"
@@ -1617,8 +1616,8 @@
     {
       "claim_id": "S09-105",
       "claim_text": "The `-y` option answers yes to prompts automatically",
-      "line_start": 499,
-      "line_end": 499,
+      "line_start": 498,
+      "line_end": 498,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html"
@@ -1627,19 +1626,19 @@
     {
       "claim_id": "S09-173",
       "claim_text": "The `-s` option of `apt-get` simulates the install without changing the system, and an ordinary user can run it:",
-      "line_start": 493,
-      "line_end": 493,
+      "line_start": 492,
+      "line_end": 492,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900"
       ]
     },
     {
       "claim_id": "S09-174",
       "claim_text": "The preview is an estimate: `apt` changes the default value of some options compared with `apt-get`, an ordinary user might not have read access to all APT configuration, and locking is disabled, so the system state could change while it runs.",
-      "line_start": 499,
-      "line_end": 499,
+      "line_start": 498,
+      "line_end": 498,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html",
@@ -1649,30 +1648,30 @@
     {
       "claim_id": "S09-172",
       "claim_text": "`apt` can install without asking for confirmation, so the preview is your chance to review the plan",
-      "line_start": 499,
-      "line_end": 499,
+      "line_start": 498,
+      "line_end": 498,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900"
       ]
     },
     {
       "claim_id": "S09-166",
       "claim_text": "Notice again that both commands name `htop`, and the Homebrew form has no `sudo`.",
-      "line_start": 505,
-      "line_end": 505,
+      "line_start": 504,
+      "line_end": 504,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md"
       ]
     },
     {
       "claim_id": "S09-177",
       "claim_text": "Explore the meters at the top of the screen and the process list, then press `q` to quit the interactive screen.",
-      "line_start": 511,
-      "line_end": 511,
+      "line_start": 510,
+      "line_end": 510,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/htop/htop.1.en.html"
@@ -1681,8 +1680,8 @@
     {
       "claim_id": "S09-106",
       "claim_text": "Without `sudo`, `apt install` runs as your ordinary user, without the root privileges that installing a system package needs, so it stops with an error.",
-      "line_start": 519,
-      "line_end": 519,
+      "line_start": 518,
+      "line_end": 518,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-main.cc",
@@ -1696,8 +1695,8 @@
     {
       "claim_id": "S09-190",
       "claim_text": "Look for `Could not open lock file` and `are you root?`: APT reports the first when it cannot open its lock file, and the second when it then cannot take that lock.",
-      "line_start": 519,
-      "line_end": 519,
+      "line_start": 518,
+      "line_end": 518,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-pkg/contrib/fileutl.cc",
@@ -1707,8 +1706,8 @@
     {
       "claim_id": "S09-191",
       "claim_text": "`sudo` runs the command as root, which is why the second install can proceed.",
-      "line_start": 519,
-      "line_end": 519,
+      "line_start": 518,
+      "line_end": 518,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
@@ -1719,8 +1718,8 @@
     {
       "claim_id": "S09-107",
       "claim_text": "A successful `htop` run opens the interactive interface.",
-      "line_start": 519,
-      "line_end": 519,
+      "line_start": 518,
+      "line_end": 518,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/htop/htop.1.en.html"
@@ -1729,8 +1728,8 @@
     {
       "claim_id": "S09-108",
       "claim_text": "If the formula is already installed but outdated, Homebrew may upgrade it.",
-      "line_start": 531,
-      "line_end": 531,
+      "line_start": 530,
+      "line_end": 530,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -1739,33 +1738,33 @@
     {
       "claim_id": "S09-109",
       "claim_text": "The listing should show `notes`, `recipes`, `desserts` and `tiramisu.txt`, the folders and the file you just created, and end with a report of the directories and files it listed.",
-      "line_start": 545,
-      "line_end": 545,
+      "line_start": 544,
+      "line_end": 544,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/tree/tree.1.en.html",
         "https://manpages.debian.org/trixie/coreutils/mkdir.1.en.html",
         "https://manpages.debian.org/trixie/coreutils/touch.1.en.html",
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
       "claim_id": "S09-110",
       "claim_text": "The `-L 1` option means \"show only one level deep,\" so this listing shows `notes` and `recipes` but not `desserts` or `tiramisu.txt`:",
-      "line_start": 553,
-      "line_end": 553,
+      "line_start": 552,
+      "line_end": 552,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/tree/tree.1.en.html",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900",
         "git-object://7a0a5f86516e4892612d2d359022b7307101de15"
       ]
     },
     {
       "claim_id": "S09-112",
       "claim_text": "When `apt` output goes into a pipe, `apt` by default also prints a warning that it does not have a stable CLI interface; the warning does not stop the command.",
-      "line_start": 601,
-      "line_end": 601,
+      "line_start": 600,
+      "line_end": 600,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/cmdline/apt.cc",
@@ -1776,8 +1775,8 @@
     {
       "claim_id": "S09-113",
       "claim_text": "`apt search` searches each machine's own list of available packages, which `apt update` downloads from that machine's configured sources.",
-      "line_start": 601,
-      "line_end": 601,
+      "line_start": 600,
+      "line_end": 600,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1787,8 +1786,8 @@
     {
       "claim_id": "S09-114",
       "claim_text": "`apt show` lists the version, dependencies, source and description. `apt-cache depends` lists each dependency `htop` has. In package metadata, `Depends` names what a package needs, while `Suggests` names related packages that are not needed to install it. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from.",
-      "line_start": 636,
-      "line_end": 636,
+      "line_start": 635,
+      "line_end": 635,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1802,8 +1801,8 @@
     {
       "claim_id": "S09-115",
       "claim_text": "APT prints `Unable to locate package nginx` when its package information has no entry for that name; that information comes from the configured sources through `apt update`.",
-      "line_start": 691,
-      "line_end": 691,
+      "line_start": 690,
+      "line_end": 690,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-pkg/cacheset.cc",
@@ -1813,18 +1812,18 @@
     {
       "claim_id": "S09-167",
       "claim_text": "The transcript does not show whether the name, the configured sources or the refresh is the problem.",
-      "line_start": 691,
-      "line_end": 691,
+      "line_start": 690,
+      "line_end": 690,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
       "claim_id": "S09-168",
       "claim_text": "Check the spelling with `apt search nginx`. On an authorized practice machine, run `sudo apt-get update --error-on=any`; if it fails, stop and diagnose the errors it prints. Only after a successful refresh, check that `apt-cache policy nginx` shows a version on its `Candidate:` line before you try the install again.",
-      "line_start": 691,
-      "line_end": 691,
+      "line_start": 690,
+      "line_end": 690,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1835,18 +1834,18 @@
     {
       "claim_id": "S09-169",
       "claim_text": "The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space.",
-      "line_start": 693,
-      "line_end": 693,
+      "line_start": 692,
+      "line_end": 692,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
       "claim_id": "S09-170",
       "claim_text": "`apt-cache depends net-speed-check` lists the tool's dependencies, and `apt show` displays each package's details. Answer no at the prompt to abort the install, then inspect those details before deciding whether this tool belongs on the server.",
-      "line_start": 693,
-      "line_end": 693,
+      "line_start": 692,
+      "line_end": 692,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
@@ -1857,43 +1856,43 @@
     {
       "claim_id": "S09-171",
       "claim_text": "The simulated outputs show `htop 3.0.5` on workstation A and `htop 3.3.0` on workstation B.",
-      "line_start": 695,
-      "line_end": 695,
+      "line_start": 694,
+      "line_end": 694,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03"
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70"
       ]
     },
     {
       "claim_id": "S09-116",
       "claim_text": "Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect what the shell resolves `htop` to, the package's details, the installed and candidate versions, and the priority and package lists APT shows for each version",
-      "line_start": 695,
-      "line_end": 695,
+      "line_start": 694,
+      "line_end": 694,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/bash/bash.1.en.html",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900"
       ]
     },
     {
       "claim_id": "S09-117",
       "claim_text": "After the removal, the list shows no installed `tree` entry.",
-      "line_start": 720,
-      "line_end": 720,
+      "line_start": 719,
+      "line_end": 719,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
       ]
     },
     {
       "claim_id": "S09-118",
       "claim_text": "check that `brew list` no longer shows `tree`",
-      "line_start": 720,
-      "line_end": 720,
+      "line_start": 719,
+      "line_end": 719,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -1902,20 +1901,20 @@
     {
       "claim_id": "S09-123",
       "claim_text": "whether the installed version matches the candidate, the version APT's policy selects for installation.",
-      "line_start": 607,
-      "line_end": 607,
+      "line_start": 606,
+      "line_end": 606,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html",
-        "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9"
+        "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900"
       ]
     },
     {
       "claim_id": "S09-124",
       "claim_text": "another lists its dependencies, and a third compares the installed version with the candidate version.",
-      "line_start": 611,
-      "line_end": 611,
+      "line_start": 610,
+      "line_end": 610,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
@@ -1927,8 +1926,8 @@
     {
       "claim_id": "S09-125",
       "claim_text": "`brew outdated htop` lists `htop` only if a newer version is available.",
-      "line_start": 636,
-      "line_end": 636,
+      "line_start": 635,
+      "line_end": 635,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -1937,8 +1936,8 @@
     {
       "claim_id": "S09-178",
       "claim_text": "- [Debian trixie: apt manual](https://manpages.debian.org/trixie/apt/apt.8.en.html)\n- [Debian trixie: apt-get manual](https://manpages.debian.org/trixie/apt/apt-get.8.en.html)\n- [Debian trixie: apt-cache manual](https://manpages.debian.org/trixie/apt/apt-cache.8.en.html)\n- [Debian trixie: apt-secure manual](https://manpages.debian.org/trixie/apt/apt-secure.8.en.html)",
-      "line_start": 724,
-      "line_end": 727,
+      "line_start": 723,
+      "line_end": 726,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
@@ -1950,8 +1949,8 @@
     {
       "claim_id": "S09-179",
       "claim_text": "- [Debian trixie: dpkg manual](https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html)\n- [Debian trixie: deb-control manual](https://manpages.debian.org/trixie/dpkg-dev/deb-control.5.en.html)",
-      "line_start": 728,
-      "line_end": 729,
+      "line_start": 727,
+      "line_end": 728,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/dpkg/dpkg.1.en.html",
@@ -1961,8 +1960,8 @@
     {
       "claim_id": "S09-180",
       "claim_text": "- [Debian trixie: sudo manual](https://manpages.debian.org/trixie/sudo/sudo.8.en.html)\n- [Debian trixie: sudoers manual](https://manpages.debian.org/trixie/sudo/sudoers.5.en.html)",
-      "line_start": 730,
-      "line_end": 731,
+      "line_start": 729,
+      "line_end": 730,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
@@ -1972,8 +1971,8 @@
     {
       "claim_id": "S09-181",
       "claim_text": "- [Debian trixie: bash manual](https://manpages.debian.org/trixie/bash/bash.1.en.html)\n- [Debian trixie: htop manual](https://manpages.debian.org/trixie/htop/htop.1.en.html)\n- [Debian trixie: tree manual](https://manpages.debian.org/trixie/tree/tree.1.en.html)",
-      "line_start": 732,
-      "line_end": 734,
+      "line_start": 731,
+      "line_end": 733,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/bash/bash.1.en.html",
@@ -1984,8 +1983,8 @@
     {
       "claim_id": "S09-182",
       "claim_text": "- Linux man-pages: [hier(7)](https://man7.org/linux/man-pages/man7/hier.7.html), [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html) and [ld.so(8)](https://man7.org/linux/man-pages/man8/ld.so.8.html)",
-      "line_start": 735,
-      "line_end": 735,
+      "line_start": 734,
+      "line_end": 734,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man7/hier.7.html",
@@ -1996,8 +1995,8 @@
     {
       "claim_id": "S09-183",
       "claim_text": "- [POSIX.1-2024: environment variables, including PATH](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap08.html)",
-      "line_start": 736,
-      "line_end": 736,
+      "line_start": 735,
+      "line_end": 735,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap08.html"
@@ -2006,8 +2005,8 @@
     {
       "claim_id": "S09-184",
       "claim_text": "- [OWASP Top 10 2021: A06 Vulnerable and Outdated Components](https://github.com/OWASP/Top10/blob/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md)",
-      "line_start": 737,
-      "line_end": 737,
+      "line_start": 736,
+      "line_end": 736,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/OWASP/Top10/blob/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md"
@@ -2016,8 +2015,8 @@
     {
       "claim_id": "S09-185",
       "claim_text": "- [NIST SP 800-40 Rev. 4: Guide to Enterprise Patch Management Planning](https://csrc.nist.gov/pubs/sp/800/40/r4/final)",
-      "line_start": 738,
-      "line_end": 738,
+      "line_start": 737,
+      "line_end": 737,
       "kind": "external",
       "candidate_source_refs": [
         "https://csrc.nist.gov/pubs/sp/800/40/r4/final"
@@ -2026,8 +2025,8 @@
     {
       "claim_id": "S09-186",
       "claim_text": "- [Homebrew documentation: Installation](https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md)\n- [Homebrew documentation: FAQ](https://github.com/Homebrew/brew/blob/7.0.19/docs/FAQ.md)\n- [Homebrew documentation: Manpage](https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md)\n- [Homebrew documentation: Formula Cookbook](https://github.com/Homebrew/brew/blob/7.0.19/docs/Formula-Cookbook.md)",
-      "line_start": 739,
-      "line_end": 742,
+      "line_start": 738,
+      "line_end": 741,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
@@ -2039,8 +2038,8 @@
     {
       "claim_id": "S09-187",
       "claim_text": "- [Ubuntu noble: dnf manual](https://manpages.ubuntu.com/manpages/noble/man8/dnf.8.html)\n- [Debian trixie: pacman manual](https://manpages.debian.org/trixie/pacman-package-manager/pacman.8.en.html)",
-      "line_start": 743,
-      "line_end": 744,
+      "line_start": 742,
+      "line_end": 743,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.ubuntu.com/manpages/noble/man8/dnf.8.html",
@@ -2050,8 +2049,8 @@
     {
       "claim_id": "S09-188",
       "claim_text": "- [Microsoft Learn: Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/winget/)\n- [Microsoft Learn: Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)",
-      "line_start": 745,
-      "line_end": 746,
+      "line_start": 744,
+      "line_end": 745,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
@@ -2061,8 +2060,8 @@
     {
       "claim_id": "S09-189",
       "claim_text": "- [Python documentation: venv](https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst)\n- [Kubernetes documentation: Install tools](https://kubernetes.io/docs/tasks/tools/)",
-      "line_start": 747,
-      "line_end": 748,
+      "line_start": 746,
+      "line_end": 747,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst",
@@ -2072,24 +2071,49 @@
     {
       "claim_id": "S09-119",
       "claim_text": "**Continue to**: [Module 0.10: What is the Cloud?](/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud/)",
-      "line_start": 752,
-      "line_end": 752,
+      "line_start": 751,
+      "line_end": 751,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
+        "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
         "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
+      ]
+    },
+    {
+      "claim_id": "S09-192",
+      "claim_text": "On macOS, `brew info` shows a summary of information about `htop`",
+      "line_start": 635,
+      "line_end": 635,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
+      ]
+    },
+    {
+      "claim_id": "S09-193",
+      "claim_text": "Find a package's dependencies with `apt show` or `apt-cache depends`, and check whether its installed version matches the candidate with `apt-cache policy` or, on macOS, whether `brew outdated` lists it.",
+      "line_start": 704,
+      "line_end": 704,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
+        "https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html",
+        "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc",
+        "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/cmdline/apt-cache.cc",
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     }
   ],
   "sources": {
-    "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03": {
-      "retrieval_uri": "git-object://9d3e0e3c7e74646937c4a75aa156a53f55e83c03",
-      "snapshot_digest": "sha256:1977386b238ab4225174a4f134c91ead065581a432d195d0a811d1bf617fb4f2",
+    "git-object://0d4c95053193370da885811dc9eec12ad119bc70": {
+      "retrieval_uri": "git-object://0d4c95053193370da885811dc9eec12ad119bc70",
+      "snapshot_digest": "sha256:55e90269548b411a94aa5564a9ecae9d4ead7afc38ddfffdd64f045af33a611f",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md"
     },
-    "git-object://c322720db8c5c676cdc90ff5569f2387612a010b": {
-      "retrieval_uri": "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
-      "snapshot_digest": "sha256:eda50baf6c75d3cf9f97df7fb9b94c844b61f4ede173bd4761034fd4f634b68c",
+    "git-object://9e6617854efbd35b45afc8f6e502cbc08da563a7": {
+      "retrieval_uri": "git-object://9e6617854efbd35b45afc8f6e502cbc08da563a7",
+      "snapshot_digest": "sha256:7296f9d89bfc433e734747662441f63065663595b6ebd7a05c4ec83ce626de5f",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md"
     },
     "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d": {
@@ -2137,9 +2161,9 @@
       "snapshot_digest": "sha256:0f893d2c49113a00f0056b6475fbf37308eb07c2e71a028d85bd16bdd1c0acaa",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.7-what-is-networking.md"
     },
-    "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9": {
-      "retrieval_uri": "git-object://a7c41c422aaa67b9635ad261bb753216d5d3dee9",
-      "snapshot_digest": "sha256:5d41b1b774f828c66675feaa15032136ef87807c75a609b4017d6c9fec61f9f1",
+    "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900": {
+      "retrieval_uri": "git-object://957d04ed047210b7778ddaefb42daa16fb5ae900",
+      "snapshot_digest": "sha256:cfb2ae8c46ff0bc11801a9e2b3e165b8708c284726992598c978f2d077e1c8e7",
       "path": "scripts/labs/proofs/ztt-0.9-software-and-packages.json"
     },
     "https://manpages.debian.org/trixie/apt/apt.8.en.html": {
@@ -2802,5 +2826,9 @@
       "reason": "The body link is the same KubeDojo lab scenario as the S09-128 frontmatter link. killercoda.com is not an allowlisted capture domain. The scenario definition at kube-dojo/kubedojo-labs f2249ec1 (prereq-0.9-packages/index.json) names the scenario directory and its Ubuntu backend, and the committed repository files dual-repo.md, docs/labs-project-plan.md and scripts/ci/check_lab_urls.py state the https://killercoda.com/kubedojo/scenario/<id> convention.",
       "kind": "link"
     }
-  ]
+  ],
+  "parent": {
+    "seed_digest": "sha256:13bba8eb9bc77e7941d19912a79015cade2690890ad49a90de9ebe86ad44f761",
+    "page_digest": "sha256:1977386b238ab4225174a4f134c91ead065581a432d195d0a811d1bf617fb4f2"
+  }
 }
