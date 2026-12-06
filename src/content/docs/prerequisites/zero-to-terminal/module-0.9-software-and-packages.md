@@ -96,7 +96,7 @@ Pause and predict: if a processor ultimately runs machine instructions, what has
 
 For `htop` to run by name from a given shell, check these conditions:
 
-1. **Compatibility**: The executable must be built for your system's operating system and processor architecture.
+1. **Compatibility**: The executable must be in a format your system recognizes and built for its processor architecture.
 2. **A directory on `PATH`**: The binary must sit in one of the directories listed in your shell's `PATH` variable, such as `/usr/bin` or `/usr/local/bin`, because the shell searches those directories for a command name without a slash.
 3. **Execute permission**: Your user must be permitted to execute the file.
 4. **Shared libraries**: The dynamic linker must be able to find the shared libraries the program needs.
@@ -118,7 +118,7 @@ sudo apt install htop
 brew install htop
 ```
 
-Those two commands express the same goal on different platforms. In this module's Ubuntu lab, `apt install` run as an ordinary user stops with a permission error, while `sudo apt install` proceeds (Task 2). On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package can also install packages it requires, and `dpkg` keeps the record of installed packages.
+Those two commands express the same goal on different platforms. `apt` needs root privileges for real execution, so the Ubuntu command runs `apt` through `sudo`, which runs it as root. On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package can also install packages it requires, and `dpkg` keeps the record of installed packages.
 
 | Package Manager | Operating System | Install Command |
 |-----------------|------------------|-----------------|
@@ -145,7 +145,7 @@ apt install htop
 sudo apt install htop
 ```
 
-On Ubuntu or Debian, the first command run as an ordinary user stops with a permission error. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. Task 2 of the exercise shows the first command's error; if your lab shell is already root, read the recorded error in the Task 2 notes instead.
+The first command runs `apt` as your ordinary user, without the root privileges `apt` needs for real execution. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. Task 2 lets you try the first command; if your lab shell is already root, skip that step.
 
 When `sudo` asks for a password, it normally turns off echo while you type, so the screen shows nothing. Type carefully and press Enter; the keyboard is still working. The `sudo` configuration can change this behavior.
 
@@ -225,7 +225,7 @@ Now you can install a monitoring tool. `htop` is an interactive process viewer: 
 sudo apt install htop
 ```
 
-The same package on macOS uses Homebrew's command shape. Compare the two commands: both name `htop`, but the Homebrew form has no `sudo`.
+On macOS, Homebrew has an `htop` formula, installed with Homebrew's command shape. Compare the two commands: both name `htop`, but the Homebrew form has no `sudo`.
 
 ```bash
 brew install htop
@@ -243,7 +243,7 @@ The next tool, `tree`, lists the contents of directories as an indented tree.
 sudo apt install tree
 ```
 
-On macOS, use the Homebrew form.
+Homebrew has a `tree` formula too. On macOS, use the Homebrew form.
 
 ```bash
 brew install tree
@@ -255,7 +255,7 @@ Once installed, run `tree` against a directory. If you kept the `kubedojo-recipe
 tree kubedojo-recipes
 ```
 
-This synthetic example shows a possible outline. The actual files depend on what you created. If the directory does not exist, `tree` reports `[error opening dir]`, counts zero directories and files, and exits with a non-zero status.
+This synthetic example shows a possible outline. The actual files depend on what you created.
 
 ```text
 kubedojo-recipes
@@ -337,7 +337,7 @@ Upgrades and removals change installed packages too. `apt upgrade` installs new 
 
 Installing a tool is one part of the skill. Another part is reading the package manager's explanation of what it knows. Package metadata answers questions such as which version is available, which repository provides it, which dependencies it needs, and what description the maintainer published. This is the difference between "I ran a command" and "I can diagnose what the command changed."
 
-On Ubuntu and Debian systems, `apt show` displays metadata for a package, such as its version, dependencies and the source it comes from. To compare the version installed on your machine with the candidate, the version `apt` would select for installation, use `apt-cache policy`. `command -v` reports what the shell would use to run a command name, such as the path of an executable file.
+With APT, `apt show` displays metadata for a package, such as its version, dependencies and the source it comes from. To compare the version installed on your machine with the candidate, the version `apt` would select for installation, use `apt-cache policy`. `command -v` reports what the shell would use to run a command name, such as the path of an executable file.
 
 ```bash
 apt show htop
@@ -369,7 +369,7 @@ Version checks are a practical habit because a bug report or setup guide can dep
 htop --version
 ```
 
-For deeper dependency inspection on Debian-based systems, `apt-cache depends` groups the packages related to a package by relationship type, such as `Depends:`, `Suggests:` or `Conflicts:`. The `Depends:` lines name the packages it needs, `Suggests:` lines are optional extras, and `Conflicts:` lines name packages that cannot be installed alongside it. You do not need to memorize every line, but you should recognize that package metadata is queryable evidence.
+For deeper dependency inspection, `apt-cache depends` shows a listing of each dependency a package has. In package metadata, the `Depends` field names the packages a package needs, `Suggests` names related packages that may enhance it but are not needed to install it, and `Conflicts` names packages that cannot be installed at the same time as it. You do not need to memorize every field, but you should recognize that package metadata is queryable evidence.
 
 ```bash
 apt-cache depends htop
@@ -406,7 +406,7 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Mistake | What Happens | How to Fix It |
 |---------|--------------|---------------|
-| Forgetting `sudo` with `apt install` on Linux | In the Ubuntu lab, `apt install` run as an ordinary user stops with `Could not open lock file` and `are you root?`. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
+| Forgetting `sudo` with `apt install` on Linux | `apt` runs as your ordinary user, without the root privileges it needs for real execution. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
 | Using `sudo` with Homebrew formula installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
 | Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
@@ -438,7 +438,7 @@ The shared concept is that these package managers can search for packages, handl
 
 <details><summary>Question 4: You evaluate a security update for a command-line tool on a shared development server. Why is "always auto-upgrade everything immediately" too simplistic, and what safer workflow should you use?</summary>
 
-Automatic upgrades download and install new versions without anyone reading the plan first. OWASP counts both untested compatibility of updated libraries and failure to upgrade in a timely fashion as signs of vulnerable components, and NIST describes patch management as identifying, prioritizing, acquiring, installing and verifying the installation of updates. Refresh metadata, read the proposed upgrade plan, test the update where you can, apply it promptly, and verify the installed version afterward.
+Automatic upgrades download and install new versions without anyone reading the plan first. OWASP counts both untested compatibility of updated libraries and failure to upgrade in a timely fashion as signs of vulnerable components, and NIST describes patch management as identifying, prioritizing, acquiring, installing and verifying the installation of updates. Refresh metadata, read the planned changes before you confirm, test the update where you can, apply it promptly, and verify the installed version afterward.
 
 </details>
 
@@ -460,7 +460,7 @@ Exercise scenario: you are writing the setup notes for the two-laptop study grou
 
 Use either the Ubuntu/Debian path or the macOS path depending on your machine. If you are using a temporary lab environment, the package lists and installed package counts can differ from your personal computer.
 
-On Windows, use an authorized Ubuntu WSL shell or an appropriate Ubuntu lab shell; the [linked Killercoda scenario](https://killercoda.com/kubedojo/scenario/prereq-0.9-packages) is an additional option.
+On Windows, follow the Ubuntu path in the [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install), which installs Ubuntu by default, or in the [linked Killercoda scenario](https://killercoda.com/kubedojo/scenario/prereq-0.9-packages), which runs this lab on Ubuntu.
 
 ### Task 1: Refresh the Package Catalog
 
@@ -484,7 +484,7 @@ The successful result is not a particular package count. The important sign is t
 
 ### Task 2: Install and Run `htop`
 
-On Ubuntu or Debian, first predict what happens when you ask `apt` to install `htop` without `sudo`, then run it as your ordinary user and read the error. If your lab shell is already root, skip this command and read the recorded error in the solution notes for this task instead.
+On Ubuntu or Debian, first predict what happens when you ask `apt` to install `htop` without `sudo`, then run it as your ordinary user and read what it prints. If your lab shell is already root, skip this command.
 
 ```bash
 apt install htop
@@ -508,7 +508,7 @@ On macOS, install the same tool with Homebrew. Notice again that both commands n
 brew install htop
 ```
 
-Run `htop` after installation. Explore the CPU bars, memory usage, process list, and process IDs, then press `q` to quit the interactive screen.
+Run `htop` after installation. Explore the meters at the top of the screen and the process list below them, then press `q` to quit the interactive screen.
 
 ```bash
 htop
@@ -516,7 +516,7 @@ htop
 
 <details><summary>Solution notes for Task 2</summary>
 
-Without `sudo`, an ordinary user's `apt install` stops with lock-file errors such as `Could not open lock file ... (13: Permission denied)` and `are you root?`. A successful `htop` run opens the interactive interface. If the command is missing, verify that the install completed successfully and that you are using the same terminal environment where the package manager placed the executable.
+Without `sudo`, `apt install` runs as your ordinary user, without the root privileges `apt` needs for real execution. A successful `htop` run opens the interactive interface. If the command is missing, verify that the install completed successfully and that you are using the same terminal environment where the package manager placed the executable.
 
 </details>
 
@@ -542,7 +542,7 @@ touch ~/kubedojo-tree-practice/recipes/desserts/tiramisu.txt
 tree ~/kubedojo-tree-practice
 ```
 
-The outline should show `notes`, `recipes`, `desserts` and `tiramisu.txt`, then a summary line that counts the directories and ends with `1 file`.
+The listing should show `notes`, `recipes`, `desserts` and `tiramisu.txt`, the folders and the file you just created, and end with a report of the directories and files it listed.
 
 Now predict what `tree` prints for a folder that does not exist, then check:
 
@@ -558,7 +558,7 @@ tree -L 1 ~/kubedojo-tree-practice
 
 <details><summary>Solution notes for Task 3</summary>
 
-The missing folder produces `[error opening dir]` and `0 directories, 0 files`, and `tree` exits with a non-zero status. That is a file-system state issue rather than a package issue: the program ran and reported a missing path. Before reinstalling a package, test it against a directory you know exists, as you did with the practice folder.
+Read the message for the missing folder as a file-system state issue rather than a package issue. Before reinstalling a package, test it against a directory you know exists, as you did with the practice folder.
 
 </details>
 
@@ -598,7 +598,7 @@ htop --version
 
 <details><summary>Solution notes for Task 4</summary>
 
-The installed list, the search results and a version string answer the three questions. When `apt` output goes into a pipe, a warning that `apt` does not have a stable CLI interface is expected; the package lines still appear. `apt search` searches each machine's own list of available packages, which `apt update` downloads from that machine's configured sources. Keep the version string for your setup notes.
+The installed list, the search results and a version string answer the three questions. When `apt` output goes into a pipe, `apt` also prints a warning that it does not have a stable CLI interface; the warning does not stop the command. `apt search` searches each machine's own list of available packages, which `apt update` downloads from that machine's configured sources. Keep the version string for your setup notes.
 
 </details>
 
@@ -608,7 +608,7 @@ Now explain `htop` to your study group: what it depends on and, on Ubuntu or Deb
 
 <details><summary>Hint 1: where the answers live</summary>
 
-The package manager's metadata answers both parts. One command shows a package's full description, another lists its relationships to other packages by type, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows the summary and another lists outdated packages.
+The package manager's metadata answers both parts. One command shows a package's full description, another lists its dependencies, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows the summary and another lists outdated packages.
 
 </details>
 
@@ -633,7 +633,7 @@ brew outdated htop
 
 <details><summary>Solution notes for Task 5</summary>
 
-You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` labels each relationship: the `Depends:` lines are what `htop` needs, while `Suggests:` lines are optional. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from. On macOS, look for the same kinds of detail in the `brew info` summary; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
+You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` lists each dependency `htop` has. In package metadata, `Depends` names what a package needs, while `Suggests` names related packages that are not needed to install it. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from. On macOS, look for the same kinds of detail in the `brew info` summary; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
 
 </details>
 
@@ -690,7 +690,7 @@ For each transcript, write one sentence about what the output shows and one abou
 
 Transcript A: APT prints `Unable to locate package nginx` when its package information has no entry for that name; that information comes from the configured sources through `apt update`. The transcript does not show whether the name, the configured sources or the refresh is the problem. Check the spelling with `apt search nginx`. On an authorized practice machine, run `sudo apt-get update --error-on=any`; if it fails, stop and diagnose the errors it prints. Only after a successful refresh, check that `apt-cache policy nginx` shows a version on its `Candidate:` line before you try the install again.
 
-Transcript B: The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space. `apt-cache depends net-speed-check` lists the tool's dependencies by relationship type, and `apt show` displays each package's details. Answer `n` to abort, then inspect those details before deciding whether this tool belongs on the server.
+Transcript B: The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space. `apt-cache depends net-speed-check` lists the tool's dependencies, and `apt show` displays each package's details. Decline the prompt to abort the install, then inspect those details before deciding whether this tool belongs on the server.
 
 Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop 3.3.0` on workstation B. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect what the shell resolves `htop` to, the package's details, the installed and candidate versions, and the priority and package lists APT shows for each version, before reinstalling anything.
 
@@ -732,8 +732,7 @@ After the removal, the list shows no installed `tree` entry. On macOS, run `rm -
 - [Debian trixie: bash manual](https://manpages.debian.org/trixie/bash/bash.1.en.html)
 - [Debian trixie: htop manual](https://manpages.debian.org/trixie/htop/htop.1.en.html)
 - [Debian trixie: tree manual](https://manpages.debian.org/trixie/tree/tree.1.en.html)
-- [APT source code, release 3.0.3](https://github.com/Debian/apt/tree/3.0.3)
-- [Linux man-pages: hier, execve and ld.so](https://man7.org/linux/man-pages/man7/hier.7.html)
+- Linux man-pages: [hier(7)](https://man7.org/linux/man-pages/man7/hier.7.html), [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html) and [ld.so(8)](https://man7.org/linux/man-pages/man8/ld.so.8.html)
 - [POSIX.1-2024: environment variables, including PATH](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap08.html)
 - [OWASP Top 10 2021: A06 Vulnerable and Outdated Components](https://github.com/OWASP/Top10/blob/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md)
 - [NIST SP 800-40 Rev. 4: Guide to Enterprise Patch Management Planning](https://csrc.nist.gov/pubs/sp/800/40/r4/final)
@@ -744,6 +743,7 @@ After the removal, the list shows no installed `tree` entry. On macOS, run `rm -
 - [Ubuntu noble: dnf manual](https://manpages.ubuntu.com/manpages/noble/man8/dnf.8.html)
 - [Debian trixie: pacman manual](https://manpages.debian.org/trixie/pacman-package-manager/pacman.8.en.html)
 - [Microsoft Learn: Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/winget/)
+- [Microsoft Learn: Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)
 - [Python documentation: venv](https://github.com/python/cpython/blob/v3.14.0/Doc/library/venv.rst)
 - [Kubernetes documentation: Install tools](https://kubernetes.io/docs/tasks/tools/)
 
