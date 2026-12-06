@@ -24,7 +24,7 @@ sidebar:
 
 Docker restart policies can restart a container on its host. Docker Compose can also give services names that other containers on the same Compose network can use. In this example neither mechanism places a replacement on a second machine when the first is gone. That is a placement and recovery problem, even though the image already works.
 
-Kubernetes is an open-source system for orchestrating containerized workloads. You declare the desired state, such as three copies of a checkout application. Kubernetes controllers watch what exists and make changes to bring it toward that desired state. The process is called reconciliation. The shared API lets the team inspect the request and its progress.
+Kubernetes is an open-source platform for managing containerized workloads and services. You declare the desired state, such as three copies of a checkout application. Kubernetes controllers are control loops that watch the state of the cluster and make or request changes to move it closer to that desired state. The shared API lets the team inspect the request and its progress.
 
 ## What the cluster does with a request
 
@@ -48,7 +48,7 @@ Steps 1–3 are control plane work. The kubelet and runtime carry out the local 
 <details>
 <summary>Check the component responsibilities</summary>
 
-You can read the existing Pod through the API. A new Pod that needs placement waits for a node assignment. The kubelet on a node can act on its existing assignments while new ones wait.
+Yes. Reading the existing Pod is a request to the API server, which is still reachable. A new Pod that needs placement stays Pending without a node until a scheduler runs and assigns one. The scheduler ignores a Pod whose `nodeName` field, its node assignment, is already set, and the kubelet on that node makes sure its containers run.
 
 </details>
 
@@ -56,7 +56,7 @@ You can read the existing Pod through the API. A new Pod that needs placement wa
 
 There are two levels of recovery. Suppose a web container exits with an error and its Pod's restart policy allows a restart. The kubelet can start a new container in the same Pod on the same node. If the container keeps failing, the kubelet delays further restarts. If someone deletes a Pod managed by a ReplicaSet, the ReplicaSet controller creates a replacement Pod that needs a node assignment. Deleting a standalone Pod leaves no ReplicaSet to replace it.
 
-If a node loses power, the control plane can detect the loss of heartbeats and mark the node unreachable. A toleration can let a Pod stay assigned to an unreachable node for a while before Kubernetes evicts it. Once affected Pods are evicted, workload controllers can create replacements. The scheduler still needs another eligible node with capacity.
+If a node loses power, the control plane can detect the loss of heartbeats and mark the node unreachable. A toleration can let a Pod stay assigned to an unreachable node for a while before Kubernetes evicts it. Once affected Pods are evicted, a ReplicaSet can create replacements for the Pods it manages. The scheduler still needs another eligible node with capacity.
 
 When you raise a Deployment's replica count from three to six, its ReplicaSet can create the extra Pods. When you change the Pod template, such as its container image, a Deployment using the rolling update strategy shifts replicas from the old template to the new one. Watch rollout status. A new Pod can fail to start or become ready even after the API accepts the change.
 
@@ -64,13 +64,13 @@ A Service gives clients a stable endpoint, such as a DNS name, for a changing se
 
 ## Did You Know?
 
-A single-node practice cluster can run control plane components and application Pods on the same node. That is enough to observe Pod replacement. To observe recovery after node loss, the scheduler needs another eligible node.
+A Kubernetes cluster can run on a single machine with Pods allowed on the control plane node, though a single-machine learning environment has a single point of failure. If that machine fails, the control plane stops with the workload, so nothing can start replacement Pods. In a cluster whose control plane keeps running, a controller can replace the Pods it manages from a failed node, and the scheduler places them onto a healthy node.
 
 ## Common mistakes when diagnosing a cluster
 
 | Observation | Evidence to inspect next |
 | --- | --- |
-| The client cannot connect to the API. | Check the selected cluster and the connection to its API server. This result alone says nothing about whether the workload is still serving. |
+| The client cannot connect to the API. | Check the selected cluster and the connection to its API server. Existing Pods and Services can keep working while the API server is down, unless they depend on the Kubernetes API. |
 | A Pod is Pending with no node assignment. | Read the scheduling events. Look for an unmet resource request or placement constraint. |
 | A Pod has a node assignment but is still Pending. | Look at its events and container state. The image may still be pulling, or the container may have failed to start. |
 | A client cannot reach the Pods through their Service. | Compare the Service selector to the Pod labels, then check whether the matching Pods are ready. |
@@ -81,7 +81,7 @@ A local cluster lets you practice with the API on a machine you control. A produ
 
 | Environment | Who does the work? | Decision to make |
 | --- | --- | --- |
-| Local practice | You start and remove a test cluster on your machine. | Use it to learn the API and observe resources. Production capacity and recovery belong in a separate design. |
+| Local practice | You start and remove a test cluster on your machine. | Use it to learn the API and observe resources. A production cluster needs its own planning for availability and changing demand. |
 | Managed production | The provider operates the control plane. Workload and access decisions remain with the team. Node and upgrade duties depend on the service and mode. | Ask who handles upgrades, backups and outages in the mode you are considering. |
 | Self-managed production | Your team operates the control plane and nodes. Plan for upgrades, backups of cluster data and recovery. | Identify the control you need and the people who will handle incidents. |
 
@@ -289,8 +289,8 @@ Use a Service with selector `app: web` and point the client at the Service name.
 
 ### Success criteria
 
-- Identify which result shows API access and which field shows Pod placement.
-- Record that `hello` stayed absent and that the Deployment's replacement has a different name from the deleted Pod.
+- Identify the server version that shows API access and the `Node:` field that shows Pod placement.
+- Record that `hello` stayed absent, and compare the replacement Pod's name with the name you recorded before deletion.
 - Explain why the two deletions had different results, and how a client could use a stable name while Pods change.
 - Confirm the lab cluster is gone.
 
