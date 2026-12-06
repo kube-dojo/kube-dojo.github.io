@@ -5,973 +5,462 @@ slug: prerequisites/cloud-native-101/module-1.2-docker-fundamentals
 sidebar:
   order: 3
 ---
-> **Complexity**: `[MEDIUM]` - Hands-on practice required
+> **Complexity**: `[MEDIUM]`
 >
 > **Time to Complete**: 90–120 minutes (long-form read + hands-on exercise)
 >
 > **Prerequisites**: Module 1.1: What Are Containers?
 >
-> **Environment**: A workstation with Docker Engine or Docker Desktop, a terminal, and permission to run local containers.
-
----
+> **Environment**: Bash, curl, Docker configured for Linux containers, and permission to use a local Docker Engine and the Compose plugin. Use a practice engine reserved for this lab.
 
 ## What You'll Be Able to Do
 
-By the end of this module, you will be able to perform these tasks in a local terminal and explain the operational reason behind each step:
+- Build an image from a Dockerfile and explain how build inputs, instruction order, and the base image affect it.
+- Run a named container with a published port and a runtime setting. Keep a file across container replacement with a named volume.
+- Diagnose an exited container with logs and inspection. Use process and file checks once the replacement is running.
+- Check which user the application runs as and explain how to choose a compatible base image.
+- Run cooperating services with Compose and identify when a problem calls for a cluster orchestrator.
 
-- **Build** a Docker image from a Dockerfile and explain how each instruction affects the final artifact.
-- **Run** containers with port mapping, environment variables, named containers, and persistent volume mounts.
-- **Debug** a failing container by combining logs, process inspection, exec sessions, and configuration checks.
-- **Evaluate** image layer ordering, base image choice, and runtime user settings for speed and security.
-- **Compare** Docker Compose workflows with the Kubernetes 1.35+ mental model you will use later in the track.
+## Why this module matters
 
-## Why This Module Matters
-
-Docker became popular because it gave developers a portable way to turn an application and its runtime assumptions into a single image. That image can run on a laptop, in CI, or as input to an orchestrator, and the surrounding command line makes the lifecycle easy enough to practice before Kubernetes enters the picture. Kubernetes no longer uses Docker Engine as its node runtime, but the Docker workflow still teaches the same image, process, filesystem, port, and environment concepts that every container platform builds on.
-
-This module focuses on practical Docker literacy rather than Docker trivia. You will install or verify the tooling, run containers with realistic options, build images from Dockerfiles, observe layer caching, use Compose for a local multi-container stack, and connect the habits back to Kubernetes 1.35+. The goal is not to turn you into a Docker specialist; it is to make sure that when a Pod fails later, you can reason from first principles instead of memorizing commands.
-
-There is also an economic reason to learn these details early. Every unnecessary megabyte in an image is pulled by CI runners, developer laptops, staging clusters, and production nodes. Every vague tag creates work during rollback because no one can prove which bytes were running. Every missing log or hidden environment assumption lengthens an incident. Docker fundamentals look like local commands, but they shape the delivery path long before a container reaches a cluster.
+Suppose a teammate can start a web app on their laptop, but your terminal shows an error. You need to find out which image you both used, how each container started, and where each request went. In this lesson you will run that investigation against a small greeting app. The evidence you collect comes from the same image, start configuration, process, and request path you check when a larger service fails.
 
 ## Installing Docker
 
-Docker installation looks simple from the outside, but it hides one important architectural detail: Linux can run containers directly through the kernel primitives that containers use, while macOS and Windows need a small Linux virtual machine because their kernels do not expose the same container interfaces. Docker Desktop packages that VM, the Docker Engine, the CLI, credential helpers, networking integration, and a GUI into one product. On a Linux workstation, Docker Engine and the CLI can be installed more directly, and the user permission model becomes more visible because the Docker socket can control containers on the host.
+Use the [Docker Engine installation guide](https://docs.docker.com/engine/install/) or the [Docker Desktop guide](https://docs.docker.com/desktop/) to prepare a local practice engine for Linux containers. The terminal checks at the start of the exercise confirm which engine the client reaches.
 
-On macOS, Docker Desktop is the normal path because it gives you a supported Linux environment without requiring you to manage the VM yourself. The Homebrew command below installs the desktop application, but you still need to launch it once so the background engine starts. See the [Docker Desktop page](https://docker.com/products/docker-desktop) for licensing and platform details.
+**Setup snapshot, as of 2026-12.** Verify these details upstream before relying on them.
 
-```bash
-# Install Docker Desktop
-# Download from https://docker.com/products/docker-desktop
-# Or use Homebrew:
-brew install --cask docker-desktop
-```
+| Item | Exercise setting |
+| --- | --- |
+| Docker Engine | Use Server version 28.0.0 or later. Docker documents that other hosts on the same local network may reach ports published to localhost on older releases. |
+| Base image | The [Python 3.12.16 slim image](https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim) supplies the interpreter. The exercise pins its image index digest. |
 
-On Ubuntu or Debian, the convenience script is for development and testing. Read the downloaded script before running it with elevated privileges. In a production fleet, you would usually prefer a pinned package source and a configuration management tool so every machine is reproducible. Notice the `usermod` line: it adds your account to the `docker` group, which removes the need to prefix every command with `sudo`, but it also grants powerful access because anyone who can talk to the Docker socket can effectively start privileged workloads.
+## From Dockerfile to running process
 
-```bash
-# Official installation
-curl -fsSL https://get.docker.com -o get-docker.sh
-# Read get-docker.sh before running it.
-sudo sh get-docker.sh
-sudo usermod -aG docker $USER
-# Log out and back in for group changes
-```
+A Dockerfile is a recipe for building an image. An image packages files and configuration. A container runs a command from the image and has its own writable layer. Two containers can start from the same image and receive different environment variables.
 
-Verification should test both the client and the engine. The two commands below are the pair. Decide which one can succeed when the engine is down before you read their notes.
+Module 1.1 introduced images, registries, and tags. Here you will use a pinned base image and build your own image on top of it.
 
-**Pause and predict:** If the CLI binary is installed but Docker Desktop is not running, which verification command will still work and which one will fail?
+| Dockerfile instruction | What it sets up |
+| --- | --- |
+| `FROM` | Selects the base image for a build stage. |
+| `WORKDIR` | Sets the working directory for later instructions such as `RUN`, `COPY`, and `CMD`. |
+| `COPY` | Copies files into the image. In this lesson the files come from the build context. |
+| `RUN` | Executes a command during the build. |
+| `USER` | Sets the user for later build commands and the default user when the container runs. |
+| `EXPOSE` | Documents the intended container port. Publish the port separately when the host needs access. |
+| `CMD` | Supplies the default command for this image when you start a container without overriding it. |
+
+In `docker build -t dojo-cn12:lab .`, the final dot chooses the current directory as the build context. The context supplies the files the builder can copy. Use a fresh project directory for the exercise.
+
+### Image build patterns
+
+If an application has dependencies, copy the dependency files and install from them before copying the source code. A change to files used by one instruction can invalidate its cache and the instructions that follow. With the dependency step first, editing only application code can reuse the cached installation.
+
+**Pause and predict:** Two Dockerfiles install from the same dependency file. One copies all project files before installing. The other copies the dependency file, installs, and then copies the app. You edit the app and leave the dependency file alone. Which Dockerfile can reuse the installation step?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check the build inputs</summary>
 
-`docker --version` can succeed because it only reads local client metadata. `docker run hello-world` needs the daemon: it must contact the engine, pull an image, create a container, start the process, and attach to its output. An unstarted Desktop VM, a socket permission error, and a blocked registry are different failures. Read the error before you reinstall.
+The second Dockerfile can reuse the installation step. Its inputs up to that step are unchanged. In the first Dockerfile the changed app is an input to the earlier copy, so the installation runs again.
 
 </details>
 
-```bash
-docker --version
-# Docker version 29.x.x, build xxxxx
+Choose a base that supplies what the app needs. For a Python app, compare the finished image when you use a base with Python already installed and when you install Python yourself. Test the app and its dependencies on each candidate before you compare sizes. A tag can move to another image. A digest lets you pull the same image version again. Update the digest deliberately when you want a newer base.
 
-docker run --rm hello-world
-# Should show "Hello from Docker!" message
-```
-
-The mental model you want is a client-server model. The `docker` command is a client that sends API requests to the Docker daemon, and the daemon coordinates image storage, network setup, container creation, and lower-level runtimes such as containerd and runc. That means most commands are not local file operations, even when they feel instant; they are requests to an engine that owns state, caches image layers, and manages processes on your behalf.
-
-That engine state is why two terminals can affect the same containers. If one terminal starts `my-nginx`, another terminal can stop it because both clients talk to the same daemon. This is convenient on a laptop and dangerous on a shared machine, where an accidental cleanup command can remove someone else's stopped container or unused-looking image. Treat Docker state as shared infrastructure, even when the infrastructure is only your workstation.
-
-```text
-+----------------------+        API request        +-----------------------+
-| Docker CLI           | -------------------------> | Docker Engine         |
-| docker run nginx     |                            | images, networks,     |
-| docker build -t app  | <------------------------- | volumes, containers   |
-+----------------------+        status/output       +-----------+-----------+
-                                                              |
-                                                              v
-                                                   +-----------------------+
-                                                   | containerd + runc     |
-                                                   | Linux namespaces,     |
-                                                   | cgroups, mounts       |
-                                                   +-----------------------+
-```
-
-A client that answers locally is not the same as a client that reached the engine. You will meet the same split later when a Kubernetes CLI command works on your laptop but cannot reach the cluster API server.
-
-## Running Your First Container
-
-Use a Bash-compatible terminal (WSL or the lab shell on Windows). A Docker context tells the client which engine to use; run `docker context show` and `docker context inspect` to check that it points to your own local engine, not a shared remote machine. This check protects other people's containers from accidental changes. Run `docker version` and check the **Server** version: with an Engine older than 28.0.0, other machines on the same network may reach ports published to localhost. Upgrade Docker or avoid untrusted networks. Loopback publication below does not override custom routing or firewall policy. Use the explicit IPv4 URLs below.
-
-Keep this shell and context throughout. Each `*_id=$(docker run ...) || *_id=''` assignment captures your successful creation result and clears it on failure. Later nonempty-ID checks prevent acting on a default name after failure; they are not general ownership proof. Choose unused container names and image tags, substituting consistently rather than overwriting existing tags. Never manually fill an ID variable from an unfamiliar container, and stop if ownership or context becomes uncertain.
-
-An image is a packaged filesystem and metadata template; a container is a running instance created from that template. The difference is similar to a class and an object in programming, or a recipe and a cooked meal in a kitchen. You can keep one image and start many containers from it, each with a separate writable layer, process tree, environment, and network endpoint. This is why Docker can make local experiments cheap: destroying a container does not destroy the image you used to create it.
-
-The nginx example is small, but it contains almost every runtime concept you need. Docker pulls the `nginx` image if it is not present, creates a container, starts the default web server process, maps a host port to a container port, assigns the name `my-nginx`, and runs it in detached mode. The host port is the address you visit from your laptop, while the container port is the port the application listens on inside the container network namespace.
-
-**Pause and predict:** When you run the command below, what happens if port 8080 on your host machine is already in use by another application?
-
-<details>
-<summary>Check your prediction</summary>
-
-The run reports a bind error. A failed start may leave a created container holding the name. List candidates with `docker ps -a --filter name=my-nginx` and ask the lab owner (the person who manages the machine, usually you) to identify any leftover; do not delete by name. Retry the assignment with both an unused name such as `my-nginx-2` and a free loopback port such as `-p 127.0.0.1:8081:80`, retaining container port 80. Use the new port for the curl check.
-
-</details>
-
-```bash
-# Run nginx (a web server)
-nginx_id=$(docker run -d --name my-nginx -p 127.0.0.1:8080:80 nginx) || nginx_id=''
-
-# What happened:
-# - Pulled nginx image from Docker Hub
-# - Created a container from the image
-# - Started the container in detached mode (-d)
-# - Named the container "my-nginx" (--name)
-# - Mapped port 8080 (host) to port 80 (container)
-```
-
-After the container starts, test it from outside the container. `curl http://127.0.0.1:8080` talks to the host port, Docker forwards the connection through its networking layer, and nginx receives the request on port 80 inside the container. `docker ps` then shows the running container and makes the port translation explicit, which is the first place you should look when a service is alive but unreachable from the host.
-
-```bash
-# Test it
-test -n "$nginx_id" && curl http://127.0.0.1:8080
-# Returns nginx welcome page HTML
-
-# View running containers
-docker ps
-# CONTAINER ID  IMAGE  COMMAND                 STATUS         PORTS                  NAMES
-# a1b2c3d4e5f6  nginx  "/docker-entrypoint.…"  Up 10 seconds  127.0.0.1:8080->80/tcp   my-nginx
-
-# Stop the container
-test -n "$nginx_id" && docker stop "$nginx_id"
-
-# Remove the container
-test -n "$nginx_id" && docker rm "$nginx_id" && nginx_id=''
-```
-
-Stopping and removing are separate operations because Docker preserves stopped containers until you delete them. That design is helpful during debugging because the stopped container still has metadata, exit status, logs, and its final writable layer. It also explains why a developer laptop slowly fills with old containers and images: Docker keeps evidence around until you decide it is safe to discard it.
-
-Containers are intentionally disposable, but not all data should be disposable. If an application writes user uploads, database files, or generated reports into the container filesystem, that data lives in the container writable layer and disappears when the container is removed. Volumes move durable data outside the container lifecycle, while environment variables inject runtime configuration without baking it into the image. Port mappings, environment variables, and volumes are the three runtime options you will use constantly in both Docker and Kubernetes.
-
-Names such as `my-nginx` or `db` help you identify a container, but a familiar name does not establish ownership. A name conflict means stop, leave the existing container untouched, and choose an unused name. Removal or renaming requires evidence that this run created that container; the captured ID and same-shell/context prerequisites support that check rather than replacing it.
-
-The essential lifecycle command set is small enough to memorize, but the value comes from understanding when each command asks Docker to create state, inspect state, or destroy state. `docker run` combines image lookup, container creation, and process start. `docker stop` sends a graceful termination signal before killing the process if it does not exit. `docker rm` deletes container state, while image deletion is handled separately with `docker rmi` because many containers can share the same image.
-
-```text
-# Run a container
-docker run [OPTIONS] IMAGE [COMMAND]
-
-# Common options:
-docker run -d nginx                    # Detached (background)
-docker run -it ubuntu bash             # Interactive terminal
-docker run -p 127.0.0.1:8080:80 nginx  # Loopback port mapping
-docker run -v /host/path:/container/path nginx  # Bind mount
-docker run --name myapp nginx         # Named container
-docker run -e MY_VAR=value nginx      # Environment variable
-docker run --rm nginx                 # Remove when stopped
-
-# Container management
-docker ps                              # List running containers
-docker ps -a                           # List all containers
-docker stop CONTAINER                  # Stop gracefully
-docker kill CONTAINER                  # Force stop
-docker rm CONTAINER                    # Remove stopped container
-docker rm -f CONTAINER                 # Force removal sends SIGKILL, then removes
-```
-
-In Kubernetes 1.35+, the same concepts appear with different nouns. A Pod is not a Docker container, but it has container images, environment variables, ports, logs, restart behavior, and volumes. When this course later uses `kubectl logs`, `kubectl exec`, and `kubectl describe`, you should recognize them as orchestration-level versions of the Docker inspection habits you are building now.
-
-Conceptual preview only: read the following manifest and command shapes; do not execute them in this Docker exercise. A future Kubernetes lab must supply an authorized cluster/context, namespace, saved manifest, and cleanup instructions before any apply operation.
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: nginx-practice
-spec:
-  containers:
-    - name: nginx
-      image: nginx:1.26
-      ports:
-        - containerPort: 80
-```
-
-```text
-kubectl apply -f nginx-pod.yaml
-kubectl logs nginx-practice
-kubectl exec -it nginx-practice -- sh
-```
-
-## Inspecting and Debugging Containers
-
-Debugging a container starts with a discipline: observe before you mutate. Logs tell you what the main process wrote to standard output and standard error. Process listings tell you whether the expected command is still running. Inspect output shows the configuration Docker used when it created the container. Interactive exec sessions are powerful, but they should come after the non-invasive checks because typing commands inside a running container can change the very state you are trying to understand.
-
-> **Stop and think**: Read `docker logs`, check processes with `docker top` or `docker ps`, inspect configuration with `docker inspect`, and use `docker exec` when a running container needs closer inspection.
-
-```bash
-# View logs
-docker logs CONTAINER
-docker logs -f CONTAINER               # Follow (tail)
-docker logs --tail 100 CONTAINER       # Last 100 lines
-
-# Execute command in running container
-docker exec -it CONTAINER bash         # Interactive shell
-docker exec CONTAINER ls /app          # Run command
-
-# Inspect container details
-docker inspect CONTAINER               # Full JSON details
-docker stats                           # Resource usage
-docker top CONTAINER                   # Running processes
-```
-
-The first trap is assuming that `docker exec` works on every container you can see. It only starts a new process inside a running container, so it fails when the container has already exited. For post-mortem analysis, logs and `docker inspect` are often enough, and `docker cp` can extract files from a stopped container if the writable layer still exists. This is different from SSH debugging because a container is not a small virtual machine waiting for remote login; it is a process sandbox with a lifecycle tied to its main command.
-
-The second trap is assuming every image has a shell. Full OS and slim images usually provide `sh` or `bash`, Alpine provides `sh`, and distroless images intentionally provide neither. That is a feature for production hardening but a constraint for debugging. When a team moves from a shell-friendly development image to a distroless runtime image, it needs alternate inspection habits such as logs, metrics, health endpoints, and debug sidecars in Kubernetes.
-
-The third trap is trusting the host browser more than the container evidence. A browser error can be caused by DNS, a host port conflict, a reverse proxy, an application exception, or an internal listener bound to the wrong address. Container debugging works best when you turn the vague symptom into smaller tests: is the process running, did it bind the expected port, did it receive the request, did it log an exception, and did Docker publish the port you thought it published?
-
-A practical debugging sequence should narrow the failure domain. If `docker ps -a` shows `Exited`, inspect the exit code and read logs. If the container is `Up` but the application returns errors, use logs first, then check environment variables, mounted files, and internal connectivity with an exec session. If the host cannot reach the service but the process is healthy inside the container, compare the application listening port with the host-to-container mapping shown by `docker ps`.
-
-Before running this, what output do you expect if a web container listens on port 8000 internally but you mapped `-p 127.0.0.1:8080:80` by mistake? The container can stay healthy because its own process is running, but host requests to port 8080 will be forwarded to container port 80 where nothing is listening. That failure feels like a networking problem, yet the root cause is a mismatch between application configuration and Docker run options.
-
-Image management has the same evidence-first logic. Tags are human-readable names, while the image digest is the content-addressed identity. Pulling `nginx:1.26` is more repeatable than pulling `nginx:latest`, but even a mutable tag can be moved by the publisher. Production pipelines should eventually record digests or use admission controls, but at this stage the main habit is to avoid floating tags when you need reproducibility.
-
-Registries complete the image story. Your laptop can build an image, but a CI runner or Kubernetes node needs a registry location it can pull from. Public examples often use Docker Hub because it is familiar, while organizations commonly use private registries such as Amazon ECR, Google Artifact Registry, Azure Container Registry, GitHub Container Registry, or an internal registry. The important principle is the same everywhere: tags are pointers, digests identify content, and access control decides who can push or pull.
-
-```text
-# Image-command reference only: do not paste this block. Removal/pruning can affect pre-existing images.
-# Pull images
-docker pull nginx
-docker pull nginx:1.26
-docker pull gcr.io/project/image:tag
-
-# Note: Docker images are content-addressable. The SHA256 hash of an image is its true identifier. Tags are just human-readable aliases.
-
-# List images
-docker images
-
-# Remove images
-docker rmi nginx
-docker image prune                     # Remove unused images
-
-# Build images (we'll cover this next)
-docker build -t myapp:v1 .
-```
-
-Hypothetical scenario: a local test service starts returning connection refused after a developer changes the application port from 8000 to 8080 internally, but the run command still maps the host to the old container port. The fix may be a one-line port correction, yet the diagnostic lesson is larger: container troubleshooting moves fastest when you separate process health, internal listening address, host port mapping, and client URL instead of treating every refused connection as a generic networking failure. That same separation will matter later when Kubernetes adds Services, probes, and Pod networking to the path.
-
-## Building Container Images
-
-Building an image means turning a directory of application files and a Dockerfile into a layered artifact. Docker does not send your whole computer to the builder; it sends the build context, which is normally the directory at the end of the `docker build` command. If that context includes `.git`, local virtual environments, downloaded dependencies, screenshots, or secrets, Docker has to scan and transfer them, and a careless `COPY . .` can put them into the image. A good Dockerfile and a good `.dockerignore` work together.
-
-Think of the build context as the sealed envelope you hand to the builder. The Dockerfile can only copy files from that envelope, so a missing file causes a clear build failure, while an oversized envelope causes slow builds and surprising inclusions. This is why `docker build -t app .` should normally be run from the project root or a deliberately chosen subdirectory. The trailing dot is not decoration; it selects the filesystem boundary for the build.
-
-A Dockerfile is a declarative build recipe where each instruction changes the filesystem or metadata of the image. `FROM` chooses the base image, `WORKDIR` sets the default directory for later instructions, `COPY` moves files from the build context, `RUN` executes commands during the build, and `CMD` describes the default command when a container starts. The key distinction is build time versus run time: `RUN` happens while the image is being created, while `CMD` runs when a container starts from that image.
-
-```dockerfile
-# Base image
-FROM python:3.12-slim
-
-# Set working directory
-WORKDIR /app
-
-# Copy dependency file
-COPY requirements.txt .
-
-# Install dependencies (use --no-cache-dir to save space by omitting downloaded wheels)
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy application code
-COPY . .
-
-# Expose port (documentation)
-EXPOSE 8000
-
-# Default command
-CMD ["python", "app.py"]
-```
-
-The build command gives the image a name and tag with `-t`, then points Docker at the context with `.`. The run command creates a container from the image and maps a host port to the port the application listens on internally. `EXPOSE` in the Dockerfile is documentation and metadata; it does not publish a port by itself, so you still need `-p` when you want traffic from the host.
-
-```text
-# Conceptual command shapes; use the fresh-directory worked example below.
-# Build image
-docker build -t myapp:v1 .
-
-# Run container from image
-docker run -d -p 127.0.0.1:8000:8000 myapp:v1
-```
-
-| Instruction | Purpose |
-|-------------|---------|
-| `FROM` | Base image to build upon |
-| `WORKDIR` | Set working directory |
-| `COPY` | Copy files from host to image |
-| `ADD` | Like COPY but can extract archives and fetch URLs |
-| `RUN` | Execute command during build |
-| `ENV` | Set environment variable |
-| `EXPOSE` | Document which port the app uses |
-| `CMD` | Default command when container starts |
-| `ENTRYPOINT` | Command that always runs (CMD becomes arguments) |
-
-Now build a small Flask application. The point is not Flask itself; the point is watching how dependencies, source files, environment variables, and the runtime command relate to one another. The app reads `NAME` from the environment, which means the same image can produce different greetings at run time without rebuilding. That is exactly the pattern you want for containerized software: immutable image, mutable runtime configuration.
-
-First create an exclusive disposable project directory with `mkdir dojo-flask && cd dojo-flask`. Stop if either command fails; never reuse an existing directory or symlink. Choose an unused name on repeats. Create the following files only in that fresh directory, not in your home directory or a real project.
-
-Create the application file as `app.py`; it is intentionally small so the container mechanics stay visible rather than buried under framework code.
-```python
-from flask import Flask
-import os
-
-app = Flask(__name__)
-
-@app.route('/')
-def hello():
-    name = os.getenv('NAME', 'World')
-    return f'Hello, {name}!'
-
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8000)
-```
-
-Record the Python dependency in `requirements.txt` so dependency installation can be cached separately from application source changes.
-```text
-flask==3.0.0
-```
-
-> **Stop and think**: Building from your home directory without a `.dockerignore` can include unrelated files in the build context. Use a focused project directory and exclude files the build does not need.
-
-Now create the Dockerfile for the application image, keeping the dependency copy before the source copy so normal code edits do not reinstall Flask.
-```dockerfile
-FROM python:3.12-slim
-
-WORKDIR /app
-
-# Install dependencies first (better caching)
-COPY requirements.txt .
-# Use --no-cache-dir to prevent pip from storing downloaded packages, keeping the image small
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy application code
-COPY app.py .
-
-EXPOSE 8000
-
-CMD ["python", "app.py"]
-```
-
-Build the image, run it with an environment variable, and verify that the same image can produce a different response without being rebuilt.
-```bash
-# Build
-docker build -t hello-flask:v1 . &&
-
-# Run
-flask_id=$(docker run -d -p 127.0.0.1:8000:8000 -e NAME=Docker hello-flask:v1) || flask_id=''
-
-# Test
-test -n "$flask_id" && curl http://127.0.0.1:8000
-# Hello, Docker!
-
-# Cleanup
-test -n "$flask_id" && docker stop "$flask_id" && docker rm "$flask_id" && flask_id=''
-```
-
-Add a `.dockerignore` file before you trust `COPY . .` in a real project. The file uses patterns to remove development-only files from the build context, which speeds builds and reduces the chance of accidentally embedding credentials or host-specific artifacts. It is the container equivalent of packing only what you need for a trip instead of dumping your entire apartment into the suitcase.
-
-```text
-.git
-.venv
-node_modules
-__pycache__
-*.log
-.env
-dist
-coverage
-```
-
-Layer caching is where Docker starts to reward careful ordering. Each Dockerfile instruction creates or reuses a layer, and Docker can skip work when the instruction and the files it depends on have not changed. If you copy all source files before installing dependencies, every small code change invalidates the dependency installation layer. If you copy dependency manifests first, install dependencies, and copy application code later, ordinary code edits reuse the expensive dependency layer.
-
-> **Stop and think**: When one line of application code changes, which ordering lets Docker reuse the dependency installation layer?
-
-```dockerfile
-# BAD: Code changes invalidate dependency cache
-FROM python:3.12-slim
-WORKDIR /app
-# Source changes invalidate the following layer
-COPY . .
-RUN pip install -r requirements.txt
-CMD ["python", "app.py"]
-
-# GOOD: Dependencies cached separately
-FROM python:3.12-slim
-WORKDIR /app
-# Install dependencies before copying application code
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-CMD ["python", "app.py"]
-```
-
-The same layer rule explains why deleting a large file in a later instruction does not shrink the image as much as people expect. The earlier layer still contains the file; the later layer only hides it from the merged filesystem view. When you need temporary build tools, use a single `RUN` instruction that downloads, uses, and removes temporary files together, or use a multi-stage build so the final runtime image only copies the finished artifact.
-
-Layer history also explains why secrets should not be passed as plain build arguments and then deleted. If a value appears in a build layer, image metadata, shell history, or copied file, later cleanup may hide it from the final filesystem without removing it from the artifact's history. Use BuildKit secret mounts for build-time secrets and runtime secret injection for deployed applications. The safest image is one that never contained the secret in the first place.
-
-Which approach would you choose here and why: a single-stage image that includes a compiler for easier debugging, or a multi-stage image that copies only the compiled binary into a minimal runtime base? For a local learning project, a single-stage image may be acceptable because shell access and build tools make exploration easier. For production, multi-stage builds usually win because they reduce pull time, vulnerability count, and attacker tooling.
-
-## Docker Compose and Local Multi-Container Workflows
-
-Real applications usually need more than one process. A web service might need a database, a cache, a background worker, and a reverse proxy. Docker can run each container manually, but the command lines become brittle because you must remember networks, names, ports, environment variables, and volumes. Docker Compose gives you a small YAML model for the local stack so the team can start the same development environment with one command.
-
-> **Stop and think**: If you have a web application and a database, why is it a bad idea to put them both in the same Dockerfile and container? You would couple their lifecycles, logs, resource usage, storage, and scaling decisions. Compose keeps them separate locally, while Kubernetes later uses Pods, Services, Deployments, and PersistentVolumes for the production version of the same separation.
-
-For local development with multiple services, the Compose file below defines a `web` service built from the current directory and a `db` service using a PostgreSQL image. The `web` service reaches the database by the service name `db`, not by `localhost`, because each container has its own loopback interface. The named volume `db_data` stores database files outside the database container, which lets you replace the container without deleting the data.
-
-Put the local stack definition in `compose.yaml`, where each service owns one process boundary and Docker Compose provides the shared network.
-
-Use only this disposable directory and an unused Compose project name selected with the lab owner. Inspect `docker compose ls -a` and existing project-labeled containers, networks, and volumes before setting `compose_project` to that verified unused name. The commands refuse an unset name; this is not proof of ownership. Keep the same name, directory, and context. If startup fails or ownership is uncertain, stop instead of cleanup. `down -v` deletes project volumes: use it only for this run's disposable database, never an existing stack.
-```yaml
-# version: '3.8' # Obsolete in modern Compose, left for backward compatibility
-
-services:
-  web:
-    build: .
-    ports:
-      - "127.0.0.1:8000:8000"
-    environment:
-      - DATABASE_URL=postgres://db:5432/mydb
-    depends_on:
-      - db
-
-  db:
-    image: postgres:16
-    environment:
-      - POSTGRES_DB=mydb
-      - POSTGRES_PASSWORD=secret
-    volumes:
-      - db_data:/var/lib/postgresql/data
-
-volumes:
-  db_data:
-```
-
-```bash
-# Choose and export your own verified unused project name before running this block.
-# Start all services
-docker compose -p "${compose_project:?Set the verified unused lab project name first}" up -d
-
-# Verify services and the web response
-docker compose -p "${compose_project:?Set the verified unused lab project name first}" ps && curl http://127.0.0.1:8000
-docker compose -p "${compose_project:?Set the verified unused lab project name first}" exec db getent hosts db
-# View logs; press Ctrl-C to stop following
-docker compose -p "${compose_project:?Set the verified unused lab project name first}" logs -f
-
-# Stop all services
-docker compose -p "${compose_project:?Set the verified unused lab project name first}" down
-
-# Stop and remove volumes
-docker compose -p "${compose_project:?Set the verified unused lab project name first}" down -v
-```
-
-Compose is a local development tool, not a production orchestrator for this course. That distinction matters because Compose does not replace Kubernetes scheduling, health management, rollout strategy, cluster networking, or policy controls. It does, however, make the transition easier because it teaches service names, persistent volumes, separate containers, and declarative stack configuration before you need to learn cluster objects.
-
-Compose also reveals a common networking misunderstanding. From your host, `localhost` points at your laptop. From inside a container, `localhost` points at that container. From one Compose service to another, the service name is usually the right address because Docker provides DNS on the project network. When a frontend container calls `localhost` expecting a backend container, it is dialing itself, not its neighbor.
-
-```mermaid
-flowchart TD
-    A[Dockerfile] -->|1. WRITE| B[docker build]
-    B -->|2. BUILD| C[(Image: myapp:v1)]
-    C -->|3. PUSH optional| D[docker push]
-    D --> E[(Registry: Docker Hub, ECR)]
-    C -->|4. RUN| F[docker run]
-    F --> G{{Container: running instance}}
-```
-
-The workflow diagram is intentionally linear, but real teams repeat it many times per day. A developer edits code, rebuilds an image, runs it locally, pushes it to a registry, and lets CI or a cluster consume it. Every weak habit in the early steps compounds later.
-
-## Image Quality, Security, and Runtime Shape
-
-**Pause and predict:** What should you compare before choosing a base image for a Python application?
-
-<details>
-<summary>Check your prediction</summary>
-
-Compare the finished image size and the packages needed to run the application. Installing Python on a base changes the final image; compare the resulting images, rather than assuming a bare OS image is larger.
-
-</details>
-
-Base image choice is one of the earliest design decisions in a Dockerfile. A slim image removes some bulk while keeping mainstream compatibility. Alpine is smaller, but its musl libc can surprise applications or dependencies expecting glibc behavior. Distroless images remove shells and package managers, which is excellent for production hardening but requires more mature observability and build discipline.
-
-| Base Image Type | Example | Consideration |
-|-----------------|---------|---------------|
-| Full OS | `ubuntu:24.04` | Add the application runtime and dependencies yourself |
-| Slim | `python:3.12-slim` | Python runtime with a reduced Debian base |
-| Alpine | `python:3.12-alpine` | musl can affect compatibility with C extensions |
-| Distroless | `gcr.io/distroless/static` | No shell or package manager for interactive debugging |
-
-As of 2026-11-03, Docker Hub reports compressed Linux amd64 sizes of about 30 MB for `ubuntu:24.04` and 43 MB for `python:3.12-slim`. Sizes vary by tag and architecture. Compare finished images with the same application and dependencies. Smaller is not automatically better if it costs hours of debugging native dependencies.
-
-Patch strategy belongs in the same conversation as base image choice. A service that builds from `python:3.12-slim` inherits operating system packages from that base image, so rebuilding after the publisher updates the tag can pick up security fixes. A service pinned by digest is more reproducible, but it will not move until you deliberately update the digest. Mature teams combine rebuild automation, vulnerability scanning, and release review rather than relying on either floating tags or permanent pins alone.
-
-```dockerfile
-# Full OS base
-FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y python3 python3-pip
-COPY . .
-# Note: In Ubuntu 24.04, system-wide pip installs require --break-system-packages
-RUN pip3 install --break-system-packages -r requirements.txt
-
-# Slim base
-FROM python:3.12-slim
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-
-# Alpine base
-FROM python:3.12-alpine
-# Note: Alpine uses apk, not apt, and musl instead of glibc
-```
-
-Running as root inside a container is another default that deserves attention. Containers isolate processes, but root inside the container still has more power than a non-root process, especially when combined with writable filesystems, mounted host paths, extra Linux capabilities, or runtime vulnerabilities. A non-root user is not magic, yet it reduces the damage an attacker can do after exploiting the application.
-
-File ownership is the practical part of non-root images. If you switch to `USER appuser` before copying files or creating writable directories, the application may fail with permission errors. The example uses `COPY --chown=appuser:appuser` so the runtime user owns the application files. In larger images, you should create only the directories the process needs to write, assign ownership deliberately, and leave the rest of the filesystem read-only where your platform allows it.
-
-**Pause and predict:** What happens if an attacker finds a remote code execution vulnerability in your application and your container is running as root?
-
-<details>
-<summary>Check your prediction</summary>
-
-They immediately gain root privileges inside the container. That makes it easier to modify files, inspect mounted secrets, abuse capabilities, or attempt a container escape through a host or runtime weakness.
-
-</details>
-
-```dockerfile
-# BAD: Running as root
-FROM python:3.12-slim
-COPY . .
-# Runs as root
-CMD ["python", "app.py"]
-
-# GOOD: Non-root user
-FROM python:3.12-slim
-RUN useradd -m appuser
-WORKDIR /app
-COPY --chown=appuser:appuser . .
-USER appuser
-CMD ["python", "app.py"]
-```
-
-One process per container is less about purity and more about operational clarity. If nginx, a Python app, and Redis all run in one container, their logs mix together, restarts affect all of them, resource limits become vague, and scaling the web tier also scales the database or cache by accident. Separate containers let each process own its lifecycle while Compose or Kubernetes manages how the pieces communicate.
-
-There are exceptions, but they should be conscious. A helper process that prepares configuration and exits may belong in an entrypoint script, while a tightly coupled sidecar pattern belongs more naturally in Kubernetes than in a single Docker container. The default stance remains simple: if two processes have different restart needs, different logs, different resource profiles, or different scaling behavior, they should probably be separate containers.
-
-```mermaid
-flowchart TD
-    subgraph BAD [BAD: Multiple services in one container]
-        A[Container: nginx + python app + redis]
-    end
-
-    subgraph GOOD [GOOD: Separate containers]
-        B[Container 1: nginx]
-        C[Container 2: python app]
-        D[Container 3: redis]
-    end
-```
-Use Docker Compose or Kubernetes to orchestrate those separate containers, because the orchestrator should manage relationships while each container keeps one clear runtime responsibility.
-
-The strongest production images are boring. They use specific tags or digests, copy only needed files, install dependencies deterministically, run as non-root, expose one main process, and let runtime configuration arrive through environment variables, mounted files, or orchestration primitives. The boring choices pay off during incidents because responders can answer basic questions quickly: what code is running, what user is it running as, what port is it listening on, and where is its durable data stored?
-
-## Patterns & Anti-Patterns
-
-Docker patterns are useful only when they connect to the reason behind the rule. "Use `.dockerignore`" is a slogan until you have watched a build send a huge context or accidentally copy a local secret. "Run as non-root" is a slogan until you trace how a writable mounted path changes the blast radius of a compromised process. The table below summarizes the choices that matter most in day-to-day engineering.
-
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-|---------|----------------|--------------|-----------------------|
-| Dependency-first Dockerfile ordering | Applications with package manifests such as `requirements.txt`, `package-lock.json`, or `go.mod` | Expensive install layers stay cached when source files change | CI rebuilds stay fast as the service grows |
-| Small, compatible base images | Most production services and CI-built images | Reduces pull time and unused package exposure without sacrificing runtime support | Standardize base families per language to simplify patching |
-| Runtime configuration through env or mounts | Values that differ by environment, such as hostnames, feature flags, and credentials | Keeps the image immutable while allowing deployment-specific configuration | Move secrets to secret managers or Kubernetes Secrets later |
-| Named volumes for durable local data | Databases, queues, and stateful development services | Data survives container replacement without living inside the image | Map the concept to PersistentVolumes in Kubernetes |
-
-Anti-patterns often come from trying to make containers behave like familiar servers. Developers add SSH, run multiple daemons, bake configuration into the image, or use `latest` because it feels convenient in the moment. Each shortcut removes a property that made containers valuable: reproducibility, isolation, fast replacement, or clear ownership of state.
-
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| Treating a container like a VM | Teams install extra services, mutate state manually, and depend on snowflake containers | Rebuild the image and replace the container |
-| Copying the whole repository blindly | Build contexts grow, local artifacts leak, and cache invalidation becomes constant | Use `.dockerignore` and selective `COPY` instructions |
-| Shipping build tools in runtime images | Images become large and expose compilers or package managers to attackers | Use multi-stage builds and copy only runtime artifacts |
-| Relying on `latest` in shared environments | Rebuilds become non-reproducible and rollbacks become unclear | Use specific tags and record digests for releases |
-
-The practical test is whether your container can be deleted and recreated without ceremony. If deleting the container loses important data, you need a volume or external service. If recreating the image requires manual steps inside a running container, the Dockerfile is incomplete. If a teammate cannot run the same command and get the same behavior, the configuration boundary is unclear.
-
-A good container review therefore asks operational questions, not just syntax questions. What files enter the build context? Which layer changes most often? What user runs the process? How is configuration injected? What happens if the container is deleted? Where do logs go? These questions turn Docker review from personal preference into an engineering discussion about repeatability, recovery, and blast radius.
-
-## Decision Framework
-
-Use Docker directly when you are practicing a single container, isolating a runtime option, or debugging a small failure. Use Compose when the local development problem involves multiple cooperating services. Use Kubernetes when scheduling, rollout control, service discovery, policy, and cluster-level resilience matter more than the convenience of one workstation. The tools overlap, but the operational questions are different.
-
-| Situation | Best Fit | Tradeoff |
-|-----------|----------|----------|
-| Build and test one image locally | Docker CLI | Fast and direct, but manual for multiple services |
-| Run a web app with a local database | Docker Compose | Declarative local stack, but not a production scheduler |
-| Deploy replicas behind a stable service | Kubernetes 1.35+ | Strong orchestration model, but more objects and concepts |
-| Harden a production runtime image | Multi-stage Dockerfile with slim or distroless base | Smaller blast radius, but less interactive debugging |
-
-```text
-+----------------------------+
-| What are you trying to do? |
-+-------------+--------------+
-              |
-              v
-+----------------------------+       yes      +-----------------------+
-| One container, local test? | --------------> | Use Docker CLI       |
-+-------------+--------------+                +-----------------------+
-              |
-              no
-              v
-+----------------------------+       yes      +-----------------------+
-| Several local services?    | --------------> | Use Docker Compose   |
-+-------------+--------------+                +-----------------------+
-              |
-              no
-              v
-+----------------------------+       yes      +-----------------------+
-| Production orchestration?  | --------------> | Use Kubernetes 1.35+ |
-+-------------+--------------+                +-----------------------+
-              |
-              no
-              v
-+----------------------------+
-| Reframe the problem first  |
-+----------------------------+
-```
-
-When you are unsure, start with the smallest tool that answers the question. If you need to learn whether an image starts and listens on the right port, Docker CLI is enough. If you need to learn whether the app reaches a database by service name, Compose is enough. If you need to learn whether three replicas roll out safely behind a Service, go to Kubernetes rather than stretching Compose into a cluster simulator.
-
-This decision habit prevents two common wastes of time. One waste is bringing up a whole cluster to debug a broken Dockerfile, when a local `docker run` would show the missing file immediately. The other waste is trying to simulate production rollout behavior with a Compose file, when the real question involves readiness probes, Services, Deployments, or cluster scheduling. Choose the tool that exposes the failure mode you are actually investigating.
+The lab app reads a greeting and listens on port 8000. Its Dockerfile uses a non-root `USER` to run the process with fewer privileges. If an app needs to write files, check that its user can write to the required directory.
 
 ## Did You Know?
 
-- **BuildKit became the default builder in Docker Engine 23.0.** It improved cache behavior, parallel build execution, and build secret support compared with the legacy builder.
-- **Docker Engine delegates low-level execution to containerd and runc.** Those projects align with the Open Container Initiative runtime model that Kubernetes-compatible runtimes also follow.
-- **Kubernetes removed dockershim in version 1.24.** Modern Kubernetes nodes use CRI-compatible runtimes directly, but they still run OCI container images that Docker can build.
-- **The `latest` tag is only a tag.** It is not automatically fresher, safer, or pinned, and it can point to different image content over time.
+A file added in one image layer can still take up space after a later layer deletes it. Docker hides the file in the combined filesystem view. When an application needs build tools such as a compiler, a multi-stage build can leave those tools in the build stage and copy only the finished application into the runtime stage.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Using `latest` tag | It feels convenient during experiments, but it makes builds and rollbacks unpredictable | Use specific tags such as `nginx:1.26` and record digests for releases |
-| Running as root | Many base images default to root, and early examples omit users for simplicity | Add a non-root user and set `USER` before `CMD` |
-| Ignoring layer order | Developers copy the whole repo before installing dependencies | Copy dependency manifests first, install, then copy changing source files |
-| Copying everything | The default build context includes local clutter unless excluded | Add `.dockerignore` and use selective `COPY` paths |
-| Not cleaning up | Stopped containers, dangling layers, and unused volumes accumulate silently | Inspect with `docker ps -a`; remove only confirmed lesson-owned containers and review image/volume ownership separately |
-| Hardcoding secrets | Local demos blur the line between configuration and image content | Inject values at runtime and use secret managers in real environments |
-| Using ADD instead of COPY | `ADD` looks like a more powerful copy instruction | Default to `COPY` unless you explicitly need local archive extraction |
-| Ignoring multi-stage builds | Teams optimize for a working first image and forget runtime size | Build in one stage, then copy only artifacts into the final image |
+| Mistake | What to change |
+| --- | --- |
+| Copying the whole project when the image needs one file | Copy that file by name. Use `.dockerignore` to exclude unrelated files from the build context. |
+| Assuming a tag always retrieves the same image | Record a digest for the version you tested. Update it when you choose a new base. |
+| Giving the app a root user to fix a directory error | Check the directory ownership and permissions. Give the app's user access to the directory it needs. |
 
-### Exercise: Spot the Bugs
+## Starting, observing, and replacing containers
 
-Look at the following Dockerfile as if you were reviewing a teammate's pull request. There are at least three major anti-patterns or bugs, and a strong review should explain both the immediate symptom and the later production risk. Try to identify them before expanding the answer, because this is the same review skill you will use when a Kubernetes Deployment points at an image you did not build yourself.
+The `docker` client sends requests to a Docker daemon. A Docker context tells the client which daemon to use. Check the endpoint before changing Docker state. The local port checks in this lesson assume the daemon belongs to your practice machine.
 
-```dockerfile
-FROM node:22
-COPY . .
-RUN npm install
-CMD npm start
-```
+`docker run` creates and starts a container. You can also use `docker create` and `docker start` as separate commands. Creating first gives you the new container ID before it starts. Keep that ID for inspection and cleanup. Use a named container to make it easier to recognize in a listing.
+
+When the container starts, follow the request. With `-p 127.0.0.1:8080:8000`, the client on your machine contacts host port 8080. Docker forwards to port 8000 in the container. The app must listen where the connection arrives.
+
+**Pause and predict:** A teammate maps `-p 127.0.0.1:8090:8000`. The app still listens on 8000, and a request to host port 8080 fails. Which observation would you check before changing the app?
 
 <details>
-<summary>View the answers</summary>
+<summary>Check the published endpoint</summary>
 
-1. **Missing .dockerignore or selective COPY**: Copying `.` to `.` before running `npm install` means the local `node_modules` folder might be copied over, which is bloated and platform-specific. Also, any code change invalidates the `npm install` cache.
-2. **Ignoring layer caching**: It should `COPY package*.json ./` first, then `RUN npm install`, and *then* `COPY . .`. This ensures dependencies are only reinstalled when the package.json changes.
-3. **Using a full OS base image**: `node:22` is large compared with slim or Alpine variants. It should use `node:22-slim` or `node:22-alpine` when compatibility allows it to reduce attack surface and pull time.
-4. **Running as root**: There is no `USER` specified, meaning the Node process runs as the root user inside the container, which is a security risk.
+Use `docker port` to see which host port was published for 8000/tcp. In this case the host request belongs on port 8090. The app already listens on the mapped container port.
 
 </details>
+
+| Evidence | What to check |
+| --- | --- |
+| `docker ps -a` | Is the container running or exited? |
+| `docker logs` | What did the process write to standard output or standard error? |
+| `docker inspect` | What state and configuration does Docker report? Inspect only the field you need. |
+| `docker top` | What processes are running inside the container? |
+| `docker exec` | Can a command in the running container read the expected file? |
+| `docker port` | Which host address and port did Docker publish? |
+
+Read state and logs before changing the container. An exited container can still appear in `docker ps -a`. You can inspect it and read its logs, but `docker exec` needs a running container.
+
+A file written to the container's writable layer disappears when you remove that container. A Docker volume has a separate lifecycle. Mount the same volume into a replacement container to read the files it holds. The app writes to the mount path inside the container. A bind mount instead connects a path from the Docker host.
+
+## Choosing between Docker, Compose, and Kubernetes
+
+Use the Docker CLI when you're investigating one container. When a local app has cooperating services, use Compose to declare their images, commands, and connections in a YAML file. In the default Compose network, one service can call another by service name. From inside the client container, `localhost` points back to the client itself.
+
+| What you need to learn | Tool to use |
+| --- | --- |
+| What state or settings one container got at startup | Docker CLI. Inspect that container directly. |
+| Whether a local client can reach another service by name | Compose. Run the services on the project network. |
+| How to give clients a stable address for a replicated service in a cluster | Kubernetes. Deployments manage Pods and Services give clients a stable endpoint. |
+
+| What the app needs | In the Compose exercise | In Kubernetes |
+| --- | --- | --- |
+| An image to start from | The web service's `image` field. | The container's `image` field in the Deployment's Pod template. |
+| A greeting at startup | A value in the service's `environment` field. | A value in the container's `env` field. |
+| A way for clients to reach port 8000 | The service name and port on the project network. Publish a host port for the host request. | Set the Service's `targetPort` to 8000 and send the request to the Service's `port`. |
 
 ## Quiz
 
 <details>
-<summary>Scenario: You are building a Node.js application. Every time you change a single line of CSS, Docker takes several minutes to rebuild the image because it reinstalls all NPM packages. How can you rewrite your Dockerfile to fix this build time issue?</summary>
+<summary>1. A page edit makes your team's image rebuild reinstall all its dependencies. What change would you ask for in the Dockerfile?</summary>
 
-You should separate the copying of dependency files from the copying of source files. First copy `package.json` and the lock file, run the package installation, and then copy the rest of the application. Docker can then reuse the dependency layer when only CSS or application code changes. The deeper reason is that the cache key for a layer depends on the instruction and its inputs, so broad early `COPY` instructions make unrelated edits look important to Docker.
-
-</details>
-
-<details>
-<summary>Scenario: You remove a database container and create a replacement; users stored only in its writable layer disappear. What storage option is missing, and how does this differ from restarting the same container?</summary>
-
-Use a volume at the database's configured data directory, such as `-v db_data:/var/lib/postgresql/data` for this PostgreSQL example. Restarting the same container preserves its writable layer; removing it deletes that layer. A replacement starts from the image unless durable data is mounted. A volume can preserve data across replacement, but inspect its ownership and backups before any volume deletion.
+Copy the dependency files and install from them first. Copy the application source afterward so a source edit can reuse the cached installation.
 
 </details>
 
 <details>
-<summary>Scenario: Your web application container starts successfully, but <code>localhost:8080</code> returns a 500 Internal Server Error instead of application content. What are the first two Docker commands you should run, and what are you looking for?</summary>
+<summary>2. An app writes a report to its writable layer. What happens to the report if you stop and restart that container? What changes if you remove it?</summary>
 
-Start with `docker logs <container>` for application errors, then use `docker inspect <container>` to check its configuration. If it is running and you need more evidence, use `docker exec -it <container> sh` to inspect files and the environment inside it.
-
-</details>
-
-<details>
-<summary>Scenario: A developer tries to reduce image size by downloading a large temporary file in one <code>RUN</code> instruction and deleting it in the next. The final image size does not shrink. Why?</summary>
-
-Each Dockerfile instruction creates a layer, and layers are immutable once created. The download layer still contains the large file, while the later deletion layer only hides it from the final merged filesystem view. To avoid storing the file, download, use, and remove it in the same `RUN` instruction, or move the temporary work into a build stage that is not copied into the final image. This is why layer design affects both build speed and artifact size.
+The same container keeps its writable layer across stop and restart. Removing it removes that layer. Mount a volume at the report directory if a replacement needs the report.
 
 </details>
 
 <details>
-<summary>Scenario: You are deploying a compiled Go binary and the security team says the image must contain no shell utilities or package manager. Which base image type fits best, and what tradeoff does it introduce?</summary>
+<summary>3. The app container has exited. A teammate reaches for docker exec to check its settings. Which command would you use first, and why?</summary>
 
-A distroless base image fits best because it contains the application and required runtime libraries without general shell utilities or package managers. That reduces attacker tooling if the application is compromised and lowers the image surface area. The tradeoff is that interactive debugging becomes harder because you cannot simply exec into the container and run familiar commands. Teams using distroless images need better logs, metrics, health checks, and sometimes Kubernetes debug containers.
-
-</details>
-
-<details>
-<summary>Scenario: Your Compose frontend tries to call <code>http://localhost:5000/api</code>, but the backend is in a separate container and the connection is refused. Why is <code>localhost</code> wrong, and what should the frontend use instead?</summary>
-
-Inside a container, `localhost` means that same container's loopback interface, not the host and not another service. The frontend is therefore looking for a backend process inside itself. In Compose, services share an internal network where service names resolve through Docker DNS, so the frontend should call `http://backend:5000/api` if the service is named `backend`. This distinction becomes important in Kubernetes too, where Services provide stable names for Pod-to-Pod communication.
+Use `docker logs` to see the last process messages. Use `docker inspect` if you need Docker's recorded state or configuration. `docker exec` needs a running container.
 
 </details>
 
 <details>
-<summary>Scenario: A batch container crashes with an Out of Memory error and is now <code>Exited</code>. You want to use <code>docker exec</code> to inspect temporary files. What happens, and what is the proper next step?</summary>
+<summary>4. A process moves to a non-root user and can read its code, but fails when it saves a report. What would you check?</summary>
 
-`docker exec` fails because it can only start a new process inside a running container. For a stopped container, first use `docker logs` and `docker inspect` to understand the failure, then use `docker cp <container>:/path ./local-dir` if you need files from the writable layer. Another option is to commit the stopped container to a temporary image and run a new interactive container from it, but copying files is usually simpler. The key is to preserve evidence rather than immediately deleting the failed container.
+Check whether the process user can write to the report directory. Adjust access to that directory so the app can keep running under the assigned user.
 
 </details>
 
 <details>
-<summary>Scenario: A release candidate image works on one developer laptop but fails in CI because the Dockerfile uses <code>COPY . .</code> and the two environments have different local files. What review feedback would you give?</summary>
+<summary>5. Two base images run your Python app on your laptop. One is smaller but fails a dependency test on your target platform. Which one would you use and what would you verify?</summary>
 
-The Dockerfile is depending on an uncontrolled build context. Add a `.dockerignore` file, copy dependency manifests and source directories deliberately, and make sure generated or machine-local files are excluded. This improves reproducibility because the image build inputs become explicit rather than whatever happened to be present in the working directory. It also reduces the risk of accidentally embedding credentials, caches, or platform-specific dependencies.
+Choose the compatible base and compare the finished image sizes after installing the app's dependencies. A smaller download has little value if the resulting image cannot run the app.
+
+</details>
+
+<details>
+<summary>6. A later version of the demo needs replicas on a cluster. Clients should connect on port 80, but the app still listens on port 8000. What carries the image setting, and where do the two port numbers go?</summary>
+
+Put the image in the Deployment's Pod template. Set the Service's `port` to 80 and its `targetPort` to 8000. Clients use the Service's port, and the Service routes connections to port 8000 on the selected Pods.
 
 </details>
 
 ## Hands-On Exercise
 
-This lab moves from a single static web container to a failing database container and then to an optimized debugging image. Keep a terminal open for cleanup commands, and read the logs before fixing each failure. The success criteria use checkboxes because the point is not just to run commands; it is to prove that each container behaves the way you intended.
+A teammate built a greeting app. You need to ship a local demo with a configurable greeting, verify its request path, and keep a marker file after replacing a container. For each task, write down the evidence you expect before opening its worked answer.
 
-### Level 1: The Basics (Build and Run)
+### Prepare your terminal
 
-Build and run a custom web server image from a tiny nginx base. This exercise checks whether you can connect a Dockerfile, a build tag, a named container, and a host port mapping without relying on a prebuilt application image.
+Use one Bash session in the local practice environment. Run the commands in order and stop at the first unexpected result. Check that the selected Docker context points to your local practice engine. Stop if it points to another machine, you lack permission, or any setup command fails.
 
-1. Create a fresh exclusive directory and an `index.html` containing "Hello KubeDojo!". The solution guards the entire block with successful plain `mkdir` and `cd`; existing names must remain untouched. Choose an unused name for each repeat, and never substitute `mkdir -p`.
-2. Create a `Dockerfile` that uses `nginx:alpine` as the base image.
-3. Copy your `index.html` to `/usr/share/nginx/html/index.html` inside the image.
-4. Build the image as `dojo-web:v1`.
-5. Run the container in detached mode, mapping port 8080 on your host to port 80 in the container.
-6. Verify by running `curl http://127.0.0.1:8080`.
-
-<details>
-<summary>View Solution</summary>
+Keep the IDs and volume name you create in this session. As in the Module 1.1 lab, use those values for cleanup. The `${variable:?message}` form tells Bash to stop that command with the message if the variable is missing or empty.
 
 ```bash
-if mkdir dojo-web && cd dojo-web; then
-echo "Hello KubeDojo!" > index.html
-
-cat <<EOF > Dockerfile
-FROM nginx:alpine
-COPY index.html /usr/share/nginx/html/index.html
-EOF
-
-docker build -t dojo-web:v1 . &&
-web_id=$(docker run -d --name dojo-web-container -p 127.0.0.1:8080:80 dojo-web:v1) || web_id=''
-
-# Checkpoint verification
-test -n "$web_id" && curl http://127.0.0.1:8080
-fi
+dojo_context=$(docker context show)
+docker context inspect "$dojo_context"
+docker --context "$dojo_context" version
+docker --context "$dojo_context" buildx version
+docker --context "$dojo_context" compose version
 ```
-</details>
 
-### Level 2: Intermediate (Environment and Logs)
+In the context details, look at Endpoints → docker → Host. A Unix socket address starts with `unix://`. Confirm that the address belongs to your practice engine, then check the Server version. Use an unused loopback port 8080 and a practice engine without a project named `dojo-cn12`. If either is in use, ask the lab owner to provide a fresh environment. Use the example's throwaway greeting and keep credentials out of the exercise.
 
-Debug a failing container using logs and environment variables. PostgreSQL intentionally exits when the required password configuration is missing, which makes it a good practice case for reading logs before guessing.
+### Level 1. Build the image, start the app, and verify a request
 
-1. Use the guarded create assignment below to start PostgreSQL and record this run's container ID.
-2. Check its status with `docker ps -a`. Notice it exited immediately.
-3. Use the guarded log command with that ID to inspect the missing-password error; do not inspect a different container just because it has the expected name.
-4. Remove the failed container.
-5. Run it again, this time passing the required environment variable `POSTGRES_PASSWORD=secret`.
-6. Verify it stays running.
-7. For the running replacement, read logs, check processes, inspect a file inside, and check the configured environment. What changes if it exits before `exec`?
+Build the app image, start it with a greeting, and make one request from the host. Point to the Dockerfile line that sets the process user and predict which port the app needs to listen on. Then check the process and port mapping.
 
 <details>
-<summary>View Solution</summary>
+<summary>Build and check the greeting app</summary>
+
+Create a fresh directory, check that the lesson's image tag is available, and pull the base. If the check fails, stop and ask the lab owner for an unused environment.
 
 ```bash
-db_id=$(docker run -d --name db postgres:16) || db_id=''
-
-# Checkpoint: verify it exited
-docker ps -a
-
-# View logs to find the error
-test -n "$db_id" && docker logs "$db_id"
-
-# Cleanup
-if test -n "$db_id" && docker rm "$db_id"; then
-
-# Run with correct environment variable
-db_id=$(docker run -d --name db -e POSTGRES_PASSWORD=secret postgres:16) || db_id=''
-fi
-
-# Checkpoint: verify it stays running
-docker ps
-test -n "$db_id" && docker logs "$db_id"
-test -n "$db_id" && docker top "$db_id"
-test -n "$db_id" && docker exec "$db_id" ls /var/lib/postgresql/data
-test -n "$db_id" && docker inspect --format '{{json .Config.Env}}' "$db_id"
+dojo_dir=$(mktemp -d)
+cd "$dojo_dir"
+dojo_base=python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+dojo_image=dojo-cn12:lab
+dojo_existing=$(docker --context "$dojo_context" image ls --quiet "$dojo_image")
+test -z "$dojo_existing"
+docker --context "$dojo_context" pull "$dojo_base"
 ```
-If it exits, `exec` and `top` cannot inspect a running process; use `docker ps -a`, logs and inspect instead. Inspect output can contain secrets; do not share it.
-</details>
 
-**Volume practice:** A bind mount uses a host path; a named volume is managed by Docker. Choose and export your own unused volume name with the lab owner. Run the check below and stop if any name is listed. Write a marker, remove its container, and predict what a replacement will read.
-
-<details>
-<summary>Show the worked answer</summary>
+The example reads `DOJO_GREETING` when it starts. A missing greeting makes the app exit with a message. The app imports a small greeting helper so you can change the app and see Docker reuse the step that copies the unchanged helper. In the Dockerfile, `COPY --chmod=0644` lets the non-root user read both files. The built-in Python server is for this local exercise.
 
 ```bash
-docker volume ls --filter "name=${volume_name:?Set the unused volume name first}"
-# Stop if any name is listed or the check fails; otherwise run the rest.
-docker volume create "${volume_name:?Set the unused volume name first}" &&
-volume_id=$(docker run -d -v "${volume_name:?Set the unused volume name first}:/data" ubuntu:24.04 sh -c 'echo retained > /data/marker') &&
-docker wait "$volume_id" && docker rm "$volume_id" &&
-docker run --rm -v "${volume_name:?Set the unused volume name first}:/data" ubuntu:24.04 cat /data/marker
-# Expected: retained
+cat > greeting.py <<'PY'
+def render(greeting):
+    return f"{greeting}\n".encode()
+PY
+
+cat > app.py <<'PY'
+import os
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from greeting import render
+
+greeting = os.environ.get("DOJO_GREETING")
+if not greeting:
+    raise SystemExit("Set DOJO_GREETING")
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(render(greeting))
+
+
+HTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
+PY
+
+cat > Dockerfile <<'DOCKERFILE'
+FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+WORKDIR /app
+COPY --chmod=0644 greeting.py .
+COPY --chmod=0644 app.py .
+USER 10001:10001
+EXPOSE 8000
+CMD ["python", "app.py"]
+DOCKERFILE
+
+cat > .dockerignore <<'IGNORE'
+rebuild.log
+IGNORE
+
+docker --context "$dojo_context" build -t "$dojo_image" .
 ```
 
-If any command fails or the marker is missing, stop and investigate with the lab owner. Once the replacement has exited, list and remove only the confirmed exercise volume:
+Create the named container before starting it. If the name is already in use, stop and leave the existing container alone. Record the ID printed by `printf` so you can find your container again if the shell closes.
 
 ```bash
-docker volume ls --filter "name=${volume_name:?Set the unused volume name first}"
-# After confirming the volume belongs to this exercise:
-docker volume rm "${volume_name:?Set the unused volume name first}"
+dojo_web=$(docker --context "$dojo_context" create --name dojo-cn12-web \
+  -p 127.0.0.1:8080:8000 -e DOJO_GREETING='Hello, Docker!' "$dojo_image")
+printf '%s\n' "$dojo_web"
+docker --context "$dojo_context" start "$dojo_web"
+docker --context "$dojo_context" port "$dojo_web" 8000/tcp
+curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/
+docker --context "$dojo_context" top "$dojo_web"
+docker --context "$dojo_context" exec "$dojo_web" id -u
 ```
 
-The replacement reads `retained`: removing the first container did not remove the named volume. Stop if ownership is uncertain; do not remove someone else's volume.
-</details>
-
-### Level 3: Advanced (Build and Exec)
-
-Optimize a build and explore the running container. This level is deliberately less polished than a production image because it teaches the mechanics of package installation, interactive containers, and the difference between a foreground shell and a long-running background process.
-
-1. Create a fresh exclusive directory for this level so its Dockerfile cannot overwrite Level 1. The guarded solution leaves an existing directory or symlink untouched; choose an unused name if it fails. Write a Dockerfile that installs `curl` in an `ubuntu` base image.
-2. Ensure you use `apt-get update && apt-get install -y curl` in a single `RUN` instruction. Explain why this is important for layer caching.
-3. Build and run the container interactively with `-it` and the `bash` command.
-4. Inside the container, prove you are running as root by typing `whoami`.
-5. Type `exit` to leave. Notice the container stops.
-6. Start a background container and use `docker exec` to enter it later.
-
-<details>
-<summary>View Solution</summary>
+Expect the mapping `127.0.0.1:8080`, the response `Hello, Docker!`, a `python app.py` process, and user ID `10001`. The app listens on container port 8000. The host request uses the published port 8080. Stop and remove this container by its recorded ID.
 
 ```bash
-if mkdir dojo-curl && cd dojo-curl; then
-cat <<EOF > Dockerfile
-FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y curl
-EOF
-
-if docker build -t my-ubuntu-curl .; then
-
-# Run interactively
-docker run --rm -it --name test-curl my-ubuntu-curl bash
-
-# Inside container:
-# whoami
-# exit
-
-# To run in background and exec later:
-curl_id=$(docker run -d --name bg-curl my-ubuntu-curl sleep infinity) || curl_id=''
-test -n "$curl_id" && docker exec -it "$curl_id" bash
-fi
-fi
+docker --context "$dojo_context" stop "${dojo_web:?Missing container ID}"
+docker --context "$dojo_context" rm "${dojo_web:?Missing container ID}"
 ```
-
-Combining `apt-get update` and `apt-get install` ensures that the package index is never cached independently of the packages being installed. If they were separate layers, adding a new package to the install list later could reuse a stale cached update layer and lead to package resolution errors.
 
 </details>
 
-### Success Criteria
+### Rebuild after a source edit
 
-After collecting evidence, clean up only successfully created disposable containers using their captured IDs in the same shell and context. Stop if a command fails or ownership is uncertain; never select containers by a shared image tag. The interactive `--rm` container removes itself on exit; retained images and Compose volumes have separate lifecycles.
+Edit the app without changing its helper. Before opening the worked example, predict which copy Docker can reuse. Build under a second tag so the rest of the exercise can still use the original image.
+
+<details>
+<summary>Check a cache hit on an unchanged file</summary>
+
+Change the greeting passed to the helper. Build with plain progress output, which puts the build steps in the log. If the build stops, open `rebuild.log` to read the error.
 
 ```bash
-test -n "$web_id" && docker stop "$web_id" && docker rm "$web_id" && web_id=''
-test -n "$db_id" && docker stop "$db_id" && docker rm "$db_id" && db_id=''
-test -n "$curl_id" && docker stop "$curl_id" && docker rm "$curl_id" && curl_id=''
+dojo_edit=dojo-cn12:edit
+dojo_existing=$(docker --context "$dojo_context" image ls --quiet "$dojo_edit")
+test -z "$dojo_existing"
+sed 's/render(greeting)/render(greeting + " (edited)")/' app.py > edited.py
+mv edited.py app.py
+docker --context "$dojo_context" build --progress=plain -t "$dojo_edit" . > rebuild.log 2>&1
+cat rebuild.log
+docker --context "$dojo_context" run --rm "$dojo_edit" grep -F 'render(greeting + " (edited)")' /app/app.py
+docker --context "$dojo_context" image rm "${dojo_edit:?Missing edited image tag}"
 ```
 
-After confirming these tags were created for this exercise and are no longer used, remove them with `docker image rm dojo-web:v1 hello-flask:v1 my-ubuntu-curl`. In the Compose directory, use `docker compose -p "${compose_project:?Set the verified unused lab project name first}" down -v` only for the verified disposable project and volume described above.
-
-- [ ] You built `dojo-web:v1` from a Dockerfile and verified it with `curl http://127.0.0.1:8080`.
-- [ ] You explained why host port 8080 maps to container port 80 in the nginx example.
-- [ ] You used the captured container ID to diagnose the failed PostgreSQL container before fixing it.
-- [ ] You reran PostgreSQL with the required environment variable and confirmed it stayed running.
-- [ ] You used logs, top, exec and inspect on the running PostgreSQL container.
-- [ ] The volume marker survived container removal, and you removed only the exercise volume.
-- [ ] You built `my-ubuntu-curl` and entered it with an interactive shell.
-- [ ] You explained why `apt-get update` and `apt-get install` belong in the same `RUN` instruction.
-- [ ] You cleaned up containers you created during the lab.
-
-- [ ] I named a failure layer and a next action for each frozen Docker-layer card before opening the reveal.
-
-A version string, a bind error, a slow pull, and a root shell can each look like the application failed. These cards freeze four transcripts so you can name the layer before you look.
-
-**Card A: Version prints, hello-world does not.** `docker --version` prints a client version. `docker run hello-world` returns "Cannot connect to the Docker daemon". Docker Desktop is installed and not open.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the engine, not the CLI binary. Next action: start Docker Desktop and rerun `hello-world` before you reinstall the client.
+In the log, find the step number for `COPY --chmod=0644 greeting.py .` and look for `CACHED` on that same step. The helper is unchanged, so Docker can reuse its copy step. The file check prints the edited line from the new image. The original image still contains the original app even though you edited the local file.
 
 </details>
 
-**Card B: nginx never starts.** A loopback create attempt using `-p 127.0.0.1:8080:80` reports "port is already allocated". Another local process is listening on that address and port. Creation failed; do not adopt or remove a container by its proposed name.
+### Level 2. Diagnose a failed start and keep a file through replacement
+
+Start the same image without a greeting. Use the exit state and logs to explain the failure. Run a replacement with your own greeting, then check its process, app file, and configuration. Next write a marker to a new volume and predict where a replacement will find it.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Hint 1. Pick where to look first</summary>
 
-Failure layer: host publication. A failed start may leave a created container with the proposed name. List candidates with `docker ps -a --filter name=my-nginx` and ask the lab owner to identify any leftover. Retry the guarded assignment with an unused name such as `my-nginx-2` and a free loopback port such as `-p 127.0.0.1:8081:80`; leave container port 80 unchanged.
+The greeting comes from the process environment. Check what the failed process wrote before trying to start a second command in the container.
 
 </details>
 
-**Card C: A one-file Python app pulls an OS.** The Dockerfile starts `FROM ubuntu:24.04` and installs Python only to run one script. Every CI pull is slow, and the scanner reports packages the script never imports.
-
 <details>
-<summary>Check your prediction</summary>
+<summary>Hint 2. Separate state from configuration</summary>
 
-Failure layer: base image, not the application code. Next action: switch to a slim or smaller base that still runs the script, then compare the pull size.
+Use `docker logs` for the process message and `docker inspect` for Docker's record of the container. Keep the image and change the startup setting on the replacement.
 
 </details>
 
-**Card D: The exploit is root.** A remote code execution bug is confirmed. `docker exec` into the running container and `whoami` prints `root`.
-
 <details>
-<summary>Check your prediction</summary>
+<summary>Hint 3. Check one field</summary>
 
-Failure layer: the container user, not only the application bug. Next action: rebuild with a non-root `USER` and `COPY --chown`, then confirm `whoami` is not root before you call the image done.
+`docker inspect --format '{{.State.Status}}' CONTAINER` prints the state. Pass `DOJO_GREETING` with `-e` to the new container.
 
 </details>
+
+<details>
+<summary>Diagnose the failure and check the replacement</summary>
+
+```bash
+dojo_failed=$(docker --context "$dojo_context" create "$dojo_image")
+docker --context "$dojo_context" start "$dojo_failed"
+docker --context "$dojo_context" wait "$dojo_failed"
+docker --context "$dojo_context" inspect --format '{{.State.Status}}' "$dojo_failed"
+docker --context "$dojo_context" logs "$dojo_failed"
+```
+
+Look for exit code `1`, state `exited`, and the message `Set DOJO_GREETING`. That message comes from the app. Keep the same image and change the replacement's environment.
+
+```bash
+docker --context "$dojo_context" rm "${dojo_failed:?Missing container ID}"
+dojo_fixed=$(docker --context "$dojo_context" create \
+  -p 127.0.0.1:8080:8000 -e DOJO_GREETING='Hello again!' "$dojo_image")
+docker --context "$dojo_context" start "$dojo_fixed"
+curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/
+docker --context "$dojo_context" top "$dojo_fixed"
+docker --context "$dojo_context" exec "$dojo_fixed" ls /app/app.py
+docker --context "$dojo_context" inspect \
+  --format '{{range .Config.Env}}{{println .}}{{end}}' "$dojo_fixed" |
+  grep '^DOJO_GREETING='
+```
+
+Expect `Hello again!`, `python app.py`, `/app/app.py`, and `DOJO_GREETING=Hello again!`. The environment check prints only the lab variable. Stop and remove the replacement before Compose uses port 8080.
+
+```bash
+docker --context "$dojo_context" stop "${dojo_fixed:?Missing container ID}"
+docker --context "$dojo_context" rm "${dojo_fixed:?Missing container ID}"
+```
+
+</details>
+
+<details>
+<summary>Write and read the volume marker</summary>
+
+Let Docker generate a volume name. Record it and use that name in both mounts.
+
+```bash
+dojo_volume=$(docker --context "$dojo_context" volume create)
+printf '%s\n' "$dojo_volume"
+docker --context "$dojo_context" run --rm \
+  --mount "type=volume,source=${dojo_volume:?Missing volume name},target=/data" \
+  "$dojo_base" sh -c 'printf "%s\n" retained > /data/marker'
+docker --context "$dojo_context" run --rm \
+  --mount "type=volume,source=${dojo_volume:?Missing volume name},target=/data,readonly" \
+  "$dojo_base" cat /data/marker
+```
+
+Expect the second container to print `retained`. The first run's `--rm` removed its container on exit. The same volume holds the marker for the second run. After reading the marker, remove the exercise volume using your recorded name.
+
+```bash
+docker --context "$dojo_context" volume rm "${dojo_volume:?Missing volume name}"
+```
+
+</details>
+
+### Level 3. Check a Compose service from a second container
+
+The team wants a separate client to verify the greeting. Use the same image for the web service and the client. Before you open the answer, write down the address the host uses and the address the client needs inside the Compose project.
+
+<details>
+<summary>Declare the services and compare both requests</summary>
+
+In the same exercise directory, create `compose.yaml`. The client service overrides the image's command to make one request and print the greeting.
+
+```bash
+cat > compose.yaml <<'YAML'
+services:
+  web:
+    image: dojo-cn12:lab
+    pull_policy: never
+    environment:
+      DOJO_GREETING: Hello from Compose!
+    ports:
+      - "127.0.0.1:8080:8000"
+  probe:
+    image: dojo-cn12:lab
+    pull_policy: never
+    command:
+      - python
+      - -c
+      - |
+        from http.client import HTTPConnection
+        connection = HTTPConnection("web", 8000, timeout=5)
+        connection.request("GET", "/")
+        response = connection.getresponse()
+        if response.status != 200:
+            raise SystemExit(f"Unexpected HTTP status {response.status}")
+        greeting = response.read().decode().strip()
+        print(f"Probe saw: {greeting}")
+YAML
+
+docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 config --quiet
+docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 up -d web
+dojo_host_greeting=$(curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/)
+printf 'Host saw: %s\n' "$dojo_host_greeting"
+docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 run --rm -T probe
+```
+
+Expect `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:8080`. From the client container, use `web:8000` on the Compose network. Use the same directory, context, and project name to take down the exercise project. Remove only the image tag you built. Keep the exercise directory if you want to inspect your files later.
+
+```bash
+docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 down
+docker --context "$dojo_context" image rm "${dojo_image:?Missing exercise image tag}"
+```
+
+</details>
+
+**Optional extension.** A local batch job exits before it produces a report. Design a check a teammate could run to tell whether the job failed or wrote an output file to the wrong place. Which container evidence would you collect before changing its settings?
+
+### Success criteria
+
+- [ ] You explained the build context and the user check, and observed which step stayed cached after an app edit.
+- [ ] The same image returned different greetings after you changed the startup setting.
+- [ ] You diagnosed the failed container before inspecting the running replacement.
+- [ ] The volume marker survived removal of the first container.
+- [ ] Both Compose requests returned the greeting, and you could explain their different addresses.
+- [ ] You removed the containers, the exercise volume, the Compose project, and the image tags you created.
 
 ## Sources
 
-- [Docker port publishing and localhost caveats](https://docs.docker.com/engine/network/port-publishing/)
-- [Docker writable container layers](https://docs.docker.com/engine/storage/drivers/#container-and-layers)
+- [Running containers](https://docs.docker.com/engine/containers/run/)
+- [Dockerfile instructions](https://docs.docker.com/reference/dockerfile/)
+- [Build cache and instruction order](https://docs.docker.com/build/cache/optimize/)
+- [Port publishing and mapping](https://docs.docker.com/engine/network/port-publishing/)
 - [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
-- [Docker contexts](https://docs.docker.com/engine/manage-resources/contexts/)
-- [Python slim tag](https://hub.docker.com/v2/repositories/library/python/tags/3.12-slim) and [Ubuntu tag](https://hub.docker.com/v2/repositories/library/ubuntu/tags/24.04)
-
-- [Docker overview](https://web.archive.org/web/20261116001432/https://docs.docker.com/get-started/docker-overview/)
-- [Docker Desktop product page](https://docker.com/products/docker-desktop)
-- [Docker run CLI reference](https://docs.docker.com/reference/cli/docker/container/run/)
-- [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
-- [Docker build cache documentation](https://docs.docker.com/build/cache/)
-- [Docker build context documentation](https://docs.docker.com/build/concepts/context/)
-- [Docker Compose documentation](https://docs.docker.com/compose/)
-- [Docker rootless mode documentation](https://docs.docker.com/engine/security/rootless/)
-- [Open Container Initiative image specification](https://github.com/opencontainers/image-spec)
-- [Open Container Initiative runtime specification](https://github.com/opencontainers/runtime-spec)
-- [containerd documentation](https://containerd.io/docs/)
-- [Kubernetes container runtimes documentation](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+- [Networking in Compose](https://docs.docker.com/compose/how-tos/networking/)
+- [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) and [Services](https://kubernetes.io/docs/concepts/services-networking/service/)
 
 ## Next Module
 
-[Module 1.3: What Is Kubernetes?](../module-1.3-what-is-kubernetes/) - High-level overview of container orchestration and why Kubernetes exists once one-container workflows are no longer enough.
+[Module 1.3: What Is Kubernetes?](../module-1.3-what-is-kubernetes/)
