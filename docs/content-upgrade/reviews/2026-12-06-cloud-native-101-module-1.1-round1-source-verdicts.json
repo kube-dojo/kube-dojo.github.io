@@ -1,0 +1,1402 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:c242852d3a7ab2eec2fa27ba085021568cb9e9680f428fd3578e737635ea6aa4",
+  "seed_digest": "sha256:43741c9a3d34272b2a39bc9e28488eba9fe02ab8fdcbf49c5900b5e419053097",
+  "packet_digest": "sha256:fc048b61dc8f1c33bfbd856542535008d293db53cc9dddd8439101969df64655",
+  "verifier": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-30-cnrounds",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "kd30-cn11-source-b1",
+        "run_nonce": "f9936748727f4f208b35f9e08ed823f3",
+        "timing": {
+          "started_at": "2026-12-06T13:33:20.724156+00:00",
+          "finished_at": "2026-12-06T13:36:50.359430+00:00",
+          "duration_s": 201.823
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "CN11-001",
+          "CN11-002",
+          "CN11-003",
+          "CN11-004",
+          "CN11-005",
+          "CN11-006",
+          "CN11-007",
+          "CN11-008",
+          "CN11-009",
+          "CN11-010",
+          "CN11-011",
+          "CN11-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "kd30-cn11-source-b2",
+        "run_nonce": "30cbb932fe55482f987bc8eef8b510cd",
+        "timing": {
+          "started_at": "2026-12-06T13:33:50.515265+00:00",
+          "finished_at": "2026-12-06T13:37:02.787118+00:00",
+          "duration_s": 184.644
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "CN11-013",
+          "CN11-014",
+          "CN11-015",
+          "CN11-016",
+          "CN11-017",
+          "CN11-018",
+          "CN11-019",
+          "CN11-020",
+          "CN11-021",
+          "CN11-022",
+          "CN11-023",
+          "CN11-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "kd30-cn11-source-b3",
+        "run_nonce": "7ad8c66f5f694774906f1abbe31faf20",
+        "timing": {
+          "started_at": "2026-12-06T13:39:14.617919+00:00",
+          "finished_at": "2026-12-06T13:46:52.709060+00:00",
+          "duration_s": 184.458
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "CN11-025",
+          "CN11-026",
+          "CN11-027",
+          "CN11-028",
+          "CN11-029",
+          "CN11-030",
+          "CN11-031",
+          "CN11-032",
+          "CN11-033",
+          "CN11-034",
+          "CN11-035",
+          "CN11-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "kd30-cn11-source-b4",
+        "run_nonce": "5fe2740798bc4954ae8f4726b0608795",
+        "timing": {
+          "started_at": "2026-12-06T13:49:03.034970+00:00",
+          "finished_at": "2026-12-06T13:52:20.623758+00:00",
+          "duration_s": 189.178
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "CN11-037",
+          "CN11-038",
+          "CN11-039",
+          "CN11-040",
+          "CN11-041",
+          "CN11-042",
+          "CN11-043",
+          "CN11-044",
+          "CN11-045",
+          "CN11-046",
+          "CN11-047",
+          "CN11-048"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "kd30-cn11-source-b5",
+        "run_nonce": "9e24838d235c4b0eb21ee88360a4874e",
+        "timing": {
+          "started_at": "2026-12-06T13:54:18.923782+00:00",
+          "finished_at": "2026-12-06T13:57:25.748921+00:00",
+          "duration_s": 84.336
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "CN11-049",
+          "CN11-050",
+          "CN11-051",
+          "CN11-052",
+          "CN11-053"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "CN11-001",
+      "verdict": "SUPPORTED",
+      "rationale": "Internal page metadata (frontmatter, complexity, time estimate labelled 'estimated', prerequisites). The retained git object is the lesson blob itself (digest equals page_digest) and records these exact values; they are editorial designations, not external facts.",
+      "source": {
+        "retrieval_uri": "git-object://bd098168b51178467476e407ccf6c569334d4c27",
+        "snapshot_digest": "sha256:c242852d3a7ab2eec2fa27ba085021568cb9e9680f428fd3578e737635ea6aa4",
+        "quote": "**Time to Complete**: 35–50 minutes (estimated, with practice)",
+        "locator": "lesson blob, metadata block line 10"
+      }
+    },
+    {
+      "claim_id": "CN11-002",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker guide defines an image as a read-only package of files, runtime and default command; a container is an isolated process started from an image whose filesystem carries its own libraries. Putting the library in the image follows. (docker-overview URI redirected to the same captured page.)",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "A read-only package of the files, runtime, and default command an app",
+        "locator": "Check your understanding"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "A container is an ordinary process on your computer, such as a Node.js",
+          "locator": "What a container is"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "with: its own operating system files, its own Node.js, its own libraries. It",
+          "locator": "What a container is, 'Its own filesystem'"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "started from the same image start from exactly the same files, today or next",
+          "locator": "What an image is"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-003",
+      "verdict": "SUPPORTED",
+      "rationale": "create reference shows the image carries defaults (default ENTRYPOINT) that create-time options override, and -e sets environment settings when creating the container; multi-platform page states container code must be compatible with the host kernel/architecture, backing 'compatible Linux test machine'. 'Database address' is the lesson's illustrative example of such a setting.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+        "quote": "--entrypointOverwrite the default ENTRYPOINT of the image",
+        "locator": "docker container create, Options table"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "-e, --envSet environment variables",
+          "locator": "docker container create, Options table"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8",
+          "quote": "share the host kernel, which means that the code that's running inside the",
+          "locator": "Why multi-platform builds?"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-004",
+      "verdict": "SUPPORTED",
+      "rationale": "Each docker container create call makes a new container from an image and takes its own options such as -e environment settings, so a setting supplied at creation can be corrected per container and differ between containers from one image. The per-container difference is a direct consequence of create-time options, not separately worded in the source.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+        "quote": "new container from the specified image, without starting it.",
+        "locator": "docker container create, Description"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "-e, --envSet environment variables",
+          "locator": "Options table"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-005",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Container-shares-host-kernel and VM-boots-own-OS-with-own-kernel are supported, and 'pretending to be a whole computer' covers virtual hardware. But the bolded kernel definition says it 'manages processes and hardware'; the retained Docker source only calls the kernel 'the core of the operating system that talks to the hardware', and multi-platform does not define the kernel. Nothing retained supports kernel process management.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "including its own kernel, the core of the operating system that talks to the",
+        "locator": "Containers versus virtual machines"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "shares that machine’s kernel. There is no operating system to boot, which is why",
+          "locator": "Containers versus virtual machines"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-006",
+      "verdict": "SUPPORTED",
+      "rationale": "Containers package an app with what it needs and share the host kernel, so a workload needing only a library on a working host kernel fits a Linux container.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "Containers fix this by packaging an app together with everything it needs to",
+        "locator": "intro"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8",
+          "quote": "share the host kernel, which means that the code that's running inside the",
+          "locator": "Why multi-platform builds?"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-007",
+      "verdict": "SUPPORTED",
+      "rationale": "A VM boots its own complete OS including its own kernel, while containers share the host kernel; a kernel patch absent from the host therefore needs a VM guest kernel. The choice is the lesson's reasoning from these sourced facts.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "Every VM boots its own complete operating system,",
+        "locator": "Containers versus virtual machines"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8",
+          "quote": "share the host kernel, which means that the code that's running inside the",
+          "locator": "Why multi-platform builds?"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-008",
+      "verdict": "SUPPORTED",
+      "rationale": "Image supplies OS files, runtime, dependencies and code; multi-platform page says container code must be compatible with the host's architecture and cannot run a Windows container on a Linux host or amd64 on arm64 (absent emulation, a caveat the lesson omits but does not contradict).",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+        "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8",
+        "quote": "container must be compatible with the host's architecture. This is why you",
+        "locator": "Why multi-platform builds?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8",
+          "quote": "or a Windows container on a Linux host.",
+          "locator": "Why multi-platform builds?"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "An image is a package of everything a container needs to start: the operating",
+          "locator": "What an image is"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-009",
+      "verdict": "SUPPORTED",
+      "rationale": "namespaces(7) gives the isolated-view definition; pid_namespaces(7) says PIDs are per-namespace, the first process in a new PID namespace has PID 1, and a process has one PID in each ancestor layer, i.e. another PID in the enclosing namespace.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+        "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f",
+        "quote": "CLONE_NEWPID flag) has the PID 1, and is the \"init\" process for",
+        "locator": "pid_namespaces(7), The namespace init process"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+          "snapshot_digest": "sha256:f8e08716df1f4afdf05b22e11b010e14f47311eb92f0a948fedbb95099c36aa7",
+          "quote": "A namespace wraps a global system resource in an abstraction that",
+          "locator": "namespaces(7), DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+          "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f",
+          "quote": "PID namespaces isolate the process ID number space, meaning that",
+          "locator": "pid_namespaces(7), DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+          "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f",
+          "quote": "A process has one process ID in each of the layers of the PID",
+          "locator": "pid_namespaces(7), Nesting"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-010",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Network namespaces isolate network devices and port numbers, and Docker -p maps a host port to a container port, supporting the first three sentences. The final assertion, that two containers published on one host address must use different host ports, is not stated in either retained source; neither port-publishing nor network_namespaces(7) mentions host-port conflicts or uniqueness per host address.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf",
+        "quote": "-p 8080:80Map port 8080 on the Docker host to TCP port 80 in the container.",
+        "locator": "Port publishing, Publishing ports table"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+          "snapshot_digest": "sha256:ea050b2f4172b785031b0cc5d52c7220574791dc9d6da0882ce99202f573a294",
+          "quote": "/sys/class/net directory, various files under /proc/sys/net, port",
+          "locator": "network_namespaces(7), DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-011",
+      "verdict": "SUPPORTED",
+      "rationale": "mount(2) attaches a source to a target path; mount_namespaces(7) isolates the list of mounts per namespace; OCI runtime spec says a mount namespace gives the container an isolated mount table.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md",
+        "snapshot_digest": "sha256:7a5dbcef4b61857e30a5dd049af85f89ed6c3d77c0532df4e415565b745121d5",
+        "quote": "the container will have an isolated mount table.",
+        "locator": "config-linux.md, Namespaces, mount"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/mount.2.html",
+          "snapshot_digest": "sha256:e0975dd29a48d05c55c91cc7019844c4a2f28d8e48a877b067c1f5e2a22cade2",
+          "quote": "mount() attaches the filesystem specified by source (which is",
+          "locator": "mount(2), DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/mount_namespaces.7.html",
+          "snapshot_digest": "sha256:80ab1e4733a96669acdb58938fbc649d539c1c30d1b0cc7d968d8d3a1398c03b",
+          "quote": "Mount namespaces provide isolation of the list of mounts seen by",
+          "locator": "mount_namespaces(7), DESCRIPTION"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-012",
+      "verdict": "SUPPORTED",
+      "rationale": "cgroup-v2 doc: cgroup organizes processes and distributes resources in a controlled way; cpu.stat accounts for processes in the cgroup and cpu.max sets a bandwidth limit; Docker page says it controls memory and CPU a container can use.",
+      "source": {
+        "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+        "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+        "quote": "cgroup is a mechanism to organize processes hierarchically and",
+        "locator": "What is cgroup?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+          "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+          "quote": "It always reports the following three stats, which account for all the",
+          "locator": "cpu.stat"
+        },
+        {
+          "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+          "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+          "quote": "The maximum bandwidth limit. It’s in the following format:",
+          "locator": "cpu.max"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+          "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06",
+          "quote": "to control how much memory, or CPU a container can use, setting runtime",
+          "locator": "Docker resource constraints intro"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-013",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker documents that a CPU quota limits a container per period before it is throttled; cgroup v2 cpu.max limits consumption per period. That supports CPU-limit throttling as limiting when the process gets CPU time while it keeps running; 'check first' is the lesson's diagnostic framing.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+        "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06",
+        "quote": "The number of microseconds per --cpu-period that the container is limited to before being throttled.",
+        "locator": "CPU > Configure the default CFS scheduler, --cpu-quota row"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+          "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+          "quote": "which indicates that the group may consume up to $MAX in each",
+          "locator": "Controllers > CPU > cpu.max"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-014",
+      "verdict": "SUPPORTED",
+      "rationale": "cgroup v2 states that reaching memory.max when usage cannot be reduced invokes the OOM killer in the cgroup; Docker states that by default the kernel kills processes in a container on OOM. This supports checking for a kernel kill at the container memory limit.",
+      "source": {
+        "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+        "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+        "quote": "this limit and can’t be reduced, the OOM killer is invoked in",
+        "locator": "Controllers > Memory > memory.max"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+          "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06",
+          "quote": "By default, if an out-of-memory (OOM) error occurs, the kernel kills processes in a container.",
+          "locator": "Memory > Limit a container's access to memory, --oom-kill-disable row"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-015",
+      "verdict": "SUPPORTED",
+      "rationale": "network_namespaces(7) lists port numbers (sockets) among the networking resources each network namespace isolates, which supports separate port spaces so both can bind 8080. cgroup v2 memory.max is the memory-usage limit, which supports the point that memory limits control memory, not ports.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+        "snapshot_digest": "sha256:ea050b2f4172b785031b0cc5d52c7220574791dc9d6da0882ce99202f573a294",
+        "quote": "Network namespaces provide isolation of the system resources",
+        "locator": "DESCRIPTION, first paragraph"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+          "snapshot_digest": "sha256:ea050b2f4172b785031b0cc5d52c7220574791dc9d6da0882ce99202f573a294",
+          "quote": "numbers (sockets), and so on.",
+          "locator": "DESCRIPTION, first paragraph (resource list)"
+        },
+        {
+          "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+          "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+          "quote": "Memory usage hard limit. This is the main mechanism to limit",
+          "locator": "Controllers > Memory > memory.max"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-016",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker storage docs say each layer is a set of differences (its Dockerfile example has COPY adding files), the OCI image spec defines an image as including filesystem layer changesets, and Docker docs say layers already present locally are not pulled again.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "Each layer is only a set of differences from the layer before it.",
+        "locator": "Images and layers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
+          "snapshot_digest": "sha256:4f700f4549e4c25faa806075bc3e6b4571d0400595cf73f4a142d38cd9d6586e",
+          "quote": "a changeset that describes a container's filesystem",
+          "locator": "Understanding the Specification, Filesystem Layer"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f",
+          "quote": "Layers can be reused by images.",
+          "locator": "Examples > Pull an image from Docker Hub"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "Docker already has all the layers from the first image, so it doesn't need to",
+          "locator": "Images and layers, second Dockerfile example"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-017",
+      "verdict": "SUPPORTED",
+      "rationale": "The storage-driver page states that a new container adds a new writable layer on top of the image layers, that each container has its own layer receiving all writes, and that deleting the container deletes that layer while the image stays unchanged. Its note says these layer concepts still apply under the containerd image store, consistent with the 'default writable filesystem' qualifier.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "you add a new writable layer on top of the underlying layers.",
+        "locator": "Images and layers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "this writable layer. When the container is deleted, the writable layer is also",
+          "locator": "Container and layers"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "deleted. The underlying image remains unchanged.",
+          "locator": "Container and layers"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "Because each container has its own writable container layer, and all changes are",
+          "locator": "Container and layers"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-018",
+      "verdict": "SUPPORTED",
+      "rationale": "The diagram shows two containers, each with its own writable layer, over shared read-only layers from one image. The storage-driver page states that each container has its own writable layer and that two containers from the same image share all of the read-only data.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "Two containers started from the same image share 100% of the",
+        "locator": "Container size on disk"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "Because each container has its own writable container layer, and all changes are",
+          "locator": "Container and layers"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-019",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker's guide defines a registry as a service that stores images for others to pull, a repository as a named collection of images inside a registry, and a tag as a name for one image in a repository. It also parses docker.io/library/node:22-slim as registry/repository/tag, which matches the parse of the illustrative reference.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "A repository is one named collection of images inside a registry, usually",
+        "locator": "Where images come from"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "them. That’s a registry: a service that stores images so anyone with access",
+          "locator": "Where images come from"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "A tag names one image inside a repository, usually a version or variant:",
+          "locator": "Where images come from"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "Read an image name such as docker.io/library/node:22-slim as a registry, a repository, and a tag",
+          "locator": "Page learning objectives"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-020",
+      "verdict": "SUPPORTED",
+      "rationale": "docker image pull downloads from a registry and accepts name@digest. Docker Hub docs say tags are mutable by default and can be made immutable. The OCI spec identifies layers by content address. The immutability evidence covers Docker Hub only (a Beta feature), but the lesson phrases it as conditional on the registry. 'The exercise uses a full example' is an internal page reference matched by the lab's digest reference.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+        "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f",
+        "quote": "DescriptionDownload an image from a registry",
+        "locator": "Page header"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f",
+          "quote": "A digest takes the place of the tag when pulling an image, for example, to",
+          "locator": "Pull an image by digest (immutable identifier)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/docker-hub/repos/manage/hub-images/immutable-tags/",
+          "snapshot_digest": "sha256:0d55890682de28006d1e26208dd88218233840f7aaf614425bbd53f757783dd6",
+          "quote": "Tags can be changed to reference a different image. This lets you retarget a tag without creating a new one.",
+          "locator": "Enable immutable tags, All tags are mutable (Default)"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/docker-hub/repos/manage/hub-images/immutable-tags/",
+          "snapshot_digest": "sha256:0d55890682de28006d1e26208dd88218233840f7aaf614425bbd53f757783dd6",
+          "quote": "Tags cannot be updated to point to a different image after creation.",
+          "locator": "Enable immutable tags, All tags are immutable"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
+          "snapshot_digest": "sha256:4f700f4549e4c25faa806075bc3e6b4571d0400595cf73f4a142d38cd9d6586e",
+          "quote": "the content-addressable identity of one or more",
+          "locator": "Overview"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-021",
+      "verdict": "SUPPORTED",
+      "rationale": "Under Docker's registry/repository/tag anatomy, docker.io/example/booking:preview and :release share the registry and repository and differ only in the tag, and a tag names one image in a repository. So changing the tag selects the image that the release tag names.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "A tag names one image inside a repository, usually a version or variant:",
+        "locator": "Where images come from"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "A repository is one named collection of images inside a registry, usually",
+          "locator": "Where images come from"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-022",
+      "verdict": "SUPPORTED",
+      "rationale": "The OCI image spec defines the OCI Image format. The OCI runtime Linux config defines a container configuration schema in which the runtime must place the container process in namespaces that give it an isolated view, and must create them when no path is given. This supports OCI specifying image format and runtime setup of an isolated process, and the runtime as the software that sets up the container process.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
+        "snapshot_digest": "sha256:4f700f4549e4c25faa806075bc3e6b4571d0400595cf73f4a142d38cd9d6586e",
+        "quote": "This specification defines an OCI Image, consisting of an",
+        "locator": "Image Format Specification intro"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md",
+          "snapshot_digest": "sha256:7a5dbcef4b61857e30a5dd049af85f89ed6c3d77c0532df4e415565b745121d5",
+          "quote": "The runtime MUST place the container process in the namespace associated with that `path`.",
+          "locator": "Namespaces"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md",
+          "snapshot_digest": "sha256:7a5dbcef4b61857e30a5dd049af85f89ed6c3d77c0532df4e415565b745121d5",
+          "quote": "that they have their own isolated instance of the global resource.",
+          "locator": "Namespaces"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-023",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker's volume docs say volumes are created and managed by Docker, write directly to the host filesystem rather than to the container's writable layer, outlive removed containers, and are mounted into a container at a path. Backup and restore is documented as a separate volume procedure; the advice to plan backups separately is the lesson's guidance, consistent with that.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+        "quote": "Volumes are persistent data stores for containers, created and managed by",
+        "locator": "Volumes intro"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "volumes, which write directly to the host filesystem.",
+          "locator": "When to use volumes"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "A volume's contents exist outside the lifecycle of a given container. When a",
+          "locator": "A volume's lifecycle"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "host. When you mount the volume into a container, this directory is what's",
+          "locator": "Volumes intro"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "Volumes are useful for backups, restores, and migrations.",
+          "locator": "Back up, restore, or migrate data volumes"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-024",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker's guide says an image packages the app's dependencies and code, and that containers started from the same image start from exactly the same files. This supports placing program files and libraries in the image so every instance has the same application files.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "system files, the language runtime, the app’s dependencies and code, and",
+        "locator": "What an image is"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "started from the same image start from exactly the same files, today or next",
+          "locator": "What an image is, Images are immutable"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-025",
+      "verdict": "SUPPORTED",
+      "rationale": "Storage-driver doc says the writable layer does not persist after container deletion and suits ephemeral runtime-generated data, which fits a cache the service rebuilds after replacement. That the cache is rebuildable is the row's premise.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "after the container is deleted, but is suitable for storing ephemeral data that",
+        "locator": "Storage drivers versus Docker volumes"
+      }
+    },
+    {
+      "claim_id": "CN11-026",
+      "verdict": "SUPPORTED",
+      "rationale": "Volumes doc: volume contents exist outside the container lifecycle, persist when the container is removed, can be mounted into multiple containers, and dst sets the in-container mount path. This supports mounting the named volume at the upload path so a replacement reads the same files.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+        "quote": "A volume's contents exist outside the lifecycle of a given container.",
+        "locator": "A volume's lifecycle"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "A given volume can be mounted into multiple containers simultaneously.",
+          "locator": "A volume's lifecycle"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "destination, dst, targetThe path where the file or directory is mounted in the container.",
+          "locator": "Options for --mount"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-027",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker guide: a container sees only files it started with, including its own libraries; the image packages the app's dependencies; changing an image means building a new one. Multi-platform doc: container code must be compatible with the host. Together these support rebuilding the image with the library and testing on a compatible host.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "its own libraries",
+        "locator": "What a container is"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "To change an image, you build a new one.",
+          "locator": "What an image is"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8",
+          "quote": "container must be compatible with the host's architecture. This is why you",
+          "locator": "Why multi-platform builds?"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-028",
+      "verdict": "SUPPORTED",
+      "rationale": "Guide: containers share the machine's kernel; a VM boots its own OS including its own kernel; Linux containers need a Linux kernel. Multi-platform doc: a Windows container cannot run on a Linux host. Supports providing a Windows guest VM for a Windows-kernel app.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "shares that machine’s kernel.",
+        "locator": "Containers versus virtual machines"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "including its own kernel, the core of the operating system that talks to the",
+          "locator": "Containers versus virtual machines"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "containers need a Linux kernel to share.",
+          "locator": "Containers versus virtual machines"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8",
+          "quote": "or a Windows container on a Linux host.",
+          "locator": "Why multi-platform builds?"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-029",
+      "verdict": "SUPPORTED",
+      "rationale": "Docker resource doc: a CFS quota limits CPU time per period before the container is throttled; kernel cgroup-v2 cpu.max caps consumption per period. Throttling restricts CPU time rather than ending the process, so it fits a worker that stays up but slows. Checking it first follows from the quiz premise of steady memory.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+        "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06",
+        "quote": "The number of microseconds per --cpu-period that the container is limited to before being throttled.",
+        "locator": "Configure the default CFS scheduler, --cpu-quota"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+          "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+          "quote": "which indicates that the group may consume up to $MAX in each",
+          "locator": "cpu.max"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-030",
+      "verdict": "SUPPORTED",
+      "rationale": "Pull reference: pulling by digest specifies exactly which image version, pinning it. Immutable-tags doc: by default tags can be changed to reference a different image. Together these support recording the digest and pulling by it for a repeatable rollback.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+        "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f",
+        "quote": "When pulling an image by digest, you specify exactly which version",
+        "locator": "Pull an image by digest (immutable identifier)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/docker-hub/repos/manage/hub-images/immutable-tags/",
+          "snapshot_digest": "sha256:0d55890682de28006d1e26208dd88218233840f7aaf614425bbd53f757783dd6",
+          "quote": "Tags can be changed to reference a different image.",
+          "locator": "Enable immutable tags, All tags are mutable (Default)"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-031",
+      "verdict": "SUPPORTED",
+      "rationale": "Drivers doc: the writable layer is lost on deletion but suits ephemeral runtime data such as rebuildable thumbnails. Volumes doc: volume data persists when the container is removed, and a volume can be mounted into multiple containers. This supports keeping the originals in a named volume mounted in each replacement.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "after the container is deleted, but is suitable for storing ephemeral data that",
+        "locator": "Storage drivers versus Docker volumes"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "ensures that the data is persisted even if the container using it is removed.",
+          "locator": "A volume's lifecycle"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "A given volume can be mounted into multiple containers simultaneously.",
+          "locator": "A volume's lifecycle"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-032",
+      "verdict": "SUPPORTED",
+      "rationale": "The factual assertion is that a context tells the client which engine to contact. The CLI reference says --context names the context used to connect to the daemon, and that a context can replace -H. The other sentences are lab directives. Keeping one Bash session reflects the block's shell variables, which only the lesson's own code shows.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+        "quote": "-c, --contextName of the context to use to connect to the daemon",
+        "locator": "Global options"
+      }
+    },
+    {
+      "claim_id": "CN11-033",
+      "verdict": "SUPPORTED",
+      "rationale": "context show prints the current context name, and --context selects the context used to connect to the daemon. The version reference describes default output with a Client section and a Server section for the Engine. The 'when the client can reach the engine' condition follows from the Server section describing the Engine; the source does not describe output when the engine is unreachable.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/show/",
+        "snapshot_digest": "sha256:56797b66f59363eda7287216fc27f74ce589a3cb14e7ee1bac23bcb8ea9e7c05",
+        "quote": "Print the name of the current context, possibly set by DOCKER_CONTEXT environment",
+        "locator": "docker context show, Description"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "locator": "Global options"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+          "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b",
+          "quote": "components, and the Server section contains information about the Docker",
+          "locator": "docker version, Default output"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-034",
+      "verdict": "SUPPORTED",
+      "rationale": "The Docker Hub tag record (library/alpine, tag 3.23, retrieved 2026-12-06) lists index digest sha256:469c9ea4…eb2, matching the lab reference. The pull reference documents the NAME@DIGEST form. The git-object proof script's expected output is not used as evidence.",
+      "source": {
+        "retrieval_uri": "https://hub.docker.com/v2/repositories/library/alpine/tags/3.23",
+        "snapshot_digest": "sha256:1009a800580eda14f42643cf9bd213a51c7f2c0e3b2c12e330625d1522d56b99",
+        "quote": "\"content_type\":\"image\",\"digest\":\"sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2\"",
+        "locator": "Tag JSON top-level digest"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://hub.docker.com/v2/repositories/library/alpine/tags/3.23",
+          "snapshot_digest": "sha256:1009a800580eda14f42643cf9bd213a51c7f2c0e3b2c12e330625d1522d56b99",
+          "quote": "\"name\":\"3.23\"",
+          "locator": "Tag JSON name field"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f",
+          "quote": "Usagedocker image pull [OPTIONS] NAME[:TAG|@DIGEST]",
+          "locator": "docker image pull, Usage"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-035",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Create and start are supported: create makes a container without starting it and prints its ID, and start starts it. The 'sleep 3600 ... for up to an hour' qualifier is missing. The only sleep source is Debian bookworm's BusyBox man page, which lists optional s/m/h/d suffixes but does not say a bare number means seconds. No retained source shows that Alpine 3.23's sleep is BusyBox. The proof script is expected output, not observation.",
+      "source": {
+        "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+        "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d",
+        "quote": "Pause for a time equal to the total of the args given, where",
+        "locator": "busybox(1), sleep"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "new container from the specified image, without starting it.",
+          "locator": "docker container create, Description"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "container ID is then printed to STDOUT.",
+          "locator": "docker container create, Description"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-036",
+      "verdict": "SUPPORTED",
+      "rationale": "The exec reference says exec runs a new command in a running container. The top reference says it displays a container's running processes. Moby's top_unix.go shows the daemon running the host-side ps on the container task's PIDs. The PID-1 sentence is a prediction prompt, not an assertion.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+        "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b",
+        "quote": "The docker exec command runs a new command in a running container.",
+        "locator": "docker container exec, Description"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/top/",
+          "snapshot_digest": "sha256:9c5a12772d1bf66a88e87db9eb24398202fe4518555a293d1b9414ea8a504f7b",
+          "quote": "Display the running processes of a container",
+          "locator": "docker container top, Description"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
+          "snapshot_digest": "sha256:0cdf94833aa485818074a4f2910f6e196a99d6110da067dd1587e07c37f38306",
+          "quote": "// ContainerTop lists the processes running inside of the given",
+          "locator": "daemon/top_unix.go ContainerTop comment"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
+          "snapshot_digest": "sha256:0cdf94833aa485818074a4f2910f6e196a99d6110da067dd1587e07c37f38306",
+          "quote": "output, err := exec.Command(\"ps\", append(args, pids)...).Output()",
+          "locator": "daemon/top_unix.go ContainerTop body"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-037",
+      "verdict": "UNSUPPORTED",
+      "rationale": "pid_namespaces(7) supports the generic mechanism (first process in a new PID namespace is PID 1; a process has one PID per namespace layer), and top_unix.go shows docker top runs host ps over the task's PIDs. No candidate establishes that Docker gives this container its own PID namespace with `sleep` as its first process, or that the engine-side PID differs; exec docs are not a candidate. The proof JSON only states expected checks, not observed output.",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+        "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f",
+        "quote": "has the PID 1, and is the \"init\" process for",
+        "locator": "pid_namespaces(7) DESCRIPTION, The namespace init process"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
+          "snapshot_digest": "sha256:0cdf94833aa485818074a4f2910f6e196a99d6110da067dd1587e07c37f38306",
+          "quote": "output, err := exec.Command(\"ps\", append(args, pids)...).Output()",
+          "locator": "daemon/top_unix.go ContainerTop"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-038",
+      "verdict": "SUPPORTED",
+      "rationale": "exec docs: runs a new command in a running container, sh -c form works, output returned (env example, alpine image). POSIX redirection creates/truncates the file; busybox documents sh -c, printf and cat printing to stdout, so the last command prints `lab note`. That the Alpine image uses busybox is assumed, not stated.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+        "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b",
+        "quote": "The docker exec command runs a new command in a running container.",
+        "locator": "docker container exec, Description"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+          "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b",
+          "quote": "This works: docker exec -it my_container sh -c \"echo a && echo b\"",
+          "locator": "docker container exec, Description"
+        },
+        {
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd",
+          "quote": "If\nthe file does not exist, it shall be created as an empty file",
+          "locator": "XCU 2.7.2 Redirecting Output"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+          "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d",
+          "quote": "Print FILEs to stdout",
+          "locator": "busybox(1) cat"
+        },
+        {
+          "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+          "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d",
+          "quote": "printf FORMAT [ARG]...",
+          "locator": "busybox(1) printf"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-039",
+      "verdict": "SUPPORTED",
+      "rationale": "stop docs: SIGTERM then SIGKILL after a grace period, with -t as seconds to wait before killing; rm removes containers; --context selects the context. Together they support stopping with a one-second grace and removing by ID.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597",
+        "quote": "-t, --timeoutSeconds to wait before killing the container",
+        "locator": "docker container stop, Options"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+          "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597",
+          "quote": "The main process inside the container will receive SIGTERM, and after a grace\nperiod, SIGKILL.",
+          "locator": "docker container stop, Description"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07",
+          "quote": "DescriptionRemove one or more containers",
+          "locator": "docker container rm, Description"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "Name of the context to use to connect to the daemon",
+          "locator": "docker CLI global options"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-040",
+      "verdict": "UNSUPPORTED",
+      "rationale": "create (prints ID, not started), start, test ! -e semantics with STDOUT unused, and && gating on zero exit status are supported. But the && runs in the host shell after `docker container exec`; no candidate states that docker exec returns the inner command's exit status, so 'prints the confirmation only after that check succeeds' lacks support. The proof's expected output is not observed output.",
+      "source": {
+        "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/test.html",
+        "snapshot_digest": "sha256:bc67634d25dde24c8e020a749f24e15d59c4bf6d3669a930b7e3133fce5272d8",
+        "quote": "True if expression is false. False if expression is true.",
+        "locator": "test, OPERANDS ! expression"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555",
+          "quote": "The\ncontainer ID is then printed to STDOUT.",
+          "locator": "docker container create, Description"
+        },
+        {
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd",
+          "quote": "First command1 shall be executed. If its exit status is zero, command2 shall be executed",
+          "locator": "XCU 2.9.3.3 AND Lists"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-041",
+      "verdict": "SUPPORTED",
+      "rationale": "Storage drivers doc: writes go to the container's writable layer, which is deleted with the container while the image remains; each new container gets a new writable layer on the same image.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "When the container is deleted, the writable layer is also\ndeleted. The underlying image remains unchanged.",
+        "locator": "Storage drivers, Container and layers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "When you create a new container,\nyou add a new writable layer on top of the underlying layers.",
+          "locator": "Storage drivers, Images and layers"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-042",
+      "verdict": "SUPPORTED",
+      "rationale": "Same stop -t and rm semantics as the earlier block, applied to the replacement's recorded ID; --context is documented.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597",
+        "quote": "-t, --timeoutSeconds to wait before killing the container",
+        "locator": "docker container stop, Options"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07",
+          "quote": "DescriptionRemove one or more containers",
+          "locator": "docker container rm, Description"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+          "quote": "Name of the context to use to connect to the daemon",
+          "locator": "docker CLI global options"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-043",
+      "verdict": "SUPPORTED",
+      "rationale": "ls docs define -a (all, including stopped), -q (IDs only) and the id filter; a removed container no longer exists, so a filtered ls -a -q prints nothing after cleanup.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/ls/",
+        "snapshot_digest": "sha256:e5b820e7cce2eeea924962583015d065e17bf9b90ed3ba8d27e4c92f7632fa8b",
+        "quote": "-a, --allShow all containers (default shows just running)",
+        "locator": "docker container ls, Options"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/ls/",
+          "snapshot_digest": "sha256:e5b820e7cce2eeea924962583015d065e17bf9b90ed3ba8d27e4c92f7632fa8b",
+          "quote": "-q, --quietOnly display container IDs",
+          "locator": "docker container ls, Options"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/ls/",
+          "snapshot_digest": "sha256:e5b820e7cce2eeea924962583015d065e17bf9b90ed3ba8d27e4c92f7632fa8b",
+          "quote": "idContainer's ID",
+          "locator": "docker container ls, Filtering"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-044",
+      "verdict": "SUPPORTED",
+      "rationale": "Image packages the app code; writable layer suits ephemeral runtime data; volume contents persist outside a container's lifecycle and a volume can be mounted into multiple containers, supporting the image / writable layer / named-volume split and re-reading the report after replacement.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+        "quote": "Using a volume\nensures that the data is persisted even if the container using it is removed.",
+        "locator": "Volumes, A volume's lifecycle"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+          "quote": "An image is a package of everything a container needs to start",
+          "locator": "What is a container?, What an image is"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "suitable for storing ephemeral data that\nis generated at runtime",
+          "locator": "Storage drivers, Storage drivers versus Docker volumes"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "A given volume can be mounted into multiple containers simultaneously.",
+          "locator": "Volumes, A volume's lifecycle"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-045",
+      "verdict": "SUPPORTED",
+      "rationale": "The retained snapshot at the cited URL is the Docker guide titled 'What is a container?'.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f",
+        "quote": "What is a container?",
+        "locator": "page title"
+      }
+    },
+    {
+      "claim_id": "CN11-046",
+      "verdict": "SUPPORTED",
+      "rationale": "All three cited man7.org pages resolve to the named man pages: namespaces(7), pid_namespaces(7), network_namespaces(7).",
+      "source": {
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+        "snapshot_digest": "sha256:f8e08716df1f4afdf05b22e11b010e14f47311eb92f0a948fedbb95099c36aa7",
+        "quote": "namespaces - overview of Linux namespaces",
+        "locator": "namespaces(7) NAME"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+          "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f",
+          "quote": "pid_namespaces - overview of Linux PID namespaces",
+          "locator": "pid_namespaces(7) NAME"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+          "snapshot_digest": "sha256:ea050b2f4172b785031b0cc5d52c7220574791dc9d6da0882ce99202f573a294",
+          "quote": "network_namespaces - overview of Linux network namespaces",
+          "locator": "network_namespaces(7) NAME"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-047",
+      "verdict": "SUPPORTED",
+      "rationale": "The retained snapshot is the kernel admin-guide page titled Control Group v2.",
+      "source": {
+        "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+        "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066",
+        "quote": "Control Group v2 — The Linux Kernel documentation",
+        "locator": "page title"
+      }
+    },
+    {
+      "claim_id": "CN11-048",
+      "verdict": "SUPPORTED",
+      "rationale": "Both cited Docker Docs pages are the Storage drivers and Volumes pages.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "Docker Engine/Storage/Storage drivers",
+        "locator": "breadcrumb/title"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "Docker Engine/Storage/Volumes",
+          "locator": "breadcrumb/title"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-049",
+      "verdict": "SUPPORTED",
+      "rationale": "This Sources entry asserts only that the linked documents match their labels. The image-spec v1.1.1 snapshot is the OCI Image Format Specification. The runtime-spec v1.2.1 config-linux.md snapshot describes the Linux-specific section of the container configuration. Both labels are accurate.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
+        "snapshot_digest": "sha256:4f700f4549e4c25faa806075bc3e6b4571d0400595cf73f4a142d38cd9d6586e",
+        "quote": "This specification defines an OCI Image",
+        "locator": "spec.md, 'Image Format Specification' intro paragraph"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md",
+          "snapshot_digest": "sha256:7a5dbcef4b61857e30a5dd049af85f89ed6c3d77c0532df4e415565b745121d5",
+          "quote": "This document describes the schema for the [Linux-specific section](config.md#platform-specific-configuration) of the [container configuration](config.md).",
+          "locator": "config-linux.md, 'Linux Container Configuration' intro"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-050",
+      "verdict": "SUPPORTED",
+      "rationale": "This Sources entry asserts only that the links match their labels. The first snapshot is the Docker CLI base-command reference page. The second is the docker image pull reference, which is described as downloading an image from a registry. Both labels are accurate.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc",
+        "quote": "DescriptionThe base command for the Docker CLI.",
+        "locator": "docker reference page, Description header (after nav list)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f",
+          "quote": "DescriptionDownload an image from a registry",
+          "locator": "docker image pull page, Description header"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-051",
+      "verdict": "SUPPORTED",
+      "rationale": "The retained Module 1.2 object (module-1.2-docker-fundamentals.md) is titled 'Module 1.2: Docker Fundamentals'. Its learning outcomes cover building a Docker image from a Dockerfile and running containers. Later sections, 'Running Your First Container' and 'Building Container Images', carry this out, so the description matches.",
+      "source": {
+        "retrieval_uri": "git-object://2d0584d14aa120fd3c3b2b6c8ac1bbd97794f458",
+        "snapshot_digest": "sha256:57596450c0544cd69d64600ff292e63b93c9ec51617ae6fde929b05fd818d78c",
+        "quote": "**Build** a Docker image from a Dockerfile",
+        "locator": "Module 1.2, 'What You'll Be Able to Do' list"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://2d0584d14aa120fd3c3b2b6c8ac1bbd97794f458",
+          "snapshot_digest": "sha256:57596450c0544cd69d64600ff292e63b93c9ec51617ae6fde929b05fd818d78c",
+          "quote": "**Run** containers with port mapping, environment variables, named containers, and persistent volume mounts.",
+          "locator": "Module 1.2, 'What You'll Be Able to Do' list"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-052",
+      "verdict": "SUPPORTED",
+      "rationale": "The storage-drivers doc says all writes to a container go to its writable layer, which is deleted with the container. The volumes doc says a volume is mounted at a destination path inside the container and persists after the container is removed. Together these support the claim: writes outside the mount path stay in the writable layer and are lost on removal, and mounting at the upload path keeps them. Checking where the app writes and reading a test file back are the lesson's own verification advice, consistent with this behavior rather than separately sourced.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+        "quote": "this writable layer. When the container is deleted, the writable layer is also",
+        "locator": "Storage drivers, 'Container and layers' section"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2",
+          "quote": "All writes to the container that add new or modify existing data are stored in",
+          "locator": "Storage drivers, 'Container and layers' section"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "destination, dst, targetThe path where the file or directory is mounted in the container.",
+          "locator": "Volumes, '--mount type=volume' options table"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "ensures that the data is persisted even if the container using it is removed.",
+          "locator": "Volumes, 'A volume's lifecycle' section"
+        }
+      ]
+    },
+    {
+      "claim_id": "CN11-053",
+      "verdict": "SUPPORTED",
+      "rationale": "The volumes doc names a named volume by its source name, mounts it at a destination path, and states that its data persists after the container using it is removed. That supports reusing the same named volume at the same report path in the replacement container. Comparing the same file before and after replacement is the exercise's own verification step, an instruction rather than a factual assertion.",
+      "source": {
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+        "quote": "ensures that the data is persisted even if the container using it is removed.",
+        "locator": "Volumes, 'A volume's lifecycle' section"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "For named volumes, this is the name of the volume.",
+          "locator": "Volumes, '--mount type=volume' options table, source row"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4",
+          "quote": "destination, dst, targetThe path where the file or directory is mounted in the container.",
+          "locator": "Volumes, '--mount type=volume' options table, destination row"
+        }
+      ]
+    }
+  ]
+}
