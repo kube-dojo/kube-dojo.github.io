@@ -66,4 +66,5 @@ export { ZTT_MODULE_0_4_PACK } from './ztt-module-0.4';
 export { ZTT_MODULE_0_5_PACK } from './ztt-module-0.5';
 export { ZTT_MODULE_0_6_PACK } from './ztt-module-0.6';
 export { ZTT_MODULE_0_7_PACK } from './ztt-module-0.7';
+export { ZTT_MODULE_0_10_PACK } from './ztt-module-0.10';
 export { ZTT_MODULE_0_11_PACK } from './ztt-module-0.11';
