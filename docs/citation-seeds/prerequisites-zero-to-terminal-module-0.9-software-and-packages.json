@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.9-software-and-packages",
   "page_sha256": "2f4422ddf8a77010f8dc3476ed24f58d822e21f92d44753ffc874ed48b8edaa1",
-  "page_commit": "4cdb06af4ed9172a14f661b51d11e8218e90c6fa",
+  "page_commit": "279e73cd86b36b274bc521a9f66effb89db9bf76",
   "page_blob": "b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -1099,10 +1099,14 @@
       "claim_text": "| Install with your OS package manager | When APT on Ubuntu or Debian, or Homebrew on macOS, offers the tool |",
       "line_start": 385,
       "line_end": 385,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
-        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
+        "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
+        "https://en.wikipedia.org/wiki/APT_(software)",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
