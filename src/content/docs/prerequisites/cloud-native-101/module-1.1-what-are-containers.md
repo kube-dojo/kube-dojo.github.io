@@ -233,13 +233,13 @@ docker --context "$lab_context" container stop -t 1 "$lab_id"
 docker --context "$lab_context" container rm "$lab_id"
 ```
 
-Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. Look for the printed confirmation. If you see neither confirmation nor an error, ask your supervisor before cleanup.
+Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent, and the shell there prints the confirmation only after that success. Look for the printed confirmation. If you see neither confirmation nor an error, ask your supervisor before cleanup.
 
 ```bash
 replacement_id=$(docker --context "$lab_context" container create "$lab_image" sleep 3600)
 printf 'Replacement container ID: %s\n' "$replacement_id"
 docker --context "$lab_context" container start "$replacement_id"
-docker --context "$lab_context" container exec "$replacement_id" test ! -e /lesson-note.txt && printf 'Note is absent from the replacement.\n'
+docker --context "$lab_context" container exec "$replacement_id" sh -c 'test ! -e /lesson-note.txt && printf "%s\n" "Note is absent from the replacement."'
 ```
 
 <details>

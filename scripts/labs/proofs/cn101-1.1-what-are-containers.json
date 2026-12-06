@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
-  "page_sha256": "90f97ebc94f6d4aa17cd9d137dafa6b4287f0f3de487c41ec4603c55bc94b2de",
+  "page_sha256": "2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 180,
   "blocks": [
@@ -103,7 +103,7 @@
       "heading": "Replace the container",
       "line": 239,
       "lang": "bash",
-      "sha256": "4f295e4efac8d4a9f6626af6adde98c3b661c09d4b6f5c0858076e50d8e2180e",
+      "sha256": "4e94bc28bf35d5d477730a5ca76de19b5d4eeec03d9da0fd2d3a5688ee733a37",
       "statements": 4,
       "run": "required",
       "expect_output": [
