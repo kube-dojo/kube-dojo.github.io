@@ -1,0 +1,2125 @@
+{
+  "schema": "kubedojo.source_acceptance.v1",
+  "schema_version": 1,
+  "disposition": "applicable",
+  "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+  "seed_digest": "sha256:4810bcb2d9df1fac773c1e15d410ff5ffc9dfb9a0436b97baf6839fd64969abd",
+  "coverage": {
+    "material_claim_ids": [
+      "CN11-001",
+      "CN11-002",
+      "CN11-003",
+      "CN11-004",
+      "CN11-005",
+      "CN11-006",
+      "CN11-007",
+      "CN11-008",
+      "CN11-009",
+      "CN11-010",
+      "CN11-011",
+      "CN11-012",
+      "CN11-013",
+      "CN11-014",
+      "CN11-015",
+      "CN11-016",
+      "CN11-017",
+      "CN11-018",
+      "CN11-019",
+      "CN11-020",
+      "CN11-021",
+      "CN11-022",
+      "CN11-023",
+      "CN11-024",
+      "CN11-025",
+      "CN11-026",
+      "CN11-027",
+      "CN11-028",
+      "CN11-029",
+      "CN11-030",
+      "CN11-031",
+      "CN11-032",
+      "CN11-033",
+      "CN11-034",
+      "CN11-035",
+      "CN11-036",
+      "CN11-037",
+      "CN11-038",
+      "CN11-039",
+      "CN11-040",
+      "CN11-041",
+      "CN11-042",
+      "CN11-043",
+      "CN11-044",
+      "CN11-045",
+      "CN11-046",
+      "CN11-047",
+      "CN11-048",
+      "CN11-049",
+      "CN11-050",
+      "CN11-051",
+      "CN11-052",
+      "CN11-053"
+    ],
+    "reviewed_claim_ids": [
+      "CN11-001",
+      "CN11-002",
+      "CN11-003",
+      "CN11-004",
+      "CN11-005",
+      "CN11-006",
+      "CN11-007",
+      "CN11-008",
+      "CN11-009",
+      "CN11-010",
+      "CN11-011",
+      "CN11-012",
+      "CN11-013",
+      "CN11-014",
+      "CN11-015",
+      "CN11-016",
+      "CN11-017",
+      "CN11-018",
+      "CN11-019",
+      "CN11-020",
+      "CN11-021",
+      "CN11-022",
+      "CN11-023",
+      "CN11-024",
+      "CN11-025",
+      "CN11-026",
+      "CN11-027",
+      "CN11-028",
+      "CN11-029",
+      "CN11-030",
+      "CN11-031",
+      "CN11-032",
+      "CN11-033",
+      "CN11-034",
+      "CN11-035",
+      "CN11-036",
+      "CN11-037",
+      "CN11-038",
+      "CN11-039",
+      "CN11-040",
+      "CN11-041",
+      "CN11-042",
+      "CN11-043",
+      "CN11-044",
+      "CN11-045",
+      "CN11-046",
+      "CN11-047",
+      "CN11-048",
+      "CN11-049",
+      "CN11-050",
+      "CN11-051",
+      "CN11-052",
+      "CN11-053"
+    ],
+    "uncovered_claim_ids": []
+  },
+  "claims": [
+    {
+      "claim_id": "CN11-001",
+      "rationale": "Internal frontmatter and metadata match the retained module file and path; lines 175-268 use Bash and Docker on a disposable Linux machine as stated.",
+      "source": {
+        "locator": "lines 2-12",
+        "quote": "revision_pending: false\ntitle: \"Module 1.1: What Are Containers?\"\nslug: prerequisites/cloud-native-101/module-1.1-what-are-containers\nsidebar:\n  order: 2\n---\n> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 35–50 minutes (estimated, with practice)\n>\n> **Prerequisites**: No prior container knowledge. For the hands-on exercise, use a Bash terminal on a disposable Linux machine with Docker already set up for you.",
+        "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+        "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-002",
+      "rationale": "Docker Docs defines an image as an immutable/read-only package of files, dependencies, code, and startup settings, and a container as an isolated process started from an image with its own filesystem.",
+      "source": {
+        "locator": "What an image is",
+        "quote": "If a container is an isolated process with its own filesystem, where do those\nfiles come from? From an image.\n\nAn image is a package of everything a container needs to start: the operating\nsystem files, the language runtime, the app’s dependencies and code, and\nsettings such as which command to run. An image for the to-do app holds\nNode.js, the app’s node_modules, and its source, and says “run\nnode src/index.js.”\n\nTwo properties make images useful:\n\nImages are immutable.",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Why multi-platform builds?",
+          "quote": "Containers\nshare the host kernel, which means that the code that's running inside the\ncontainer must be compatible with the host's architecture.",
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8"
+        },
+        {
+          "locator": "Containers versus virtual machines",
+          "quote": "Linux\ncontainers need a Linux kernel to share.",
+          "retrieval_uri": "https://docs.docker.com/get-started/docker-overview/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+        }
+      ],
+      "claim_id": "CN11-003",
+      "rationale": "docker container create supports supplying per-container configuration and overriding image defaults; Multi-platform builds and Docker Docs confirm host Linux kernel and architecture compatibility.",
+      "source": {
+        "locator": "Options",
+        "quote": "--entrypointOverwrite the default ENTRYPOINT of the image\n-e, --envSet environment variables\n--env-fileRead in a file of environment variables",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What an image is",
+          "quote": "Ten containers\nstarted from the same image start from exactly the same files",
+          "retrieval_uri": "https://docs.docker.com/get-started/docker-overview/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+        }
+      ],
+      "claim_id": "CN11-004",
+      "rationale": "docker container create configures each container at creation time (e.g., -e/--env), and Docker Docs confirms multiple containers can start from the same immutable image, so supplied settings can differ per container.",
+      "source": {
+        "locator": "Description",
+        "quote": "set up a container configuration ahead of time",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-005",
+      "rationale": "Docker Docs defines the kernel as the OS core talking to hardware, states a VM pretends to be a whole computer (hypervisor hardware boundary) booting its own OS/kernel, and states Linux containers share the host Linux kernel.",
+      "source": {
+        "locator": "Containers versus virtual machines",
+        "quote": "A virtual machine (VM) also isolates software, but it does so by pretending\nto be a whole computer. Every VM boots its own complete operating system,\nincluding its own kernel, the core of the operating system that talks to the\nhardware.\n\nA container doesn’t. It’s still a process, so every container on a machine\nshares that machine’s kernel.",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Containers versus virtual machines",
+          "quote": "Linux\ncontainers need a Linux kernel to share.",
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+        }
+      ],
+      "claim_id": "CN11-006",
+      "rationale": "Multi-platform builds and Docker Docs confirm containers package an application with its dependencies/libraries and share the host Linux kernel.",
+      "source": {
+        "locator": "Why multi-platform builds?",
+        "quote": "packaging applications\nand their dependencies into containers.",
+        "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+        "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-007",
+      "rationale": "Docker Docs states containers share the host kernel while every VM boots its own OS and kernel, supporting using a VM when a custom kernel patch is needed.",
+      "source": {
+        "locator": "Containers versus virtual machines",
+        "quote": "Every VM boots its own complete operating system,\nincluding its own kernel, the core of the operating system that talks to the\nhardware.\n\nA container doesn’t. It’s still a process, so every container on a machine\nshares that machine’s kernel.",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What an image is",
+          "quote": "An image is a package of everything a container needs to start: the operating\nsystem files, the language runtime, the app’s dependencies and code",
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+        }
+      ],
+      "claim_id": "CN11-008",
+      "rationale": "Docker Docs confirms images package files and dependencies/libraries, and Multi-platform builds confirms containers share the host kernel and need compatible OS/kernel and CPU architecture.",
+      "source": {
+        "locator": "Why multi-platform builds?",
+        "quote": "Containers\nshare the host kernel, which means that the code that's running inside the\ncontainer must be compatible with the host's architecture.",
+        "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+        "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DESCRIPTION",
+          "quote": "A namespace wraps a global system resource in an abstraction that\n makes it appear to the processes within the namespace that they\n have their own isolated instance of the global resource.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+          "snapshot_digest": "sha256:f8e08716df1f4afdf05b22e11b010e14f47311eb92f0a948fedbb95099c36aa7"
+        }
+      ],
+      "claim_id": "CN11-009",
+      "rationale": "namespaces(7) defines namespaces as giving processes their own isolated instance of a global resource; pid_namespaces(7) confirms PIDs identify processes within a PID namespace, the initial process has PID 1 there, and the same process has a PID in each enclosing ancestor namespace.",
+      "source": {
+        "locator": "DESCRIPTION > Nesting PID namespaces",
+        "quote": "A process has one process ID in each of the layers of the PID\n namespace hierarchy in which is visible, and walking back though\n each direct ancestor namespace through to the root PID namespace.\n System calls that operate on process IDs always operate using the\n process ID that is visible in the PID namespace of the caller. A\n call to getpid(2) always returns the PID associated with the\n namespace in which the process was created.\n\n Some processes in a PID namespace may have parents that are\n outside of the namespace. For example, the parent of the initial\n process in the namespace (i.e., the init(1) process with PID 1) is\n necessarily in another namespace.",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+        "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview",
+          "quote": "Published container ports are mapped to host IP addresses.\nTo do this, it uses firewall rules to perform Network Address Translation (NAT),\nPort Address Translation (PAT), and masquerading.",
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+        }
+      ],
+      "claim_id": "CN11-010",
+      "rationale": "network_namespaces(7) confirms isolation of network devices and port numbers (sockets), letting separate containers listen on port 8080; Docker port publishing docs confirm publishing maps a host port to a container port via NAT/PAT.",
+      "source": {
+        "locator": "DESCRIPTION",
+        "quote": "Network namespaces provide isolation of the system resources\n associated with networking: network devices, IPv4 and IPv6\n protocol stacks, IP routing tables, firewall rules, the /proc/net\n directory (which is a symbolic link to /proc/pid/net), the\n /sys/class/net directory, various files under /proc/sys/net, port\n numbers (sockets), and so on.",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+        "snapshot_digest": "sha256:ea050b2f4172b785031b0cc5d52c7220574791dc9d6da0882ce99202f573a294"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DESCRIPTION",
+          "quote": "Mount namespaces provide isolation of the list of mounts seen by\n the processes in each namespace instance.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/mount_namespaces.7.html",
+          "snapshot_digest": "sha256:80ab1e4733a96669acdb58938fbc649d539c1c30d1b0cc7d968d8d3a1398c03b"
+        },
+        {
+          "locator": "Namespaces",
+          "quote": "* **`mount`** the container will have an isolated mount table.",
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md",
+          "snapshot_digest": "sha256:7a5dbcef4b61857e30a5dd049af85f89ed6c3d77c0532df4e415565b745121d5"
+        }
+      ],
+      "claim_id": "CN11-011",
+      "rationale": "mount(2) defines mount() as attaching a filesystem source to a target path; mount_namespaces(7) and OCI Linux runtime spec confirm a mount namespace gives a container its own isolated mounts.",
+      "source": {
+        "locator": "DESCRIPTION",
+        "quote": "mount() attaches the filesystem specified by source (which is\n often a pathname referring to a device, but can also be the\n pathname of a directory or file, or a dummy string) to the\n location (a directory or file) specified by the pathname in\n target.",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man2/mount.2.html",
+        "snapshot_digest": "sha256:e0975dd29a48d05c55c91cc7019844c4a2f28d8e48a877b067c1f5e2a22cade2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "CPU > Configure the default CFS scheduler",
+          "quote": "When you use these settings, Docker modifies the settings for\nthe container's cgroup on the host machine.",
+          "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+          "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06"
+        }
+      ],
+      "claim_id": "CN11-012",
+      "rationale": "Linux cgroup v2 docs define control groups (cgroups) as organizing processes to distribute, account for, and limit resources including CPU time (cpu.stat, cpu.max) and memory (accounting, memory.max); Docker docs confirm cgroups limit container CPU and memory.",
+      "source": {
+        "locator": "Introduction > Terminology & What is cgroup?",
+        "quote": "“cgroup” stands for “control group” and is never capitalized. The\nsingular form is used to designate the whole feature and also as a\nqualifier as in “cgroup controllers”. When explicitly referring to\nmultiple individual control groups, the plural form “cgroups” is used.\n\nWhat is cgroup?¶\n\ncgroup is a mechanism to organize processes hierarchically and\ndistribute system resources along the hierarchy in a controlled and\nconfigurable manner.",
+        "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+        "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Controllers > CPU > CPU Interface Files (cpu.max)",
+          "quote": "The maximum bandwidth limit. It’s in the following format:\n\n$MAX $PERIOD\n\nwhich indicates that the group may consume up to $MAX in each\n$PERIOD duration.",
+          "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+          "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066"
+        }
+      ],
+      "claim_id": "CN11-013",
+      "rationale": "Docker resource-constraint docs and Linux cgroup v2 docs confirm that a container's CPU quota caps the microseconds of CPU time per period before the kernel throttles the cgroup, explaining why a CPU-limited service stays up while slowing under load.",
+      "source": {
+        "locator": "Configure the default CFS scheduler (--cpu-quota)",
+        "quote": "--cpu-quota=<value>Impose a CPU CFS quota on the container. The number of microseconds per --cpu-period that the container is limited to before being throttled.",
+        "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+        "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Limit a container's access to memory (--oom-kill-disable)",
+          "quote": "By default, if an out-of-memory (OOM) error occurs, the kernel kills processes in a container.",
+          "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+          "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06"
+        }
+      ],
+      "claim_id": "CN11-014",
+      "rationale": "Both cgroup v2 and Docker resource-constraint docs confirm that when a container reaches its hard memory limit and memory cannot be reclaimed, the kernel's OOM killer terminates processes in the container.",
+      "source": {
+        "locator": "Controllers > Memory > Memory Interface Files (memory.max)",
+        "quote": "Memory usage hard limit. This is the main mechanism to limit\nmemory usage of a cgroup. If a cgroup’s memory usage reaches\nthis limit and can’t be reduced, the OOM killer is invoked in\nthe cgroup.",
+        "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+        "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Limit a container's access to memory",
+          "quote": "Hard limits let the container use no more than a fixed amount of memory.",
+          "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+          "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06"
+        }
+      ],
+      "claim_id": "CN11-015",
+      "rationale": "network_namespaces(7) confirms that network namespaces isolate port numbers (sockets), allowing two containers in separate network namespaces to listen on port 8080 without conflict, while Docker docs confirm memory limits restrict memory usage.",
+      "source": {
+        "locator": "DESCRIPTION",
+        "quote": "Network namespaces provide isolation of the system resources\n associated with networking: network devices, IPv4 and IPv6\n protocol stacks, IP routing tables, firewall rules, the /proc/net\n directory (which is a symbolic link to /proc/pid/net), the\n /sys/class/net directory, various files under /proc/sys/net, port\n numbers (sockets), and so on.",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+        "snapshot_digest": "sha256:ea050b2f4172b785031b0cc5d52c7220574791dc9d6da0882ce99202f573a294"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Image Format Specification",
+          "quote": "This specification defines an OCI Image, consisting of an [image manifest](manifest.md), an [image index](image-index.md) (optional), a set of [filesystem layers](layer.md), and a [configuration](config.md).",
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
+          "snapshot_digest": "sha256:4f700f4549e4c25faa806075bc3e6b4571d0400595cf73f4a142d38cd9d6586e"
+        },
+        {
+          "locator": "Examples > Pull an image from Docker Hub",
+          "quote": "Layers can be reused by images. For example, the debian:bookworm image shares\nits layer with the debian:latest. Pulling the debian:bookworm image therefore\nonly pulls its metadata, but not its layers, because the layer is already present\nlocally:",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        }
+      ],
+      "claim_id": "CN11-016",
+      "rationale": "OCI Image Spec confirms an image consists of filesystem layers, Docker storage-driver docs confirm each layer records filesystem differences such as adding files, and docker image pull docs confirm Docker reuses layers already present locally.",
+      "source": {
+        "locator": "Images and layers",
+        "quote": "Each layer is only a set of differences from the layer before it. Note that both\nadding, and removing files will result in a new layer.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-017",
+      "rationale": "Docker storage-driver docs directly confirm that each container gets its own top writable layer over the image layers, writes there leave the underlying image unchanged, and deleting the container deletes its writable layer.",
+      "source": {
+        "locator": "Container and layers",
+        "quote": "The major difference between a container and an image is the top writable layer.\nAll writes to the container that add new or modify existing data are stored in\nthis writable layer. When the container is deleted, the writable layer is also\ndeleted. The underlying image remains unchanged.\nBecause each container has its own writable container layer, and all changes are\nstored in this container layer, multiple containers can share access to the same\nunderlying image and yet have their own data state.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-018",
+      "rationale": "Docker storage-driver docs confirm that multiple containers from the same image each have their own writable layer while sharing the same underlying read-only image layers.",
+      "source": {
+        "locator": "Container and layers",
+        "quote": "Because each container has its own writable container layer, and all changes are\nstored in this container layer, multiple containers can share access to the same\nunderlying image and yet have their own data state.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-019",
+      "rationale": "Docker's What is a container? guide defines registry (a service storing images so clients with access can pull them), repository (named collection inside a registry), and tag (label naming an image in a repository), and matches the registry/repository:tag structure illustrated.",
+      "source": {
+        "locator": "Where images come from",
+        "quote": "That’s a registry: a service that stores images so anyone with access\ncan pull them. Docker Hub (docker.io) is Docker’s public registry and the\ndefault one. If you don’t name a registry, Docker uses Docker Hub. Other\nregistries include GitHub Container Registry, Amazon ECR, Azure Container\nRegistry, and Google Artifact Registry, and companies often run their own.\n\nThree words get mixed up here, so it’s worth pulling them apart:\n\nA registry is the service, such as Docker Hub.\n\nA repository is one named collection of images inside a registry, usually\nfor one app. library/node holds Node.js images. A team’s\nmobywhale/todo-app would hold theirs.\n\nA tag names one image inside a repository, usually a version or variant:\n22, 22-slim, 1.0, latest. One image can carry several tags.\n\nPut together, those parts make an image’s full name:\n\nPart\nIn docker.io/library/node:22-slim\nIf you leave it out\n\nRegistry\ndocker.io\nDocker uses Docker Hub\n\nRepository\nlibrary/node\nRequired\n\nTag\n22-slim\nDocker uses latest",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Enable immutable tags",
+          "quote": "All tags are mutable (Default):\nTags can be changed to reference a different image. This lets you retarget a tag without creating a new one.\nAll tags are immutable:\nTags cannot be updated to point to a different image after creation.",
+          "retrieval_uri": "https://docs.docker.com/docker-hub/repos/manage/hub-images/immutable-tags/",
+          "snapshot_digest": "sha256:0d55890682de28006d1e26208dd88218233840f7aaf614425bbd53f757783dd6"
+        }
+      ],
+      "claim_id": "CN11-020",
+      "rationale": "docker image pull docs confirm pulling downloads an image from a registry, SHA-256 digests identify image content in the content-addressable store, and pulling by digest uses name@sha256:<digest>; Docker Hub immutable-tags docs confirm tags can be retargeted unless immutability is enabled.",
+      "source": {
+        "locator": "Examples > Pull an image by digest (immutable identifier)",
+        "quote": "A digest takes the place of the tag when pulling an image, for example, to\npull the above image by digest, run the following command:\n\n$ docker pull ubuntu@sha256:2e863c44b718727c860746568e1d54afd13b2fa71b160f5cd9058fc436217b30",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+        "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-021",
+      "rationale": "Docker's reference syntax confirms that docker.io/example/booking:preview and docker.io/example/booking:release share the registry (docker.io) and repository (example/booking), and changing the tag from preview to release selects the image labeled release.",
+      "source": {
+        "locator": "Where images come from",
+        "quote": "A tag names one image inside a repository, usually a version or variant:\n22, 22-slim, 1.0, latest. One image can carry several tags.\n\nPut together, those parts make an image’s full name:\n\nPart\nIn docker.io/library/node:22-slim\nIf you leave it out\n\nRegistry\ndocker.io\nDocker uses Docker Hub\n\nRepository\nlibrary/node\nRequired\n\nTag\n22-slim\nDocker uses latest",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Abstract",
+          "quote": "The Open Container Initiative Runtime Specification aims to specify the configuration, execution environment, and lifecycle of a container.",
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/spec.md",
+          "snapshot_digest": "sha256:d0c91a7d9ecb3a747c1eaa13a6fc1f5a21717c8bf7625883527783a14ba4b15b"
+        },
+        {
+          "locator": "Configuration",
+          "quote": "This configuration file contains metadata necessary to implement [standard operations](runtime.md#operations) against the container.\nThis includes the process to run, environment variables to inject, sandboxing features to use, etc.",
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config.md",
+          "snapshot_digest": "sha256:85d4fd49e9d293324e593f29a139a0cef36376a0e33647a3532d3d7417e62ac3"
+        },
+        {
+          "locator": "Runtime",
+          "quote": "An implementation of this specification.\nIt reads the [configuration files](#configuration) from a [bundle](#bundle), uses that information to create a [container](#container), launches a process inside the container, and performs other [lifecycle actions](runtime.md).",
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/glossary.md",
+          "snapshot_digest": "sha256:33428fda078ef264202515cecfd5f79e1516b878518489a7bc160fe2529e6caf"
+        }
+      ],
+      "claim_id": "CN11-022",
+      "rationale": "OCI's Image Format Specification defines the OCI image format, and OCI's Runtime Specification defines container configuration (process to run, environment, sandboxing/isolation) and defines a runtime as an implementation that reads configuration files from a bundle, creates the container, and launches a process inside it.",
+      "source": {
+        "locator": "Image Format Specification",
+        "quote": "# Open Container Initiative\n\n## Image Format Specification\n\nThis specification defines an OCI Image, consisting of an [image manifest](manifest.md), an [image index](image-index.md) (optional), a set of [filesystem layers](layer.md), and a [configuration](config.md).",
+        "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
+        "snapshot_digest": "sha256:4f700f4549e4c25faa806075bc3e6b4571d0400595cf73f4a142d38cd9d6586e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Copying makes containers efficient",
+          "quote": "Instead, use Docker volumes, which are independent of the running container,\nand designed to be efficient for I/O. In addition, volumes can be shared\namong containers and don't increase the size of your container's writable\nlayer.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+        }
+      ],
+      "claim_id": "CN11-023",
+      "rationale": "Docker volumes and storage-driver docs confirm volumes are Docker-managed persistent storage outside a container's writable layer, that named volumes persist after container removal and can be mounted at a destination path in another container to access the files, and that volume backup/restore is a separate procedure.",
+      "source": {
+        "locator": "A volume's lifecycle",
+        "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.\nA given volume can be mounted into multiple containers simultaneously. When no\nrunning container is using a volume, the volume is still available to Docker\nand isn't removed automatically.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-024",
+      "rationale": "Docker's What is a container? guide confirms an image packages the app's code, dependencies, and OS files, and is immutable so every container instance started from it starts from the exact same files.",
+      "source": {
+        "locator": "What an image is",
+        "quote": "An image is a package of everything a container needs to start: the operating\nsystem files, the language runtime, the app’s dependencies and code, and\nsettings such as which command to run. An image for the to-do app holds\nNode.js, the app’s node_modules, and its source, and says “run\nnode src/index.js.”\n\nTwo properties make images useful:\n\nImages are immutable. Once built, an image never changes. Ten containers\nstarted from the same image start from exactly the same files, today or next\nmonth.",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-025",
+      "rationale": "Docker storage drivers documentation states that a container's writable layer does not persist after deletion and is suitable for ephemeral runtime-generated data, supporting placing a rebuildable cache there.",
+      "source": {
+        "locator": "Storage drivers versus Docker volumes",
+        "quote": "The container's writable layer doesn't persist\nafter the container is deleted, but is suitable for storing ephemeral data that\nis generated at runtime.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-026",
+      "rationale": "Docker volumes documentation confirms that volume contents exist outside a container's lifecycle and persist after container removal, and that named volumes have a specific name and container mount path for reuse by replacement containers.",
+      "source": {
+        "locator": "A volume's lifecycle",
+        "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Why multi-platform builds?",
+          "quote": "Containers\nshare the host kernel, which means that the code that's running inside the\ncontainer must be compatible with the host's architecture.",
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8"
+        }
+      ],
+      "claim_id": "CN11-027",
+      "rationale": "Docker's container guide states an image packages everything a container needs including dependencies/libraries and that changing an image requires building a new one; multi-platform docs confirm containers share the host kernel and need a compatible host architecture.",
+      "source": {
+        "locator": "What an image is",
+        "quote": "An image is a package of everything a container needs to start: the operating\nsystem files, the language runtime, the app’s dependencies and code, and\nsettings such as which command to run.",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Why multi-platform builds?",
+          "quote": "This is why you\ncan't run a linux/amd64 container on an arm64 host (without using emulation),\nor a Windows container on a Linux host.",
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-platform/",
+          "snapshot_digest": "sha256:8af5d2fc644c9df9e13f5711a92c99d786d7d429dda7aa9c80212a2fc5e5e7b8"
+        }
+      ],
+      "claim_id": "CN11-028",
+      "rationale": "Docker's container guide explains that every VM boots its own OS and kernel while containers share the host kernel, and multi-platform docs confirm a Windows container cannot run on a Linux host, supporting using a VM with a Windows guest OS.",
+      "source": {
+        "locator": "Containers versus virtual machines",
+        "quote": "Every VM boots its own complete operating system,\nincluding its own kernel, the core of the operating system that talks to the\nhardware.\n\nA container doesn’t. It’s still a process, so every container on a machine\nshares that machine’s kernel.",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Controllers / CPU / CPU Interface Files (cpu.stat)",
+          "quote": "they only account for throttling caused by this cgroup’s own bandwidth\nlimit, not including throttling inherited from ancestor cgroups.",
+          "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+          "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066"
+        }
+      ],
+      "claim_id": "CN11-029",
+      "rationale": "Docker resource constraints docs and Linux cgroup v2 docs confirm that a CPU cgroup bandwidth quota limits CPU time per period and throttles the process (rather than OOM-killing it) when the limit is hit, matching a worker that stays up and slows down with steady memory.",
+      "source": {
+        "locator": "Configure the default CFS scheduler (--cpu-quota)",
+        "quote": "Impose a CPU CFS quota on the container. The number of microseconds per --cpu-period that the container is limited to before being throttled.",
+        "retrieval_uri": "https://docs.docker.com/engine/containers/resource_constraints/",
+        "snapshot_digest": "sha256:0693975992fdb0dabd7a6539d8c7bd1038983df22e78b3d8474ea005539fcc06"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Enable immutable tags",
+          "quote": "All tags are mutable (Default):\nTags can be changed to reference a different image. This lets you retarget a tag without creating a new one.",
+          "retrieval_uri": "https://docs.docker.com/docker-hub/repos/manage/hub-images/immutable-tags/",
+          "snapshot_digest": "sha256:0d55890682de28006d1e26208dd88218233840f7aaf614425bbd53f757783dd6"
+        }
+      ],
+      "claim_id": "CN11-030",
+      "rationale": "Docker image pull docs confirm you can pull by digest to pin an exact image version and guarantee the same image is pulled, while immutable-tags docs confirm tags are mutable by default and can be retargeted to a different image.",
+      "source": {
+        "locator": "Pull an image by digest (immutable identifier)",
+        "quote": "Docker enables you to pull an image by its\ndigest. When pulling an image by digest, you specify exactly which version\nof an image to pull. Doing so, allows you to \"pin\" an image to that version,\nand guarantee that the image you're using is always the same.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+        "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Storage drivers versus Docker volumes",
+          "quote": "The container's writable layer doesn't persist\nafter the container is deleted, but is suitable for storing ephemeral data that\nis generated at runtime.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+        }
+      ],
+      "claim_id": "CN11-031",
+      "rationale": "Storage drivers docs support keeping ephemeral runtime-generated data (rebuildable thumbnails) in the writable layer, and volumes docs support storing data that must survive container removal (originals) in a named volume mounted at the upload path.",
+      "source": {
+        "locator": "A volume's lifecycle",
+        "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-032",
+      "rationale": "The technical claim that a context tells the Docker client which engine/daemon to contact is supported by the Docker CLI reference for --context; the remaining sentences are lab procedure instructions.",
+      "source": {
+        "locator": "Options (-c, --context)",
+        "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description",
+          "quote": "Print the name of the current context, possibly set by DOCKER_CONTEXT environment\nvariable or --context global option.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/show/",
+          "snapshot_digest": "sha256:56797b66f59363eda7287216fc27f74ce589a3cb14e7ee1bac23bcb8ea9e7c05"
+        },
+        {
+          "locator": "Options (-c, --context)",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        }
+      ],
+      "claim_id": "CN11-033",
+      "rationale": "Docker CLI references confirm docker context show prints the current context name, --context connects commands to the named daemon context, and docker version displays Client and Server sections (with Server reporting Docker Engine info when connected).",
+      "source": {
+        "locator": "Default output",
+        "quote": "The default output renders all version information divided into two sections;\nthe Client section contains information about the Docker CLI and client\ncomponents, and the Server section contains information about the Docker\nEngine and components used by the Docker Engine, such as the containerd and runc\nOCI Runtimes.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+        "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker image pull [OPTIONS] NAME[:TAG|@DIGEST]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        },
+        {
+          "locator": "Options (-c, --context)",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        }
+      ],
+      "claim_id": "CN11-034",
+      "rationale": "The Docker Hub tag record for library/alpine:3.23 (captured 2026-12-06) matches the exact digest sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2, and Docker CLI docs support the --context and image pull NAME@DIGEST syntax.",
+      "source": {
+        "locator": "JSON root (name, tag_last_pulled, digest)",
+        "quote": "\"name\":\"3.23\",\"repository\":160398,\"full_size\":3852589,\"v2\":true,\"tag_status\":\"active\",\"tag_last_pulled\":\"2026-12-06T10:50:36.974756957Z\",\"tag_last_pushed\":\"2026-11-08T14:24:34.214135Z\",\"media_type\":\"application/vnd.oci.image.index.v1+json\",\"content_type\":\"image\",\"digest\":\"sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2\"",
+        "retrieval_uri": "https://hub.docker.com/v2/repositories/library/alpine/tags/3.23",
+        "snapshot_digest": "sha256:1009a800580eda14f42643cf9bd213a51c7f2c0e3b2c12e330625d1522d56b99"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description and Usage",
+          "quote": "DescriptionStart one or more stopped containers\nUsagedocker container start [OPTIONS] CONTAINER [CONTAINER...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+          "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28"
+        },
+        {
+          "locator": "Options (-c, --context)",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "COMMAND DESCRIPTIONS / sleep",
+          "quote": "sleep\n sleep [N]...\n \nPause for a time equal to the total of the args given, where\n each arg can have an optional suffix of (s)econds, (m)inutes, (h)ours,\n or (d)ays",
+          "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+          "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d"
+        }
+      ],
+      "claim_id": "CN11-035",
+      "rationale": "Docker CLI references confirm docker container create prepares a container without starting it and prints its ID to STDOUT, docker container start starts it, and --context selects the daemon; BusyBox manpage confirms sleep [N] pauses for N seconds.",
+      "source": {
+        "locator": "Description",
+        "quote": "The docker container create (or shorthand: docker create) command creates a\nnew container from the specified image, without starting it.\nWhen creating a container, the Docker daemon creates a writeable container layer\nover the specified image and prepares it for running the specified command. The\ncontainer ID is then printed to STDOUT.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description and Usage",
+          "quote": "DescriptionExecute a command in a running container\nUsagedocker container exec [OPTIONS] CONTAINER COMMAND [ARG...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+          "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b"
+        },
+        {
+          "locator": "Description and Usage",
+          "quote": "DescriptionDisplay the running processes of a container\nUsagedocker container top CONTAINER [ps OPTIONS]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/top/",
+          "snapshot_digest": "sha256:9c5a12772d1bf66a88e87db9eb24398202fe4518555a293d1b9414ea8a504f7b"
+        },
+        {
+          "locator": "Options (-c, --context)",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "COMMAND DESCRIPTIONS / ps",
+          "quote": "ps\n ps [-o COL1,COL2=HEADER] [-T]\n \nShow list of processes",
+          "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+          "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d"
+        }
+      ],
+      "claim_id": "CN11-036",
+      "rationale": "Docker CLI docs and BusyBox manpage confirm docker container exec runs ps inside the container and docker container top displays container processes; Moby's !windows daemon/top_unix.go confirms ContainerTop fetches container PIDs via tsk.Pids and runs ps in the daemon on the engine's Linux side.",
+      "source": {
+        "locator": "ContainerTop (daemon/top_unix.go)",
+        "quote": "\tinfos, err := tsk.Pids(context.Background())\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tprocs := make([]uint32, len(infos))\n\tfor i, p := range infos {\n\t\tprocs[i] = p.Pid\n\t}\n\n\targs := strings.Split(psArgs, \" \")\n\tpids := psPidsArg(procs)\n\toutput, err := exec.Command(\"ps\", append(args, pids)...).Output()",
+        "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
+        "snapshot_digest": "sha256:0cdf94833aa485818074a4f2910f6e196a99d6110da067dd1587e07c37f38306"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DESCRIPTION > The namespace init process",
+          "quote": "The first process created in a new namespace (i.e., the process\n created using clone(2) with the CLONE_NEWPID flag, or the first\n child created by a process after a call to unshare(2) using the\n CLONE_NEWPID flag) has the PID 1",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+          "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f"
+        },
+        {
+          "locator": "DESCRIPTION > Nesting PID namespaces",
+          "quote": "A process has one process ID in each of the layers of the PID\n namespace hierarchy in which is visible, and walking back though\n each direct ancestor namespace through to the root PID namespace.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+          "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f"
+        },
+        {
+          "locator": "Description",
+          "quote": "The docker exec command runs a new command in a running container.\nThe command you specify with docker exec only runs while the container's\nprimary process (PID 1) is running",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+          "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b"
+        },
+        {
+          "locator": "daemon.ContainerTop",
+          "quote": "output, err := exec.Command(\"ps\", append(args, pids)...).Output()",
+          "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
+          "snapshot_digest": "sha256:0cdf94833aa485818074a4f2910f6e196a99d6110da067dd1587e07c37f38306"
+        }
+      ],
+      "claim_id": "CN11-037",
+      "rationale": "Docker enables a separate PID namespace per container by default (allowing PID 1 reuse); pid_namespaces(7) defines PID 1 for the first process in a new PID namespace and distinct PIDs in ancestor namespaces; docker exec runs inside the container while Moby ContainerTop runs ps on the daemon side.",
+      "source": {
+        "locator": "PID settings (--pid)",
+        "quote": "By default, all containers have the PID namespace enabled.\nPID namespace provides separation of processes. The PID Namespace removes the\nview of the system processes, and allows process ids to be reused including\nPID 1.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+        "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "COMMANDS > printf",
+          "quote": "printf FORMAT [ARG]...\n \nFormat and print ARG(s) according to FORMAT (a-la C\n printf)",
+          "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+          "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d"
+        },
+        {
+          "locator": "COMMANDS > cat",
+          "quote": "cat [-nbvteA] [FILE]...\n \nPrint FILEs to stdout",
+          "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+          "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d"
+        },
+        {
+          "locator": "2.7.2 Redirecting Output",
+          "quote": "output redirection shall cause the file whose name results from\nthe expansion of word to be opened for output on the designated file descriptor, or standard output if none is specified. If\nthe file does not exist, it shall be created as an empty file",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        },
+        {
+          "locator": "Images and layers",
+          "quote": "All changes made to the running container, such as\nwriting new files, modifying existing files, and deleting files, are written to\nthis thin writable container layer.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+        }
+      ],
+      "claim_id": "CN11-038",
+      "rationale": "Upstream Docker CLI, storage driver, BusyBox, and POSIX shell specs support --context, container exec with sh -c and cat, printf formatting with > output redirection creating /lesson-note.txt in the writable layer, and cat printing 'lab note'. Proof manifest not relied upon.",
+      "source": {
+        "locator": "Usage",
+        "quote": "Usagedocker container exec [OPTIONS] CONTAINER COMMAND [ARG...]",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+        "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description and Usage",
+          "quote": "DescriptionRemove one or more containers\nUsagedocker container rm [OPTIONS] CONTAINER [CONTAINER...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07"
+        },
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        }
+      ],
+      "claim_id": "CN11-039",
+      "rationale": "Docker CLI docs support --context, container stop -t 1 waiting 1 second before killing a still-running container with SIGKILL, and container rm removing it by ID. Proof manifest not relied upon.",
+      "source": {
+        "locator": "Stop container with timeout (-t, --timeout)",
+        "quote": "The --timeout flag sets the number of seconds to wait for the container\nto stop after sending the pre-defined (see [--signal]{#signal)) system call signal.\nIf the container does not exit after the timeout elapses, it's forcibly killed\nwith a SIGKILL signal.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "OPERANDS > !",
+          "quote": "! expression\nTrue if expression is false. False if expression is true.",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/test.html",
+          "snapshot_digest": "sha256:bc67634d25dde24c8e020a749f24e15d59c4bf6d3669a930b7e3133fce5272d8"
+        },
+        {
+          "locator": "STDOUT and EXIT STATUS",
+          "quote": "STDOUT\n\nNot used.\n\nSTDERR\n\nThe standard error shall be used only for diagnostic messages.\n\nOUTPUT FILES\n\nNone.\n\nEXTENDED DESCRIPTION\n\nNone.\n\nEXIT STATUS\n\nThe following exit values shall be returned:\n\n 0\nexpression evaluated to true.",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/test.html",
+          "snapshot_digest": "sha256:bc67634d25dde24c8e020a749f24e15d59c4bf6d3669a930b7e3133fce5272d8"
+        },
+        {
+          "locator": "2.9.3.3 AND Lists",
+          "quote": "The control operator \"&&\" denotes an AND list. The format shall be:\n\ncommand1 [ && command2] ...\n\nFirst command1 shall be executed. If its exit status is zero, command2 shall be executed",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        },
+        {
+          "locator": "Description",
+          "quote": "The docker container create (or shorthand: docker create) command creates a\nnew container from the specified image, without starting it.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+          "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker container start [OPTIONS] CONTAINER [CONTAINER...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+          "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28"
+        },
+        {
+          "locator": "Description",
+          "quote": "This works: docker exec -it my_container sh -c \"echo a && echo b\"",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+          "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b"
+        },
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "COMMANDS > printf",
+          "quote": "printf FORMAT [ARG]...\n \nFormat and print ARG(s) according to FORMAT (a-la C\n printf)",
+          "retrieval_uri": "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
+          "snapshot_digest": "sha256:6482922255d98eafb5ffd055974c067934218abbfb3102aff5561d8e8cce728d"
+        }
+      ],
+      "claim_id": "CN11-040",
+      "rationale": "Docker CLI docs support --context, container create (printing container ID to stdout), container start, and container exec sh -c; POSIX test specifies ! -e exits 0 with no stdout when absent; POSIX && runs printf only after exit status 0.",
+      "source": {
+        "locator": "OPERANDS > -e",
+        "quote": "-e pathname\nTrue if pathname resolves to an existing directory entry. False if pathname cannot be resolved.",
+        "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/test.html",
+        "snapshot_digest": "sha256:bc67634d25dde24c8e020a749f24e15d59c4bf6d3669a930b7e3133fce5272d8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-041",
+      "rationale": "Docker storage drivers docs state container writes go to the writable layer, deleting the container deletes that writable layer while leaving the image unchanged, and each new container gets its own writable layer over the same image.",
+      "source": {
+        "locator": "Container and layers",
+        "quote": "All writes to the container that add new or modify existing data are stored in\nthis writable layer. When the container is deleted, the writable layer is also\ndeleted. The underlying image remains unchanged.\nBecause each container has its own writable container layer, and all changes are\nstored in this container layer, multiple containers can share access to the same\nunderlying image and yet have their own data state.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description and Usage",
+          "quote": "DescriptionRemove one or more containers\nUsagedocker container rm [OPTIONS] CONTAINER [CONTAINER...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07"
+        },
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        }
+      ],
+      "claim_id": "CN11-042",
+      "rationale": "Docker CLI docs support --context, container stop -t 1 (1-second timeout before killing), and container rm removing the replacement container by ID. Proof manifest not relied upon.",
+      "source": {
+        "locator": "Options",
+        "quote": "-t, --timeoutSeconds to wait before killing the container",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options",
+          "quote": "-q, --quietOnly display container IDs",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/ls/",
+          "snapshot_digest": "sha256:e5b820e7cce2eeea924962583015d065e17bf9b90ed3ba8d27e4c92f7632fa8b"
+        },
+        {
+          "locator": "Filtering (--filter)",
+          "quote": "idContainer's ID",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/ls/",
+          "snapshot_digest": "sha256:e5b820e7cce2eeea924962583015d065e17bf9b90ed3ba8d27e4c92f7632fa8b"
+        },
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        }
+      ],
+      "claim_id": "CN11-043",
+      "rationale": "Docker CLI docs confirm --context selects the daemon context and docker container ls supports -a (all containers including stopped), -q (only display container IDs), and --filter id=<ID>, so after removal neither query prints an ID. Proof manifest not relied upon.",
+      "source": {
+        "locator": "Options",
+        "quote": "-a, --allShow all containers (default shows just running)\n-f, --filterFilter output based on conditions provided",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/ls/",
+        "snapshot_digest": "sha256:e5b820e7cce2eeea924962583015d065e17bf9b90ed3ba8d27e4c92f7632fa8b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What an image is",
+          "quote": "An image is a package of everything a container needs to start: the operating\nsystem files, the language runtime, the app’s dependencies and code, and\nsettings such as which command to run.",
+          "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+          "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+        },
+        {
+          "locator": "Storage drivers versus Docker volumes",
+          "quote": "The container's writable layer doesn't persist\nafter the container is deleted, but is suitable for storing ephemeral data that\nis generated at runtime.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+        },
+        {
+          "locator": "Options for --mount",
+          "quote": "source, srcThe source of the mount. For named volumes, this is the name of the volume. For anonymous volumes, this field is omitted.\ndestination, dst, targetThe path where the file or directory is mounted in the container.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+        }
+      ],
+      "claim_id": "CN11-044",
+      "rationale": "Docker docs support placing app code in the image, ephemeral regenerable runtime data in the writable layer, and persistent data in a named volume mounted at the same path in the replacement so the same report remains readable before and after replacement.",
+      "source": {
+        "locator": "A volume's lifecycle",
+        "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-045",
+      "rationale": "The cited URL resolves verbatim to Docker Docs' 'What is a container?' guide.",
+      "source": {
+        "locator": "Page header and title",
+        "quote": "Home/Learn/Content/What is a container?Guide\nWhat is a container?",
+        "retrieval_uri": "https://docs.docker.com/learn/content/what-is-a-container/",
+        "snapshot_digest": "sha256:3b4f4f4d4af15605e651dcf5743775b7107a5852d1027635fe9af04df56cd78f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "NAME",
+          "quote": "pid_namespaces - overview of Linux PID namespaces",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+          "snapshot_digest": "sha256:b488fd46a20f234fcecb9b91fff2ab66c0590dcbf4ff5c25ecfa44ebf424f55f"
+        },
+        {
+          "locator": "NAME",
+          "quote": "network_namespaces - overview of Linux network namespaces",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man7/network_namespaces.7.html",
+          "snapshot_digest": "sha256:ea050b2f4172b785031b0cc5d52c7220574791dc9d6da0882ce99202f573a294"
+        }
+      ],
+      "claim_id": "CN11-046",
+      "rationale": "All three URLs resolve verbatim to Linux man-pages for namespaces(7), pid_namespaces(7), and network_namespaces(7).",
+      "source": {
+        "locator": "NAME",
+        "quote": "namespaces - overview of Linux namespaces",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+        "snapshot_digest": "sha256:f8e08716df1f4afdf05b22e11b010e14f47311eb92f0a948fedbb95099c36aa7"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-047",
+      "rationale": "The cited URL resolves verbatim to the Linux Kernel documentation page 'Control Group v2'.",
+      "source": {
+        "locator": "Page title",
+        "quote": "Control Group v2 — The Linux Kernel documentation",
+        "retrieval_uri": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+        "snapshot_digest": "sha256:ba309e90c7f584019b638d019be6b42aa5f7081504dae8766559870a7d7a1066"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Page header and title",
+          "quote": "Docs/Application development/Docker Engine/Storage/Volumes\nVolumes",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+        }
+      ],
+      "claim_id": "CN11-048",
+      "rationale": "Both URLs resolve verbatim to the Docker Docs 'Storage drivers' and 'Volumes' pages.",
+      "source": {
+        "locator": "Page header and title",
+        "quote": "Docs/Application development/Docker Engine/Storage/Storage drivers\nStorage drivers",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Top heading and opening paragraph (Linux Container Configuration)",
+          "quote": "Linux Container Configuration\n\nThis document describes the schema for the [Linux-specific section](config.md#platform-specific-configuration) of the [container configuration](config.md).",
+          "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md",
+          "snapshot_digest": "sha256:7a5dbcef4b61857e30a5dd049af85f89ed6c3d77c0532df4e415565b745121d5"
+        }
+      ],
+      "claim_id": "CN11-049",
+      "rationale": "Both links in the Sources bullet accurately identify the retained documents at their URLs: the first resolves to the Open Container Initiative Image Format Specification and the second resolves to the OCI Runtime Specification Linux Container Configuration schema document.",
+      "source": {
+        "locator": "Top heading and opening paragraph (Image Format Specification)",
+        "quote": "# Open Container Initiative\n\n## Image Format Specification\n\nThis specification defines an OCI Image, consisting of an [image manifest](manifest.md), an [image index](image-index.md) (optional), a set of [filesystem layers](layer.md), and a [configuration](config.md).",
+        "retrieval_uri": "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
+        "snapshot_digest": "sha256:4f700f4549e4c25faa806075bc3e6b4571d0400595cf73f4a142d38cd9d6586e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description and Usage sections (docker image pull)",
+          "quote": "DescriptionDownload an image from a registry\nUsagedocker image pull [OPTIONS] NAME[:TAG|@DIGEST]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        }
+      ],
+      "claim_id": "CN11-050",
+      "rationale": "Both links in the Sources bullet accurately identify the retained pages: the first is the base Docker CLI reference page and the second is the docker image pull CLI reference page for downloading images from a registry.",
+      "source": {
+        "locator": "Description section (docker CLI reference)",
+        "quote": "The base command for the Docker CLI.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-051",
+      "rationale": "The retained internal snapshot for module-1.2-docker-fundamentals.md confirms the exact title, matching sibling slug (../module-1.2-docker-fundamentals/), and that the module walks through building Docker images from a Dockerfile and running containers with Docker.",
+      "source": {
+        "locator": "Frontmatter and What You'll Be Able to Do (module-1.2-docker-fundamentals.md)",
+        "quote": "title: \"Module 1.2: Docker Fundamentals\"\nslug: prerequisites/cloud-native-101/module-1.2-docker-fundamentals\nsidebar:\n  order: 3\n---\n> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 90–120 minutes (long-form read + hands-on exercise)\n>\n> **Prerequisites**: Module 1.1: What Are Containers?\n>\n> **Environment**: Bash, curl, Docker configured for Linux containers, and permission to use a local Docker Engine and the Compose plugin. Use a practice engine reserved for this lab.\n\n## What You'll Be Able to Do\n\n- Build an image from a Dockerfile and explain how build inputs, instruction order, and the base image affect it.\n- Run a named container with a published port and a runtime setting.",
+        "retrieval_uri": "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c",
+        "snapshot_digest": "sha256:188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section: Container and layers",
+          "quote": "All writes to the container that add new or modify existing data are stored in\nthis writable layer. When the container is deleted, the writable layer is also\ndeleted. The underlying image remains unchanged.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+        }
+      ],
+      "claim_id": "CN11-052",
+      "rationale": "The underlying storage mechanics are directly supported by Docker's volumes and storage drivers docs: writes to the container outside a volume land in the writable layer, which is destroyed when the container is deleted, whereas mounting a volume at the destination path persists data outside the container lifecycle and keeps it available after container removal. Checking the app's upload path and reading back a test file after replacement are the lesson's operational advice applying those documented behaviors to its hypothetical booking service.",
+      "source": {
+        "locator": "Section: A volume's lifecycle",
+        "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.\nA given volume can be mounted into multiple containers simultaneously. When no\nrunning container is using a volume, the volume is still available to Docker\nand isn't removed automatically.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN11-053",
+      "rationale": "Docker's volumes documentation supports mounting a named volume by name at a specified container destination path and confirms that a volume's contents exist outside a single container's lifecycle, persist after container removal, and remain available to Docker for another container to mount. Comparing the same file before and after replacement is the exercise hint's verification step grounded in that documented persistence behavior.",
+      "source": {
+        "locator": "Section: A volume's lifecycle",
+        "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.\nA given volume can be mounted into multiple containers simultaneously. When no\nrunning container is using a volume, the volume is still available to Docker\nand isn't removed automatically.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    }
+  ],
+  "author": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-cloud-native-101-module-1.1-fix4-source-repair.md#author-and-routing"
+  },
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "run": {
+    "identity": "turn-kd-31-rounds5th",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-31-rounds5th-r1f3b1",
+        "run_nonce": "7fdd5c6fc6304dc89c7a1a435116a946",
+        "timing": {
+          "started_at": "2026-12-06T20:59:03.478937+00:00",
+          "finished_at": "2026-12-06T21:00:36.121061+00:00",
+          "duration_s": 85.784
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN11-022"
+        ]
+      }
+    ]
+  },
+  "lineage": {
+    "parent_seed_digest": "sha256:c10e3b34ed8982d06e9e28984bdbb9bff1bb00e4db36f1093bcebb1dcb743ab5",
+    "parent_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+    "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+    "census_scope": "changed",
+    "changed_ranges": [],
+    "removed_claim_ids": [],
+    "requested": [],
+    "reverified": [
+      {
+        "claim_id": "CN11-022",
+        "reason": "source_changed"
+      }
+    ],
+    "carried": [
+      {
+        "claim_id": "CN11-001",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:8fd9ad36d7fdbcdb6361d557e0c6551998b9cdcc3dc004a8866ec4b153b73da6",
+        "claim_digest": "sha256:8fd9ad36d7fdbcdb6361d557e0c6551998b9cdcc3dc004a8866ec4b153b73da6",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-002",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:68e774981c11366163e1543710c4641b6c960d4db7d0d8b6837c24f4f68fdeb1",
+        "claim_digest": "sha256:68e774981c11366163e1543710c4641b6c960d4db7d0d8b6837c24f4f68fdeb1",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-003",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:0eebe4e8bb25aba135d93d6a7061e72b203e071553fcee315da666c5d6c159dd",
+        "claim_digest": "sha256:0eebe4e8bb25aba135d93d6a7061e72b203e071553fcee315da666c5d6c159dd",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-004",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:101c693706989862e7c2ce1666b56285dc258adc672338f931a127871c968271",
+        "claim_digest": "sha256:101c693706989862e7c2ce1666b56285dc258adc672338f931a127871c968271",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-005",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:1bb8733a8d022bad53feb6773d9198c4f4734d54e44f2a3460cfaaf08b14be3a",
+        "claim_digest": "sha256:1bb8733a8d022bad53feb6773d9198c4f4734d54e44f2a3460cfaaf08b14be3a",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-006",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:9bdcdaadb1b2febce69af556a62c89af85934bf238f5fe29db06580793cc870a",
+        "claim_digest": "sha256:9bdcdaadb1b2febce69af556a62c89af85934bf238f5fe29db06580793cc870a",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-007",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:981555f25222cf29d1b01aa2aae55c59fd869af7d8ef95029c3d0e11fe8b3091",
+        "claim_digest": "sha256:981555f25222cf29d1b01aa2aae55c59fd869af7d8ef95029c3d0e11fe8b3091",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-008",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:faf5e04f280a64c0af2df57350986006ddcf2baf846de9d32a4eb0d1ce60c41a",
+        "claim_digest": "sha256:faf5e04f280a64c0af2df57350986006ddcf2baf846de9d32a4eb0d1ce60c41a",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-009",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:fdcc542496b6e140e44aa7e43e8258d4002e2f54d6e1054bd9ef9d5b244d12d4",
+        "claim_digest": "sha256:fdcc542496b6e140e44aa7e43e8258d4002e2f54d6e1054bd9ef9d5b244d12d4",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-010",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:120430e05a302cc673e09605fea9cad62f9154295df76699b83f2c27faf6d2eb",
+        "claim_digest": "sha256:120430e05a302cc673e09605fea9cad62f9154295df76699b83f2c27faf6d2eb",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-011",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:142f93d24f1bb0b43d399752078e6419c4efe863b96e51ff5f3b8ec5eada4f30",
+        "claim_digest": "sha256:142f93d24f1bb0b43d399752078e6419c4efe863b96e51ff5f3b8ec5eada4f30",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-012",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:810ee4753b6a1f08dc913c343a85e4f67a5e87d03c5049be5a4081bfe36eae1f",
+        "claim_digest": "sha256:810ee4753b6a1f08dc913c343a85e4f67a5e87d03c5049be5a4081bfe36eae1f",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b1",
+          "run_nonce": "3ac10a32344648729cc51b23c8a6249c"
+        }
+      },
+      {
+        "claim_id": "CN11-013",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:73d8c4531cbd7b98422d455e6cb2318d7bda0e29cf9348b319bb3d45e6c01ab4",
+        "claim_digest": "sha256:73d8c4531cbd7b98422d455e6cb2318d7bda0e29cf9348b319bb3d45e6c01ab4",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-014",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:88d46d1dba9f2894cca369c77dd2b9cefa37b56eff9cb923f543a6e9866d5f81",
+        "claim_digest": "sha256:88d46d1dba9f2894cca369c77dd2b9cefa37b56eff9cb923f543a6e9866d5f81",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-015",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:675bdd804f6c7b33fbdafc93a76ae78c72962f103c5210e31b89d840527d4e4a",
+        "claim_digest": "sha256:675bdd804f6c7b33fbdafc93a76ae78c72962f103c5210e31b89d840527d4e4a",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-016",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:f2d56eaab9f4cd321b9653d4523c1cd86746acbf0138346cff2318644f3d1129",
+        "claim_digest": "sha256:f2d56eaab9f4cd321b9653d4523c1cd86746acbf0138346cff2318644f3d1129",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-017",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:17ba9f2381e1686b7e45285f287a9ab493154a0e525647cbbd68ebe716fda01d",
+        "claim_digest": "sha256:17ba9f2381e1686b7e45285f287a9ab493154a0e525647cbbd68ebe716fda01d",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-018",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:ecb9acb4452efc6456af98a3e4d2cace91b71ae05fa1c8dd9d8a1a9c7a231123",
+        "claim_digest": "sha256:ecb9acb4452efc6456af98a3e4d2cace91b71ae05fa1c8dd9d8a1a9c7a231123",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-019",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:b52cba62f79420b8f329001d50e9963e66fb058b0698fc0c35f0d1d3dcf24383",
+        "claim_digest": "sha256:b52cba62f79420b8f329001d50e9963e66fb058b0698fc0c35f0d1d3dcf24383",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-020",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:edf381de1cce1ddf8ab2630e3a159bae16b0d4e0481f96f4eb92827c732142e1",
+        "claim_digest": "sha256:edf381de1cce1ddf8ab2630e3a159bae16b0d4e0481f96f4eb92827c732142e1",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-021",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:3b468d4a486e81e6dde5800886ccc1197fc9b2d6389e73c01dbb185e0e5fd310",
+        "claim_digest": "sha256:3b468d4a486e81e6dde5800886ccc1197fc9b2d6389e73c01dbb185e0e5fd310",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-023",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:992e7548fd7cdfe04e6e2e02e966346810fcf3bd1ee52e11a973fa447f1ab210",
+        "claim_digest": "sha256:992e7548fd7cdfe04e6e2e02e966346810fcf3bd1ee52e11a973fa447f1ab210",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-024",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:96959e2a8bba560e2d478d67dccaf181d9ceb537c3ae31df1b68f3efb3020aba",
+        "claim_digest": "sha256:96959e2a8bba560e2d478d67dccaf181d9ceb537c3ae31df1b68f3efb3020aba",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b2",
+          "run_nonce": "f97a1593b32d46fdaa436e6731506dcf"
+        }
+      },
+      {
+        "claim_id": "CN11-025",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:f91835f15fdc2eab91ce66234ee03f943c864e53f3fd1b8afce2f62376d9bd9f",
+        "claim_digest": "sha256:f91835f15fdc2eab91ce66234ee03f943c864e53f3fd1b8afce2f62376d9bd9f",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-026",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:076b28362f35d25973cb80c78fcf6dcec22b826aa50d7bd1ec8acc8bdff0f252",
+        "claim_digest": "sha256:076b28362f35d25973cb80c78fcf6dcec22b826aa50d7bd1ec8acc8bdff0f252",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-027",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:ad5e316d30aee61c24a8c374b653cb1c4ef8e05466b8a1a8a72332deb81df5df",
+        "claim_digest": "sha256:ad5e316d30aee61c24a8c374b653cb1c4ef8e05466b8a1a8a72332deb81df5df",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-028",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:872283178a7d03a70a0dbe4e531cdd9a0d8a56a8638b5be43054d7591cd93dfa",
+        "claim_digest": "sha256:872283178a7d03a70a0dbe4e531cdd9a0d8a56a8638b5be43054d7591cd93dfa",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-029",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:b0cf9be9adb05889dc2faf97eaa0059999c16834beb3a99572944c60f360f374",
+        "claim_digest": "sha256:b0cf9be9adb05889dc2faf97eaa0059999c16834beb3a99572944c60f360f374",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-030",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:60412ed749641535aeca9a6a73407b0bac605b80f7fc93158025780f001ccc84",
+        "claim_digest": "sha256:60412ed749641535aeca9a6a73407b0bac605b80f7fc93158025780f001ccc84",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-031",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:18ec3dedc819badb16a6eb8d475d2e44aa8777b4b50da628eb1c9ec53345318f",
+        "claim_digest": "sha256:18ec3dedc819badb16a6eb8d475d2e44aa8777b4b50da628eb1c9ec53345318f",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-032",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:9f550dbb70982d73897d83b8e1c019913128ad005c42ee55baa79c25a3239eb7",
+        "claim_digest": "sha256:9f550dbb70982d73897d83b8e1c019913128ad005c42ee55baa79c25a3239eb7",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-033",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:a6a23324191e80de47999e46371939be4e017f82faca346339613382b5afb595",
+        "claim_digest": "sha256:a6a23324191e80de47999e46371939be4e017f82faca346339613382b5afb595",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-034",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:43de2b0d0d0bfef27af7682e16f7ae1310f5dd619e8f2b3efb6833458c8efa44",
+        "claim_digest": "sha256:43de2b0d0d0bfef27af7682e16f7ae1310f5dd619e8f2b3efb6833458c8efa44",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-035",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:9e45777031606e6210c988112783bd3c82cd1e8259d29a5ffaa40cf4c1b32539",
+        "claim_digest": "sha256:9e45777031606e6210c988112783bd3c82cd1e8259d29a5ffaa40cf4c1b32539",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-036",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:621b0e0984eac5165ae06bcacbf0ef3500f42648d8c0c9f1e3d47c3f9990a056",
+        "claim_digest": "sha256:621b0e0984eac5165ae06bcacbf0ef3500f42648d8c0c9f1e3d47c3f9990a056",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b3",
+          "run_nonce": "28bc5409ad374cdfb0c37c3e1fd95fe4"
+        }
+      },
+      {
+        "claim_id": "CN11-037",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:3206612d8bf83d3f8b783053b497009481b4a631029eeb64e39a42b616bf1163",
+        "claim_digest": "sha256:3206612d8bf83d3f8b783053b497009481b4a631029eeb64e39a42b616bf1163",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-038",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:3ab26ea936af2fe219e017dcb7c592557ff12b3494624f992be7faa3e24d335d",
+        "claim_digest": "sha256:3ab26ea936af2fe219e017dcb7c592557ff12b3494624f992be7faa3e24d335d",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-039",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:6e13d0c12956506dbf9daf6cba3a6e789fbf3534ad538749197d2fe5e35f1f93",
+        "claim_digest": "sha256:6e13d0c12956506dbf9daf6cba3a6e789fbf3534ad538749197d2fe5e35f1f93",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-040",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:75c4e9912c87855f562b50fcc3e9ccb2e772097c845d37f5185f2d53b94588d0",
+        "claim_digest": "sha256:75c4e9912c87855f562b50fcc3e9ccb2e772097c845d37f5185f2d53b94588d0",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-041",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:8d34682318a0fd0c9098e2e8a924dc95a91df7b6471bc61ec2c472f2746266bb",
+        "claim_digest": "sha256:8d34682318a0fd0c9098e2e8a924dc95a91df7b6471bc61ec2c472f2746266bb",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-042",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:3a0bdaaa09b6233375b4dddf8240dbfbc49094c4c1b39423c4dca067d5209f91",
+        "claim_digest": "sha256:3a0bdaaa09b6233375b4dddf8240dbfbc49094c4c1b39423c4dca067d5209f91",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-043",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:1d7756b88ec612cc6ad428fa182c8146fdc01b096f938a1a65c6ed07128645ed",
+        "claim_digest": "sha256:1d7756b88ec612cc6ad428fa182c8146fdc01b096f938a1a65c6ed07128645ed",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-044",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:2fc8db0666bc852c47688dafe4ae5c2142f176b38ee9c165a54c273a5208d86e",
+        "claim_digest": "sha256:2fc8db0666bc852c47688dafe4ae5c2142f176b38ee9c165a54c273a5208d86e",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-045",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:d4ac1ca10b1d63562a40c75c3c5950ba08887477d93f1b67851a346dc1beb698",
+        "claim_digest": "sha256:d4ac1ca10b1d63562a40c75c3c5950ba08887477d93f1b67851a346dc1beb698",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-046",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:131b6c69d622ed24087736ade29f2610eb96440ffeb69e7365172700966bff0c",
+        "claim_digest": "sha256:131b6c69d622ed24087736ade29f2610eb96440ffeb69e7365172700966bff0c",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-047",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:5e30fa6cdc39780b12470a40616656294464c7467ce716b21ebefc29ae756ea7",
+        "claim_digest": "sha256:5e30fa6cdc39780b12470a40616656294464c7467ce716b21ebefc29ae756ea7",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-048",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:363c5f277e5b6b80d1760f71e07f5c6f981202d1ed15a5f6162e77fe037addc0",
+        "claim_digest": "sha256:363c5f277e5b6b80d1760f71e07f5c6f981202d1ed15a5f6162e77fe037addc0",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b4",
+          "run_nonce": "41ad0f52a0cb4657abb0fb46b635de65"
+        }
+      },
+      {
+        "claim_id": "CN11-049",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:839e565264baf2516cb724e189614011bd3079b30f2d06fe01c9944e569699f5",
+        "claim_digest": "sha256:839e565264baf2516cb724e189614011bd3079b30f2d06fe01c9944e569699f5",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b5",
+          "run_nonce": "883c3d478fcc463b816b60879a69d84a"
+        }
+      },
+      {
+        "claim_id": "CN11-050",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:4dcb7fce82c0068c9355713fc580c524531647c0215cad17dae981c8ba8125af",
+        "claim_digest": "sha256:4dcb7fce82c0068c9355713fc580c524531647c0215cad17dae981c8ba8125af",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b5",
+          "run_nonce": "883c3d478fcc463b816b60879a69d84a"
+        }
+      },
+      {
+        "claim_id": "CN11-051",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:c98e866a294ce5ab750a8a66ccf888690a20e46f3b018944fedbdfe2225ee8a9",
+        "claim_digest": "sha256:c98e866a294ce5ab750a8a66ccf888690a20e46f3b018944fedbdfe2225ee8a9",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b5",
+          "run_nonce": "883c3d478fcc463b816b60879a69d84a"
+        }
+      },
+      {
+        "claim_id": "CN11-052",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:2ba3ccd987b3dc1dacf23e2a7e91cba48686568a95e581e9fd4b6b692df2512a",
+        "claim_digest": "sha256:2ba3ccd987b3dc1dacf23e2a7e91cba48686568a95e581e9fd4b6b692df2512a",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b5",
+          "run_nonce": "883c3d478fcc463b816b60879a69d84a"
+        }
+      },
+      {
+        "claim_id": "CN11-053",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:8e30b233f90ae3dfd66077094c4a62df2c62fa53e63c798b089badc2377f562c",
+        "prior_run": "turn-kd-30-rounds4th",
+        "prior_claim_digest": "sha256:d406064d822d9aaf73f3bdf08fa8c50d278b6c2c43a5e605daf77234e2e25f05",
+        "claim_digest": "sha256:d406064d822d9aaf73f3bdf08fa8c50d278b6c2c43a5e605daf77234e2e25f05",
+        "prior_page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "page_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds4th",
+          "task": "kd30r4-cn11f3-source-b5",
+          "run_nonce": "883c3d478fcc463b816b60879a69d84a"
+        }
+      }
+    ],
+    "adjudications": []
+  }
+}
