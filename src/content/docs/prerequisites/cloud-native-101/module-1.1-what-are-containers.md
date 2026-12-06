@@ -46,7 +46,7 @@ Correct the database address supplied when creating the container. That setting 
 
 ## Containers vs. Virtual Machines
 
-The **kernel** is the part of an operating system that manages processes and hardware. A Linux container uses the Linux kernel of the machine running it. A **virtual machine (VM)** provides virtual hardware and boots a guest operating system with its own kernel.
+The **kernel** is the core of an operating system and communicates with the hardware. A Linux container uses the Linux kernel of the machine running it. A **virtual machine (VM)** provides virtual hardware and boots a guest operating system with its own kernel.
 
 | Workload requirement | Choice | Reason |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Check the kernel dependency first. An image supplies application files and libra
 
 A Linux **namespace** gives a group of processes its own view of a system resource. A process ID, or **PID**, identifies a process within a PID namespace. The first process in a new PID namespace has PID 1 there. The same process has another PID in the enclosing namespace.
 
-A network namespace gives processes a separate view of network interfaces and port numbers. Two booking-service containers can each listen on port 8080 when they use separate network namespaces. When you **publish** a container port, Docker forwards traffic from a host port to that port inside the container. To publish port 8080 for both containers on one host address, choose a different host port for each.
+A network namespace gives processes a separate view of network interfaces and port numbers. Two booking-service containers can each listen on port 8080 when they use separate network namespaces. When you **publish** a container port, Docker forwards traffic from a host port to that port inside the container.
 
 A mount makes a source of files accessible at a path. A mount namespace lets a container have its own set of mounts.
 
@@ -193,7 +193,7 @@ lab_image=docker.io/library/alpine@sha256:469c9ea410b9215eaee7976ba6c0639039b444
 docker --context "$lab_context" image pull "$lab_image"
 ```
 
-`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it. In this example `sleep 3600` keeps the container’s process running for up to an hour.
+`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it. Use `sleep` as the lab process for the PID comparison.
 
 ```bash
 lab_id=$(docker --context "$lab_context" container create "$lab_image" sleep 3600)
@@ -213,7 +213,7 @@ docker --context "$lab_context" container top "$lab_id"
 <details>
 <summary>Check the PID for sleep</summary>
 
-Look for `sleep` in each list. Expect PID 1 in the first list and a different PID in the second. Both numbers refer to the same process, seen from different PID namespaces.
+Docker gives containers their own PID namespace by default. In the first list, PID 1 identifies the first process in that namespace. If `sleep` has another PID in the engine's list, that number identifies the same process in the enclosing namespace.
 
 </details>
 
@@ -233,7 +233,7 @@ docker --context "$lab_context" container stop -t 1 "$lab_id"
 docker --context "$lab_context" container rm "$lab_id"
 ```
 
-Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. The following `&&` prints the confirmation only after that check succeeds.
+Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. Look for the printed confirmation. If you see neither confirmation nor an error, ask your supervisor before cleanup.
 
 ```bash
 replacement_id=$(docker --context "$lab_context" container create "$lab_image" sleep 3600)
