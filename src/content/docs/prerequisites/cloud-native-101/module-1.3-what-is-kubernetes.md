@@ -30,7 +30,7 @@ Kubernetes is an open-source system for orchestrating containerized workloads. Y
 
 A node is a physical or virtual machine in the cluster. A Pod is the smallest deployable unit in Kubernetes. One Pod can contain more than one container. Containers in a Pod share the Pod's network identity, including its IP address and port space. Kubernetes places the whole Pod on one node.
 
-A Deployment describes a Pod template and the desired number of copies, called replicas. A ReplicaSet is the resource that maintains a replica count. A Deployment manages its ReplicaSets when the Pod template changes.
+A Deployment describes a Pod template and the desired number of copies, called replicas. A ReplicaSet is the resource that maintains a replica count. A Deployment sets the replica counts of its ReplicaSets, including during updates.
 
 Here is what happens when you ask for three web Pods using a Deployment.
 
@@ -41,7 +41,7 @@ Here is what happens when you ask for three web Pods using a Deployment.
 | 3 | Scheduler | Finds an eligible node for each unassigned Pod and records the assignment through the API. Resource requests and placement constraints can leave a Pod without an eligible node. |
 | 4 | Kubelet and container runtime | The kubelet on the assigned node makes sure the Pod's containers run. It uses the container runtime to run them and reports Pod status to the API server. |
 
-Steps 1–3 are control plane work. The kubelet and runtime carry out the local work on the node. `kubectl` is the command-line client for the Kubernetes API. A command that reads a resource through the API can work without a direct login to the node running the workload.
+Steps 1–3 are control plane work. The kubelet and runtime carry out the local work on the node. `kubectl` is the command-line client for the Kubernetes API. It uses a kubeconfig file to determine which cluster to contact and find its API address. A command that reads a resource through the API can work without a direct login to the node running the workload.
 
 **Predict.** The API server and the worker nodes are reachable, but the scheduler has stopped. Can you read an existing Pod? Where does a new Pod's progress stop?
 
@@ -145,7 +145,7 @@ The ReplicaSet can create a second Pod once the desired count changes. The kubel
 
 Use a fresh Bash terminal on a machine with local Docker, kind and kubectl ready. For Docker and kind installation, see [Set up the tools for your platform](/prerequisites/kubernetes-basics/module-1.1-first-cluster/#set-up-the-tools-for-your-platform). Use the kubectl version in this page's tool snapshot. Confirm Docker points to your local practice machine and that you can pull images from Docker Hub. Keep that Docker setup and the same terminal for the exercise and cleanup.
 
-This setup creates a fresh kind cluster with its own kubeconfig, the file that tells kubectl how to connect to a cluster. The shell function `labctl` runs kubectl with that file. Keep the printed name and path until cleanup. If setup reports an error, stop there and read it before continuing.
+This setup creates a fresh kind cluster with its own kubeconfig. The shell function `labctl` runs kubectl with that file. Keep the printed name and path until cleanup. If setup reports an error, stop there and read it before continuing.
 
 ```bash
 LAB_DOCKER_ID=$(docker info --format '{{.ID}}')
@@ -167,6 +167,8 @@ Look for both client and server versions. If the server version is missing and k
 
 ### Task 1. Read the cluster
 
+A namespace groups resources and gives their names a scope. The option `-n kube-system` selects the `kube-system` namespace for the Pod listing.
+
 ```bash
 labctl get nodes
 labctl get pods -n kube-system
@@ -178,7 +180,7 @@ Find the node name and whether its status is `Ready`. Find a system Pod whose na
 <details>
 <summary>Check what the listings show</summary>
 
-The local node runs the API server in this cluster. The API server handled the three read requests. The `kube-system` namespace groups system objects. A namespace scopes resource names but is only one part of isolating workloads.
+The local node runs the API server in this cluster. The API server handled the three read requests. The `kube-system` namespace holds objects Kubernetes creates for the cluster itself.
 
 </details>
 
@@ -217,7 +219,7 @@ The `hello` row should disappear. There is no ReplicaSet declaring that `hello` 
 
 ### Task 3. Delete a Pod managed by a Deployment
 
-Ask for one replica of the same image, then record the name of the Pod.
+Ask for one replica of the same image, then record the name of the Pod. The command `labctl create deployment web` gives the Pod the label `app=web`. The option `-l app=web` selects Pods with that label.
 
 ```bash
 labctl create deployment web --image="$LAB_IMAGE" --replicas=1
@@ -265,9 +267,9 @@ Check that the exact printed name is absent from the following list, then close 
 KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters
 ```
 
-### Diagnose two Pods that have not started
+### Practice Pod diagnosis and stable access
 
-Use node assignment and events to choose the next check for each Pod. The first Pod has no node assignment. The second has a node name and reports `ErrImagePull`. Which observations would you collect before changing either resource?
+Use the observations from the lab to diagnose two Pods and plan how clients should reach a replacement. The first Pod has no node assignment. The second has a node name and reports `ErrImagePull`. Which observations would you collect before changing either resource?
 
 <details>
 <summary>Check which handoff to inspect for each Pod</summary>
@@ -277,6 +279,13 @@ Read the scheduling events for the first Pod. An unmet resource request or place
 </details>
 
 If a client remembered the deleted Deployment Pod's IP address, how could you keep the client's configuration stable through the replacement? Name the object and the selector it would use in this exercise.
+
+<details>
+<summary>Check the stable address and selector</summary>
+
+Use a Service with selector `app: web` and point the client at the Service name. The replacement Pod carries the same label from the Deployment's template. It can become a backend without a change to the client's configuration.
+
+</details>
 
 ### Success criteria
 
