@@ -1,10 +1,10 @@
 # ZTT 0.8 Servers and SSH: editorial repair ED3-01 and ED3-02
 
 - Card: #2278 (rolling Zero to Terminal card). Stream epic 13636.
-- Task: `turn-kd-29-ztt08ed3`, author `claude-opus-5-5` (anthropic). Written 2026-12-06T03:17Z; revised for review rounds 1 and 2 (last revision 2026-12-06T03:53Z).
+- Task: `turn-kd-29-ztt08ed3`, author `claude-opus-5-5` (anthropic). Written 2026-12-06T03:17Z; revised for review rounds 1-3 (last revision 2026-12-06T04:08Z).
 - Scope: the two open editorial findings on #4251 from call `turn-kd-28-ztt08fix2b-ed1` (grok-4.7-high, NEEDS_CHANGES, 33/40 and 21/25; reply sha256 `f32c800598309d7d7155510a76f2c4fc2e4149e5bd9205857d840f68b5a116e6`), every other member of their two classes, and the findings of this PR's review rounds. The security conclusion that #4251's review approved is kept: verify the key out of band, record it as a line with no marker, and contact the administrator unless the stated conditions can be confirmed.
 - Covered by the standing reviewed diff exception on #2278 (issuecomment-7441146627).
-- Page before: blob `902ee085cede8a3526a311b222dc39c657e07c4c`, sha256 `8a62eee2a949de072e4479c91c3bf06ba9326be60e5d837a7097ec8361551570` (708 lines). Page after: blob `1a2d8ddea3c5c12005007478ca2fd15715dcdd45`, sha256 `113739b38e753c1c41b71b7b324a7c13162b336725db7ddf8f355d00d2a005e5` (711 lines).
+- Page before: blob `902ee085cede8a3526a311b222dc39c657e07c4c`, sha256 `8a62eee2a949de072e4479c91c3bf06ba9326be60e5d837a7097ec8361551570` (708 lines). Page after: blob `7c095bfd38f7465656d7b472c916bdae0dcd3d87`, sha256 `98bcc654f959190b3ed9b3f99689306c45dbcd08e0a1e0bb4de18db82646757e` (711 lines).
 
 Line numbers below are this page's unless marked "main". This page adds one line after main 231 and two after main 240, so main lines 232-240 are one higher here and main lines from 241 on are three higher.
 
@@ -25,6 +25,7 @@ Every double-quoted span added by this repair, checked verbatim (whitespace and 
 | 252 | "to indicate that the line contains a certification authority (CA) key" | `obsd-sshd`, https://man.openbsd.org/sshd |
 | 252 | "to indicate that the key contained on the line is revoked and must not ever be accepted" | `obsd-sshd`, https://man.openbsd.org/sshd |
 | 439, 669 | "Please contact your system administrator." | `osh-sshconnect`, https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c (the warning's format string) |
+| 439 | "is accepted if any matching line has the proper key" | `obsd-sshd`, https://man.openbsd.org/sshd ("When performing host authentication, authentication is accepted if any matching line has the proper key; ...") |
 | 439 | "the initial SSH protocol handshake and key exchange" | `obsd-ssh_config`, https://man.openbsd.org/ssh_config.5 (ConnectTimeout: "This timeout is applied both to establishing the connection and to performing the initial SSH protocol handshake and key exchange.") |
 | 439 | "how the server authentication is done" | `rfc4253`, https://www.rfc-editor.org/rfc/rfc4253 (section 6.5: "The key exchange method specifies how one-time session keys are generated for encryption and for authentication, and how the server authentication is done.") |
 | 439 | "will try to reuse the master instance's network connection rather than initiating new ones" | `obsd-ssh_config`, https://man.openbsd.org/ssh_config.5 (ControlMaster) |
@@ -42,7 +43,7 @@ Unquoted new statements and the capture text each one restates:
 | 252 | Removing those lines does not by itself verify the replacement key | `obsd-ssh-keygen` `-R`: "Removes all keys belonging to the specified hostname (with optional port number) from a known_hosts file."; `rfc4251` section 4.1 on checking the host key (when it is not checked, the connection "becomes vulnerable to active man-in-the-middle attacks") |
 | 439 | connection sharing (`ControlMaster`) | `obsd-ssh_config` ControlMaster: "Enables the sharing of multiple sessions over a single network connection." |
 | 439 | the `RevokedKeys` file shown earlier, which the server uses to refuse keys for public key authentication | `obsd-sshd_config` RevokedKeys: "Keys listed in this file will be refused for public key authentication." (page line 261 already says this) |
-| 468 | which `-E` makes an extended regular expression | `posix-grep`: "-E Match using extended regular expressions. Treat each pattern specified as an ERE" |
+| 439 | your client checks all four known-hosts files by default | page line 231 (S08-166, `obsd-ssh_config` UserKnownHostsFile and GlobalKnownHostsFile defaults) |
 
 The three checks and the conditional administrator fallback in Question 7 and Incident C step 4 are this module's guidance, not a procedure a source prescribes. Their claims (S08-171, S08-172, S08-173) are bound as mixed: the page itself plus the captures that state each mechanism (the warning, ControlMaster, RevokedHostKeys, the `@revoked` marker, the key exchange).
 
@@ -62,7 +63,7 @@ Class (i): a word that states or implies a count that does not match the list it
 | 252 | "either `@cert-authority` ... or `@revoked`" (new) | matches |
 | 254, 259, 261 | "five engineers", "five public keys", "each design", "each login", "Each engineer's public key is its own line" | matches (one key per engineer) |
 | 267 (main 264) | "two common mistakes" (treating connection as the whole job, forgetting to disconnect) | matches |
-| 267 (main 264) | "Each phase has a different question" over three phases with four questions | **member (review E2)**, fixed: "Each phase has its own questions: at the beginning, ... and ...; in the middle, ...; and at the end, ..." |
+| 267 (main 264) | "Each phase has a different question" over three phases with four questions | **member (review E2, E17)**, fixed: "The questions change as the session moves on: at the beginning, ... and ...; in the middle, ...; and at the end, ..." (no count word) |
 | 293 (main 290) | "every ordinary command keeps its spelling but changes its target" | describes all commands on the remote side; not a list |
 | 306 (main 303) | "each message points at a different stage", while the table puts two messages at "Connecting" | **member (review E8)**, fixed: "each message helps identify which stage failed" |
 | 315 (main 312) | "Each check in the last column comes from the named vendor's guide" | matches (each cell names its vendor) |
@@ -79,7 +80,7 @@ Class (i): a word that states or implies a count that does not match the list it
 | 605, 615, 663 | "either", "neither", "names both" | matches |
 | 669 (main 666) | "confirm two things" with three conditions; "If you cannot confirm both" | **member (ED3-01)**, fixed: "three things", "all three", First/Second/Third |
 
-Class (ii): a term, option or procedure step a beginner meets before the page explains it. Swept with first-use line numbers for the host-trust, key, network and diagnosis terms and for every command option on the page.
+Class (ii): a term, option or procedure step a beginner meets before the page explains it. Swept by a script inventory (`tools/inventory.py` in the evidence archive) of every backticked span in prose and a lexicon of about 150 technical words and phrases, with each term's first prose line: 292 entries. Literal example values (addresses, host names, file names, sample output and messages quoted as output) are not terms. Every remaining technical entry has a row below.
 
 | Term or option (first use) | Disposition |
 | --- | --- |
@@ -89,9 +90,9 @@ Class (ii): a term, option or procedure step a beginner meets before the page ex
 | "marker", `@cert-authority`, `@revoked` (252) | **member (ED3-02)**, fixed: defined at 252 from sshd(8) before later uses (439, 660, 669) |
 | "man-in-the-middle" (231, 250; 439 and 663 pair the term with the warning's "eavesdropping") | **member**, fixed: line 232 gives RFC 4251's first man-in-the-middle case, right after the first use |
 | `ssh-keygen -t ed25519` (203) | **member (review E3, E9)**, fixed: line 200, before the command, says `-t` selects the type of key to create, from ssh-keygen(1) |
-| `SHA256:` label (238, 250) | **member (review E3)**, fixed: line 242 says it names the fingerprint's hash algorithm (sshkey.c, digest-openssl.c, ssh_config(5) FingerprintHash) |
+| `SHA256:` label (238, 250) | **member (review E3)**, fixed: line 242, directly after the synthetic prompt that first shows it and before the learner is asked to compare fingerprints (244-250), says it names the fingerprint's hash algorithm (sshkey.c, digest-openssl.c, ssh_config(5) FingerprintHash) |
 | `ssh-keygen -lf` (247; again 465, 669) | **member (review E9)**, fixed: line 244, before the command, says `-l` shows the fingerprint of a public key file and `-f` names that file |
-| `grep -E` (468) | **member**, fixed: line 468 says `-E` makes the pattern an extended regular expression (POSIX grep) |
+| `grep -E` and its pattern (468, 471) | the sentence says in plain words what the filter keeps ("selects the lines that match its pattern, here the four settings `user`, `hostname`, `port` and `identityfile`", main's wording, restored after review E16); regular-expression syntax is not taught in this module, and the learner checks the four printed lines |
 | "server spoofing" (231) | covered by line 232 (a device that tries to mimic the legitimate server) |
 | "ordinary host-key lines" (252, 660) | glossed in place ("those without a marker"), after the marker definition |
 | "host key" (81, 137; defined 231) | 81 is a forward pointer ("Later in this module you will see how SSH checks the server's identity itself, with its host key"); 137 says the server proves its identity with it; 231 defines it |
@@ -101,6 +102,17 @@ Class (ii): a term, option or procedure step a beginner meets before the page ex
 | `BatchMode` (187), "passphrase" (213), `authorized_keys` (215), `RevokedKeys` (261), `ssh-keygen -R` (252), `ssh-keygen -p` (213), `-v`, `-p`, `-i` (162), `-f` (200), `-N`, `-C` (460), `-G`, `-F none` (468), `mktemp -d` (449), `ECONNREFUSED`, `ETIMEDOUT` (117), `localhost`, loopback (64), superuser, capabilities (353), `ignoreeof`, end-of-file (289) | explained at or before first use |
 | `rm -rf` (302), `rm -r` (478), `ls -l` (464), `ls -la` (578) | taught in the earlier module 0.3 (First Commands) |
 | DNS name (131), port (162) | taught in the prerequisite module 0.7 (DNS resolution, ports) |
+| "transport layer", "integrity protection" (115) | named, not taught: line 115 lists what the protocol's lower part provides; the module's tasks use only server authentication (taught at 231-252) and the encrypted connection (56) |
+| "hash" (231), "hash algorithm" (242) | named: a fingerprint is defined as a hash of a public key, and the learner's task is to compare two fingerprint strings (244-250); what a hash function computes is not needed for that |
+| "key exchange method" (439) | inside the quoted RFC 4253 sentence; the page glosses the phase itself ("the initial SSH protocol handshake and key exchange") and needs only that server authentication happens there |
+| "interactive shell" (56), "login shell" (170) | 137 says the server starts a shell for your remote user and your terminal becomes its window; 170 contrasts it with a one-off remote command |
+| "synopsis", "destination" (170) | explained in place: the manual's order of options, destination and command |
+| "signature" (189) | explained in place: created with the private key, checked with the public key |
+| `StrictModes`, file permissions (215) | explained in place (`sshd` refuses a file others can write unless that check is off); permissions are taught in module 0.4 |
+| `sshconnect.c` (234), `connect(2)`, `connect()` (315, 425) | provenance pointers to the OpenSSH source and the manual page; the learner reads the quoted messages, not the code |
+| exit status, `echo $?` (88) | explained in place (`0` means success, any other value an error) |
+| `#` comment lines (359) | explained in place (lines starting with `#` are ignored) |
+| `touch`, `nano`, `git pull`, `-rw-------` (88, 293, 615, 683) | taught in modules 0.3-0.6 (files, editing, Git, file modes) |
 | "jump host", "proxy" (64) | scoping qualifiers for the `localhost` claim; the learner uses neither; editorial call ed1 read them and raised no finding |
 | "session channel", "X11 and TCP connections" (289) | incidental: the prediction answer names where remote output travels and quotes when ssh(1) ends a session; no task depends on them |
 | security group rules, route table, subnet, network ACL (310, 544), network security group rules (311, 425, 550) | incidental vendor terms: each sits in a check labelled as that vendor's guide for its own servers (the "Checks in a vendor troubleshooting guide" column); the learner reports which check applies, not how to change it |
@@ -113,6 +125,7 @@ Rounds by gpt-6.2-sol (openai, native Codex), each with `SECURITY_VERDICT: PASS`
 
 - Round 1: task `turn-kd-29-ztt08ed3-r1`, head `d91fa48dfa8a6eb35592c65713a3a9692d683425`, CHANGES_REQUESTED.
 - Round 2: task `turn-kd-29-ztt08ed3-r2`, head `3215d28b23c72e9d0aded0c3132bef22f54259b5`, CHANGES_REQUESTED. It confirmed E1, E4, E5 and E7 resolved and contested E2, E3 and E6 through new findings E8, E9 and E13.
+- Round 3: task `turn-kd-29-ztt08ed3-r3`, head `9b3981da1067ebb160e0a53f5b64816b649fea88`, CHANGES_REQUESTED. It confirmed E1, E4, E5, E7, E8 and E10-E13 resolved and contested E2, E3 and E9 through E15, E16 and E17.
 
 | ID | Round, priority | Finding | Disposition |
 | --- | --- | --- | --- |
@@ -129,22 +142,25 @@ Rounds by gpt-6.2-sol (openai, native Codex), each with `SECURITY_VERDICT: PASS`
 | E11 | 2, P2 | S08-176 (`SHA256:`) had only ssh_config(5), which does not state the prefix. | Fixed: S08-176 adds `osh-sshkey` and `osh-digest-openssl`, both already retained. |
 | E12 | 2, P2 | S08-171 and S08-172 bound the module's checklist and fallback as external-only claims. | Fixed: both are mixed (the page plus the mechanism captures), like S08-173. |
 | E13 | 2, P3 | "leaves the server's identity unverified" says more than the sources. | Fixed at 252: "Removing those lines does not by itself verify the replacement key". |
+| E15 | 3, P2 | Question 7's second check does not explain why recording one verified key may not make it the only accepted key. | Fixed at 439: "Recording one key does not remove the others: sshd(8) says that host authentication "is accepted if any matching line has the proper key", and your client checks all four known-hosts files by default, so a line for this host in another of them can still be accepted. If you cannot tell which keys your client would accept for this host, that is a reason to contact the administrator." Incident C step 4 points to this answer. |
+| E16 | 3, P2 | The `grep -E` gloss introduced regular-expression syntax; the census missed transport layer, integrity protection, hash, hash algorithm and key exchange method; the `SHA256:` gloss follows its first appearance. | Fixed: line 468 is back to main's plain-language wording and the pattern has a disposition; rows added for every listed term and for the rest of a scripted first-use inventory; the `SHA256:` row states its placement. |
+| E17 | 3, P3 | "Each phase has its own questions" still distributes a plural over phases with one question. | Fixed at 267: "The questions change as the session moves on: ...". |
 
 ## Reseed and lineage
 
-- Claims: the archived ledger of #4251 (`claims-2b.txt`) with its `line=` pins shifted for the inserted lines; S08-070, S08-103, S08-108 and S08-124 rewritten from the page; and eleven claims added: S08-167 (232, RFC 4251), S08-168 (marker definition, 252), S08-169 (the `-R` limit and pointer, 252), S08-170 (Common Mistakes pointer, 388), S08-171 and S08-172 (Question 7 conditions, 439, mixed), S08-173 (step 4 conditions, 669, mixed), S08-174 (step 4 mismatch sentence, split from S08-124 unchanged), S08-175 (`-t`, 200), S08-176 (`SHA256:`, 242), S08-177 (`-l` and `-f`, 244). 166 claims, 64 sources, one carried waiver (S08-003 Killercoda link). No new capture was added; all candidates are captures that #4251's seed already retains.
-- Seed: sha256 `365b8bddaaddd601225ad08dca4bc78cf14fb40be4553e5feead0d0fd70706f7`; packet sha256 `472beff962a3a72f46464624cdfbd14b3824964ecfb9a7dea46274e8d536f215`. The seed's `page_commit` is this branch's page commit `9edcbfe5b`, because the builder records `HEAD` at seed time; no builder step reads that field.
+- Claims: the archived ledger of #4251 (`claims-2b.txt`) with its `line=` pins shifted for the inserted lines; S08-070, S08-103 and S08-124 rewritten from the page (S08-108 is back to main's text); and eleven claims added: S08-167 (232, RFC 4251), S08-168 (marker definition, 252), S08-169 (the `-R` limit and pointer, 252), S08-170 (Common Mistakes pointer, 388), S08-171 and S08-172 (Question 7 conditions, 439, mixed), S08-173 (step 4 conditions, 669, mixed), S08-174 (step 4 mismatch sentence, split from S08-124 unchanged), S08-175 (`-t`, 200), S08-176 (`SHA256:`, 242), S08-177 (`-l` and `-f`, 244). 166 claims, 64 sources, one carried waiver (S08-003 Killercoda link). No new capture was added; all candidates are captures that #4251's seed already retains.
+- Seed: sha256 `9a22270e1655d0850a3ea10aeb3d84f9f740daf1564f3c3239befee079b94477`; packet sha256 `a47b2eaa61899d079d8e9b07dbef2574daddca2716b8d9da9c984a0da7b5afcd`. The seed's `page_commit` is this branch's page commit `54d95f6cd`, because the builder records `HEAD` at seed time; no builder step reads that field.
 - Parent: the brief asked for `--parent-seed` at main's seed (sha256 `39134d3a...`) with the round-1 verdict set (sha256 `f995f7f3...`). The builder refused that packet: `refused: prior verdict set is not bound to the parent inventory`. The round-1 verdict set binds to the round-1 seed (sha256 `b9317c385a130d06109504a278525180b2aceb1f7b756e7fdbefbccc4677c27f`), which is also the parent recorded in main's seed. This seed uses that parent, the same lineage #4251 used.
 - Lineage against round 1: carried 0, re-verified 166 (source_changed 54, affected 43, touched 33, added 36), removed 10 (the same 10 #4251 removed). Changed range lines 1-711, as on #4251: every claim re-verifies in fix round 1 with or without this repair.
 - Bindings of the 88 round-1 SUPPORTED claims, main seed and page against this seed and page (`claim_bindings`): 67 unchanged; 21 changed:
   - S08-070: its own text and span (ED3-02 rewrote it; its candidates are unchanged).
   - S08-047, S08-048 and S08-131: span only (line 200), because E9 asks for the `-t` gloss before the command; their text and candidates are unchanged. S08-131 also has the lab proof blob swap.
   - S08-067: span only (lines 244-247), because E9 asks for the `-l`/`-f` gloss before the command; text and candidates unchanged.
-  - 16 by the builder-forced git-object swaps only: the page blob (`902ee085` to `1a2d8dde`) for S08-001, S08-002, S08-003, S08-084, S08-117, S08-120, S08-133, S08-134, S08-135, S08-136, S08-137 and S08-138; the lab proof blob (`44cba425` to `f2eaeee3`) for S08-068, S08-109, S08-125 and S08-127.
+  - 16 by the builder-forced git-object swaps only: the page blob (`902ee085` to `7c095bfd`) for S08-001, S08-002, S08-003, S08-084, S08-117, S08-120, S08-133, S08-134, S08-135, S08-136, S08-137 and S08-138; the lab proof blob (`44cba425` to `81a17e1a`) for S08-068, S08-109, S08-125 and S08-127.
   - No candidate was added to any claim round 1 SUPPORTED.
-- Packet: main's builder `packet` exits 0 (coverage check on; the S08-003 link gap is waived). Shadow census with this page and the lab proof stripped from every candidate list: no gap beyond the waived link. Character census of the changed lines 200, 231, 232, 242, 244, 252, 267, 306, 388, 439, 468, 545, 550, 555 and 669: every character is inside a claim except framing that main's census also left unclaimed (200: "You do not need to create a key to read this module;" and "When you create one for real use,"; 244: "This module calls that an out-of-band check."; 267 and 306: the lifecycle and connection-failure lead-ins; 388: the "Mistake" and "Why It Happens" cells; 468: "Ask `ssh` how it would read a connection command without connecting."; 545, 550, 555: the bullet labels).
-- Batch plan (`batch --parent-task turn-kd-29`, 12 claims each): 14 batches, 13 of 12 claims and one of 10; sizes 453034, 607979, 471899, 440014, 394879, 654984, 1154125, 525084, 695919, 583940, 844634, 874835, 1005570 and 657189 bytes.
+- Packet: main's builder `packet` exits 0 (coverage check on; the S08-003 link gap is waived). Shadow census with this page and the lab proof stripped from every candidate list: no gap beyond the waived link. Character census of the changed lines 200, 231, 232, 242, 244, 252, 267, 306, 388, 439, 545, 550, 555 and 669 (468 is back to main's bytes): every character is inside a claim except framing that main's census also left unclaimed (200: "You do not need to create a key to read this module;" and "When you create one for real use,"; 244: "This module calls that an out-of-band check."; 267 and 306: the lifecycle and connection-failure lead-ins; 388: the "Mistake" and "Why It Happens" cells; 545, 550, 555: the bullet labels).
+- Batch plan (`batch --parent-task turn-kd-29`, 12 claims each): 14 batches, 13 of 12 claims and one of 10; sizes 454069, 608677, 472248, 440363, 395228, 655333, 1154823, 525433, 696617, 584638, 845669, 875533, 1006268 and 657887 bytes.
 
 ## Lab proof
 
-`scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` binds page sha256 `113739b3...`; each block's page line moved by 3 for the inserted lines (452, 463, 471, 477, 503, 562, 622), and block bodies, digests and expectations are unchanged. `lab_proof.py check` exits 0. A local `run` with a scratch HOME passes 12 of 12 statements; the PR's "Lab proofs on kind" job is the execution evidence.
+`scripts/labs/proofs/ztt-0.8-servers-and-ssh.json` binds page sha256 `98bcc654...`; each block's page line moved by 3 for the inserted lines (452, 463, 471, 477, 503, 562, 622), and block bodies, digests and expectations are unchanged. `lab_proof.py check` exits 0. A local `run` with a scratch HOME passes 12 of 12 statements; the PR's "Lab proofs on kind" job is the execution evidence.
