@@ -151,11 +151,11 @@ This setup creates a fresh kind cluster with its own kubeconfig. The shell funct
 LAB_DOCKER_ID=$(docker info --format '{{.ID}}')
 LAB_DIR=$(mktemp -d "${TMPDIR:-/tmp}/cn101.XXXXXXXX")
 LAB_CLUSTER=$(printf 'cn101-%s' "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-LAB_KUBECONFIG="${LAB_DIR:?Could not make a lab directory}/kubeconfig"
+LAB_KUBECONFIG="${LAB_DIR:+$LAB_DIR/kubeconfig}"
 LAB_IMAGE=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
 printf 'Lab cluster: %s\nLab kubeconfig: %s\n' "$LAB_CLUSTER" "$LAB_KUBECONFIG"
 LAB_CREATED=no
-[[ -n "$LAB_DOCKER_ID" ]] &&
+[[ -n "$LAB_DOCKER_ID" && -d "$LAB_DIR" ]] &&
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
     --kubeconfig "$LAB_KUBECONFIG" --wait 180s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 && LAB_CREATED=yes

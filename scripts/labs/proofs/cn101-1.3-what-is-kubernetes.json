@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md",
-  "page_sha256": "a936ea1b151e590a8a1c67069926602af89f1ef3462311d499bd672c65cefb34",
+  "page_sha256": "9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 720,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 151,
       "lang": "bash",
-      "sha256": "d7a37e57457da9f18abe5250c78d6509604411db380d4452321e79b5b41dbca6",
+      "sha256": "e0cec860bbc92725ef698e25c96822200af87503efe33c1861dd4a96ce478d5d",
       "statements": 10,
       "run": "required",
       "preconditions": [
