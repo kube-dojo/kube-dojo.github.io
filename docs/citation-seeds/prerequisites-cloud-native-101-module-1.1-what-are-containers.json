@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
   "module_key": "prerequisites/cloud-native-101/module-1.1-what-are-containers",
-  "page_sha256": "c9ac4ed32488194c016b11c6d82540268c6f47ad654b0165d78e57ba1c2d250a",
-  "page_commit": "87f3868d5dba758f8cfd8af81cf89b12bc7f3516",
-  "page_blob": "3f5d565fbc1570ec0f44e0ddda08a66b534138eb",
+  "page_sha256": "90f97ebc94f6d4aa17cd9d137dafa6b4287f0f3de487c41ec4603c55bc94b2de",
+  "page_commit": "630c34f27be876948c22bfb13c1ec05e8c18301a",
+  "page_blob": "6eae5bfe193203af8df78a1a78573675e1db97e6",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -393,7 +393,7 @@
     },
     {
       "claim_id": "CN11-035",
-      "claim_text": "`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it.\n\n```bash\nlab_id=$(docker --context \"$lab_context\" container create \"$lab_image\" sleep 3600)\nprintf 'First container ID: %s\\n' \"$lab_id\"\ndocker --context \"$lab_context\" container start \"$lab_id\"",
+      "claim_text": "`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it. Use `sleep` as the lab process for the PID comparison.\n\n```bash\nlab_id=$(docker --context \"$lab_context\" container create \"$lab_image\" sleep 3600)\nprintf 'First container ID: %s\\n' \"$lab_id\"\ndocker --context \"$lab_context\" container start \"$lab_id\"",
       "line_start": 196,
       "line_end": 201,
       "kind": "external",
@@ -421,7 +421,7 @@
     },
     {
       "claim_id": "CN11-037",
-      "claim_text": "Docker gives containers their own PID namespace by default. Find `sleep` in both lists and compare its PIDs.",
+      "claim_text": "Docker gives containers their own PID namespace by default. In the first list, PID 1 identifies the first process in that namespace. If `sleep` has another PID in the engine's list, that number identifies the same process in the enclosing namespace.",
       "line_start": 216,
       "line_end": 216,
       "kind": "external",
@@ -430,7 +430,8 @@
         "https://man7.org/linux/man-pages/man7/namespaces.7.html",
         "https://docs.docker.com/reference/cli/docker/container/top/",
         "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
-        "https://docs.docker.com/reference/cli/docker/container/run/"
+        "https://docs.docker.com/reference/cli/docker/container/run/",
+        "https://docs.docker.com/reference/cli/docker/container/exec/"
       ]
     },
     {
@@ -463,7 +464,7 @@
     },
     {
       "claim_id": "CN11-040",
-      "claim_text": "Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. Look for the printed confirmation.\n\n```bash\nreplacement_id=$(docker --context \"$lab_context\" container create \"$lab_image\" sleep 3600)\nprintf 'Replacement container ID: %s\\n' \"$replacement_id\"\ndocker --context \"$lab_context\" container start \"$replacement_id\"\ndocker --context \"$lab_context\" container exec \"$replacement_id\" test ! -e /lesson-note.txt && printf 'Note is absent from the replacement.\\n'",
+      "claim_text": "Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. Look for the printed confirmation. If you see neither confirmation nor an error, ask your supervisor before cleanup.\n\n```bash\nreplacement_id=$(docker --context \"$lab_context\" container create \"$lab_image\" sleep 3600)\nprintf 'Replacement container ID: %s\\n' \"$replacement_id\"\ndocker --context \"$lab_context\" container start \"$replacement_id\"\ndocker --context \"$lab_context\" container exec \"$replacement_id\" test ! -e /lesson-note.txt && printf 'Note is absent from the replacement.\\n'",
       "line_start": 236,
       "line_end": 242,
       "kind": "external",

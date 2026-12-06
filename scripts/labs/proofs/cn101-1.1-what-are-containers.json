@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
-  "page_sha256": "c9ac4ed32488194c016b11c6d82540268c6f47ad654b0165d78e57ba1c2d250a",
+  "page_sha256": "90f97ebc94f6d4aa17cd9d137dafa6b4287f0f3de487c41ec4603c55bc94b2de",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 180,
   "blocks": [
