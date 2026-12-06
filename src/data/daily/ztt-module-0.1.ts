@@ -1,153 +1,294 @@
+/**
+ * Daily Dojo pack for Zero to Terminal Module 0.1 (What is a Computer?), written to
+ * docs/daily-dojo/pack-spec.md (#2278, #4143). Unit ids are new: no unit id of the withdrawn pack is reused.
+ * Every idea, example, correct option and explanation rests on SUPPORTED claims of the accepted
+ * ZTT 0.1 claim set; the unit-to-claim map travels with the pack review, not in this file.
+ */
+
 import type { DailyPack, DailyUnit } from './types';
 
 const MODULE_PATH = '/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/';
 const LAB_ID = "Check your computer's specs";
 const LAB_URL = `${MODULE_PATH}#hands-on-exercise-check-your-computers-specs`;
 
-const RESOURCES = {
-  title: 'Kubernetes documentation on CPU, memory, and storage resources',
-  url: 'https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/',
+const RAM_SECTION = {
+  anchor: 'cpu-and-ram-active-work-and-temporary-space',
+  title: 'CPU and RAM: Active Work and Temporary Space',
 };
-const NODE_PRESSURE = {
-  title: 'Kubernetes documentation on node pressure',
-  url: 'https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/',
+const STORAGE_SECTION = {
+  anchor: 'disk-ssd-and-files-permanent-storage',
+  title: 'Disk, SSD, and Files: Permanent Storage',
 };
-const WINDOWS_NODES = {
-  title: 'Kubernetes documentation on Linux control planes and Windows workers',
-  url: 'https://kubernetes.io/docs/concepts/windows/intro/',
+
+const WORKING_SET = {
+  title: 'Microsoft Learn: Working set',
+  url: 'https://learn.microsoft.com/en-us/windows/win32/memory/working-set',
+};
+const KERNEL_MEMORY = {
+  title: 'Linux kernel documentation: Memory management concepts',
+  url: 'https://docs.kernel.org/admin-guide/mm/concepts.html',
+};
+const FREE_MAN = {
+  title: 'free(1) manual page',
+  url: 'https://man7.org/linux/man-pages/man1/free.1.html',
+};
+const ACTIVITY_MONITOR_MEMORY = {
+  title: 'Apple Support: View memory usage in Activity Monitor on Mac',
+  url: 'https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac',
+};
+const NIST_VOLATILE = {
+  title: 'NIST glossary: volatile memory',
+  url: 'https://csrc.nist.gov/glossary/term/volatile_memory',
+};
+const FSYNC_MAN = {
+  title: 'fsync(2) manual page',
+  url: 'https://man7.org/linux/man-pages/man2/fsync.2.html',
+};
+const AUTOSAVE = {
+  title: 'Microsoft Support: What is AutoSave?',
+  url: 'https://support.microsoft.com/en-us/office/collab-files/what-is-autosave',
+};
+const WRITE_MAN = {
+  title: 'write(2) manual page',
+  url: 'https://man7.org/linux/man-pages/man2/write.2.html',
+};
+const NIST_BINARY = {
+  title: 'NIST: Prefixes for binary multiples',
+  url: 'https://physics.nist.gov/cuu/Units/binary.html',
+};
+const LSCPU_MAN = {
+  title: 'lscpu(1) manual page',
+  url: 'https://man7.org/linux/man-pages/man1/lscpu.1.html',
+};
+const DF_MANUAL = {
+  title: 'GNU coreutils manual: df invocation',
+  url: 'https://www.gnu.org/software/coreutils/manual/html_node/df-invocation.html',
 };
 
 const units: readonly DailyUnit[] = [
   {
-    id: 'ztt-0-1-memory-and-storage',
+    id: 'ztt-0-1-r2-ram-runs-short',
     number: 1,
-    title: 'Separate Working Memory From File Space',
+    title: 'When Open Programs Outgrow RAM',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Start with the names of the resources. RAM holds the data programs are working on. A filesystem holds files and reports its capacity and available space. The two numbers can appear next to each other in a spec sheet, but only one tells you how much room there is for another file. Kubernetes likewise treats memory and local storage as separate resources.',
+      'RAM is your computer’s working space: it holds the code and data of the programs you are using right now. When the programs you have open need more working space than RAM can give them, the operating system has to make room. It can drop data it can recreate later, compress what is in memory, or move less active data out to the disk. Moving data between RAM and the disk is called swapping or paging, and while it happens, switching from one program to another can slow down. Whether this happens depends on how much memory your programs actually need, so you find out by looking at memory pressure (how well memory is serving your current work) and swap activity during the slowdown.',
     workedExample: {
-      title: 'Read a sample inventory',
+      title: 'Read what happens during the pause',
       language: 'text',
-      code: 'Installed RAM: 8 GiB\nFilesystem: 200 GiB capacity, 50 GiB available',
+      code:
+        'Open: a browser with many tabs, a meeting app, a code editor\n' +
+        'You switch to the editor: it pauses for a few seconds\n' +
+        'During the pause: memory pressure is high, swap is in use and growing\n' +
+        'Free storage on the disk: plenty',
       takeaway:
-        'Use 8 GiB for the RAM entry. Use 200 GiB and 50 GiB for the file storage entry. Record both capacity and available space so you can explain each number later.',
+        'The pause comes while memory pressure is high and swap is growing, which shows the active data no longer fits in RAM; plenty of free storage does not change that.',
     },
     checks: [
       {
-        id: 'ztt-0-1-memory-and-storage-q1',
-        prompt: 'A new edit exists only in RAM when power is lost. Which version can you expect to find on storage after restarting?',
+        id: 'ztt-0-1-r2-ram-runs-short-q1',
+        prompt:
+          'Your laptop pauses every time you switch between a browser with many tabs, a meeting app and a code editor. What should you check first?',
         options: [
-          { id: 'a', label: 'The file from the last successful save.', correct: true, explanation: 'That save already wrote the file to storage. The new edit was still only in volatile memory.' },
-          { id: 'b', label: 'The saved file and the edit that existed only in RAM.', correct: false, explanation: 'Available file space does not copy an edit out of working memory. It still needs to be saved.' },
+          {
+            id: 'a',
+            label: 'How much free storage space is left on the disk.',
+            correct: false,
+            explanation:
+              'This treats storage as working space. Free disk space does not show whether RAM can hold the active data of everything you have open, so it cannot explain pauses while you switch.',
+          },
+          {
+            id: 'b',
+            label: 'Memory pressure and swap activity during the pause.',
+            correct: true,
+            explanation:
+              'Pauses when you switch between many open programs fit RAM running short. Memory pressure and swap activity, read while the pause happens, show whether the active data still fits in RAM.',
+          },
+          {
+            id: 'c',
+            label: 'How many tabs and programs you have open right now.',
+            correct: false,
+            explanation:
+              'Counting is not measuring. The same number of tabs can need very different amounts of memory; what matters is how much memory the programs actually need, and memory pressure shows that.',
+          },
         ],
       },
     ],
-    parentAnchor: 'cpu-and-ram-active-work-and-temporary-space',
-    parentSectionTitle: 'CPU and RAM: Active Work and Temporary Space',
+    parentAnchor: RAM_SECTION.anchor,
+    parentSectionTitle: RAM_SECTION.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [RESOURCES],
+    sources: [WORKING_SET, KERNEL_MEMORY, FREE_MAN, ACTIVITY_MONITOR_MEMORY],
   },
   {
-    id: 'ztt-0-1-check-during-the-delay',
+    id: 'ztt-0-1-r2-what-survives-power-loss',
     number: 2,
-    title: 'Measure During the Slow Task',
+    title: 'What Survives a Power Cut',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'The processor follows instructions. When a task feels slow, look at system-wide CPU use and the work of individual processes while the delay is happening. Also check memory pressure and file space when the symptom warrants it. Choose a first check you can explain. A single busy process or a large number on a spec sheet is too little evidence for a hardware purchase.',
+      'RAM needs power to keep its contents. Storage, the disk, keeps files when the power is off. Saving is the step that copies your work from RAM onto storage. So when the power goes out, the version you saved before the cut should normally still be there after the restart, but changes that existed only in RAM are at risk. Saving often, and autosave, shrink the amount of work that lives only in RAM. Saved does not mean safe forever: an interrupted save or a failing drive can still damage a file, which is why backups matter too.',
     workedExample: {
-      title: 'Explain a simulated slow video export',
+      title: 'Follow one document through a power cut',
       language: 'text',
-      code: 'While exporting: system-wide CPU stays 98% busy\nExport process: largest share of CPU time\nMemory pressure: low',
+      code:
+        '10:00  You save report.txt and the save finishes\n' +
+        '10:05  You type a new paragraph\n' +
+        '10:06  The power goes out',
       takeaway:
-        'CPU contention is the first hypothesis. Check whether the desktop responds when the export ends. Use the same task and the same measurements for the comparison.',
+        'The 10:00 version was already on storage, so it should normally still be there after the restart, but the new paragraph was only in RAM, which needs power to keep its contents.',
     },
     checks: [
       {
-        id: 'ztt-0-1-check-during-the-delay-q1',
-        prompt: 'The slowdown occurs only during the export. Which next observation can test that hypothesis?',
+        id: 'ztt-0-1-r2-what-survives-power-loss-q1',
+        prompt:
+          'You edit a photo on a desktop computer for an hour without saving, and the app has no autosave. Then the power goes out. After the restart, what should you normally expect to find?',
         options: [
-          { id: 'a', label: 'Check CPU activity and responsiveness after the export ends.', correct: true, explanation: 'Comparing the same measurements during and after the task helps you see whether activity tracks the symptom.' },
-          { id: 'b', label: 'Check the drive capacity printed on the box.', correct: false, explanation: 'Total drive capacity gives no timing evidence about the export or the observed CPU activity.' },
+          {
+            id: 'a',
+            label: 'The photo as it was before the hour of edits.',
+            correct: true,
+            explanation:
+              'The photo was on storage before you started editing, and storage keeps files without power. The hour of edits lived only in RAM, which loses its contents when the power goes.',
+          },
+          {
+            id: 'b',
+            label: 'The photo with your edits, which the computer was holding.',
+            correct: false,
+            explanation:
+              'This treats RAM like storage. RAM needs power to keep its contents, so edits that were never saved are at risk when the power goes out.',
+          },
+          {
+            id: 'c',
+            label: 'Neither version, since the power cut also erased the disk.',
+            correct: false,
+            explanation:
+              'Storage is the part that keeps files when the power is off. A file saved before the cut should normally still be there; an interrupted save or a failing drive is the exception, which is why backups matter.',
+          },
         ],
       },
     ],
-    parentAnchor: 'reading-symptoms-like-an-operator',
-    parentSectionTitle: 'Reading Symptoms Like an Operator',
+    parentAnchor: STORAGE_SECTION.anchor,
+    parentSectionTitle: STORAGE_SECTION.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [RESOURCES, NODE_PRESSURE],
+    sources: [NIST_VOLATILE, FSYNC_MAN, AUTOSAVE],
   },
   {
-    id: 'ztt-0-1-filesystem-for-the-path',
+    id: 'ztt-0-1-r2-full-disk',
     number: 3,
-    title: 'Check the Filesystem That Holds the File',
+    title: 'A Full Disk Stops Saving',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'When a save reports that there is no space left, start with the filesystem containing the destination. On Linux, pass its existing directory to df. Space on a different filesystem does not answer whether this destination can accept the write. Use an existing directory when the file itself could not be created.',
+      'Programs need free space on the disk whenever they write something new. When the disk fills up, you may be unable to save files, install updates or download anything. The computer can still have a fast CPU and enough RAM for what you are doing, and yet these tasks fail, because there is no room left to write the data. That is why a full disk can break programs that seem to have nothing to do with storage. So when saving fails, the first thing to look at is whether there is room for the files that need to be written, before you suspect the processor or the memory.',
     workedExample: {
-      title: 'Choose a path for the space check',
+      title: 'Two failures with one cause',
       language: 'text',
-      code: 'Failed save: project/report.txt\nExisting directory: project\nSpace check: df -h project',
+      code:
+        'Saving notes.txt: failed\n' +
+        'Downloading a file: failed\n' +
+        'Free storage left: 0 GB\n' +
+        'RAM available: plenty',
       takeaway:
-        'This gives space information for the filesystem that contains the project directory. Keep the reported mount point with the result so you can explain which filesystem you checked.',
+        'Saving and downloading both write data to storage, and the disk has no free space left, so both fail even though plenty of RAM is available.',
     },
     checks: [
       {
-        id: 'ztt-0-1-filesystem-for-the-path-q1',
-        prompt: 'The root filesystem has free space, but the project is on another mounted filesystem. Where should you look first?',
+        id: 'ztt-0-1-r2-full-disk-q1',
+        prompt: 'Saving a file fails, and an update will not install either. What should you check first?',
         options: [
-          { id: 'a', label: 'The filesystem for the project directory.', correct: true, explanation: 'That is where the file would be written. Its capacity and available space describe the relevant resource.' },
-          { id: 'b', label: 'The total RAM in the machine.', correct: false, explanation: 'RAM answers a different inventory question and does not tell you how much space the destination has.' },
+          {
+            id: 'a',
+            label: 'How much RAM your open apps are using.',
+            correct: false,
+            explanation:
+              'This mixes up RAM and storage. RAM is working space for running programs; saving and installing write to storage, and a full disk makes them fail even when there is enough RAM.',
+          },
+          {
+            id: 'b',
+            label: 'How busy the CPU is while you save.',
+            correct: false,
+            explanation:
+              'A full disk breaks saving even when the CPU is fast and has time to spare. These failures are about room to write the data, not about processing speed.',
+          },
+          {
+            id: 'c',
+            label: 'How much free storage space is left.',
+            correct: true,
+            explanation:
+              'Saving a file and installing an update both write data to storage. If the disk is full, there is no room for that data, so both fail.',
+          },
         ],
       },
     ],
-    parentAnchor: 'disk-ssd-and-files-permanent-storage',
-    parentSectionTitle: 'Disk, SSD, and Files: Permanent Storage',
+    parentAnchor: STORAGE_SECTION.anchor,
+    parentSectionTitle: STORAGE_SECTION.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [NODE_PRESSURE],
+    sources: [WRITE_MAN],
   },
   {
-    id: 'ztt-0-1-laptop-and-cluster-os',
+    id: 'ztt-0-1-r2-gb-and-gib',
     number: 4,
-    title: 'Name Where the Command Runs',
-    estimatedMinutes: 3,
+    title: 'Same Space, Two Ways of Counting',
+    estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A laptop’s operating system may differ from the operating system on a cluster node. Read the exercise before choosing where to type. For example, a Windows learner can open a Linux environment for Linux shell commands. That choice does not determine the operating system of a Kubernetes worker, and the Kubernetes control plane runs on Linux.',
+      'A size on your screen only means something together with its unit, because tools count in different ways. In decimal units, one gigabyte (GB) is one billion bytes. A gibibyte (GiB) is 1,073,741,824 bytes, so it is a little larger than a GB. On Linux, `df -h` and `free -h` count in powers of 1024, the GiB way, while `df -H` counts in powers of 1000, the GB way. The same amount of space therefore shows up as a smaller number when it is counted in GiB. A different number on the screen does not mean that storage has gone missing.',
     workedExample: {
-      title: 'Label three environments',
+      title: 'Count one disk both ways',
       language: 'text',
-      code: 'Laptop: Windows\nShell for the Linux exercise: Linux under WSL\nCluster control plane: Linux',
+      code:
+        'Disk size in GB:   1,000 GB = 1,000,000,000,000 bytes\n' +
+        'Bytes in one GiB:  1,073,741,824\n' +
+        'Same disk in GiB:  1,000,000,000,000 / 1,073,741,824 = about 931 GiB',
       takeaway:
-        'Label both the laptop and the shell in your notes. If a command fails, first check whether it was entered in the environment the exercise expects.',
+        'The bytes are the same; counting them in larger GiB steps gives a smaller number, so 1,000 GB and about 931 GiB describe the same space.',
     },
     checks: [
       {
-        id: 'ztt-0-1-laptop-and-cluster-os-q1',
-        prompt: 'A Linux command is missing in PowerShell. What does that tell you about the cluster control plane?',
+        id: 'ztt-0-1-r2-gb-and-gib-q1',
+        prompt:
+          'On a Linux computer, `df -H` shows a disk as 1.0T, but `df -h` shows the same disk as about 931G. What explains the difference?',
         options: [
-          { id: 'a', label: 'Check the local command environment first.', correct: true, explanation: 'The command was typed locally. Its availability there does not establish anything about the remote control plane.' },
-          { id: 'b', label: 'The control plane must also be running Windows.', correct: false, explanation: 'The computer used to enter commands and the machine running the control plane have independent operating systems.' },
+          {
+            id: 'a',
+            label: '`df -h` counts in GiB steps, which are larger than GB.',
+            correct: true,
+            explanation:
+              '`df -h` counts in powers of 1024 and `df -H` in powers of 1000. A GiB holds more bytes than a GB, so the same space gives a smaller number with `df -h`.',
+          },
+          {
+            id: 'b',
+            label: 'Part of the disk, about 69 GB, has gone missing.',
+            correct: false,
+            explanation:
+              'Both commands describe the same disk with different units. A different displayed number does not mean storage disappeared; nothing was lost between the two commands.',
+          },
+          {
+            id: 'c',
+            label: '`df -h` is reporting RAM here rather than storage.',
+            correct: false,
+            explanation:
+              'This mixes up RAM and storage. `df -h` summarizes space on the disk; it is `free -h` that summarizes memory.',
+          },
         ],
       },
     ],
-    parentAnchor: 'operating-systems-and-programs-the-coordination-layer',
-    parentSectionTitle: 'Operating Systems and Programs: The Coordination Layer',
+    parentAnchor: STORAGE_SECTION.anchor,
+    parentSectionTitle: STORAGE_SECTION.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [WINDOWS_NODES],
+    sources: [NIST_BINARY, FREE_MAN, LSCPU_MAN, DF_MANUAL],
   },
 ];
 
 export const ZTT_MODULE_0_1_PACK: DailyPack = {
   id: 'ztt-module-0.1',
   title: 'What Is a Computer?',
-  subtitle: 'Read your computer’s specs and choose the first check when work slows down.',
+  subtitle: 'Tell RAM from storage, and pick the first check when something goes wrong.',
   parentModulePath: MODULE_PATH,
   parentModuleTitle: 'Module 0.1: What is a Computer?',
   labId: LAB_ID,

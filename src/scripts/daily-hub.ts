@@ -420,27 +420,10 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
     const body = el(doc, 'div', 'dd-hub-body');
 
     if (started.length === 0) {
-      // First visit: prefer the CKA starting pack (cka-module-1.1 or first CKA pack),
-      // then core courses/tracks (CKAD, Fundamentals, CKS) before other courses in order.
-      const preferredCourses = ['CKA', 'CKAD', 'Fundamentals', 'CKS'];
+      // First visit (pack-spec H2): start at the first pack in curriculum order, which the
+      // server-rendered index already follows, then offer one pack from each later course.
       const starters: PackProgress[] = [];
       const seen = new Set<string>();
-      const ckaStart =
-        progress.packs.find((p) => p.entry.id === 'cka-module-1.1') ??
-        progress.packs.find((p) => p.entry.course === 'CKA');
-      if (ckaStart) {
-        starters.push(ckaStart);
-        seen.add(ckaStart.entry.course);
-      }
-      for (const course of preferredCourses) {
-        if (starters.length >= MAX_STARTERS) break;
-        if (seen.has(course)) continue;
-        const match = progress.packs.find((p) => p.entry.course === course);
-        if (match) {
-          starters.push(match);
-          seen.add(match.entry.course);
-        }
-      }
       for (const p of progress.packs) {
         if (seen.has(p.entry.course) || starters.length >= MAX_STARTERS) continue;
         seen.add(p.entry.course);

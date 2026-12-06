@@ -1,436 +1,526 @@
 /**
- * Daily Dojo pack: eight units derived from CKA Module 2.1 (Pods Deep-Dive), renewed for
- * Kubernetes 1.37 (#2280). Registered in registry.ts. Unit ids are saved-progress keys: keep them stable.
- * Facts here must stay consistent with the parent module; each unit's parentAnchor is a heading id there.
+ * Daily Dojo pack for CKA Module 2.1 (Pods Deep-Dive), written to docs/daily-dojo/pack-spec.md
+ * (#2278, #4143). The accepted lesson's inline Daily Dojo line states 8 units, so this pack keeps 8 (rule G6).
+ * Unit ids are new: no unit id of the withdrawn pack is reused. Every idea, example, correct option and
+ * explanation rests on SUPPORTED claims of the accepted CKA 2.1 claim set; the unit-to-claim map travels
+ * with the pack review, not in this file.
  */
 
 import type { DailyPack, DailyUnit } from './types';
 
-export const CKA_MODULE_2_1_PARENT_PATH = '/k8s/cka/part2-workloads-scheduling/module-2.1-pods/';
-export const CKA_MODULE_2_1_PARENT_TITLE = 'Module 2.1: Pods Deep-Dive';
-export const CKA_MODULE_2_1_LAB_ID = 'cka-2.1-pods';
-export const CKA_MODULE_2_1_LAB_URL = 'https://killercoda.com/kubedojo/scenario/cka-2.1-pods';
+const MODULE_PATH = '/k8s/cka/part2-workloads-scheduling/module-2.1-pods/';
+const LAB_ID = 'Hands-On Exercise';
+const LAB_URL = `${MODULE_PATH}#hands-on-exercise`;
 
-const SECTION_FUNDAMENTALS = 'Pod Fundamentals: What Kubernetes Actually Schedules';
-const SECTION_CREATING = 'Creating Pods Quickly Without Losing Control';
-const SECTION_LIFECYCLE = 'Lifecycle, Status, and Termination';
-const SECTION_DEBUGGING = 'Debugging Pods from Symptom to Evidence';
-const SECTION_MULTI = 'Multi-Container Pods, Init Containers, and Shared Volumes';
-const SECTION_PROBES = 'Probes, Readiness, and Runtime Health';
-
-const PODS = {
-  title: 'Kubernetes Docs: Pods',
-  url: 'https://kubernetes.io/docs/concepts/workloads/pods/',
+const SECTION_FUNDAMENTALS = {
+  anchor: 'pod-fundamentals-what-kubernetes-actually-schedules',
+  title: 'Pod Fundamentals: What Kubernetes Actually Schedules',
 };
+const SECTION_CREATING = {
+  anchor: 'creating-pods-quickly-without-losing-control',
+  title: 'Creating Pods Quickly Without Losing Control',
+};
+const SECTION_LIFECYCLE = {
+  anchor: 'lifecycle-status-and-termination',
+  title: 'Lifecycle, Status, and Termination',
+};
+const SECTION_DEBUGGING = {
+  anchor: 'debugging-pods-from-symptom-to-evidence',
+  title: 'Debugging Pods from Symptom to Evidence',
+};
+const SECTION_MULTI = {
+  anchor: 'multi-container-pods-init-containers-and-shared-volumes',
+  title: 'Multi-Container Pods, Init Containers, and Shared Volumes',
+};
+const SECTION_PROBES = {
+  anchor: 'probes-readiness-and-runtime-health',
+  title: 'Probes, Readiness, and Runtime Health',
+};
+
+const PODS = { title: 'Kubernetes documentation: Pods', url: 'https://kubernetes.io/docs/concepts/workloads/pods/' };
 const POD_LIFECYCLE = {
-  title: 'Kubernetes Docs: Pod Lifecycle',
+  title: 'Kubernetes documentation: Pod Lifecycle',
   url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/',
 };
 const POD_TERMINATION = {
-  title: 'Kubernetes Docs: Termination of Pods',
+  title: 'Kubernetes documentation: Pod termination',
   url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/',
 };
+const RESOURCES = {
+  title: 'Kubernetes documentation: Resource Management for Pods and Containers',
+  url: 'https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/',
+};
+const DEBUG_RUNNING_POD = {
+  title: 'Kubernetes documentation: Debug Running Pods',
+  url: 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/',
+};
 const SIDECARS = {
-  title: 'Kubernetes Docs: Sidecar Containers',
+  title: 'Kubernetes documentation: Sidecar Containers',
   url: 'https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/',
 };
 const INIT_CONTAINERS = {
-  title: 'Kubernetes Docs: Init Containers',
+  title: 'Kubernetes documentation: Init Containers',
   url: 'https://kubernetes.io/docs/concepts/workloads/pods/init-containers/',
 };
 const PROBES = {
-  title: 'Kubernetes Docs: Liveness, Readiness, and Startup Probes',
+  title: 'Kubernetes documentation: Liveness, Readiness, and Startup Probes',
   url: 'https://kubernetes.io/docs/concepts/workloads/pods/probes/',
 };
-const CONFIGURE_PROBES = {
-  title: 'Kubernetes Docs: Configure Liveness, Readiness and Startup Probes',
-  url: 'https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/',
-};
-const DEBUG_RUNNING_POD = {
-  title: 'Kubernetes Docs: Debug Running Pods',
-  url: 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/',
-};
-const KUBECTL_RUN = {
-  title: 'Kubernetes Docs: kubectl run',
-  url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/',
-};
-const RESIZE = {
-  title: 'Kubernetes Docs: Resize CPU and Memory Resources assigned to Containers',
-  url: 'https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/',
-};
 
-export const CKA_MODULE_2_1_UNITS: readonly DailyUnit[] = [
+const units: readonly DailyUnit[] = [
   {
-    id: 'cka-2-1-shared-pod-boundary',
+    id: 'cka-2-1-r2-shared-network',
     number: 1,
-    title: 'One Pod, One Network Namespace',
-    estimatedMinutes: 3,
-    reviewMinutes: 2,
+    title: 'Containers in a Pod Share One Network',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
     idea:
-      'The scheduler places pods. On the ordinary pod network, each pod has its own network namespace and an address per enabled IP family. Containers in the pod can use localhost, but two servers trying to listen on the same address, protocol and port can collide. Two pods can each listen on 8080 in their own network namespaces. Placement accounts for the requests of containers that run together, so an oversized helper can keep the pod Pending. An app container or native sidecar with a failing readiness probe can keep the pod out of normal Service traffic. A replacement pod can get a different IP and starts with a fresh emptyDir. Give clients a Service address.',
+      'A Pod is a group of one or more containers, and all of them share the Pod’s network namespace and its IP addresses. That has two everyday effects. First, two containers in the same Pod talk to each other through localhost. Second, they share ports: if the main application listens on TCP port 8080, a second container in that Pod cannot open the same listener in the usual configuration, so a helper uses a different port or connects to the existing one. Containers in separate Pods on the ordinary Pod network have their own addresses, so each of them can listen on 8080.',
     workedExample: {
-      title: 'Same pod, same IP',
-      language: 'bash',
-      code: [
-        "kubectl get pod web -o jsonpath='{.status.podIP}{\"\\n\"}'",
-        'kubectl exec web -c sidecar -- wget -qO- http://localhost:80/',
-      ].join('\n'),
+      title: 'One Pod, two containers',
+      language: 'text',
+      code:
+        'Pod web (one IP address)\n' +
+        '  container app     listens on TCP 8080\n' +
+        '  container helper  connects to localhost:8080\n' +
+        '  container helper  tries to listen on 8080 -> cannot, the port is taken',
       takeaway:
-        'The sidecar reaches the web container on localhost because they share one network namespace; a different pod would need the pod IP or, better, a Service.',
+        'The helper reaches the app through localhost because both share the Pod’s network, and for the same reason it cannot open a second listener on the app’s port.',
     },
     checks: [
       {
-        id: 'cka-2-1-shared-pod-boundary-q1',
-        prompt: 'Two containers in one pod both listen on port 8080. What happens?',
+        id: 'cka-2-1-r2-shared-network-q1',
+        prompt:
+          'A log helper runs in the same Pod as an app that listens on TCP port 8080. Which statement about the helper is true in the usual configuration?',
         options: [
           {
             id: 'a',
-            label: 'Both start, because each container has its own IP address.',
+            label: 'It has its own IP address, so it can also listen on 8080.',
             correct: false,
-            explanation: 'Containers in a pod share one pod IP and one network namespace, so the port space is shared too.',
+            explanation:
+              'Containers in a Pod use the Pod’s addresses; separate Pods are what get their own. Because the helper shares the app’s network, port 8080 is already taken.',
           },
           {
             id: 'b',
-            label: 'The second container fails to bind the port with address already in use.',
+            label: 'It must use the Pod’s IP address, since localhost stays inside each container.',
+            correct: false,
+            explanation:
+              'Containers in one Pod share a network namespace, so localhost is shared too. Two containers in the same Pod talk to each other through localhost.',
+          },
+          {
+            id: 'c',
+            label: 'It can reach the app on localhost:8080 but cannot also listen on 8080.',
             correct: true,
             explanation:
-              'Correct. Give co-located containers distinct ports, or split them into separate pods that each get their own IP.',
+              'Both containers share the Pod’s network namespace and IP addresses. That is why localhost reaches the app, and why a second listener on the same port fails.',
           },
         ],
       },
     ],
-    parentAnchor: 'pod-fundamentals-what-kubernetes-actually-schedules',
-    parentSectionTitle: SECTION_FUNDAMENTALS,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
+    parentAnchor: SECTION_FUNDAMENTALS.anchor,
+    parentSectionTitle: SECTION_FUNDAMENTALS.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
     sources: [PODS],
   },
   {
-    id: 'cka-2-1-generate-then-replace',
+    id: 'cka-2-1-r2-requests-and-limits',
     number: 2,
-    title: 'Generate YAML, Then Respect Immutability',
+    title: 'Requests Place the Pod, Limits Bound It',
     estimatedMinutes: 4,
-    reviewMinutes: 2,
+    reviewMinutes: 1,
     idea:
-      'kubectl run --dry-run=client -o yaml prints a valid Pod manifest without creating anything; kubectl run creates a bare Pod with restartPolicy: Always unless you pass --restart. Edit the generated file, pin the image tag, add requests, then apply it. After creation most of a pod\'s spec is immutable. A normal update may change only container and init-container images, activeDeadlineSeconds, additions to tolerations, and one narrow terminationGracePeriodSeconds case; labels and annotations are metadata and change freely. Anything else, such as a new environment variable, is refused with spec: Forbidden: pod updates may not change fields other than .... CPU and memory have their own path: the resize subresource, stable since Kubernetes 1.35, changes a running pod\'s container requests and limits in place. For any other change, replace the pod. kubectl edit keeps a refused edit in a temporary file, and kubectl replace --force -f deletes the pod and creates it again from that file.',
+      'A container’s resource settings do two different jobs. A request is a scheduling promise: Kubernetes tries to place the Pod only on a node that can satisfy the requested CPU and memory. A limit is a runtime boundary: if the container goes over it, it may be throttled for CPU or killed for memory. Limits do not replace requests, because the scheduling decision is made before the container uses any memory or CPU. So when you read a resources block, ask which number the scheduler needs now and which one only applies once the container is running.',
     workedExample: {
-      title: 'Add an env var on the exam',
-      language: 'bash',
-      code: [
-        'kubectl edit pod web            # refused; prints the temporary file path',
-        'kubectl replace --force -f /tmp/kubectl-edit-<suffix>.yaml',
-      ].join('\n'),
+      title: 'Read the resources block',
+      language: 'yaml',
+      code:
+        'resources:\n' +
+        '  requests:\n' +
+        '    memory: "64Mi"\n' +
+        '    cpu: "100m"\n' +
+        '  limits:\n' +
+        '    memory: "128Mi"\n' +
+        '    cpu: "200m"',
       takeaway:
-        'An immutable field means delete and recreate. For a pod a Deployment owns, change the template instead.',
+        'The 64Mi and 100m requests decide which node can take the Pod; the 128Mi and 200m limits only matter once the container is running.',
     },
     checks: [
       {
-        id: 'cka-2-1-generate-then-replace-q1',
-        prompt: 'Which change can a normal update make to a running bare pod?',
+        id: 'cka-2-1-r2-requests-and-limits-q1',
+        prompt:
+          'A container asks for a memory request of 64Mi and a memory limit of 128Mi. Which value does the scheduler use when it picks a node for the Pod?',
         options: [
           {
             id: 'a',
-            label: 'Changing a container image with kubectl set image.',
+            label: 'The 64Mi request, since placement is decided before memory is used.',
             correct: true,
-            explanation: 'Correct. Container images are on the short list of pod spec fields an update may change.',
+            explanation:
+              'A request is the scheduling promise: Kubernetes tries to place the Pod only on a node that can satisfy it. The decision is made before the container uses any memory.',
           },
           {
             id: 'b',
-            label: 'Adding an environment variable with kubectl patch.',
+            label: 'The 128Mi limit, since the Pod may need that much memory later.',
             correct: false,
             explanation:
-              'The API server refuses it with spec: Forbidden. Replace the pod, or change the controller template.',
+              'Limits do not replace requests. A limit is a runtime boundary that applies once the container runs; it may be killed if it goes over 128Mi.',
+          },
+          {
+            id: 'c',
+            label: 'Neither; it picks the node with the most free memory right now.',
+            correct: false,
+            explanation:
+              'The scheduler places Pods by requests, not by current usage. A node that looks quiet can still be full for scheduling when its requested capacity is already committed.',
           },
         ],
       },
     ],
-    parentAnchor: 'creating-pods-quickly-without-losing-control',
-    parentSectionTitle: SECTION_CREATING,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
-    sources: [KUBECTL_RUN, RESIZE],
+    parentAnchor: SECTION_CREATING.anchor,
+    parentSectionTitle: SECTION_CREATING.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [RESOURCES],
   },
   {
-    id: 'cka-2-1-phase-state-conditions',
+    id: 'cka-2-1-r2-phase-during-crash-loop',
     number: 3,
-    title: 'Phase, Container State and Conditions',
+    title: 'Phase Is Not the STATUS Column',
     estimatedMinutes: 4,
-    reviewMinutes: 2,
+    reviewMinutes: 1,
     idea:
-      'A pod phase is broad: Pending covers waiting to be scheduled, pulling images and running init containers; Running means bound to a node with all containers created and at least one running or restarting; Succeeded and Failed mean every container terminated and none will restart; Unknown means the node stopped reporting. Each container has its own state, Waiting, Running or Terminated, with a reason and exit code. A crashing container does not send the pod back to Pending: with a restart policy that restarts it, the phase stays Running while STATUS shows CrashLoopBackOff. Conditions give a finer view. PodScheduled, PodReadyToStartContainers (stable in Kubernetes 1.37), Initialized, ContainersReady and Ready each carry a reason and message when False, for example ContainersNotReady with containers with unready status: [web].',
+      'A Pod’s phase, such as Pending or Running, describes its broad lifecycle state. Each container also has its own state: Waiting, Running or Terminated. The STATUS column of kubectl get pods compresses these layers, and it may show a waiting reason like CrashLoopBackOff instead of the phase. Pending means one or more containers are not set up and running yet; Running means the Pod is bound to a node and at least one container is running, starting or restarting. A crashing container does not send the Pod back to Pending: with a restart policy that restarts it, the phase stays Running while STATUS shows CrashLoopBackOff.',
     workedExample: {
-      title: 'Read the conditions',
-      language: 'bash',
-      code: "kubectl get pod web -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{\"\\n\"}{end}'",
-      takeaway: 'Running with Ready=False is a readiness problem, not a crash: the first False condition names the blocker.',
+      title: 'Two views of the same Pod',
+      language: 'text',
+      code:
+        'kubectl get pods       STATUS: CrashLoopBackOff\n' +
+        'Pod phase:             Running\n' +
+        'Container state:       Waiting (reason: CrashLoopBackOff)',
+      takeaway:
+        'STATUS shows the container’s waiting reason, while the phase stays Running because the container keeps being restarted inside the same Pod.',
     },
     checks: [
       {
-        id: 'cka-2-1-phase-state-conditions-q1',
-        prompt: 'A container in a Deployment pod keeps crashing and restarting. What is the pod phase?',
+        id: 'cka-2-1-r2-phase-during-crash-loop-q1',
+        prompt:
+          'A Pod with restartPolicy: Always has a container that keeps crashing, and STATUS shows CrashLoopBackOff. Which phase does the Pod report?',
         options: [
           {
             id: 'a',
-            label: 'Pending, because the container is not running.',
+            label: 'Pending, because the crashed container has to start over.',
             correct: false,
-            explanation: 'Pending is before the containers are set up. A restarting container keeps the pod in Running.',
+            explanation:
+              'A crashing container does not send the Pod back to Pending. Pending covers a Pod whose containers are not set up yet, such as one waiting to be scheduled.',
           },
           {
             id: 'b',
-            label: 'Running, with CrashLoopBackOff in the STATUS column.',
+            label: 'Running, because the kubelet keeps restarting the container.',
             correct: true,
             explanation:
-              'Correct. STATUS shows the container\'s waiting reason; the phase stays Running while the kubelet keeps restarting it.',
+              'Running covers a Pod whose container is running, starting or restarting. With a restart policy that restarts it, the phase stays Running during the crash loop.',
+          },
+          {
+            id: 'c',
+            label: 'Failed, because the container keeps exiting with an error.',
+            correct: false,
+            explanation:
+              'Failed means every container has terminated and will not be restarted. Here the container is restarted each time, so the Pod has not failed.',
           },
         ],
       },
     ],
-    parentAnchor: 'lifecycle-status-and-termination',
-    parentSectionTitle: SECTION_LIFECYCLE,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
+    parentAnchor: SECTION_LIFECYCLE.anchor,
+    parentSectionTitle: SECTION_LIFECYCLE.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
     sources: [POD_LIFECYCLE],
   },
   {
-    id: 'cka-2-1-graceful-termination',
+    id: 'cka-2-1-r2-restart-policy',
     number: 4,
+    title: 'Restart Policy Meets the Exit Code',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'The restart policy tells the kubelet what to do after a container terminates, and it should match the kind of work. Always, the default, restarts on any termination, which suits long-running services. OnFailure restarts only on a non-zero exit, which suits work that should retry when it fails. Never does not restart. Exit code 0 means success, so the same exit leads to different results under different policies. Restarts also stay inside the Pod: the kubelet makes replacement containers in the same Pod on the same node, and a Pod is never moved to a different node.',
+    workedExample: {
+      title: 'One exit code, two policies',
+      language: 'text',
+      code:
+        'Container exits with code 0\n' +
+        'restartPolicy: Always     -> restarted, RESTARTS keeps climbing\n' +
+        'restartPolicy: OnFailure  -> stays terminated, Pod reaches Succeeded',
+      takeaway:
+        'Always treats any exit as an interruption, while OnFailure reads exit code 0 as finished work and leaves the container stopped.',
+    },
+    checks: [
+      {
+        id: 'cka-2-1-r2-restart-policy-q1',
+        prompt: 'A Pod with restartPolicy: OnFailure runs a container that exits with code 0. What happens next?',
+        options: [
+          {
+            id: 'a',
+            label: 'The kubelet restarts the container, and RESTARTS starts climbing.',
+            correct: false,
+            explanation:
+              'That is what Always does. OnFailure restarts only on a non-zero exit, and exit code 0 signals successful completion.',
+          },
+          {
+            id: 'b',
+            label: 'The Pod is moved to another node to run the work again.',
+            correct: false,
+            explanation:
+              'Restarts happen inside the same Pod on the same node, and a Pod is never moved to a different node. With exit code 0 under OnFailure there is no restart at all.',
+          },
+          {
+            id: 'c',
+            label: 'The container stays terminated, and the Pod reaches Succeeded.',
+            correct: true,
+            explanation:
+              'Under OnFailure, exit code 0 means the work completed, so the kubelet does not restart the container, RESTARTS stays at zero and the Pod reaches Succeeded.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_LIFECYCLE.anchor,
+    parentSectionTitle: SECTION_LIFECYCLE.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [POD_LIFECYCLE],
+  },
+  {
+    id: 'cka-2-1-r2-graceful-termination',
+    number: 5,
     title: 'What Happens When You Delete a Pod',
     estimatedMinutes: 4,
-    reviewMinutes: 2,
+    reviewMinutes: 1,
     idea:
-      'Deleting a pod records a deletion timestamp and a grace period, and kubectl get pods shows Terminating. The kubelet runs each container\'s preStop hook, then sends the stop signal: the image\'s STOPSIGNAL, or SIGTERM when the image sets none. Meanwhile the pod\'s EndpointSlice entries are marked terminating and not ready, so Services stop sending it new connections. When the grace period ends, the kubelet sends SIGKILL. The preStop hook spends the same grace period, with one extra 2 seconds if it is still running at the deadline. The default is 30 seconds. Native sidecars stop last: the kubelet waits until every app container has stopped, then stops the sidecars in reverse spec order. A forced delete (--grace-period=0 --force) removes the API object without waiting for the kubelet, so the containers may still be running on the node.',
+      'Deleting a Pod starts a shutdown, not an instant stop. The API server records a deletion time and a grace period, and kubectl get pods shows the Pod as Terminating. The kubelet runs each container’s preStop hook if it has one, then sends the container its stop signal: the image’s STOPSIGNAL, or SIGTERM when the image sets none. At the same time, Services stop sending the Pod new connections. If the containers are still running when the grace period runs out, the kubelet sends SIGKILL. The default grace period is 30 seconds, so an application should handle its stop signal on purpose.',
     workedExample: {
-      title: 'Watch the grace period',
-      language: 'bash',
-      code: [
-        'kubectl delete pod web --wait=false',
-        "kubectl get pod web -o jsonpath='{.metadata.deletionGracePeriodSeconds}{\"\\n\"}'",
-        'kubectl wait --for=delete pod/web --timeout=90s',
-      ].join('\n'),
-      takeaway: 'The pod lingers as Terminating while preStop and the stop signal run; that time comes out of the grace period.',
+      title: 'A delete with the default grace period',
+      language: 'text',
+      code:
+        't = 0s    kubectl delete pod web; the Pod shows Terminating\n' +
+        't = 0s    kubelet sends SIGTERM; new connections stop arriving\n' +
+        't = 30s   the app is still running; kubelet sends SIGKILL',
+      takeaway:
+        'The application had 30 seconds to finish its work after SIGTERM; when it did not stop in time, the kubelet ended it with SIGKILL.',
     },
     checks: [
       {
-        id: 'cka-2-1-graceful-termination-q1',
-        prompt: 'A pod has a 10-second preStop sleep and the default grace period. How long can the app take to exit after its stop signal?',
+        id: 'cka-2-1-r2-graceful-termination-q1',
+        prompt:
+          'You delete a Pod with default settings. Its application ignores the stop signal and keeps running. What happens to it?',
         options: [
           {
             id: 'a',
-            label: 'About 20 seconds, because preStop used 10 of the 30.',
+            label: 'The kubelet sends SIGKILL once the 30-second grace period runs out.',
             correct: true,
-            explanation: 'Correct. The preStop hook runs inside the same grace period, and SIGKILL follows when it runs out.',
+            explanation:
+              'The kubelet sends the stop signal first and waits for the grace period, 30 seconds by default. When the period runs out, it sends SIGKILL.',
           },
           {
             id: 'b',
-            label: 'A full 30 seconds, because the grace period starts after preStop.',
+            label: 'The Pod stays Terminating until the application decides to exit.',
             correct: false,
             explanation:
-              'The grace period starts at deletion. Raise terminationGracePeriodSeconds if preStop and shutdown need more time.',
+              'The grace period has an end. When it runs out, the kubelet sends SIGKILL, whether or not the application handled its stop signal.',
           },
-        ],
-      },
-    ],
-    parentAnchor: 'lifecycle-status-and-termination',
-    parentSectionTitle: SECTION_LIFECYCLE,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
-    sources: [POD_TERMINATION, SIDECARS],
-  },
-  {
-    id: 'cka-2-1-restart-policy',
-    number: 5,
-    title: 'Restart Policy and Exit Codes',
-    estimatedMinutes: 3,
-    reviewMinutes: 2,
-    idea:
-      'restartPolicy decides what the kubelet does after a container exits. Always, the default and the only value a Deployment template allows, restarts on any exit, even exit 0. OnFailure restarts only on a non-zero exit, so a clean finish leaves the container terminated, adds no restart and puts the pod in the Succeeded phase. Never restarts nothing. Restarts use a growing back-off, which is what CrashLoopBackOff names. Since Kubernetes 1.35 container restart rules are beta and on by default: an app container or a regular init container can set its own restartPolicy and restartPolicyRules that match exit codes, and a container without its own policy follows the pod\'s. Native sidecars always use Always. RESTARTS is a counter, not a cause: pair it with Last State, the exit code and logs --previous.',
-    workedExample: {
-      title: 'Restart history',
-      language: 'bash',
-      code: [
-        'kubectl get pod worker',
-        'kubectl describe pod worker | grep -A5 "Last State"',
-        'kubectl logs worker --previous',
-      ].join('\n'),
-      takeaway:
-        'RESTARTS shows how many and how long ago; Last State and --previous show why.',
-    },
-    checks: [
-      {
-        id: 'cka-2-1-restart-policy-q1',
-        prompt: 'A batch pod with restartPolicy: OnFailure exits with code 0. What do you see?',
-        options: [
           {
-            id: 'a',
-            label: 'RESTARTS keeps climbing, because the pod should keep running.',
+            id: 'c',
+            label: 'The kubelet sends SIGKILL straight away, without a grace period.',
             correct: false,
-            explanation: 'Only the Always policy restarts after exit 0.',
-          },
-          {
-            id: 'b',
-            label: 'No further restarts, and the pod reaches the Succeeded phase.',
-            correct: true,
-            explanation: 'Correct. Exit 0 is success, and OnFailure restarts only on a non-zero exit.',
+            explanation:
+              'A normal delete gives the application a grace period after its stop signal. Skipping the wait is what a forced deletion does, and only on purpose.',
           },
         ],
       },
     ],
-    parentAnchor: 'lifecycle-status-and-termination',
-    parentSectionTitle: SECTION_LIFECYCLE,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
-    sources: [POD_LIFECYCLE],
+    parentAnchor: SECTION_LIFECYCLE.anchor,
+    parentSectionTitle: SECTION_LIFECYCLE.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [POD_TERMINATION],
   },
   {
-    id: 'cka-2-1-debug-order',
+    id: 'cka-2-1-r2-pick-the-command',
     number: 6,
-    title: 'Debug From Symptom to Evidence',
+    title: 'Pick a Command That Can Answer',
     estimatedMinutes: 4,
-    reviewMinutes: 2,
+    reviewMinutes: 1,
     idea:
-      'Pick the command that answers your question. For a Pending pod, check whether it has a node assignment. For a pod that is still unscheduled, use kubectl describe pod or kubectl events --for pod/<name> and read the scheduling reason. It may name insufficient CPU, a taint, an affinity mismatch or an unbound claim. ErrImagePull means a pull failed, and ImagePullBackOff means the kubelet is waiting before another attempt. Read the pull events. CrashLoopBackOff indicates repeated failures with a restart delay. Use kubectl logs --previous and check Last State for the last exit code. A running pod can still be unready. Inspect its conditions and readiness events. Use kubectl exec for a running container with the command you need, or kubectl debug to add an ephemeral debug container if the image lacks tools. The debug profile defaults to general. Specify -c when you need a particular container in a multi-container pod.',
+      'Debugging a Pod is a narrowing process: start from the visible symptom and pick the command that can actually answer your question. A useful test is "could this command possibly answer it?" If the Pod is not scheduled yet, kubectl exec cannot help, because there is no container to enter. If the image cannot be pulled, application logs cannot help, because the process never started. In both cases kubectl describe pod is the next step, because its Events section shows what Kubernetes tried recently, such as a scheduling failure for insufficient CPU or an untolerated taint.',
     workedExample: {
-      title: 'Crash loop evidence',
-      language: 'bash',
-      code: [
-        'kubectl get pod api',
-        'kubectl logs api -c app --previous',
-        'kubectl events --for pod/api --types=Warning',
-      ].join('\n'),
-      takeaway: 'Collect evidence before you delete or patch anything; a replacement pod resets it.',
+      title: 'Match the symptom to the command',
+      language: 'text',
+      code:
+        'Pending                       -> kubectl describe pod (Events)\n' +
+        'ErrImagePull / ImagePullBackOff -> kubectl describe pod (pull events)\n' +
+        'CrashLoopBackOff              -> kubectl logs --previous\n' +
+        'Running but not working       -> kubectl exec',
+      takeaway:
+        'Each symptom points at the layer where the evidence is: before a container exists the evidence is in Events, and only a running container can be entered.',
     },
     checks: [
       {
-        id: 'cka-2-1-debug-order-q1',
-        prompt: 'A pod has been Pending for five minutes and kubectl logs returns an error. What next?',
+        id: 'cka-2-1-r2-pick-the-command-q1',
+        prompt: 'A new Pod shows Pending, and no node has been assigned to it yet. What should you run first?',
         options: [
           {
             id: 'a',
-            label: 'kubectl exec into the container to look around.',
+            label: 'kubectl exec into the container to look around inside.',
             correct: false,
-            explanation: 'A Pending pod may have no container yet, so there is nothing to enter.',
+            explanation:
+              'An unscheduled Pod has no container yet, so there is nothing to enter. The reason it is not scheduled is in the Pod’s Events.',
           },
           {
             id: 'b',
-            label: 'Read the Events with kubectl describe pod or kubectl events --for.',
+            label: 'kubectl logs on the Pod to read what the app reported.',
+            correct: false,
+            explanation:
+              'The application has not started, so it has not written anything. Reading logs first skips the Events, where scheduling failures are reported.',
+          },
+          {
+            id: 'c',
+            label: 'kubectl describe pod and read the Events section.',
             correct: true,
-            explanation: 'Correct. Events explain scheduling, volume and image failures that happen before any process runs.',
+            explanation:
+              'Events show what Kubernetes tried recently, so they explain why the Pod is still Pending, for example insufficient CPU or an untolerated taint.',
           },
         ],
       },
     ],
-    parentAnchor: 'debugging-pods-from-symptom-to-evidence',
-    parentSectionTitle: SECTION_DEBUGGING,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
+    parentAnchor: SECTION_DEBUGGING.anchor,
+    parentSectionTitle: SECTION_DEBUGGING.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
     sources: [DEBUG_RUNNING_POD],
   },
   {
-    id: 'cka-2-1-native-sidecars',
+    id: 'cka-2-1-r2-init-and-sidecar',
     number: 7,
-    title: 'Init Containers and Native Sidecars',
-    estimatedMinutes: 4,
+    title: 'Setup Steps and Helpers That Stay',
+    estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Init containers run one at a time, in spec order, and each must finish with exit 0 before the next starts and before any app container starts. A failure blocks the pod with an Init: status while the kubelet retries, or fails the pod when restartPolicy is Never. Regular init containers cannot have probes. A native sidecar is an init container with restartPolicy: Always. It counts as started once its process runs, or once its startupProbe succeeds, and only then does the kubelet start the next init container and, finally, the app containers. Its readiness probe counts toward the pod\'s Ready condition. At shutdown it stops after the app containers, in reverse spec order, and it never keeps a Job\'s pod from completing. A helper listed as a second regular container gets none of these guarantees.',
+      'A Pod can run two kinds of helper. A regular init container runs before the app containers, one at a time, and each one must complete successfully before the next init container or any app container starts. That suits a one-time setup step, such as preparing a file. A native sidecar is an init container with restartPolicy: Always. It counts as started once its process is running, then the next containers start, and it keeps running beside the app for the Pod’s whole life. Two regular app containers start with no ordering guarantee, so a second app container is the wrong place for work the app needs first.',
     workedExample: {
-      title: 'Setup, then a sidecar, then the app',
+      title: 'Both patterns in one Pod',
       language: 'yaml',
-      code: [
-        'initContainers:',
-        '- name: render-config      # runs to completion first',
-        '  image: busybox:1.38.0',
-        '- name: log-shipper        # native sidecar: starts next, stops last',
-        '  image: busybox:1.38.0',
-        '  restartPolicy: Always',
-        'containers:',
-        '- name: web',
+      code:
+        'initContainers:\n' +
+        '- name: init-config        # runs to completion first\n' +
+        '  image: busybox:1.38.0\n' +
+        '  command: [\'sh\', \'-c\', \'echo "config initialized" > /config/ready\']\n' +
+        '- name: log-shipper        # native sidecar: stays running\n' +
+        '  image: busybox:1.38.0\n' +
+        '  restartPolicy: Always\n' +
+        '  command: ["sh", "-c", "tail -F /var/log/nginx/access.log"]\n' +
+        'containers:\n' +
+        '- name: web                # starts after both\n' +
         '  image: nginx:1.30',
-      ].join('\n'),
-      takeaway: 'Commands omitted. Order in initContainers is start order; restartPolicy: Always turns an entry into a sidecar.',
+      takeaway:
+        'init-config must finish before anything after it starts, while log-shipper only has to be running; web then starts with its file ready and its helper already in place.',
     },
     checks: [
       {
-        id: 'cka-2-1-native-sidecars-q1',
-        prompt: 'Your log shipper must be reading before the app writes its first line. Where do you declare it?',
+        id: 'cka-2-1-r2-init-and-sidecar-q1',
+        prompt:
+          'An app needs a config file generated before it starts, plus a log shipper that runs for its whole life. How should the Pod run these two helpers?',
         options: [
           {
             id: 'a',
-            label: 'As a second entry under containers.',
-            correct: false,
-            explanation: 'App containers start with no ordering guarantee, so the shipper can miss the first lines.',
+            label: 'A regular init container for the file and a native sidecar for the shipper.',
+            correct: true,
+            explanation:
+              'The regular init container completes before the app starts, so the file is ready. The native sidecar starts before the app and keeps running beside it.',
           },
           {
             id: 'b',
-            label: 'Under initContainers with restartPolicy: Always.',
-            correct: true,
-            explanation: 'Correct. A native sidecar starts before the app containers and stops after them.',
+            label: 'Two regular init containers, one for the file and one for the shipper.',
+            correct: false,
+            explanation:
+              'A regular init container must complete before the next container starts. A log shipper that keeps running would never complete, so the app would never start.',
+          },
+          {
+            id: 'c',
+            label: 'Two extra app containers, so the file and the shipper start alongside the app.',
+            correct: false,
+            explanation:
+              'App containers start with no ordering guarantee, so the app may start before its file exists. Work the app needs first belongs in an init container.',
           },
         ],
       },
     ],
-    parentAnchor: 'multi-container-pods-init-containers-and-shared-volumes',
-    parentSectionTitle: SECTION_MULTI,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
-    sources: [SIDECARS, INIT_CONTAINERS],
+    parentAnchor: SECTION_MULTI.anchor,
+    parentSectionTitle: SECTION_MULTI.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [INIT_CONTAINERS, SIDECARS],
   },
   {
-    id: 'cka-2-1-probe-consequences',
+    id: 'cka-2-1-r2-probe-consequences',
     number: 8,
-    title: 'Probes and Their Consequences',
-    estimatedMinutes: 4,
+    title: 'Choose a Probe by What Failure Does',
+    estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Choose a probe by what its failure does. When a liveness or startup probe reaches its failure threshold, the kubelet stops the container and applies its restart policy. Readiness failure alone causes no restart. READY drops, the Ready condition turns False, and normal Service traffic stops going to the pod. A configured startup probe delays liveness and readiness checks until it succeeds. Probes can use HTTP, TCP, gRPC or exec. Defaults apply when you omit timing fields: periodSeconds 10, timeoutSeconds 1, successThreshold 1 and failureThreshold 3. Keep liveness checks cheap and local. Put critical dependency checks in readiness when the app cannot serve requests without the dependency.',
+      'Each probe has a different consequence when it fails. When liveness fails, the kubelet stops the container and its restart policy decides whether it starts again, so liveness suits conditions a restart can fix, such as a stuck process. When readiness fails, the Pod’s Ready condition becomes False and it stops receiving new Service traffic, but nothing is restarted, so readiness suits "this Pod cannot take traffic right now". A startup probe holds back liveness and readiness until it succeeds, which gives a slow-starting application its own startup budget. A check on an outside dependency, such as a database, belongs in readiness, not in liveness.',
     workedExample: {
-      title: 'Readiness without restarts',
-      language: 'yaml',
-      code: [
-        'readinessProbe:',
-        '  httpGet:',
-        '    path: /ready',
-        '    port: 8080',
-        '  periodSeconds: 5      # timeoutSeconds 1 and failureThreshold 3 by default',
-      ].join('\n'),
-      takeaway: 'A failing readiness probe removes traffic and leaves the process alone.',
+      title: 'The same slow database, two probe choices',
+      language: 'text',
+      code:
+        'Health endpoint waits on a database query; the database slows down\n' +
+        'Used for liveness  -> repeated restarts, more cold starts, more load\n' +
+        'Used for readiness -> the Pod stops getting new traffic until it recovers',
+      takeaway:
+        'A restart cannot fix a slow database, so using that endpoint for liveness makes things worse, while readiness only pauses traffic until the dependency recovers.',
     },
     checks: [
       {
-        id: 'cka-2-1-probe-consequences-q1',
-        prompt: 'A /health endpoint that queries the database is used as a liveness probe. The database slows down. What happens?',
+        id: 'cka-2-1-r2-probe-consequences-q1',
+        prompt:
+          'An application’s health endpoint waits on a database query, and the database sometimes slows down. Which probe should use that endpoint?',
         options: [
           {
             id: 'a',
-            label: 'Pods stop receiving traffic but keep running.',
+            label: 'Liveness, so the kubelet restarts the app until the database recovers.',
             correct: false,
-            explanation: 'That is what a readiness probe does. Liveness failures stop the container.',
+            explanation:
+              'This puts a dependency check in liveness. A restart cannot fix the database, and repeated cold starts can add to its load.',
           },
           {
             id: 'b',
-            label: 'The kubelet stops and restarts the containers, adding cold starts to the outage.',
+            label: 'Liveness with a longer timeout, so slow answers still count as passing.',
+            correct: false,
+            explanation:
+              'A longer timeout still leaves liveness tied to the database: a long enough slowdown restarts the app anyway. Liveness should check the process itself.',
+          },
+          {
+            id: 'c',
+            label: 'Readiness, so the Pod stops receiving new traffic until the database recovers.',
             correct: true,
-            explanation: 'Correct. Move the dependency check to readiness and keep liveness for process health.',
+            explanation:
+              'A failed readiness probe stops new traffic without restarting anything, which is the right response to a dependency that is temporarily slow.',
           },
         ],
       },
     ],
-    parentAnchor: 'probes-readiness-and-runtime-health',
-    parentSectionTitle: SECTION_PROBES,
-    labId: CKA_MODULE_2_1_LAB_ID,
-    labUrl: CKA_MODULE_2_1_LAB_URL,
-    sources: [PROBES, CONFIGURE_PROBES],
+    parentAnchor: SECTION_PROBES.anchor,
+    parentSectionTitle: SECTION_PROBES.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [PROBES],
   },
 ];
 
 export const CKA_MODULE_2_1_PACK: DailyPack = {
   id: 'cka-module-2.1',
-  title: 'CKA Pods Deep-Dive',
-  subtitle:
-    'Eight 3–5 minute units from CKA Module 2.1 — the shared pod boundary, immutable pod specs, phases and conditions, graceful termination, restart policy, debugging order, native sidecars and probes.',
-  parentModulePath: CKA_MODULE_2_1_PARENT_PATH,
-  parentModuleTitle: CKA_MODULE_2_1_PARENT_TITLE,
-  labId: CKA_MODULE_2_1_LAB_ID,
-  labUrl: CKA_MODULE_2_1_LAB_URL,
-  units: CKA_MODULE_2_1_UNITS,
+  title: 'Pods Deep-Dive',
+  subtitle: 'Read a Pod’s state, pick the right helper and probe, and predict what Kubernetes does next.',
+  parentModulePath: MODULE_PATH,
+  parentModuleTitle: 'Module 2.1: Pods Deep-Dive',
+  labId: LAB_ID,
+  labUrl: LAB_URL,
+  units,
 };

@@ -1,10 +1,24 @@
 ---
-import DailyNotice from './index.astro';
+/**
+ * One Daily Dojo route: /daily/<pack-id>/. Owner preview (#2278, #4143): the preview packs rebuilt
+ * to docs/daily-dojo/pack-spec.md serve practice; every other published pack id keeps the rebuild
+ * notice, so no published URL returns 404.
+ */
+import DailyNotice from '../../components/daily/DailyNotice.astro';
+import DailyPackView from '../../components/daily/DailyPackView.astro';
+import { DAILY_PREVIEW_IDS } from '../../components/daily/preview';
 import { DAILY_PACKS } from '../../data/daily/packs';
+import type { DailyPack } from '../../data/daily/types';
 
 export function getStaticPaths() {
-  return DAILY_PACKS.map(({ id }) => ({ params: { pack: id } }));
+  return DAILY_PACKS.map((pack) => ({ params: { pack: pack.id }, props: { pack } }));
 }
+
+interface Props {
+  pack: DailyPack;
+}
+
+const { pack } = Astro.props;
 ---
 
-<DailyNotice />
+{DAILY_PREVIEW_IDS.includes(pack.id) ? <DailyPackView pack={pack} /> : <DailyNotice />}

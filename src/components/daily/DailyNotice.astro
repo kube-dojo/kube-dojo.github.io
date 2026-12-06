@@ -1,0 +1,32 @@
+---
+import { DAILY_FEATURE_NAME } from '../../data/daily/types';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{DAILY_FEATURE_NAME} | KubeDojo</title>
+  </head>
+  <body>
+    <main>
+      <h1>{DAILY_FEATURE_NAME}</h1>
+      <p>We're rebuilding {DAILY_FEATURE_NAME}. For the full lessons, start with <a href="/prerequisites/zero-to-terminal/">Zero to Terminal</a>.</p>
+    </main>
+  </body>
+</html>
+
+<style>
+  :global(html) {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+  }
+
+  main {
+    max-width: 40rem;
+    margin: 4rem auto;
+    padding-inline: 1rem;
+  }
+</style>

@@ -1,0 +1,152 @@
+---
+/**
+ * Player view of one Daily Dojo pack, rendered by src/pages/daily/[pack].astro for a preview pack.
+ * Inlines only its own pack as parser-safe JSON for the player; without JavaScript the first unit
+ * stays readable. Moved here unchanged from the pre-#4144 page so the player script is a top-level
+ * script of this component.
+ */
+import DailyDojoLayout from '../../layouts/DailyDojo.astro';
+import {
+  dailyAnchor,
+  dailyPackPlace,
+  dailyPackRoute,
+  serializeForScript,
+} from '../../data/daily/packs';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE, type DailyPack } from '../../data/daily/types';
+import { resolveLabLink } from '../../scripts/daily-player';
+
+interface Props {
+  pack: DailyPack;
+}
+
+const { pack } = Astro.props;
+const place = dailyPackPlace(pack);
+const firstUnit = pack.units[0];
+const firstLab = resolveLabLink(firstUnit.labUrl, firstUnit.labId);
+const pageTitle = `${pack.title} · ${DAILY_FEATURE_NAME} | KubeDojo`;
+const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-dojo.github.io').href;
+---
+
+<DailyDojoLayout title={pageTitle} description={pack.subtitle} canonical={canonical}>
+  <section class="dd-hero dd-hero-compact">
+    <div class="dd-hero-inner">
+      <nav class="dd-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href={DAILY_ROUTE}>{DAILY_FEATURE_NAME}</a></li>
+          <li><a href={`${DAILY_ROUTE}#${dailyAnchor('section', `${place.track}/${place.section}`)}`}>{place.sectionLabel || place.trackLabel}</a></li>
+          <li><span aria-current="page">{place.moduleLabel}</span></li>
+        </ol>
+      </nav>
+      <h1>{pack.title}</h1>
+      <p class="dd-hero-sub">{pack.subtitle}</p>
+      <p class="dd-privacy-note">
+        Progress stays only in this browser: no account, no cookies, no analytics.
+        <a href={`${DAILY_ROUTE}#saved-progress`}>Saved progress</a> · <a href={DAILY_ROUTE}>All packs</a>
+      </p>
+    </div>
+  </section>
+
+  <div class="dd-main" data-daily-root>
+    <div class="dd-sr-only" aria-live="polite" aria-atomic="true" data-daily-live></div>
+    <script type="application/json" data-daily-pack set:html={serializeForScript(pack)} />
+
+    <div data-daily-notice hidden></div>
+
+    <div class="dd-stats" data-daily-stats aria-label="Daily progress summary">
+      <div class="dd-stat" data-stat="completed">
+        <span class="dd-stat-value">0 / {pack.units.length}</span>
+        <span class="dd-stat-label">Completed</span>
+      </div>
+      <div class="dd-stat" data-stat="streak">
+        <span class="dd-stat-value">0 days</span>
+        <span class="dd-stat-label">Streak</span>
+      </div>
+      <div class="dd-stat" data-stat="due">
+        <span class="dd-stat-value">0</span>
+        <span class="dd-stat-label">Due today</span>
+      </div>
+      <div class="dd-stat" data-stat="best">
+        <span class="dd-stat-value">0 days</span>
+        <span class="dd-stat-label">Best streak</span>
+      </div>
+    </div>
+
+    <section data-daily-plan aria-label="Today's study plan">
+      <div class="dd-plan-card" data-plan-mode="new">
+        <h2 class="dd-plan-title">Today's 3–5 minute lesson</h2>
+        <p class="dd-plan-desc">
+          Up next: Unit {firstUnit.number} — {firstUnit.title} (~{firstUnit.estimatedMinutes} min).
+        </p>
+        <noscript><p class="dd-plan-desc">Turn on JavaScript to check answers and save progress. The first unit is below.</p></noscript>
+      </div>
+    </section>
+
+    <div class="dd-workspace">
+      <section data-daily-unit aria-label="Active daily unit">
+        <article class="dd-lesson" data-unit-id={firstUnit.id} aria-labelledby="dd-lesson-title">
+          <header class="dd-lesson-header">
+            <div class="dd-lesson-meta">
+              <span class="dd-tag dd-tag-num">Unit {firstUnit.number} of {pack.units.length}</span>
+              <span class="dd-tag dd-tag-time">~{firstUnit.estimatedMinutes} min</span>
+            </div>
+            <h2 class="dd-lesson-title" id="dd-lesson-title" tabindex="-1">{firstUnit.title}</h2>
+          </header>
+          <section class="dd-section">
+            <h3 class="dd-section-label">Core idea</h3>
+            <p class="dd-idea">{firstUnit.idea}</p>
+          </section>
+          <section class="dd-section dd-example">
+            <h3 class="dd-section-label" id="dd-example-title">Worked example: {firstUnit.workedExample.title}</h3>
+            <pre class="dd-code" tabindex="0" role="region" aria-labelledby="dd-example-title"><code>{firstUnit.workedExample.code}</code></pre>
+            <p class="dd-takeaway">{firstUnit.workedExample.takeaway}</p>
+          </section>
+          <footer class="dd-lesson-footer" data-unit-links>
+            <div class="dd-deep-links">
+              <a class="dd-link-card" data-parent-link href={`${pack.parentModulePath}#${firstUnit.parentAnchor}`}>
+                <span class="dd-link-kicker">Full module section</span>
+                <span class="dd-link-main">{firstUnit.parentSectionTitle} &rarr;</span>
+              </a>
+              {firstLab && (
+                <a
+                  class="dd-link-card"
+                  data-lab-link
+                  href={firstLab.href}
+                  target={firstLab.external ? '_blank' : undefined}
+                  rel={firstLab.external ? 'noopener noreferrer' : undefined}
+                >
+                  <span class="dd-link-kicker">{firstLab.kicker}</span>
+                  <span class="dd-link-main">{firstLab.main}</span>
+                  {firstLab.external && <span class="dd-sr-only"> (opens in a new tab)</span>}
+                </a>
+              )}
+            </div>
+            <p class="dd-sources">
+              <span class="dd-sources-label">Official documentation: </span>
+              {firstUnit.sources.map((src, index) => (
+                <>
+                  {index > 0 && ' · '}
+                  <a class="dd-source-link" href={src.url} target="_blank" rel="noopener noreferrer">
+                    {src.title}<span class="dd-sr-only"> (opens in a new tab)</span>
+                  </a>
+                </>
+              ))}
+            </p>
+          </footer>
+        </article>
+      </section>
+
+      <details class="dd-units" data-daily-units open>
+        <summary>All units ({pack.units.length})</summary>
+        <nav data-daily-nav aria-label="Units in this pack">
+          <ol class="dd-unit-list dd-unit-list-static">
+            {pack.units.map((unit) => <li>Unit {unit.number}: {unit.title}</li>)}
+          </ol>
+        </nav>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    import '../../scripts/daily-player';
+  </script>
+</DailyDojoLayout>

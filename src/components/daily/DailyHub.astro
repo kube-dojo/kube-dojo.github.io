@@ -20,17 +20,33 @@ interface Props {
 
 const { tracks, courses, index, totalPacks } = Astro.props;
 
-// Curriculum route order with Certifications/Kubernetes first.
+// Curriculum order (pack-spec H1): site tab order, Fundamentals first. Preview approximation;
+// the full build derives tab and section order from the astro.config.mjs sidebar.
 const TRACK_ORDER: readonly string[] = [
-  'k8s',
   'prerequisites',
   'linux',
   'cloud',
+  'k8s',
   'platform',
   'on-premises',
   'ai',
   'ai-ml-engineering',
 ];
+
+// Fundamentals sections in astro.config.mjs sidebar order (H1); other tracks keep path order.
+const SECTION_ORDER: readonly string[] = [
+  'prerequisites/zero-to-terminal',
+  'prerequisites/cloud-native-101',
+  'prerequisites/kubernetes-basics',
+  'prerequisites/philosophy-design',
+  'prerequisites/git-deep-dive',
+  'prerequisites/modern-devops',
+];
+
+function sectionRank(sectionKey: string): number {
+  const idx = SECTION_ORDER.indexOf(sectionKey);
+  return idx >= 0 ? idx : SECTION_ORDER.length;
+}
 
 // Human track labels extending src/data/curriculum-labels.ts for tracks not yet in SEGMENT_LABELS.
 const TRACK_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
@@ -60,17 +76,19 @@ const orderedTracks = [...tracks]
   .map((track) => ({
     ...track,
     label: humanTrackLabel(track),
-    sections: track.sections.map((section) => ({
-      ...section,
-      label: humanSectionLabel(track.track, section.key, section.label),
-    })),
+    sections: track.sections
+      .map((section) => ({
+        ...section,
+        label: humanSectionLabel(track.track, section.key, section.label),
+      }))
+      .sort((a, b) => sectionRank(a.key) - sectionRank(b.key)),
   }))
   .sort((a, b) => {
     const diff = trackRank(a.track) - trackRank(b.track);
     return diff !== 0 ? diff : a.label.localeCompare(b.label, 'en');
   });
 
-// Order index entries to follow curriculum track order (CKA/Certifications first).
+// Order index entries to follow curriculum order (Fundamentals first).
 const indexById = new Map(index.map((e) => [e.id, e]));
 const orderedIndex: DailyIndexEntry[] = [];
 const addedIds = new Set<string>();
@@ -100,27 +118,10 @@ const headerSub =
     ? `Master ${totalPacks} curriculum modules across ${orderedTracks.length} tracks in 3–5 minute active-recall units — browser-only progress, zero analytics.`
     : `Practice ${courseList} in 3–5 minute active-recall units with spaced review — browser-only progress, zero analytics.`;
 
-// First-visit "Start here": prefer the CKA starting pack (cka-module-1.1 or first CKA pack),
-// then CKAD and Fundamentals/CKS (or next distinct courses in curriculum order), capped at 3.
-const PREFERRED_STARTER_COURSES: readonly string[] = ['CKA', 'CKAD', 'Fundamentals', 'CKS'];
+// First-visit "Start here" (pack-spec H2): the first pack in curriculum order, then one pack
+// from each later course, capped at 3.
 const starters: DailyIndexEntry[] = [];
 const seenCourses = new Set<string>();
-const ckaStart =
-  orderedIndex.find((entry) => entry.id === 'cka-module-1.1') ??
-  orderedIndex.find((entry) => entry.course === 'CKA');
-if (ckaStart) {
-  starters.push(ckaStart);
-  seenCourses.add(ckaStart.course);
-}
-for (const course of PREFERRED_STARTER_COURSES) {
-  if (starters.length >= 3) break;
-  if (seenCourses.has(course)) continue;
-  const match = orderedIndex.find((entry) => entry.course === course);
-  if (match) {
-    starters.push(match);
-    seenCourses.add(match.course);
-  }
-}
 for (const entry of orderedIndex) {
   if (starters.length >= 3) break;
   if (seenCourses.has(entry.course)) continue;
