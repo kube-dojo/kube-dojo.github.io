@@ -118,7 +118,7 @@ sudo apt install htop
 brew install htop
 ```
 
-Those two commands express the same goal on different platforms. `apt` needs root privileges for real execution, so the Ubuntu command runs `apt` through `sudo`, which runs it as root. On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package can also install packages it requires, and `dpkg` keeps the record of installed packages.
+Those two commands express the same goal on different platforms. For an ordinary user, a simulated `apt` install notes by default that `apt` needs root privileges for real execution, so the Ubuntu command runs `apt` through `sudo`, which runs it as root. On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package can also install packages it requires, and `dpkg` keeps the record of installed packages.
 
 | Package Manager | Operating System | Install Command |
 |-----------------|------------------|-----------------|
@@ -145,7 +145,7 @@ apt install htop
 sudo apt install htop
 ```
 
-The first command runs `apt` as your ordinary user, without the root privileges `apt` needs for real execution. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. Task 2 lets you try the first command; if your lab shell is already root, skip that step.
+The first command runs `apt install` as your ordinary user, without the root privileges that APT says a real install needs. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. Task 2 lets you try the first command; if your lab shell is already root, skip that step.
 
 When `sudo` asks for a password, it normally turns off echo while you type, so the screen shows nothing. Type carefully and press Enter; the keyboard is still working. The `sudo` configuration can change this behavior.
 
@@ -406,7 +406,7 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Mistake | What Happens | How to Fix It |
 |---------|--------------|---------------|
-| Forgetting `sudo` with `apt install` on Linux | `apt` runs as your ordinary user, without the root privileges it needs for real execution. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
+| Forgetting `sudo` with `apt install` on Linux | `apt install` runs as your ordinary user, without the root privileges that APT says a real install needs. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
 | Using `sudo` with Homebrew formula installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
 | Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
@@ -438,7 +438,7 @@ The shared concept is that these package managers can search for packages, handl
 
 <details><summary>Question 4: You evaluate a security update for a command-line tool on a shared development server. Why is "always auto-upgrade everything immediately" too simplistic, and what safer workflow should you use?</summary>
 
-Automatic upgrades download and install new versions without anyone reading the plan first. OWASP counts both untested compatibility of updated libraries and failure to upgrade in a timely fashion as signs of vulnerable components, and NIST describes patch management as identifying, prioritizing, acquiring, installing and verifying the installation of updates. Refresh metadata, read the planned changes before you confirm, test the update where you can, apply it promptly, and verify the installed version afterward.
+Automatic upgrades download and install new versions without anyone reading the plan first. OWASP counts both untested compatibility of updated libraries and failure to upgrade in a timely fashion as signs of vulnerable components, and NIST describes patch management as identifying, prioritizing, acquiring, installing and verifying the installation of updates. Refresh metadata, preview the upgrade with `apt-get upgrade -s`, which simulates it without changing the system, test the update where you can, apply it promptly, and verify the installed version afterward.
 
 </details>
 
@@ -508,7 +508,7 @@ On macOS, install the same tool with Homebrew. Notice again that both commands n
 brew install htop
 ```
 
-Run `htop` after installation. Explore the meters at the top of the screen and the process list below them, then press `q` to quit the interactive screen.
+Run `htop` after installation. Explore the meters at the top of the screen and the process list, then press `q` to quit the interactive screen.
 
 ```bash
 htop
@@ -516,7 +516,7 @@ htop
 
 <details><summary>Solution notes for Task 2</summary>
 
-Without `sudo`, `apt install` runs as your ordinary user, without the root privileges `apt` needs for real execution. A successful `htop` run opens the interactive interface. If the command is missing, verify that the install completed successfully and that you are using the same terminal environment where the package manager placed the executable.
+Without `sudo`, `apt install` runs as your ordinary user, without the root privileges that APT says a real install needs. A successful `htop` run opens the interactive interface. If the command is missing, verify that the install completed successfully and that you are using the same terminal environment where the package manager placed the executable.
 
 </details>
 
@@ -598,7 +598,7 @@ htop --version
 
 <details><summary>Solution notes for Task 4</summary>
 
-The installed list, the search results and a version string answer the three questions. When `apt` output goes into a pipe, `apt` also prints a warning that it does not have a stable CLI interface; the warning does not stop the command. `apt search` searches each machine's own list of available packages, which `apt update` downloads from that machine's configured sources. Keep the version string for your setup notes.
+The installed list, the search results and a version string answer the three questions. When `apt` output goes into a pipe, `apt` by default also prints a warning that it does not have a stable CLI interface; the warning does not stop the command. `apt search` searches each machine's own list of available packages, which `apt update` downloads from that machine's configured sources. Keep the version string for your setup notes.
 
 </details>
 
