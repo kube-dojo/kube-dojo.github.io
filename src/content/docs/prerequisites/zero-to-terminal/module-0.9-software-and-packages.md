@@ -397,7 +397,7 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Situation | Prefer | Reason |
 |-----------|--------|--------|
-| Installing a terminal utility such as `htop` or `tree` | `apt`, `dnf`, `pacman`, or `brew` | Each of these has commands to install, upgrade and remove packages. |
+| Installing a terminal utility | `apt`, `dnf`, `pacman`, or `brew` | Each of these has commands to install, upgrade and remove packages. |
 | Installing a fast-moving vendor CLI | Official vendor repository or installer | The vendor documents its supported install methods and versions; for `kubectl`, the Kubernetes documentation also states which cluster versions it supports. |
 | Installing libraries for one application | Project-level package manager or isolated environment | A Python virtual environment, for example, has its own installed Python packages, isolated from other environments. |
 | Diagnosing what is already installed | Package metadata commands | In `dpkg-query --list` output, the second status letter shows whether a package is installed (`i`) or only its configuration files remain (`c`). |
