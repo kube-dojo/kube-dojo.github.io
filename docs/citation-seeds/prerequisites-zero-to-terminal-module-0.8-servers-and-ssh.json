@@ -2,13 +2,13 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.8-servers-and-ssh",
-  "page_sha256": "eda50baf6c75d3cf9f97df7fb9b94c844b61f4ede173bd4761034fd4f634b68c",
-  "page_commit": "47d35bee6e700edaabf474e456c13e4d1560c5c3",
-  "page_blob": "c322720db8c5c676cdc90ff5569f2387612a010b",
+  "page_sha256": "cc54365110dee07b4ca87c4ddf9a18dd159c6bf03669b025b09f936774b22a64",
+  "page_commit": "f18cf877cff8697038e04e04e1e425d4035f11a6",
+  "page_blob": "551de446b75aa624a2c715e0190381266dd7e327",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-zero-to-terminal-module-0.8-ed3-repair.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-zero-to-terminal-module-0.8-ed4-repair.md"
   },
   "claims": [
     {
@@ -18,7 +18,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -29,10 +29,10 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
-        "git-object://30fe75ff2d036f929007e995b850013141cf09e8"
+        "git-object://953e1b9649a0a99472917cede169ef26fc386856"
       ]
     },
     {
@@ -42,7 +42,7 @@
       "line_end": 12,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/index.json"
       ]
     },
@@ -53,7 +53,7 @@
       "line_end": 14,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b"
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327"
       ]
     },
     {
@@ -63,7 +63,7 @@
       "line_end": 16,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -74,7 +74,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
@@ -98,7 +98,7 @@
       "line_end": 35,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man7.org/linux/man-pages/man1/hostname.1.html",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
@@ -163,7 +163,7 @@
       "line_end": 62,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -198,7 +198,7 @@
       "line_end": 71,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -254,7 +254,7 @@
       "line_end": 88,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
@@ -278,7 +278,7 @@
       "line_end": 107,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man.openbsd.org/ssh",
         "https://en.wikipedia.org/wiki/Server_(computing)"
       ]
@@ -592,7 +592,7 @@
     },
     {
       "claim_id": "S08-175",
-      "claim_text": "In the command below, `-t ed25519` selects the type of key to create; ssh-keygen(1) lists `ed25519` among the possible values.",
+      "claim_text": "In the command below, `-t ed25519` selects the type of key to create; the `ssh-keygen` manual lists `ed25519` among the possible values.",
       "line_start": 200,
       "line_end": 200,
       "kind": "external",
@@ -731,7 +731,7 @@
     },
     {
       "claim_id": "S08-176",
-      "claim_text": "In that prompt, `SHA256:` names the fingerprint's hash algorithm: ssh_config(5) says `FingerprintHash` \"Specifies the hash algorithm used when displaying key fingerprints\" and that sha256 is the default.",
+      "claim_text": "In that prompt, `SHA256:` names the fingerprint's hash algorithm. The client's `FingerprintHash` option sets the algorithm used to display key fingerprints, and the `ssh_config` manual gives sha256 as its default.",
       "line_start": 242,
       "line_end": 242,
       "kind": "external",
@@ -814,7 +814,7 @@
       "line_end": 250,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc",
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19",
         "https://man.openbsd.org/ssh-keygen",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/ssh-keygen.c",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshkey.c",
@@ -834,7 +834,7 @@
     },
     {
       "claim_id": "S08-168",
-      "claim_text": "A line in a `known_hosts` file can start with a marker. sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, says that the fields are separated by spaces and that the comment is optional, and says that the key type and base64-encoded key \"are taken directly from the host key\", for example from the server's public host key file. A line with no marker therefore has the form `<host names> <key type> <base64-encoded key>`, with an optional comment after them. When `ssh` looks up the key by the host name you gave it and the server uses a non-default port, write that name in the bracketed form: sshd(8) says a host name \"may optionally be enclosed within ‘[’ and ‘]’ brackets then followed by ‘:’ and a non-standard port number\", as in `[localhost]:2222`. The name `ssh` looks up is not always the one you gave: sshd(8) says it can also be \"the value of the ssh(1) HostkeyAlias if it was specified, or the canonical server hostname if the ssh(1) CanonicalizeHostname option was used\". sshd(8) also says that a marker, if present, is either `@cert-authority`, \"to indicate that the line contains a certification authority (CA) key\", or `@revoked`, \"to indicate that the key contained on the line is revoked and must not ever be accepted\".",
+      "claim_text": "Each line of a `known_hosts` file holds one key. The `sshd` manual describes the format: the fields are separated by spaces, and they are an optional marker (described below), the host names, the key type, the base64-encoded key and an optional comment. The key type and the key are taken directly from the server's public host key, for example from its public host key file. A line with no marker therefore has the form `<host names> <key type> <base64-encoded key>`, with an optional comment after them.",
       "line_start": 252,
       "line_end": 252,
       "kind": "external",
@@ -843,26 +843,50 @@
       ]
     },
     {
+      "claim_id": "S08-178",
+      "claim_text": "The host name on the line is the name you gave `ssh`; for a server on a non-default port, write that name in the bracketed form with the port, as in `[localhost]:2222`. Your SSH client's configuration can instead make `ssh` look up and save the key under a different name, such as an alias; the line then holds that name. If you are not sure which name your client uses, ask the administrator.",
+      "line_start": 254,
+      "line_end": 254,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
+        "https://man.openbsd.org/sshd",
+        "https://man.openbsd.org/ssh_config.5"
+      ]
+    },
+    {
+      "claim_id": "S08-179",
+      "claim_text": "A marker, if present, is `@cert-authority` or `@revoked`. A `@cert-authority` line holds the key of a certification authority (CA). A server can present a host certificate, its public key and identity information signed by a CA, and the client can accept that certificate when a matching `@cert-authority` line holds the key of the CA that signed it. A `@revoked` line holds a key that must never be accepted.",
+      "line_start": 256,
+      "line_end": 256,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://man.openbsd.org/sshd",
+        "https://man.openbsd.org/ssh-keygen"
+      ]
+    },
+    {
       "claim_id": "S08-070",
-      "claim_text": "`ssh-keygen -R hostname` removes a host's ordinary host-key lines, those without a marker, from a `known_hosts` file and keeps its `@cert-authority` and `@revoked` lines; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`.",
-      "line_start": 252,
-      "line_end": 252,
+      "claim_text": "`ssh-keygen -R` followed by a host name removes that name's ordinary host-key lines, those without a marker, from a `known_hosts` file and keeps its `@cert-authority` and `@revoked` lines. Give it the name as the file stores it: `'[localhost]:2222'` for the lab server's key stored under the name you gave `ssh`, or the alias for a key stored under an alias.",
+      "line_start": 258,
+      "line_end": 258,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh-keygen",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/ssh-keygen.c",
         "https://man.openbsd.org/sshd",
-        "https://man.openbsd.org/ssh"
+        "https://man.openbsd.org/ssh",
+        "https://man.openbsd.org/ssh_config.5"
       ]
     },
     {
       "claim_id": "S08-169",
-      "claim_text": "Removing those lines does not by itself verify the replacement key, so this module does not use `-R` as the response to a changed host key: Question 7 and Incident C give the careful response, which records a verified key.",
-      "line_start": 252,
-      "line_end": 252,
+      "claim_text": "Removing a line does not verify a replacement key, so this module does not use `-R` when a host key changes; follow the steps in [If the Host Key Changes](#if-the-host-key-changes) below.",
+      "line_start": 258,
+      "line_end": 258,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://man.openbsd.org/ssh-keygen"
       ]
@@ -870,8 +894,8 @@
     {
       "claim_id": "S08-146",
       "claim_text": "Each engineer's public key is its own line in `authorized_keys`, which holds one key per line. If the server's `sshd` has a `RevokedKeys` file, keys listed in it are refused for public key authentication, so that engineer's key can be listed there.",
-      "line_start": 261,
-      "line_end": 261,
+      "line_start": 267,
+      "line_end": 267,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/sshd",
@@ -882,8 +906,8 @@
     {
       "claim_id": "S08-160",
       "claim_text": "With the shared password, each login sends the password itself to the server, inside the encrypted connection. `BatchMode yes` disables password prompts and host key confirmation requests, so a script using it cannot log in at a password prompt. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script using `BatchMode yes` can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login and no host key confirmation is needed.",
-      "line_start": 259,
-      "line_end": 259,
+      "line_start": 265,
+      "line_end": 265,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc4252",
@@ -894,10 +918,69 @@
       ]
     },
     {
+      "claim_id": "S08-180",
+      "claim_text": "When the host key a server presents differs from the one recorded for it, `ssh` prints a warning and, with its default setting, refuses to connect; Incident C in the exercise shows a full example. The warning names two possibilities and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or the host key has just been changed. It also says \"Please contact your system administrator.\" and, in a line that starts \"Add correct host key in\", names the file in which to add the correct key. Removing the old line does not verify the new key, so do not remove it and connect again. Follow these steps instead:",
+      "line_start": 273,
+      "line_end": 273,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
+        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
+        "https://man.openbsd.org/ssh",
+        "https://man.openbsd.org/ssh_config.5",
+        "https://man.openbsd.org/ssh-keygen",
+        "https://www.rfc-editor.org/rfc/rfc4251"
+      ]
+    },
+    {
+      "claim_id": "S08-181",
+      "claim_text": "1. Stop connecting, and keep the old line for now.\n2. Get the expected fingerprint by an out-of-band check, as for a first connection, and compare it with the fingerprint in the warning. If they do not match, someone might be attempting a man-in-the-middle attack: do not connect, and contact the administrator.\n3. If they match, ask the administrator for the server's public host key, save it to a file and confirm with `ssh-keygen -lf` that its fingerprint is the one you verified.\n4. Record that key in the file the warning names, as a line with no marker, in the form shown above.\n5. Before you connect again, confirm the three conditions below.",
+      "line_start": 275,
+      "line_end": 279,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
+        "https://www.rfc-editor.org/rfc/rfc4251",
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html",
+        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
+        "https://man.openbsd.org/ssh-keygen",
+        "https://man.openbsd.org/sshd",
+        "https://man.openbsd.org/ssh"
+      ]
+    },
+    {
+      "claim_id": "S08-171",
+      "claim_text": "**If you cannot confirm all three conditions, contact the administrator before you connect.**\n\n- **A new connection.** The next connection must make its own handshake, in which the client checks the server's host key. A session that shares an already open connection, through the client's connection-sharing option `ControlMaster`, tries to reuse that connection instead of starting a new one.\n- **Only the verified key.** That handshake must be able to accept the server only with the key you recorded. Recording one key does not remove the others: the client accepts the server if any matching line in the four known-hosts files has the proper key, and a matching `@cert-authority` line counts when the server presents a host certificate.",
+      "line_start": 281,
+      "line_end": 284,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
+        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
+        "https://www.rfc-editor.org/rfc/rfc4253",
+        "https://man.openbsd.org/ssh_config.5",
+        "https://man.openbsd.org/sshd",
+        "https://man.openbsd.org/ssh"
+      ]
+    },
+    {
+      "claim_id": "S08-172",
+      "claim_text": "- **Revocations still apply.** Every revocation your client applies still applies, such as a key on a `@revoked` line, which is never accepted, or a key in the file named by the client's `RevokedHostKeys` option, which is refused for host authentication. That option is a client setting, separate from the server's `RevokedKeys`.",
+      "line_start": 285,
+      "line_end": 285,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
+        "https://man.openbsd.org/sshd",
+        "https://man.openbsd.org/ssh_config.5",
+        "https://man.openbsd.org/sshd_config"
+      ]
+    },
+    {
       "claim_id": "S08-072",
       "claim_text": "`BLANK 1` is the output of your remote commands: SSH sends it back to the client over the session channel. `BLANK 2` is the shell's `exit` command.",
-      "line_start": 289,
-      "line_end": 289,
+      "line_start": 311,
+      "line_end": 311,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc4254",
@@ -907,8 +990,8 @@
     {
       "claim_id": "S08-073",
       "claim_text": "`Ctrl + D` usually works too: it is typically the end-of-file character, and an interactive shell exits on end-of-file unless its `ignoreeof` option is set.",
-      "line_start": 289,
-      "line_end": 289,
+      "line_start": 311,
+      "line_end": 311,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
@@ -918,8 +1001,8 @@
     {
       "claim_id": "S08-074",
       "claim_text": "The session terminates when the shell on the remote machine exits and all X11 and TCP connections have been closed.",
-      "line_start": 289,
-      "line_end": 289,
+      "line_start": 311,
+      "line_end": 311,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh"
@@ -928,8 +1011,8 @@
     {
       "claim_id": "S08-075",
       "claim_text": "On the remote machine, `ls` lists files, `pwd` prints the working directory and `nano` edits a file. `cat /etc/os-release` writes that machine's `/etc/os-release` file, which contains operating system identification data, to the standard output.",
-      "line_start": 293,
-      "line_end": 293,
+      "line_start": 315,
+      "line_end": 315,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
@@ -943,8 +1026,8 @@
     {
       "claim_id": "S08-076",
       "claim_text": "If you are logged in to a server and run `rm -rf /home/yourname/projects`, the server's directory is removed, not your laptop's.",
-      "line_start": 302,
-      "line_end": 302,
+      "line_start": 324,
+      "line_end": 324,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
@@ -954,8 +1037,8 @@
     {
       "claim_id": "S08-077",
       "claim_text": "After login, `hostname`, `whoami`, and `pwd` report the host, the user and the directory, as described earlier, and `date` writes the server's date and time.",
-      "line_start": 304,
-      "line_end": 304,
+      "line_start": 326,
+      "line_end": 326,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/date.html",
@@ -967,8 +1050,8 @@
     {
       "claim_id": "S08-078",
       "claim_text": "`Connection timed out` | Connecting: the attempt timed out before a connection was set up",
-      "line_start": 310,
-      "line_end": 310,
+      "line_start": 332,
+      "line_end": 332,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man2/connect.2.html",
@@ -978,8 +1061,8 @@
     {
       "claim_id": "S08-147",
       "claim_text": "Amazon EC2, for port 22: security group rules, the subnet's route table and network ACL, and the instance's CPU load",
-      "line_start": 310,
-      "line_end": 310,
+      "line_start": 332,
+      "line_end": 332,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html"
@@ -988,8 +1071,8 @@
     {
       "claim_id": "S08-079",
       "claim_text": "`Connection refused` | Connecting: the attempt was refused, for example because nothing listens on that port",
-      "line_start": 311,
-      "line_end": 311,
+      "line_start": 333,
+      "line_end": 333,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man2/connect.2.html",
@@ -999,8 +1082,8 @@
     {
       "claim_id": "S08-148",
       "claim_text": "Microsoft Azure: whether the SSH service is running and which port it listens on, and whether network security group rules permit SSH traffic",
-      "line_start": 311,
-      "line_end": 311,
+      "line_start": 333,
+      "line_end": 333,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection"
@@ -1009,8 +1092,8 @@
     {
       "claim_id": "S08-080",
       "claim_text": "`Permission denied` | An SSH server answered and authentication failed",
-      "line_start": 312,
-      "line_end": 312,
+      "line_start": 334,
+      "line_end": 334,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect2.c",
@@ -1020,8 +1103,8 @@
     {
       "claim_id": "S08-149",
       "claim_text": "Amazon EC2: the username for the image and, for a key login, the private key file",
-      "line_start": 312,
-      "line_end": 312,
+      "line_start": 334,
+      "line_end": 334,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html"
@@ -1030,8 +1113,8 @@
     {
       "claim_id": "S08-081",
       "claim_text": "`REMOTE HOST IDENTIFICATION HAS CHANGED!` | The server's host key differs from the one recorded in `known_hosts`",
-      "line_start": 313,
-      "line_end": 313,
+      "line_start": 335,
+      "line_end": 335,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
@@ -1041,8 +1124,8 @@
     {
       "claim_id": "S08-150",
       "claim_text": "Amazon EC2: whether the host key was expected to change, and the host fingerprint before you connect",
-      "line_start": 313,
-      "line_end": 313,
+      "line_start": 335,
+      "line_end": 335,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html"
@@ -1050,9 +1133,9 @@
     },
     {
       "claim_id": "S08-082",
-      "claim_text": "Each check in the last column comes from the named vendor's guide for its own cloud servers. `connect(2)` gives one cause of `Connection refused`: no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.",
-      "line_start": 315,
-      "line_end": 315,
+      "claim_text": "Each check in the last column comes from the named vendor's guide for its own cloud servers. The Linux manual page for `connect()` gives one cause of `Connection refused`: no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.",
+      "line_start": 337,
+      "line_end": 337,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html",
@@ -1065,8 +1148,8 @@
     {
       "claim_id": "S08-083",
       "claim_text": "Cloud images come with their own default user names, such as `ubuntu` for Ubuntu and `admin` for Debian images on AWS",
-      "line_start": 317,
-      "line_end": 317,
+      "line_start": 339,
+      "line_end": 339,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html"
@@ -1075,8 +1158,8 @@
     {
       "claim_id": "S08-151",
       "claim_text": "For `Permission denied`, Amazon's EC2 troubleshooting guide says to verify that you are connecting with the appropriate username for the image and the proper private key file.",
-      "line_start": 317,
-      "line_end": 317,
+      "line_start": 339,
+      "line_end": 339,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html"
@@ -1085,11 +1168,11 @@
     {
       "claim_id": "S08-084",
       "claim_text": "The KubeDojo lab linked at the top of this page provides one: its setup starts a dedicated lab SSH server on port `2222` of the lab machine, and its steps walk you through recording your context, creating and authorizing a key, the first connection, and a clean disconnect.",
-      "line_start": 321,
-      "line_end": 321,
+      "line_start": 343,
+      "line_end": 343,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/index.json"
@@ -1098,8 +1181,8 @@
     {
       "claim_id": "S08-085",
       "claim_text": "In the lab, `hostname` prints the same name inside and outside the session, because `localhost` is the same machine.",
-      "line_start": 323,
-      "line_end": 323,
+      "line_start": 345,
+      "line_end": 345,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/step3/text.md"
@@ -1108,8 +1191,8 @@
     {
       "claim_id": "S08-086",
       "claim_text": "Inside an SSH session, it holds four space-separated values: client IP address, client port number, server IP address, and server port number.",
-      "line_start": 323,
-      "line_end": 323,
+      "line_start": 345,
+      "line_end": 345,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh"
@@ -1118,8 +1201,8 @@
     {
       "claim_id": "S08-087",
       "claim_text": "`192.0.2.24` is an address reserved for documentation, not a connection target.",
-      "line_start": 333,
-      "line_end": 333,
+      "line_start": 355,
+      "line_end": 355,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc5737.html"
@@ -1128,8 +1211,8 @@
     {
       "claim_id": "S08-088",
       "claim_text": "If `whoami` prints `root`, the shell runs as the superuser, the user with ID 0, which traditionally bypasses all kernel permission checks",
-      "line_start": 353,
-      "line_end": 353,
+      "line_start": 375,
+      "line_end": 375,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man7/capabilities.7.html",
@@ -1139,8 +1222,8 @@
     {
       "claim_id": "S08-089",
       "claim_text": "If it prints a regular account, whose user ID is not 0, the shell is not running as the superuser, and `sudo` can run a command as the superuser or another user when the security policy permits. On Linux, the privileges traditionally associated with the superuser are divided into capabilities, which can be independently enabled and disabled per thread.",
-      "line_start": 353,
-      "line_end": 353,
+      "line_start": 375,
+      "line_end": 375,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/bookworm/sudo/sudo.8.en.html",
@@ -1150,8 +1233,8 @@
     {
       "claim_id": "S08-090",
       "claim_text": "`Permission denied (publickey)` lists, in parentheses, the authentication methods the server will still accept, here only `publickey`, so typing a password will not help. `Permission denied, please try again.` is printed before the password prompt repeats.",
-      "line_start": 355,
-      "line_end": 355,
+      "line_start": 377,
+      "line_end": 377,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect2.c",
@@ -1161,8 +1244,8 @@
     {
       "claim_id": "S08-091",
       "claim_text": "On the server, an account's authorized keys file, by default `~/.ssh/authorized_keys`, lists the account's public keys, one key per line; empty lines and lines starting with `#` are ignored.",
-      "line_start": 359,
-      "line_end": 359,
+      "line_start": 381,
+      "line_end": 381,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/sshd"
@@ -1171,8 +1254,8 @@
     {
       "claim_id": "S08-152",
       "claim_text": "`ssh` logs in to one remote machine and executes commands there. An automation tool such as Ansible takes a different shape: an Ansible ad hoc command automates a single task on one or more managed nodes.",
-      "line_start": 363,
-      "line_end": 363,
+      "line_start": 385,
+      "line_end": 385,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1182,11 +1265,11 @@
     {
       "claim_id": "S08-153",
       "claim_text": "| Learn what a remote shell feels like | The KubeDojo lab | Its setup starts a dedicated lab SSH server on port `2222` of the lab machine |\n| Inspect one server interactively | `ssh` to that server | `ssh` logs into the machine and gives the user a normal shell as an interactive session |\n| Run the same task on many servers | An automation tool such as Ansible | Ad hoc commands are quick and easy, but they are not reusable |",
-      "line_start": 367,
-      "line_end": 369,
+      "line_start": 389,
+      "line_end": 391,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://man.openbsd.org/ssh",
@@ -1196,8 +1279,8 @@
     {
       "claim_id": "S08-092",
       "claim_text": "**SSH's architecture is standardized in RFC 4251.** The RFC describes SSH as a protocol for secure remote login and other secure network services over an insecure network",
-      "line_start": 377,
-      "line_end": 377,
+      "line_start": 399,
+      "line_end": 399,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc4251"
@@ -1206,8 +1289,8 @@
     {
       "claim_id": "S08-093",
       "claim_text": "**Port 22 is SSH's registered port.** IANA assigned TCP port 22 to SSH, and OpenSSH's client and server both use it by default. An administrator can configure another port.",
-      "line_start": 378,
-      "line_end": 378,
+      "line_start": 400,
+      "line_end": 400,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml",
@@ -1219,8 +1302,8 @@
     {
       "claim_id": "S08-154",
       "claim_text": "Share only the `.pub` file; keep the private key file readable only by you",
-      "line_start": 384,
-      "line_end": 384,
+      "line_start": 406,
+      "line_end": 406,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh"
@@ -1229,8 +1312,8 @@
     {
       "claim_id": "S08-159",
       "claim_text": "Run `hostname`, `whoami`, and `pwd` after connecting and before changing anything",
-      "line_start": 385,
-      "line_end": 385,
+      "line_start": 407,
+      "line_end": 407,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
@@ -1240,8 +1323,8 @@
     {
       "claim_id": "S08-164",
       "claim_text": "Verify the fingerprint through an independent channel first",
-      "line_start": 388,
-      "line_end": 388,
+      "line_start": 410,
+      "line_end": 410,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc4251",
@@ -1250,19 +1333,19 @@
     },
     {
       "claim_id": "S08-170",
-      "claim_text": "for a changed key, follow the careful response in Question 7",
-      "line_start": 388,
-      "line_end": 388,
+      "claim_text": "for a changed key, follow [If the Host Key Changes](#if-the-host-key-changes)",
+      "line_start": 410,
+      "line_end": 410,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b"
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327"
       ]
     },
     {
       "claim_id": "S08-094",
       "claim_text": "The password prompt shows nothing as you type",
-      "line_start": 386,
-      "line_end": 386,
+      "line_start": 408,
+      "line_end": 408,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect2.c",
@@ -1273,8 +1356,8 @@
     {
       "claim_id": "S08-095",
       "claim_text": "Cloud images come with their own default user names",
-      "line_start": 387,
-      "line_end": 387,
+      "line_start": 409,
+      "line_end": 409,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html"
@@ -1283,8 +1366,8 @@
     {
       "claim_id": "S08-096",
       "claim_text": "Run `echo \"$SSH_CONNECTION\"`: in an SSH session, `ssh` sets it to four values that identify the client and server ends of the connection. `hostname` shows the system's host name, while `ssh` identifies hosts by the host keys it stores in `~/.ssh/known_hosts`.",
-      "line_start": 397,
-      "line_end": 397,
+      "line_start": 419,
+      "line_end": 419,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1294,8 +1377,8 @@
     {
       "claim_id": "S08-097",
       "claim_text": "Keep your private key to yourself: private key files contain sensitive data and should not be accessible by others. The teammate can generate their own key pair with `ssh-keygen` and, as the ssh manual describes, copy their own public key to `~/.ssh/authorized_keys` in their own home directory on the remote machine. `~/.ssh/authorized_keys` lists the public keys that can be used for logging in as that account.",
-      "line_start": 404,
-      "line_end": 404,
+      "line_start": 426,
+      "line_end": 426,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1306,8 +1389,8 @@
     {
       "claim_id": "S08-098",
       "claim_text": "The public key belongs on the database server, usually in the target account's `authorized_keys` file. The private key stays on the deployment server and must be protected as a secret. During authentication, the deployment server sends a signature created with the private key, and the database server checks it with the public key without ever receiving the private key.",
-      "line_start": 411,
-      "line_end": 411,
+      "line_start": 433,
+      "line_end": 433,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc4252",
@@ -1318,8 +1401,8 @@
     {
       "claim_id": "S08-099",
       "claim_text": "`ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7`. The options come before the destination, in the order the ssh manual uses, and without `-p` the client would try port 22.",
-      "line_start": 418,
-      "line_end": 418,
+      "line_start": 440,
+      "line_end": 440,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1330,19 +1413,19 @@
     {
       "claim_id": "S08-155",
       "claim_text": "After `exit`, compare `hostname` and `echo \"$SSH_CONNECTION\"` with the values you recorded before connecting.",
-      "line_start": 418,
-      "line_end": 418,
+      "line_start": 440,
+      "line_end": 440,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/step3/text.md"
       ]
     },
     {
       "claim_id": "S08-101",
       "claim_text": "Investigate connection establishment. `connect()` reports \"Connection refused\" when it finds no one listening on the remote address, and Microsoft's guide for refused SSH connections to Azure Linux VMs checks whether the SSH service is running and which port it listens on, and, on Azure, whether network security group rules permit SSH traffic. \"Permission denied\" is a different stage: an SSH server answered and authentication failed.",
-      "line_start": 425,
-      "line_end": 425,
+      "line_start": 447,
+      "line_end": 447,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man2/connect.2.html",
@@ -1355,8 +1438,8 @@
     {
       "claim_id": "S08-156",
       "claim_text": "With manual SSH you log in to each server and type the commands on each one. An automation tool such as Ansible can run the same task on many servers: an Ansible ad hoc command automates a single task on one or more managed nodes.",
-      "line_start": 432,
-      "line_end": 432,
+      "line_start": 454,
+      "line_end": 454,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1365,23 +1448,23 @@
     },
     {
       "claim_id": "S08-102",
-      "claim_text": "Stop and verify the host key before any session is initiated. OpenSSH's warning names two possibilities: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed.",
-      "line_start": 439,
-      "line_end": 439,
+      "claim_text": "Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which.",
+      "line_start": 461,
+      "line_end": 461,
       "kind": "external",
       "candidate_source_refs": [
-        "https://www.rfc-editor.org/rfc/rfc4251",
-        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c"
+        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
+        "https://www.rfc-editor.org/rfc/rfc4251"
       ]
     },
     {
       "claim_id": "S08-103",
-      "claim_text": "Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, get the server's public host key from the administrator and confirm that its fingerprint is the one you verified. The warning's own \"Add correct host key in ...\" line asks you to record that key in a `known_hosts` file. Record it as a line with no marker, in the form shown with the `ssh-keygen -R` paragraph: sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, and a `@cert-authority` marker indicates that the line contains a certification authority key.",
-      "line_start": 439,
-      "line_end": 439,
+      "claim_text": "Follow [If the Host Key Changes](#if-the-host-key-changes): verify the fingerprint out of band and, if it matches, confirm the administrator's copy of the public host key with `ssh-keygen -lf` and record it as a line with no marker. Before you connect again, confirm that the connection is new, that only the recorded key can be accepted and that revocations still apply. If you cannot confirm all three, contact the administrator before you connect; removing the old line and connecting again does not verify the new key.",
+      "line_start": 461,
+      "line_end": 461,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://man.openbsd.org/ssh-keygen",
@@ -1391,43 +1474,14 @@
       ]
     },
     {
-      "claim_id": "S08-171",
-      "claim_text": "Before you connect again, you must confirm three things. If you cannot confirm all three, contact the administrator before you connect; the warning itself says \"Please contact your system administrator.\" First, the connection makes a fresh SSH handshake: it is a new connection that performs what ssh_config(5) calls \"the initial SSH protocol handshake and key exchange\", and RFC 4253 says a key exchange method specifies \"how the server authentication is done\". A session that shares an existing connection does not start a new one: with connection sharing (`ControlMaster`), ssh_config(5) says additional sessions \"will try to reuse the master instance's network connection rather than initiating new ones\". Second, that handshake can authenticate the server only with the key you recorded. Recording one key does not remove the others: sshd(8) says that host authentication \"is accepted if any matching line has the proper key\", and your client checks all four known-hosts files by default, so a line for this host in another of them can still be accepted. A matching `@cert-authority` line counts as well: the proper key can also be, sshd(8) says, \"if the server has presented a certificate for authentication, the key of the certification authority that signed the certificate\". If you cannot tell which keys your client would accept for this host, that is a reason to contact the administrator.",
-      "line_start": 439,
-      "line_end": 439,
-      "kind": "mixed",
-      "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
-        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
-        "https://www.rfc-editor.org/rfc/rfc4253",
-        "https://man.openbsd.org/ssh_config.5",
-        "https://man.openbsd.org/sshd",
-        "https://man.openbsd.org/ssh",
-        "https://www.rfc-editor.org/rfc/rfc4251"
-      ]
-    },
-    {
-      "claim_id": "S08-172",
-      "claim_text": "Third, every revocation your client applies still applies. A revocation marks a key that must be refused, such as a key on a `@revoked` line, or a key in the file named by the client's `RevokedHostKeys` option, which ssh_config(5) says \"will be refused for host authentication\". This differs from the `RevokedKeys` file shown earlier, which the server uses to refuse keys for public key authentication.",
-      "line_start": 439,
-      "line_end": 439,
-      "kind": "mixed",
-      "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
-        "https://man.openbsd.org/sshd",
-        "https://man.openbsd.org/ssh_config.5",
-        "https://man.openbsd.org/sshd_config"
-      ]
-    },
-    {
       "claim_id": "S08-104",
       "claim_text": "Part 1 needs a Bash terminal with the OpenSSH client and works in a temporary directory that it removes at the end. Part 2 needs an SSH server; the linked KubeDojo lab provides one on port `2222`.",
-      "line_start": 445,
-      "line_end": 445,
+      "line_start": 467,
+      "line_end": 467,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html"
       ]
@@ -1435,8 +1489,8 @@
     {
       "claim_id": "S08-105",
       "claim_text": "`mktemp -d` creates a temporary directory and prints its name. In `workdir=\"$(mktemp -d)\"`, command substitution replaces `$(mktemp -d)` with that output, and the assignment stores it in the variable `workdir`.",
-      "line_start": 449,
-      "line_end": 449,
+      "line_start": 471,
+      "line_end": 471,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
@@ -1446,8 +1500,8 @@
     {
       "claim_id": "S08-106",
       "claim_text": "`-N \"\"` sets an empty passphrase, which means this throwaway key has no passphrase",
-      "line_start": 460,
-      "line_end": 460,
+      "line_start": 482,
+      "line_end": 482,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh-keygen"
@@ -1456,43 +1510,43 @@
     {
       "claim_id": "S08-107",
       "claim_text": "`-C practice` sets the key's comment, and `-f` names the key file, here inside the workspace.",
-      "line_start": 460,
-      "line_end": 460,
+      "line_start": 482,
+      "line_end": 482,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man.openbsd.org/ssh-keygen"
       ]
     },
     {
       "claim_id": "S08-108",
       "claim_text": "`-G` makes `ssh` print its configuration and exit, and `-F none` means no configuration file is read. `grep -E` then selects the lines that match its pattern, here the four settings `user`, `hostname`, `port` and `identityfile`.",
-      "line_start": 468,
-      "line_end": 468,
+      "line_start": 490,
+      "line_end": 490,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html",
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc"
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19"
       ]
     },
     {
       "claim_id": "S08-109",
       "claim_text": "ssh -F none -G -p 2200 -i \"$workdir/practice_key\" ops@203.0.113.10 | grep -E '^(user|hostname|port|identityfile) '",
-      "line_start": 471,
-      "line_end": 471,
+      "line_start": 493,
+      "line_end": 493,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc5737.html",
         "https://man.openbsd.org/ssh",
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc"
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19"
       ]
     },
     {
       "claim_id": "S08-110",
       "claim_text": "In the linked KubeDojo lab, the SSH server listens on port `2222` and the lab's steps create a dedicated key for it",
-      "line_start": 488,
-      "line_end": 488,
+      "line_start": 510,
+      "line_end": 510,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
@@ -1503,18 +1557,18 @@
     {
       "claim_id": "S08-111",
       "claim_text": "This challenge practices the first and last outcomes of this module, diagnosing where commands run and evaluating access risks, through three tasks: telling connection failures from authentication failures, tracking which shell received each command, and responding to a host-key warning.",
-      "line_start": 498,
-      "line_end": 498,
+      "line_start": 520,
+      "line_end": 520,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b"
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327"
       ]
     },
     {
       "claim_id": "S08-112",
       "claim_text": "- **Observed stage:** Connecting: the attempt timed out before a connection was set up.\n- **Evidence and hypotheses:** `connect()` reports `ETIMEDOUT`, a timeout while attempting the connection, and its manual notes that the server may be too busy to accept new connections. For this message, Amazon's EC2 troubleshooting guide checks security group rules, the subnet's route table, network ACLs, firewalls, and the instance's CPU load.",
-      "line_start": 543,
-      "line_end": 544,
+      "line_start": 565,
+      "line_end": 566,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man2/connect.2.html",
@@ -1525,8 +1579,8 @@
     {
       "claim_id": "S08-161",
       "claim_text": "The firewall or network access rules for TCP port 22 from your network, the route from your network, and the server's load, which Amazon's EC2 troubleshooting guide checks for this message.",
-      "line_start": 545,
-      "line_end": 545,
+      "line_start": 567,
+      "line_end": 567,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html"
@@ -1535,8 +1589,8 @@
     {
       "claim_id": "S08-113",
       "claim_text": "- **Observed stage:** Connecting: the attempt to port 22 was refused.\n- **Evidence and hypotheses:** `connect()` reports \"Connection refused\" when it finds no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.",
-      "line_start": 548,
-      "line_end": 549,
+      "line_start": 570,
+      "line_end": 571,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man2/connect.2.html",
@@ -1547,8 +1601,8 @@
     {
       "claim_id": "S08-162",
       "claim_text": "Whether the SSH service runs on that host and listens on port 22, which Microsoft's troubleshooting guide checks for refused SSH connections to Azure Linux VMs; on Azure, the same guide also checks that network security group rules permit SSH traffic.",
-      "line_start": 550,
-      "line_end": 550,
+      "line_start": 572,
+      "line_end": 572,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-ssh-connection"
@@ -1557,8 +1611,8 @@
     {
       "claim_id": "S08-114",
       "claim_text": "- **Observed stage:** An SSH server answered, and authentication failed.\n- **Evidence and hypotheses:** The server listed `publickey` as the only method that can continue. `-i` selects an identity file, but the transcript does not show whether that key was offered or accepted, and it says nothing about the server's `authorized_keys` contents.",
-      "line_start": 553,
-      "line_end": 554,
+      "line_start": 575,
+      "line_end": 576,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect2.c",
@@ -1569,8 +1623,8 @@
     {
       "claim_id": "S08-115",
       "claim_text": "Run the same command with `-v`, which prints debugging messages that help with authentication problems, and verify that you are connecting with the appropriate username and the proper private key file, as Amazon's EC2 troubleshooting guide advises for this message.",
-      "line_start": 555,
-      "line_end": 555,
+      "line_start": 577,
+      "line_end": 577,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1580,8 +1634,8 @@
     {
       "claim_id": "S08-116",
       "claim_text": "an `echo $?` right after `touch` and a remote `ls -l maintenance.flag` would supply the missing evidence.",
-      "line_start": 602,
-      "line_end": 602,
+      "line_start": 624,
+      "line_end": 624,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
@@ -1592,19 +1646,19 @@
     {
       "claim_id": "S08-117",
       "claim_text": "If `touch` succeeded, `/var/www/site/maintenance.flag` exists on the remote server `worker-prod-04`, either newly created or with an updated timestamp.",
-      "line_start": 605,
-      "line_end": 605,
+      "line_start": 627,
+      "line_end": 627,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
     },
     {
       "claim_id": "S08-118",
       "claim_text": "These report the user, host, and directory; they do not replace host-key verification.",
-      "line_start": 609,
-      "line_end": 609,
+      "line_start": 631,
+      "line_end": 631,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
@@ -1616,8 +1670,8 @@
     {
       "claim_id": "S08-119",
       "claim_text": "`exit` closed the remote session",
-      "line_start": 611,
-      "line_end": 611,
+      "line_start": 633,
+      "line_end": 633,
       "kind": "external",
       "candidate_source_refs": [
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
@@ -1627,19 +1681,19 @@
     {
       "claim_id": "S08-120",
       "claim_text": "The `git pull` output reports a fast-forward that changed `app.js` on the production host.",
-      "line_start": 615,
-      "line_end": 615,
+      "line_start": 637,
+      "line_end": 637,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://git-scm.com/docs/git-pull"
       ]
     },
     {
       "claim_id": "S08-121",
       "claim_text": "The client compares the host key the server presents with the key recorded in `~/.ssh/known_hosts`.",
-      "line_start": 657,
-      "line_end": 657,
+      "line_start": 679,
+      "line_end": 679,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1648,9 +1702,9 @@
     },
     {
       "claim_id": "S08-157",
-      "claim_text": "`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes the host's ordinary host-key lines, those without a marker, from that file. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.",
-      "line_start": 660,
-      "line_end": 660,
+      "claim_text": "`known_hosts` holds the stored key that `ssh` compares with the presented one, and the forum's `ssh-keygen -R` command removes that stored key. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.",
+      "line_start": 682,
+      "line_end": 682,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1662,8 +1716,8 @@
     {
       "claim_id": "S08-158",
       "claim_text": "The warning names both and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. RFC 4251 encourages users to understand the importance of verifying the association between the server's host key and its host name before any session is initiated.",
-      "line_start": 663,
-      "line_end": 663,
+      "line_start": 685,
+      "line_end": 685,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
@@ -1673,8 +1727,8 @@
     {
       "claim_id": "S08-123",
       "claim_text": "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!\nSomeone could be eavesdropping on you right now (man-in-the-middle attack)!\nIt is also possible that a host key has just been changed.",
-      "line_start": 626,
-      "line_end": 628,
+      "line_start": 648,
+      "line_end": 650,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
@@ -1683,38 +1737,24 @@
     },
     {
       "claim_id": "S08-124",
-      "claim_text": "4. If the fingerprints match, ask the administrator for the server's public host key, save it to a file and confirm with `ssh-keygen -lf`, as shown earlier, that its fingerprint is the one you verified. The warning's own \"Add correct host key in ...\" line asks you to record that key in `~/.ssh/known_hosts`. Record it as a line with no marker, in the form shown with the `ssh-keygen -R` paragraph: sshd(8) lists a line's fields as an optional marker, the host names (here `prod-api.example.com`), the key type, the base64-encoded key and a comment, and a `@cert-authority` marker indicates that the line contains a certification authority key.",
-      "line_start": 669,
-      "line_end": 669,
+      "claim_text": "4. If the fingerprints match, follow the rest of [If the Host Key Changes](#if-the-host-key-changes): confirm the administrator's copy of the public host key with `ssh-keygen -lf`, record it in `~/.ssh/known_hosts` as a line with no marker for `prod-api.example.com`, and confirm the three conditions before you connect again. If you cannot confirm all three, contact your system administrator before you connect.",
+      "line_start": 691,
+      "line_end": 691,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://man.openbsd.org/ssh-keygen",
         "https://man.openbsd.org/sshd",
         "https://man.openbsd.org/ssh",
-        "https://man.openbsd.org/ssh_config.5",
-        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html"
-      ]
-    },
-    {
-      "claim_id": "S08-173",
-      "claim_text": "Before you connect again, you must confirm the three things explained in the answer to Question 7. If you cannot confirm all three, contact your system administrator before you connect; the warning itself says \"Please contact your system administrator.\" First, the connection makes a fresh SSH handshake and does not reuse a shared existing connection. Second, that handshake can authenticate the server only with the key you recorded. Third, every revocation your client applies, such as a `@revoked` line, still applies.",
-      "line_start": 669,
-      "line_end": 669,
-      "kind": "mixed",
-      "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
-        "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
-        "https://man.openbsd.org/ssh_config.5",
-        "https://man.openbsd.org/sshd"
+        "https://man.openbsd.org/ssh_config.5"
       ]
     },
     {
       "claim_id": "S08-174",
-      "claim_text": "If the fingerprints do not match, someone might be attempting a man-in-the-middle attack, and the warning itself says to contact your system administrator.",
-      "line_start": 669,
-      "line_end": 669,
+      "claim_text": "If the fingerprints do not match, someone might be attempting a man-in-the-middle attack; do not connect, and contact your system administrator, as the warning says.",
+      "line_start": 691,
+      "line_end": 691,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html",
@@ -1724,11 +1764,11 @@
     {
       "claim_id": "S08-125",
       "claim_text": "`pwd` prints the new workspace path, and outside an SSH session the `SSH_CONNECTION` line normally ends right after the colon. `ls -l` shows `practice_key`, readable only by you (`-rw-------`), and `practice_key.pub`. The fingerprint line ends with `practice (ED25519)`.",
-      "line_start": 683,
-      "line_end": 683,
+      "line_start": 705,
+      "line_end": 705,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc",
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man.openbsd.org/ssh-keygen",
@@ -1743,32 +1783,32 @@
     {
       "claim_id": "S08-126",
       "claim_text": "`practice_key.pub` holds the public key line that a server's authorized keys file may list; `practice_key` is the private key, which should be readable by you but not accessible by others.",
-      "line_start": 683,
-      "line_end": 683,
+      "line_start": 705,
+      "line_end": 705,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh-keygen",
         "https://man.openbsd.org/ssh",
         "https://man.openbsd.org/sshd",
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc"
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19"
       ]
     },
     {
       "claim_id": "S08-127",
       "claim_text": "`ssh -G` prints `user ops`, `hostname 203.0.113.10`, `port 2200`, and an `identityfile` line with your workspace path.",
-      "line_start": 683,
-      "line_end": 683,
+      "line_start": 705,
+      "line_end": 705,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc",
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19",
         "https://man.openbsd.org/ssh"
       ]
     },
     {
       "claim_id": "S08-128",
       "claim_text": "Inside the session, `SSH_CONNECTION` shows four values: the client address and port, then the server address and port, with server port `2222` in the lab. `hostname` prints the same name inside and outside the session because `localhost` is the same machine.",
-      "line_start": 685,
-      "line_end": 685,
+      "line_start": 707,
+      "line_end": 707,
       "kind": "external",
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
@@ -1779,11 +1819,11 @@
     {
       "claim_id": "S08-129",
       "claim_text": "**Next Module**: [Module 0.9: Software and Packages](../module-0.9-software-and-packages/) - Learn how software gets installed on your computer, what package managers are, and how to install tools from the terminal.",
-      "line_start": 711,
-      "line_end": 711,
+      "line_start": 733,
+      "line_end": 733,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://30fe75ff2d036f929007e995b850013141cf09e8"
+        "git-object://953e1b9649a0a99472917cede169ef26fc386856"
       ]
     },
     {
@@ -1793,49 +1833,49 @@
       "line_end": 200,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc"
+        "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19"
       ]
     },
     {
       "claim_id": "S08-133",
       "claim_text": "No error is shown, but the transcript includes no exit-status check and no remote file listing.",
-      "line_start": 602,
-      "line_end": 602,
+      "line_start": 624,
+      "line_end": 624,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b"
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327"
       ]
     },
     {
       "claim_id": "S08-134",
       "claim_text": "The local listing failed on the workstation and says nothing about the remote path",
-      "line_start": 605,
-      "line_end": 605,
+      "line_start": 627,
+      "line_end": 627,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
     {
       "claim_id": "S08-135",
       "claim_text": "- `ssh deployer@worker-prod-04` at the `laptop-user@workstation` prompt started a remote session.\n- In the session, `whoami` printed `deployer`, `hostname` printed `worker-prod-04`, and `pwd` printed `/var/www/site`.",
-      "line_start": 608,
-      "line_end": 609,
+      "line_start": 630,
+      "line_end": 631,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man.openbsd.org/ssh"
       ]
     },
     {
       "claim_id": "S08-136",
       "claim_text": "- `touch maintenance.flag` ran while the shell was still on `worker-prod-04`.",
-      "line_start": 610,
-      "line_end": 610,
+      "line_start": 632,
+      "line_end": 632,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
@@ -1844,11 +1884,11 @@
     {
       "claim_id": "S08-137",
       "claim_text": "as `logout` and `Connection to worker-prod-04 closed.` show, and the prompt returned to `laptop-user@workstation:~$`.\n- The final `ls -la maintenance.flag` ran in the local workstation directory.",
-      "line_start": 611,
-      "line_end": 612,
+      "line_start": 633,
+      "line_end": 634,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "https://man.openbsd.org/ssh"
       ]
@@ -1856,28 +1896,28 @@
     {
       "claim_id": "S08-138",
       "claim_text": "The engineer then ran the intended local test against a production path.",
-      "line_start": 615,
-      "line_end": 615,
+      "line_start": 637,
+      "line_end": 637,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b"
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327"
       ]
     },
     {
       "claim_id": "S08-163",
       "claim_text": "The transcript proves neither the flag's creation nor an outage.",
-      "line_start": 615,
-      "line_end": 615,
+      "line_start": 637,
+      "line_end": 637,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b"
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327"
       ]
     },
     {
       "claim_id": "S08-139",
       "claim_text": "In this synthetic example the keys differ, so host key verification fails. The warning does not establish why the key changed.",
-      "line_start": 657,
-      "line_end": 657,
+      "line_start": 679,
+      "line_end": 679,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
@@ -1888,11 +1928,11 @@
     {
       "claim_id": "S08-165",
       "claim_text": "1. Stop connection attempts; do not remove line 42 from `~/.ssh/known_hosts` yet.\n2. Obtain the expected host key fingerprint from the administrator by a means whose security does not rely on this connection.\n3. Compare it with the fingerprint in the warning (`SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8`).",
-      "line_start": 666,
-      "line_end": 668,
+      "line_start": 688,
+      "line_end": 690,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
+        "git-object://551de446b75aa624a2c715e0190381266dd7e327",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html"
@@ -1900,9 +1940,9 @@
     }
   ],
   "sources": {
-    "git-object://c322720db8c5c676cdc90ff5569f2387612a010b": {
-      "retrieval_uri": "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
-      "snapshot_digest": "sha256:eda50baf6c75d3cf9f97df7fb9b94c844b61f4ede173bd4761034fd4f634b68c",
+    "git-object://551de446b75aa624a2c715e0190381266dd7e327": {
+      "retrieval_uri": "git-object://551de446b75aa624a2c715e0190381266dd7e327",
+      "snapshot_digest": "sha256:cc54365110dee07b4ca87c4ddf9a18dd159c6bf03669b025b09f936774b22a64",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
@@ -1915,9 +1955,9 @@
       "snapshot_digest": "sha256:0f893d2c49113a00f0056b6475fbf37308eb07c2e71a028d85bd16bdd1c0acaa",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.7-what-is-networking.md"
     },
-    "git-object://30fe75ff2d036f929007e995b850013141cf09e8": {
-      "retrieval_uri": "git-object://30fe75ff2d036f929007e995b850013141cf09e8",
-      "snapshot_digest": "sha256:aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+    "git-object://953e1b9649a0a99472917cede169ef26fc386856": {
+      "retrieval_uri": "git-object://953e1b9649a0a99472917cede169ef26fc386856",
+      "snapshot_digest": "sha256:f1b18efd397d9732dd773c6e67c4756419b7f981fd66a6701d55b3de46e0498e",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md"
     },
     "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/index.json": {
@@ -2270,9 +2310,9 @@
       "text": "Testing your SSH connection\n\nAfter you've set up your SSH key and added it to GitHub, you can test your connection.\n\nCopy markdown\n\nMac\nWindows\nLinux\n\nMac\nWindows\nLinux\nMore\n\nBefore testing your SSH connection, you should have already:\n\nChecked for existing SSH keys\n\nGenerated a new SSH key\n\nAdded a new SSH key to your GitHub account\n\nYou'll need to authenticate this action using your password, which is the SSH key passphrase you created earlier. See Working with SSH key passphrases.\n\nOpen TerminalTerminalGit Bash.\n\nEnter the following:\n\nShellssh -T git@github.com\n# Attempts to ssh to GitHub\nssh -T git@github.com\n# Attempts to ssh to GitHub\n\nYou may see a warning like this:\n> The authenticity of host 'github.com (IP ADDRESS)' can't be established.\n> ED25519 key fingerprint is SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU.\n> Are you sure you want to continue connecting (yes/no)?\n\nVerify that the fingerprint in the message you see matches GitHub's public key fingerprint. If it does, then type yes:\n> Hi USERNAME! You've successfully authenticated, but GitHub does not\n> provide shell access.\n\nYou may see this error message:\n...\nAgent admitted failure to sign using the key.\ndebug1: No more authentication methods to try.\nPermission denied (publickey).\n\nThis is a known problem with certain Linux distributions. For more information, see Error: Agent admitted failure to sign.\n\nNote\n\nThe remote command should exit with code 1.\n\nVerify that the resulting message contains your username. If you receive a \"permission denied\" message, see Error: Permission denied (publickey).\n\nTip\n\n If you are accessing GitHub at a different domain such as octocorp.ghe.com, then you need to replace git@github.com with octocorp@octocorp.ghe.com.\nssh -T octocorp@octocorp.ghe.com\n# Attempts to ssh to octocorp.ghe.com",
       "text_extraction": "html-main-v1"
     },
-    "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc": {
-      "retrieval_uri": "git-object://90b2e4f91f58c8cdbe1793ab59d35aa22c9ddefc",
-      "snapshot_digest": "sha256:7d89081a15571642b8287e9b3a6655e27dc69d9e0050c33c013dab63b74b6292",
+    "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19": {
+      "retrieval_uri": "git-object://e23262575666b93d4de69c9e07a81c7d9fbe6e19",
+      "snapshot_digest": "sha256:db725c402dac92d439f3d5fcee5f371178a310169c8895626f50eb99bd606300",
       "path": "scripts/labs/proofs/ztt-0.8-servers-and-ssh.json"
     },
     "https://www.rfc-editor.org/rfc/rfc4254": {
