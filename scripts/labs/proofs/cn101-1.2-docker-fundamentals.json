@@ -1,0 +1,221 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
+  "page_sha256": "188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Prepare your terminal",
+      "line": 187,
+      "lang": "bash",
+      "sha256": "33db19bb9ad6464d188e2af6b8c237547100ad0228fd986a36c588f118778aa0",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "Endpoints",
+        "Server:"
+      ],
+      "verify": [
+        "docker context inspect --format '{{.Endpoints.docker.Host}}' \"$dojo_context\" | grep -Fx 'unix:///var/run/docker.sock'",
+        "version=$(docker --context \"$dojo_context\" version --format '{{.Server.Version}}') && test \"${version%%.*}\" -ge 28",
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" "
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Level 1. Build the image, start the app, and verify a request",
+      "line": 206,
+      "lang": "bash",
+      "sha256": "88049c5a76768bbf812fd03ff4ba6d48e58fff18e1ea80704e0c7053ecf53f40",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "docker --context \"$dojo_context\" image ls >/dev/null && ! docker --context \"$dojo_context\" image inspect 'python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016' >/dev/null 2>&1"
+      ],
+      "verify": [
+        "test -d \"$dojo_dir\" && test \"$PWD\" = \"$dojo_dir\"",
+        "docker --context \"$dojo_context\" image inspect \"$dojo_base\" >/dev/null"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Level 1. Build the image, start the app, and verify a request",
+      "line": 218,
+      "lang": "bash",
+      "sha256": "8e4edad2fb443b0fcc6c7a113e9ce8c0d5323d6e23034a4ddcda9f9d783ff3b9",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "docker --context \"$dojo_context\" image inspect --format '{{.Config.User}}' \"$dojo_image\" | grep -Fx '10001:10001'",
+        "docker --context \"$dojo_context\" image inspect --format '{{json .Config.Cmd}}' \"$dojo_image\" | grep -Fx '[\"python\",\"app.py\"]'"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Level 1. Build the image, start the app, and verify a request",
+      "line": 263,
+      "lang": "bash",
+      "sha256": "f7ac16bc3f7060495322a82549c4310b6c0477d3d315397257235d8cef8018e9",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" "
+      ],
+      "expect_output": [
+        "127.0.0.1:18082\n",
+        "Hello, Docker!\n",
+        "python app.py",
+        "10001\n"
+      ],
+      "verify": [
+        "[[ \"$dojo_web\" =~ ^[0-9a-f]{64}$ ]]",
+        "docker --context \"$dojo_context\" inspect --type container --format '{{.State.Running}}' \"$dojo_web\" | grep -Fx true",
+        "docker --context \"$dojo_context\" port \"$dojo_web\" 8000/tcp | grep -Fx '127.0.0.1:18082'",
+        "docker --context \"$dojo_context\" exec \"$dojo_web\" id -u | grep -Fx '10001'"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Level 1. Build the image, start the app, and verify a request",
+      "line": 276,
+      "lang": "bash",
+      "sha256": "d18fa2db3218ee17249c1483c9e1f81e2f81c2055f4540e6a53b1deafd8b151c",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "docker --context \"$dojo_context\" ps >/dev/null && ! docker --context \"$dojo_context\" container inspect \"$dojo_web\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Rebuild after a source edit",
+      "line": 292,
+      "lang": "bash",
+      "sha256": "145a9bdb656ab5b1562b28c5b56910040924bb5b8595030f0a95e8d89c3fbe68",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "self.wfile.write(render(greeting + \" (edited)\"))"
+      ],
+      "verify": [
+        "awk '/COPY --chmod=0644 greeting[.]py [.]$/ {step=$1} $1 == step && $2 == \"CACHED\" {hit=1} END {exit !hit}' rebuild.log",
+        "docker --context \"$dojo_context\" image inspect \"$dojo_image\" >/dev/null && ! docker --context \"$dojo_context\" image inspect \"$dojo_edit\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
+      "line": 336,
+      "lang": "bash",
+      "sha256": "56c87e40184df887ff1dd15b7b8bd9f2c2e311dce0dd2b4418420140899bcc13",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "1\n",
+        "exited\n",
+        "Set DOJO_GREETING\n"
+      ],
+      "verify": [
+        "docker --context \"$dojo_context\" inspect --type container --format '{{.State.Status}} {{.State.ExitCode}}' \"$dojo_failed\" | grep -Fx 'exited 1'"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
+      "line": 346,
+      "lang": "bash",
+      "sha256": "ec65858830732c89d9a0fd2841f29552cabefeb7dcb41a2a7f97cc3a71baf6b0",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" "
+      ],
+      "expect_output": [
+        "Hello again!\n",
+        "python app.py",
+        "/app/app.py\n",
+        "DOJO_GREETING=Hello again!\n"
+      ],
+      "verify": [
+        "docker --context \"$dojo_context\" ps >/dev/null && ! docker --context \"$dojo_context\" container inspect \"$dojo_failed\" >/dev/null 2>&1",
+        "docker --context \"$dojo_context\" inspect --type container --format '{{.State.Running}}' \"$dojo_fixed\" | grep -Fx true"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
+      "line": 361,
+      "lang": "bash",
+      "sha256": "4c38f731d5a3a6b15c56f077b079c3af59c7b1330f6bb7ab6beb5992a8e4df88",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "docker --context \"$dojo_context\" ps >/dev/null && ! docker --context \"$dojo_context\" container inspect \"$dojo_fixed\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
+      "line": 373,
+      "lang": "bash",
+      "sha256": "928c36ea48321c5062a35c83b823612106fd9708ae498d2ddf0128da160314e0",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "retained\n"
+      ],
+      "verify": [
+        "docker --context \"$dojo_context\" volume inspect --format '{{.Name}}' \"$dojo_volume\" | grep -Fx \"$dojo_volume\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
+      "line": 386,
+      "lang": "bash",
+      "sha256": "c4e442c5cb988a96d22dc43db331175fd6eb1414215979f3a1377660cc875bb3",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "docker --context \"$dojo_context\" volume ls >/dev/null && ! docker --context \"$dojo_context\" volume inspect \"$dojo_volume\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Level 3. Check a Compose service from a second container",
+      "line": 401,
+      "lang": "bash",
+      "sha256": "2a2b156a181830995e7a43a080b3d86be813764a8e1dd102d8a96b92c0c2ba8c",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" ",
+        "containers=$(docker --context \"$dojo_context\" ps --all --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$containers\"",
+        "networks=$(docker --context \"$dojo_context\" network ls --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$networks\""
+      ],
+      "expect_output": [
+        "Host saw: Hello from Compose!\n",
+        "Probe saw: Hello from Compose!\n"
+      ],
+      "verify": [
+        "docker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 ps --status running --quiet web | grep -Eq \"^[0-9a-f]{12,64}$\""
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Level 3. Check a Compose service from a second container",
+      "line": 437,
+      "lang": "bash",
+      "sha256": "1ac486abbff7f5a45e22753f4c4318a14e2a9da4c16da5627a9b7e6cb3b11639",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "containers=$(docker --context \"$dojo_context\" ps --all --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$containers\"",
+        "networks=$(docker --context \"$dojo_context\" network ls --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$networks\"",
+        "docker --context \"$dojo_context\" image ls >/dev/null && ! docker --context \"$dojo_context\" image inspect \"$dojo_image\" >/dev/null 2>&1"
+      ]
+    }
+  ]
+}
