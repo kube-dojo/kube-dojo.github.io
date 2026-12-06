@@ -115,7 +115,7 @@ The registry and repository match. Change the tag from `preview` to `release` to
 
 The Open Container Initiative (OCI) defines specifications for image format and for configuring how a runtime starts an isolated process. A **container runtime** is the software that sets up the container and starts its process.
 
-## Common Mistakes in Storage Planning
+## A Storage Pattern for Replaceable Containers
 
 A Docker **volume** is storage managed by Docker outside a container’s writable layer. Mount a named volume at the same upload path in a replacement container to give the new process access to the files. Plan backups separately from container replacement.
 
@@ -124,6 +124,10 @@ A Docker **volume** is storage managed by Docker outside a container’s writabl
 | Program files and libraries | Image | Every instance needs the same application files. |
 | Rebuildable cache | Writable layer | The service can regenerate it after replacement. |
 | Customer uploads | A named volume mounted at the upload path | The replacement must read files from the same storage. |
+
+## Common Mistakes in Storage Planning
+
+Check where the application actually writes uploads. If the volume is mounted at the wrong path and the files land only in the writable layer, removing the container discards them. Place the mount at the upload path, then read a test file back after replacement.
 
 ## Quiz
 
@@ -243,6 +247,8 @@ docker --context "$lab_context" container exec "$replacement_id" test ! -e /less
 
 The first container’s writable layer held the note. Removing that container discarded its layer. The replacement uses the same image with a new writable layer.
 
+If the note check reports an error, compare the ID you used with the replacement ID printed above. Ask your supervisor if the IDs match.
+
 </details>
 
 ### Clean up and design storage
@@ -280,11 +286,20 @@ Use the booking service’s upload plan for the only copy of the report. Choose 
 </details>
 
 <details>
+<summary>Hint: check the report path</summary>
+
+Use the same named volume at the report path in both containers. Compare the same file before and after replacement.
+
+</details>
+
+<details>
 <summary>Check the storage plan</summary>
 
 Put the program in the image and the preview in the writable layer. Write the submitted report under a named volume’s mount path and mount that volume at the same path in the replacement. Read back the same report before and after replacement.
 
 </details>
+
+**Stretch:** Pick a second file from an application you use. Decide where to keep it and what you would read after replacement to check that decision.
 
 ## Sources
 
