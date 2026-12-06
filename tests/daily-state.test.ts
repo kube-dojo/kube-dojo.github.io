@@ -338,6 +338,13 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/bookworm/bind9-dnsutils/nslookup.1.en.html',
   ],
   'learn.microsoft.com': ['/en-us/powershell/'],
+  'docs.aws.amazon.com': [
+    '/AmazonS3/latest/userguide/Welcome.html',
+    '/AWSEC2/latest/UserGuide/concepts.html',
+    '/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html',
+    '/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html',
+    '/whitepapers/latest/aws-overview/types-of-cloud-computing.html',
+  ],
 };
 
 function isOfficialDailyDocUrl(raw: string): boolean {
