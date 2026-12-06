@@ -30,49 +30,26 @@ Scratch probes ran the page's guard and template command (bash 5.3) in six direc
 
 ## Class census
 
-### C1: prevalence, universality, comparison and advice presented as fact
+The census is exhaustive by construction. The [census appendix](2026-12-06-zero-to-terminal-module-0.10-fix1-census.md) lists three things. Part A has all 89 claims, each with its round 1 verdict and its fix-round status from the packet lineage. Part B has every prose unit of the round 1 page: all 490 table cells, or sentences of other lines, outside the frontmatter and code fences. Each unit shows the claims that cover it and whether the repaired page keeps it verbatim. Part C has the 31 units that are new on the repaired page. Every member of C1 (prevalence, universality, comparison or advice presented as fact), C2 (mechanisms the cloud or a provider is said to perform) and C3 (shell-command explanations) is one of those claims or units. The dispositions are these:
 
-Run over the whole round 1 page with the words usually, often, typically, most, many, every, all, always, never, only, best, better, cheaper, rational, automatically, hundreds, common, steady, owned, outage, overwhelm, nobody, easiest and guarantee. The same pass looked for stated preferences such as predictable or long-term needs favoring owned hardware.
-
-| Members (round 1 lines) | Disposition |
+| Members | Disposition |
 | --- | --- |
-| Negatives Z10-009 (31), Z10-024 (121), Z10-044 (206, including the unclaimed opener “that beginners often meet early”), Z10-048 (252), Z10-050 (258), Z10-059 (319), Z10-063 (341), Z10-070 (372) | Qualified or attributed as listed above. |
-| Line 143, unclaimed: “The best way to demystify cloud services” | Rewritten as a learner direction: “Map each cloud service below back to the ordinary computer parts you already understand.” This changes claim Z10-031's line (reason `touched`). |
-| Line 321, unclaimed: “abstraction is useful but never free” | Replaced with “an abstraction hides layers without removing them” and added to claim Z10-060. That claim already states “Under the abstraction, real CPU, memory, disk, network routes, load balancers, and credentials still exist.” |
-| Line 370, unclaimed: “steady workloads and forgotten resources can cost more than expected” | The steady-workload clause is dropped. The cell now says “running instances and retained resources such as disks can continue to incur charges”, which is new claim Z10-091. EC2 On-Demand: “On-Demand Instances let you pay for compute capacity by the hour or second”. EC2 stop and start: “Charges are incurred to store Amazon EBS storage volumes.” and “Note that when the instance is stopped, you are charged for the associated Elastic IP addresses.” |
-| Line 382, unclaimed: “Buying hardware may still make sense for predictable long-term needs” | Removed. Quiz answer 1 keeps claim Z10-072 unchanged. |
-| Line 412, unclaimed: “Some steady or specialized workloads may be better on owned infrastructure” | Rewritten as the question the constructive challenge asks: whether a steady or specialized workload would fit better on owned infrastructure once the full cost is compared, and who owns security, backups and costs after the move. |
-| Claims SUPPORTED in round 1 that hold class words: Z10-006 (29), Z10-010 (39), Z10-014 (47), Z10-015 (63), Z10-018 (85), Z10-025 (123), Z10-033 (157), Z10-042 (202), Z10-046 (238), Z10-047 (245), Z10-049 (256), Z10-052 (272), Z10-053 (280), Z10-054 (285), Z10-057 (314), Z10-064 (343), Z10-073 (388), Z10-075 (406), Z10-077 (423), Z10-081 (477), Z10-083 (502) | Kept unchanged on their round 1 judgments. Z10-010, Z10-014, Z10-081 and Z10-083 are carried. The rest are re-verified in fix round 1 because their context or a bound source changed (lists below). |
-| Unclaimed text that asserts no fact: the outcome at 23; hypothetical or exercise scenarios at 27, 215–219, 254 and 404; the analogy at 49 and 186; questions or directions at 80, 221, 256, 392, 423 (second sentence), 477 (first sentence), 481 and 490; the example sequence offered as one option at 233; the heading at 365; template and checklist lines at 442, 447, 452 and 519 | Kept. |
-| Unclaimed explanatory sentences, pre-existing and unchanged: 129 (“Cloud literacy means asking where each responsibility sits”), 258 (“Cost visibility is a technical practice, not only an accounting practice”), 260 (“A production database may need to stay available” and “Cloud platforms make it easy to create those resources, so the cleanup rule must be designed before the environment exists”), 298 (“The important mental shift”), 317 (“Kubernetes becomes easier to place”), 349 (both sentences), the Why It Happens cells at 369, 371, 374 and 375, 388 (“The risk is that resources can remain running, scale too far, or move data in expensive ways if nobody sets controls”), 394, 400, and 412 (second sentence, “Cloud can be the right choice for speed, elasticity, and managed services”) | Kept unchanged as owned follow-ups for claude-cto (policy section 4). These sentences assert explanations, causes or tendencies. The PR does not introduce, expose or worsen them, and the round 1 whole-page omission census recorded none of them. Fix round 1 re-censuses the changed ranges that contain them. |
+| The 26 round 1 units that the repair changed (Part B, `changed`) | Repaired as listed in this record. The negatives are Z10-009, 022, 024, 044, 048, 050, 059, 063, 070 and 078. The unclaimed siblings are lines 143, 206 (the opener), 321 (the opener), 370, 382 and 412 (third sentence). The Sources list adds four sources. |
+| The 31 new units on the repaired page (Part C) | 22 are claimed by Z10-009, 022, 024, 044, 048, 050, 059, 060, 063, 070, 078 and 090. 1 is partly claimed: Z10-091 covers the clause of the line 372 cell that carries the charge statement. The other 8 assert no fact: the learner directions at 143, 321 and 343, the section opener at 208, the challenge question in quiz answer 6 at 414, and the three Sources list entries at 531, 535 and 538. |
+| Every claim that the repair did not change (Part A) | Kept on its round 1 SUPPORTED judgment. Fix round 1 re-verifies or carries each one, as Part A shows. That covers every claimed member of C1, C2 and C3, including Z10-053, 054, 065 and 089. |
+| Every round 1 unit that is unclaimed and kept verbatim (Part B, `kept` and `unclaimed`) | Kept unchanged. Where such a unit asserts a fact (an explanation, a cause, a tendency or a recommendation), it is an owned follow-up for claude-cto under policy section 4. The PR does not introduce, expose or worsen it, and the round 1 whole-page omission census recorded no omission. Examples are the closing sentence of the failure-story prompt at line 221 and the Why It Happens cells at 369, 371, 374 and 375. Fix round 1 re-censuses the changed ranges that contain such units. |
 
-### C2: mechanisms that the cloud or provider is said to perform
+The class-specific checks behind the repairs:
 
-Run over every sentence with allocate, on demand, the provider has, maintains, operates, handles, manages, may or can, for you, on behalf, managed service, database, cluster or Kubernetes, integrations, and may need permissions.
-
-| Members (round 1 lines) | Disposition |
-| --- | --- |
-| Z10-022 (110), Z10-044 (206), Z10-059 (319) | Repaired as listed above. |
-| Provider and service mechanisms: Z10-006 (29), Z10-014 (47), Z10-016 (76), Z10-018 (85), Z10-020 (92), Z10-026 (125), Z10-027 (127), Z10-028 (129), Z10-029 (133), Z10-030 (137), Z10-032 (145), Z10-033 (157), Z10-035 (168), Z10-036 (179), Z10-041 (200), Z10-049 (256), Z10-051 (260, the storage reclaim policy), Z10-064 (343), Z10-066 (347), Z10-071 (373) | Kept on their round 1 SUPPORTED judgments. Z10-014, Z10-016 and Z10-030 are carried; the rest are re-verified in fix round 1. |
-| Kubernetes mechanisms: Z10-052 (272), Z10-055 (298), Z10-056 (306), Z10-057 (314), Z10-058 (317), Z10-060 (321), Z10-075 (406), Z10-087 (287) | Kept on their round 1 SUPPORTED judgments against the Kubernetes captures, all re-verified in fix round 1. Z10-060 also holds the replaced line 321 opener. |
-| Unclaimed: 33 (direction), 69 and 184 (analogy labels), 355 (direction) | Kept; they assert no fact. |
-| Unclaimed: 374 (the lock-in row, close to Z10-066's “it can create dependencies on provider behavior, pricing, limits, and features”), 394, 400 and 412 (second sentence) | Kept unchanged as owned follow-ups, listed with C1 above. |
-
-### C3: shell-command explanations
-
-| Member | Disposition |
-| --- | --- |
-| Z10-078 (433): the template guard, `&&`, `cat`, the redirection and the here-document | Repaired as listed above, with cat(1) added as a candidate. |
-| Z10-078 (433): the expected `pwd` and `ls -a` output in the same span | Kept. The claim keeps its pwd(1), ls(1) and lab proof candidates, and the proof checks both outputs. Re-verified with the claim. |
-| Z10-077 (423): `&&` in the setup block and `mkdir` failing on a taken name | Kept on its round 1 SUPPORTED judgment from bash(1) and mkdir(1). Re-verified in fix round 1 (`affected`). |
-| Z10-079 (467): the nano save and exit keys | Kept on its round 1 SUPPORTED judgment. Re-verified in fix round 1 (`affected`). |
-| Z10-085 (515): `cat cloud-notes.txt` prints `Cloud Offer Notes` first | Kept on its round 1 SUPPORTED judgment. Re-verified because the lab proof and page blobs changed (`source_changed`). |
+- **C1.** The changed units were found with the words usually, often, typically, most, many, every, all, always, never, only, best, better, cheaper, rational, automatically, hundreds, common, steady, owned, outage, overwhelm, nobody, easiest and guarantee. A search by meaning for preferences, such as steady or long-term demand favoring owned hardware, found the units at 370, 382 and 412.
+- **C2.** The repaired mechanism claims are Z10-022, Z10-044 and Z10-059. Every other mechanism statement on the page is a claim kept on its round 1 judgment (Part A), or an unclaimed kept unit covered by the last row above.
+- **C3.** The only changed shell explanation is Z10-078 at line 435. Its `pwd` and `ls -a` expectations keep their pwd(1), ls(1) and lab proof candidates, and the proof checks both outputs. Z10-077 (`&&` and `mkdir` at line 425), Z10-079 (nano keys at line 469) and Z10-085 (`cat` output at line 517) are unchanged and re-verified in fix round 1.
 
 The Sources list now names the Types of cloud computing page, Google Cloud's What is cloud computing page, Microsoft Entra and cat(1). No claim lies in that section.
 
 ## Fix-round packet
 
-- The page moved from blob `74925f76d4986ee73cb31db9ad47f98a278f53ff`, SHA-256 `8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce`, to blob `2db77f00ecd1e945376ae5f5512cbf019dbc1ea4`, SHA-256 `1138b59d9159394ee2a2ec9899c479b7222e1edad17c55d819e59ca91d6455ed`.
+- The page moved from blob `74925f76d4986ee73cb31db9ad47f98a278f53ff`, SHA-256 `8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce`, to blob `bad237d32efa4dc29fb5245d3a95bc3f8d62d38c`, SHA-256 `c34ff3b8da96c6dc47b7650955630618ee9642a97a3cdfb5f7338d9f022f6be4`.
 - The [seed](../../citation-seeds/prerequisites-zero-to-terminal-module-0.10-what-is-the-cloud.json) records parent seed `41b56848ac3da3b1d48f9892e378e51f2252b82d64d2a0b64404c31244530ea3` and parent page `8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce`. It binds 89 claims and 86 source snapshots. Its `page_commit` is the repair branch commit that holds the page and proof. No tool reads that field.
 - One capture was added (cat(1), manpages.debian.org). The Azure account page left the seed because Z10-070 no longer cites it. Every other external snapshot is the round 1 capture.
 - The builder rebound these internal sources at the seed's commit. The page and lab proof changed in this repair. Four sibling pages changed on main after the parent seed: module 0.7 in #4239, module 0.8 in #4259, module 0.9 in #4256 and module 0.11 in #4250.
@@ -104,4 +81,4 @@ Batch 1 also runs the omission census over the changed ranges.
 
 ## Lab proof
 
-The [proof](../../../scripts/labs/proofs/ztt-0.10-what-is-the-cloud.json) is rebound to the repaired page. Its page digest changed, and its four block lines moved down by two because of the snapshot sentence. The proof SHA-256 is `af185280a2eb54f05d085106e6adc6b790e20f8184ad7b42e7421fd46405585a`. `lab_proof.py check` bound all four blocks. A local `lab_proof.py run` with a scratch `HOME` finished 3 of 3 required statements, with block 3 (nano) skipped as before. The PR's hosted lab run is the execution evidence.
+The [proof](../../../scripts/labs/proofs/ztt-0.10-what-is-the-cloud.json) is rebound to the repaired page. Its page digest changed, and its four block lines moved down by two because of the snapshot sentence. The proof SHA-256 is `6d7648b42acee3fed462cf0fe2c78fc293a75bc5fd989f186a10b9859392963d`. `lab_proof.py check` bound all four blocks. A local `lab_proof.py run` with a scratch `HOME` finished 3 of 3 required statements, with block 3 (nano) skipped as before. The PR's hosted lab run is the execution evidence.
