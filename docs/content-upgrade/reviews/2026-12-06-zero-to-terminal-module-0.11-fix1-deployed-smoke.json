@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
+  "page_digest": "sha256:25433e13347298f8dcfc1000370196a99073fa444dddb6bbc0c18b3e6a34bf7c",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.11-your-first-server/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T00:02:27.142857+00:00",
+      "html_sha256": "7bbe8a48588d1a887d6294a0b5ceb76755a6414deb33653f6238bdbd1b16877a",
+      "checks": {
+        "Your First Server": true,
+        "Break the listener, explain the result and restore it": true,
+        "The stopped container still holds the copied HTML.": true,
+        "hides the progress meter and enables error messages": true,
+        "module-1.1-what-are-containers/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "b75d8349e22fa335c6a1cbfa9d3e16f37265956a",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47584800593"
+      }
+    }
+  }
+}
