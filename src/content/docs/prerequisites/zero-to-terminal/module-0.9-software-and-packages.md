@@ -182,7 +182,6 @@ sudo apt install some-program
 Before it installs packages, `apt` prints a plan that lists the packages it will install, as you will see in Task 2. This synthetic example shows the start of one.
 
 ```text
-Reading package lists... Done
 The following additional packages will be installed:
   dependency-1 dependency-2 dependency-3
 ```
@@ -383,7 +382,7 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Pattern | Use It When | Why It Works |
 |---------|-------------|--------------|
-| Prefer the platform package manager | Your distribution packages the tool, as Ubuntu packages `htop` and `tree` in this module's lab | The package manager records what it installed, so upgrades and removals stay manageable. |
+| Prefer the platform package manager | Your distribution packages the tool | The package manager records what it installed, so upgrades and removals stay manageable. |
 | Inspect package metadata first | Before you install an unfamiliar package | Metadata shows a package's version, dependencies, source and description before the install changes your machine. |
 | Update metadata before install or upgrade | Before you install or upgrade from the configured sources | Refreshing downloads package information from all configured sources. |
 
@@ -633,7 +632,7 @@ brew outdated htop
 
 <details><summary>Solution notes for Task 5</summary>
 
-You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` lists each dependency `htop` has. In package metadata, `Depends` names what a package needs, while `Suggests` names related packages that are not needed to install it. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from. On macOS, look for the same kinds of detail in the `brew info` summary; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
+You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` lists each dependency `htop` has. In package metadata, `Depends` names what a package needs, while `Suggests` names related packages that are not needed to install it. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from. On macOS, `brew info` shows a summary of information about `htop`; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
 
 </details>
 
@@ -702,7 +701,7 @@ Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop
 - [ ] Explain the error `apt install` prints without `sudo` and why `sudo` changes the outcome.
 - [ ] Compare the Ubuntu/Debian and macOS command shapes for update, install, search, list, and inspect workflows.
 - [ ] Evaluate update and removal commands by explaining what changes they make and when you would be cautious.
-- [ ] Diagnose dependency requirements for an installed package using `apt show`, `apt-cache depends`, `apt-cache policy`, or `brew info`.
+- [ ] Find a package's dependencies with `apt show` or `apt-cache depends`, and check whether its installed version matches the candidate with `apt-cache policy` or, on macOS, whether `brew outdated` lists it.
 - [ ] Run `htop`, quit it with `q`, and confirm its installed version.
 - [ ] Use `tree` to display a directory and explain whether an error is a package problem or a missing-directory problem.
 - [ ] Distinguish observed package errors from hypotheses, evaluate dependency plans, and identify evidence needed to explain version differences.
