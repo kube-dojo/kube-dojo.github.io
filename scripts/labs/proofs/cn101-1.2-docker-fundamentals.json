@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
-  "page_sha256": "bc3d13d30dc701346cb982ed2a1ee03e4ea33ea48435b456ad8429c5ded84696",
+  "page_sha256": "45ce9147ce05786d4054d1877bbbf0dc0741156912f5ae051b79b95f40406bce",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -20,7 +20,7 @@
       "verify": [
         "docker context inspect --format '{{.Endpoints.docker.Host}}' \"$dojo_context\" | grep -Fx 'unix:///var/run/docker.sock'",
         "version=$(docker --context \"$dojo_context\" version --format '{{.Server.Version}}') && test \"${version%%.*}\" -ge 28",
-        "listeners=$(ss -H -ltn 'sport = :8080') && test -z \"$listeners\" "
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" "
       ]
     },
     {
@@ -57,14 +57,14 @@
       "heading": "Level 1. Build the image, start the app, and verify a request",
       "line": 263,
       "lang": "bash",
-      "sha256": "dacb8072390fda8c9e5940875cc19422180d54ffa4373dbd0e5dfe04b32b4053",
+      "sha256": "f7ac16bc3f7060495322a82549c4310b6c0477d3d315397257235d8cef8018e9",
       "statements": 7,
       "run": "required",
       "preconditions": [
-        "listeners=$(ss -H -ltn 'sport = :8080') && test -z \"$listeners\" "
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" "
       ],
       "expect_output": [
-        "127.0.0.1:8080\n",
+        "127.0.0.1:18082\n",
         "Hello, Docker!\n",
         "python app.py",
         "10001\n"
@@ -72,7 +72,7 @@
       "verify": [
         "[[ \"$dojo_web\" =~ ^[0-9a-f]{64}$ ]]",
         "docker --context \"$dojo_context\" inspect --type container --format '{{.State.Running}}' \"$dojo_web\" | grep -Fx true",
-        "docker --context \"$dojo_context\" port \"$dojo_web\" 8000/tcp | grep -Fx '127.0.0.1:8080'",
+        "docker --context \"$dojo_context\" port \"$dojo_web\" 8000/tcp | grep -Fx '127.0.0.1:18082'",
         "docker --context \"$dojo_context\" exec \"$dojo_web\" id -u | grep -Fx '10001'"
       ]
     },
@@ -126,11 +126,11 @@
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
       "line": 346,
       "lang": "bash",
-      "sha256": "d03e555fec27fbbf0f43bc9987e6a0f560df76a7f30d576043f626d91f1140f6",
+      "sha256": "ec65858830732c89d9a0fd2841f29552cabefeb7dcb41a2a7f97cc3a71baf6b0",
       "statements": 7,
       "run": "required",
       "preconditions": [
-        "listeners=$(ss -H -ltn 'sport = :8080') && test -z \"$listeners\" "
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" "
       ],
       "expect_output": [
         "Hello again!\n",
@@ -187,11 +187,11 @@
       "heading": "Level 3. Check a Compose service from a second container",
       "line": 401,
       "lang": "bash",
-      "sha256": "a5feb4c6c4ee6e5917fc89148fca7a8c1a6a0eee290fca12ef0e85732e651b4f",
+      "sha256": "2a2b156a181830995e7a43a080b3d86be813764a8e1dd102d8a96b92c0c2ba8c",
       "statements": 6,
       "run": "required",
       "preconditions": [
-        "listeners=$(ss -H -ltn 'sport = :8080') && test -z \"$listeners\" ",
+        "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" ",
         "containers=$(docker --context \"$dojo_context\" ps --all --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$containers\"",
         "networks=$(docker --context \"$dojo_context\" network ls --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$networks\""
       ],

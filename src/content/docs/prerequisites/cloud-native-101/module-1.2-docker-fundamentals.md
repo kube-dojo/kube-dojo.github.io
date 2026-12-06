@@ -89,14 +89,14 @@ The `docker` client sends requests to a Docker daemon. A Docker context tells th
 
 `docker run` creates and starts a container. You can also use `docker create` and `docker start` as separate commands. Creating first gives you the new container ID before it starts. Keep that ID for inspection and cleanup. Use a named container to make it easier to recognize in a listing.
 
-When the container starts, follow the request. With `-p 127.0.0.1:8080:8000`, the client on your machine contacts host port 8080. Docker forwards to port 8000 in the container. The app must listen where the connection arrives.
+When the container starts, follow the request. With `-p 127.0.0.1:18082:8000`, the client on your machine contacts host port 18082. Docker forwards to port 8000 in the container. The app must listen where the connection arrives.
 
-**Pause and predict:** A teammate maps `-p 127.0.0.1:8090:8000`. The app still listens on 8000, and a request to host port 8080 fails. Which observation would you check before changing the app?
+**Pause and predict:** A teammate maps `-p 127.0.0.1:18090:8000`. The app still listens on 8000, and a request to host port 18082 fails. Which observation would you check before changing the app?
 
 <details>
 <summary>Check the published endpoint</summary>
 
-Use `docker port` to see which host port was published for 8000/tcp. In this case the host request belongs on port 8090. The app already listens on the mapped container port.
+Use `docker port` to see which host port was published for 8000/tcp. In this case the host request belongs on port 18090. The app already listens on the mapped container port.
 
 </details>
 
@@ -191,7 +191,7 @@ docker --context "$dojo_context" buildx version
 docker --context "$dojo_context" compose version
 ```
 
-In the context details, look at Endpoints → docker → Host. A Unix socket address starts with `unix://`. Confirm that the address belongs to your practice engine, then check the Server version. Use an unused loopback port 8080 and a practice engine without a project named `dojo-cn12`. If either is in use, ask the lab owner to provide a fresh environment. Use the example's throwaway greeting and keep credentials out of the exercise.
+In the context details, look at Endpoints → docker → Host. A Unix socket address starts with `unix://`. Confirm that the address belongs to your practice engine, then check the Server version. Use an unused loopback port 18082 and a practice engine without a project named `dojo-cn12`. If either is in use, ask the lab owner to provide a fresh environment. Use the example's throwaway greeting and keep credentials out of the exercise.
 
 ### Level 1. Build the image, start the app, and verify a request
 
@@ -261,16 +261,16 @@ Create the named container before starting it. If the name is already in use, st
 
 ```bash
 dojo_web=$(docker --context "$dojo_context" create --name dojo-cn12-web \
-  -p 127.0.0.1:8080:8000 -e DOJO_GREETING='Hello, Docker!' "$dojo_image")
+  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello, Docker!' "$dojo_image")
 printf '%s\n' "$dojo_web"
 docker --context "$dojo_context" start "$dojo_web"
 docker --context "$dojo_context" port "$dojo_web" 8000/tcp
-curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/
+curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/
 docker --context "$dojo_context" top "$dojo_web"
 docker --context "$dojo_context" exec "$dojo_web" id -u
 ```
 
-Expect the mapping `127.0.0.1:8080`, the response `Hello, Docker!`, a `python app.py` process, and user ID `10001`. The app listens on container port 8000. The host request uses the published port 8080. Stop and remove this container by its recorded ID.
+Expect the mapping `127.0.0.1:18082`, the response `Hello, Docker!`, a `python app.py` process, and user ID `10001`. The app listens on container port 8000. The host request uses the published port 18082. Stop and remove this container by its recorded ID.
 
 ```bash
 docker --context "$dojo_context" stop "${dojo_web:?Missing container ID}"
@@ -345,9 +345,9 @@ Look for exit code `1`, state `exited`, and the message `Set DOJO_GREETING`. Tha
 ```bash
 docker --context "$dojo_context" rm "${dojo_failed:?Missing container ID}"
 dojo_fixed=$(docker --context "$dojo_context" create \
-  -p 127.0.0.1:8080:8000 -e DOJO_GREETING='Hello again!' "$dojo_image")
+  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello again!' "$dojo_image")
 docker --context "$dojo_context" start "$dojo_fixed"
-curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/
+curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/
 docker --context "$dojo_context" top "$dojo_fixed"
 docker --context "$dojo_context" exec "$dojo_fixed" ls /app/app.py
 docker --context "$dojo_context" inspect \
@@ -355,7 +355,7 @@ docker --context "$dojo_context" inspect \
   grep '^DOJO_GREETING='
 ```
 
-Expect `Hello again!`, `python app.py`, `/app/app.py`, and `DOJO_GREETING=Hello again!`. The environment check prints only the lab variable. Stop and remove the replacement before Compose uses port 8080.
+Expect `Hello again!`, `python app.py`, `/app/app.py`, and `DOJO_GREETING=Hello again!`. The environment check prints only the lab variable. Stop and remove the replacement before Compose uses port 18082.
 
 ```bash
 docker --context "$dojo_context" stop "${dojo_fixed:?Missing container ID}"
@@ -406,7 +406,7 @@ services:
     environment:
       DOJO_GREETING: Hello from Compose!
     ports:
-      - "127.0.0.1:8080:8000"
+      - "127.0.0.1:18082:8000"
   probe:
     image: dojo-cn12:lab
     pull_policy: never
@@ -426,12 +426,12 @@ YAML
 
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 config --quiet
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 up -d web
-dojo_host_greeting=$(curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/)
+dojo_host_greeting=$(curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/)
 printf 'Host saw: %s\n' "$dojo_host_greeting"
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 run --rm -T probe
 ```
 
-Expect `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:8080`. From the client container, use `web:8000` on the Compose network. Use the same directory, context, and project name to take down the exercise project. Remove only the image tag you built. Keep the exercise directory if you want to inspect your files later.
+Expect `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:18082`. From the client container, use `web:8000` on the Compose network. Use the same directory, context, and project name to take down the exercise project. Remove only the image tag you built. Keep the exercise directory if you want to inspect your files later.
 
 ```bash
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 down
