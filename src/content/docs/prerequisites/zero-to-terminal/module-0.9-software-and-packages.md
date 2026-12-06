@@ -118,7 +118,7 @@ sudo apt install htop
 brew install htop
 ```
 
-Those two commands express the same goal on different platforms. For an ordinary user, a simulated `apt` install notes by default that `apt` needs root privileges for real execution, so the Ubuntu command runs `apt` through `sudo`, which runs it as root. On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package can also install packages it requires, and `dpkg` keeps the record of installed packages.
+Those two commands express the same goal on different platforms. Installing system packages with APT needs root privileges, so the Ubuntu command runs `apt` through `sudo`, which runs it as root. On macOS, Homebrew installs into its own prefix, and once Homebrew is set up, installing and updating formulae does not need `sudo`. With APT, installing a package can also install packages it requires, and `dpkg` keeps the record of installed packages.
 
 | Package Manager | Operating System | Install Command |
 |-----------------|------------------|-----------------|
@@ -145,7 +145,7 @@ apt install htop
 sudo apt install htop
 ```
 
-The first command runs `apt install` as your ordinary user, without the root privileges that APT says a real install needs. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. Task 2 lets you try the first command; if your lab shell is already root, skip that step.
+The first command runs `apt install` as your ordinary user, without the root privileges that installing a system package needs, so the install stops with an error. The second command runs `apt` as root and can proceed if your user is permitted to use `sudo`. Task 2 lets you try the first command; if your lab shell is already root, read the solution notes for Task 2 instead.
 
 When `sudo` asks for a password, it normally turns off echo while you type, so the screen shows nothing. Type carefully and press Enter; the keyboard is still working. The `sudo` configuration can change this behavior.
 
@@ -323,7 +323,7 @@ brew search keyword
 
 Pause and reflect: which approach would you choose here and why: installing a tool immediately because a blog post mentions its name, or searching the package manager and inspecting the package metadata first? Consider what operational and security risks arise when you run installation commands directly from third-party guides without verifying package provenance.
 
-<details><summary>Check your prediction</summary>
+<details><summary>Check your reasoning</summary>
 
 Search and inspect metadata first. `apt show` lists a package's version, dependencies, size, the source it comes from, and its description. Check the project documentation separately when deciding whether to trust it.
 
@@ -406,7 +406,7 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Mistake | What Happens | How to Fix It |
 |---------|--------------|---------------|
-| Forgetting `sudo` with `apt install` on Linux | `apt install` runs as your ordinary user, without the root privileges that APT says a real install needs. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
+| Forgetting `sudo` with `apt install` on Linux | The install stops with an error, because installing a system package needs root privileges. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
 | Using `sudo` with Homebrew formula installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
 | Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
@@ -438,7 +438,7 @@ The shared concept is that these package managers can search for packages, handl
 
 <details><summary>Question 4: You evaluate a security update for a command-line tool on a shared development server. Why is "always auto-upgrade everything immediately" too simplistic, and what safer workflow should you use?</summary>
 
-Automatic upgrades download and install new versions without anyone reading the plan first. OWASP counts both untested compatibility of updated libraries and failure to upgrade in a timely fashion as signs of vulnerable components, and NIST describes patch management as identifying, prioritizing, acquiring, installing and verifying the installation of updates. Refresh metadata, preview the upgrade with `apt-get upgrade -s`, which simulates it without changing the system, test the update where you can, apply it promptly, and verify the installed version afterward.
+Automatic upgrades download and install new versions without anyone reading the plan first. OWASP counts both untested compatibility of updated libraries and failure to upgrade in a timely fashion as signs of vulnerable components, and NIST describes patch management as identifying, prioritizing, acquiring, installing and verifying the installation of updates. Refresh metadata, review the list of available upgrades, test the update where you can, apply it promptly, and verify the installed version afterward.
 
 </details>
 
@@ -484,7 +484,7 @@ The successful result is not a particular package count. The important sign is t
 
 ### Task 2: Install and Run `htop`
 
-On Ubuntu or Debian, first predict what happens when you ask `apt` to install `htop` without `sudo`, then run it as your ordinary user and read what it prints. If your lab shell is already root, skip this command.
+On Ubuntu or Debian, first predict what happens when you ask `apt` to install `htop` without `sudo`, then run it as your ordinary user and read the error. If your lab shell is already root, skip this command and read the solution notes for this task instead.
 
 ```bash
 apt install htop
@@ -516,7 +516,7 @@ htop
 
 <details><summary>Solution notes for Task 2</summary>
 
-Without `sudo`, `apt install` runs as your ordinary user, without the root privileges that APT says a real install needs. A successful `htop` run opens the interactive interface. If the command is missing, verify that the install completed successfully and that you are using the same terminal environment where the package manager placed the executable.
+Without `sudo`, `apt install` runs as your ordinary user, without the root privileges that installing a system package needs, so it stops with an error. Look for `Could not open lock file` and `are you root?`: APT reports the first when it cannot open its lock file, and the second when it then cannot take that lock. `sudo` runs the command as root, which is why the second install can proceed. A successful `htop` run opens the interactive interface. If the command is missing, verify that the install completed successfully and that you are using the same terminal environment where the package manager placed the executable.
 
 </details>
 
@@ -558,7 +558,7 @@ tree -L 1 ~/kubedojo-tree-practice
 
 <details><summary>Solution notes for Task 3</summary>
 
-Read the message for the missing folder as a file-system state issue rather than a package issue. Before reinstalling a package, test it against a directory you know exists, as you did with the practice folder.
+If `tree` ran and printed a message about the missing folder, the program itself is installed, so treat that message as a file-system state issue rather than a package issue. Before reinstalling a package, test it against a directory you know exists, as you did with the practice folder.
 
 </details>
 
@@ -690,7 +690,7 @@ For each transcript, write one sentence about what the output shows and one abou
 
 Transcript A: APT prints `Unable to locate package nginx` when its package information has no entry for that name; that information comes from the configured sources through `apt update`. The transcript does not show whether the name, the configured sources or the refresh is the problem. Check the spelling with `apt search nginx`. On an authorized practice machine, run `sudo apt-get update --error-on=any`; if it fails, stop and diagnose the errors it prints. Only after a successful refresh, check that `apt-cache policy nginx` shows a version on its `Candidate:` line before you try the install again.
 
-Transcript B: The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space. `apt-cache depends net-speed-check` lists the tool's dependencies, and `apt show` displays each package's details. Decline the prompt to abort the install, then inspect those details before deciding whether this tool belongs on the server.
+Transcript B: The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space. `apt-cache depends net-speed-check` lists the tool's dependencies, and `apt show` displays each package's details. Answer no at the prompt to abort the install, then inspect those details before deciding whether this tool belongs on the server.
 
 Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop 3.3.0` on workstation B. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect what the shell resolves `htop` to, the package's details, the installed and candidate versions, and the priority and package lists APT shows for each version, before reinstalling anything.
 
