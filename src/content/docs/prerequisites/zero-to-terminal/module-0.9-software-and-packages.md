@@ -292,9 +292,9 @@ Homebrew uses a similar two-step shape with different verbs. `brew update` refre
 brew update && brew upgrade
 ```
 
-Review the list of available upgrades before you run either upgrade.
+Use the list you just printed to decide whether you want those upgrades on this machine.
 
-Removing software should also go through the package manager when possible. If you installed a package with `apt`, remove it with `apt`. If you delete a package's files by hand instead, `dpkg --verify` compares the files installed by a package with the file information stored in the `dpkg` database, and its report can list a deleted file as `missing`.
+If you want APT to remove a package it installed, use its remove command. Deleting a file yourself can leave a mismatch: `dpkg --verify` compares installed files with the file information in its database and can report a deleted file as `missing`.
 
 ```bash
 sudo apt remove package-name
@@ -330,7 +330,7 @@ A blog post may be outdated or target a different release.
 
 </details>
 
-Upgrades and removals change installed packages too. `apt upgrade` installs new packages when an upgrade requires them, `apt full-upgrade` removes installed packages when that is needed to upgrade the system as a whole, and `apt autoremove` removes automatically installed dependencies that are no longer needed. Read the plan before you confirm any of them.
+Upgrades and removals change installed packages too. `apt upgrade` installs new packages when an upgrade requires them, `apt full-upgrade` can remove installed packages to upgrade the system as a whole, and `apt autoremove` removes automatically installed dependencies that are no longer needed. If APT asks you to confirm, the plan gives you a chance to check which packages it would change.
 
 ## Reading Package Metadata
 
@@ -382,15 +382,15 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Pattern | Use It When | Why It Works |
 |---------|-------------|--------------|
-| Prefer the platform package manager | Your distribution packages the tool | The package manager records what it installed, so upgrades and removals stay manageable. |
-| Inspect package metadata first | Before you install an unfamiliar package | Metadata shows a package's version, dependencies, source and description before the install changes your machine. |
-| Update metadata before install or upgrade | Before you install or upgrade from the configured sources | Refreshing downloads package information from all configured sources. |
+| Install with APT | On Ubuntu or Debian, when you want to query the package status later | `dpkg-query` reads package status from the dpkg database. |
+| Inspect package metadata first | Before you install an unfamiliar package | `apt show` displays dependencies, the sources that offer the package, and its description. |
+| Refresh the APT catalog | When you want an upgrade or search to use fresh package information | Refreshing downloads package information from all configured sources. |
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
 | Copying installer commands from untrusted pages | Under `sudo`, the copied commands run as the superuser or another user that the security policy permits | Obtain software only from official sources, as OWASP advises for software components, and inspect package metadata. |
-| Mixing package manager and manual installs for one tool | With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search | Pick one installation method per tool, and check with `command -v` what the shell resolves its name to. |
-| Ignoring update output | `apt upgrade` can install new packages, and `apt full-upgrade` can remove installed ones | Read the planned changes before confirming and verify versions afterward. |
+| Mixing package manager and manual installs for one tool | With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search | If you need to identify the copy that would run, `command -v` reports what Bash resolves the name to. |
+| Ignoring update output | `apt upgrade` can install new packages, and `apt full-upgrade` can remove installed ones | If APT asks you to confirm, use its package plan to decide whether those changes are acceptable. Afterward, use the version check from the previous section to see which version the tool reports. |
 
 ## When You'd Use This vs Alternatives
 
@@ -407,11 +407,11 @@ Your setup instructions should name the operating system, package manager, comma
 |---------|--------------|---------------|
 | Forgetting `sudo` with `apt install` on Linux | The install stops with an error, because installing a system package needs root privileges. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
 | Using `sudo` with Homebrew formula installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
-| Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
-| Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
+| Assuming the local package catalog is current | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | If you want fresh catalog data, `sudo apt update` downloads package information and `brew update` fetches the latest formula definitions. |
+| Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Use `apt-get install -s package-name` to see the simulated changes. The real install can show the new packages, counts of package changes, and space needed. |
 | Typing a package name from memory | When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
-| Deleting installed files by hand | `dpkg --verify` can list a deleted file as `missing`. | Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`. |
-| Treating updates as harmless on servers | An upgrade can install new packages, and a full upgrade can remove installed ones. | Read the proposed changes, test the updated software's compatibility where you can, and verify the installed versions afterward. |
+| Deleting installed files by hand | `dpkg --verify` can list a deleted file as `missing`. | To remove the whole package, APT has `sudo apt remove package-name` and Homebrew has `brew uninstall package-name`. |
+| Treating updates as harmless on servers | An upgrade can install new packages, and a full upgrade can remove installed ones. | Use the plan to see whether the proposed changes affect software your server needs. After the update, check whether that software still works and reports the version you expected. |
 
 ## Quiz
 
@@ -718,7 +718,7 @@ sudo apt remove tree
 apt list --installed tree
 ```
 
-After the removal, the list shows no installed `tree` entry. On macOS, run `rm -r ~/kubedojo-tree-practice` and `brew uninstall tree`, then check that `brew list` no longer shows `tree`. Before running `apt purge`, `apt autoremove` or `brew autoremove`, explain what each would remove and read its list first.
+If APT removed `tree` successfully, the installed list has no entry for it. On macOS, run `rm -r ~/kubedojo-tree-practice` and `brew uninstall tree`, then check that `brew list` no longer shows `tree`. Before running `apt purge`, `apt autoremove` or `brew autoremove`, explain what each would remove and read its list first.
 
 ## Sources
 
