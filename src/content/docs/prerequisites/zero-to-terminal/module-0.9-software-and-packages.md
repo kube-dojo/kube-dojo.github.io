@@ -607,7 +607,7 @@ Now explain `htop` to your study group: what it depends on and, on Ubuntu or Deb
 
 <details><summary>Hint 1: where the answers live</summary>
 
-The package manager's metadata answers both parts. One command shows a package's full description, another lists its dependencies, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows the summary and another lists outdated packages.
+The package manager's metadata answers both parts. One command shows a package's details, another lists its dependencies, and a third compares the installed version with the candidate version. On macOS, one Homebrew command shows a summary, another lists dependencies, and a third lists outdated packages.
 
 </details>
 
@@ -625,6 +625,7 @@ On macOS:
 
 ```bash
 brew info htop
+brew deps htop
 brew outdated htop
 ```
 
@@ -632,7 +633,7 @@ brew outdated htop
 
 <details><summary>Solution notes for Task 5</summary>
 
-You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` lists each dependency `htop` has. In package metadata, `Depends` names what a package needs, while `Suggests` names related packages that are not needed to install it. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from. On macOS, `brew info` shows a summary of information about `htop`; `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
+You are not expected to memorize every dependency. The success condition is that you can explain at least one dependency or package detail in your own words. `apt show` lists the version, dependencies, source and description. `apt-cache depends` lists each dependency `htop` has. In package metadata, `Depends` names what a package needs, while `Suggests` names related packages that are not needed to install it. In the `apt-cache policy` output, the `Installed:` line shows the version on your machine and the `Candidate:` line shows the version APT's policy selects for installation; the version table beneath them lists each version with its priority and the package lists APT knows it from. On macOS, `brew info` shows a summary of information about `htop`, `brew deps htop` shows the dependencies of the `htop` formula, and `brew outdated htop` lists `htop` only if a newer version is available. That explanation is the bridge between running commands and diagnosing package behavior.
 
 </details>
 
@@ -701,7 +702,8 @@ Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop
 - [ ] Explain the error `apt install` prints without `sudo` and why `sudo` changes the outcome.
 - [ ] Compare the Ubuntu/Debian and macOS command shapes for update, install, search, list, and inspect workflows.
 - [ ] Evaluate update and removal commands by explaining what changes they make and when you would be cautious.
-- [ ] Find a package's dependencies with `apt show` or `apt-cache depends`, and check whether its installed version matches the candidate with `apt-cache policy` or, on macOS, whether `brew outdated` lists it.
+- [ ] Find a package's dependencies with `apt show` or `apt-cache depends` on Ubuntu or Debian, or with `brew deps` on macOS.
+- [ ] Check whether a package's installed version matches the candidate with `apt-cache policy`, or on macOS whether `brew outdated` lists it.
 - [ ] Run `htop`, quit it with `q`, and confirm its installed version.
 - [ ] Use `tree` to display a directory and explain whether an error is a package problem or a missing-directory problem.
 - [ ] Distinguish observed package errors from hypotheses, evaluate dependency plans, and identify evidence needed to explain version differences.

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "55e90269548b411a94aa5564a9ecae9d4ead7afc38ddfffdd64f045af33a611f",
+  "page_sha256": "6b554a2e5b5e0f734b58cc6138ac22e330fb1b72c010e4f6f9ed879c2a7d6330",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -238,14 +238,14 @@
       "heading": "Task 5: Inspect Dependencies",
       "line": 627,
       "lang": "bash",
-      "sha256": "0bdd8f2fd87ff0e49f75b60d905f0ad6ff7f3efb494928b11c5cf829a5d3c06a",
+      "sha256": "49d0033a525738675e0b2a4ac4ae0a045e8c76cb06b7578ecf574ed2a2755c41",
       "run": "skip",
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
       "n": 17,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 646,
+      "line": 647,
       "lang": "text",
       "sha256": "540d891fea317a1c56c774c5ff9eb68542a69d8b7fe9396ba7e8f2e97324f2e6",
       "run": "skip",
@@ -254,7 +254,7 @@
     {
       "n": 18,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 657,
+      "line": 658,
       "lang": "text",
       "sha256": "2b1f10577ca4fab5244e25bcb0911f8f894f8d81628ec3c5eff4ae77a7988841",
       "run": "skip",
@@ -263,7 +263,7 @@
     {
       "n": 19,
       "heading": "Task 6: Package Diagnostics (Unguided)",
-      "line": 673,
+      "line": 674,
       "lang": "text",
       "sha256": "9d1531556da6047ba7e4ccaeb1140e3e90d6e6569b6634e67c1f1f30c4902921",
       "run": "skip",
@@ -272,7 +272,7 @@
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 714,
+      "line": 716,
       "lang": "bash",
       "sha256": "80347c64e743ce4cadc76f0ef72290cff7f34b546f39d59c7b83cbf4fd2709e2",
       "statements": 3,
