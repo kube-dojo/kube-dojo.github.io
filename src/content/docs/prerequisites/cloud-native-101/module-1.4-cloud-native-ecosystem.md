@@ -22,20 +22,20 @@ sidebar:
 
 ## Why this module matters
 
-Hypothetical scenario: during a sale, checkout slows down. One teammate proposes replacing the cluster network plugin. Another asks whether the team can see which requests are slow. Start with the second question. If the team has no request-duration measurements, choose a way to measure duration first. If the team can already show that packets between Pods fail to arrive, investigate the networking layer.
+Hypothetical scenario: during a sale, checkout slows down. One teammate proposes replacing the cluster network plugin. Another asks whether the team can see which requests are slow. Which signal would show when requests started taking longer? What would you check to find out whether packets between Pods are arriving?
 
 Kubernetes schedules Pods and uses controllers to work toward the desired state. On each node, the kubelet talks to a container runtime through the Container Runtime Interface (CRI). That runtime runs the containers. Teams still have choices to make about delivery, telemetry and backup.
 
 ## Find the category, then check maturity
 
-Use the [Cloud Native Computing Foundation (CNCF) Landscape repository](https://github.com/cncf/landscape) to find the interactive map of projects and products. Start with the capability you need, such as collecting metrics. The map organizes tools by purpose. CNCF assigns a lifecycle status to the projects it hosts. For other entries on the map, look for a support policy and evidence of production use.
+Use the [Cloud Native Computing Foundation (CNCF) Landscape repository](https://github.com/cncf/landscape) to find the interactive map of projects and products. Start with the capability you need, such as collecting metrics. The map organizes tools by purpose. CNCF assigns a lifecycle status to the projects it hosts. For an entry without a listed status, what would you ask about support and production use?
 
 | Status | What CNCF evaluates |
 |---|---|
 | Sandbox | Early or experimental work. |
 | Incubating | A project gaining adoption and working on stability and maturity. |
 | Graduated | A mature project with evidence from adopters running it in production. |
-| Archived | An inactive or low-activity project whose CNCF lifecycle has ended. |
+| Archived | An inactive or low-activity project that the Technical Oversight Committee no longer supports or that CNCF no longer recommends for use. |
 
 The [CNCF project directory](https://www.cncf.io/projects/) lists graduated and incubating projects. Check the [Sandbox](https://www.cncf.io/sandbox-projects/) and [Archived](https://www.cncf.io/archived-projects/) lists separately before recording that a project has no listed status.
 
@@ -94,7 +94,7 @@ Hypothetical scenario: a small shop already has managed Kubernetes and a managed
 | Packaging and delivery | Use a Kustomize base with test and production overlays. Let CI build and scan the image. Pilot Argo CD in test. Have one deployment path for each workload. Rehearse reverting a configuration change and checking that the test workload returns to the expected state. |
 | Observability | Collect request duration as a metric and keep API error logs. Ask the on-call engineer to find the first slow interval and the matching error messages. Revisit tracing when a request crosses services and those signals leave the slow operation unknown. |
 | Security | Scan the built image in CI. Ask the release owner to show a failing scan stops promotion. Consider admission separately if operators need to reject a prohibited workload setting. |
-| Recovery | Assign an owner to restore a database backup into a test environment and read a known test order. Defer a separate distributed storage system while the database stays managed. |
+| Recovery | The team keeps its managed database for this release. Who would own a test restore, and which test order would they read to check the result? What requirement would make the team reconsider a separate distributed storage system? |
 
 Before adopting Argo CD, the team checks its CNCF status, compatibility with its Kubernetes version, and its upgrade and rollback instructions. One engineer will operate it in test and a second will rehearse the rollback. CNCF says its hosted projects keep their own governance structures. To assess vendor neutrality, check who makes decisions for the project. To assess portability, list the APIs, configuration files and operating steps that would change if you switched providers.
 
@@ -108,7 +108,7 @@ A project can apply to join CNCF at Incubating. When you review a project, read 
 |---|---|
 | Treating a Landscape entry as a maturity label | Use a project's CNCF entry to check maturity. The map organizes projects and products by capability. |
 | Treating an image scan as an admission decision | Check the scanner result for package vulnerabilities and the admission rules for prohibited workload settings. |
-| Signing off recovery from a backup job result | Restore the data in a test environment and read the expected record. |
+| Signing off recovery from a backup job result | After a test restore, can you read the expected record? |
 
 ## Quiz
 
@@ -142,7 +142,7 @@ Hypothetical scenario: a ticketing company runs a web API and a worker on manage
 ### Tasks
 
 - [ ] **Map the needs.** Make five rows for networking, delivery, observability, security and storage. Write one problem or check per row before choosing a capability. For networking, say which Pods should be allowed to connect. For security, name the stage where your control acts.
-- [ ] **Check the maturity of two candidates.** Find the candidates in the CNCF Landscape. Record the status and date on each CNCF project page. If a candidate has no listed status, name the support or production-use evidence you would need. For one candidate, record ownership, a compatibility check and one portability cost if you switch providers.
+- [ ] **Check the maturity of two candidates.** Find the candidates in the CNCF Landscape. For each, record the date you checked and any status you found in CNCF's listings. If you find no status, what support or production-use evidence would you ask for? For one candidate, record ownership, a compatibility check and one portability cost if you switch providers.
 - [ ] **Choose a first Kubernetes stack.** Fill the five rows with proposed capabilities. Include the provider runtime or the runtime your team would operate, Helm or Kustomize, and how the team would revert a bad deployment. Defer one tool and name the condition that would make you reconsider it.
 - [ ] **Review a failed restore.** The scheduled backup shows success, but the restored test database is missing a known booking. Write what you would tell the release owner and what the next restore drill must show.
 
@@ -170,7 +170,7 @@ Confirm that the new network plugin enforces NetworkPolicy. In the new test clus
 - **Delivery.** Use a Kustomize base with test and production overlays. Let CI build the image. Pilot Argo CD in test. Have the release owner revert the deployment configuration in Git and check that Argo CD syncs the test workload back. Record any provider-specific integration the team would have to replace.
 - **Observability.** Use request metrics to find the interval with errors and logs to read the error messages. Record the CNCF maturity of Argo and Prometheus on their project pages.
 - **Security.** Scan the built image in CI. Ask the release owner to show that a failed scan stops promotion.
-- **Storage.** Keep the managed database and defer the new storage system. Repeat the restore drill using a backup that should contain the test booking. Read that booking before closing the finding.
+- **Storage.** In this proposal, the team keeps its managed database and defers the new storage system. The proposal stays open until a repeat drill restores a backup that should contain the booking and the team reads that booking in the test database. Which backup would you pick for the repeat drill?
 
 </details>
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md",
-  "page_sha256": "8dcc51a0c2c599e74b05aea16db59bef6e8107f7c9f60803a810e55bfb366b40",
+  "page_sha256": "34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
