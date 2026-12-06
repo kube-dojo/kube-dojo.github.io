@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.9-software-and-packages",
-  "page_sha256": "34434df0ff5f19494d63469f1eaf3745c45308617465fe52544ec1705ff96971",
-  "page_commit": "2a776e1716807dcbadca5184a24c554ee8524235",
-  "page_blob": "584482150cf6bea07c62a4c87e89fb5c2cd97284",
+  "page_sha256": "2f4422ddf8a77010f8dc3476ed24f58d822e21f92d44753ffc874ed48b8edaa1",
+  "page_commit": "4cdb06af4ed9172a14f661b51d11e8218e90c6fa",
+  "page_blob": "b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "git-object://9e6617854efbd35b45afc8f6e502cbc08da563a7",
         "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
@@ -50,7 +50,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "git-object://6e5b15f7844a67880cb3d2fecab40599315d6bc8"
       ]
     },
@@ -61,7 +61,7 @@
       "line_end": 12,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "git-object://6e5b15f7844a67880cb3d2fecab40599315d6bc8",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.9-packages/index.json",
         "git-object://12bc7226d7a2e0037da8ece882b06dc23748c4a0",
@@ -76,7 +76,7 @@
       "line_end": 14,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -86,7 +86,7 @@
       "line_end": 16,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -96,7 +96,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434"
       ]
@@ -108,7 +108,7 @@
       "line_end": 24,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -118,7 +118,7 @@
       "line_end": 26,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -128,7 +128,7 @@
       "line_end": 27,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
         "https://manpages.ubuntu.com/manpages/noble/man8/dnf.8.html"
@@ -141,7 +141,7 @@
       "line_end": 28,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "https://raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html"
       ]
@@ -153,7 +153,7 @@
       "line_end": 29,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html"
       ]
     },
@@ -473,7 +473,7 @@
         "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
         "https://manpages.debian.org/trixie/sudo/sudo.8.en.html",
         "https://en.wikipedia.org/wiki/APT_(software)",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -530,7 +530,7 @@
       "line_end": 131,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -685,7 +685,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-output.cc",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -788,7 +788,7 @@
       "line_end": 227,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/h/htop.rb",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
@@ -904,7 +904,7 @@
       "line_end": 295,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
@@ -1096,23 +1096,24 @@
     },
     {
       "claim_id": "S09-144",
-      "claim_text": "| Install with APT | On Ubuntu or Debian, when you want to query the package status later |",
+      "claim_text": "| Install with your OS package manager | When APT on Ubuntu or Debian, or Homebrew on macOS, offers the tool |",
       "line_start": 385,
       "line_end": 385,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
-        "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html"
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     },
     {
       "claim_id": "S09-084",
-      "claim_text": "`dpkg-query` reads package status from the dpkg database.",
+      "claim_text": "Both managers provide commands to install, list, upgrade and remove packages.",
       "line_start": 385,
       "line_end": 385,
       "kind": "external",
       "candidate_source_refs": [
-        "https://manpages.debian.org/trixie/dpkg/dpkg-query.1.en.html"
+        "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     },
     {
@@ -1128,32 +1129,35 @@
     },
     {
       "claim_id": "S09-085",
-      "claim_text": "`apt show` displays dependencies, the sources that offer the package, and its description.",
+      "claim_text": "`apt show` lists dependencies, sources and a description. `brew info` shows a summary of a formula or cask.",
       "line_start": 386,
       "line_end": 386,
       "kind": "external",
       "candidate_source_refs": [
-        "https://manpages.debian.org/trixie/apt/apt.8.en.html"
+        "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     },
     {
       "claim_id": "S09-146",
-      "claim_text": "| Refresh the APT catalog | When you want an upgrade or search to use fresh package information |",
+      "claim_text": "| Refresh the package catalog | When you want an upgrade or search to use fresh package information |",
       "line_start": 387,
       "line_end": 387,
       "kind": "external",
       "candidate_source_refs": [
-        "https://manpages.debian.org/trixie/apt/apt.8.en.html"
+        "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     },
     {
       "claim_id": "S09-086",
-      "claim_text": "Refreshing downloads package information from all configured sources.",
+      "claim_text": "`apt update` downloads package information from configured sources. `brew update` fetches the latest Homebrew and formula definitions.",
       "line_start": 387,
       "line_end": 387,
       "kind": "external",
       "candidate_source_refs": [
-        "https://manpages.debian.org/trixie/apt/apt.8.en.html"
+        "https://manpages.debian.org/trixie/apt/apt.8.en.html",
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
       ]
     },
     {
@@ -1190,7 +1194,7 @@
     },
     {
       "claim_id": "S09-148",
-      "claim_text": "If you need to identify the copy that would run, `command -v` reports what Bash resolves the name to.",
+      "claim_text": "If you want one command name to point to one copy, choose one installation method and keep one copy on `PATH`. Use `command -v` to see which copy Bash would run.",
       "line_start": 392,
       "line_end": 392,
       "kind": "external",
@@ -1219,7 +1223,7 @@
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
         "https://csrc.nist.gov/pubs/sp/800/40/r4/final",
         "https://manpages.debian.org/trixie/htop/htop.1.en.html",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1354,7 +1358,7 @@
       "line_end": 411,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-output.cc",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-install.cc",
         "https://manpages.debian.org/trixie/apt/apt-get.8.en.html"
@@ -1424,7 +1428,7 @@
         "https://raw.githubusercontent.com/OWASP/Top10/3a31f35346c3f4e90f350395124382fa53af2afe/2021/docs/en/A06_2021-Vulnerable_and_Outdated_Components.md",
         "https://csrc.nist.gov/pubs/sp/800/40/r4/final",
         "https://manpages.debian.org/trixie/htop/htop.1.en.html",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1541,7 +1545,7 @@
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1556,7 +1560,7 @@
         "git-object://12bc7226d7a2e0037da8ece882b06dc23748c4a0",
         "git-object://ad80e430fe2575eb3c685e3ebb5a4675d2250db0",
         "git-object://8d4b698eb7206f64c569e686a555a5f1904ea9d0",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1660,7 +1664,7 @@
       "line_end": 504,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Installation.md"
       ]
     },
@@ -1742,7 +1746,7 @@
         "https://manpages.debian.org/trixie/tree/tree.1.en.html",
         "https://manpages.debian.org/trixie/coreutils/mkdir.1.en.html",
         "https://manpages.debian.org/trixie/coreutils/touch.1.en.html",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1753,7 +1757,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/tree/tree.1.en.html",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1812,7 +1816,7 @@
       "line_end": 691,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1834,7 +1838,7 @@
       "line_end": 693,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1856,7 +1860,7 @@
       "line_end": 695,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1870,7 +1874,7 @@
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -1881,7 +1885,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284"
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37"
       ]
     },
     {
@@ -2070,7 +2074,7 @@
       "line_end": 753,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
+        "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
         "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
     },
@@ -2149,9 +2153,9 @@
     }
   ],
   "sources": {
-    "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284": {
-      "retrieval_uri": "git-object://584482150cf6bea07c62a4c87e89fb5c2cd97284",
-      "snapshot_digest": "sha256:34434df0ff5f19494d63469f1eaf3745c45308617465fe52544ec1705ff96971",
+    "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37": {
+      "retrieval_uri": "git-object://b2d68a1f998a6113db76ac73d43b34ddb5b4ba37",
+      "snapshot_digest": "sha256:2f4422ddf8a77010f8dc3476ed24f58d822e21f92d44753ffc874ed48b8edaa1",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md"
     },
     "git-object://9e6617854efbd35b45afc8f6e502cbc08da563a7": {
