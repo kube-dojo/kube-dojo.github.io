@@ -228,6 +228,17 @@ The two methods compare like this:
 | What travels to the server? | The password itself, inside the encrypted connection | The public key and the signature; the private key stays on your computer |
 | Can a script log in without a person? | Not at a password prompt: `BatchMode` turns password prompts off | Yes, once the server accepts the public key and requires no further step, and if the private key needs no passphrase at login: `ssh` does not ask for the account password |
 
+Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. For each design, what reaches the server at login, and which one can a script use with `BatchMode yes`? In the key design, how could the server refuse one engineer's key?
+
+<details>
+<summary>Check your prediction</summary>
+
+With the shared password, each login sends the password itself to the server, inside the encrypted connection. `BatchMode yes` disables password prompts and host key confirmation requests, so a script using it cannot log in at a password prompt. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script using `BatchMode yes` can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login and no host key confirmation is needed.
+
+Each engineer's public key is its own line in `authorized_keys`, which holds one key per line. If the server's `sshd` has a `RevokedKeys` file, keys listed in it are refused for public key authentication, so that engineer's key can be listed there.
+
+</details>
+
 Host trust is separate from user authentication: it is your client checking the server. Each SSH server has a host key, a key pair that identifies that server. A fingerprint is a hash of a public key; RFC 4251 notes that such fingerprints can easily be verified by telephone or another external communication channel. OpenSSH records the host keys of the servers you have accepted in `~/.ssh/known_hosts` and checks them on every later connection. If a host's key ever changes, `ssh` warns about it and disables password authentication to prevent server spoofing or man-in-the-middle attacks. By default, OpenSSH also checks `~/.ssh/known_hosts2` and the system-wide `/etc/ssh/ssh_known_hosts` and `/etc/ssh/ssh_known_hosts2`; this module calls all four the known-hosts files.
 In one man-in-the-middle case that RFC 4251 describes, an attacker places a device between the client and the server, and the device tries to mimic the legitimate server and offers its public key to the client.
 
@@ -257,17 +268,6 @@ A marker, if present, is `@cert-authority` or `@revoked`. A `@cert-authority` li
 
 `ssh-keygen -R` followed by a host name removes that name's ordinary host-key lines, those without a marker, from a `known_hosts` file and keeps its `@cert-authority` and `@revoked` lines. Give it the name as the file stores it: `'[localhost]:2222'` for the lab server's key stored under the name you gave `ssh`, or the alias for a key stored under an alias. Removing a line does not verify a replacement key, so this module does not use `-R` when a host key changes; follow the steps in [If the Host Key Changes](#if-the-host-key-changes) below.
 
-Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. For each design, what reaches the server at login, and which one can a script use with `BatchMode yes`? In the key design, how could the server refuse one engineer's key?
-
-<details>
-<summary>Check your prediction</summary>
-
-With the shared password, each login sends the password itself to the server, inside the encrypted connection. `BatchMode yes` disables password prompts and host key confirmation requests, so a script using it cannot log in at a password prompt. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script using `BatchMode yes` can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login and no host key confirmation is needed.
-
-Each engineer's public key is its own line in `authorized_keys`, which holds one key per line. If the server's `sshd` has a `RevokedKeys` file, keys listed in it are refused for public key authentication, so that engineer's key can be listed there.
-
-</details>
-
 ### If the Host Key Changes
 
 When the host key a server presents differs from the one recorded for it, `ssh` prints a warning and, with its default setting, refuses to connect; Incident C in the exercise shows a full example. The warning names two possibilities and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or the host key has just been changed. It also says "Please contact your system administrator." and, in a line that starts "Add correct host key in", names the file in which to add the correct key. Removing the old line does not verify the new key, so do not remove it and connect again. Follow these steps instead:
@@ -282,7 +282,7 @@ When the host key a server presents differs from the one recorded for it, `ssh` 
 
 - **A new connection.** The next connection must make its own handshake, in which the client checks the server's host key. A session that shares an already open connection, through the client's connection-sharing option `ControlMaster`, tries to reuse that connection instead of starting a new one.
 - **Only the verified key.** That handshake must be able to accept the server only with the key you recorded. Recording one key does not remove the others: the client accepts the server if any matching line in the four known-hosts files has the proper key, and a matching `@cert-authority` line counts when the server presents a host certificate.
-- **Revocations still apply.** Every revocation your client applies still applies, such as a key on a `@revoked` line, which is never accepted, or a key in the file named by the client's `RevokedHostKeys` option, which is refused for host authentication. That option is a client setting, separate from the server's `RevokedKeys`.
+- **Revocations still apply.** Every revocation your client applies still applies, such as a key on a `@revoked` line, which is never accepted, or a key in the file named by the client's `RevokedHostKeys` option, which is refused for host authentication. That option is a client setting, separate from the server's `RevokedKeys` file, which refuses keys for public key authentication.
 
 ## The Lifecycle of a Remote Session
 
@@ -334,7 +334,7 @@ Connection failures are part of the lifecycle too, and each message helps identi
 | `Permission denied` | An SSH server answered and authentication failed | Amazon EC2: the username for the image and, for a key login, the private key file |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED!` | The server's host key differs from the one recorded in `known_hosts` | Amazon EC2: whether the host key was expected to change, and the host fingerprint before you connect |
 
-Each check in the last column comes from the named vendor's guide for its own cloud servers. The Linux manual page for `connect()` gives one cause of `Connection refused`: no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.
+Each check in the last column comes from the named vendor's guide for its own cloud servers. The Linux manual page for `connect()` gives one cause of `Connection refused`: no one listening on the remote address. A firewall can also answer a connection attempt: a Linux `iptables` firewall rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.
 
 Exercise scenario: you are told to connect as `ubuntu` but you try `admin` three times and get `Permission denied`. Cloud images come with their own default user names, such as `ubuntu` for Ubuntu and `admin` for Debian images on AWS. For `Permission denied`, Amazon's EC2 troubleshooting guide says to verify that you are connecting with the appropriate username for the image and the proper private key file.
 
