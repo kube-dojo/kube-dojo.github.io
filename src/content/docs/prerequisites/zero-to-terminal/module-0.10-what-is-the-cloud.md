@@ -140,7 +140,7 @@ Provider-neutral thinking keeps your mental model from becoming a product catalo
 
 ## Mapping Cloud Services to Computer Parts
 
-A useful way to demystify cloud services is to map them back to the ordinary computer parts you already understand. A virtual machine is still a computer from the software's point of view: it has CPU capacity, memory, storage, a network interface, an operating system, and processes. Object storage is still a place to store bytes, but you reach the objects through API requests instead of a filesystem mounted inside one laptop.
+Map each cloud service below back to the ordinary computer parts you already understand. A virtual machine is still a computer from the software's point of view: it has CPU capacity, memory, storage, a network interface, an operating system, and processes. Object storage is still a place to store bytes, but you reach the objects through API requests instead of a filesystem mounted inside one laptop.
 
 Compute is the cloud category for running code on rented processing capacity. When you create a VM or instance, you choose an instance type or size, which sets its balance of CPU, memory, storage, and network capacity, and sometimes adds specialized hardware such as GPUs. You can install software on it, SSH into it, run a web server, or attach it to automation. The provider maintains the physical hardware, but you still maintain the VM itself: configuring it, patching it, and installing the software that runs on it, unless you choose a more managed compute service.
 
@@ -369,7 +369,7 @@ A simple decision framework is to separate reversible decisions from sticky deci
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
 | Treating the cloud as magic instead of physical infrastructure | The interface is software, so beginners forget that real machines, disks, networks, power, and cooling are underneath | Keep mapping every service back to compute, storage, networking, data, or operations responsibilities |
-| Assuming cloud is always cheaper | Pay-as-you-go sounds inexpensive, but resources left running or retained keep adding charges | Compare the workload shape, set budgets, shut down temporary systems, and review costs as part of normal operations |
+| Assuming cloud is always cheaper | Pay-as-you-go sounds inexpensive, but running instances and retained resources such as disks can continue to incur charges | Compare the workload shape, set budgets, shut down temporary systems, and review costs as part of normal operations |
 | Choosing a provider only because it is popular | Brand familiarity can hide mismatches in team skills, compliance needs, regions, support, or service limits | Evaluate AWS, Azure, Google Cloud, and alternatives against the actual workload and organization constraints |
 | Trying to learn every service at once | A provider's catalog can be large, as the AWS count in the provider snapshot shows | Start with compute, storage, networking, identity, and one database option, then add services when a real design needs them |
 | Forgetting shared responsibility | Rented infrastructure can feel fully managed, so teams may skip access control, backups, monitoring, or patch decisions | Separate what the provider operates from what your team configures, owns, tests, and reviews |
@@ -432,7 +432,7 @@ pwd &&
 ls -a
 ```
 
-`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. `test ! -e cloud-notes.txt` succeeds only when no file named `cloud-notes.txt` exists in the current directory, and the `&&` after it runs `cat` only when that test succeeds. `cat` copies its standard input to standard output, and `> cloud-notes.txt` sends that output into a new file named `cloud-notes.txt`. The standard input is every line between the first line and the closing `NOTES` line, exactly as written. If a file named `cloud-notes.txt` already existed in the directory, the command writes nothing and leaves that file alone; run `pwd` and return to the setup block.
+`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. `test ! -e cloud-notes.txt` succeeds only when the name `cloud-notes.txt` does not lead to an existing file; for a symbolic link, `-e` checks the file the link points to. The `&&` after it lets Bash run the rest of the command only when that test succeeds. Bash then opens `cloud-notes.txt` for writing, creating the file if it does not exist, and `cat` copies its standard input to standard output, which now goes to that file. The standard input is every line between the first line and the closing `NOTES` line, exactly as written. If `cloud-notes.txt` already existed, the command writes nothing and leaves that file alone; if the file cannot be created, the redirection fails and you get no notes file. In either case, run `pwd` and return to the setup block.
 
 ```bash
 test ! -e cloud-notes.txt && cat > cloud-notes.txt <<'NOTES'
