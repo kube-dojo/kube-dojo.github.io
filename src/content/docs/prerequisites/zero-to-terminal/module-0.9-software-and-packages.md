@@ -382,14 +382,14 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Pattern | Use It When | Why It Works |
 |---------|-------------|--------------|
-| Install with APT | On Ubuntu or Debian, when you want to query the package status later | `dpkg-query` reads package status from the dpkg database. |
-| Inspect package metadata first | Before you install an unfamiliar package | `apt show` displays dependencies, the sources that offer the package, and its description. |
-| Refresh the APT catalog | When you want an upgrade or search to use fresh package information | Refreshing downloads package information from all configured sources. |
+| Install with your OS package manager | When APT on Ubuntu or Debian, or Homebrew on macOS, offers the tool | Both managers provide commands to install, list, upgrade and remove packages. |
+| Inspect package metadata first | Before you install an unfamiliar package | `apt show` lists dependencies, sources and a description. `brew info` shows a summary of a formula or cask. |
+| Refresh the package catalog | When you want an upgrade or search to use fresh package information | `apt update` downloads package information from configured sources. `brew update` fetches the latest Homebrew and formula definitions. |
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
 | Copying installer commands from untrusted pages | Under `sudo`, the copied commands run as the superuser or another user that the security policy permits | Obtain software only from official sources, as OWASP advises for software components, and inspect package metadata. |
-| Mixing package manager and manual installs for one tool | With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search | If you need to identify the copy that would run, `command -v` reports what Bash resolves the name to. |
+| Mixing package manager and manual installs for one tool | With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search | If you want one command name to point to one copy, choose one installation method and keep one copy on `PATH`. Use `command -v` to see which copy Bash would run. |
 | Ignoring update output | `apt upgrade` can install new packages, and `apt full-upgrade` can remove installed ones | If APT asks you to confirm, use its package plan to decide whether those changes are acceptable. Afterward, use the version check from the previous section to see which version the tool reports. |
 
 ## When You'd Use This vs Alternatives
