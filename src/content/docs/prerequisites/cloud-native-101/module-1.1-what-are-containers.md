@@ -61,7 +61,7 @@ Check the kernel dependency first. An image supplies application files and libra
 
 A Linux **namespace** gives a group of processes its own view of a system resource. A process ID, or **PID**, identifies a process within a PID namespace. The first process in a new PID namespace has PID 1 there. The same process has another PID in the enclosing namespace.
 
-A network namespace gives processes a separate view of network interfaces and port numbers. Two booking-service containers can each listen on port 8080 when they use separate network namespaces. To publish both ports directly on the same host address, give each mapping a different host port.
+A network namespace gives processes a separate view of network interfaces and port numbers. Two booking-service containers can each listen on port 8080 when they use separate network namespaces. When you **publish** a container port, Docker forwards traffic from a host port to that port inside the container. To publish port 8080 for both containers on one host address, choose a different host port for each.
 
 A mount makes a source of files accessible at a path. A mount namespace lets a container have its own set of mounts.
 
@@ -74,12 +74,12 @@ Linux **control groups**, also called **cgroups**, organize processes so the ker
 | The service stays up but slows down under load. | Check whether it is hitting its CPU limit. The kernel can throttle it, which means limiting when it gets CPU time. |
 | Memory use climbs and the service then stops. | Check whether the kernel killed a process when the container hit its memory limit. |
 
-**Predict:** A second service has a memory limit but gets its own network namespace. Can the memory limit explain why both services can listen on port 8080 inside their containers?
+**Diagnose:** Two copies of the booking service run in containers on the same Linux machine and both listen on port 8080. A teammate attributes the lack of a conflict to their memory limits. Which boundary would you check first?
 
 <details>
 <summary>Distinguish the two boundaries</summary>
 
-The network namespaces give the two services separate port spaces. The memory limit controls how much memory a process group can use.
+Check whether the two containers use separate network namespaces. Each namespace has its own port numbers, so both services can listen on port 8080. The memory limits control memory use.
 
 </details>
 
@@ -146,9 +146,9 @@ Provide a VM with a Windows guest operating system. A Linux container uses the L
 </details>
 
 <details>
-<summary>3. A worker is still running, but it slows down whenever it reaches its configured CPU limit. Which boundary is responsible?</summary>
+<summary>3. A worker process stays up but slows as requests rise. Its memory use stays steady, and both CPU and memory limits are configured. Which resource boundary would you check first, and why?</summary>
 
-The CPU cgroup limit is a resource boundary. Reaching it can throttle the worker and leave it running.
+Check for CPU throttling first. A CPU cgroup limit can slow the worker by limiting when it gets CPU time while it keeps running.
 
 </details>
 
